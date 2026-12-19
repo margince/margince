@@ -125,7 +125,8 @@ Keep them off during offline evaluation. Apply the same configuration to every p
 
 Clear `MARGINCE_CAPTURE_ASSESS_MAIL` and restart each worker. Leave the queue on for
 local decisions. Clear the queue switch too to pause new claims. Neither change removes
-manual choices. Turn off the attention and suggestion switches to hide their effects.
+manual choices. The shared sender excerpt, link masking and signing invitation holds
+apply even with the queue off. Turn off the attention and suggestion switches to hide their effects.
 
 ### How the worker asks for a review
 
@@ -139,15 +140,21 @@ Configure Gemini Decision 2 on the decision lane and Gemini Hydrogen on a tier a
 to `mail_assessment`. The [router](../../backend/internal/modules/ai/maildispatch.go) rejects
 a different model. The [selection rules](../../backend/internal/compose/maileval/route.go)
 check work, sensitivity and possible obligations separately. The worker can ask for a
-specific passage before requesting a full review. It defers work when a required answer
-or its usage is missing. A disputed direction cannot support an assignment.
+specific passage before requesting a full review. A missing answer or missing usage cannot support a decision. A disputed direction cannot support an assignment.
 No result grants access or writes a task. The budget for a recorded sample does not
 limit spending on future mail. Use the router's budget and monitor the queue.
+
+The worker reserves one model pass per reader and evidence revision before dispatch.
+A missing binding, budget deferral or processing restriction before the first call
+returns that slot. Once a call may have gone out, another claim on the same revision
+cannot pay for it again. A failed pass can therefore leave mail without a prediction.
+A new evidence revision can be assessed again. A payload that fails the safety check
+stays unresolved. File names contribute topic cues locally and stay out of prompts.
 
 The capture worker takes up to 32 imports per pass. It gives recent mail priority, then orders
 by turn within each mailbox and due time. It handles one message at a time and pauses when
 pool use reaches four fifths. A five-minute lease returns unfinished work after interruption.
-An unanswered item waits five minutes to a day
+An unfinished claim waits five minutes to a day
 before another pass. Include these returns in capacity planning. Deleting an import
 removes that reader’s assessment with it. Reconnecting cannot restore that choice.
 A settled privacy decision can change which earlier messages explain a reply.

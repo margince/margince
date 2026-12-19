@@ -111,3 +111,14 @@ func (c *ownerMailCase) grade(v maileval.OwnerVote, err error, clause string) ai
 	}
 	return aitasks.Outcome{Result: aitasks.OutcomeAccepted}
 }
+
+func ownerCases() []ownerMailCases {
+	return []ownerMailCases{
+		{ownerClassify, maileval.DecisionStage, maileval.DecisionStage, maileval.StrongStage},
+		{ownerAction, maileval.CheckStage, maileval.ReviewStage, maileval.ReviewStage},
+		{ownerPassage, maileval.LocateStage, maileval.ReviewStage, maileval.ReviewStage},
+		{ownerContext, maileval.CheckStage, maileval.ContextStage, maileval.ContextStage},
+		{ownerShort, maileval.CheckStage, maileval.StrongStage, maileval.StrongStage},
+		{ownerPrivacy, maileval.TopicStage, maileval.StrongStage, maileval.PrivacyStage},
+	}
+}

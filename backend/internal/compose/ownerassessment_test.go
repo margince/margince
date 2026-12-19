@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -101,5 +102,50 @@ func TestOwnerMailContextNeverEstablishesAnAction(t *testing.T) {
 	response.ServedModel = "other"
 	if _, err := pass.readReview(maileval.PrivacyStage, response); err == nil {
 		t.Fatal("accepted an unapproved model")
+	}
+}
+
+func TestOwnerMailUsesTopicCuesWithoutSendingFileNames(t *testing.T) {
+	e := activities.MailEvidence{Subject: "Re: Confidential board meeting", Authored: "Thank you!", DocumentState: "unread",
+		Delivery: activities.MailDelivery{Direction: "inbound", Document: true, FileTitles: "legal-payroll-never-export.pdf"}}
+	input := ownerEvidence(e)
+	for _, key := range []string{"thread", "reply", "financial", "personnel", "legal", "confidential", "sensitive", "ack", "document"} {
+		if !input.Local.Flags[key] {
+			t.Errorf("missing %q", key)
+		}
+	}
+	q, _, err := input.questions(t.Context(), maileval.CheckStage, maileval.ContextStage)
+	if err != nil || strings.Contains(string(q.State), "never-export") {
+		t.Fatalf("private file name in context or invalid state: %v", err)
+	}
+	e.Authored = "Unsubscribe here. Verification\ncode: never-export"
+	input = ownerEvidence(e)
+	if !input.Local.Flags["marketing"] || strings.Contains(input.Short.Current, "never-export") {
+		t.Fatal("missed promotion or split access code")
+	}
+}
+
+func TestOwnerMailUsesTheRegisteredQuestionAndReviewForms(t *testing.T) {
+	x := ownerEvidence(activities.MailEvidence{Subject: "Plan", Authored: "Please review the plan.", DocumentState: "none", Delivery: activities.MailDelivery{Direction: "inbound"}})
+	for _, c := range ownerCases() {
+		if ownerSite(c.stage, c.purpose) != c.site {
+			t.Errorf("unreachable case %q", c.site)
+		}
+		q, _, err := x.questions(t.Context(), c.stage, c.purpose)
+		if err != nil {
+			t.Fatal(err)
+		}
+		review, err := x.review(t.Context(), c.review)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if full := strings.Contains(string(q.State), "DirectionDisputed"); full != (c.purpose == maileval.ContextStage) {
+			t.Errorf("wrong context for %s", c.site)
+		}
+		for _, word := range []string{"ownerTerms", "ownerPromises"} {
+			if strings.Contains(review.System, word) || strings.Contains(fmt.Sprint(q.Questions), word) {
+				t.Errorf("identifier %s escaped into %s", word, c.site)
+			}
+		}
 	}
 }

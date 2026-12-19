@@ -13,7 +13,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -25,33 +24,14 @@ type ownerModel interface {
 }
 
 func ownerEvidence(e activities.MailEvidence) ownerInput {
-	d := e.Delivery
-	role := e.Role.Role
-	if role == "" {
-		role = "unknown"
-	}
-	direction := "inbound"
-	if d.Sent {
-		direction = "outbound"
-	}
-	disputed := d.Direction != direction
-	machine := e.Origin == mailMachine
-	files := e.DocumentState != mailNoFiles
 	t := capture.PendingThread{Subject: e.Subject, Body: e.Authored}
 	signature := t.HasSigningLink()
-	flags := maileval.Signals{
-		"authenticated": d.Authenticated, "auto": machine, "bulk": d.List, "calendar": d.Calendar,
-		"sent": d.Sent, "thread": len(e.Prior) > 0, "reply": mailsubject.WithoutReplyPrefix(e.Subject) != e.Subject,
-		"forward": mailsubject.IsForward(e.Subject), "document": d.Document, "signature": signature,
-		"humanFile": files && e.Origin == activities.OriginHuman, "service": e.Wrapper != "",
-	}
-	for key, on := range flags {
-		if !on {
-			delete(flags, key)
-		}
-	}
-	local := maileval.OwnerEvidence{Readable: true, Role: role, Direction: direction, Flags: flags}
-	local = local.WithCurrentText(e.Subject, e.Authored)
+	local, disputed := maileval.ObserveOwnerMail(e, signature)
+	flags := local.Flags
+	d := e.Delivery
+	direction, role := local.Direction, local.Role
+	machine := e.Origin == mailMachine
+	files := e.DocumentState != mailNoFiles
 	subject := ownerHide(e.Subject)
 	p := ownerPayload{Subject: textcut.Runes(subject, 240), Current: ownerHide(e.Authored), Direction: direction, Role: role,
 		Origin: e.Origin, MachineSender: machine, CalendarPart: d.Calendar, Attachments: files, SigningRequest: signature}
@@ -61,7 +41,7 @@ func ownerEvidence(e activities.MailEvidence) ownerInput {
 	p.Excerpt = e.Excerpt || p.Subject != subject
 	rich := ownerRichPayload{ownerPayload: p, SenderVerified: d.Authenticated, ProviderSent: d.Sent && !disputed,
 		Reply: flags["reply"], Forward: flags["forward"], MultiRecipient: role == "multiple", HeaderIndicatesService: flags["service"],
-		Distribution: d.List, Document: d.Document, SignatureCorrespondence: signature, CredentialNotification: local.Flags["security"], DirectionDisputed: disputed}
+		Distribution: d.List, Document: d.Document, SignatureCorrespondence: flags["signature"], CredentialNotification: local.Flags["security"], DirectionDisputed: disputed}
 	if earlier := ownerHide(e.Quoted); len(earlier) > 30 {
 		p.QuotedHistory, rich.QuotedHistory = true, true
 		p.EarlierQuotedText = textcut.HeadTail(earlier, 640)
@@ -87,6 +67,7 @@ func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailS
 		return uncertainMail(mailBlocked), errors.New("mail decision client unavailable")
 	}
 	pass := ownerPass{input: ownerEvidence(s.Evidence), authored: s.Evidence.Authored}
+	pass.input.Local.LocalWork = s.LocalAssessment(now).Work == "work"
 	subjects := &model.Subjects{Activities: []ids.UUID{id}}
 	rank, err := pass.run(func(stage, purpose maileval.OwnerStage) (maileval.OwnerVote, error) {
 		if err := check(); err != nil {
@@ -116,6 +97,9 @@ func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailS
 			return pass.readReview(stage, response)
 		}
 	})
+	if errors.Is(err, errUnsafeMail) {
+		return uncertainMail(mailAccepted), nil
+	}
 	if err != nil {
 		return uncertainMail(mailFailed), err
 	}

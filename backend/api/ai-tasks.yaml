@@ -128,7 +128,7 @@ tasks:
     execution_mode: background
     status: shipped
     subject_restriction: honour
-    sites: [classification, action_check, passage, context_check, privacy]
+    sites: [classification, action_check, passage, context_check, short_check, privacy]
     company_context: none
     decision: true
     no_payload: true

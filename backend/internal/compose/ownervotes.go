@@ -19,6 +19,7 @@ import (
 )
 
 const (
+	ownerShort    = "short_check"
 	ownerAbstain  = "abstain"
 	ownerClassify = "classification"
 	ownerAction   = "action_check"
@@ -38,6 +39,9 @@ func ownerSite(stage, purpose maileval.OwnerStage) string {
 	}
 	if purpose == maileval.ReviewStage {
 		return ownerAction
+	}
+	if purpose == maileval.StrongStage {
+		return ownerShort
 	}
 	return ownerContext
 }

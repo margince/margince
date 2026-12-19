@@ -2737,6 +2737,7 @@ public.capture_import.id uuid NOT NULL gen=- def=uuidv7()
 public.capture_import.imported_at timestamp with time zone NOT NULL gen=- def=now()
 public.capture_import.legal_entity_id uuid gen=- def=-
 public.capture_import.mail_due_at timestamp with time zone gen=- def=-
+public.capture_import.mail_review_digest text gen=- def=-
 public.capture_import.posture_at_import text gen=- def=-
 public.capture_import.provider_message_ids text[] NOT NULL gen=- def='{}'::text[]
 public.capture_import.provider_received_at timestamp with time zone gen=- def=-

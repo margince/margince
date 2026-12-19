@@ -599,6 +599,7 @@ func declarationStillInTree(t *testing.T, sentence string) bool {
 // schema, against the sentence in their code that says why.
 // gatekit:fixture each site's own sentence for why its JSON reply has no schema. Expected data, checked to still exist.
 var declaredSchemaless = map[string]string{
+	"mail_assessment/short_check":    "Owner review keeps the unconstrained output used for cost",
 	"mail_assessment/classification": "Owner review keeps the unconstrained output used for cost",
 	"mail_assessment/action_check":   "Owner review keeps the unconstrained output used for cost",
 	"mail_assessment/context_check":  "Owner review keeps the unconstrained output used for cost",

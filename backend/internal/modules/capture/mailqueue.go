@@ -78,3 +78,19 @@ func refreshOwnerMailTx(ctx context.Context, tx pgx.Tx, thread string, reader id
 		pgx.StrictNamedArgs{"thread": thread, "reader": reader})
 	return err
 }
+
+// ReserveReview spends at most one model pass on a reader's revision, even
+// after a lost checkpoint. A replacement lease cannot use an old worker's slot.
+func (l MailLease) ReserveReview(ctx context.Context, tx pgx.Tx, digest string) (bool, error) {
+	tag, err := tx.Exec(ctx, `UPDATE capture_import SET mail_review_digest=@digest
+ WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease AND mail_due_at>now()
+ AND mail_review_digest IS DISTINCT FROM @digest`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, "digest": digest})
+	return tag.RowsAffected() == 1, err
+}
+
+// ReleaseReview is only for a refusal before the first provider call.
+func (l MailLease) ReleaseReview(ctx context.Context, tx pgx.Tx, digest string) error {
+	_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_review_digest=NULL
+ WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease AND mail_review_digest=@digest`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, "digest": digest})
+	return err
+}

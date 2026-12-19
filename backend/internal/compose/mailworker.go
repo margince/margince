@@ -12,10 +12,15 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
+
+const mailSpent = "already_attempted"
+
+var errReviewSpent = errors.New("mail revision already attempted or claim expired")
 
 func mailPressure(db *database.DB) bool {
 	s := db.Pool().Stat()
@@ -50,7 +55,7 @@ func drainOwnerMail(ctx context.Context, db *database.DB, route *mailRoute, pres
 		case err != nil:
 			stop = mailFailed
 		}
-		done := err == nil && (stop == mailAccepted || stop == "reuse" || stop == mailLocal)
+		done := err == nil && (stop == mailAccepted || stop == "reuse" || stop == mailLocal || stop == mailSpent)
 		if err := db.Tx(ctx, func(tx pgx.Tx) error { return l.Checkpoint(ctx, tx, done) }); err != nil {
 			stop = "checkpoint_failed"
 		}
@@ -73,6 +78,9 @@ func assessOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 	if decision.Stop == "disabled" && route.owner != nil && s.Evidence.Delivery.Original {
 		call, cancel := context.WithDeadline(ctx, l.Until)
 		defer cancel()
+		checks := 0
+		reserved := false
+		digest := s.Evidence.Digest
 		decision, err = runOwnerAssessment(call, route.owner, s, l.Activity, now, func() error {
 			live, err := store.MailSnapshot(call, l.Activity)
 			if err != nil {
@@ -81,9 +89,29 @@ func assessOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 			if live.Version != s.Version || live.Evidence.Digest != s.Evidence.Digest || live.SourceVersion != s.SourceVersion {
 				return apperrors.ErrConflict
 			}
+			checks++
+			if checks == 1 {
+				if err := db.Tx(call, func(tx pgx.Tx) error {
+					var err error
+					reserved, err = l.ReserveReview(call, tx, digest)
+					return err
+				}); err != nil {
+					return err
+				}
+				if !reserved {
+					return errReviewSpent
+				}
+			}
 			return call.Err()
 		})
+		if errors.Is(err, errReviewSpent) {
+			return mailSpent, nil
+		}
 		if err != nil {
+			if reserved && checks == 1 && (errors.Is(err, ai.ErrMailUnbound) || errors.Is(err, ai.ErrBudgetDeferred) || errors.Is(err, ai.ErrSubjectRestricted)) {
+				release := db.Tx(ctx, func(tx pgx.Tx) error { return l.ReleaseReview(ctx, tx, digest) })
+				return mailBlocked, errors.Join(err, release)
+			}
 			return mailFailed, err
 		}
 		ctx = call

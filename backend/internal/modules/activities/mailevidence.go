@@ -27,6 +27,7 @@ const MailProjectionVersion = "email-v4"
 // MailDelivery carries observed facts for private classification. A guessed
 // direction never establishes authorship.
 type MailDelivery struct {
+	FileTitles                                              string
 	Direction                                               string
 	Authenticated, Sent, Calendar, List, Original, Document bool
 }

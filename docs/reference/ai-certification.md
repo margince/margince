@@ -126,7 +126,7 @@ Your data goes to: global cloud. 32 of 40 features ready (13 re-checks pending).
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right in 54 of 57 tries (at least 89%); tested on one model call of it; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemini-3.8-flash · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (30 of 30, at least 94%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium</sub> | Right every time (108 of 108, at least 98%); scored by `claude-sonnet-5-5` |
@@ -231,7 +231,7 @@ Your data goes to: EU-hosted cloud. 32 of 40 features ready (13 re-checks pendin
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right in 54 of 57 tries (at least 89%); tested on one model call of it; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemini-3.8-flash · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (30 of 30, at least 94%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium, measured on `gemini`</sub> | Right every time (108 of 108, at least 98%); scored by `claude-sonnet-5-5` |
@@ -336,7 +336,7 @@ Your data goes to: global cloud. 31 of 40 features ready (22 re-checks pending).
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ✅ Ready</sub> | Right every time (15 of 15, at least 90%); scored by `gemini-3.8-flash` |
 | Onboarding read <sub>`cold_start`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ⚠️ Usable with care</sub> | Right in 35 of 36 tries (at least 91%); tested on one model call of it; scored by `gemini-3.8-flash` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>claude-sonnet-5-5 · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ✅ Ready</sub> | Right in 22 of 27 tries (at least 70%); answer quality below the bar in one test case; scored by `gemini-3.8-flash` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ✅ Ready · re-check pending</sub> | Right every time (18 of 18, at least 91%); scored by `gemini-3.8-flash` · re-check pending |
 | Record summary <sub>`summarize`</sub> | ❌ Not reliable yet<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ⚠️ Usable with care · re-check pending</sub> | Right in 99 of 108 tries (at least 87%); one test case wrong too often; answer quality below the bar in one test case; scored by `gemini-3.8-flash` · re-check pending |
@@ -441,7 +441,7 @@ Your data goes to: global cloud. 24 of 40 features ready (22 re-checks pending).
 | Offer drafting <sub>`offer_draft`</sub> | ⚠️ Usable with care<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ❌ Not reliable yet</sub> | Right in 23 of 24 tries (at least 87%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ⚠️ Usable with care<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ✅ Ready</sub> | Right in 42 of 45 tries (at least 86%); tested on one model call of it; answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gpt-5.4-mini · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ⚠️ Usable with care</sub> | Right in 22 of 27 tries (at least 70%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ✅ Ready · re-check pending</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` · re-check pending |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ⚠️ Usable with care · re-check pending</sub> | Right every time (96 of 96, at least 98%); scored by `claude-sonnet-5-5` · re-check pending |
@@ -546,7 +546,7 @@ Your data goes to: global cloud. 21 of 40 features ready (15 re-checks pending).
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right every time (39 of 39, at least 95%); tested on one model call of it; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemma-4-31b-it · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right in 20 of 21 tries (at least 85%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ❌ Not reliable yet<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right in 108 of 129 tries (at least 79%); answer quality below the bar in 4 test cases; scored by `claude-sonnet-5-5` |
@@ -651,7 +651,7 @@ Your data goes to: global cloud. 29 of 40 features ready (12 re-checks pending).
 | Offer drafting <sub>`offer_draft`</sub> | ⚠️ Usable with care<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right in 37 of 39 tries (at least 88%); answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (36 of 36, at least 95%); tested on one model call of it; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>deepseek-v4.1-flash · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right in 27 of 33 tries (at least 71%); scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (102 of 102, at least 98%); scored by `claude-sonnet-5-5` |
@@ -756,7 +756,7 @@ Your data goes to: EU-hosted cloud. 8 of 40 features ready (21 re-checks pending
 | Offer drafting <sub>`offer_draft`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready</sub> | Right in 56 of 60 tries (at least 87%); answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready</sub> | Right in 45 of 48 tries (at least 87%); tested on one model call of it; one test case wrong too often; answer quality below the bar in 3 test cases; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>mistral-small-2603 · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ❌ Not reliable yet</sub> | Right in 16 of 30 tries (at least 41%); 2 test cases wrong too often; answer quality below the bar in 3 test cases; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ⚠️ Usable with care<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready · re-check pending</sub> | Right in 20 of 21 tries (at least 85%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` · re-check pending |
 | Record summary <sub>`summarize`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ❌ Not reliable yet · re-check pending</sub> | Right in 160 of 204 tries (at least 74%); 2 test cases wrong too often; answer quality below the bar in 14 test cases; scored by `claude-sonnet-5-5` · re-check pending |
@@ -861,7 +861,7 @@ Your data goes to: your own servers. 0 of 40 features ready. Preset file: [`gemm
 | Offer drafting <sub>`offer_draft`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `offer_draft/draft` on this model |
 | Onboarding read <sub>`cold_start`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `cold_start/acts`, `cold_start/company_message`, `cold_start/field_extract`, `cold_start/sitereadmessage` on this model |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemma4:12b · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `report_setup/custom_report_setup`, `report_setup/initiative_setup`, `report_setup/sales_goal_months` on this model |
 | Reading what a company needs <sub>`account_scan`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `account_scan/company_scan` on this model |
 | Record summary <sub>`summarize`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `summarize/company_ask`, `summarize/contact_brief`, `summarize/deal_room_brief`, `summarize/company_dossier`, `summarize/meeting_brief`, `summarize/meeting_plan`, `summarize/company_brief`, `summarize/standing_line`, `summarize/task_explanation` on this model |
@@ -1544,12 +1544,12 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 | | |
 |---|---:|
-| Shipped invocation sites | 70 |
+| Shipped invocation sites | 71 |
 | … best state `current` | 46 |
 | … best state `partial` | 0 |
 | … best state `stale` | 18 |
-| … `absent` on every binding | 6 |
-| Scenarios in the corpus | 419 |
+| … `absent` on every binding | 7 |
+| Scenarios in the corpus | 421 |
 | Committed records | 468 |
 | Bindings measured | 17 |
 
@@ -1614,7 +1614,7 @@ today. It says nothing about how well the model did; that is the band.
 <details>
 <summary>Every site, and the best model tested on it</summary>
 
-### Index of sites (70)
+### Index of sites (71)
 
 Which model to run each site on, and what that choice rests on.
 
@@ -1654,6 +1654,7 @@ Which model to run each site on, and what that choice rests on.
 | [`mail_assessment/context_check`](#mail_assessmentcontext_check) | - | - | - | `absent` | 2 | 0 |
 | [`mail_assessment/passage`](#mail_assessmentpassage) | - | - | - | `absent` | 2 | 0 |
 | [`mail_assessment/privacy`](#mail_assessmentprivacy) | - | - | - | `absent` | 2 | 0 |
+| [`mail_assessment/short_check`](#mail_assessmentshort_check) | - | - | - | `absent` | 2 | 0 |
 | [`nl_search/filter_propose`](#nl_searchfilter_propose) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.94, 1.00] | `current` | 9 | 14 |
 | [`nl_search/search_data_plan`](#nl_searchsearch_data_plan) | - | - | - | `stale` | 7 | 10 |
 | [`offer_draft/draft`](#offer_draftdraft) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.90, 1.00] | `current` | 5 | 14 |
@@ -3477,6 +3478,24 @@ Scenarios (2):
 |---|---|---|---|
 | `privacy_ordinary` | `accepted` | checked mechanically | [privacy_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/privacy_ordinary.yaml) |
 | `privacy_specific` | `accepted` | checked mechanically | [privacy_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/privacy_specific.yaml) |
+
+No record: this site has never been certified on any binding.
+
+</details>
+
+<details>
+<summary><code>mail_assessment/short_check</code>: 2 scenario(s), 0 record(s), best state absent</summary>
+
+##### `mail_assessment/short_check`
+
+Scope a run of it can claim: `full_invocation`.
+
+Scenarios (2):
+
+| Scenario | Expects | Quality | Case |
+|---|---|---|---|
+| `short_check_ordinary` | `accepted` | checked mechanically | [short_check_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/short_check_ordinary.yaml) |
+| `short_check_specific` | `accepted` | checked mechanically | [short_check_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/short_check_specific.yaml) |
 
 No record: this site has never been certified on any binding.
 

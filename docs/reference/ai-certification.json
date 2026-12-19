@@ -1,11 +1,11 @@
 {
   "totals": {
-    "sites": 70,
+    "sites": 71,
     "sites_best_current": 46,
     "sites_best_partial": 0,
     "sites_best_stale": 18,
-    "sites_absent": 6,
-    "scenarios": 419,
+    "sites_absent": 7,
+    "scenarios": 421,
     "records": 468,
     "bindings": 17,
     "self_judged_records": 0
@@ -546,7 +546,8 @@
             "mail_assessment/classification",
             "mail_assessment/context_check",
             "mail_assessment/passage",
-            "mail_assessment/privacy"
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -1826,7 +1827,8 @@
             "mail_assessment/classification",
             "mail_assessment/context_check",
             "mail_assessment/passage",
-            "mail_assessment/privacy"
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -3160,7 +3162,8 @@
             "mail_assessment/classification",
             "mail_assessment/context_check",
             "mail_assessment/passage",
-            "mail_assessment/privacy"
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -4311,7 +4314,8 @@
             "mail_assessment/classification",
             "mail_assessment/context_check",
             "mail_assessment/passage",
-            "mail_assessment/privacy"
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -5462,7 +5466,8 @@
             "mail_assessment/classification",
             "mail_assessment/context_check",
             "mail_assessment/passage",
-            "mail_assessment/privacy"
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -6613,7 +6618,8 @@
             "mail_assessment/classification",
             "mail_assessment/context_check",
             "mail_assessment/passage",
-            "mail_assessment/privacy"
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -7764,7 +7770,8 @@
             "mail_assessment/classification",
             "mail_assessment/context_check",
             "mail_assessment/passage",
-            "mail_assessment/privacy"
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -8967,7 +8974,8 @@
             "mail_assessment/classification",
             "mail_assessment/context_check",
             "mail_assessment/passage",
-            "mail_assessment/privacy"
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -9641,7 +9649,7 @@
     {
       "name": "Claude",
       "answer": "mostly",
-      "sites_shipped": 70,
+      "sites_shipped": 71,
       "sites_measured": 64,
       "ready": 37,
       "usable_with_care": 4,
@@ -10661,7 +10669,7 @@
     {
       "name": "Deepseek",
       "answer": "mostly",
-      "sites_shipped": 70,
+      "sites_shipped": 71,
       "sites_measured": 64,
       "ready": 35,
       "usable_with_care": 5,
@@ -11656,7 +11664,7 @@
     {
       "name": "GPT",
       "answer": "mostly",
-      "sites_shipped": 70,
+      "sites_shipped": 71,
       "sites_measured": 64,
       "ready": 34,
       "usable_with_care": 8,
@@ -12676,7 +12684,7 @@
     {
       "name": "Gemini",
       "answer": "mostly",
-      "sites_shipped": 70,
+      "sites_shipped": 71,
       "sites_measured": 64,
       "ready": 43,
       "usable_with_care": 4,
@@ -13733,7 +13741,7 @@
     {
       "name": "Gemma",
       "answer": "not_yet",
-      "sites_shipped": 70,
+      "sites_shipped": 71,
       "sites_measured": 64,
       "ready": 28,
       "usable_with_care": 14,
@@ -14753,7 +14761,7 @@
     {
       "name": "Mistral",
       "answer": "not_yet",
-      "sites_shipped": 70,
+      "sites_shipped": 71,
       "sites_measured": 63,
       "ready": 24,
       "usable_with_care": 11,
@@ -30413,6 +30421,30 @@
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_specific.yaml"
+        }
+      ],
+      "records": []
+    },
+    {
+      "task": "mail_assessment",
+      "site": "short_check",
+      "key": "mail_assessment/short_check",
+      "scope": "full_invocation",
+      "missing_context_scopes": [],
+      "best_state": "absent",
+      "recommended": null,
+      "scenarios": [
+        {
+          "name": "short_check_ordinary",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_ordinary.yaml"
+        },
+        {
+          "name": "short_check_specific",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_specific.yaml"
         }
       ],
       "records": []

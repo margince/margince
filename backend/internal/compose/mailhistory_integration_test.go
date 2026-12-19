@@ -245,6 +245,12 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	audience := activityAudience(t, e, ref.ID)
 	fixture := &ownerFixture{id: ref.ID}
 	lease := capture.MailLease{Activity: ref.ID, Reader: e.Rep1, Until: time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC)}
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_due_at=@until WHERE activity_id=@id AND user_id=@reader`, pgx.StrictNamedArgs{"id": ref.ID, "until": lease.Until, "reader": lease.Reader})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	check := func(route *mailRoute, want string) {
 		t.Helper()
 		got, err := assessOwnerMail(reader, e.DB(), e.Activities, route, lease, at)
@@ -255,6 +261,19 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	check(&mailRoute{}, "disabled")
 	route := &mailRoute{owner: fixture}
 	check(route, mailAccepted)
+	if err := e.DB().Tx(reader, func(tx pgx.Tx) error {
+		s, err := e.Activities.MailSnapshot(reader, ref.ID)
+		if err != nil {
+			return err
+		}
+		reserved, err := lease.ReserveReview(reader, tx, s.Evidence.Digest)
+		if reserved {
+			return errors.New("allowed another paid pass for the same evidence")
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	check(route, "reuse")
 	s, err := e.Activities.MailSnapshot(reader, ref.ID)
 	if err != nil {

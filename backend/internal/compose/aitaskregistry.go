@@ -11,7 +11,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/chatsummary"
 	"github.com/margince/margince/backend/internal/compose/chattasks"
 	"github.com/margince/margince/backend/internal/compose/goalproposal"
-	"github.com/margince/margince/backend/internal/compose/maileval"
+
 	"github.com/margince/margince/backend/internal/compose/reportsetup"
 	"github.com/margince/margince/backend/internal/compose/rewrite"
 	"github.com/margince/margince/backend/internal/compose/searchplan"
@@ -36,13 +36,7 @@ func NewTaskCensus() (*aitasks.Registry, error) {
 		register(ai.SiteKindMultiTurn, task, variant, c)
 	}
 
-	for _, owner := range []ownerMailCases{
-		{ownerClassify, maileval.DecisionStage, maileval.DecisionStage, maileval.StrongStage},
-		{ownerAction, maileval.CheckStage, maileval.ReviewStage, maileval.ReviewStage},
-		{ownerPassage, maileval.LocateStage, maileval.ReviewStage, maileval.ReviewStage},
-		{ownerContext, maileval.CheckStage, maileval.ContextStage, maileval.ContextStage},
-		{ownerPrivacy, maileval.TopicStage, maileval.ContextStage, maileval.PrivacyStage},
-	} {
+	for _, owner := range ownerCases() {
 		oneShot(ai.TaskMailAssessment, owner.site, owner)
 	}
 	oneShot(ai.TaskCaptureClassify, "classify", captureClassifyCases{})

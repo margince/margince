@@ -12,6 +12,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
+// ErrMailUnbound signals that no provider attempt took place.
+var ErrMailUnbound = errors.New("ai: bind both mail models before assessment")
+
 const (
 	MailDecisionModel = geminiDecisionTwo
 	MailReviewModel   = geminiHydrogen
@@ -53,7 +56,7 @@ func (r *Router) DecideMail(ctx context.Context, task Task, site string, q decis
 	b := r.binding()
 	order, _ := b.ladder(task)
 	if b.decisions == nil || b.decisions.meta.provider != providerGeminiDecision || b.decisions.meta.model != MailDecisionModel || len(b.mailReviewLadder(order)) == 0 {
-		return decision.Response{}, ErrAllTiersFailed
+		return decision.Response{}, ErrMailUnbound
 	}
 	result, err := r.probeDecision(ctx, task, site, q, nil, b)
 	if err != nil {

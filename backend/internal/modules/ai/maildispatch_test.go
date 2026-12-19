@@ -27,12 +27,12 @@ func TestMailDecisionsRequireBothBindingsAndMeterTheGroupOnce(t *testing.T) {
 		_, err := f.router.DecideMail(wsContext(t), TaskMailAssessment, "classification", q, subjects)
 		return err
 	}
-	if !errors.Is(ask(), ErrAllTiersFailed) || len(client.calls) != 0 {
+	if !errors.Is(ask(), ErrMailUnbound) || len(client.calls) != 0 {
 		t.Fatal("allowed an unrelated decisions provider")
 	}
 	b := f.router.binding()
 	b.decisions.meta = routeMeta{provider: providerGeminiDecision, model: MailDecisionModel}
-	if !errors.Is(ask(), ErrAllTiersFailed) || len(client.calls) != 0 {
+	if !errors.Is(ask(), ErrMailUnbound) || len(client.calls) != 0 {
 		t.Fatal("charged before a review model was available")
 	}
 	b.routeMeta[TierPremium] = routeMeta{provider: providerGemini, model: MailReviewModel}
