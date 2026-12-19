@@ -2731,6 +2731,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.lead_replied": "Nachfassen bei Lead-Antworten",
   "systemJob.lead_router": "Lead-Zuweisung",
   "systemJob.lead_sla_scan": "Prüfung der Lead-Reaktionszeit",
+  "systemJob.colleague_test_close": "Schließen von Test-Leads des Teams",
   "systemJob.link_reconcile": "Reparatur von Datensatzverknüpfungen",
   "systemJob.linkedin_match": "Zuordnung des LinkedIn-Imports",
   "systemJob.linkedin_rematch": "Zuordnung des LinkedIn-Imports",
@@ -6663,6 +6664,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Hat sich für die Konkurrenz entschieden",
   "leadReasons.builtin.no_interest": "Kein Interesse",
   "leadReasons.builtin.not_reachable": "Nicht erreichbar",
+  "leadReasons.builtin.test_by_a_colleague": "Test eines Teammitglieds",
   "leadReasons.builtin.duplicate_or_spam": "Dublette oder Spam",
   "leadReasons.inUse_one":
     "{count} Lead hat diesen Grund. Deaktiviere den Grund stattdessen.",
@@ -6946,6 +6948,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.terminalDisqualified":
     "Disqualifiziert. Dieser Lead ist schreibgeschützt.",
   "lead.marker": "Lead",
+  "lead.colleagueTest": "Test eines Teammitglieds",
   "lead.assignToMe": "Mir zuweisen",
   "lead.saveOverride": "Überschreibung speichern",
   "lead.overrideScoreValue": "Score",

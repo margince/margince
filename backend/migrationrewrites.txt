@@ -438,3 +438,5 @@
 1797600002_pipeline_deal_name_template_has_the_label_limit.down.sql | * | re-creates those two text_bound triggers as they were; it changes no existing row
 1797665017_home_review_sharing.up.sql | * | installs triggers for future mail and visibility changes without rewriting any existing row
 1797665017_home_review_sharing.down.sql | * | restores the previous triggers without changing any existing row
+1797668447_a_colleagues_test_post_is_a_marked_lead.down.sql | lead, lead_disqualify_reason | clears the one built-in reason from the leads that name it, which only a marked test lead can, then drops the column
+1797668447_a_colleagues_test_post_is_a_marked_lead.up.sql | lead_disqualify_reason | inserts one built-in reason, found by its shipped key, and changes no existing row

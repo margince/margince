@@ -61981,6 +61981,9 @@ type Lead struct {
 	// CapturedBy Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.
 	CapturedBy *string `json:"captured_by,omitempty"`
 
+	// ColleagueTestAt Set when a colleague tested the website form with their own address. Such a lead stays out of every list of work and closes by itself a week later.
+	ColleagueTestAt *time.Time `json:"colleague_test_at,omitempty"`
+
 	// CompanyFacts What the company the lead is linked to (`company_id`) records, read from the company record and never written through the lead. Sent only while `company_id` is set and the reader may open that company. Absent otherwise, including for a seat that may not read companies.
 	CompanyFacts *LeadCompanyFacts `json:"company_facts,omitempty"`
 
@@ -89486,6 +89489,10 @@ type ListLeadsParams struct {
 	// MinScore Triage by score.
 	MinScore *int `form:"min_score,omitempty" json:"min_score,omitempty"`
 
+	// ColleagueTest `false` leaves out the leads a colleague's website form test made, which are nobody's
+	// work. `true` returns only those. Omitted returns both.
+	ColleagueTest *bool `form:"colleague_test,omitempty" json:"colleague_test,omitempty"`
+
 	// Industry Leads in one industry, matched exactly on the code; a value outside the list is `422`.
 	// A lead is in the industry of the company it is linked to, and in its own `industry` when
 	// it is linked to none, or that company has none. A company outside the caller's row
@@ -104337,6 +104344,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "captured_by")
 	}
 
+	if raw, found := object["colleague_test_at"]; found {
+		err = json.Unmarshal(raw, &a.ColleagueTestAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'colleague_test_at': %w", err)
+		}
+		delete(object, "colleague_test_at")
+	}
+
 	if raw, found := object["company_facts"]; found {
 		err = json.Unmarshal(raw, &a.CompanyFacts)
 		if err != nil {
@@ -104890,6 +104905,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 	object["captured_by"], err = json.Marshal(a.CapturedBy)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'captured_by': %w", err)
+	}
+
+	if a.ColleagueTestAt != nil {
+		object["colleague_test_at"], err = json.Marshal(a.ColleagueTestAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'colleague_test_at': %w", err)
+		}
 	}
 
 	if a.CompanyFacts != nil {
@@ -154823,6 +154845,19 @@ func (siw *ServerInterfaceWrapper) ListLeads(w http.ResponseWriter, r *http.Requ
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "min_score"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "min_score", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "colleague_test" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "colleague_test", r.URL.Query(), &params.ColleagueTest, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "colleague_test"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "colleague_test", Err: err})
 		}
 		return
 	}

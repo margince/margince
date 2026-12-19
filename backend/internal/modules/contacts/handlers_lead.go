@@ -27,6 +27,7 @@ func (h Handlers) ListLeads(w http.ResponseWriter, r *http.Request, params crmco
 		CapturedByKind:  capturedByKindArg(params.CapturedByKind),
 		AiWritten:       params.AiWritten,
 		MinScore:        params.MinScore,
+		ColleagueTest:   params.ColleagueTest,
 		Source:          params.Source,
 		Origin:          params.Origin,
 		SLAState:        params.SlaState,

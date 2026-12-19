@@ -1687,6 +1687,7 @@ var listRecordFilters = map[string][]listFilter{
 	"lead": {
 		{Name: "ai_written", Type: "boolean"},
 		{Name: "captured_by_kind", Type: "string", Enum: []string{"human", "agent", "connector", "system"}},
+		{Name: "colleague_test", Type: "boolean"},
 		{Name: "company_id", Type: "string"},
 		{Name: "country", Type: "string"},
 		{Name: "from_contact_id", Type: "string"},

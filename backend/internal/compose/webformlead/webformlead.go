@@ -52,6 +52,7 @@ type Lander struct {
 	catalog    fieldcatalog.Reader
 	legacy     *automation.AutomationStore
 	fieldValue FieldValue
+	colleague  contacts.ColleagueRule
 	arrival    func(context.Context, ids.UUID, ids.UUID, activities.ActivityLinkInput) error
 	within     func(context.Context, func(context.Context) error) error
 }
@@ -59,9 +60,9 @@ type Lander struct {
 // New builds the lander. fieldValue reads a cf_<key> field the way the import
 // reads a cell, so a form and a spreadsheet accept the same text.
 func New(leads *contacts.Store, notes *activities.Store, catalog fieldcatalog.Reader,
-	legacy *automation.AutomationStore, fieldValue FieldValue,
+	legacy *automation.AutomationStore, fieldValue FieldValue, colleague contacts.ColleagueRule,
 ) Lander {
-	return Lander{leads: leads, activities: notes, catalog: catalog, legacy: legacy, fieldValue: fieldValue}
+	return Lander{leads: leads, activities: notes, catalog: catalog, legacy: legacy, fieldValue: fieldValue, colleague: colleague}
 }
 
 // WithArrival tells the final owner after a post without an inquiry policy lands.
@@ -91,10 +92,20 @@ func (l Lander) land(ctx context.Context, landing webforms.Landing) error {
 		return fmt.Errorf("compose: reading the lead custom fields: %w", err)
 	}
 	in := LeadInput(landing)
+	in.ColleagueRule = l.colleague
 	in.CustomFields = webFormCustomFields(active, landing.Enquiry, l.fieldValue)
 	target, err := l.lead(ctx, in)
 	if err != nil || target == nil {
 		return err
+	}
+	test, err := l.isColleagueTest(ctx, target, landing.Enquiry.Email)
+	if err != nil {
+		return err
+	}
+	if test {
+		// A colleague's post is nobody's work, even on a lead it could not mark.
+		// No inquiry policy takes it, and no owner is told about it.
+		landing.HandlingAutomationID = nil
 	}
 	if landing.HandlingAutomationID != nil && target.EntityType == (ids.LeadID{}).EntityType() {
 		owned, err := l.legacyOwnsInquiry(ctx, target.EntityID, landing.SourceKey)
@@ -120,10 +131,19 @@ func (l Lander) land(ctx context.Context, landing webforms.Landing) error {
 	if err != nil {
 		return fmt.Errorf("compose: writing the website form's note: %w", err)
 	}
-	if created && l.arrival != nil && landing.HandlingAutomationID == nil {
+	if created && !test && l.arrival != nil && landing.HandlingAutomationID == nil {
 		return l.arrival(ctx, landing.FormID, ids.UUID(note.Id), *target)
 	}
 	return nil
+}
+
+// isColleagueTest reports whether the posted address is a colleague's, and has
+// the lead the note lands on marked when it is a website-form lead.
+func (l Lander) isColleagueTest(ctx context.Context, target *activities.ActivityLinkInput, address string) (bool, error) {
+	if target.EntityType != (ids.LeadID{}).EntityType() {
+		return false, nil
+	}
+	return l.leads.ColleagueTestPost(ctx, l.colleague, ids.From[ids.LeadKind](target.EntityID), address)
 }
 
 // lead answers the record the note belongs on. Nil with no error means nothing
