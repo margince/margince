@@ -74,9 +74,9 @@ func (s *Store) CompleteContactTasksAnsweredByTx(ctx context.Context, tx pgx.Tx,
 func (s *Store) completeGuardedReviewTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, guard *crmcontracts.FollowUpGuard) (int, error) {
 	var task ids.UUID
 	err := tx.QueryRow(ctx, `SELECT task.id FROM activity task
- WHERE task.id=@review AND task.version=@revision AND task.assignee_id::text=@sender
+ WHERE task.id=@review AND task.version=@revision AND task.assignee_id::text=@reviewOwner
  AND task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.restricted_at IS NULL
- AND `+overnightReviewSQL("task")+` FOR UPDATE`, pgx.NamedArgs{"review": guard.TaskId, "revision": guard.TaskVersion, "sender": human}).Scan(&task)
+ AND `+overnightReviewSQL("task")+` FOR UPDATE`, pgx.NamedArgs{"review": guard.TaskId, "revision": guard.TaskVersion, "reviewOwner": human}).Scan(&task)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
 	}

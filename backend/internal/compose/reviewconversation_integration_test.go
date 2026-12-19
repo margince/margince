@@ -139,13 +139,13 @@ func checkProposalSend(t *testing.T, change string) {
 			t.Fatal(err)
 		}
 	}
-	e.checkReviewDelivery(t, reader, anchor, ids.UUID(task.Id), change == "unchanged")
+	e.checkReviewDelivery(reader, t, anchor, ids.UUID(task.Id), change == "unchanged")
 	if got := e.WsCount(t, `SELECT count(*) FROM activity WHERE id=@other AND NOT is_done`, pgx.NamedArgs{"other": other.Id}); got != 1 {
 		t.Fatal("the reply closed a different task")
 	}
 }
 
-func (e *reconcileEnv) checkReviewDelivery(t *testing.T, reader context.Context, anchor, task ids.UUID, completes bool) {
+func (e *reconcileEnv) checkReviewDelivery(reader context.Context, t *testing.T, anchor, task ids.UUID, completes bool) {
 	t.Helper()
 	var delivery, email ids.UUID
 	if err := e.Pool.QueryRow(reader, `SELECT id,activity_id FROM comms_outbound WHERE answers_activity_id=@anchor`, pgx.NamedArgs{"anchor": anchor}).Scan(&delivery, &email); err != nil {
