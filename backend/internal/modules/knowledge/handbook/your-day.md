@@ -8,7 +8,7 @@
 
 The **Worklist** puts buyers to answer, tasks due, promises made, deals at risk and items to check in order. On **Home**, the tabs at the top go to **Deals**, **Leads** and **Meetings**. **Open Worklist** opens the first item. Press a task to see its details. A task that asks you to write, call or book a meeting shows that step, such as **Email**, beside **Done**.
 
-When you email a task's contact after the task was created, Margince marks the task done and shows a receipt in **Done for you**. Bulk mail and a contact named only in Bcc do not count. **Undo** reopens the task; the same email will not close it again. This includes tasks from website requests. You can also choose **Mark handled** to finish one of those tasks. After an upgrade, Margince applies this rule once to the email it already holds, and those tasks show in **Done for you** with **Undo** too.
+A confirmed send finishes the deal review you wrote from unless you edited or reassigned it. Email can finish a task to reply or reach someone, and a booking can finish a task to meet or reach them. Bulk mail and Bcc alone do not count. If two tasks fit and the evidence does not point to one, both stay open. In **Done for you**, choose **Undo** to reopen a task and keep the same email from closing it again. For a website request, you can also choose **Mark handled**.
 
 Open a task's details, press **More** and choose **Log what happened** to record the outcome and attach files. **Mark task done** starts selected. Clear it to keep the task open after logging the outcome. A task filed on no record asks which record the outcome is for: pick one, or press **Log without a record**. **Back** returns to the task's actions.
 
