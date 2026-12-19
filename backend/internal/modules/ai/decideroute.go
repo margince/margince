@@ -158,7 +158,7 @@ func (r *Router) probeDecision(ctx context.Context, task Task, site string, dreq
 	defer r.flushDetached(ctx, b, lc)
 	try, err := r.decisionAttempt(ctx, lc, b, task, site, dreq, gate)
 	if err != nil {
-		return DecisionProbe{}, err
+		return DecisionProbe{Asked: try.asked}, err
 	}
 	return DecisionProbe{Response: try.response, Asked: try.asked, Decided: try.decided, Answer: try.answer, Reason: try.reason, ServedModel: try.servedModel}, nil
 }
@@ -239,7 +239,7 @@ func (r *Router) callDecider(ctx context.Context, lc *logicalCall, b *binding, t
 	}
 	r.finalizeDecisionAttempt(ctx, lc, &trace, dreq, resp, errors.Join(callErr, meterErr), start)
 	if meterErr != nil {
-		return decisionTry{}, meterErr
+		return decisionTry{asked: true}, meterErr
 	}
 	try := decisionTry{response: resp, asked: true, servedModel: trace.ServedModel}
 	if callErr != nil {

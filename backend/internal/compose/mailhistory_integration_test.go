@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -230,6 +231,7 @@ func TestMailReceiptKeepsOriginalProofOnlyThroughInitialFileStorage(t *testing.T
 
 func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	e, reader, ctx, address, at := serviceMailbox(t)
+	e.GrantRole(t, e.Rep1, "rep")
 	raw := []byte("Message-ID: <review@example.test>\r\nFrom: editor@example.test\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) + "\r\nSubject: Scheduling\r\n\r\nPlease approve the revised schedule.")
 	msg, err := mailmap.Parse(raw, address)
 	if err != nil {
@@ -260,11 +262,21 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	}
 	check(&mailRoute{}, "disabled")
 	route := &mailRoute{owner: fixture}
+	fixture.refuse = true
+	if _, err := assessOwnerMail(reader, e.DB(), e.Activities, route, lease, at); !errors.Is(err, ai.ErrMailNotAttempted) {
+		t.Fatalf("refusal: %v", err)
+	}
+	fixture.refuse = false
 	check(route, mailAccepted)
 	if err := e.DB().Tx(reader, func(tx pgx.Tx) error {
 		s, err := e.Activities.MailSnapshot(reader, ref.ID)
 		if err != nil {
 			return err
+		}
+		lost := lease
+		lost.Until = at
+		if _, err := lost.ReserveReview(reader, tx, s.Evidence.Digest); !errors.Is(err, apperrors.ErrConflict) {
+			return errors.New("expected a lost lease")
 		}
 		reserved, err := lease.ReserveReview(reader, tx, s.Evidence.Digest)
 		if reserved {

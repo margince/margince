@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/config"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -85,7 +86,18 @@ func (l MailLease) ReserveReview(ctx context.Context, tx pgx.Tx, digest string) 
 	tag, err := tx.Exec(ctx, `UPDATE capture_import SET mail_review_digest=@digest
  WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease AND mail_due_at>now()
  AND mail_review_digest IS DISTINCT FROM @digest`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, "digest": digest})
-	return tag.RowsAffected() == 1, err
+	if err != nil || tag.RowsAffected() == 1 {
+		return err == nil, err
+	}
+	var spent bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM capture_import WHERE activity_id=@mailID AND user_id=@reader
+ AND mail_due_at=@lease AND mail_due_at>now() AND mail_review_digest=@digest)`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, "digest": digest}).Scan(&spent); err != nil {
+		return false, err
+	}
+	if !spent {
+		return false, apperrors.ErrConflict
+	}
+	return false, nil
 }
 
 // ReleaseReview is only for a refusal before the first provider call.

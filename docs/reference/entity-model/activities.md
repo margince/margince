@@ -6,7 +6,7 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## activity
 
-99 columns · primary key `(id)` · referenced by 55 foreign keys
+100 columns · primary key `(id)` · referenced by 55 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|

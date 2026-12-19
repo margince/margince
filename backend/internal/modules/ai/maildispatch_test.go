@@ -27,12 +27,12 @@ func TestMailDecisionsRequireBothBindingsAndMeterTheGroupOnce(t *testing.T) {
 		_, err := f.router.DecideMail(wsContext(t), TaskMailAssessment, "classification", q, subjects)
 		return err
 	}
-	if !errors.Is(ask(), ErrMailUnbound) || len(client.calls) != 0 {
+	if !errors.Is(ask(), ErrMailNotAttempted) || len(client.calls) != 0 {
 		t.Fatal("allowed an unrelated decisions provider")
 	}
 	b := f.router.binding()
 	b.decisions.meta = routeMeta{provider: providerGeminiDecision, model: MailDecisionModel}
-	if !errors.Is(ask(), ErrMailUnbound) || len(client.calls) != 0 {
+	if !errors.Is(ask(), ErrMailNotAttempted) || len(client.calls) != 0 {
 		t.Fatal("charged before a review model was available")
 	}
 	b.routeMeta[TierPremium] = routeMeta{provider: providerGemini, model: MailReviewModel}
@@ -42,8 +42,17 @@ func TestMailDecisionsRequireBothBindingsAndMeterTheGroupOnce(t *testing.T) {
 	if len(client.calls) != 1 || len(f.store.recorded) != 1 || f.store.recorded[0].TokensIn != 400 {
 		t.Fatal("missing or duplicate usage")
 	}
+	q.State = make([]byte, maxDecisionStateBytes+1)
+	if err := ask(); !errors.Is(err, ErrMailNotAttempted) || len(client.calls) != 1 {
+		t.Fatalf("refused before dispatch: %v", err)
+	}
+	q.State = triageQuestion.State
+	client.replies[0].err = errors.New("provider disconnected")
+	if err := ask(); err == nil || errors.Is(err, ErrMailNotAttempted) || len(client.calls) != 2 {
+		t.Fatalf("uncertain billing: %v", err)
+	}
 	f.router.restrictionsRequired = true
-	if !errors.Is(ask(), ErrSubjectRestricted) || len(client.calls) != 1 {
+	if err := ask(); !errors.Is(err, ErrSubjectRestricted) || !errors.Is(err, ErrMailNotAttempted) || len(client.calls) != 2 {
 		t.Fatal("dispatched without a live restriction check")
 	}
 }

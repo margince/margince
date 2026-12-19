@@ -19,8 +19,9 @@ import (
 )
 
 const mailSpent = "already_attempted"
+const mailIneligible = "ineligible"
 
-var errReviewSpent = errors.New("mail revision already attempted or claim expired")
+var errReviewSpent = errors.New("mail revision already attempted")
 
 func mailPressure(db *database.DB) bool {
 	s := db.Pool().Stat()
@@ -55,7 +56,7 @@ func drainOwnerMail(ctx context.Context, db *database.DB, route *mailRoute, pres
 		case err != nil:
 			stop = mailFailed
 		}
-		done := err == nil && (stop == mailAccepted || stop == "reuse" || stop == mailLocal || stop == mailSpent)
+		done := err == nil && (stop == mailAccepted || stop == "reuse" || stop == mailLocal || stop == mailSpent || stop == mailIneligible)
 		if err := db.Tx(ctx, func(tx pgx.Tx) error { return l.Checkpoint(ctx, tx, done) }); err != nil {
 			stop = "checkpoint_failed"
 		}
@@ -75,7 +76,10 @@ func assessOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 		return mailBlocked, err
 	}
 	decision := route.assess(ctx, s, now)
-	if decision.Stop == "disabled" && route.owner != nil && s.Evidence.Delivery.Original {
+	if decision.Stop == "disabled" && route.owner != nil {
+		if !s.Evidence.Delivery.Original {
+			return mailIneligible, nil
+		}
 		call, cancel := context.WithDeadline(ctx, l.Until)
 		defer cancel()
 		checks := 0
@@ -108,7 +112,7 @@ func assessOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 			return mailSpent, nil
 		}
 		if err != nil {
-			if reserved && checks == 1 && (errors.Is(err, ai.ErrMailUnbound) || errors.Is(err, ai.ErrBudgetDeferred) || errors.Is(err, ai.ErrSubjectRestricted)) {
+			if reserved && checks == 1 && errors.Is(err, ai.ErrMailNotAttempted) {
 				release := db.Tx(ctx, func(tx pgx.Tx) error { return l.ReleaseReview(ctx, tx, digest) })
 				return mailBlocked, errors.Join(err, release)
 			}

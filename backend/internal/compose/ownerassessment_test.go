@@ -21,6 +21,7 @@ import (
 )
 
 type ownerFixture struct {
+	refuse     bool
 	id         ids.UUID
 	calls      int
 	incomplete bool
@@ -29,6 +30,9 @@ type ownerFixture struct {
 func (f *ownerFixture) DecideMail(_ context.Context, site string, q decision.Request, s *model.Subjects) (decision.Response, error) {
 	if s == nil || len(s.Activities) != 1 || s.Activities[0] != f.id || q.Model != ai.MailDecisionModel || strings.Contains(string(q.State), "never-export") {
 		return decision.Response{}, errors.New("wrong evidence or subject")
+	}
+	if f.refuse {
+		return decision.Response{}, ai.ErrMailNotAttempted
 	}
 	f.calls++
 	choices := map[string]string{"work": "yes", "action": "yes", "protection": "no", "private": "none", "restricted": "none", "clause": "s01"}
@@ -135,7 +139,7 @@ func TestOwnerMailUsesTheRegisteredQuestionAndReviewForms(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		review, err := x.review(t.Context(), c.review)
+		review, err := ownerReview(t.Context(), x, c.review)
 		if err != nil {
 			t.Fatal(err)
 		}

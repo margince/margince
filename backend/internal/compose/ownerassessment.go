@@ -85,7 +85,7 @@ func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailS
 			}
 			return pass.readDecision(stage, q, response, parts)
 		default:
-			req, err := pass.input.review(ctx, stage)
+			req, err := ownerReview(ctx, pass.input, stage)
 			if err != nil {
 				return maileval.OwnerVote{}, err
 			}

@@ -95,6 +95,7 @@ var railOwners = map[Task]string{
 	TaskProposeRoles: SourceRouter,
 
 	TaskBriefRanking:                  SourceRouter,
+	TaskMailAssessment:                SourceRouter,
 	TaskCaptureClassify:               SourceRouter,
 	TaskOwedVerdict:                   SourceRouter,
 	TaskRequestSettlement:             SourceRouter,

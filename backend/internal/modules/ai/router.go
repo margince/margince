@@ -178,14 +178,14 @@ func assembleRouter(clients map[Tier]model.Client, embedder model.Client, profil
 // call — mint, attempt, flush.
 func (r *Router) Complete(ctx context.Context, task Task, req model.Request) (model.Response, RouteInfo, error) {
 	if err := r.refuseUnbound(); err != nil {
-		return model.Response{}, RouteInfo{}, err
+		return model.Response{}, RouteInfo{}, beforeDispatchError(task, err)
 	}
 	ladder, ok := r.binding().ladder(task)
 	if !ok {
 		return model.Response{}, RouteInfo{}, fmt.Errorf("ai: unknown task %q", task)
 	}
 	if err := r.admitSubjects(ctx, task, req); err != nil {
-		return model.Response{}, RouteInfo{}, err
+		return model.Response{}, RouteInfo{}, beforeDispatchError(task, err)
 	}
 	if pin := tierPinOf(ctx); pin != "" {
 		if !slices.Contains(ladder, Tier(pin)) {
@@ -213,7 +213,11 @@ func (r *Router) serveCompletion(ctx context.Context, task Task, ladder []Tier, 
 	// rebind during the call then files the trace under the binding the call
 	// started on, not the one current at flush.
 	defer r.flushDetached(ctx, r.binding(), lc)
-	return r.serveAttempt(ctx, lc, task, ladder, req, "")
+	resp, info, err := r.serveAttempt(ctx, lc, task, ladder, req, "")
+	if err != nil && !lc.dispatched {
+		err = beforeDispatchError(task, err)
+	}
+	return resp, info, err
 }
 
 // serveAttempt serves ONE attempt over ladder and appends its trace to lc

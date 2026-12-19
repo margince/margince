@@ -12,8 +12,15 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-// ErrMailUnbound signals that no provider attempt took place.
-var ErrMailUnbound = errors.New("ai: bind both mail models before assessment")
+// ErrMailNotAttempted is safe to retry because the router never called a provider.
+var ErrMailNotAttempted = errors.New("ai: mail dispatch refused before inference")
+
+func beforeDispatchError(task Task, err error) error {
+	if task != TaskMailAssessment {
+		return err
+	}
+	return errors.Join(ErrMailNotAttempted, err)
+}
 
 const (
 	MailDecisionModel = geminiDecisionTwo
@@ -48,17 +55,20 @@ func (b *binding) mailReviewLadder(ladder []Tier) []Tier {
 // a review, and each such call goes through the normal router again.
 func (r *Router) DecideMail(ctx context.Context, task Task, site string, q decision.Request, subjects *model.Subjects) (decision.Response, error) {
 	if task != TaskMailAssessment || q.Model != MailDecisionModel || len(q.Questions) == 0 {
-		return decision.Response{}, errors.New("ai: invalid mail decision")
+		return decision.Response{}, beforeDispatchError(task, errors.New("ai: invalid mail decision"))
 	}
 	if err := r.admitSubjects(ctx, task, model.Request{Subjects: subjects}); err != nil {
-		return decision.Response{}, err
+		return decision.Response{}, beforeDispatchError(task, err)
 	}
 	b := r.binding()
 	order, _ := b.ladder(task)
 	if b.decisions == nil || b.decisions.meta.provider != providerGeminiDecision || b.decisions.meta.model != MailDecisionModel || len(b.mailReviewLadder(order)) == 0 {
-		return decision.Response{}, ErrMailUnbound
+		return decision.Response{}, beforeDispatchError(task, errors.New("ai: bind both mail models before assessment"))
 	}
 	result, err := r.probeDecision(ctx, task, site, q, nil, b)
+	if !result.Asked {
+		return decision.Response{}, beforeDispatchError(task, err)
+	}
 	if err != nil {
 		return decision.Response{}, err
 	}

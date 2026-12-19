@@ -43,8 +43,9 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	e := activities.MailEvidence{Subject: row.Subject, Authored: row.Body, Origin: activities.OriginHuman, DocumentState: mailNoFiles,
 		Delivery: activities.MailDelivery{Direction: "inbound", Authenticated: true, Original: true}}
 	e.Role.Role = "direct"
-	pass := ownerPass{input: ownerEvidence(e), authored: e.Authored}
-	req, parts, err := pass.input.questions(context.Background(), f.stage, f.purpose)
+	input := ownerEvidence(e)
+	pass := ownerPass{input: input, authored: e.Authored}
+	req, parts, err := input.questions(context.Background(), f.stage, f.purpose)
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +53,7 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 }
 
 func (c *ownerMailCase) Run(ctx context.Context, client aitasks.Completer) (aitasks.Trace, error) {
-	req, err := c.pass.input.review(ctx, c.review)
+	req, err := ownerReview(ctx, c.pass.input, c.review)
 	if err != nil {
 		return aitasks.Trace{}, err
 	}
