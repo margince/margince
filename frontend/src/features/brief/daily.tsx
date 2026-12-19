@@ -12,7 +12,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { calendarDay } from "../../format/calendarday";
@@ -21,13 +20,8 @@ import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
-import {
-  type HomeDeals,
-  useHomeDeals,
-  useRefreshHomeReview,
-} from "../../lib/homedeals";
+import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
-import { problemStatus } from "../../lib/problem";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
@@ -41,6 +35,7 @@ import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
+import { DailyRefresh } from "./daily.refresh";
 import { DailyWeek } from "./daily.week";
 import { diaryNote, useCalendarRange } from "./daily.week.range";
 import { DailyMoved, DailyWin } from "./daily.win";
@@ -390,34 +385,6 @@ export function DailyHead({
         </div>
       )}
     </header>
-  );
-}
-
-function DailyRefresh() {
-  const t = useT();
-  const refresh = useRefreshHomeReview();
-  const now = useNow(60_000);
-  const queued = refresh.isSuccess && now - refresh.submittedAt < 10 * 60_000;
-  return (
-    <span>
-      <Button
-        variant="aiQuiet"
-        pending={refresh.isPending}
-        disabled={queued}
-        onClick={() => refresh.mutate()}
-      >
-        {queued ? t("home.refresh.queued") : t("home.refresh.request")}
-      </Button>
-      {refresh.isError && (
-        <span role="alert">
-          {problemStatus(refresh.error) === 409
-            ? t("home.refresh.limit")
-            : problemStatus(refresh.error) === 403
-              ? t("home.refresh.grant")
-              : t("home.refresh.failed")}
-        </span>
-      )}
-    </span>
   );
 }
 

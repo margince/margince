@@ -9,7 +9,6 @@ package compose
 // recovery) is platform/httpserver; what lives here is the wiring.
 
 import (
-	"context"
 	"log/slog"
 	"net/http"
 	"time"
@@ -20,7 +19,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/coachdeal"
 	"github.com/margince/margince/backend/internal/compose/legalreviewdesk"
 	"github.com/margince/margince/backend/internal/compose/legalreviewrecords"
-	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/compose/vacuumhealth"
 	"github.com/margince/margince/backend/internal/compose/weekly"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -206,10 +204,6 @@ func newServer(pool *pgxpool.Pool, log *slog.Logger, exts *Extensions, authH aut
 	// due on one of them.
 	introStore := introductions.NewStore(InstallationDB(pool), time.Now)
 	srv := Server{
-		refreshReview: func(ctx context.Context) error {
-			db := InstallationDB(pool)
-			return (sellerday.Scheduler{DB: db}).Refresh(ctx, time.Now())
-		},
 		extensions: exts,
 		queues:     &storeQueues{},
 		// Built here rather than behind an option: an endpoint's own request
