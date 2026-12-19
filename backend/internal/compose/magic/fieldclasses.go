@@ -57,6 +57,7 @@ var syntheticAuditFields = setOf(
 	"closed_at",
 	"cohort_linked",
 	"cohort_promoted",
+	"colleague_test_at",
 	"commercial_mode",
 	"commercial_revision",
 	"commitment_admission",
