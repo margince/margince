@@ -177,13 +177,13 @@ func stampMessageEnds(
 	if err != nil {
 		return err
 	}
-	if err := stampOwnMailRecipient(ctx, tx, id, fields); err != nil {
+	if err := stampOwnMailRecipient(ctx, tx, id, fields, us.self); err != nil {
 		return err
 	}
 	if fields.SentByColleague.IsZero() {
-		return stampCaptureParticipants(ctx, tx, id, seat, fields.Kind, fields.Direction, counterparty, us)
+		return stampCaptureParticipants(ctx, tx, id, seat, fields.Kind, fields.Direction, ownerFrom(fields, rec, us.self), counterparty, us)
 	}
-	if err := stampCaptureParticipants(ctx, tx, id, fields.SentByColleague, fields.Kind, fields.Direction, counterparty, us); err != nil {
+	if err := stampCaptureParticipants(ctx, tx, id, fields.SentByColleague, fields.Kind, fields.Direction, "", counterparty, us); err != nil {
 		return err
 	}
 	if seat.IsZero() {

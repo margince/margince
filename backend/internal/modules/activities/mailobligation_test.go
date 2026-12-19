@@ -44,6 +44,11 @@ func TestCurrentMailSuggestions(t *testing.T) {
 			t.Errorf("unsupported: %+v", got)
 		}
 	}
+	e.DocumentState = "unread"
+	if got := CurrentMailSuggestions(e, []MailAct{ask}, w); got != (MailSuggestions{Unresolved: 1}) {
+		t.Errorf("unread attachment: %+v", got)
+	}
+	e.DocumentState = mailNoFiles
 	w.Admission.UnreadLater = true
 	if got := CurrentMailSuggestions(e, []MailAct{ask}, w); got.Unresolved != 1 {
 		t.Errorf("unread: %+v", got)
@@ -51,30 +56,106 @@ func TestCurrentMailSuggestions(t *testing.T) {
 }
 
 func TestMailLocalSelection(t *testing.T) {
-	at := time.Date(2026, 2, 10, 1, 0, 0, 0, time.UTC)
-	for _, tc := range []struct {
-		body, role, label, owed string
-		count                   int
-	}{
-		{"I will send the contract tomorrow.", "author", "commitment", "", 1},
-		{"I will send the contract if approved.", "author", "commitment", "", 0},
-		{"I have attached the contract. Can you review it?", "author", "commitment", "", 0},
-		{"Please review the offer.", "direct", "", OwedVerdictAsksUs, 1},
-		{"Please review the offer.", "copy", "", OwedVerdictAsksUs, 0},
-		{"Please review the offer every Monday.", "direct", "", OwedVerdictAsksUs, 0},
+	for _, tc := range []struct{ body, role string }{
+		{"I will send the contract tomorrow.", "author"},
+		{"I will send the contract if approved.", "author"},
+		{"I have attached the contract. Can you review it?", "author"},
+		{"Please review the offer.", "direct"},
+		{"Please review the offer.", "copy"},
+		{"Please review the offer every Monday.", "direct"},
+		{"I will send no further documents.", "author"},
+		{"Please sign nothing until legal clears it.", "direct"},
+		{"Please review the contract.", "author"},
+		{"I will send the draft.", "direct"},
 	} {
-		s := MailSnapshot{
-			Evidence:  MailEvidence{Digest: "a", At: at, Role: storekit.MailRoleProof{Role: tc.role, Since: at}, Authored: tc.body, BodyState: "complete", DocumentState: "none", Origin: "human"},
-			Admission: CommitmentAdmissionEvidence{OccurredAt: at, ContextAssessed: true}, Label: tc.label, Owed: tc.owed, Ask: tc.body,
-		}
-		got := s.LocalAssessmentAt(at)
-		if got.Work != "work" || got.Suggestions.Requests+got.Suggestions.Promises != tc.count {
-			t.Errorf("%s: %+v", tc.body, got)
+		s := MailSnapshot{Evidence: MailEvidence{Role: storekit.MailRoleProof{Role: tc.role}, Authored: tc.body, BodyState: mailComplete, DocumentState: mailNoFiles, Origin: OriginHuman}, Owed: OwedVerdictAsksUs}
+		if got := s.LocalAssessment(time.Time{}); got.Work != mailUnresolved || got.Suggestions != (MailSuggestions{}) {
+			t.Errorf("inferred from text or a machine verdict: %s: %+v", tc.body, got)
 		}
 		s.ReviewedOwed = true
-		got = s.LocalAssessmentAt(at)
-		if got.Suggestions.Requests+got.Suggestions.Promises != 0 {
-			t.Error("overrode owner review")
+		if got := s.LocalAssessment(time.Time{}); got.Work != mailWork || got.Suggestions != (MailSuggestions{}) || s.ProposalsAllowed() {
+			t.Errorf("lost reader verdict: %s: %+v", tc.body, got)
 		}
+	}
+}
+
+func TestMailPromiseEscalation(t *testing.T) {
+	e := MailEvidence{Origin: OriginHuman, Role: storekit.MailRoleProof{Role: "author"}}
+	for text, want := range map[string]bool{"I'll send the draft.": true, "I will not send the draft.": false, "I'll be out.": false, "I will send nothing.": true, "Ich schicke das Angebot.": true} {
+		e.Authored = text
+		if e.NeedsActReview() != want {
+			t.Errorf("review %q", text)
+		}
+	}
+	e.Role.Role = "copy"
+	e.Authored = "I will deliver the report."
+	if e.NeedsActReview() {
+		t.Fatal("assigned a copied promise")
+	}
+}
+
+func TestMailActCannotDropAConditionOrQuotation(t *testing.T) {
+	const negated = "Do not send the draft."
+	if completeMailClause(negated, negated, mailRequest) {
+		t.Fatal("negative instruction admitted as an action")
+	}
+	const reminder = "Please don't forget to sign."
+	if !completeMailClause(reminder, reminder, mailRequest) {
+		t.Fatal("lost an explicit reminder")
+	}
+	const conditional = "Please send the invoice if it arrived."
+	if completeMailClause(conditional, conditional, mailRequest) {
+		t.Fatal("conditional request accepted")
+	}
+	const bullet = "I will send it."
+	if !completeMailClause("Next steps:\n- "+bullet, bullet, "promise") || !completeMailClause("• "+bullet, bullet, "promise") {
+		t.Fatal("lost a standalone bullet")
+	}
+	const check = "Can you check if the invoice arrived?"
+	if !completeMailClause(check, check, mailRequest) {
+		t.Fatal("an indirect question is still a request")
+	}
+	for _, tc := range []struct{ body, clause string }{
+		{"I will send it. As long as they pay.", "I will send it."},
+		{"She wrote:\nI will send it.", "I will send it."},
+		{"I will send it once approved.", "I will send it once approved."},
+		{"I will send it. Unless they object.", "I will send it."},
+		{"Ich werde es nicht schicken.", "Ich werde es nicht schicken."},
+		{"If approved, I will send it.", "I will send it."},
+		{"If approved,\nI will send it.", "I will send it."},
+		{"Only if approved:\n- I will send it.", "I will send it."},
+		{"I will send no further documents.", "I will send no further documents."},
+		{"I will send nothing.", "I will send nothing."},
+		{"Ich schicke keine Unterlagen.", "Ich schicke keine Unterlagen."},
+		{"I will send it if approved.", "I will send it"},
+		{"I will send it if approved.", "I will send it if approved."},
+		{"Sie schrieb: Ich werde das prüfen.", "Ich werde das prüfen."},
+		{"Ich werde das prüfen, falls nötig.", "Ich werde das prüfen, falls nötig."},
+		{"I will not send it.", "I will not send it."},
+	} {
+		if completeMailClause(tc.body, tc.clause, "promise") {
+			t.Errorf("accepted unsupported act %q", tc.clause)
+		}
+	}
+}
+
+func TestMailDirectRequestEscalation(t *testing.T) {
+	e := MailEvidence{Origin: OriginHuman, Role: storekit.MailRoleProof{Role: "direct"}}
+	for _, request := range []string{"Please confirm the date.", "Could you please send the contract?", "Können Sie bitte den Entwurf prüfen?", "Bitte bestätigen Sie den Termin."} {
+		e.Authored = request
+		if !e.NeedsActReview() {
+			t.Errorf("missed request %q", request)
+		}
+	}
+	for _, role := range []string{"copy", "list", "shared", "unknown", "author"} {
+		e.Role.Role = role
+		if e.NeedsActReview() {
+			t.Errorf("treated %s as an assignment", role)
+		}
+	}
+	e.Role.Role = "direct"
+	e.Origin = mailUnknown
+	if e.NeedsActReview() {
+		t.Fatal("unverified sender caused escalation")
 	}
 }

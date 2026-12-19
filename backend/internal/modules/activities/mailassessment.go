@@ -38,8 +38,8 @@ const (
 )
 
 const (
-	mailWorkPolicy   = "owner-attention-v1"
-	mailWorkContract = "usefulness-and-act-v1"
+	mailWorkPolicy   = "owner-attention-v3"
+	mailWorkContract = "usefulness-and-act-v2"
 )
 
 // MailAssessment describes attention for one reader and grants no access.

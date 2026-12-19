@@ -225,6 +225,9 @@ func (e *ConfidentialityVerdictEngine) judgeOne(
 	if isPersonnelWithoutAModel(read) {
 		return e.apply(ctx, row, capture.VerdictHeld, confidentialityPersonnel, 1)
 	}
+	if read.HasSigningLink() {
+		return e.apply(ctx, read, capture.VerdictHeld, confidentialityExplicitlyMar, 1)
+	}
 	results, err := e.ask(ctx, read)
 	if err != nil {
 		return err
@@ -246,7 +249,7 @@ func (e *ConfidentialityVerdictEngine) judgeOne(
 		}
 	}
 	kind := answer.Verdict
-	if status == capture.VerdictCleared && (!confidentialityOpens(answer, read) || read.UnreadRevision(ctx)) {
+	if status == capture.VerdictCleared && (!confidentialityOpens(answer, read) || !e.fitsReviewWindow(read)) {
 		// An opening answer the rule does not believe is discarded, and the
 		// thread holds: below the floor, or with a document nobody read.
 		// The kind is kept as the model gave it, because "the model thought
@@ -254,7 +257,7 @@ func (e *ConfidentialityVerdictEngine) judgeOne(
 		// backlog needs to see.
 		status = capture.VerdictUnsure
 	}
-	return e.apply(ctx, row, status, kind, float64(answer.Confidence))
+	return e.apply(ctx, read, status, kind, float64(answer.Confidence))
 }
 
 // apply writes the answer and recomputes what every affected row's audience

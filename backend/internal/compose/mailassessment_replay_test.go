@@ -128,7 +128,7 @@ func (m replayMail) asks(t *testing.T) bool {
 
 func (m replayMail) candidate(t *testing.T, e activities.MailEvidence, p maileval.Prediction, stage mailStage, floor float64) (maileval.Prediction, ai.MailSpend) {
 	t.Helper()
-	cheap := &mailProvider{choice: "work", confidence: .92}
+	cheap := &mailProvider{action: mailActionNo, choice: "work", confidence: .92}
 	strong := mailVote{Choice: "work", Confidence: .995}
 	switch m.key {
 	case "away":
@@ -146,9 +146,9 @@ func (m replayMail) candidate(t *testing.T, e activities.MailEvidence, p maileva
 		}
 		strong.Choice = act.Kind
 		strong.Acts = []activities.MailAct{act}
-		cheap.choice = act.Kind
+		cheap.action = mailActionYes
 		if m.key == "pay" {
-			cheap.choice = "work"
+			cheap.action = mailActionNo
 			cheap.confidence = .8
 		}
 	}
@@ -159,7 +159,7 @@ func (m replayMail) candidate(t *testing.T, e activities.MailEvidence, p maileva
 	}
 	resp := model.Response{Text: string(b), InputTokens: 1000, CachedTokens: 100, OutputTokens: 100, ReasoningTokens: 30, FinishReason: "stop"}
 	snapshot := activities.MailSnapshot{Evidence: e, Admission: activities.CommitmentAdmissionEvidence{OccurredAt: e.At, ContextAssessed: true}}
-	result, err := GradeRecordedMail(RecordedMailCase{Snapshot: snapshot, At: e.At, PriceDate: now, Provider: stage.Provider, Model: stage.Model, Floor: floor, Choice: cheap.choice, Confidence: cheap.confidence, InputTokens: 500, Strong: []model.Response{resp}})
+	result, err := GradeRecordedMail(RecordedMailCase{Snapshot: snapshot, At: e.At, PriceDate: now, Provider: stage.Provider, Model: stage.Model, Floor: floor, Choice: cheap.choice, Action: cheap.action, ActionConfidence: cheap.confidence, Confidence: cheap.confidence, InputTokens: 500, Strong: []model.Response{resp}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,6 +174,8 @@ func (m replayMail) candidate(t *testing.T, e activities.MailEvidence, p maileva
 	p.Unresolved, p.Duplicates, p.Withdrawn = acts.Unresolved, acts.Duplicates, acts.Withdrawn
 	if acts.Requests+acts.Promises > 0 {
 		p.Action = "yes"
+	} else if acts.Unresolved > 0 {
+		p.Action = "abstain"
 	}
 	spend := result.Spend
 	if spend.Unknown > 0 || result.Stop == "deferred" {
@@ -230,7 +232,7 @@ func TestMailAssessmentReplay(t *testing.T) {
 				if m.key == "approval" {
 					row.Thread = "notice"
 					row.Prior = []string{"notice"}
-					src.Prior = &activities.EarlierMail{At: s.Sources[2].At, Body: cases[2].message.Body, Revision: s.Sources[2].Digest}
+					src.Prior = []activities.EarlierMail{{At: s.Sources[2].At, Body: cases[2].message.Body, Revision: s.Sources[2].Digest}}
 				}
 				e, err := activities.ProjectMail(src)
 				if err != nil {
@@ -255,11 +257,7 @@ func TestMailAssessmentReplay(t *testing.T) {
 			}
 			t.Logf("gold %+v; Margince %+v; candidate %+v; corrections %d", r.Gold, r.Incumbent.Outcomes, r.Candidate.Outcomes, r.Corrections)
 			t.Logf("%s calls=%d micros=%d", s.Candidate.Model, calls, cost)
-			misses, hits := 0, 2
-			if floor < .9 {
-				misses, hits = 0, 1
-			}
-			if r.Gold.Useful != 3 || r.Incumbent.FalseActions != 1 || r.Candidate.FalseActions != 0 || r.Candidate.CorrectExclusions != 2 || r.Candidate.MissedWork != misses || r.Candidate.ActionHits != hits || r.Candidate.MeetsTarget {
+			if r.Gold.Useful != 3 || r.Incumbent.FalseActions != 1 || r.Candidate.FalseActions != 0 || r.Candidate.CorrectExclusions != 2 || r.Candidate.MissedWork != 0 || r.Candidate.ActionHits != 2 || r.Candidate.MeetsTarget {
 				t.Error("unexpected replay")
 			}
 		}

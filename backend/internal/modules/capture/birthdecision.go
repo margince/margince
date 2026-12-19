@@ -70,95 +70,21 @@ func (d birthDecision) hold(reason string) birthDecision {
 	return d
 }
 
-// decideBirthTx answers what this workspace, this correspondent and this seat
-// ask of this message.
-//
-// Five steps, strictest first:
-//
-//  1. the workspace mail-sharing floor — off holds everything, whatever any
-//     mailbox asks;
-//  2. a counterparty hold this seat placed — their lawyer's domain, held
-//     whatever the thread turns out to be about — and, for mail, every party
-//     being a member: colleagues writing to each other, whichever addresses
-//     they used;
-//  3. an explicit marker on this very message — a subject saying
-//     [Vertraulich] is the sender telling us, and no classifier is needed to
-//     read it;
-//  4. a prior verdict on this thread, for this seat — but only when the
-//     message's sender is an address that verdict actually SAW;
-//  5. this mailbox's own posture.
-//
-// Steps 1 to 4 can only hold. Step 5 is the only one that can open a message,
-// and it runs last, so nothing above it can be overturned by it.
-//
-// Every step is evaluated even after one of them matches. The row records
-// every reason it was held, while the audience follows only the first. From a
-// single reason, a message held twice looks like one held once. Telling them
-// apart is what makes a hold liftable.
-//
-// Steps 4 and 5 matter as much as 1 to 3 here, and it would be easy to think
-// otherwise. An inherited verdict is NOT opening-only — inheritedVerdictTx
-// returns held, unsure and held_by_owner for any sender at all — and a mailbox
-// asking for `held` is a standing instruction that outlives one counterparty
-// hold. Skipping either would let a widening keyed on "counterparty was the
-// only reason" publish mail the thread's verdict, or the mailbox itself, had
-// already held.
-//
-// memberBound says the record arrived on a transport that spends ONE member's
-// credential, and it is what lets a chat message reach steps 1 to 3. Which is
-// the whole of the change these five steps were once opted out of by a kind
-// check: the workspace floor asks about the workspace, a counterparty hold asks
-// about the correspondent, and a marker asks about the message — none of the
-// three ever asked what carried it.
+// Record each hold so lifting one cannot erase another. The workspace and
+// counterparty rules precede message markers, inherited verdicts and mailbox policy.
 func decideBirthTx(
 	ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecord, fields ActivityFields,
 	memberBound bool,
 ) (birthDecision, error) {
-	// THE MISDECLARATION FIRST, and asked of the credential rather than of what
-	// it is carrying. A transport declaring a member-bound credential whose
-	// capture names no member is wrong about itself, and it is wrong that way
-	// whether the record is a chat, a note or an appointment — so this cannot sit
-	// behind the kind narrowing below, or a `per_member` transport would be held
-	// to its own declaration on messages and excused on everything else.
-	//
-	// Both ways of carrying on are wrong: publishing defies whatever the floor
-	// was set to, and holding writes a row no arm of the audience gate admits.
-	// Refused instead, naming the transport an operator has to correct.
+	// Without a member we can neither enforce their policy nor grant them access.
 	if memberBound && actorUserID(ctx) == ids.Nil {
 		return birthDecision{}, fmt.Errorf(
 			"capture: %q declares a member-bound credential but this capture names no member",
 			fields.ChannelProvider,
 		)
 	}
-	// Whose correspondence this is, which decides whether any of the five steps
-	// below has anything to say about it.
-	//
-	// Mail always. A chat that arrived on one member's own credential is that
-	// member's correspondence in the same sense — the mailbox model exactly, and
-	// a seat to hold it for.
-	//
-	// memberBound already means a MESSAGE, and there is no kind test here on
-	// purpose. `activity_message_has_provider` is a biconditional — a row is a
-	// message if and only if it names a transport — so a meeting or a note
-	// carrying a provider is refused by the very insert this decision precedes.
-	// A kind test would be a second, weaker spelling of that constraint, sitting
-	// where it could never change an outcome — which is also why this package
-	// carries no `kindMessage` constant beside kindEmail: nothing here decides
-	// anything on that word. Held by TestANonMessageMayNotNameATransportAtAll.
-	//
-	// Everything else keeps the workspace default, for two different reasons.
-	//
-	// A message on a transport the INSTALLATION shares is the company's own
-	// business, and that is not a preference: there is no member a bot's message
-	// could be held for, so a hold on it satisfies no arm of the audience gate
-	// and leaves a row every human is locked out of.
-	//
-	// A captured MEETING is still held, but not here — limitLinkLessAudience
-	// writes that hold onto the ROW and leaves the import posture empty. It must
-	// not be held here instead: this decision welds its reason to
-	// posture_at_import, so the import contribution would re-pin the row to
-	// `participants` after any later widening (activities' contributionOf), and a
-	// meeting that got filed against a workspace record would never open.
+	// Shared transports have no individual reader. Meetings use limitLinkLessAudience
+	// so filing one against a record can widen it without a standing mailbox hold.
 	if _, onSeat := chatSeatOf(ctx); fields.Kind != kindEmail && !memberBound && !onSeat {
 		return birthDecision{}, nil
 	}
@@ -168,18 +94,9 @@ func decideBirthTx(
 		return birthDecision{}, err
 	}
 
-	if ExplicitlyConfidential(fields.Subject) {
-		// The marker also re-opens a settled thread: a reply saying
-		// [Vertraulich] on a conversation a classifier cleared last week is new
-		// information about that conversation, and leaving the cleared verdict
-		// standing would let the NEXT message on it inherit an answer this
-		// message just contradicted.
-		//
-		// This now runs even when a stricter rule already held the message,
-		// which the early return used to skip. That is a fix rather than a side
-		// effect of the rewrite: the cleared verdict it clears is about the
-		// THREAD, and the next message on that thread may arrive from an
-		// address no counterparty hold covers.
+	if ExplicitlyConfidential(fields.Subject) || fields.Kind == kindEmail && containsSigningLink(fields.Subject, fields.Body) {
+		// A later reply must not inherit an earlier clearance, even when another
+		// rule already holds this message.
 		if err := reopenClearedThreadTx(ctx, tx, rec.ThreadKey); err != nil {
 			return birthDecision{}, err
 		}

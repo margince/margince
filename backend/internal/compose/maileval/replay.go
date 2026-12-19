@@ -47,6 +47,8 @@ type Prediction struct {
 	Duplicates, Withdrawn, Unresolved int
 	// Attempts include failed and retried calls. An unpriced attempt is unknown.
 	Attempts []Attempt
+	// Read access must be observed independently of the proposed audience.
+	VisibleToOthers string `json:",omitempty"`
 }
 
 // Attempt uses a missing charge for unknown billing and zero for free work.
@@ -112,6 +114,9 @@ func (j Judgment) valid() bool {
 
 func (p Prediction) validFor(source Source) bool {
 	if min(p.Duplicates, p.Withdrawn, p.Unresolved) < 0 || max(p.Duplicates, p.Withdrawn, p.Unresolved) > 16 || source.Digest != p.Digest || p.LatencyMS < 0 || p.LatencyMS > 86400000 {
+		return false
+	}
+	if !valid(p.VisibleToOthers, "", labelYes, "no", labelAbstain) {
 		return false
 	}
 	for _, v := range []string{p.Work, p.Protected, p.Review, p.Action} {

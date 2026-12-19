@@ -56,3 +56,17 @@ func (l MailLease) Checkpoint(ctx context.Context, tx pgx.Tx, done bool) error {
  WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, "finished": done})
 	return err
 }
+
+// Settling the thread can change earlier evidence after an assessment finished.
+// Replace active leases too, so a late checkpoint cannot retire the fresh work.
+func refreshOwnerMailTx(ctx context.Context, tx pgx.Tx, thread string, reader ids.UUID) error {
+	_, err := tx.Exec(ctx, `UPDATE capture_import i SET mail_due_at=now()
+ FROM activity a
+ WHERE a.id=i.activity_id AND a.kind='email' AND a.thread_key=@thread AND i.user_id=@reader
+ AND a.archived_at IS NULL AND a.restricted_at IS NULL
+ AND (i.mail_due_at>now() OR (i.mail_due_at IS NULL AND EXISTS (
+     SELECT 1 FROM activity_mail_assessment m WHERE m.activity_id=a.id
+       AND m.reader_id=i.user_id AND m.work_origin='machine')))`,
+		pgx.StrictNamedArgs{"thread": thread, "reader": reader})
+	return err
+}

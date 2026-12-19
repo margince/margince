@@ -6,18 +6,26 @@
 package compose
 
 import (
+	"bytes"
 	"context"
+	"fmt"
 	"log/slog"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/go-pdf/fpdf"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func revisionContext(t *testing.T) context.Context {
@@ -44,13 +52,33 @@ func TestMailRevisionIsolation(t *testing.T) {
 	ordinary := seedHeldThreadMail(t, e, "meeting", "customer@example.test", "Schedule")
 	sensitive := seedHeldThreadMail(t, e, "meeting", "customer@example.test", "Compensation")
 	question := seedThreadQuestion(t, e, "meeting", ordinary)
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_due_at=now()+interval '1 hour' WHERE activity_id=@id`, pgx.StrictNamedArgs{"id": ordinary})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	blob := blobstore.NewMemory()
+	e.CaptureMailFile(t, blob, sensitive, "invite.ics", "text/plain", []byte("BEGIN:VCALENDAR\r\nCOMMENT:Review pay\r\nEND:VCALENDAR"))
 	brain := &scriptedConfidentialityBrain{ownerDSN: testdb.For(t).OwnerDSN, kind: confidentialityOrdinary, confidence: 0.99, id: question}
-	engine := NewConfidentialityVerdictEngine(e.Pool, brain, slog.Default())
+	engine := NewConfidentialityVerdictEngine(e.Pool, brain, slog.Default()).WithObjectStore(blob)
 	if err := engine.RunWorkspace(ctx, 1); err != nil {
 		t.Fatal(err)
 	}
 	if activityAudience(t, e, ordinary) != "workspace" || activityAudience(t, e, sensitive) != "participants" || threadStatus(t, e, question) != capture.VerdictPending {
 		t.Fatal("ordinary message must open alone and queue the unread reply")
+	}
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		leases, err := capture.ClaimOwnerMail(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if len(leases) != 0 {
+			return fmt.Errorf("refreshed unfinished thread")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
 	}
 	if err := NewConfidentialityVerdictEngine(e.Pool, nil, slog.Default()).RunWorkspace(ctx, 1); err != nil {
 		t.Fatal(err)
@@ -158,6 +186,22 @@ func TestMailQueueRecovery(t *testing.T) {
 	}); err != nil || n != 1 {
 		t.Fatalf("expected one checkpoint, got %d (%v)", n, err)
 	}
+
+	// The queue must not checkpoint an unpriced prediction as completed work.
+	exec(`UPDATE activity SET body='The buyer approved the schedule.' WHERE id=@id`)
+	queue()
+	provider := &mailProvider{choice: "work", action: mailActionNo, confidence: .99, first: "missing_usage"}
+	at := time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)
+	route := &mailRoute{run: ai.NewMailRun(100000, at, ai.SeedModelRates(at)), cheap: mailStage{"gemini_decision", "gemini-decision-2"}, decide: provider, floor: .95, permit: func(context.Context, mailStage, string, string) bool { return true }}
+	if err := drainOwnerMail(ctx, db, route, func(*database.DB) bool { return false }); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT count(*) FROM activity_mail_assessment m JOIN capture_import i ON i.activity_id=m.activity_id AND i.user_id=m.reader_id WHERE i.activity_id=@id AND i.mail_due_at>now() AND m.version=1 AND m.work='automation'`, args).Scan(&n)
+	}); err != nil || n != 1 || provider.asked != 1 || route.run.Spend().Unknown != 1 {
+		t.Fatalf("unpriced call changed work or left the queue: rows=%d calls=%d spend=%+v err=%v", n, provider.asked, route.run.Spend(), err)
+	}
+
 }
 
 func TestMailRevisionLateAttachment(t *testing.T) {
@@ -208,5 +252,223 @@ func TestMailRevisionRequiresEachReaderAndCompleteBody(t *testing.T) {
 				t.Fatalf("one verdict released mail with partial=%t", partial)
 			}
 		})
+	}
+}
+
+func TestMailRevisionReadsPastThePreviewOrKeepsTheHold(t *testing.T) {
+	const last = "final line of the proposal"
+	const private = "Minh Tran | Senior developer | 2450"
+	body := strings.Repeat("é", capture.MaxCapturedBodyChars+1)
+	file := strings.Repeat("a", confidentialityDocumentChars+1)
+	for _, tc := range []struct{ name, body, file, tail, status string }{
+		{"body", body + last, "", last, capture.VerdictCleared},
+		{"private body", body + private, "", private, capture.VerdictHeld},
+		{"long attachment", "See attached", file + last, last, capture.VerdictCleared},
+		{"excessive body", strings.Repeat("a", 64000) + last, "", "", capture.VerdictUnsure},
+		{"excessive attachment", "See attached", strings.Repeat("b", confidentialityCVChars+1) + last, "", capture.VerdictUnsure},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := integration.Setup(t)
+			ctx := revisionContext(t)
+			mail := seedHeldThreadMail(t, e, "revision", "buyer@example.test", "Delivery")
+			question := seedThreadQuestion(t, e, "revision", mail)
+			if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, `UPDATE activity SET body=@body,body_completeness='complete' WHERE id=@id`, pgx.StrictNamedArgs{"body": tc.body, "id": mail})
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+			blob := blobstore.NewMemory()
+			if tc.file != "" {
+				e.CaptureMailFile(t, blob, mail, "proposal.txt", "text/plain", []byte(tc.file))
+			}
+			brain := &salaryReadingBrain{}
+			engine := NewConfidentialityVerdictEngine(e.Pool, brain, slog.Default()).WithObjectStore(blob)
+			if err := engine.RunWorkspace(ctx, 1); err != nil {
+				t.Fatal(err)
+			}
+			if len(brain.prompts) != 1 || (tc.tail == "" && strings.Contains(brain.prompts[0], last)) ||
+				(tc.tail != "" && !strings.Contains(brain.prompts[0], tc.tail)) {
+				t.Fatal("unexpected evidence boundary")
+			}
+			if got := threadStatus(t, e, question); got != tc.status {
+				t.Fatalf("status %q, want %q", got, tc.status)
+			}
+			if open := activityAudience(t, e, mail) == "workspace"; open != (tc.status == capture.VerdictCleared) {
+				t.Fatalf("workspace visibility %t", open)
+			}
+		})
+	}
+}
+
+func TestMailRevisionAttachmentBoundaries(t *testing.T) {
+	var longPDF bytes.Buffer
+	pdf := fpdf.New("P", "mm", "A4", "")
+	pdf.AddPage()
+	pdf.SetFont("Helvetica", "", 10)
+	pdf.MultiCell(0, 5, strings.Repeat("Proposal ", confidentialityCVChars/8), "", "L", false)
+	if err := pdf.Output(&longPDF); err != nil {
+		t.Fatal(err)
+	}
+	const calendar = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Review\r\n"
+	const end = "\r\nEND:VEVENT\r\nEND:VCALENDAR"
+	for _, tc := range []struct {
+		name, file, mime string
+		raw              []byte
+		status           string
+	}{
+		{"schedule", "invite.ics", "text/plain", []byte(calendar + "COMMENT:Discuss delivery" + end), capture.VerdictCleared},
+		{"folded private note", "invite.ics", "text/plain", []byte(calendar + "COMMENT:Minh Tran | Senior devel\r\n oper | 2450" + end), capture.VerdictHeld},
+		{"nested file", "invite.ics", "text/plain", []byte(calendar + "ATTACH:another.pdf" + end), capture.VerdictUnsure},
+		{"too much PDF text", "proposal.pdf", "application/pdf", longPDF.Bytes(), capture.VerdictUnsure},
+		{"image", "photo.png", "image/png", []byte("unread"), capture.VerdictUnsure},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := integration.Setup(t)
+			mail := seedHeldThreadMail(t, e, "file", "client@example.test", "Review")
+			question := seedThreadQuestion(t, e, "file", mail)
+			blob := blobstore.NewMemory()
+			e.CaptureMailFile(t, blob, mail, tc.file, tc.mime, tc.raw)
+			brain := &salaryReadingBrain{}
+			engine := NewConfidentialityVerdictEngine(e.Pool, brain, slog.Default()).WithObjectStore(blob)
+			if err := engine.RunWorkspace(revisionContext(t), 1); err != nil {
+				t.Fatal(err)
+			}
+			if got := threadStatus(t, e, question); got != tc.status {
+				t.Fatalf("status %q want %q", got, tc.status)
+			}
+			if open := activityAudience(t, e, mail) == "workspace"; open != (tc.status == capture.VerdictCleared) {
+				t.Fatalf("workspace visibility %t", open)
+			}
+		})
+	}
+}
+
+type narrowReviewLane struct{ *scriptedConfidentialityBrain }
+
+func (narrowReviewLane) PromptWindow() int { return 32 }
+
+func TestMailRevisionCannotTrustACutPrompt(t *testing.T) {
+	e := integration.Setup(t)
+	id := seedHeldThreadMail(t, e, "small", "client@example.test", "Review")
+	q := seedThreadQuestion(t, e, "small", id)
+	lane := narrowReviewLane{&scriptedConfidentialityBrain{ownerDSN: testdb.For(t).OwnerDSN, kind: confidentialityOrdinary, confidence: .99, id: q}}
+	if err := NewConfidentialityVerdictEngine(e.Pool, lane, slog.Default()).RunWorkspace(revisionContext(t), 1); err != nil {
+		t.Fatal(err)
+	}
+	if threadStatus(t, e, q) != capture.VerdictUnsure || activityAudience(t, e, id) != "participants" {
+		t.Fatal("trusted an opening answer beyond the prompt window")
+	}
+}
+
+func TestMailRevisionRetractsPersonalContactDespiteUnreadFile(t *testing.T) {
+	e := integration.Setup(t)
+	const sender = "relative@example.test"
+	id := seedHeldThreadMail(t, e, "private", sender, "Birthday")
+	q := seedThreadQuestion(t, e, "private", id)
+	contact := seedCapturedContact(t, e, sender)
+	blob := blobstore.NewMemory()
+	e.CaptureMailFile(t, blob, id, "photo.png", "image/png", []byte("unread"))
+	lane := &scriptedConfidentialityBrain{ownerDSN: testdb.For(t).OwnerDSN, kind: confidentialityPersonal, confidence: .99, id: q}
+	if err := NewConfidentialityVerdictEngine(e.Pool, lane, slog.Default()).WithObjectStore(blob).RunWorkspace(revisionContext(t), 1); err != nil {
+		t.Fatal(err)
+	}
+	if !contactIsArchived(t, e, contact) || threadStatus(t, e, q) != capture.VerdictHeld {
+		t.Fatal("incomplete evidence prevented a personal restriction")
+	}
+}
+
+func TestSettledThreadRefreshesOwnerMailAfterPrivacyReview(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
+	first := seedHeldThreadMail(t, e, "review", "buyer@example.test", "Proposal")
+	reply := seedHeldThreadMail(t, e, "review", "buyer@example.test", "Approved")
+	seedHeldThreadMail(t, e, "review", "buyer@example.test", "Earlier")
+	corrected := seedHeldThreadMail(t, e, "review", "buyer@example.test", "Correction")
+	original, err := e.Activities.MailSnapshot(reader, corrected)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Activities.CorrectMailWork(reader, corrected, activities.MailDecisionKey{Digest: original.Evidence.Digest}, new("automation")); err != nil {
+		t.Fatal(err)
+	}
+	other := seedHeldThreadMail(t, e, "other", "buyer@example.test", "Separate")
+	addImportRowFor(t, e, reply, e.Rep2)
+	question := seedThreadQuestion(t, e, "review", first)
+	snap, err := e.Activities.MailSnapshot(reader, first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := activities.MailDecisionKey{Digest: snap.Evidence.Digest}
+	if err := e.Activities.SaveMailPrediction(reader, first, key, activities.MailAssessment{Work: "work", Origin: "machine", Reason: "decision"}); err != nil {
+		t.Fatal(err)
+	}
+	var active capture.MailLease
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE capture_import SET mail_due_at=CASE
+			WHEN activity_id=@reply AND user_id=@reader THEN now() ELSE now()+interval '1 hour' END
+			WHERE activity_id IN (@reply,@other)`,
+			pgx.StrictNamedArgs{"reply": reply, "reader": e.Rep1, "other": other}); err != nil {
+			return err
+		}
+		leases, err := capture.ClaimOwnerMail(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if len(leases) != 1 {
+			return fmt.Errorf("claimed %d imports", len(leases))
+		}
+		active = leases[0]
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	brain := &scriptedConfidentialityBrain{ownerDSN: testdb.For(t).OwnerDSN, kind: confidentialityPersonnel, confidence: 0.99, id: question}
+	engine := NewConfidentialityVerdictEngine(e.Pool, brain, slog.Default())
+	if err := engine.RunWorkspace(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		if err := active.Checkpoint(ctx, tx, true); err != nil {
+			return err
+		}
+		leases, err := capture.ClaimOwnerMail(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if len(leases) != 2 {
+			return fmt.Errorf("got %d leases, want the finished and in-flight assessments", len(leases))
+		}
+		for _, l := range leases {
+			if l.Reader != e.Rep1 || (l.Activity != first && l.Activity != reply) {
+				return fmt.Errorf("unexpected refresh for reader %s activity %s", l.Reader, l.Activity)
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestMailRevisionKeepsSigningLinksPrivateBeforeInference(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	id := seedHeldThreadMail(t, e, "signature", "customer@example.test", "Review")
+	q := seedThreadQuestion(t, e, "signature", id)
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(e.Admin(), `UPDATE activity SET body='Review https://app.hellosign.com/t/guest' WHERE id=@id`, pgx.StrictNamedArgs{"id": id})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	lane := countingDocumentBrain{calls: &calls}
+	if err := NewConfidentialityVerdictEngine(e.Pool, lane, slog.Default()).RunWorkspace(revisionContext(t), 1); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 0 || activityAudience(t, e, id) != "participants" || threadStatus(t, e, q) != capture.VerdictHeld {
+		t.Fatal("signing request reached ordinary review")
 	}
 }

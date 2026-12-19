@@ -194,25 +194,26 @@ func TestTheOwedVerdictReadsOnlyTheSendersOwnWords(t *testing.T) {
 	}
 }
 
-// An answer below the floor leaves the message unjudged rather than guessing.
-//
-// The engine re-asks it solo first, so a stub answering low twice must produce
-// no verdict at all — and the pass must still finish rather than reading the
-// same rows forever.
 func TestAnAnswerBelowTheFloorLeavesTheMessageUnjudged(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	activity := seedWaitingMail(t, e, "Ambiguous note")
 
-	brain := &owedBrainStub{verdict: activities.OwedVerdictAsksUs, confidence: 0.1}
+	clear := seedWaitingMail(t, e, "Send the proposal")
+	brain := &owedBrainStub{verdict: activities.OwedVerdictAsksUs, confidence: 0.95, doubtful: "Ambiguous note"}
 	runOwedWorker(t, e, brain)
-
 	if got := verdictOf(t, e, activity); got != nil {
-		t.Errorf("a below-floor answer wrote %q — it must leave the row unjudged", *got)
+		t.Errorf("below-floor answer wrote %q", *got)
 	}
-	if len(brain.prompts) < 2 {
-		t.Errorf("the engine made %d calls, want the batch call plus a solo re-ask",
-			len(brain.prompts))
+	if got := verdictOf(t, e, clear); got == nil || *got != activities.OwedVerdictAsksUs {
+		t.Error("the confident verdict did not survive the solo assessment")
+	}
+	if len(brain.prompts) != 2 {
+		t.Fatalf("got %d calls, want a batch and one solo assessment", len(brain.prompts))
+	}
+	solo := brain.prompts[1].Messages[0].Content
+	if !strings.Contains(solo, "Ambiguous note") || strings.Contains(solo, "Send the proposal") {
+		t.Error("only the ambiguous message should be retried")
 	}
 }
 
@@ -297,5 +298,17 @@ func TestEveryJudgedMessageIsFencedInItsOwnSpan(t *testing.T) {
 		if len(fenced) == 0 {
 			t.Fatalf("a prompt carries no identified span:\n%s", prompt.Messages[0].Content)
 		}
+	}
+}
+
+func TestOwedSingletonStaysUnsureAfterOneCall(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	id := seedWaitingMail(t, e, "maybe")
+	brain := &owedBrainStub{verdict: activities.OwedVerdictAsksUs, confidence: 0.3}
+	runOwedWorker(t, e, brain)
+	runOwedWorker(t, e, brain)
+	if len(brain.prompts) != 1 || verdictOf(t, e, id) != nil {
+		t.Fatalf("want one call and no verdict, got %d calls", len(brain.prompts))
 	}
 }

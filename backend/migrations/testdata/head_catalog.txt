@@ -152,6 +152,7 @@ public.activity.meeting_zone text gen=- def=-
 public.activity.occurred_at timestamp with time zone NOT NULL gen=- def=now()
 public.activity.occurred_precision text NOT NULL gen=- def='instant'::text
 public.activity.origin text NOT NULL gen=- def='human'::text
+public.activity.original_mail_context boolean gen=- def=-
 public.activity.owed_ask text gen=- def=-
 public.activity.owed_verdict text gen=- def=-
 public.activity.owed_verdict_at timestamp with time zone gen=- def=-
@@ -197,6 +198,7 @@ public.activity.trg_activity_updated CREATE TRIGGER trg_activity_updated BEFORE 
 public.activity.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.activity.version bigint NOT NULL gen=- def=1
 public.activity.wait_for_participant_stamps CREATE TRIGGER wait_for_participant_stamps BEFORE UPDATE ON public.activity FOR EACH ROW WHEN ((new.domain_evidence_version IS DISTINCT FROM old.domain_evidence_version)) EXECUTE FUNCTION wait_for_participant_stamps()
+public.activity.zz_invalidate_original_mail_context CREATE TRIGGER zz_invalidate_original_mail_context BEFORE UPDATE ON public.activity FOR EACH ROW WHEN (((old.original_mail_context IS TRUE) OR (new.original_mail_context IS TRUE))) EXECUTE FUNCTION invalidate_original_mail_context()
 public.activity_audience_member acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.activity_audience_member.activity_audience_member_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES activity(id) ON DELETE CASCADE
 public.activity_audience_member.activity_audience_member_pkey PRIMARY KEY (activity_id, subject_type, subject_id)
@@ -8179,6 +8181,31 @@ public.intro_request_for_contact CREATE INDEX intro_request_for_contact ON publi
 public.intro_request_open_route CREATE UNIQUE INDEX intro_request_open_route ON public.intro_request USING btree (contact_id, introducer_user_id, through_contact_id) NULLS NOT DISTINCT WHERE ((status = ANY (ARRAY['requested'::text, 'accepted'::text, 'name_drop_approved'::text])) AND (archived_at IS NULL))
 public.intro_request_pkey CREATE UNIQUE INDEX intro_request_pkey ON public.intro_request USING btree (id)
 public.intro_request_recorded_pair CREATE UNIQUE INDEX intro_request_recorded_pair ON public.intro_request USING btree (contact_id, introducer_user_id, requester_user_id) WHERE ((origin = 'recorded'::text) AND (archived_at IS NULL))
+public.invalidate_original_mail_context() secdef=false cfg=- acl=- BEGIN
+    IF OLD.original_mail_context IS DISTINCT FROM NEW.original_mail_context
+        OR OLD.kind IS DISTINCT FROM NEW.kind
+        OR OLD.channel_provider IS DISTINCT FROM NEW.channel_provider
+        OR OLD.source_system IS DISTINCT FROM NEW.source_system
+        OR OLD.source_id IS DISTINCT FROM NEW.source_id
+        OR OLD.raw_capture_id IS DISTINCT FROM NEW.raw_capture_id
+        OR OLD.captured_by IS DISTINCT FROM NEW.captured_by
+        OR OLD.thread_key IS DISTINCT FROM NEW.thread_key
+        OR OLD.counterparty_email IS DISTINCT FROM NEW.counterparty_email
+        OR OLD.direction IS DISTINCT FROM NEW.direction
+        OR OLD.occurred_at IS DISTINCT FROM NEW.occurred_at
+        OR OLD.occurred_precision IS DISTINCT FROM NEW.occurred_precision
+        OR OLD.subject IS DISTINCT FROM NEW.subject
+        OR OLD.body IS DISTINCT FROM NEW.body
+        OR OLD.body_completeness IS DISTINCT FROM NEW.body_completeness
+        OR OLD.inbound_sender_authenticated IS DISTINCT FROM NEW.inbound_sender_authenticated
+        OR OLD.counterparty_outbound_attested IS DISTINCT FROM NEW.counterparty_outbound_attested
+        OR OLD.sent_by_colleague IS DISTINCT FROM NEW.sent_by_colleague
+        OR OLD.internal_mail_authorization IS DISTINCT FROM NEW.internal_mail_authorization
+        OR OLD.forwarded_to_self IS DISTINCT FROM NEW.forwarded_to_self THEN
+        NEW.original_mail_context := NULL;
+    END IF;
+    RETURN NEW;
+END;
 public.is_identifier_text(value text) secdef=false cfg=- acl=- 
 public.ix_confirm_token_contact CREATE INDEX ix_confirm_token_contact ON public.confirm_token USING btree (contact_id)
 public.ix_confirm_token_lead CREATE INDEX ix_confirm_token_lead ON public.confirm_token USING btree (lead_id) WHERE (lead_id IS NOT NULL)

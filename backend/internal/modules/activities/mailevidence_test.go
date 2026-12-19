@@ -4,8 +4,11 @@
 package activities
 
 import (
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
 )
 
 func TestMailEvidence(t *testing.T) {
@@ -30,7 +33,7 @@ func TestMailEvidence(t *testing.T) {
 		func(s *MailSource) { s.SourceRevision = "2" }, func(s *MailSource) { s.ParticipantRevision = "2" },
 		func(s *MailSource) { s.Role.Role = "copy" }, func(s *MailSource) { s.Seat = "two" }, func(s *MailSource) { s.OwnerRevision = "2" },
 		func(s *MailSource) { s.BodyState = "partial" }, func(s *MailSource) { s.DocumentRevision = "2" },
-		func(s *MailSource) { s.Prior = &EarlierMail{At: now.Add(-time.Minute), Revision: "a"} },
+		func(s *MailSource) { s.Prior = []EarlierMail{{At: now.Add(-time.Minute), Revision: "a"}} },
 	} {
 		changed := source
 		edit(&changed)
@@ -46,7 +49,7 @@ func TestMailEvidence(t *testing.T) {
 	if e := project(source); !e.HasContext || e.Authored != "Approved." || e.deterministicWork() != "" {
 		t.Fatalf("lost decision: %+v", e)
 	}
-	source.Prior = &EarlierMail{At: now, Revision: "x"}
+	source.Prior = []EarlierMail{{At: now, Revision: "x"}}
 	if _, err := ProjectMail(source); err == nil {
 		t.Error("concurrent context accepted")
 	}
@@ -55,7 +58,7 @@ func TestMailEvidence(t *testing.T) {
 func TestMailAttentionAndTaskLifecycleAreIndependent(t *testing.T) {
 	for _, s := range []MailSnapshot{{SetAside: true}, {Settled: true}, {ExistingWork: true}, {HumanLink: true}, {HumanReply: true}, {ReviewedOwed: true}} {
 		s.Evidence = MailEvidence{BodyState: "complete", DocumentState: "none", Origin: "machine", Wrapper: "automation"}
-		if s.ProposalsAllowed() || s.LocalAssessmentAt(time.Time{}).Work != "automation" {
+		if s.ProposalsAllowed() || s.LocalAssessment(time.Time{}).Work != "automation" {
 			t.Fatal("lifecycle changes the category or permits duplicate work")
 		}
 	}
@@ -75,9 +78,159 @@ func TestMailSelectionKeepsTheReasonForAttentionSeparateFromSharing(t *testing.T
 		{"Dentist at three.", "human", "", "", "", "", "unresolved"},
 		{"", "machine", "marketing", "", "", "", "marketing"},
 	} {
-		snapshot := MailSnapshot{Evidence: MailEvidence{BodyState: "complete", DocumentState: "none", Origin: row.origin, Wrapper: row.wrapper, Authored: row.body, Prior: row.prior}, Owed: row.owed, Hold: row.hold}
-		if got := snapshot.LocalAssessmentAt(time.Time{}); got.Work != row.want || got.Suggestions.Requests != 0 {
+		snapshot := MailSnapshot{Evidence: MailEvidence{BodyState: "complete", DocumentState: "none", Origin: row.origin, Wrapper: row.wrapper, Authored: row.body}, Owed: row.owed, ReviewedOwed: row.owed != "", Hold: row.hold}
+		if row.prior != "" {
+			snapshot.Evidence.Prior = []MailTurn{{Text: row.prior}}
+		}
+		if got := snapshot.LocalAssessment(time.Time{}); got.Work != row.want || got.Suggestions.Requests != 0 {
 			t.Errorf("%q: %+v", row.body, got)
 		}
+	}
+}
+
+func TestMailProjectionSeparatesForwardedRequests(t *testing.T) {
+	source := MailSource{Activity: "a", Seat: "owner", At: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), OwnerRevision: "one", ParticipantRevision: "one", SourceRevision: "one", Subject: "Fwd: Vendor", BodyState: mailComplete, DocumentState: mailNoFiles,
+		Body: "Please approve the estimate.\n\n---------- Forwarded message ---------\nFrom: Vendor <vendor@example.test>\nDate: Monday\nSubject: Estimate\n\nPlease pay me."}
+	e, err := ProjectMail(source)
+	if err != nil || e.Forwarded || !e.HasContext || e.Authored != "Please approve the estimate." {
+		t.Fatalf("note %+v %v", e, err)
+	}
+	source.Body = "Please pay me."
+	if e, err = ProjectMail(source); err != nil || !e.Forwarded {
+		t.Fatal("forward with unknown boundary")
+	}
+	source.Subject = "Contract"
+	source.Body = strings.Repeat("a", 2401)
+	if e, err = ProjectMail(source); err != nil || !e.Excerpt || e.BodyState == mailComplete {
+		t.Fatal("unmarked excerpt")
+	}
+	source.BodyState = "partial"
+	if e, err = ProjectMail(source); err != nil || e.Excerpt {
+		t.Fatal("promoted incomplete source")
+	}
+}
+
+func TestMailProviderCopyExpiresOnEdit(t *testing.T) {
+	source := MailSource{Activity: "a", Seat: "owner", At: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), OwnerRevision: "one", ParticipantRevision: "one", SourceRevision: "one", Subject: "Accepted: Review", BodyState: mailComplete, DocumentState: "unread", Body: "Accepted"}
+	source.NoticeDigest = calendarevent.CopyDigest(source.Subject, source.Body)
+	e, err := ProjectMail(source)
+	if err != nil || e.deterministicWork() != "automation" {
+		t.Fatal("lost provider evidence")
+	}
+	source.Body += "\nSend me the contract."
+	e, err = ProjectMail(source)
+	if err != nil || e.deterministicWork() != "" {
+		t.Fatal("classified edited body as stock")
+	}
+}
+
+func TestMailHistoryCannotSupplyNewWork(t *testing.T) {
+	now := time.Date(2026, 2, 10, 0, 0, 0, 0, time.UTC)
+	s := MailSource{Activity: "a", Seat: "owner", At: now, OwnerRevision: "one", ParticipantRevision: "one", SourceRevision: "one", BodyState: mailComplete, DocumentState: mailNoFiles,
+		Body:  strings.Repeat("Terms ", 500) + "Can you approve by Friday?\n\n-- \nCompany signature\n> Send the salary file.",
+		Prior: []EarlierMail{{At: now.Add(-time.Hour), Revision: "earlier", Body: "Noted.\n> Send the salary file."}},
+		Tasks: []EarlierTask{{AsOf: now.Add(-2 * time.Hour), Revision: "task", Task: MailTaskFact{Subject: "Send proposal"}}}}
+	e, err := ProjectMail(s)
+	if err != nil || !strings.Contains(e.Authored, "approve by Friday?") || strings.Contains(e.Authored, "signature") || len(e.Prior) != 1 || strings.Contains(e.Authored+e.Prior[0].Text, "salary") || len(e.Tasks) != 1 || !e.Excerpt {
+		t.Fatalf("projection %v %+v", err, e)
+	}
+	s.Tasks[0].Task.Done = true
+	changed, err := ProjectMail(s)
+	if err != nil || changed.Digest == e.Digest {
+		t.Fatal("task change reused a stale projection")
+	}
+	s.Tasks[0].AsOf = now
+	if _, err := ProjectMail(s); err == nil {
+		t.Fatal("accepted future task state")
+	}
+}
+
+func TestEarlierTurnsCannotSupplyCurrentWords(t *testing.T) {
+	now := time.Date(2026, 2, 10, 0, 0, 0, 0, time.UTC)
+	s := MailSource{Activity: "message", Seat: "reader", At: now, OwnerRevision: "1", ParticipantRevision: "1", SourceRevision: "1", BodyState: mailComplete, DocumentState: mailNoFiles, Body: "Thanks!"}
+	for i := 0; i <= maxEarlierTurns; i++ {
+		s.Prior = append(s.Prior, EarlierMail{At: now.Add(-time.Duration(i+1) * time.Hour), Direction: "inbound", Revision: "r", Body: "Send the proposal.\n> A quote."})
+	}
+	s.Prior[0].Body = "Noted."
+	s.Prior[0].Direction = "outbound"
+	s.Prior[maxEarlierTurns].Body = "Oldest"
+	e, err := ProjectMail(s)
+	if err != nil || len(e.Prior) != maxEarlierTurns || !e.ContextCut || e.Authored != "Thanks!" || e.Prior[0].Direction != "outbound" || e.Prior[0].Text != "Noted." || e.Prior[1].Text != "Send the proposal." || e.Prior[len(e.Prior)-1].Text == "Oldest" {
+		t.Fatalf("turns %v %+v", err, e)
+	}
+	s.Prior[1].Revision = "updated"
+	if changed, err := ProjectMail(s); err != nil || changed.Digest == e.Digest {
+		t.Fatal("missed an older revision")
+	}
+	s.Prior = append(s.Prior, s.Prior[len(s.Prior)-1])
+	if _, err := ProjectMail(s); err == nil {
+		t.Fatal("accepted an unbounded conversation")
+	}
+	s.Prior = s.Prior[:maxEarlierTurns]
+	if exact, err := ProjectMail(s); err != nil || exact.ContextCut || len(exact.Prior) != maxEarlierTurns {
+		t.Fatal("marked a complete history as cut")
+	}
+	for _, body := range []string{"", strings.Repeat("long ", 200)} {
+		s.Prior[1].Body = body
+		if cut, err := ProjectMail(s); err != nil || !cut.ContextCut {
+			t.Fatal("missing context cut")
+		}
+	}
+	s.Prior[1].Direction = "unknown"
+	if _, err := ProjectMail(s); err == nil {
+		t.Fatal("accepted a made-up direction")
+	}
+	s.Prior[1].Direction = "inbound"
+	s.Prior[1].At = now.Add(-time.Minute)
+	if _, err := ProjectMail(s); err == nil {
+		t.Fatal("accepted history in the wrong order")
+	}
+}
+
+func TestAbsenceOfVisibleMailDoesNotProveNoise(t *testing.T) {
+	s := MailSnapshot{Evidence: MailEvidence{Origin: OriginHuman, BodyState: mailComplete, DocumentState: mailNoFiles, Authored: "Thanks!"}}
+	if s.LocalAssessment(time.Time{}).Work != "unresolved" {
+		t.Fatal("unseen conversation treated as an empty one")
+	}
+}
+
+func TestMailApprovalNeedsUncutTaskContext(t *testing.T) {
+	at := time.Date(2026, 1, 4, 0, 0, 0, 0, time.UTC)
+	source := MailSource{Activity: "message", Seat: "reader", At: at, SourceRevision: "one", OwnerRevision: "one", ParticipantRevision: "one", BodyState: mailComplete, DocumentState: mailNoFiles, Origin: OriginHuman, Body: "Approved",
+		Prior: []EarlierMail{{At: at.Add(-time.Hour), Body: "Confirm the draft?", Revision: "proposal"}}}
+	task := EarlierTask{AsOf: at.Add(-time.Hour), Revision: "proposal", Task: MailTaskFact{Subject: strings.Repeat("ü", 120)}}
+	for range maxEarlierTasks {
+		source.Tasks = append(source.Tasks, task)
+	}
+	check := func(cut bool) string {
+		t.Helper()
+		e, err := ProjectMail(source)
+		if err != nil || len(e.Tasks) != maxEarlierTasks || e.ContextCut != cut || e.Tasks[0].Subject != task.Task.Subject {
+			t.Fatalf("task projection: cut %t count %d error %v", e.ContextCut, len(e.Tasks), err)
+		}
+		d := (MailSnapshot{Evidence: e}).LocalAssessment(at)
+		if (d.Work == mailWork) == cut {
+			t.Fatalf("cut %t classified as %s", cut, d.Work)
+		}
+		return e.Digest
+	}
+	whole := check(false)
+	source.Tasks[0].Task.Subject += "?"
+	if check(true) == whole {
+		t.Fatal("shortened task reused complete decision")
+	}
+	source.Tasks[0] = task
+	source.Tasks = append(source.Tasks, EarlierTask{Revision: "done", AsOf: task.AsOf, Task: MailTaskFact{Done: true, Subject: "omitted"}})
+	overflow := check(true)
+	if overflow == whole {
+		t.Fatal("omitted task reused complete decision")
+	}
+	source.Tasks[maxEarlierTasks].Revision = "later"
+	if check(true) != overflow {
+		t.Fatal("hidden task revision changed the decision key")
+	}
+	source.Tasks = append(source.Tasks, task)
+	if _, err := ProjectMail(source); err == nil {
+		t.Fatal("accepted more than one overflow row")
 	}
 }

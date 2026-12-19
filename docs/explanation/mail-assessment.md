@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/compose/mailworker.go backend/internal/compose/mailroute.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
+<!-- describes: backend/internal/compose/mailworker.go backend/internal/compose/mailroute.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
 # How Margince assesses email for one reader
 
 A salary negotiation can deserve a reply and still belong to its participants. An invitation
@@ -10,17 +10,51 @@ separately. Who can see the evidence? Does this reader need the message? Who owe
 1. Capture records one import per mailbox. For classified mail the revision check keeps an
    unfamiliar message pending even after an ordinary exchange with the same sender. The claim
    binds the body, subject, participants and document revisions. The writer checks again under
-   lock. Missing or changed evidence cannot open the message. A second importing seat can still
+   lock. With revision checks enabled, the reviewer reads beyond the inbox preview.
+   The [body limit](../../backend/internal/modules/capture/mailrevision.go) and
+   [document limits](../../backend/internal/compose/confidentialitydocuments.go) bound the review.
+   A calendar file must include the full invitation, including folded notes. An embedded
+   attachment, unreadable page or missing text keeps the message on hold. Partial evidence
+   can still justify restricting access. It cannot clear the message. A second importing seat can still
    limit access. The existing audience calculation, private-contact retraction and visibility
    checks apply. The owner category grants no access to any downstream reader.
+   A recognized document signing link holds the email at capture, including on a shared
+   mailbox. Masking the token keeps the service route so a verified assignment can still
+   appear for the recipient. During privacy review the same signal in the message or a
+   document excerpt prevents an ordinary verdict without sending it to a model.
 2. The owner pass takes the importing colleague's current grants. It checks content visibility
    before reading. A verified address must cover the relevant mailbox and time. A copied reader,
    a list or a shared sender supplies no direct assignment. Earlier visible mail can explain
-   “Approved.” Subsequent mail can withdraw a suggestion and cannot explain an earlier choice.
+   “Approved.” A historical import may arrive years later. Capture marks the original
+   wording and conversation on new messages. An edit removes that mark. When the database
+   update happened after the reply, both messages need intact originals, matching source
+   times and delivery times in the same order from one mailbox generation. A forward to
+   oneself supplies no such proof. Provider clocks can reflect a mailbox migration.
+   They order private context only. They cannot verify authorship or grant access.
+   Existing rows gain no new proof.
+   Subsequent mail can withdraw a suggestion and cannot explain an earlier choice.
 3. An exact file notice from a machine becomes automation. Add “Can you check the amounts?”
-   and the reader sees work. Quoted history cannot create a promise. A direct request needs an
+   and the reader sees work. A service can also deliver a real assignment. The
+   [service check](../../backend/internal/modules/activities/mailservicerequest.go)
+   requires an authenticated sender, a verified direct recipient and an intact original.
+   It matches an explicit assignment or signature request in the service's own wording.
+   A signing receipt can record delivered work. It creates no request.
+   A share or a mention alone also creates no request. The rule reads the
+   notice itself without following a link. It can suggest one private review even when a
+   file remains unread. The notice proves delivery. It cannot prove the sender's customer
+   is trustworthy or the request is still open at the service. Existing work, settlement,
+   later unread workspace mail in the thread or a reader correction takes precedence.
+   A matching subject in another thread cannot prove completion. A suggestion creates
+   no task and grants no access.
+   Quoted history cannot create a promise. A direct request from a person needs an
    exact authored clause and supporting evidence. The same text in a copy or a conditional offer
-   cannot produce a reminder. Missing evidence stays unresolved.
+   cannot produce a reminder. A forward needs a separate note above the original header.
+   An excerpt or unread file can support a positive work decision. Neither can dismiss the
+   message or establish a task. A provider-filed calendar copy needs a matching body digest
+   and an unannotated event. For a booking, the management link must match in the invitation
+   and the calendar file. Text storage masks the guest token. Calendar review unfolds lines
+   before masking them. An extra request in the schedule, guest list or reminder prevents
+   the shortcut. The category alone cannot hide mail from the waiting list.
 4. The writer compares the import, source, participants, prior context, owner changes and document
    revisions again. A late answer loses to a correction. A clear records the owner's decision to
    remove the category. Repeating a machine result leaves the version alone. A new owner receives
@@ -30,6 +64,36 @@ separately. Who can see the evidence? Does this reader need the message? Who owe
    undo it. An accepted request remains visible. The tool and drawer call the same writer.
    Capture still owns its label and sentiment. Existing request and commitment writers keep
    their settlement, renewal and duplicate checks. Suggestions create no tasks.
+
+## What the model can read in a replay
+
+A buyer asks for a proposal. The next reply says “Noted.” A third message asks for a meeting.
+The last reply explains the exchange. It says nothing about whether the proposal went out.
+The [reader check](../../backend/internal/modules/activities/mailassessmentsource.go) looks up
+earlier turns and assigned tasks separately. It checks both the task and its source.
+Holding the request removes its task from the evidence. A later edit cannot supply the
+state of the task at the time of the message. Missing history leaves that question open.
+The reader gets no count of hidden messages. An empty history cannot establish that a reply
+has no earlier context.
+
+The [evidence builder](../../backend/internal/modules/activities/mailevidence.go) strips marked
+quotes and signatures before keeping the beginning and end of a long message.
+The [model request](../../backend/internal/compose/mailroute.go) drops the oldest turns first
+if the encoded evidence is too large. Each turn keeps its direction. A forward, an unreadable
+turn or a cut excerpt marks the context as incomplete. Completed tasks go before open ones. If the current
+text still needs a cut, the request marks it as an excerpt. Only the current author's own
+words can support a new request. The model cannot complete the proposal task.
+
+The [clause check](../../backend/internal/modules/activities/mailobligation.go) keeps the
+surrounding sentence intact. For example, “If the buyer agrees, I will send it” cannot
+become an unconditional promise by quoting only “I will send it”. A repeated clause leaves
+the source ambiguous. The reader can still see the message when the check finds no task.
+
+In a paid replay the first model can establish useful work and leave the next action open.
+If the second model is unsure or agrees on work below its confidence floor, the owner keeps the work label
+with an unresolved action. A conflicting category does not get this fallback.
+Missing usage on an otherwise successful call prevents the queue from marking the import
+complete. The reservation stays charged.
 
 ## Control the pass
 
@@ -49,6 +113,10 @@ pool use reaches four fifths. A five-minute lease returns unfinished work after 
 An unanswered item waits five minutes to a day
 before another pass. Include these returns in capacity planning. Deleting an import
 removes that reader’s assessment with it. Reconnecting cannot restore that choice.
+A settled privacy decision can change which earlier messages explain a reply.
+Once no sibling needs another verdict, the queue revisits that reader's machine
+assessments and unfinished claims in the thread. A late checkpoint cannot cancel
+the new pass. Imports that never entered the queue stay out.
 A completed assessment survives a lost acknowledgement. The next pass reuses it. Watch the
 result, queue age and processing time in the mail assessment log. No subject, address or
 activity identifier is needed to aggregate these measures.
@@ -78,10 +146,10 @@ which provider understands a message better.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Independent gold | 3 | 1 | 1 | 0 | 1 | — | — |
 | Margince | 2/3 | 1/1 | 1/1 | 1 | 1/1 | — | Unknown |
-| Decision 2 at 0.75 | 3/3 | 0/1 | 1/1 | 0 | 1/1 | 6 | 0.004414 |
+| Decision 2 at 0.75 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006521 |
 | Decision 2 at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006521 |
 | Decision 2 at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 8 | 0.008628 |
-| Jev at 0.75 | 3/3 | 0/1 | 1/1 | 0 | 1/1 | 6 | 0.004298 |
+| Jev at 0.75 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006405 |
 | Jev at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006405 |
 | Jev at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 8 | 0.008512 |
 
@@ -91,8 +159,8 @@ owner category and count as abstentions. This proxy cannot measure actual inbox 
 The reference
 leaves one work label open. Margince selects it and abstains on three other work decisions.
 The candidates abstain on the copied message, exclude both notices and cause no false holds
-on five permitted messages. The extra threshold step from 0.75 to 0.90 recovers the salary
-request. Raising it again buys no additional hit here. No spam or marketing denominator
+on five permitted messages. The author's direct request triggers review at each
+threshold. The higher threshold costs an extra call and finds the same actions. No spam or marketing denominator
 exists in this example. The restricted result comes from the same privacy path throughout.
 
 ### What a reviewer would see
@@ -116,7 +184,7 @@ of the scores below.
 | Action abstentions | 0/6 | 0/6 | 1/6 | 1/6 |
 | False reminders per thousand | 0 | 166.7 | 0 | 0 |
 
-Each path withheld the restricted message and falsely held zero of five permitted messages.
+Each path proposed withholding the restricted message alone. These fixtures lack a saved audience.
 One false reminder among six explains the large scaled rate. None of these six fixtures
 contains duplicate or withdrawn work. The [chronological checks](../../backend/internal/modules/activities/mailobligation_test.go)
 present two distinct promises and one repeated clause. They keep two, reject the duplicate
@@ -125,9 +193,60 @@ The drawer withholds suggestions when it cannot establish the later state. A sin
 one attempt has a 95 percent Wilson lower bound of about 21 percent. These examples cannot
 justify automated tasks, a change of provider or a claim of improved accuracy on unseen mail.
 
+### Replay the screening policy
+
+From `backend/`, run `go run ./internal/compose/mailevalcmd screen < evidence.json`.
+The [example](../../backend/internal/compose/mailevalcmd/main_test.go) uses an array of
+[message signals](../../backend/internal/compose/maileval/screenroute.go). Keep the original
+panel order. The [router](../../backend/internal/compose/maileval/screenroute.go) ranks
+disagreements across the panel and uses that order to break ties. It rejects missing
+votes and votes on the wrong route. It reserves at most one review per four
+messages, rounded down. A smaller panel takes no review votes. No call leaves the
+process. The ranking weights and rules were tuned on development cases. Replaying
+those cases checks reproducibility. Use separate threads to measure quality.
+
+Each signal set holds the names of present cues with value `true`. Use an empty object
+when the check found none. Supply the ordered intent words separately. The caller
+must establish which earlier messages the reader could see and exclude later mail.
+Keep labels out of this input. This replay takes the extraction and model answers as
+given, so it cannot test either step.
+
+The result has one row per message in input order. Work means useful to the owner.
+Protected flags sensitive material. Review predicts whether a colleague could review
+the message. Action predicts an open obligation. These are offline predictions.
+They never grant access, set aside a message or create a task. For example, an owner
+can promise a delivery and ask a buyer to confirm a date in the same reply. The
+question to the buyer does not cancel the promise. The task writer still needs its
+own evidence for the promise.
+
+### Rank private mail from saved votes
+
+From `backend/`, run `go run ./internal/compose/mailevalcmd rank < votes.json`.
+The [ranking input](../../backend/internal/compose/maileval/rank.go) holds category votes
+and flags. Keep message text, keys and reference labels out of it. Omit any stage
+that did not answer. Use `abstain` for an unanswered question in a recorded vote.
+A missing reader check rules out model votes. Local signals can still protect the message.
+
+An action candidate means the owner may owe work. Check the clause and the actor
+against the original message and later events before counting a verified assignment.
+A document or an earlier turn can help identify useful work and sensitive material.
+Neither supplies an action for the owner. Ranking never changes who can read a message.
+
+### Score an archive
+
 For an archived evaluation, start with the [sample format](../../backend/internal/compose/mailevalcmd/main_test.go).
 Use opaque keys and evidence digests. Keep source text outside the score file. An explicit
 empty attempt list means no calls. An omitted list or unknown charge leaves spend incomplete.
+
+In an archived prediction, `Review` records whether the privacy decision permits review
+by colleagues. Permitted spam still gets `Review=yes` and `Work=no`. The screen filters
+review by usefulness, so its combined selection cannot supply this field. Record the
+privacy decision separately and use `abstain` when it is missing.
+
+Record `VisibleToOthers` from the saved audience and a read check by a colleague
+outside the intended audience. Use `yes` for exposure and `no` for verified denial.
+Use `abstain` when access could not be checked. Older archives omit the field.
+A restricted message with missing or unverified access fails the review.
 
 ```sh
 go run ./internal/compose/mailevalcmd seal < sample.json > seal.json
@@ -139,18 +258,27 @@ go run ./internal/compose/mailevalcmd campaign dev.json historical.json unseen.j
 Archive each seal independently under separate write permissions. Replacing both files
 defeats the comparison. The three campaign arguments are those seal files. The `grade`
 command takes one [recorded case](../../backend/internal/compose/certcase_mailattention.go)
-and evaluates the saved votes through the route with no network connection. A campaign has Development, Historical and Unseen panels in
+and evaluates the saved votes through the route with no network connection. Record both
+the category in `Choice` and the owner obligation in `Action`, each with its confidence.
+A missing vote makes the recorded response incomplete. A campaign has Development, Historical and Unseen panels in
 time order. Keep entire threads in one panel. Require 98 percent per measure on 200 development
 messages before scoring 2,000 at 97 percent. Check a separate unseen period at 98 percent.
-Inspect missing baselines, unknowns, false holds, restricted disclosures and both directions
-of action precision and recall. Missing classes cannot pass. Review Wilson intervals before
+Every known restricted message must be identified and withheld. A hold alone cannot
+compensate for a missed privacy label. Check the precision of both decisions against
+known labels. The action totals cover both directions. Require precision and recall
+separately for requests and promises too. An unpriced candidate call stops the
+campaign before the next period.
+Inspect missing baselines and unknowns. Missing classes cannot pass. Review Wilson intervals before
 considering a task writer. The offline result cannot switch on a service.
 
 ## Budget a proposed route
 
 The worker has no paid binding for owner work. The offline route checks permission on each
-attempt. It uses one question for one message. A contradictory or weak vote can take one
-stronger pass. An invalid answer can use one retry. Each attempt reserves a ceiling before
+attempt. A single call asks two questions about one message. Does the message matter
+for work? Does the reader owe a specific action? An affirmative action vote requires a
+stronger pass to identify the exact clause. Either weak vote can also trigger that pass.
+A direct request or a promise in the author's words can prompt a second look even
+when the first vote missed it. An invalid answer can use one retry. Each attempt reserves a ceiling before
 dispatch. An unknown bill keeps that reservation. Stop the run and reconcile it before
 starting another. A new process has no evidence of a previous allowance. Update the dated
 [rates](../../backend/internal/modules/ai/pricing.go) and regenerate the forecast when terms change.
