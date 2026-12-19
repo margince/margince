@@ -245,6 +245,24 @@ against the original message and later events before counting a verified assignm
 A document or an earlier turn can help identify useful work and sensitive material.
 Neither supplies an action for the owner. Ranking never changes who can read a message.
 
+### Check the cost of a second opinion
+
+From `backend/`, run `go run ./internal/compose/mailevalcmd route < routes.json`.
+The [sample](../../backend/internal/compose/mailevalcmd/main_test.go) puts the cost of all
+existing jobs for the same messages in `RetainedMicros`. Each unit is a millionth of a dollar.
+Put only local evidence in `Local`. Store each independent vote with the costs of all its
+attempts in `Calls`, including failed requests and retries.
+
+The [router](../../backend/internal/compose/maileval/route.go) skips unreadable mail.
+It uses the first decision and local evidence to decide whether to ask for a second opinion.
+When delivery and message direction disagree, set `DirectionDisputed` and supply a context
+vote with the disputed direction masked. That vote cannot establish an assignment.
+
+The replay charges only the stages it selects. A missing vote, an unknown charge on a selected
+stage or extra costs above half the retained cost stop the replay. Compare the returned rankings
+with the full run and independent labels. A replay tests the supplied mix of messages and prices.
+It places no calls and sets no spending limit on the worker.
+
 ### Score an archive
 
 For an archived evaluation, start with the [sample format](../../backend/internal/compose/mailevalcmd/main_test.go).

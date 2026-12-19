@@ -24,7 +24,7 @@ func main() {
 
 func run(args []string, in io.Reader, out io.Writer) error {
 	if len(args) == 0 || (args[0] != "compare" && args[0] != "campaign" && len(args) != 1) {
-		return errors.New("choose screen, rank, grade, forecast, seal, compare or campaign and pipe JSON to stdin")
+		return errors.New("choose screen, rank, route, grade, forecast, seal, compare or campaign and pipe JSON to stdin")
 	}
 	decoder := json.NewDecoder(in)
 	decoder.DisallowUnknownFields()
@@ -33,6 +33,8 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		return process(decoder, out, maileval.ReplayScreens)
 	case "rank":
 		return process(decoder, out, maileval.RankOwnerMail)
+	case "route":
+		return process(decoder, out, maileval.ReplayOwnerRoutes)
 	case "grade":
 		return process(decoder, out, compose.GradeRecordedMail)
 	case "forecast":
@@ -62,7 +64,12 @@ func run(args []string, in io.Reader, out io.Writer) error {
 	}
 }
 
-func process[Input []maileval.OwnerEvidence | []maileval.ScreenEvidence | compose.RecordedMailCase | maileval.Sample | maileval.Panel | maileval.Campaign, Output []maileval.Ranking | []maileval.Screen | compose.MailGrade | maileval.Seal | maileval.Comparison | maileval.Report](d *json.Decoder, w io.Writer, fn func(Input) (Output, error)) error {
+func process[
+	Input maileval.RouteSample | []maileval.OwnerEvidence | []maileval.ScreenEvidence |
+		compose.RecordedMailCase | maileval.Sample | maileval.Panel | maileval.Campaign,
+	Output maileval.RouteReport | []maileval.Ranking | []maileval.Screen |
+		compose.MailGrade | maileval.Seal | maileval.Comparison | maileval.Report,
+](d *json.Decoder, w io.Writer, fn func(Input) (Output, error)) error {
 	var input Input
 	if err := d.Decode(&input); err != nil {
 		return errors.New("expected one mail evaluation input matching the selected mode")

@@ -1,0 +1,170 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package maileval
+
+import (
+	"errors"
+	"math"
+)
+
+type OwnerStage string
+
+const (
+	DecisionStage OwnerStage = "decision"
+	StrongStage   OwnerStage = "strong"
+	ReviewStage   OwnerStage = "review"
+	ContextStage  OwnerStage = "context"
+)
+
+// RouteOwnerMail asks for at most one second opinion. The caller supplies only
+// local evidence up front so later answers cannot influence their own selection.
+func RouteOwnerMail(e OwnerEvidence, directionDisputed bool, request func(OwnerStage) (OwnerVote, error)) (Ranking, error) {
+	if !e.valid() || e.Decision != nil || e.Review != nil || e.Strong != nil || e.Context != nil {
+		return Ranking{}, errors.New("provide valid local mail evidence without model votes")
+	}
+	if !e.Readable {
+		return e.rank(), nil
+	}
+	if request == nil {
+		return Ranking{}, errors.New("provide a source of mail votes")
+	}
+
+	// A disputed direction cannot support a model's claim about who owes work.
+	stage := ContextStage
+	if !directionDisputed {
+		first, err := request(DecisionStage)
+		if err != nil {
+			return Ranking{}, err
+		}
+		e.Decision = &first
+		if !e.valid() {
+			return Ranking{}, errors.New("check the first mail decision")
+		}
+		stage = e.followup()
+	}
+	if stage == "" {
+		return e.rank(), nil
+	}
+	vote, err := request(stage)
+	if err != nil {
+		return Ranking{}, err
+	}
+	switch stage {
+	case StrongStage:
+		e.Strong = &vote
+	case ReviewStage:
+		e.Review = &vote
+	case ContextStage:
+		e.Context = &vote
+	default:
+		return Ranking{}, errors.New("unknown mail review stage")
+	}
+	if !e.valid() {
+		return Ranking{}, errors.New("check the mail review vote")
+	}
+	return e.rank(), nil
+}
+
+func (e OwnerEvidence) followup() OwnerStage {
+	d, f := e.Decision, e.Flags
+	switch {
+	case e.broadcast(), e.LocalAssignment:
+		return ""
+	case d.Action != "no":
+		return ReviewStage
+	case f["calendar"]:
+		if d.Protection == labelAbstain || d.Work == labelYes && f["auto"] {
+			return ContextStage
+		}
+		return ""
+	case f["auto"] && f["service"] && d.Work == labelYes:
+		return ReviewStage
+	}
+
+	first := e.rank()
+	switch {
+	case first.Work == labelYes && first.Protection == labelYes && (d.Work == labelYes || f["signature"]):
+		return ""
+	case f["sent"] && f["thread"] && first.Work == labelYes && d.Work == "no":
+		// Resolve disagreement about an authored thread before treating it as work.
+		return StrongStage
+	case first.Protection == labelAbstain, f["signature"], f["document"] && f.has("service", "reply"):
+		return ContextStage
+	case f["reply"] && !f["forward"] && (first.Work != labelYes || e.Role == "author"):
+		return ContextStage
+	case e.Role == labelUnknown && f["authenticated"] && !f.has("auto", "marketing") &&
+		first.Protection != labelYes && d.Work == "no":
+		return ContextStage
+	}
+	return ""
+}
+
+// RetainedMicros covers all existing jobs for this same batch.
+type RouteSample struct {
+	RetainedMicros int64
+	Rows           []RouteRecord
+}
+
+type RouteRecord struct {
+	Local             OwnerEvidence
+	DirectionDisputed bool
+	Calls             map[OwnerStage]RecordedCall
+}
+
+type RecordedCall struct {
+	Vote     *OwnerVote
+	Attempts []Attempt
+}
+
+type RouteReport struct {
+	RetainedMicros, ExtraLimitMicros, ExtraMicros, TotalMicros int64
+	Attempts                                                   int
+	Routes                                                     [][]OwnerStage
+	Rankings                                                   []Ranking
+}
+
+// ReplayOwnerRoutes charges every attempt of each requested stage, including
+// failed retries. An incomplete archive cannot demonstrate a saving.
+func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
+	base := sample.RetainedMicros
+	if len(sample.Rows) == 0 || base <= 0 || base > math.MaxInt64-base/2 {
+		return RouteReport{}, errors.New("provide mail and a positive retained cost that fits the budget")
+	}
+	report := RouteReport{RetainedMicros: base, ExtraLimitMicros: base / 2}
+	var charges Usage
+	for _, row := range sample.Rows {
+		if !row.Local.Readable && len(row.Calls) > 0 {
+			return RouteReport{}, errors.New("cannot supply calls for unreadable mail")
+		}
+		for stage := range row.Calls {
+			switch stage {
+			case DecisionStage, StrongStage, ReviewStage, ContextStage:
+			default:
+				return RouteReport{}, errors.New("unknown recorded mail stage")
+			}
+		}
+		stages := make([]OwnerStage, 0, 2)
+		ranking, err := RouteOwnerMail(row.Local, row.DirectionDisputed, func(stage OwnerStage) (OwnerVote, error) {
+			call := row.Calls[stage]
+			if call.Vote == nil || len(call.Attempts) == 0 {
+				return OwnerVote{}, errors.New("supply the requested vote and its full attempt history")
+			}
+			charges.addAttempts(call.Attempts)
+			if charges.Unpriced != 0 || charges.KnownMicros > report.ExtraLimitMicros {
+				return OwnerVote{}, errors.New("routed mail costs are unknown or exceed half the retained cost")
+			}
+			stages = append(stages, stage)
+			return *call.Vote, nil
+		})
+		if err != nil {
+			return RouteReport{}, err
+		}
+		report.Routes = append(report.Routes, stages)
+		report.Rankings = append(report.Rankings, ranking)
+	}
+	report.Attempts = charges.Attempts
+	report.ExtraMicros = charges.KnownMicros
+	report.TotalMicros = base + charges.KnownMicros
+	return report, nil
+}

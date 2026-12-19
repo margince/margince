@@ -153,9 +153,13 @@ func (t *tally) account(p Prediction) {
 		t.Unpriced++
 	}
 	t.latencies = append(t.latencies, p.LatencyMS)
-	for _, a := range p.Attempts {
+	t.addAttempts(p.Attempts)
+}
+
+func (t *Usage) addAttempts(attempts []Attempt) {
+	for _, a := range attempts {
 		t.Attempts++
-		if a.CostMicros == nil || *a.CostMicros > math.MaxInt64-t.KnownMicros {
+		if a.CostMicros == nil || *a.CostMicros < 0 || *a.CostMicros > math.MaxInt64-t.KnownMicros {
 			t.Unpriced++
 			continue
 		}

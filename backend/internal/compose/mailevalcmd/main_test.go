@@ -74,3 +74,35 @@ func TestScreenReadsEvidenceWithoutLabels(t *testing.T) {
 		t.Fatal("accepted a reference judgment as evidence")
 	}
 }
+
+func TestRouteComparesTheWholeBillWithoutReferenceLabels(t *testing.T) {
+	const archive = `{
+ "RetainedMicros": 9,
+ "Rows": [{
+   "Local": {"Readable":true,"Role":"direct","Direction":"inbound","Flags":{}},
+   "Calls": {
+     "decision":{"Vote":{"Work":"yes","Protection":"no","Action":"no"},
+                 "Attempts":[{"CostMicros":4}]}
+   }
+ }]
+}`
+	var output bytes.Buffer
+	if err := run([]string{"route"}, strings.NewReader(archive), &output); err != nil {
+		t.Fatal(err)
+	}
+	var report maileval.RouteReport
+	if err := json.Unmarshal(output.Bytes(), &report); err != nil || report.TotalMicros != 13 || report.Attempts != 1 ||
+		len(report.Rankings) != 1 || report.Rankings[0].Work != "yes" {
+		t.Fatalf("mail replay: %+v %v", report, err)
+	}
+	for _, invalid := range []string{
+		strings.Replace(archive, `"Local"`, `"Reference":"work","Local"`, 1),
+		strings.Replace(archive, `"CostMicros":4`, `"CostMicros":5`, 1),
+		strings.Replace(archive, `"CostMicros":4`, `"CostMicros":null`, 1),
+	} {
+		output.Reset()
+		if err := run([]string{"route"}, strings.NewReader(invalid), &output); err == nil || output.Len() > 0 {
+			t.Fatal("returned a report for a labeled, over-budget or unpriced sample")
+		}
+	}
+}
