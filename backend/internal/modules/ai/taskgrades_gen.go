@@ -608,7 +608,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/request_settlement/anthropic_claude-haiku-5-5_cloud_frontier.json
 	{Task: "request_settlement", Provider: "anthropic", Model: "claude-haiku-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/request_settlement/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "request_settlement", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
+	{Task: "request_settlement", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "partial"},
 	// records/request_settlement/gemini_gemini-3.5-flash-lite_cloud_frontier.json
 	{Task: "request_settlement", Provider: "gemini", Model: "gemini-3.5-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "stale"},
 	// records/request_settlement/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json

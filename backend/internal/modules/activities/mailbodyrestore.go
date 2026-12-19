@@ -92,7 +92,7 @@ func RestoreMailBodyTx(ctx context.Context, tx pgx.Tx, r MailBodyRestoration) (b
 	err = tx.QueryRow(ctx, `
 		WITH old AS (SELECT body_completeness, owed_verdict_ruleset, reply_verdict FROM activity
 		              WHERE id = $1 AND restricted_at IS NULL)
-		UPDATE activity a SET body = $2, body_own_end = $7, body_completeness = $3, language = NULL,
+		UPDATE activity a SET body = $2, body_own_end = $7, closes_thread = NULL, body_completeness = $3, language = NULL,
 		       -- A cleared label returns the row to the classify backlog. The stamp
 		       -- goes with it: activity_capture_label_stamped holds the two together.
 		       capture_label = NULL, capture_labeled_at = NULL,

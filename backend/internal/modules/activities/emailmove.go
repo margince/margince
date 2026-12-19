@@ -181,9 +181,10 @@ func MailThreadReadableSQL(ctx context.Context, candidates string, arg func(any)
 }
 
 // MailsAwaitingNothing says which mails wait on the contact for nothing. Either
-// the mail never reached them (undeliveredSQL, bouncedFromContactSQL), or they
-// accepted a later meeting by awaitingTheirAnswerSQL's rule. The mail itself
-// keeps waiting while another addressee has not answered.
+// the mail never reached them (undeliveredSQL, bouncedFromContactSQL), its own
+// words only close the thread (closes_thread), or they accepted a later
+// meeting by awaitingTheirAnswerSQL's rule. The mail itself keeps waiting
+// while another addressee has not answered.
 func MailsAwaitingNothing(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, contact ids.ContactID) (map[ids.UUID]bool, error) {
 	out := make(map[ids.UUID]bool, len(mailIDs))
 	if len(mailIDs) == 0 {
@@ -198,7 +199,7 @@ func MailsAwaitingNothing(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, co
 	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT a.id FROM activity a
  WHERE a.id = ANY($%d) AND a.kind = 'email' AND a.archived_at IS NULL AND `, wanted)+
-		`(`+undeliveredSQL("a")+` OR `+bouncedFromContactSQL("a", who)+` OR `+recipientAddressedSQL("a", who, "'to'")+` AND `+contactAcceptedMeetingSQL(who, orUnbounded(laterContent))+`)`, args...)
+		`(a.closes_thread IS TRUE OR `+undeliveredSQL("a")+` OR `+bouncedFromContactSQL("a", who)+` OR `+recipientAddressedSQL("a", who, "'to'")+` AND `+contactAcceptedMeetingSQL(who, orUnbounded(laterContent))+`)`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading which mails a meeting answered: %w", err)
 	}

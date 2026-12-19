@@ -6,7 +6,7 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## activity
 
-98 columns · primary key `(id)` · referenced by 55 foreign keys
+99 columns · primary key `(id)` · referenced by 55 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -34,6 +34,7 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 | `capture_labeled_at` | `timestamp with time zone` |  |  |
 | `channel_provider` | `text` |  | Which transport carried this message: set on every `kind=message` row, null on every other kind. |
 | `claims_host_slot` | `boolean`, default `false` | yes |  |
+| `closes_thread` | `boolean` |  |  |
 | `counterparty_email` | `text` |  |  |
 | `counterparty_outbound_attested` | `boolean`, default `false` | yes |  |
 | `deal_topic_checked_at` | `timestamp with time zone` |  |  |

@@ -43,6 +43,9 @@ const (
 	touchRunes = 3000
 	// buyerRunes bounds a lead's own words, which no day shortens.
 	buyerRunes = 800
+	// memberNameLimit bounds the roster the review checks its advice against. A longer
+	// roster is not checked, so the check never runs on a partial list.
+	memberNameLimit = 500
 )
 
 // reviewInput reads the reader's tasks, leads and deals as facts.
@@ -58,6 +61,9 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 	}
 	in.Subjects = &model.Subjects{}
 	in.Partial = more
+	if in.Members, in.MembersPartial, err = identity.MemberNamesTx(ctx, tx, reader, memberNameLimit); err != nil {
+		return in, err
+	}
 	openTasks := make(map[string]bool, len(tasks))
 	for _, task := range tasks {
 		in.Subjects.Activities = append(in.Subjects.Activities, task.ID)
@@ -238,7 +244,7 @@ func bindReview(in *homereview.Input, stamp reviewStamp, local time.Time, prior 
 		}
 	}
 	in.Policy = runner.HomeReviewSpec().Goal
-	digest := sha256.Sum256(fmt.Appendf(body, "/%s/%d/%s", stamp.passport, crossed, in.Policy))
+	digest := sha256.Sum256(fmt.Appendf(body, "/%s/%d/%s/%s", stamp.passport, crossed, in.Policy, in.RosterDigest()))
 	in.Revision = ids.UUID(digest[:16]).String()
 	if len(prior) == 0 {
 		return nil

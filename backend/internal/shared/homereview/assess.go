@@ -25,6 +25,7 @@ import (
 const (
 	dealKind      = "deal"
 	leadKind      = "lead"
+	taskKind      = "task"
 	sentKind      = "sent"
 	actNow        = "act"
 	checkFirst    = "check"
@@ -337,6 +338,9 @@ func (r *Review) validateDecision(d Decision, f Fact) error {
 	}
 	if _, ok := r.threads.refs.NamedIn(d.Why); ok {
 		return errors.New("keep thread labels out of the reason")
+	}
+	if r.otherMemberNamed(d.Why, f) {
+		return errors.New("a task reason names a colleague who does not hold the task; leave colleagues out of the reason")
 	}
 	if d.Review != "" {
 		if _, err := time.Parse(time.DateOnly, d.Review); err != nil || d.Review <= r.input.Day {
