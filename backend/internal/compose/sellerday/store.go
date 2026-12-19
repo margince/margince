@@ -238,8 +238,8 @@ func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.R
    ON CONFLICT (user_id) DO UPDATE SET revision=excluded.revision,passport_id=excluded.passport_id,
     cursor_hash=excluded.cursor_hash,reviewed_at=excluded.reviewed_at,next_at=excluded.next_at,
     result=excluded.result WHERE home_review.revision=$8
-    AND (home_review.cursor_hash,home_review.revision,home_review.next_at)
-        IS DISTINCT FROM (excluded.cursor_hash,excluded.revision,excluded.next_at)`,
+    AND (home_review.cursor_hash,home_review.revision,home_review.next_at,home_review.reviewed_at)
+        IS DISTINCT FROM (excluded.cursor_hash,excluded.revision,excluded.next_at,excluded.reviewed_at)`,
 		s.reader, revision, s.passport, s.cursor[:], result.At, next, publication{Result: result, Access: s.access}, s.revision)
 	if err != nil {
 		return fmt.Errorf("publish Home review: %w", err)

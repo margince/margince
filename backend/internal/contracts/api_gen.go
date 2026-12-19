@@ -111862,6 +111862,9 @@ type ServerInterface interface {
 	// What Margince did for the reader since the last brief, in one read.
 	// (GET /home/done)
 	GetHomeDone(w http.ResponseWriter, r *http.Request)
+	// Queue a personal review under the signed-in reader's existing grant.
+	// (POST /home/review/refresh)
+	RefreshHomeReview(w http.ResponseWriter, r *http.Request)
 	// List your company's recent CSV import runs, newest first.
 	// (GET /imports)
 	ListImportRuns(w http.ResponseWriter, r *http.Request, params ListImportRunsParams)
@@ -117724,6 +117727,12 @@ func (_ Unimplemented) GetHomeDealRows(w http.ResponseWriter, r *http.Request, p
 // What Margince did for the reader since the last brief, in one read.
 // (GET /home/done)
 func (_ Unimplemented) GetHomeDone(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Queue a personal review under the signed-in reader's existing grant.
+// (POST /home/review/refresh)
+func (_ Unimplemented) RefreshHomeReview(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -152549,6 +152558,26 @@ func (siw *ServerInterfaceWrapper) GetHomeDone(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// RefreshHomeReview operation middleware
+func (siw *ServerInterfaceWrapper) RefreshHomeReview(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefreshHomeReview(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListImportRuns operation middleware
 func (siw *ServerInterfaceWrapper) ListImportRuns(w http.ResponseWriter, r *http.Request) {
 
@@ -178213,6 +178242,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/home/done", wrapper.GetHomeDone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/home/review/refresh", wrapper.RefreshHomeReview)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/imports", wrapper.ListImportRuns)
