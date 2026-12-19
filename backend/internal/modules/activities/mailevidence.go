@@ -87,18 +87,30 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 	if err := s.validate(); err != nil {
 		return MailEvidence{}, err
 	}
+	var tasks []MailTaskFact
+	taskCut := len(s.Tasks) > maxEarlierTasks
+	// The extra row signals overflow. Its contents cannot influence the decision.
+	s.Tasks = s.Tasks[:min(len(s.Tasks), maxEarlierTasks)]
+	for _, prior := range s.Tasks {
+		fact := prior.Task
+		title := credentialmask.MaskText(fact.Subject)
+		fact.Subject = textcut.Runes(title, 120)
+		taskCut = taskCut || title != fact.Subject
+		tasks = append(tasks, fact)
+	}
 	encoded, err := json.Marshal(struct {
 		Version        string
 		Source         MailSource
 		ServiceRequest bool `json:",omitempty"`
-	}{MailProjectionVersion, s, s.serviceRequest})
+		TaskCut        bool `json:",omitempty"`
+	}{MailProjectionVersion, s, s.serviceRequest, taskCut})
 	if err != nil {
 		return MailEvidence{}, err
 	}
 	digest := sha256.Sum256(encoded)
 	e := MailEvidence{
-		serviceRequest: s.serviceRequest,
-		Digest:         hex.EncodeToString(digest[:]), At: s.At, Role: s.Role, Origin: s.Origin,
+		serviceRequest: s.serviceRequest, Tasks: tasks, ContextCut: taskCut,
+		Digest: hex.EncodeToString(digest[:]), At: s.At, Role: s.Role, Origin: s.Origin,
 		Subject: credentialmask.MaskText(textcut.Runes(s.Subject, 256)), BodyState: s.BodyState, DocumentState: s.DocumentState,
 		Forwarded: mailsubject.IsForward(s.Subject),
 	}
@@ -116,11 +128,6 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		excerpt := textcut.HeadTail(previous, 512)
 		e.ContextCut = e.ContextCut || excerpt != previous
 		e.Prior = append(e.Prior, MailTurn{Direction: turn.Direction, Text: excerpt})
-	}
-	for _, prior := range s.Tasks {
-		fact := prior.Task
-		fact.Subject = textcut.Runes(credentialmask.MaskText(fact.Subject), 120)
-		e.Tasks = append(e.Tasks, fact)
 	}
 	if s.DocumentState == "read" && s.DocumentRevision == "" {
 		e.DocumentState = mailUnknown
@@ -196,7 +203,7 @@ func (s MailSource) validate() error {
 	if len(s.Prior) > maxEarlierTurns+1 {
 		return errors.New("too many prior turns")
 	}
-	if len(s.Tasks) > maxEarlierTasks {
+	if len(s.Tasks) > maxEarlierTasks+1 {
 		return errors.New("too many prior tasks")
 	}
 	for _, prior := range s.Tasks {

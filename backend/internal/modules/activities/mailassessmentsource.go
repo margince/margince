@@ -184,9 +184,9 @@ func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *
  AND (NOT t.is_done OR t.done_at<e.cutoff)
  ORDER BY t.is_done,t.updated_at DESC,t.id DESC LIMIT %d
  )
- SELECT occurred_at,direction,revision,words,false,NULL::timestamptz,coalesce(subject,'') FROM latest
+ SELECT occurred_at,direction,revision,words,false AS done,NULL::timestamptz,coalesce(subject,'') FROM latest
  UNION ALL SELECT updated_at,'task',revision,title,is_done,due_at,'' FROM existing
- ORDER BY 5,1 DESC,3 DESC`, correspondentInThisThread("p", "a"), arg(id), arg(reader), correspondence.ProvenSQL("a"), correspondence.ProvenSQL("p"), readable, auth.ContentReadableMember("candidates.id", "allowed"), maxEarlierTurns+1, auth.ContentReadableMember("t.id", "allowed"), maxEarlierTasks)
+ ORDER BY done,occurred_at DESC,revision DESC`, correspondentInThisThread("p", "a"), arg(id), arg(reader), correspondence.ProvenSQL("a"), correspondence.ProvenSQL("p"), readable, auth.ContentReadableMember("candidates.id", "allowed"), maxEarlierTurns+1, auth.ContentReadableMember("t.id", "allowed"), maxEarlierTasks+1)
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return fmt.Errorf("read earlier owner evidence: %w", err)

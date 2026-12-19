@@ -162,12 +162,7 @@ func TestMailAssessmentOlderWorkSurvivesAcknowledgment(t *testing.T) {
 	}
 	ack := seedEmailRequest(t, e, "Noted", "other", OwedVerdictInformsUs)
 	current := seedEmailRequest(t, e, "Can we meet?", "other", OwedVerdictInformsUs)
-	for i, id := range []ids.UUID{request, ack, current} {
-		e.exec(t, `UPDATE activity SET captured_by='connector:gmail',inbound_sender_authenticated=true,
-    occurred_precision='instant',thread_key=@thread,body_completeness='complete',
-    occurred_at=now()+@offset*interval '1 day',body=subject WHERE id=@id`, pgx.NamedArgs{"id": id, "thread": request.String(), "offset": i + 1})
-		e.exec(t, `UPDATE capture_import SET verdict_status='cleared',delivered_by=ARRAY['fixture'] WHERE activity_id=@id`, pgx.NamedArgs{"id": id})
-	}
+	connectAssessmentThread(t, e, request, ack, current)
 	read := func() MailEvidence {
 		t.Helper()
 		s, err := store.MailSnapshot(owner, current)
@@ -214,4 +209,49 @@ func TestMailAssessmentOlderWorkSurvivesAcknowledgment(t *testing.T) {
 	if len(read().Prior) != 0 {
 		t.Fatal("another mailbox supplied context")
 	}
+}
+
+func connectAssessmentThread(t *testing.T, e *loadEnv, messages ...ids.UUID) {
+	t.Helper()
+	for i, id := range messages {
+		e.exec(t, `UPDATE activity SET captured_by='connector:gmail',inbound_sender_authenticated=true,
+    occurred_precision='instant',thread_key=@thread,body_completeness='complete',
+    occurred_at=now()+@offset*interval '1 day',body=subject WHERE id=@id`, pgx.NamedArgs{"id": id, "thread": messages[0].String(), "offset": i + 1})
+		e.exec(t, `UPDATE capture_import SET verdict_status='cleared',delivered_by=ARRAY['fixture'] WHERE activity_id=@id`, pgx.NamedArgs{"id": id})
+	}
+}
+
+func TestMailAssessmentRetainsOpenTasksWhenHistoryOverflows(t *testing.T) {
+	e := setupLoad(t)
+	store := storeKnowing(e)
+	owner := e.chatSeat(e.rep, true, principal.SeatFull)
+	var requests []ids.UUID
+	for range maxEarlierTasks + 1 {
+		requests = append(requests, seedEmailRequest(t, e, "Send proposal", "commitment", OwedVerdictAsksUs))
+	}
+	if err := store.CaptureEmailRequests(asClassifier(e), requestInstant.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	current := seedEmailRequest(t, e, "Approved", "other", OwedVerdictInformsUs)
+	connectAssessmentThread(t, e, append(requests, current)...)
+	e.exec(t, `UPDATE activity SET is_done=true,done_at=now(),updated_at=now()+interval '1 day' WHERE source_activity_id=@id AND kind='task'`, pgx.NamedArgs{"id": requests[0]})
+	read := func(cut bool) {
+		t.Helper()
+		snap, err := store.MailSnapshot(owner, current)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := snap.Evidence
+		if got.ContextCut != cut || len(got.Tasks) != maxEarlierTasks {
+			t.Fatalf("cut %t tasks %d, want cut %t and %d tasks", got.ContextCut, len(got.Tasks), cut, maxEarlierTasks)
+		}
+		for _, task := range got.Tasks {
+			if task.Done {
+				t.Fatal("newer closed task displaced an open one")
+			}
+		}
+	}
+	read(true)
+	e.exec(t, `UPDATE capture_import SET verdict_status='held_by_owner' WHERE activity_id=@id`, pgx.NamedArgs{"id": requests[0]})
+	read(false)
 }

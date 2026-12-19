@@ -193,3 +193,44 @@ func TestAbsenceOfVisibleMailDoesNotProveNoise(t *testing.T) {
 		t.Fatal("unseen conversation treated as an empty one")
 	}
 }
+
+func TestMailApprovalNeedsUncutTaskContext(t *testing.T) {
+	at := time.Date(2026, 1, 4, 0, 0, 0, 0, time.UTC)
+	source := MailSource{Activity: "message", Seat: "reader", At: at, SourceRevision: "one", OwnerRevision: "one", ParticipantRevision: "one", BodyState: mailComplete, DocumentState: mailNoFiles, Origin: OriginHuman, Body: "Approved",
+		Prior: []EarlierMail{{At: at.Add(-time.Hour), Body: "Confirm the draft?", Revision: "proposal"}}}
+	task := EarlierTask{AsOf: at.Add(-time.Hour), Revision: "proposal", Task: MailTaskFact{Subject: strings.Repeat("ü", 120)}}
+	for range maxEarlierTasks {
+		source.Tasks = append(source.Tasks, task)
+	}
+	check := func(cut bool) string {
+		t.Helper()
+		e, err := ProjectMail(source)
+		if err != nil || len(e.Tasks) != maxEarlierTasks || e.ContextCut != cut || e.Tasks[0].Subject != task.Task.Subject {
+			t.Fatalf("task projection: cut %t count %d error %v", e.ContextCut, len(e.Tasks), err)
+		}
+		d := (MailSnapshot{Evidence: e}).LocalAssessment(at)
+		if (d.Work == mailWork) == cut {
+			t.Fatalf("cut %t classified as %s", cut, d.Work)
+		}
+		return e.Digest
+	}
+	whole := check(false)
+	source.Tasks[0].Task.Subject += "?"
+	if check(true) == whole {
+		t.Fatal("shortened task reused complete decision")
+	}
+	source.Tasks[0] = task
+	source.Tasks = append(source.Tasks, EarlierTask{Revision: "done", AsOf: task.AsOf, Task: MailTaskFact{Done: true, Subject: "omitted"}})
+	overflow := check(true)
+	if overflow == whole {
+		t.Fatal("omitted task reused complete decision")
+	}
+	source.Tasks[maxEarlierTasks].Revision = "later"
+	if check(true) != overflow {
+		t.Fatal("hidden task revision changed the decision key")
+	}
+	source.Tasks = append(source.Tasks, task)
+	if _, err := ProjectMail(source); err == nil {
+		t.Fatal("accepted more than one overflow row")
+	}
+}
