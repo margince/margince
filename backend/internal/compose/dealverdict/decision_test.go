@@ -23,6 +23,11 @@ func TestOnlyTheBuyersDecisionDayCanConfirmTheForecast(t *testing.T) {
 		{"start month", "Our board meets in January, so we will sign on 29 January 2027 and start in February.", true},
 		{"contraction", "We'll sign on 29 January 2027.", true},
 		{"planned", "We plan to sign on 29 January 2027.", false},
+		{"no budget", "No approval yet. " + signing, false},
+		{"contraction negated", "The budget isn’t approved. " + signing, false},
+		{"cannot", "We cannot commit. " + signing, false},
+		{"German negation", "Keine Freigabe. Wir entscheiden am 29. Januar 2027.", false},
+		{"German exception", "Ohne Garantie. Wir entscheiden am 29. Januar 2027.", false},
 		{"prior condition", "Nothing is approved yet. " + signing, false},
 		{"prior condition German", "Noch nicht sicher. Wir entscheiden am 29. Januar 2027.", false},
 		{"prior condition Vietnamese", "Chưa chắc. Chúng tôi sẽ ký hợp đồng vào ngày 29 tháng 1 năm 2027.", false},
@@ -73,7 +78,7 @@ func TestOnlyTheBuyersDecisionDayCanConfirmTheForecast(t *testing.T) {
 
 func TestCloseDateCannotBorrowAuthorityFromAnotherSource(t *testing.T) {
 	t.Parallel()
-	for _, variant := range []string{"note", "outbound", "own copy", "subject", "skew", "tie", "truncated", "retraction", "replaced", "newer unrelated citation", "late import"} {
+	for _, variant := range []string{"note", "outbound", "own copy", "subject", "unverified", "skew", "tie", "truncated", "retraction", "replaced", "newer unrelated citation", "late import"} {
 		t.Run(variant, func(t *testing.T) {
 			in, state, a := guardInput(), guardState(), dateAction("2027-01-29")
 			source := &in.Activities[0]
@@ -94,6 +99,8 @@ func TestCloseDateCannotBorrowAuthorityFromAnotherSource(t *testing.T) {
 					reply.ArrivedAt = today
 				}
 				in.Activities = append(in.Activities, reply)
+			case "unverified":
+				source.AuthenticatedInbound = false
 			case "truncated":
 				source.BodyTruncated = true
 			case "note":

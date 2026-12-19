@@ -24,7 +24,7 @@ const (
 var (
 	commitment = regexp.MustCompile(`(?i)(?:` + decisionEN + `|` + decisionDE + `|` + decisionVI + `) (` + exactDay + `)`)
 	// Leave questions, conditions and alternatives to the owner.
-	uncertain = regexp.MustCompile(`(?i)(?:^|[^\pL])(?:if|unless|subject to|pending|not|nothing|unconfirmed|provisional|tentative|example|falls|wenn|vorbehaltlich|nicht|noch offen|nếu|chưa|không)(?:$|[^\pL])`)
+	uncertain = regexp.MustCompile(`(?i)(?:^|[^\pL])(?:if|unless|subject to|pending|not|nothing|no|cannot|\pL*n['’]t|kein\pL*|ohne|unconfirmed|provisional|tentative|example|falls|wenn|vorbehaltlich|nicht|noch offen|nếu|chưa|không)(?:$|[^\pL])`)
 	leadIn    = regexp.MustCompile(`(?i)(?:^|[.!] |, so |^(?:hi|dear|hello|hallo|guten tag|chào)(?: [\pL-]+){0,3}, )$`)
 	ending    = regexp.MustCompile(`(?i)^(?: and (?:start|launch|begin) in (\pL+))?[.!]?(?: (?:thanks|thank you|best regards|regards|vielen dank|viele grüße|cảm ơn|trân trọng)[,!]?(?: [\pL-]+){0,2})?$`)
 	dateParts = strings.NewReplacer(".", " ", ",", " ", " tháng ", " ", " năm ", " ")

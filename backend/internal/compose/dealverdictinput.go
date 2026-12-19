@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
@@ -126,6 +127,7 @@ func readVerdictActivities(ctx context.Context, tx pgx.Tx, deal ids.UUID, read *
 	rows, err := tx.Query(ctx, `
 		SELECT a.id::text, a.kind, coalesce(`+activities.WriterSideSQL("a", "true")+`, ''), a.occurred_at, coalesce(a.subject, ''),
 		       left(coalesce((`+meetingoutcome.RecordBodySQL("a")+`), ''), $2), greatest(a.created_at, l.created_at), greatest(a.updated_at, l.created_at),
+ coalesce(`+correspondence.AuthenticatedInboundSQL("a")+`,false),
  EXISTS (SELECT 1 FROM activity_participant p WHERE p.activity_id=a.id AND p.role='from' AND `+auth.ParticipantStandsSQL("p", "a")+`
  AND (p.user_id IS NOT NULL OR EXISTS (SELECT 1 FROM app_user u WHERE `+storekit.SeatLoginIsSQL("u", "p.address", "p.address_domain_folded")+` AND `+workforce.CaptureSeatSQL("u")+`)))
 		  FROM activity_link l JOIN activity a ON a.id = l.activity_id
@@ -141,7 +143,7 @@ func readVerdictActivities(ctx context.Context, tx pgx.Tx, deal ids.UUID, read *
 		var activity dealverdict.Activity
 		var arrived time.Time
 		if err := rows.Scan(&activity.ID, &activity.Kind, &activity.Direction, &activity.OccurredAt,
-			&activity.Subject, &activity.Body, &activity.ArrivedAt, &arrived, &activity.FromOurSide); err != nil {
+			&activity.Subject, &activity.Body, &activity.ArrivedAt, &arrived, &activity.AuthenticatedInbound, &activity.FromOurSide); err != nil {
 			return err
 		}
 		// A cutoff after a date could hide a condition or a correction.

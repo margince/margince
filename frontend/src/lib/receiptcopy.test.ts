@@ -188,7 +188,16 @@ it.each(LOCALES)(
     const review = automaticDateReceipt.review;
     if (!review) throw new Error("Missing date review");
     const replaced = receiptSummary(
-      { ...receipt, review: { ...review, can_undo: false } },
+      {
+        ...receipt,
+        customer_quote: "We sign on 2026-10-12.",
+        review: {
+          ...review,
+          writable: false,
+          can_accept: false,
+          can_undo: false,
+        },
+      },
       t,
       locale,
       browserZone(),

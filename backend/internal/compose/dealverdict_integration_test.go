@@ -142,6 +142,7 @@ func (v *dealVerdictEnv) logBuyerMessage(t *testing.T, body string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	v.WsExec(t, `UPDATE activity SET captured_by = 'connector:gmail', inbound_sender_authenticated = true WHERE id = @id`, pgx.StrictNamedArgs{"id": note.Id})
 	return note.Id.String()
 }
 
@@ -266,6 +267,16 @@ func TestProposalSubmissionCannotConfirmAnEstimatedClose(t *testing.T) {
 	v.run(t)
 	if v.lane.calls != 1 {
 		t.Fatalf("unchanged proposal caused %d model calls", v.lane.calls)
+	}
+}
+
+func TestAnUnverifiedSenderCannotSetTheForecast(t *testing.T) {
+	t.Parallel()
+	v := setupDealVerdict(t)
+	v.WsExec(t, `UPDATE activity SET inbound_sender_authenticated = false WHERE id = @id`, pgx.StrictNamedArgs{"id": v.note})
+	v.run(t)
+	if v.lane.calls == 0 || v.field(t, "expected_close_date") != "" || v.field(t, "amount_minor") != "4000000" || v.field(t, "win_probability_override") != "" {
+		t.Fatalf("unverified sender: %s", v.outcomes(t))
 	}
 }
 

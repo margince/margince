@@ -124,12 +124,14 @@ Also called: already answered, reply sent, close the reminder.
 ## When the customer names a date, a price or a decision
 
 Each night Margince also reads the mail, meetings, calls, notes and offers on
-every open deal. It may then set three things for the owner:
+every open deal. To set a date, amount or chance of winning, it needs an
+email whose sender the mail service checked. It may set three things for the owner:
 
 - **The close date**, when the customer writes the exact day, month and year
   they will decide or sign in their own email. A proposal deadline, meeting,
   project start or launch does not tell you when the customer will buy.
-  If the email gives only a month or quarter, the date stays as it is.
+  Margince looks for a clear statement like “We will sign on 29 January 2027.”
+  A rough date or even a later reply that says only “Thanks” leaves the date as it is.
 - **The amount**, when the customer names a price in their current email.
   Margince sets the price the words state, to the cent. Our own words and quoted history do not count.
 - **The win probability**, when the evidence clearly moves it. Margince may

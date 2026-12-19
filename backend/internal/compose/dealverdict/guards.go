@@ -119,7 +119,7 @@ func decideCloseDate(in Input, state State, action Action, change *deals.Verdict
 		return DroppedDateNotStated
 	}
 	source := in.activityByID()[action.Cited[0]]
-	if source.BodyTruncated || !buyerMail(source) {
+	if !source.AuthenticatedInbound || source.BodyTruncated || !buyerMail(source) {
 		return DroppedDateNotStated
 	}
 	// A late import can arrive after a human edit but describe an earlier decision.
@@ -232,7 +232,7 @@ func buyerQuoteFound(in Input, cited []string, quote string) bool {
 	known := in.activityByID()
 	for _, id := range cited {
 		a := known[id]
-		if buyerMail(a) && strings.Contains(normalize(textlang.OwnWords(a.Body)), want) {
+		if a.AuthenticatedInbound && buyerMail(a) && strings.Contains(normalize(textlang.OwnWords(a.Body)), want) {
 			return true
 		}
 	}
