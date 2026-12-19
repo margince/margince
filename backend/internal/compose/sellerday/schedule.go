@@ -223,7 +223,7 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 	const memo = "home_review:checked"
 	// A real mismatch need not reload the portfolio on every tick. Check
 	// again before reserving in case the change has since been undone.
-	key := fmt.Sprintf("%s:%s:%d:%x", stamp.passport, stamp.revision, stamp.next, stamp.access)
+	key := fmt.Sprintf("%s:%s:%d:%x:%d", stamp.passport, stamp.revision, stamp.next, stamp.access, local.Hour())
 	if s.Seeded.Has(local, memo, key) && !due {
 		return false, nil
 	}
@@ -262,10 +262,8 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 		if err := input.Check(ctx); err != nil {
 			return false, err
 		}
-		// A failed record read can recover before the next model slot.
-		if !input.Prior.UsedTools || input.Revision != input.Prior.Revision {
-			s.Seeded.Add(memo, key)
-		}
+		// Retry an inaccessible record next hour, on a new access stamp or before a slot.
+		s.Seeded.Add(memo, key)
 		return false, nil
 	}
 	if candidate.Access == stamp.access {

@@ -80,7 +80,7 @@ DROP TRIGGER home_day_version_fence_activity_reach ON activity;
 CREATE TRIGGER home_day_version_fence_activity_reach AFTER UPDATE ON activity FOR EACH ROW WHEN (((old.audience IS DISTINCT FROM new.audience
     AND NOT (old.kind = 'email' AND new.kind = 'email'
         AND old.audience IN ('workspace','participants') AND new.audience IN ('workspace','participants')))
-    OR (old.internal_mail_authorization IS DISTINCT FROM new.internal_mail_authorization)
+    OR (old.internal_mail_authorization IS NULL AND new.internal_mail_authorization IS NOT NULL)
     OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL))
     OR (old.archived_at IS NULL AND new.archived_at IS NOT NULL
     AND (new.system_text #>> '{subject,code}' IS DISTINCT FROM 'core.erased'

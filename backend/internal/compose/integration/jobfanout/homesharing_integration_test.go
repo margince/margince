@@ -178,6 +178,10 @@ func TestHomeReviewChecksNarrowerScopes(t *testing.T) {
 		tick()
 		checkAdvice(t, re, now, currentAdvice, 1)
 	}
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET internal_mail_authorization=jsonb_set(internal_mail_authorization,'{generation}','2'::jsonb) WHERE id=$1`, mail); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
 }
 
 func TestHomeReviewRechecksUnknownMailSourcesWithoutDiscardingAdvice(t *testing.T) {
