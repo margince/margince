@@ -103,14 +103,22 @@ type mailContext struct {
 }
 
 // Bound the encoded JSON, including escapes. Prefer open tasks and the author's final words.
-func mailState(e *activities.MailEvidence) (json.RawMessage, error) {
+func mailState(ctx context.Context, e *activities.MailEvidence) (json.RawMessage, error) {
 	m := mailContext{Subject: e.Subject, Authored: e.Authored, Earlier: e.Prior, Role: e.Role.Role, Origin: e.Origin,
 		Wrapper: e.Wrapper, Documents: e.DocumentState, ContextCut: e.ContextCut, ExistingTasks: e.Tasks, Excerpt: e.Excerpt}
-	for {
-		b, err := json.Marshal(m)
-		if err != nil || len(b) <= mailStateBytes {
-			return b, err
+	b, report, err := ai.SendablePayload(ctx, m, ai.NewSecretStripper())
+	if err != nil {
+		return nil, err
+	}
+	if report.Findings > 0 {
+		// Shorten the safe text. A cut through a credential could detach its value from its label.
+		var masked mailContext
+		if err := json.Unmarshal(b, &masked); err != nil {
+			return nil, errors.New("invalid masked mail evidence")
 		}
+		m = masked
+	}
+	for len(b) > mailStateBytes {
 		m.ContextCut = true
 		switch {
 		case len(m.Earlier) > 0:
@@ -123,11 +131,16 @@ func mailState(e *activities.MailEvidence) (json.RawMessage, error) {
 		default:
 			return nil, errors.New("mail state exceeds the evidence budget")
 		}
+		b, err = json.Marshal(m)
+		if err != nil {
+			return nil, err
+		}
 	}
+	return b, nil
 }
 
-func mailQuestion(e *activities.MailEvidence) (decision.Request, error) {
-	state, err := mailState(e)
+func mailQuestion(ctx context.Context, e *activities.MailEvidence) (decision.Request, error) {
+	state, err := mailState(ctx, e)
 	if err != nil {
 		return decision.Request{}, err
 	}
@@ -154,7 +167,7 @@ func (r *mailRoute) assess(ctx context.Context, s activities.MailSnapshot, now t
 	if !r.enabled() {
 		return uncertainMail("disabled")
 	}
-	request, err := mailQuestion(&s.Evidence)
+	request, err := mailQuestion(ctx, &s.Evidence)
 	if err != nil {
 		return uncertainMail("incomplete")
 	}
@@ -314,7 +327,7 @@ func (r *mailRoute) strongMail(ctx context.Context, q decision.Request) (mailVot
 		" Role author sent this email. Role direct received it. A question sent by the owner to a customer does not mean the owner owes a response. Only direct can owe an incoming request and only author can promise. Copy, shared and delegate roles cannot establish obligations. Never infer an obligation from a refusal or negated act. A delivered document is not an open promise. Return JSON with choice, confidence from 0 to 1, and acts. For each distinct open act give Kind request or promise, Actor and Target owner or counterparty, Clause copied as a complete sentence from Authored, including modifiers and punctuation, Condition unconditional or conditional and State open or delivered. For a request Actor is counterparty and Target is owner. For a promise Actor is owner and Target is counterparty. Omit offers, cold outreach, rhetorical questions, requests merely quoted or reported, and third-party assignments. " + fence.Rule("mail")
 	call, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
-	resp, err := r.complete.Complete(call, model.Request{Model: r.strong.Model, System: instructions, MaxTokens: mailResponseLimit, Messages: []model.Message{{Role: mailUserRole, Content: fence.Wrap(string(q.State))}}})
+	resp, err := r.complete.Complete(call, model.Request{Model: r.strong.Model, SecretStripper: ai.NewSecretStripper(), System: instructions, MaxTokens: mailResponseLimit, Messages: []model.Message{{Role: mailUserRole, Content: fence.Wrap(string(q.State))}}})
 	u := ai.Usage{TokensIn: resp.InputTokens, TokensOut: resp.OutputTokens, ReasoningTokens: resp.ReasoningTokens, CachedTokens: resp.CachedTokens, CacheWriteTokens: resp.CacheWriteTokens}
 	if err != nil {
 		return mailVote{}, u, mailFailure(err)

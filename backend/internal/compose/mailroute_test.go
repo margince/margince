@@ -32,6 +32,9 @@ func (p *mailProvider) Decide(_ context.Context, q decision.Request) (decision.R
 	if p.timeout {
 		return decision.Response{}, context.DeadlineExceeded
 	}
+	if p.first == "protected_context" && !strings.Contains(string(q.State), "Earlier /#/book/proposal-") {
+		return decision.Response{}, context.Canceled
+	}
 	if len(q.Questions) != 2 || strings.Contains(string(q.State), "never-export") {
 		return decision.Response{}, context.Canceled
 	}
@@ -59,7 +62,7 @@ func (p *mailProvider) Decide(_ context.Context, q decision.Request) (decision.R
 func (p *mailProvider) Complete(_ context.Context, q model.Request) (model.Response, error) {
 	p.escalated++
 	p.limits = append(p.limits, q.MaxTokens)
-	if _, ok := promptfence.MarkerIn(q.System); !ok || len(q.Messages) != 1 {
+	if _, ok := promptfence.MarkerIn(q.System); !ok || len(q.Messages) != 1 || q.SecretStripper == nil || strings.Contains(q.Messages[0].Content, "never-export") {
 		return model.Response{}, context.Canceled
 	}
 	r := recordedRequest()
@@ -95,6 +98,7 @@ func TestMailRoute(t *testing.T) {
 	}{
 		{"direct", "work", "accepted", 1, 0},
 		{"missing_usage", "work", mailFailed, 1, 0},
+		{"protected_context", "request", "accepted", 1, 1},
 		{"escalate", "request", "accepted", 1, 1},
 		{"malformed", "uncertain", "accepted", 1, 2},
 		{"length", "promise", "accepted", 1, 2},
@@ -131,6 +135,11 @@ func TestMailRoute(t *testing.T) {
 			case "excerpt", "excerpt_noise":
 				s.Evidence.BodyState = "incomplete"
 				s.Evidence.Excerpt = true
+			case "protected_context":
+				s.Evidence.Subject = "Review /#/book/manage-never-export"
+				s.Evidence.Authored += "\nhttps://example.test/#/book/manage-never-export"
+				s.Evidence.Prior = []activities.MailTurn{{Text: "Earlier /#/book/proposal-never-export"}}
+				s.Evidence.Tasks = []activities.MailTaskFact{{Subject: "Open https://app.hellosign.com/t/never-export"}}
 			case "blocked":
 				s.Evidence.Subject = "Re: Contract"
 				s.Evidence.Prior = []activities.MailTurn{{Text: "Proposal"}}
@@ -219,12 +228,12 @@ func recordedRequest() model.Response {
 
 func TestMailStateKeepsLateRequestWithinEncodedBudget(t *testing.T) {
 	e := activities.MailEvidence{Subject: "Contract", Authored: strings.Repeat("<", 2390) + "Sign?", Prior: []activities.MailTurn{{Text: strings.Repeat(">", 512)}}, Tasks: []activities.MailTaskFact{{Subject: "Call buyer"}}}
-	state, err := mailState(&e)
+	state, err := mailState(t.Context(), &e)
 	if err != nil || len(state) > mailStateBytes || !e.Excerpt || !strings.Contains(string(state), "Sign?") || !strings.Contains(string(state), "ContextCut") {
 		t.Fatalf("budget %d %v", len(state), err)
 	}
 	e = activities.MailEvidence{Authored: "Thanks.", Prior: []activities.MailTurn{{Text: "Noted."}}, Tasks: []activities.MailTaskFact{{Subject: "Send proposal"}}}
-	state, err = mailState(&e)
+	state, err = mailState(t.Context(), &e)
 	if err != nil || !strings.Contains(string(state), "Send proposal") || !strings.Contains(string(state), "Noted.") || e.Excerpt {
 		t.Fatal("older open work displaced by recent reply")
 	}
@@ -236,7 +245,7 @@ func TestMailStateDropsOldestTurnsBeforeRecentContext(t *testing.T) {
 		e.Prior = append(e.Prior, activities.MailTurn{Text: strings.Repeat("<", 512)})
 	}
 	e.Prior = append(e.Prior, activities.MailTurn{Text: "Oldest"})
-	state, err := mailState(&e)
+	state, err := mailState(t.Context(), &e)
 	if err != nil || len(state) > mailStateBytes || !strings.Contains(string(state), "Latest") || strings.Contains(string(state), "Oldest") || !strings.Contains(string(state), "ContextCut") || e.Excerpt || len(e.Prior) != 10 {
 		t.Fatalf("history budget %d %v", len(state), err)
 	}
