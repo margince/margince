@@ -87,7 +87,7 @@ func (s *Store) endAttemptsOnReply(ctx context.Context, tx pgx.Tx, mail ids.Acti
 		        WHERE bl.activity_id = task.id
 		          AND (bl.lead_id = $3 OR bl.contact_id IN (SELECT ce.contact_id FROM contact_email ce
 		                  WHERE ce.email = ANY($4) AND ce.archived_at IS NULL)))`
-	task, err := uniqueAnswerTx(ctx, tx, "m", query, schedulingArgs{mail, s.now(), lead, storekit.EmailLookups(*counterparty)}, nil)
+	task, err := uniqueAnswerTx(ctx, tx, "m", query, "FALSE", schedulingArgs{mail, s.now(), lead, storekit.EmailLookups(*counterparty)}, nil)
 	if err != nil {
 		return err
 	}

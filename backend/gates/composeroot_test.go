@@ -395,8 +395,8 @@ const (
 	// Raised by 25 for projecting live task permissions onto Home and attention rows and by 1 for the approval sign-off.
 	// Raised by 40 for the follow-up task that names its mail and the read that tells a promise owed outside the company from one between colleagues.
 	// Raised by 153 for the data task that merges colleagues added in Google to a booked meeting. Raised by 117 for the held-thread batch decision, its handler and its partial answer. Raised by 21 for the booked-copy fold that rechecks the copy under the pair locks and the data task's paging by original.
-	// Raised by 14 to connect the signed-in reader to the Home scheduler. Raised by 399 for the stored-names block and the company-name correction of a task read from meeting notes. Raised by 21 for the daily sweep step that closes colleague test leads and the data task's rule.
-	composeRootProductionLines = 240_719
+	// Raised by 14 to connect the signed-in reader to the Home scheduler. Raised by 399 for the stored-names block and the company-name correction of a task read from meeting notes. Raised by 21 for the daily sweep step that closes colleague test leads and the data task's rule. Raised by 29 for review outcomes and the refresh limit response.
+	composeRootProductionLines = 240_748
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -557,8 +557,8 @@ const (
 	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
 	// Raised by 265 for review freshness, overnight read costs and send concurrency across stores.
 	// Raised by 241 test lines for the follow-up task that names its mail, the promise audience cases and the source-line label.
-	// Raised by 196 for queue, idle and recovery tests. Raised by 109 for the deal name template cases. Raised by 96 for the held-thread batch cases. Raised by 251 for the cases of that correction. Raised by 99 for the closing-mail case on the badge, the follow-up lane and Contact 360. Raised by 101 for the delivery, edit, reassignment and Undo cases of the follow-up. Raised by 241 for the colleague test lead integration cases and the report exclusion case.
-	composeRootTestLines = 379_750
+	// Raised by 196 for queue, idle and recovery tests. Raised by 109 for the deal name template cases. Raised by 96 for the held-thread batch cases. Raised by 251 for the cases of that correction. Raised by 99 for the closing-mail case on the badge, the follow-up lane and Contact 360. Raised by 101 for the delivery, edit, reassignment and Undo cases of the follow-up. Raised by 241 for the colleague test lead integration cases and the report exclusion case. Raised by 70 for the refresh response and confirmed replies on a shared offer.
+	composeRootTestLines = 379_820
 )
 
 // A read under these floors stopped early or read the wrong place, and would

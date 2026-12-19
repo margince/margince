@@ -96,6 +96,11 @@
   color: var(--daily-ink);
 }
 
+.daily-refresh-error {
+  flex-basis: 100%;
+  text-align: end;
+}
+
 /* The sections stay under the shell while the paper scrolls. */
 .daily-tabs {
   position: sticky;

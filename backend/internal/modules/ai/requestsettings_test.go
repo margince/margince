@@ -130,6 +130,18 @@ func TestABackgroundTaskKeepsTheCallCeilingOnEachTryAndNoWalkBound(t *testing.T)
 	}
 }
 
+func TestHomeDefaultsToLowThinkingAndHonoursAnExplicitChoice(t *testing.T) {
+	t.Parallel()
+	settings := TaskOverrides{}
+	if settings.Effective(TaskHomeReview, nil).Thinking != effortLow || settings.Effective(TaskAgentLoop, nil).Thinking != "" {
+		t.Fatal("only the Home review should default to low thinking")
+	}
+	settings[TaskHomeReview] = TaskOverride{Thinking: effortMedium}
+	if settings.Effective(TaskHomeReview, nil).Thinking != effortMedium {
+		t.Fatal("ignored the administrator's thinking level")
+	}
+}
+
 func TestTaskOverrideBoundsAreTheSpecs(t *testing.T) {
 	ok := TaskOverrides{TaskCaptureConfidentialityVerdict: {DecisionTimeoutMs: 30000, AttemptTimeoutMs: 120000, Thinking: "low"}}
 	if err := validateTaskOverrides(ok); err != nil {

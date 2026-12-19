@@ -384,6 +384,7 @@ const (
 // narrow to. Narrowing such a pass to one seat would leave every other seat's
 // records unrepaired while the pass reported success.
 var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
+	"internal/modules/activities:reachesReviewBuyersSQL":     "tests whether every original addressee received a follow-up from the task holder. No contact identifier or address leaves the predicate",
 	"internal/modules/activities:DeliveryReportsTx":          "the delivery-report repair pages imported mail under auth.RequireSystem over the whole workspace; each lead id goes only to contacts.ReDeriveLeadFromRemainingTouchesTx, which probes writability",
 	"internal/modules/activities:LockBusinessReplyTx":        "a conversation plan's hand-out runs on the engine's system principal; the contact id goes only to contacts.LockContactOwnerTx and OwnUnownedContactTx, which gate the contact themselves, and no caller is shown it",
 	"internal/modules/activities:HomeSourcesTx":              "the contact id is the first contact an activity the reader may open is filed under; it reaches a reader only through contacts.HomeContactsTx, which applies ScopeClauseFor for contact, and a contact it does not return is never named",
