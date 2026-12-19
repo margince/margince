@@ -188,7 +188,14 @@ func nextLine(labels string) *regexp.Regexp {
 	return regexp.MustCompile(`(?im)^([ \t]*(?:` + labels + `)[ \t]*:?[ \t]*\r?\n[ \t]*)([^\s]{4,})([ \t]*\r?)$`)
 }
 
+const bookingSlash = `(?:\\?/|%2[Ff]|&#47;|&#x2[Ff];)`
+
 var rules = withCues([]rule{
+	// Booking links grant control even when copied into a calendar description.
+	{
+		kind: "booking_token", re: regexp.MustCompile(`(` + bookingSlash + `(?:#|%23)` + bookingSlash + `book` + bookingSlash + `(?:manage|proposal)-)([a-zA-Z0-9_-]+)`), keepPrefix: true,
+		witnesses: []string{"/#/book/manage-test_token", "/#/book/proposal-test-token", `\/#\/book\/manage-Abc`, "%2F%23%2fbook%2Fmanage-Abc", "&#47;#&#x2F;book&#47;proposal-Abc"},
+	},
 	// (?s) spans lines; in JSON the line breaks are \n escapes, which .*? crosses too.
 	{
 		kind: "private_key", re: regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----`),

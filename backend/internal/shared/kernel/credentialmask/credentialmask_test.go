@@ -91,3 +91,14 @@ func TestAKelvinSignLabelInsideAWordIsMasked(t *testing.T) {
 		t.Errorf("MaskText = %q, want the value masked", got)
 	}
 }
+
+func TestBookingLinksKeepTheRouteWithoutGuestControl(t *testing.T) {
+	const input = `{"mail":"https://app.example/#/book/manage-Ab_12-C, /#/book/proposal-x_y and /#/book/public, %2F%23%2Fbook%2Fmanage-Abcd, \/#\/book\/proposal-Abcd"}`
+	const want = `{"mail":"https://app.example/#/book/manage-[masked], /#/book/proposal-[masked] and /#/book/public, %2F%23%2Fbook%2Fmanage-[masked], \/#\/book\/proposal-[masked]"}`
+	for _, lane := range []Lane{Text, JSON} {
+		got, kinds := Replace([]byte(input), lane, func(string) string { return Marker })
+		if string(got) != want || len(kinds) != 4 || MaskText(string(got)) != want {
+			t.Fatalf("lane %d: %q, kinds %v", lane, got, kinds)
+		}
+	}
+}

@@ -46,7 +46,10 @@ separately. Who can see the evidence? Does this reader need the message? Who owe
    cannot produce a reminder. A forward needs a separate note above the original header.
    An excerpt or unread file can support a positive work decision. Neither can dismiss the
    message or establish a task. A provider-filed calendar copy needs a matching body digest
-   and an unannotated event. Its category alone cannot hide it from the waiting list.
+   and an unannotated event. For a booking, the management link must match in the invitation
+   and the calendar file. Text storage masks the guest token. Calendar review unfolds lines
+   before masking them. An extra request in the schedule, guest list or reminder prevents
+   the shortcut. The category alone cannot hide mail from the waiting list.
 4. The writer compares the import, source, participants, prior context, owner changes and document
    revisions again. A late answer loses to a correction. A clear records the owner's decision to
    remove the category. Repeating a machine result leaves the version alone. A new owner receives
