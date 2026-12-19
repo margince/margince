@@ -1094,9 +1094,28 @@
   .daily-edition {
     display: none;
   }
+  /* Beside the plate and the tools the headline had a word to a line, so on
+     a phone it takes the card's full width under them. */
   .daily-win {
-    grid-template-columns: 5rem 1fr auto;
-    gap: var(--space-3);
+    grid-template-columns: 5rem 1fr;
+    grid-template-areas:
+      "plate tools"
+      "text text";
+    gap: var(--space-2) var(--space-3);
+  }
+  .daily-win[data-folded] {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "text tools";
+  }
+  .daily-win-plate {
+    grid-area: plate;
+  }
+  .daily-win-text {
+    grid-area: text;
+  }
+  .daily-win-tools {
+    grid-area: tools;
+    justify-self: end;
   }
   .daily-front,
   .daily-deals-cols {

@@ -3,7 +3,11 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { dailyDay } from "../../testing/daily.fixtures";
-import { installFetchStub, StoryProviders } from "../../testing/story-utils";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { DailyHead } from "./daily";
 import { DailyRefresh } from "./daily.refresh";
 
@@ -15,6 +19,7 @@ const meta: Meta<typeof DailyRefresh> = {
   parameters: { layout: "padded" },
   beforeEach: () => {
     installFetchStub({
+      "GET /me": meRoute({}),
       "POST /home/review/refresh": () => new Response(null, { status: 202 }),
     });
   },
