@@ -66,15 +66,40 @@ func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error 
 
 const refreshCooldown = 10 * time.Minute
 
-func (d reviewDay) extra() string {
-	if d.requested >= len(d.extras) || (d.lastRequest != nil && d.local.Sub(*d.lastRequest) < refreshCooldown) {
-		return ""
+// RefreshLimit uses the reader's next local midnight, including a short or long day.
+type RefreshLimit struct {
+	Daily      bool
+	RetryAfter time.Duration
+}
+
+func (e *RefreshLimit) Error() string { return apperrors.ErrConflict.Error() }
+func (e *RefreshLimit) Unwrap() error { return apperrors.ErrConflict }
+
+func (d reviewDay) extra() (string, error) {
+	midnight := time.Date(d.local.Year(), d.local.Month(), d.local.Day()+1, 0, 0, 0, 0, d.local.Location())
+	if d.requested >= len(d.extras) {
+		return "", &RefreshLimit{Daily: true, RetryAfter: midnight.Sub(d.local)}
 	}
-	return d.extras[d.requested]
+	if d.lastRequest != nil {
+		next := d.lastRequest.Add(refreshCooldown)
+		if midnight.Before(next) {
+			next = midnight
+		}
+		if next.After(d.local) {
+			return "", &RefreshLimit{RetryAfter: next.Sub(d.local)}
+		}
+	}
+	return d.extras[d.requested], nil
+}
+
+// During working hours a hidden publication has another scheduled check.
+// Keep the extra attempts for a missing row or time outside working hours.
+func (d reviewDay) canRecover(stamp reviewStamp) bool {
+	return stamp.revision.IsZero() || (!d.onShift && !stamp.authorized())
 }
 
 func (d reviewDay) checkCleanup(stamp reviewStamp) bool {
-	return stamp.revision.IsZero() && d.last != nil && d.automatic(stamp) != ""
+	return !stamp.authorized() && d.last != nil && d.automatic(stamp) != ""
 }
 
 func (d reviewDay) automatic(stamp reviewStamp) string {
@@ -90,10 +115,18 @@ func (d reviewDay) automatic(stamp reviewStamp) string {
 	}
 	// Reserve the last extra attempt for a human. A stale but readable
 	// publication waits for normal hours, even after a failed update.
-	if !stamp.revision.IsZero() || d.last == nil || d.local.Sub(*d.last) < refreshCooldown || d.requested >= len(d.recovery) {
+	if !d.canRecover(stamp) || d.last == nil || d.local.Sub(*d.last) < refreshCooldown {
 		return ""
 	}
-	return d.recovery[d.requested]
+	if d.requested < len(d.recovery) {
+		return d.recovery[d.requested]
+	}
+	// Borrow only the first hourly slot if a review succeeded today.
+	// Repeated failures alone cannot unlock it.
+	if d.published && !d.onShift && d.used == 1 && d.local.Sub(*d.last) >= time.Hour && d.lastRequest != nil && d.local.Sub(*d.lastRequest) >= time.Hour {
+		return d.triggers[1]
+	}
+	return ""
 }
 
 // Refresh may only spend the signed-in reader's existing grant.
@@ -134,9 +167,9 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 		}
 		trigger := automatic
 		if automatic == "" {
-			trigger = day.extra()
-			if trigger == "" {
-				return apperrors.ErrConflict
+			trigger, err = day.extra()
+			if err != nil {
+				return err
 			}
 		} else if stamp.valid || stamp.passport != actor.PassportID || trigger != day.automatic(stamp) {
 			return nil
@@ -182,6 +215,16 @@ const (
 // Allow two quiet minutes after a cleanup, but never wait through a continuous stream.
 func cleanupActive(now time.Time, first, latest *time.Time) bool {
 	return first != nil && latest != nil && now.Sub(*latest) < cleanupQuiet && now.Sub(*first) < cleanupLimit
+}
+
+func (d reviewDay) admits(trigger string, stamp reviewStamp) bool {
+	if stamp.valid || d.latest != trigger {
+		return false
+	}
+	if slices.Contains(d.recovery, trigger) {
+		return d.canRecover(stamp)
+	}
+	return d.current(trigger) || (!d.onShift && d.used == 2 && trigger == d.triggers[1] && !stamp.authorized())
 }
 
 func (d reviewDay) current(trigger string) bool {

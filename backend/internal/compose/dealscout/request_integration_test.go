@@ -77,6 +77,21 @@ func TestAnExplicitRequestOpensADealPrefilledFromTheMail(t *testing.T) {
 	}
 }
 
+func TestAnOlderSignalCannotSupplyAnUnverifiedDecisionDate(t *testing.T) {
+	t.Parallel()
+	e := setupRequests(t)
+	company := e.SeedCompany(t, "Acme GmbH", &e.AdminUser)
+	e.request(t, company, dealscout.RequestKindExplicit, "USD 40,000", sent)
+	e.WsExec(t, `UPDATE signal SET evidence = replace(evidence::text, '"verified_decision_day"', '"decision_date"')::jsonb WHERE kind = 'new_opportunity'`)
+	if opened := e.openScouted(t); opened != 1 {
+		t.Fatalf("opened %d deals, want one", opened)
+	}
+	deal := e.openedDeal(e.Admin(), t, company)
+	if date := deal.ExpectedCloseDate; date != nil && date.Format(time.DateOnly) == e.decisionDay() {
+		t.Fatal("the deal took its close date from an unverified signal")
+	}
+}
+
 // A budget that names its currency is used as stated, and no guess is marked.
 func TestARequestBudgetInItsOwnCurrencyIsNotMarkedAsAGuess(t *testing.T) {
 	t.Parallel()

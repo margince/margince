@@ -2339,6 +2339,7 @@ export const en = {
   "home.receipt.dateUnconfirmed":
     "Estimated close date: {before} → {after} (needs confirmation)",
   "home.receipt.undated": "No date",
+  "home.receipt.previousDate": "Earlier close date change: {before} → {after}",
   "home.receipt.verdictDate":
     "Close date from what the customer said: {before} → {after}",
   "home.receipt.verdictDateReverted":
@@ -27528,8 +27529,9 @@ export const en = {
   "home.workThrough.count_other": "Opens {count} items",
   "home.refresh.request": "Refresh AI review",
   "home.refresh.queued": "Review requested",
-  "home.refresh.limit":
-    "Wait ten minutes between requests. If you reached today’s limit, try again tomorrow.",
+  "home.refresh.limit": "Refresh unavailable. Try again later.",
+  "home.refresh.tomorrow": "Daily limit reached. Try tomorrow.",
+  "home.refresh.wait": "Refresh in {minutes} min",
   "home.refresh.grant": "Check Review access under Account in Settings.",
   "home.refresh.failed":
     "Request unconfirmed. Check Home again in a few minutes.",

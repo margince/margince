@@ -100,8 +100,8 @@ func (s *Store) settleBusinessChatTx(ctx context.Context, tx pgx.Tx, msg busines
 		if msg.automatic || task.id.IsZero() || task.done || !msg.follows(task) {
 			return nil
 		}
-		_, err := updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](task.id), UpdateActivityInput{
-			doneAt: &msg.at, IsDone: new(true), IfVersion: &task.version,
+		_, err := s.completeAnswerTx(ctx, tx, ids.From[ids.ActivityKind](msg.id), task.id, UpdateActivityInput{
+			doneAt: &msg.at, IfVersion: &task.version,
 		})
 		return err
 	}

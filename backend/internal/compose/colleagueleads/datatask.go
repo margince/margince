@@ -25,7 +25,7 @@ func DataTask(rule contacts.ColleagueRule) datatask.Task {
 	return datatask.Task{
 		ID: "core/1797600004_colleague_test_leads", Version: 1,
 		Title:    systemtext.Literal("datatask.title.core.1797600004_colleague_test_leads"),
-		Requires: []string{"core/1797668447"},
+		Requires: []string{"core/1797673571"},
 		Steps: []datatask.Step{{
 			Name: "mark_colleague_test_leads", Limit: 50, MinLimit: 5,
 			Audit:    datatask.AuditPolicy{PerRecord: true},

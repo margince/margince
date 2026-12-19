@@ -14,14 +14,20 @@ import (
 // ownTextRunesMax bounds the text a closing can be: past it the sender said something.
 const ownTextRunesMax = 400
 
-// closingFillers are the words a closing may carry beside its thanks or
-// sign-off. Anything outside this list and the closings makes the mail a message.
-var closingFillers = foldedSet(
+// acknowledgements are the words that close a thread without a thanks: the
+// sender confirms and asks nothing more.
+var acknowledgements = foldedSet(
 	"all good", "all done", "all set", "done", "confirmed", "noted", "got it", "received", "perfect", "great",
-	"sounds good", "ok", "okay", "understood", "so much", "very much", "a lot", "again", "much appreciated",
+	"sounds good", "ok", "okay", "understood", "much appreciated",
 	"danke dir", "danke ihnen", "danke euch", "erledigt", "bestätigt", "alles klar", "passt", "super", "perfekt",
-	"prima", "verstanden", "alles gut", "sehr", "vielen", "herzlichen", "ist erledigt", "ist bestätigt", "ist ok",
-	"đã xong", "xong rồi", "đã xác nhận", "được rồi", "tuyệt vời", "đã nhận", "đã rõ", "ổn rồi", "bạn", "anh", "chị", "em", "nhiều", "rồi",
+	"prima", "verstanden", "alles gut", "ist erledigt", "ist bestätigt", "ist ok",
+	"đã xong", "xong rồi", "đã xác nhận", "được rồi", "tuyệt vời", "đã nhận", "đã rõ", "ổn rồi",
+)
+
+// closingCompanions only stand beside a closing or an acknowledgement, so a
+// mail of them alone, as "Again.", still asks for something.
+var closingCompanions = foldedSet(
+	"so much", "very much", "a lot", "again", "sehr", "vielen", "herzlichen", "bạn", "anh", "chị", "em", "nhiều", "rồi",
 )
 
 // closingAddresseeWordsMax is how many capitalised words may name the one thanked.
@@ -35,10 +41,13 @@ const closingAddresseeWordsMax = 2
 func ClosingMail(subject, body string) bool {
 	_, text := mailquote.Preamble(body)
 	lines := strings.Split(text, "\n")
-	if len(mailquote.ForwardedBlocks(lines, subject)) > 0 || forwards(subject, lines) {
+	end := mailquote.OwnTextEnd(lines, subject)
+	// A forward the sender wrote opens at the own text's end; a marker further
+	// down sits in reply history someone else wrote.
+	if len(mailquote.ForwardedBlocks(lines, subject)) > 0 || forwards(subject, lines[:min(end+1, len(lines))]) {
 		return false
 	}
-	own := beforeSignatureDelimiter(lines[:mailquote.OwnTextEnd(lines, subject)])
+	own := beforeSignatureDelimiter(lines[:end])
 	if strings.TrimSpace(own) == "" || utf8.RuneCountInString(own) > ownTextRunesMax || strings.ContainsAny(own, "?？¿") {
 		return false
 	}
@@ -91,26 +100,26 @@ func beforeSignatureDelimiter(lines []string) string {
 	return strings.Join(lines, "\n")
 }
 
-// onlyClosingWords reads text word by word: each run of words is a closing or
-// a filler, or a short capitalised name right after one.
+// onlyClosingWords reads text word by word. Each run of words is a closing, an
+// acknowledgement, a companion, or a short name in the sentence of the one before.
 func onlyClosingWords(text string) bool {
-	words := lineWords(text)
+	words, stops := lineWords(text), sentenceStops(text)
 	phraseWordsMax := max(closingWordsMax, 3)
 	seenClosing, afterClosing, names := false, false, 0
 	for i := 0; i < len(words); {
 		matched := 0
 		for n := min(len(words)-i, phraseWordsMax); n > 0; n-- {
 			phrase := FoldName(strings.Join(words[i:i+n], " "))
-			if closings[phrase] || closingFillers[phrase] {
+			if closings[phrase] || acknowledgements[phrase] || closingCompanions[phrase] {
 				matched = n
-				seenClosing = seenClosing || closings[phrase] || closingFillers[phrase]
+				seenClosing = seenClosing || closings[phrase] || acknowledgements[phrase]
 				break
 			}
 		}
 		switch {
 		case matched > 0:
 			i, afterClosing, names = i+matched, true, 0
-		case afterClosing && names < closingAddresseeWordsMax && capitalised(words[i]):
+		case afterClosing && !stops[i] && names < closingAddresseeWordsMax && capitalised(words[i]):
 			i, names = i+1, names+1
 		default:
 			return false

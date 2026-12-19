@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -104,10 +103,18 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 		clearing, err = reviewCleanupActive(runCtx, tx, now)
 		return err
 	})
-	if err != nil || clearing || day.local.IsZero() {
+	if err != nil || day.local.IsZero() {
 		return err
 	}
 	trigger := day.automatic(stamp)
+	if clearing {
+		trigger = ""
+	}
+	// Readable advice can wait for the next slot. Only a hidden or empty
+	// review can gain anything from reopening the portfolio between slots.
+	if trigger == "" && stamp.readable() {
+		return nil
+	}
 	restored, err := s.revalidate(runCtx, stamp, day.local, trigger != "")
 	if errors.Is(err, apperrors.ErrConflict) {
 		return nil
@@ -175,7 +182,7 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 	if day.requested > 0 && day.extras[day.requested-1] == trigger && day.latest == trigger {
 		// A requested assessment must not reuse the answer it is replacing.
 		body = nil
-	} else if stamp.valid || (day.latest != trigger || (!day.current(trigger) && !slices.Contains(day.recovery, trigger))) {
+	} else if !day.admits(trigger, stamp) {
 		return apperrors.ErrConflict
 	}
 	return s.assess(ctx, stamp, body, day.local)
@@ -208,13 +215,15 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 // A counter can change for an unrelated seller. Verify the whole authorized
 // input before spending a slot, including when the hourly budget is exhausted.
 func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time.Time, due bool) (bool, error) {
-	if stamp.revision.IsZero() || stamp.next <= local.UnixMicro() {
+	// A hidden review may still pass the evidence and model deadline checks
+	// even when its scheduling deadline has passed.
+	if stamp.revision.IsZero() || (stamp.authorized() && stamp.next <= local.UnixMicro()) {
 		return false, nil
 	}
 	const memo = "home_review:checked"
 	// A real mismatch need not reload the portfolio on every tick. Check
 	// again before reserving in case the change has since been undone.
-	key := fmt.Sprintf("%s:%s:%d:%x", stamp.passport, stamp.revision, stamp.next, stamp.access)
+	key := fmt.Sprintf("%s:%s:%d:%x:%d", stamp.passport, stamp.revision, stamp.next, stamp.access, local.Hour())
 	if s.Seeded.Has(local, memo, key) && !due {
 		return false, nil
 	}
@@ -233,15 +242,19 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 	if err != nil {
 		return false, err
 	}
-	input, err := s.evidence(ctx, stamp, nil, local)
-	if err != nil {
-		return false, err
-	}
 	// An unrelated permission change can hide a valid review. Only verification
 	// may see the candidate until the current snapshot and every tool read match.
 	var candidate publication
 	if err := json.Unmarshal(body, &candidate); err != nil {
 		return false, fmt.Errorf("decode saved review: %w", err)
+	}
+	if !candidate.Next.After(local) {
+		s.Seeded.Add(memo, key)
+		return false, nil
+	}
+	input, err := s.evidence(ctx, stamp, nil, local)
+	if err != nil {
+		return false, err
 	}
 	input.Prior = &candidate.Result
 	if !s.Reusable(ctx, local, input) {
@@ -249,10 +262,8 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 		if err := input.Check(ctx); err != nil {
 			return false, err
 		}
-		// A failed record read can recover before the next model slot.
-		if !input.Prior.UsedTools || input.Revision != input.Prior.Revision {
-			s.Seeded.Add(memo, key)
-		}
+		// Retry an inaccessible record next hour, on a new access stamp or before a slot.
+		s.Seeded.Add(memo, key)
 		return false, nil
 	}
 	if candidate.Access == stamp.access {

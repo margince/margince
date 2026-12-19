@@ -97,14 +97,8 @@ func (r *Review) firstNameWritten(why, name string, roster []string, grounded st
 	if !hasSurname || utf8.RuneCountInString(first) < shortestFirstName || ambiguousFirstNames[first] || containsWord(grounded, first) {
 		return false
 	}
-	sharing := 0
-	for _, other := range roster {
-		if other == first || strings.HasPrefix(other, first+" ") {
-			sharing++
-		}
-	}
 	lowered := strings.ToLower(why)
-	if sharing != 1 || len(lowered) != len(why) {
+	if rosterSharing(roster, first) != 1 || len(lowered) != len(why) {
 		return false
 	}
 	for from := 0; from < len(lowered); {
@@ -122,6 +116,17 @@ func (r *Review) firstNameWritten(why, name string, roster []string, grounded st
 		}
 	}
 	return false
+}
+
+// rosterSharing counts the roster names that begin with the first name.
+func rosterSharing(roster []string, first string) int {
+	sharing := 0
+	for _, other := range roster {
+		if other == first || strings.HasPrefix(other, first+" ") {
+			sharing++
+		}
+	}
+	return sharing
 }
 
 // startsSentence reports that nothing but a sentence end or an opening

@@ -21,6 +21,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import {
   day,
+  findPressableVerb,
   findRowMenu,
   jsonResponse,
   renderWorklist,
@@ -313,9 +314,10 @@ describe("a promise read out of a message nobody answered", () => {
     const promised = await promiseRow();
 
     await userEvent.click(
-      await promised.findByRole("button", {
-        name: en["worklist.verb.draft_follow_up_now"],
-      }),
+      await findPressableVerb(
+        en["worklist.verb.draft_follow_up_now"],
+        promised,
+      ),
     );
     await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
     await waitFor(() =>

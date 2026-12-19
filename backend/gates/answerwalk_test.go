@@ -33,6 +33,10 @@ const answerWalkOwner = "internal/platform/database/storekit/answered.go:threadA
 // answerWalksAdmitted are the thread walks that ask something other than
 // "was this inbound answered", keyed by file and declaration.
 var answerWalksAdmitted = gatekit.Waive(map[string]string{
+	"internal/modules/activities/taskansweredbatch.go:newestAnswerTx":         "replays sent mail against the original outgoing offer for an open task",
+	"internal/modules/activities/taskanswered.go:mailAnswerTx":                "settles one task for a delivered follow-up to an outbound offer",
+	"internal/modules/activities/taskanswered.go:mailAnswersTaskSQL":          "matches the task holder’s follow-up to an outgoing offer",
+	"internal/modules/activities/taskanswered.go:answersDealReviewSQL":        "compares two outbound messages to check the offer thread, never an inbound reply",
 	"internal/modules/activities/mailassessmentsource.go:mailAssessmentSQL":   "reads the sender proof on one message and the importing reader’s privacy status, never a later reply",
 	"internal/modules/activities/mailassessmentsource.go:earlierMailTx":       "finds earlier sent context for a short reply, never evidence of a later answer",
 	"internal/modules/capture/dealrecheck.go:explicitDealEvidence":            "asks whether a proven mail of the conversation is filed on the deal, the thread evidence the deal rule reads. It decides whether a link is rechecked, never whether an inbound was answered",

@@ -2372,6 +2372,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.receipt.dateUnconfirmed":
     "Ngày chốt ước tính: {before} → {after} (cần xác nhận)",
   "home.receipt.undated": "Chưa có ngày",
+  "home.receipt.previousDate":
+    "Thay đổi ngày chốt trước đây: {before} → {after}",
   "home.receipt.verdictDate":
     "Ngày chốt theo lời khách hàng: {before} → {after}",
   "home.receipt.verdictDateReverted":
@@ -27325,8 +27327,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.workThrough.count_other": "Mở {count} mục",
   "home.refresh.request": "Cập nhật đánh giá AI",
   "home.refresh.queued": "Đã yêu cầu đánh giá",
-  "home.refresh.limit":
-    "Chờ mười phút giữa các yêu cầu. Nếu đã đạt giới hạn hôm nay, hãy thử lại vào ngày mai.",
+  "home.refresh.limit": "Chưa thể cập nhật. Hãy thử lại sau.",
+  "home.refresh.tomorrow": "Đã hết lượt hôm nay. Hãy thử lại ngày mai.",
+  "home.refresh.wait": "Cập nhật sau {minutes} phút",
   "home.refresh.grant": "Mở Xem quyền truy cập trong phần Tài khoản ở Cài đặt.",
   "home.refresh.failed":
     "Chưa thể xác nhận yêu cầu. Hãy kiểm tra Trang chủ sau vài phút.",

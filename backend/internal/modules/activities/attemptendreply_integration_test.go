@@ -175,3 +175,18 @@ func TestALeadsReplyEndsItsPlannedAttempt(t *testing.T) {
 		t.Fatal("the lead's reply left the planned attempt open")
 	}
 }
+
+func TestBuyerReplyLeavesTwoUnrelatedAttemptsOpen(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	w := replyWorld{f: f}
+	const address = "buyer@buyer.example"
+	const thread = "root@myco.test"
+	buyer := w.newContact(t, address)
+	w.sentTo(t, f.env.rep, address, thread, buyer)
+	first, second := w.attempt(t, f.env.rep, buyer), w.attempt(t, f.env.rep, buyer)
+	w.inbound(t, address, thread, buyer)
+	if f.taskIsDone(t, first) || f.taskIsDone(t, second) {
+		t.Fatal("one reply chose between two indistinguishable call attempts")
+	}
+}
