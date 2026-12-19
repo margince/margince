@@ -97,7 +97,7 @@ func scoutEvidenceSQL(in func(string) string, document string, share bool) strin
 	     AND ` + scoutCandidate("mc.company_id", placed) + `
 	  UNION ALL
 	  SELECT s.resolved_company_id, 'signal', s.id, source.occurred_at, source.stamp, s.kind, s.id::text, source.matter,
-	         asked.request, facts.cite->'fields'->>'` + DecisionDateKey + `', facts.cite->'fields'->>'` + BudgetQuoteKey + `',
+	         asked.request, facts.cite->'fields'->>'` + verifiedDecisionDay + `', facts.cite->'fields'->>'` + BudgetQuoteKey + `',
 	         ` + RequestShareableSQL("s", share) + `
 	    FROM signal s
 	    CROSS JOIN LATERAL (SELECT s.kind = 'new_opportunity' AND ` + BuyerSignal("s", true) + ` AS request) asked

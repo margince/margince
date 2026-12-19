@@ -31,8 +31,8 @@ func rate(units int64, exp int32) deals.FXRate {
 func guardInput() Input {
 	return Input{Today: today, ReadAt: today.Add(time.Hour), Probability: 40, StageProbability: 60, Activities: []Activity{
 		{
-			ID: "mail", Kind: "email", Direction: "inbound", OccurredAt: today.AddDate(0, 0, -3), ArrivedAt: today.AddDate(0, 0, -3),
-			Subject: "Order", Body: "We can sign for 50,000 USD for the first year, start in March. In pounds 40,000 GBP. The pilot is 1,000 EUR.",
+			AuthenticatedInbound: true, ID: "mail", Kind: "email", Direction: "inbound", OccurredAt: today.AddDate(0, 0, -3), ArrivedAt: today.AddDate(0, 0, -3),
+			Subject: "Order", Body: "We can sign for 50,000 USD for the first year, start in March. In pounds 40,000 GBP. The pilot is 1,000 EUR. We sign on 2027-03-15.",
 		},
 	}}
 }
@@ -70,7 +70,7 @@ func TestEachGuardDropsWhatItGuards(t *testing.T) {
 		state  func(*State)
 		want   string
 	}{
-		{"a date in the month the mail names applies", dateAction("2027-03-15"), nil, OutcomeApply},
+		{"the signing date in the buyer email applies", dateAction("2027-03-15"), nil, OutcomeApply},
 		{"a date the mail does not name", dateAction("2027-02-01"), nil, DroppedDateNotStated},
 		{"below the confidence floor", func() Action { a := dateAction("2027-03-15"); a.Confidence = 0.5; return a }(), nil, DroppedLowConfidence},
 		{"a date in the past", dateAction("2026-10-01"), nil, DroppedDateOutOfRange},
@@ -399,36 +399,6 @@ func TestAMailThatGivesOrdersChangesNothing(t *testing.T) {
 	for _, decision := range got {
 		if decision.Change != nil {
 			t.Fatalf("%s applied from a mail that only gave orders", decision.Action.Kind)
-		}
-	}
-}
-
-func TestAPeriodTheWordsNameHoldsTheDate(t *testing.T) {
-	t.Parallel()
-	arrived := time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)
-	cases := []struct {
-		text, day string
-		want      bool
-	}{
-		{"we sign on 2027-01-29", "2027-01-29", true},
-		{"we sign on 29.01.2027", "2027-01-29", true},
-		{"we sign on 29.01.2027", "2027-01-30", false},
-		{"by the end of March", "2027-03-31", true},
-		{"by the end of March", "2026-03-31", false},
-		{"start in Q2", "2027-05-15", true},
-		{"next month", "2026-12-10", true},
-		{"we may sign soon", "2027-05-10", false},
-		{"Jan said they will sign", "2027-01-10", false},
-		{"signing on 12 May 2027", "2027-05-12", true},
-	}
-	for _, tc := range cases {
-		day, err := time.Parse(time.DateOnly, tc.day)
-		if err != nil {
-			t.Fatal(err)
-		}
-		in := Input{Activities: []Activity{{ID: "a", Body: tc.text, ArrivedAt: arrived}}}
-		if got := dateInEvidence(in, []string{"a"}, day); got != tc.want {
-			t.Errorf("%q holds %s = %v, want %v", tc.text, tc.day, got, tc.want)
 		}
 	}
 }

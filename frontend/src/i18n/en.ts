@@ -2339,6 +2339,7 @@ export const en = {
   "home.receipt.dateUnconfirmed":
     "Estimated close date: {before} → {after} (needs confirmation)",
   "home.receipt.undated": "No date",
+  "home.receipt.previousDate": "Earlier close date change: {before} → {after}",
   "home.receipt.verdictDate":
     "Close date from what the customer said: {before} → {after}",
   "home.receipt.verdictDateReverted":

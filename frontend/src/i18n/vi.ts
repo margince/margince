@@ -2372,6 +2372,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.receipt.dateUnconfirmed":
     "Ngày chốt ước tính: {before} → {after} (cần xác nhận)",
   "home.receipt.undated": "Chưa có ngày",
+  "home.receipt.previousDate":
+    "Thay đổi ngày chốt trước đây: {before} → {after}",
   "home.receipt.verdictDate":
     "Ngày chốt theo lời khách hàng: {before} → {after}",
   "home.receipt.verdictDateReverted":
