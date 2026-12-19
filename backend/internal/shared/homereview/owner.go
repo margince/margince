@@ -10,6 +10,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
 const shortestFirstName = 3
@@ -161,4 +163,24 @@ func letterBefore(s string) bool {
 func letterAfter(s string) bool {
 	r, size := utf8.DecodeRuneInString(s)
 	return size > 0 && (unicode.IsLetter(r) || unicode.IsDigit(r))
+}
+
+// A disputed handoff cannot postpone an obligation. Keep a recorded pause,
+// and bring a due task back for a check without inventing a new owner.
+func (r *Review) recordedTask(d Decision, f Fact) Decision {
+	if f.WaitingUntil <= r.input.Day {
+		d.Review = ""
+		if d.Action == routineAction && f.Obligation && r.dueReached(f) {
+			d.Action = checkFirst
+		}
+	}
+	title, recorded := r.input.TaskTitles[f.ID]
+	if !recorded {
+		title = f.Summary
+	}
+	d.Why = textcut.RunesMarked(strings.Join(strings.Fields(title), " "), longestReason, "…")
+	if err := r.validateDecision(d, f); err != nil {
+		d.Why = ""
+	}
+	return d
 }

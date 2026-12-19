@@ -314,6 +314,9 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 		if err := r.validateDecision(d, f); err != nil {
 			return nil, fmt.Errorf("%s: %w", answer.ID, err)
 		}
+		if r.otherMemberNamed(d.Why, f) {
+			d = r.recordedTask(d, f)
+		}
 		if first == "" && d.Action == actNow {
 			return nil, errors.New("place the urgent action first")
 		}
@@ -345,9 +348,6 @@ func (r *Review) validateDecision(d Decision, f Fact) error {
 	if _, ok := r.threads.refs.NamedIn(d.Why); ok {
 		return errors.New("keep thread labels out of the reason")
 	}
-	if r.otherMemberNamed(d.Why, f) {
-		return errors.New("a task reason names a colleague who does not hold the task; leave colleagues out of the reason")
-	}
 	if d.Review != "" {
 		if _, err := time.Parse(time.DateOnly, d.Review); err != nil || d.Review <= r.input.Day {
 			return errors.New("give a future review date")
@@ -357,6 +357,13 @@ func (r *Review) validateDecision(d Decision, f Fact) error {
 		return r.checkPause(d, f)
 	}
 	return checkAction(d, f)
+}
+
+func (r *Review) dueReached(f Fact) bool {
+	if due, err := time.Parse(time.RFC3339, f.Due); err == nil {
+		return deadline.Arrived(&due, r.now)
+	}
+	return f.Due != "" && f.Due <= r.input.Day
 }
 
 func (r *Review) checkPause(d Decision, f Fact) error {
