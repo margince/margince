@@ -117,8 +117,6 @@ func (p *ownerPass) kind() string {
 	return mailRequest
 }
 
-// A candidate can change only the reader's private count. The evidence
-// and lifecycle checks own the final decision even after a second opinion.
 func (p *ownerPass) supportedActs() []activities.MailAct {
 	if p.clause == "" && p.input.Local.Flags["followup"] {
 		p.clause = activities.OriginalMailClause(p.authored, maileval.OwnerFollowup(p.authored), mailPromise)
@@ -133,6 +131,8 @@ func (p *ownerPass) supportedActs() []activities.MailAct {
 	return nil
 }
 
+// A candidate can change only the reader's private count. The evidence
+// and lifecycle checks own the final decision even after a second opinion.
 func (p *ownerPass) assessment(s activities.MailSnapshot, r maileval.Ranking, now time.Time) mailResult {
 	v := mailVote{Choice: ownerWorkLabel}
 	switch {

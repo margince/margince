@@ -30,6 +30,7 @@ const (
 	mailRefused       = "refused"
 	mailUserRole      = "user"
 	ownerWorkLabel    = "work"
+	ownerNoneLabel    = "none"
 	mailLowThinking   = "low"
 	mailNoise         = "noise"
 	mailBusinessTopic = "business"

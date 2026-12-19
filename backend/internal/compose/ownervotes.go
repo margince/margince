@@ -70,7 +70,7 @@ func (p *ownerPass) readDecision(stage maileval.OwnerStage, q decision.Request, 
 	case maileval.CheckStage:
 		protection.Confidence = min(a["private"].Confidence, a["restricted"].Confidence)
 		v.Protection = mailActionYes
-		if a["private"].Choice == mailNoFiles && a["restricted"].Choice == mailNoFiles {
+		if a["private"].Choice == ownerNoneLabel && a["restricted"].Choice == ownerNoneLabel {
 			v.Protection = mailActionNo
 		}
 	}
@@ -83,7 +83,7 @@ func (p *ownerPass) readDecision(stage maileval.OwnerStage, q decision.Request, 
 		return v, nil
 	}
 	selected := a["clause"]
-	if selected.Choice == mailNoFiles {
+	if selected.Choice == ownerNoneLabel {
 		c.Absent = selected.Confidence
 	}
 	for i, part := range parts {
@@ -121,7 +121,7 @@ func (p *ownerPass) readReview(stage maileval.OwnerStage, response model.Respons
 func (h ownerHypothesis) valid() bool {
 	return slices.Contains(ownerTopicList, h.Topic) && slices.Contains(ownerLabelList, h.Work) &&
 		slices.Contains(ownerLabelList, h.Action) && slices.Contains(ownerLabelList, h.Protection) &&
-		slices.Contains([]string{mailNoFiles, ownerUnclear, mailPromise, mailRequest}, h.Kind)
+		slices.Contains([]string{ownerNoneLabel, ownerUnclear, mailPromise, mailRequest}, h.Kind)
 }
 
 func (p *ownerPass) parseReview(stage maileval.OwnerStage, text string) (maileval.OwnerVote, error) {
