@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 // MailAct is a claim about one clause. Separate clauses may leave different work open.
@@ -81,6 +83,34 @@ var (
 	exceptionAfter   = regexp.MustCompile(`(?i)^(unless|provided that|assuming|sofern|vorausgesetzt|falls|if|wenn|once|sobald|as long as|in case)\b`)
 	reportedSpeech   = regexp.MustCompile(`(?i)\b(wrote|said|schrieb|sagte|quoted|zitat)\s*:\s*(?:[-*•]\s*)?$`)
 )
+
+// OriginalMailClause restores the sender's whitespace after a reviewer selected
+// a passage from a folded preview. The original still has to pass the clause check.
+func OriginalMailClause(authored, passage, kind string) string {
+	text, quote := values.CollapseSpace(authored), values.CollapseSpace(passage)
+	offset := strings.Index(text, quote)
+	if kind != mailRequest && kind != "promise" || quote == "" || offset < 0 || strings.LastIndex(text, quote) != offset {
+		return ""
+	}
+
+	start, end := -1, 0
+	for _, word := range strings.Fields(authored) {
+		pos := end + strings.Index(authored[end:], word)
+		if start < 0 && offset < len(word) {
+			start = pos + offset
+		}
+		if start >= 0 && offset+len(quote) <= len(word) {
+			clause := authored[start : pos+offset+len(quote)]
+			if completeMailClause(authored, clause, kind) {
+				return clause
+			}
+			return ""
+		}
+		end = pos + len(word)
+		offset -= len(word) + 1
+	}
+	return ""
+}
 
 func completeMailClause(body, clause, kind string) bool {
 	if clause == "" || clause != strings.TrimSpace(clause) {

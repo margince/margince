@@ -269,6 +269,29 @@ A change in confidence calibration can change both the rankings and the number o
 When delivery and message direction disagree, set `DirectionDisputed` and supply a context
 vote with the disputed direction masked. That vote cannot establish an assignment.
 
+Set `CheckFirst` on the whole sample to
+[check uncertain answers](../../backend/internal/compose/maileval/check.go) before paying for a full review.
+Leave it off for an archive that has only the first decision and the full review.
+Use the same local records for both runs. The router chooses the next stage before it reads
+that stage's answer. Missing evidence stops the replay.
+
+The `check` vote carries a `Check` record. Use the lower score from the personal and
+business sensitivity questions for `Check.Protection`. Either kind of sensitivity warrants
+a positive protection vote. Context alone must abstain on action. A topic vote can raise
+protection on a disputed work classification. A privacy vote answers only sensitivity.
+Neither vote assigns work.
+
+For a possible action, include the action score in `Check.Action`. A passage selection
+question supplies `Check.Absent` only when the answer says no passage exists.
+Keep that score at zero for a selection. The `locate` stage can ask again with the
+full list of passages. Set `Cited` only for a unique selection in the current message.
+Check a possible suggestion against the
+[original wording](../../backend/internal/modules/activities/mailobligation.go).
+Restore the original whitespace before testing for conditions and reported speech.
+A match in a partial view can support a private candidate but cannot verify an obligation.
+Keep `humanFile` for a file delivered by an authenticated human sender. Derive `followup`
+from the author's own text. A forwarded or quoted promise cannot supply it.
+
 The replay charges only the stages it selects. A missing vote, an unknown charge on a selected
 stage or extra costs above a quarter of the retained cost stop the replay. Compare the returned rankings
 with the full run and independent labels. A replay tests the supplied mix of messages and prices.

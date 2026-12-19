@@ -17,6 +17,7 @@ func (c *OwnerConfidence) valid() bool {
 type OwnerVote struct {
 	Work, Protection, Action, Topic string
 	Confidence                      *OwnerConfidence
+	Check                           *OwnerCheck
 }
 
 // OwnerEvidence describes one private projection. Context adds document and
@@ -49,7 +50,7 @@ func RankOwnerMail(rows []OwnerEvidence) ([]Ranking, error) {
 }
 
 func (e OwnerEvidence) valid() bool {
-	if !e.Flags.valid("bulk calendar signature authenticated document sent thread forward marketing ack security sensitive financial personnel legal reply auto service confidential shareNotice discussion") ||
+	if !e.Flags.valid("bulk calendar signature authenticated document sent thread forward marketing ack security sensitive financial personnel legal reply auto service confidential shareNotice discussion followup humanFile") ||
 		!valid(e.Direction, labelInbound, "outbound", labelUnknown) || !valid(e.Role, labelUnknown, "direct", "multiple", "list", "shared", "delegate", "copy", "author", "declared") {
 		return false
 	}
@@ -60,16 +61,23 @@ func (e OwnerEvidence) valid() bool {
 		if v == nil {
 			continue
 		}
-		if !v.Confidence.valid() || (v.Confidence != nil && stage != 0) {
+		if v.Check != nil || !v.Confidence.valid() || (v.Confidence != nil && stage != 0) {
 			return false
 		}
-		if !e.Readable || !valid(v.Topic, "", "business", "schedule", "delivered", "assignment", "legal", "finance", "personnel", "personal", "security", "notification", "marketing", "cold", "social", "other") {
+		if !e.Readable || !v.validLabels() {
 			return false
 		}
-		for _, value := range []string{v.Work, v.Protection, v.Action} {
-			if !valid(value, labelYes, "no", labelAbstain) {
-				return false
-			}
+	}
+	return true
+}
+
+func (v OwnerVote) validLabels() bool {
+	if !valid(v.Topic, "", "business", "schedule", "delivered", "assignment", "legal", "finance", "personnel", "personal", "security", "notification", "marketing", "cold", "social", "other") {
+		return false
+	}
+	for _, label := range []string{v.Work, v.Protection, v.Action} {
+		if !valid(label, labelYes, "no", labelAbstain) {
+			return false
 		}
 	}
 	return true
@@ -99,7 +107,7 @@ func (e OwnerEvidence) rank() Ranking {
 	if e.broadcast() || e.Flags["calendar"] {
 		r.Work, r.ActionCandidate = "no", "no"
 	}
-	if valid(e.Role, "shared", "multiple", "delegate", "copy") {
+	if e.indirect() {
 		r.ActionCandidate = "no"
 	}
 	if e.LocalAssignment {
@@ -109,6 +117,10 @@ func (e OwnerEvidence) rank() Ranking {
 		r.Work = labelYes
 	}
 	return r
+}
+
+func (e OwnerEvidence) indirect() bool {
+	return valid(e.Role, "shared", "multiple", "delegate", "copy")
 }
 
 func (e OwnerEvidence) broadcast() bool { return e.Flags["bulk"] || e.Role == "list" }

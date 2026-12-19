@@ -15,11 +15,24 @@ const (
 	StrongStage   OwnerStage = "strong"
 	ReviewStage   OwnerStage = "review"
 	ContextStage  OwnerStage = "context"
+	CheckStage    OwnerStage = "check"
+	LocateStage   OwnerStage = "locate"
+	PrivacyStage  OwnerStage = "privacy"
+	TopicStage    OwnerStage = "topic"
 )
 
-// RouteOwnerMail asks for at most one second opinion. The caller supplies only
-// local evidence up front so later answers cannot influence their own selection.
+// RouteOwnerMail replays archives with a first decision and one full review.
 func RouteOwnerMail(e OwnerEvidence, directionDisputed bool, request func(OwnerStage) (OwnerVote, error)) (Ranking, error) {
+	return routeOwnerMail(e, routingOptions{directionDisputed: directionDisputed}, request)
+}
+
+type ownerRequest func(OwnerStage) (OwnerVote, error)
+
+type routingOptions struct {
+	directionDisputed, checkFirst bool
+}
+
+func routeOwnerMail(e OwnerEvidence, options routingOptions, request ownerRequest) (Ranking, error) {
 	if !e.valid() || e.Decision != nil || e.Review != nil || e.Strong != nil || e.Context != nil {
 		return Ranking{}, errors.New("provide valid local mail evidence without model votes")
 	}
@@ -32,7 +45,7 @@ func RouteOwnerMail(e OwnerEvidence, directionDisputed bool, request func(OwnerS
 
 	// A disputed direction cannot support a model's claim about who owes work.
 	stage := ContextStage
-	if !directionDisputed {
+	if !options.directionDisputed {
 		first, err := request(DecisionStage)
 		if err != nil {
 			return Ranking{}, err
@@ -50,6 +63,13 @@ func RouteOwnerMail(e OwnerEvidence, directionDisputed bool, request func(OwnerS
 			return initial, nil
 		}
 	}
+	if options.checkFirst && e.canCheck(stage) {
+		return e.checked(stage, request)
+	}
+	return e.fullReview(stage, request)
+}
+
+func (e OwnerEvidence) fullReview(stage OwnerStage, request ownerRequest) (Ranking, error) {
 	vote, err := request(stage)
 	if err != nil {
 		return Ranking{}, err
@@ -102,6 +122,7 @@ func (e OwnerEvidence) followup(first Ranking) OwnerStage {
 
 // RetainedMicros covers all existing jobs for this same batch.
 type RouteSample struct {
+	CheckFirst     bool
 	RetainedMicros int64
 	Rows           []RouteRecord
 }
@@ -141,12 +162,17 @@ func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
 		for stage := range row.Calls {
 			switch stage {
 			case DecisionStage, StrongStage, ReviewStage, ContextStage:
+			case CheckStage, LocateStage, PrivacyStage, TopicStage:
+				if !sample.CheckFirst {
+					return RouteReport{}, errors.New("enable checks for the entire mail sample")
+				}
 			default:
 				return RouteReport{}, errors.New("unknown recorded mail stage")
 			}
 		}
 		stages := make([]OwnerStage, 0, 2)
-		ranking, err := RouteOwnerMail(row.Local, row.DirectionDisputed, func(stage OwnerStage) (OwnerVote, error) {
+		options := routingOptions{directionDisputed: row.DirectionDisputed, checkFirst: sample.CheckFirst}
+		ranking, err := routeOwnerMail(row.Local, options, func(stage OwnerStage) (OwnerVote, error) {
 			call := row.Calls[stage]
 			if call.Vote == nil || len(call.Attempts) == 0 {
 				return OwnerVote{}, errors.New("supply the requested vote and its full attempt history")

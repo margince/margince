@@ -159,3 +159,22 @@ func TestMailDirectRequestEscalation(t *testing.T) {
 		t.Fatal("unverified sender caused escalation")
 	}
 }
+
+func TestOriginalMailClausePreservesTheSource(t *testing.T) {
+	const clause = "Please\treview\r\nthe new terms."
+	const text = "Résumé.\n" + clause + " Thanks."
+	if got := OriginalMailClause(text, "Please review the new terms.", "request"); got != clause {
+		t.Fatalf("source passage %q", got)
+	}
+	for _, source := range []string{
+		text + " Please review the new terms.",
+		"If approved,\n" + clause,
+		"They wrote: " + clause,
+		"Please review the old terms.",
+		clause + " Unless we cancel.",
+	} {
+		if got := OriginalMailClause(source, "Please review the new terms.", "request"); got != "" {
+			t.Fatalf("unsafe passage %q", got)
+		}
+	}
+}

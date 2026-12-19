@@ -6,7 +6,9 @@ package maileval
 import (
 	"maps"
 	"regexp"
+	"strings"
 
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -33,6 +35,10 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 	f := maps.Clone(e.Flags)
 	e.Flags = f
 	current := textlang.NewTextOnly(textlang.SenderText(body))
+	delete(f, "followup")
+	if e.Role == "author" && e.Direction == "outbound" && f["sent"] && !f.has("auto", "forward", "calendar") && OwnerFollowup(current) != "" {
+		f["followup"] = true
+	}
 	current = linkText.ReplaceAllString(current, "")
 	subject = linkText.ReplaceAllString(subject, "")
 	if f["auto"] && f["service"] && f["authenticated"] {
@@ -52,4 +58,31 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 		}
 	}
 	return e
+}
+
+var (
+	promiseOfNews = cueWords(`you(?: will|['’]ll)? hear from (?:me|us)|(?:i|we)(?: will|['’]ll) (?:update you|report back|get back to you)`)
+	promiseTime   = cueWords(`when|once|as soon as|will|today|tomorrow|next (?:week|month|year)`)
+	uncertainNews = cueWords(`if|unless|never|not|wrote|said|might|mightn't|won['’]t|don['’]t|should|could|would`)
+	sentenceEnd   = regexp.MustCompile(`[.!?。？！]+["”’)]?(?:\s+|$)|[\r\n]+`)
+)
+
+// OwnerFollowup returns one unambiguous passage for a private candidate.
+// Keep its wording out of the vote archive.
+func OwnerFollowup(current string) string {
+	found := ""
+	start := 0
+	ends := sentenceEnd.FindAllStringIndex(current, -1)
+	for _, end := range append(ends, []int{len(current), len(current)}) {
+		passage := strings.TrimSpace(current[start:end[1]])
+		start = end[1]
+		if !promiseOfNews.MatchString(passage) {
+			continue
+		}
+		if found != "" || !promiseTime.MatchString(passage) || uncertainNews.MatchString(passage) || strings.ContainsAny(passage, "?？") {
+			return ""
+		}
+		found = passage
+	}
+	return activities.OriginalMailClause(current, found, "promise")
 }
