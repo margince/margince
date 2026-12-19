@@ -48,7 +48,7 @@ The worker has one slot at the start of each reader's local day. If the first ti
 first of up to 8 working hours slots. These run at least an hour apart. A failed job consumes its slot. The worker
 checks the same counters as Home and reuses a saved review only while the evidence and access still match.
 
-The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. If advice names a colleague the task does not mention, Home keeps the task in place and shows its title instead. The
+The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. If advice names a colleague the task does not mention, Home uses the task title. A task without a safe title stays in the Worklist. The
 Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
 Account owners can reuse routine briefs that day if the same cited evidence is over a week old. New deal activity replaces old advice even without a summary. Home keeps the last review time.
 

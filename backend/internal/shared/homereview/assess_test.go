@@ -796,3 +796,20 @@ func TestDisputedHandoffCannotDelayADueTaskOrBreakAPause(t *testing.T) {
 		}
 	}
 }
+
+func TestDisputedSecondTaskKeepsACommitmentDuringAPause(t *testing.T) {
+	t.Parallel()
+	title := strings.Repeat("確認", longestReason)
+	r := taskReview(t, Input{Members: []string{"Sara Lindqvist"}, TaskTitles: map[string]string{"second": title}, Facts: []Fact{
+		{ID: "first", Kind: "task", Owner: "me", Obligation: true, Summary: "Return the call"},
+		{ID: "second", Kind: "task", Owner: "me", Obligation: true, Summary: title, Due: "2026-06-17", WaitingUntil: "2026-06-19"},
+	}})
+	got, err := r.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Return the call."},{"id":"f2","action":"check","why":"Ask Sara Lindqvist for an update."}]}`))
+	if err != nil || len(got.Decisions) != 2 || got.First != "first" || got.Decisions[0].Why != "Return the call." {
+		t.Fatalf("lost first action: %+v, %v", got.Decisions, err)
+	}
+	second := got.Decisions[1]
+	if second.ID != "second" || second.Action != "check" || utf8.RuneCountInString(second.Why) != longestReason+1 || !strings.HasSuffix(second.Why, "…") {
+		t.Errorf("second action: %+v", second)
+	}
+}
