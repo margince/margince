@@ -18,6 +18,10 @@ separately. Who can see the evidence? Does this reader need the message? Who owe
    can still justify restricting access. It cannot clear the message. A second importing seat can still
    limit access. The existing audience calculation, private-contact retraction and visibility
    checks apply. The owner category grants no access to any downstream reader.
+   A recognized document signing link holds the email at capture, including on a shared
+   mailbox. Masking the token keeps the service route so a verified assignment can still
+   appear for the recipient. During privacy review the same signal in the message or a
+   document excerpt prevents an ordinary verdict without sending it to a model.
 2. The owner pass takes the importing colleague's current grants. It checks content visibility
    before reading. A verified address must cover the relevant mailbox and time. A copied reader,
    a list or a shared sender supplies no direct assignment. Earlier visible mail can explain

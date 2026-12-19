@@ -451,3 +451,24 @@ func TestSettledThreadRefreshesOwnerMailAfterPrivacyReview(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestMailRevisionKeepsSigningLinksPrivateBeforeInference(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	id := seedHeldThreadMail(t, e, "signature", "customer@example.test", "Review")
+	q := seedThreadQuestion(t, e, "signature", id)
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(e.Admin(), `UPDATE activity SET body='Review https://app.hellosign.com/t/guest' WHERE id=@id`, pgx.StrictNamedArgs{"id": id})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	lane := countingDocumentBrain{calls: &calls}
+	if err := NewConfidentialityVerdictEngine(e.Pool, lane, slog.Default()).RunWorkspace(revisionContext(t), 1); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 0 || activityAudience(t, e, id) != "participants" || threadStatus(t, e, q) != capture.VerdictHeld {
+		t.Fatal("signing request reached ordinary review")
+	}
+}

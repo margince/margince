@@ -57,7 +57,7 @@ func (t PendingThread) CheckedMailStatus(ctx context.Context, tx pgx.Tx, status 
 	if status != VerdictCleared || t.IsBurst() || !CheckMailRevisions(ctx) {
 		return status, nil
 	}
-	if t.unreadRevision() || ExplicitlyConfidential(t.Subject) {
+	if t.unreadRevision() || ExplicitlyConfidential(t.Subject) || t.HasSigningLink() {
 		return VerdictUnsure, nil
 	}
 	var same bool

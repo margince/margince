@@ -225,6 +225,9 @@ func (e *ConfidentialityVerdictEngine) judgeOne(
 	if isPersonnelWithoutAModel(read) {
 		return e.apply(ctx, row, capture.VerdictHeld, confidentialityPersonnel, 1)
 	}
+	if read.HasSigningLink() {
+		return e.apply(ctx, read, capture.VerdictHeld, confidentialityExplicitlyMar, 1)
+	}
 	results, err := e.ask(ctx, read)
 	if err != nil {
 		return err

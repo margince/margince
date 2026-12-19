@@ -134,6 +134,9 @@ func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T)
 		}
 		return snap
 	}
+	if activityAudience(t, e, ref.ID) != "participants" {
+		t.Fatal("shared a signing invitation")
+	}
 	route := mailRoute{}
 	snap := read()
 	result := route.assess(reader, snap, at)
