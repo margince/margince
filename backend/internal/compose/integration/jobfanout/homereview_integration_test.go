@@ -8,6 +8,7 @@ package jobfanout
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -28,6 +29,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -241,11 +243,15 @@ func TestHomeReviewLimitsAttemptsAcrossWorkersFailuresAndRenewal(t *testing.T) {
 		tickReviewWorkers(t, re, other, now.Add(time.Duration(i)*time.Hour))
 		assertJobs(min(1+i, 8))
 	}
-	// Saturday has only the night review, even if the worker woke up late.
+	// On a day off a failed night review can retry twice, never in a burst.
 	saturday := time.Date(2026, 1, 9, 18, 33, 0, 0, time.UTC)
 	tickReviewWorkers(t, re, other, saturday)
-	tickReviewWorkers(t, re, other, saturday.Add(8*time.Hour))
+	tickReviewWorkers(t, re, other, saturday.Add(59*time.Minute))
 	assertJobs(9)
+	for _, delay := range []time.Duration{time.Hour, 2 * time.Hour, 8 * time.Hour} {
+		tickReviewWorkers(t, re, other, saturday.Add(delay))
+	}
+	assertJobs(11)
 }
 
 func tickReviewWorkers(t *testing.T, re *runnerEnv, other *compose.RunnerService, now time.Time) {
@@ -587,5 +593,101 @@ func assertReviewRemoved(t *testing.T, re *runnerEnv) {
 	var retained bool
 	if err := re.Owner.QueryRow(re.wsCtx, `SELECT EXISTS(SELECT FROM home_review)`).Scan(&retained); err != nil || retained {
 		t.Fatalf("expected every dependent review removed, retained %v: %v", retained, err)
+	}
+}
+
+func TestHomeReviewRecoversOnADayOffAndOnlyTheReaderCanRequestIt(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	setReviewHours(t, re)
+	const path = "/v1/home/review/refresh"
+	request := func(want int) {
+		t.Helper()
+		if got := re.Call(t, http.MethodPost, path, nil, nil, nil); got != want {
+			t.Fatalf("request got %d, want %d", got, want)
+		}
+	}
+	grant := func(on bool) {
+		t.Helper()
+		if got := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": on}, nil, nil); got != http.StatusOK {
+			t.Fatalf("grant: %d", got)
+		}
+	}
+	request(http.StatusForbidden)
+	grant(true)
+	now := time.Date(2026, 1, 9, 18, 33, 0, 0, time.UTC)
+	other := re.newService(re.scriptedPath)
+	tickReviewWorkers(t, re, other, now)
+	check := func(wantJobs, wantReviews int) {
+		t.Helper()
+		var jobs, reviews int
+		if err := re.Owner.QueryRow(re.wsCtx, `SELECT (SELECT count(*) FROM runner_job WHERE agent_spec='home_review'),(SELECT count(*) FROM home_review)`).Scan(&jobs, &reviews); err != nil || jobs != wantJobs || reviews != wantReviews {
+			t.Fatalf("jobs=%d reviews=%d want %d/%d: %v", jobs, reviews, wantJobs, wantReviews, err)
+		}
+	}
+	check(1, 1)
+	grant(false)
+	tickReviewWorkers(t, re, other, now.Add(time.Hour))
+	check(1, 0)
+	grant(true)
+	tickReviewWorkers(t, re, other, now.Add(2*time.Hour))
+	check(2, 1)
+	tickReviewWorkers(t, re, other, now.Add(3*time.Hour))
+	check(2, 1)
+	request(http.StatusAccepted)
+	request(http.StatusAccepted)
+	check(3, 1)
+}
+
+func TestHomeReviewRefreshReplacesOnlyAfterSuccess(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	setReviewHours(t, re)
+	if got := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); got != http.StatusOK {
+		t.Fatalf("grant: %d", got)
+	}
+	seller := re.asRep(re.sessionUser(t))
+	scheduler := sellerday.Scheduler{DB: compose.InstallationDB(re.pool)}
+	service := re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	now := time.Date(2026, 1, 9, 18, 33, 0, 0, time.UTC)
+	check := func(want time.Time) {
+		t.Helper()
+		var got time.Time
+		if err := re.Owner.QueryRow(re.wsCtx, `SELECT reviewed_at FROM home_review`).Scan(&got); err != nil || !got.Equal(want) {
+			t.Fatalf("prepared %v want %v: %v", got, want, err)
+		}
+	}
+	tick := func(svc *compose.RunnerService, at time.Time) {
+		t.Helper()
+		if err := svc.Tick(re.wsCtx, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const answer = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Ask about the order.","review":""}]}}`
+	re.brain.Script(answer)
+	tick(service, now)
+	check(now)
+	failed := now.Add(time.Hour)
+	if err := scheduler.Refresh(seller, failed); err != nil {
+		t.Fatal(err)
+	}
+	check(now)
+	tick(re.svc, failed)
+	check(now)
+	if err := scheduler.Refresh(seller, failed.Add(time.Minute)); !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("cooldown: %v", err)
+	}
+	for i := 2; i <= 3; i++ {
+		at := now.Add(time.Duration(i) * time.Hour)
+		if err := scheduler.Refresh(seller, at); err != nil {
+			t.Fatal(err)
+		}
+		re.brain.Script(answer)
+		tick(service, at)
+		check(at)
+	}
+	if err := scheduler.Refresh(seller, now.Add(4*time.Hour)); !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("daily limit: %v", err)
 	}
 }

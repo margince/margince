@@ -35,6 +35,7 @@ import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
+import { DailyRefresh } from "./daily.refresh";
 import { DailyWeek } from "./daily.week";
 import { diaryNote, useCalendarRange } from "./daily.week.range";
 import { DailyMoved, DailyWin } from "./daily.win";
@@ -356,6 +357,11 @@ export function DailyHead({
                 : t("daily.editionYours")}
             </span>
             {data && <DailyPrepared data={data} />}
+            {!folded &&
+              data?.review &&
+              data.review.coverage !== "unavailable" && (
+                <DailyRefresh key={data.review.as_of} />
+              )}
           </p>
         </div>
       </div>
