@@ -827,7 +827,7 @@ The 48 tables owned by `compose`, as the migrations build them. [Back to the ent
 
 **Triggers**
 
-- `home_review_stamp`: `BEFORE INSERT OR UPDATE OF result, proof FOR EACH ROW EXECUTE FUNCTION stamp_home_review()`
+- `home_review_stamp`: `BEFORE INSERT OR UPDATE FOR EACH ROW EXECUTE FUNCTION stamp_home_review()`
 
 ## home_review_pending_mail
 

@@ -7173,7 +7173,6 @@ BEGIN
                 erased_id := NEW.entity_id;
                 messages := ARRAY[message_id];
             ELSE
-                message_id := NULL;
                 PERFORM bump_home_access_version();
             END IF;
         END IF;
@@ -7575,7 +7574,7 @@ public.home_review acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/m
 public.home_review.cursor_hash bytea NOT NULL gen=- def=-
 public.home_review.home_review_passport_id_fkey FOREIGN KEY (passport_id) REFERENCES passport(id) ON DELETE CASCADE
 public.home_review.home_review_pkey PRIMARY KEY (user_id)
-public.home_review.home_review_stamp CREATE TRIGGER home_review_stamp BEFORE INSERT OR UPDATE OF result, proof ON public.home_review FOR EACH ROW EXECUTE FUNCTION stamp_home_review()
+public.home_review.home_review_stamp CREATE TRIGGER home_review_stamp BEFORE INSERT OR UPDATE ON public.home_review FOR EACH ROW EXECUTE FUNCTION stamp_home_review()
 public.home_review.home_review_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
 public.home_review.next_at timestamp with time zone NOT NULL gen=- def=-
 public.home_review.passport_id uuid NOT NULL gen=- def=-
@@ -7594,6 +7593,7 @@ public.home_review_depends_on(review jsonb, sources text[]) secdef=false cfg=- a
 
 public.home_review_passport_idx CREATE INDEX home_review_passport_idx ON public.home_review USING btree (passport_id)
 public.home_review_pending_mail acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.home_review_pending_mail storage=autovacuum_vacuum_scale_factor=0.02,autovacuum_analyze_scale_factor=0.02 toast=-
 public.home_review_pending_mail.home_review_mail_at_commit CREATE CONSTRAINT TRIGGER home_review_mail_at_commit AFTER INSERT ON public.home_review_pending_mail DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION forget_home_reviews()
 public.home_review_pending_mail.home_review_mail_at_commit TRIGGER DEFERRABLE INITIALLY DEFERRED
 public.home_review_pending_mail.home_review_pending_mail_pkey PRIMARY KEY (xact, message_id)

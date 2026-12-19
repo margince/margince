@@ -7,21 +7,21 @@ LANGUAGE sql IMMUTABLE STRICT AS $$
     SELECT jsonb_build_object('Access',review->'Access','Advice',jsonb_typeof(review->'Decisions'->0)='object')
 $$;
 
--- Derive the small read stamp even for publishers running an older binary.
+-- A cursor confirmation also fills the stamp on a review saved before upgrade.
 CREATE FUNCTION stamp_home_review() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     NEW.proof := home_review_proof(NEW.result);
     RETURN NEW;
 END$$;
 
-CREATE TRIGGER home_review_stamp BEFORE INSERT OR UPDATE OF result, proof ON home_review
+CREATE TRIGGER home_review_stamp BEFORE INSERT OR UPDATE ON home_review
     FOR EACH ROW EXECUTE FUNCTION stamp_home_review();
 
 CREATE TABLE home_review_pending_mail (
     xact xid8 NOT NULL DEFAULT pg_current_xact_id(),
     message_id uuid NOT NULL,
     PRIMARY KEY (xact, message_id)
-);
+) WITH (autovacuum_vacuum_scale_factor = 0.02, autovacuum_analyze_scale_factor = 0.02);
 GRANT SELECT, INSERT, DELETE ON home_review_pending_mail TO margince_app;
 
 CREATE FUNCTION queue_home_review_mail() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -74,7 +74,6 @@ BEGIN
                 erased_id := NEW.entity_id;
                 messages := ARRAY[message_id];
             ELSE
-                message_id := NULL;
                 PERFORM bump_home_access_version();
             END IF;
         END IF;
