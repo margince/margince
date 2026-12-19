@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -339,8 +340,11 @@ func (s *Sink) stampLaterGuests(ctx context.Context, tx pgx.Tx, id ids.ActivityI
 		OwnerAnswer: rec.CalendarAnswer,
 	}
 	settled, err := SettleMeetingRosterTx(ctx, ctx, tx, id, roster, nil)
-	if err != nil || settled.Added == 0 || s.nameParticipants == nil || !namesSomebody(rec.Participants) {
+	if err != nil || settled.Added == 0 {
 		return err
+	}
+	if s.nameParticipants == nil || !namesSomebody(rec.Participants) {
+		return nil
 	}
 	return s.nameParticipants(ctx, tx, id)
 }
@@ -351,6 +355,15 @@ func (s *Sink) stampLaterGuests(ctx context.Context, tx pgx.Tx, id ids.ActivityI
 func SettleStoredMeetingRosterTx(
 	ctx context.Context, tx pgx.Tx, authority authz.Resolver, connectorName string,
 	activityID ids.ActivityID, seat ids.UUID, rec connector.NormalizedRecord, evidence map[string]any,
+) (LaterGuests, error) {
+	return settleStoredRosterTx(ctx, tx, authority, connectorName, activityID, seat, rec, nil, evidence)
+}
+
+// settleStoredRosterTx is SettleStoredMeetingRosterTx adding only the guests
+// keep admits; nil admits all. The gates still read the whole stored roster.
+func settleStoredRosterTx(
+	ctx context.Context, tx pgx.Tx, authority authz.Resolver, connectorName string, activityID ids.ActivityID,
+	seat ids.UUID, rec connector.NormalizedRecord, keep func(connector.MessageParticipant) bool, evidence map[string]any,
 ) (LaterGuests, error) {
 	decider, err := connectorActing(ctx, authority, connectorName, ids.From[ids.UserKind](seat))
 	if errors.Is(err, apperrors.ErrNotFound) {
@@ -367,6 +380,16 @@ func SettleStoredMeetingRosterTx(
 	if err != nil || excluded != "" {
 		return LaterGuests{}, err
 	}
-	roster := MeetingRoster{Seat: seat, Parties: connector.Parties{Participants: rec.Participants, Withheld: rec.WithheldParties}}
-	return SettleMeetingRosterTx(ctx, decider, tx, activityID, roster, evidence)
+	parties := connector.Parties{Participants: rec.Participants, Withheld: rec.WithheldParties}
+	if keep != nil {
+		parties = connector.Parties{
+			Participants: slices.DeleteFunc(slices.Clone(parties.Participants), notKept(keep)),
+			Withheld:     slices.DeleteFunc(slices.Clone(parties.Withheld), notKept(keep)),
+		}
+	}
+	return SettleMeetingRosterTx(ctx, decider, tx, activityID, MeetingRoster{Seat: seat, Parties: parties}, evidence)
+}
+
+func notKept(keep func(connector.MessageParticipant) bool) func(connector.MessageParticipant) bool {
+	return func(p connector.MessageParticipant) bool { return !keep(p) }
 }

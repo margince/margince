@@ -67328,6 +67328,7 @@ components:
       required: [id, name, is_default, position]
       properties:
         billing_asked_from_stage_id: { type: [string, 'null'], format: uuid, description: 'Ask for work start and billing at this open stage and later stages. Null asks only at win.', x-names-record: archiveStage }
+        deal_name_template: { type: [string, 'null'], maxLength: 120, description: 'Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.' }
         id: { type: string, format: uuid }
         name: { type: string }
         is_default: { type: boolean, default: false, description: At most one default per company. }
@@ -67345,6 +67346,7 @@ components:
       required: [name]
       properties:
         name: { x-single-line: true, type: string, maxLength: 120 }
+        deal_name_template: { type: [string, 'null'], maxLength: 120, description: 'Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.' }
         is_default: { type: boolean, default: false }
         position: { type: integer, default: 0 }
         stages:
@@ -67379,6 +67381,7 @@ components:
       type: object
       properties:
         billing_asked_from_stage_id: { type: [string, 'null'], format: uuid, description: 'Ask for work start and billing at this open stage and later stages. Null asks only at win.', x-names-record: archiveStage }
+        deal_name_template: { type: [string, 'null'], maxLength: 120, description: 'Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.' }
         name: { x-single-line: true, type: string, maxLength: 120 }
         is_default: { type: boolean }
         position: { type: integer }

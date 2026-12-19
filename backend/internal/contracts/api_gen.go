@@ -52074,9 +52074,11 @@ type CreatePartnerStageRequest struct {
 
 // CreatePipelineRequest defines model for CreatePipelineRequest.
 type CreatePipelineRequest struct {
-	IsDefault *bool  `json:"is_default,omitempty"`
-	Name      string `json:"name" singleline:"true"`
-	Position  *int   `json:"position,omitempty"`
+	// DealNameTemplate Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.
+	DealNameTemplate *string `json:"deal_name_template,omitempty"`
+	IsDefault        *bool   `json:"is_default,omitempty"`
+	Name             string  `json:"name" singleline:"true"`
+	Position         *int    `json:"position,omitempty"`
 
 	// Stages Optional initial stages.
 	Stages *[]CreatePipelineStage `json:"stages,omitempty"`
@@ -67188,7 +67190,10 @@ type Pipeline struct {
 	// BillingAskedFromStageId Ask for work start and billing at this open stage and later stages. Null asks only at win.
 	BillingAskedFromStageId *openapi_types.UUID `json:"billing_asked_from_stage_id,omitempty"`
 	CreatedAt               *time.Time          `json:"created_at,omitempty"`
-	Id                      openapi_types.UUID  `json:"id"`
+
+	// DealNameTemplate Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.
+	DealNameTemplate *string            `json:"deal_name_template,omitempty"`
+	Id               openapi_types.UUID `json:"id"`
 
 	// IsDefault At most one default per company.
 	IsDefault bool       `json:"is_default"`
@@ -78712,9 +78717,12 @@ type UpdatePartnerStageRequest struct {
 type UpdatePipelineRequest struct {
 	// BillingAskedFromStageId Ask for work start and billing at this open stage and later stages. Null asks only at win.
 	BillingAskedFromStageId *openapi_types.UUID `json:"billing_asked_from_stage_id,omitempty"`
-	IsDefault               *bool               `json:"is_default,omitempty"`
-	Name                    *string             `json:"name,omitempty" singleline:"true"`
-	Position                *int                `json:"position,omitempty"`
+
+	// DealNameTemplate Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.
+	DealNameTemplate *string `json:"deal_name_template,omitempty"`
+	IsDefault        *bool   `json:"is_default,omitempty"`
+	Name             *string `json:"name,omitempty" singleline:"true"`
+	Position         *int    `json:"position,omitempty"`
 }
 
 // UpdateProductRequest Any subset; omit a field to leave it unchanged. A price change never re-prices existing offer lines (they hold snapshots).

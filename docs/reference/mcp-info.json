@@ -20254,6 +20254,11 @@
           "action": "create_pipeline",
           "body": {
             "properties": {
+              "deal_name_template": {
+                "description": "Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.",
+                "maxLength": 120,
+                "type": "string"
+              },
               "is_default": {
                 "default": false,
                 "type": "boolean"
@@ -22060,6 +22065,11 @@
                 "format": "uuid",
                 "type": "string",
                 "x-names-record": "archiveStage"
+              },
+              "deal_name_template": {
+                "description": "Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.",
+                "maxLength": 120,
+                "type": "string"
               },
               "is_default": {
                 "type": "boolean"

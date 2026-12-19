@@ -6824,6 +6824,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "pipeline.billingAtWin": "Chỉ khi thắng",
   "pipeline.billingHint":
     "Từ giai đoạn này, nếu deal còn mở, bạn sẽ được nhắc bổ sung ngày bắt đầu và thông tin thanh toán còn thiếu. Bạn có thể bỏ qua bước này.",
+  "pipeline.dealNameTemplate": "Tên cho deal do Margince mở",
+  "pipeline.dealNameTemplateHint":
+    "Dùng {company} cho tên công ty và {pipeline} cho tên pipeline này. Để trống thì deal lấy tên công ty. Deal đã có giữ nguyên tên, và tên được nhập tay luôn được ưu tiên.",
+  "pipeline.dealNameTemplateExample": "Ví dụ: {name}",
+  "pipeline.dealNameTemplatePlaceholder": "Đối tác {company}",
   "deals.billingOptional": "Để trống cả hai ô để bổ sung thanh toán sau.",
   "deals.billingConfirm": "Chấp nhận tổng hợp đồng đã làm tròn",
   "deals.billingTotalNeeded":

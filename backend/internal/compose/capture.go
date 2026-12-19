@@ -371,6 +371,7 @@ func newCaptureSink(pool *pgxpool.Pool, cfg CaptureConfig) *capture.Sink {
 		).
 		WithMeetingMover(activities.MoveCapturedMeetingFor(capture.SeatHoldsActivityTx)).
 		WithMeetingFolder(foldCapturedMeeting(activities.NewStore(InstallationDB(pool)))).
+		WithBookedCopyFolder(foldBookedOccurrenceCopy(activities.NewStore(InstallationDB(pool)))).
 		WithReplacedSeries(foldCapturedSeriesSplits(activities.NewStore(InstallationDB(pool)))).
 		WithMeetingHostKeeper(keepOrganizerHost(activities.NewStore(InstallationDB(pool)))).
 		WithCalendarInvitations(resolveCapturedInvitation).
