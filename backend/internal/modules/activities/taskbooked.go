@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -66,7 +67,7 @@ func (s *Store) closeTasksAnsweredByMeetingTx(ctx context.Context, tx pgx.Tx, me
 	args := schedulingArgs{}
 	booked := args.add(meeting)
 	query := `SELECT task.id FROM activity task JOIN activity booked ON booked.id=` + booked + ` AND ` + meetingStandsSQL("booked") + `
- WHERE ` + answerableTaskSQL(&args, madeBefore, args.add(holder), writableRecordSQL(&args, leads, contacts))
+ WHERE ` + meetingTaskSQL("task") + ` AND ` + answerableTaskSQL(&args, madeBefore, args.add(holder), writableRecordSQL(&args, leads, contacts))
 	if only != nil {
 		query += ` AND task.id=` + args.add(*only)
 	}
@@ -215,12 +216,16 @@ func meetingRecordLinks(ctx context.Context, tx pgx.Tx, meeting ids.ActivityID) 
 	return links, nil
 }
 
+func meetingTaskSQL(task string) string {
+	return taskAcceptsAnswerSQL(task, crmcontracts.TaskTypeMeet, crmcontracts.TaskTypeReachOut)
+}
+
 // meetingAnswersTaskSQL is true when the live meeting at alias booked answers
 // the task at alias task. The meeting stands, its holder is the task's
 // assignee, and the task predates it. A record the task is on is also one the
 // meeting is filed on, and that record has not declined.
 func meetingAnswersTaskSQL(booked, task string) string {
-	return meetingStandsSQL(booked) + ` AND ` + meetingHeldBySQL(booked, task+".assignee_id") + ` AND ` + task + `.created_at < ` + meetingMadeAfterSQL(booked) + `
+	return meetingTaskSQL(task) + ` AND ` + meetingStandsSQL(booked) + ` AND ` + meetingHeldBySQL(booked, task+".assignee_id") + ` AND ` + task + `.created_at < ` + meetingMadeAfterSQL(booked) + `
    AND EXISTS (SELECT 1 FROM activity_link t JOIN activity_link filed ON filed.activity_id=` + booked + `.id AND (filed.contact_id=t.contact_id OR filed.lead_id=t.lead_id)
      WHERE t.activity_id=` + task + `.id AND NOT (` + guestDeclinedSQL(booked, "t.contact_id") + ` OR ` + leadGuestDeclinedSQL(booked, "t.lead_id") + `))`
 }
