@@ -6,6 +6,7 @@
 package compose
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -17,6 +18,8 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -25,7 +28,7 @@ import (
 func TestMailHistoryUsesOriginalDeliveryOrder(t *testing.T) {
 	e := integration.Setup(t)
 	at := time.Date(2021, 1, 4, 9, 0, 0, 0, time.UTC)
-	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
 	ctx := principal.WithActor(reader, principal.Principal{Type: principal.PrincipalConnector, ID: "connector:gmail", UserID: e.Rep1, OnBehalfOf: e.Rep1, Permissions: integration.AdminPerms})
 	exec := func(query string, args pgx.StrictNamedArgs) {
 		t.Helper()
@@ -76,7 +79,21 @@ func TestMailHistoryUsesOriginalDeliveryOrder(t *testing.T) {
 		}
 	}
 	read(1)
+	teammate := e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	if _, err := e.Activities.GetActivityContent(teammate, ids.From[ids.ActivityKind](current), storekit.LiveOnly); err != nil {
+		t.Fatalf("teammate cannot read the shared message: %v", err)
+	}
+	if _, err := e.Activities.MailSnapshot(teammate, current); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("snapshot without a mailbox import: got %v, want not found", err)
+	}
 	args := pgx.StrictNamedArgs{"id": earlier}
+	exec(`UPDATE activity SET audience='participants' WHERE id=@id`, args)
+	if _, err := e.Activities.MailSnapshot(reader, earlier); err != nil {
+		t.Fatalf("owner lost access to private mail: %v", err)
+	}
+	read(0)
+	exec(`UPDATE activity SET audience='workspace' WHERE id=@id`, args)
+	read(1)
 	exec(`UPDATE activity SET capture_label='other',capture_labeled_at=now() WHERE id=@id`, args)
 	read(1)
 	exec(`UPDATE activity SET body=body WHERE id=@id`, args)
@@ -104,7 +121,7 @@ func TestMailHistoryUsesOriginalDeliveryOrder(t *testing.T) {
 func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T) {
 	e := integration.Setup(t)
 	at := time.Date(2025, 6, 2, 9, 0, 0, 0, time.UTC)
-	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
 	ctx := principal.WithActor(reader, principal.Principal{Type: principal.PrincipalConnector, ID: "connector:gmail", UserID: e.Rep1, OnBehalfOf: e.Rep1, Permissions: integration.AdminPerms})
 	const address = "rep@ourco.test"
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
