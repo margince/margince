@@ -8,6 +8,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { homeDeals } from "../../testing/home.fixtures";
+import { stubPhoneViewport } from "../../testing/shellharness";
 import { DailyHead } from "./daily";
 
 afterEach(() => {
@@ -36,10 +37,12 @@ it("requests one review and reopens the button when the new edition arrives", as
   const request = () =>
     screen.getByRole("button", { name: en["home.refresh.request"] });
   await user.click(request());
-  const queued = await screen.findByRole("button", {
-    name: en["home.refresh.queued"],
-  });
-  expect(queued.hasAttribute("disabled")).toBe(true);
+  expect((await screen.findByRole("status")).textContent).toBe(
+    en["home.refresh.queued"],
+  );
+  expect(
+    screen.queryByRole("button", { name: en["home.refresh.request"] }),
+  ).toBeNull();
   expect(calls.filter((c) => c.path === "/home/review/refresh")).toHaveLength(
     1,
   );
@@ -47,6 +50,21 @@ it("requests one review and reopens the button when the new edition arrives", as
   expect(request().hasAttribute("disabled")).toBe(false);
   view.rerender(header("unavailable"));
   expect(screen.queryByText(en["home.refresh.request"])).toBeNull();
+});
+it("draws a glyph beside the time on a desktop and keeps the words on a phone", () => {
+  const view = render(header("complete", "2026-12-18T07:30:00Z"));
+  const glyph = screen.getByRole("button", {
+    name: en["home.refresh.request"],
+  });
+  expect(glyph.textContent).toBe("");
+  expect(glyph.closest(".daily-prepared")?.textContent).toMatch(/Prepared at/);
+  view.unmount();
+  stubPhoneViewport();
+  render(header("complete", "2026-12-18T07:30:00Z"));
+  expect(
+    screen.getByRole("button", { name: en["home.refresh.request"] })
+      .textContent,
+  ).toContain(en["home.refresh.request"]);
 });
 it("keeps the last preparation time on a refused request", async () => {
   const user = userEvent.setup();
