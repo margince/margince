@@ -128,6 +128,11 @@ local decisions. Clear the queue switch too to pause new claims. Neither change 
 manual choices. The shared sender excerpt, link masking and signing invitation holds
 apply even with the queue off. Turn off the attention and suggestion switches to hide their effects.
 
+Leave the schema in place. The [sender rule](relationship-graph.md#who-sent-a-received-message)
+also applies with the queue off. If you [roll back the migration in development](../how-to/apply-migrations.md),
+stop writers until you restore the new functions. The old functions can count a member's mail
+against a contact again, and a completed data task will not run again on upgrade.
+
 ### How the worker asks for a review
 
 The [worker](../../backend/internal/compose/ownerassessment.go) checks the reader's access

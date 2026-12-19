@@ -391,8 +391,8 @@ const (
 	// Raised by 40 for the follow-up task that names its mail and the read that tells a promise owed outside the company from one between colleagues.
 	// Raised by 153 for the data task that merges colleagues added in Google to a booked meeting. Raised by 117 for the held-thread batch decision, its handler and its partial answer. Raised by 21 for the booked-copy fold that rechecks the copy under the pair locks and the data task's paging by original.
 	// Raised by 14 to connect the signed-in reader to the Home scheduler. Raised by 399 for the stored-names block and the company-name correction of a task read from meeting notes. Raised by 21 for the daily sweep step that closes colleague test leads and the data task's rule. Raised by 29 for review outcomes and the refresh limit response. Raised by 9 to carry sender authentication and detect truncated deal evidence.
-	// Raised by 961 for the private mail worker, model adapters and certification cases.
-	composeRootProductionLines = 241_718
+	// Raised by 962 for the private mail worker, model adapters, date task and certification cases.
+	composeRootProductionLines = 241_719
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that

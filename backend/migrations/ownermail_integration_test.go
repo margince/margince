@@ -15,7 +15,7 @@ func TestOwnerMailRollsBackAndReinstalls(t *testing.T) {
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
-	files := []string{"core/1797696583_mail_review_budget", "core/1797697226_original_mail_context", "core/1797697227_deferred_mail_original", "core/1797698837_mail_review_digest_bound"}
+	files := []string{"core/1797696583_mail_review_budget", "core/1797697226_original_mail_context", "core/1797697227_deferred_mail_original", "core/1797698837_mail_review_digest_bound", "core/1797710006_member_sender_strength_dates"}
 	for _, name := range slices.Backward(files) {
 		applyMigrationFile(t, conn, name+".down.sql")
 	}

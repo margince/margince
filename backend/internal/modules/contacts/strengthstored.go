@@ -152,6 +152,20 @@ func UnfoldedContactsTx(ctx context.Context, tx pgx.Tx, limit int) ([]ids.UUID, 
 // id order. It answers every id it inspected, for the cursor. It also answers
 // the live ones who wrote a message stored with no direction.
 func DirectionlessSendersPageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) (inspected, selected []ids.UUID, err error) {
+	return senderPageTx(ctx, tx, after, limit, "a.direction IS NULL AND "+relstrength.TheyWroteSQL("p.id", "a"))
+}
+
+// MemberSendersPageTx selects contacts whose dates could include a message
+// from a member who used the same address. Directionless mail excludes members already.
+func MemberSendersPageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) (inspected, selected []ids.UUID, err error) {
+	return senderPageTx(ctx, tx, after, limit, `a.direction = 'inbound' AND EXISTS (
+		SELECT FROM activity_participant member
+		 WHERE member.activity_id = a.id AND member.role = 'from'
+		   AND member.user_id IS NOT NULL AND member.contact_id IS NULL
+		   AND `+relstrength.AddressProvesSQL("p.id", "lower(member.address)")+`)`)
+}
+
+func senderPageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int, match string) (inspected, selected []ids.UUID, err error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return nil, nil, err
 	}
@@ -161,14 +175,14 @@ func DirectionlessSendersPageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, 
 	rows, err := tx.Query(ctx, `
 		SELECT p.id, p.archived_at IS NULL AND EXISTS (
 		       SELECT 1 FROM activity_link l JOIN activity a ON a.id = l.activity_id
-		        WHERE l.contact_id = p.id AND a.direction IS NULL AND `+relstrength.TheyWroteSQL("p.id", "a")+`)
+		        WHERE l.contact_id = p.id AND `+match+`)
 		  FROM contact p WHERE p.id > $1 ORDER BY p.id LIMIT $2`, after, limit)
 	if err != nil {
-		return nil, nil, fmt.Errorf("contacts: reading senders of direction-less mail: %w", err)
+		return nil, nil, fmt.Errorf("contacts: reading senders for strength dates: %w", err)
 	}
 	page, err := pgx.CollectRows(rows, pgx.RowToStructByPos[senderPageRow])
 	if err != nil {
-		return nil, nil, fmt.Errorf("contacts: reading senders of direction-less mail: %w", err)
+		return nil, nil, fmt.Errorf("contacts: reading senders for strength dates: %w", err)
 	}
 	for _, c := range page {
 		inspected = append(inspected, c.ID)
@@ -179,7 +193,6 @@ func DirectionlessSendersPageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, 
 	return inspected, selected, nil
 }
 
-// senderPageRow is one contact of a DirectionlessSendersPageTx page.
 type senderPageRow struct {
 	ID    ids.UUID
 	Wrote bool

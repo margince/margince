@@ -21,3 +21,14 @@ func DirectionlessSendersTask() datatask.Task {
 		Steps:    []datatask.Step{refoldStep(contacts.DirectionlessSendersPageTx)},
 	}
 }
+
+// MemberSendersTask revisits stored dates because an existing participant
+// does not fire a trigger when the rule for matching its address changes.
+func MemberSendersTask() datatask.Task {
+	return datatask.Task{
+		ID: "core/1797710006_member_sender_strength_dates", Version: 1,
+		Title:    systemtext.Literal("datatask.title.core.1797710006_member_sender_strength_dates"),
+		Requires: []string{"core/1797710006"},
+		Steps:    []datatask.Step{refoldStep(contacts.MemberSendersPageTx)},
+	}
+}
