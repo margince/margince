@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
 )
 
 // ProposalsAllowed protects existing decisions even when an assessment is still fresh.
@@ -26,6 +28,10 @@ func (s MailSnapshot) LocalAssessment(asOf time.Time) MailAssessment {
 			result.Suggestions.Requests = 1
 		}
 		return result
+	}
+	if e.workCorrespondence() {
+		// A business document says nothing about who owes the next step.
+		return MailAssessment{Work: mailWork, Origin: mailMachine, Reason: mailDecision, Fresh: true, Suggestions: MailSuggestions{Unresolved: 1}}
 	}
 	if e.BodyState != mailComplete || e.DocumentState != mailNoFiles || e.Forwarded {
 		return e.localAssessment()
@@ -62,4 +68,32 @@ func (e MailEvidence) NeedsActReview() bool {
 		return ownerRequest.MatchString(e.Authored)
 	}
 	return false
+}
+
+var businessSubject = regexp.MustCompile(`(?i)(?:^|[^\pL])(invoices?|contracts?|agreements?|proposals?|quotations?|purchase orders?|statements? of work|budgets?|payroll|nda|vertr[aä]ge?|rechnung(en)?|angebote?|bestellung(en)?|hóa đơn|hợp đồng|báo giá)(?:[^\pL]|$)`)
+
+var promotion = regexp.MustCompile(`(?i)unsubscribe|view (this )?in (your )?browser|book (a|your) demo|newsletter|abmelden|hủy đăng ký`)
+
+// Only a positive attention signal. An excerpt, a file or a subject cannot
+// establish an obligation, dismiss a message or change its audience.
+func (e MailEvidence) workCorrespondence() bool {
+	if e.Digest == "" || e.Origin != OriginHuman || e.Forwarded || e.ProviderNotice || e.BodyState != mailComplete ||
+		(e.Role.Role != "direct" && e.Role.Role != "author") || e.Authored == "" || mailsubject.IsNotice(e.Subject) {
+		return false
+	}
+	if e.DocumentState != mailNoFiles && e.DocumentState != "unread" {
+		return false
+	}
+	if promotion.MatchString(e.Subject) || promotion.MatchString(e.Authored) {
+		return false
+	}
+	topic := businessSubject.MatchString(e.Subject)
+	reply := mailsubject.WithoutReplyPrefix(e.Subject) != e.Subject
+	if e.businessFile && (topic || reply && e.Role.Role == "author") {
+		return true
+	}
+	if !topic && !businessSubject.MatchString(e.Authored) {
+		return false
+	}
+	return e.NeedsActReview() || reply && (len(e.Prior) > 0 || e.Role.Role == "author")
 }

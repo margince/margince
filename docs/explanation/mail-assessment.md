@@ -1,9 +1,18 @@
-<!-- describes: backend/internal/compose/mailworker.go backend/internal/compose/mailroute.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
+<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/mailroute.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
 # How Margince assesses email for one reader
 
 A salary negotiation can deserve a reply and still belong to its participants. An invitation
 can be safe to share and useless in the reader's queue. Margince therefore answers three questions
 separately. Who can see the evidence? Does this reader need the message? Who owes a reply or a delivery now?
+
+## What the classifier reads
+
+The [message classifier](../../backend/internal/modules/activities/classifybody.go) uses the
+sender’s words to judge a commitment, a meeting or a reply. It leaves out address headers,
+quoted lines and marked signatures. It replaces links with a marker. For a long message it
+keeps the opening and looks for a request, a promise or a question within the same space.
+A gap separates passages that were apart in the email. A reminder can quote only a continuous
+passage. Neither a gap nor a link marker can appear in that quote.
 
 ## Follow one message
 
@@ -31,7 +40,9 @@ separately. Who can see the evidence? Does this reader need the message? Who owe
    times and delivery times in the same order from one mailbox generation. A forward to
    oneself supplies no such proof. Provider clocks can reflect a mailbox migration.
    They order private context only. They cannot verify authorship or grant access.
-   Existing rows gain no new proof.
+   Capture saves files before it links the original. A first link to the same source
+   keeps the proof when both rows were created in the same transaction. Removing or
+   changing that link invalidates the proof. Existing rows gain no new proof.
    Subsequent mail can withdraw a suggestion and cannot explain an earlier choice.
 3. An exact file notice from a machine becomes automation. Add “Can you check the amounts?”
    and the reader sees work. A service can also deliver a real assignment. The
@@ -39,7 +50,9 @@ separately. Who can see the evidence? Does this reader need the message? Who owe
    requires an authenticated sender, a verified direct recipient and an intact original.
    It matches an explicit assignment or signature request in the service's own wording.
    A signing receipt can record delivered work. It creates no request.
-   A share or a mention alone also creates no request. The rule reads the
+   A business document or a request about a contract can draw the reader’s attention
+   while the question of who owes the next step stays open. An enabled model can still
+   review that question. A share or a mention alone also creates no request. The rule reads the
    notice itself without following a link. It can suggest one private review even when a
    file remains unread. The notice proves delivery. It cannot prove the sender's customer
    is trustworthy or the request is still open at the service. Existing work, settlement,

@@ -234,3 +234,34 @@ func TestMailApprovalNeedsUncutTaskContext(t *testing.T) {
 		t.Fatal("accepted more than one overflow row")
 	}
 }
+
+func TestBusinessCorrespondenceDoesNotEstablishAnObligation(t *testing.T) {
+	e := MailEvidence{Digest: "revision", Subject: "Contract renewal", Authored: "Please review the terms.", BodyState: mailComplete, DocumentState: mailNoFiles, Origin: OriginHuman}
+	e.Role.Role = "direct"
+	check := func(e MailEvidence, want string) {
+		t.Helper()
+		got := (MailSnapshot{Evidence: e}).LocalAssessment(time.Time{})
+		if got.Work != want || got.Suggestions.Requests != 0 || got.Suggestions.Promises != 0 || want == mailWork && got.Suggestions.Unresolved != 1 {
+			t.Fatalf("wanted %s without an assignment, got %+v", want, got)
+		}
+	}
+	check(e, mailWork)
+	for _, change := range []func(*MailEvidence){
+		func(m *MailEvidence) { m.Role.Role = "copy" },
+		func(m *MailEvidence) { m.Origin = mailUnknown },
+		func(m *MailEvidence) { m.Forwarded = true },
+		func(m *MailEvidence) { m.BodyState = "incomplete" },
+		func(m *MailEvidence) { m.Subject = "Newsletter about contracts" },
+		func(m *MailEvidence) { m.Authored = "Please review the terms. Unsubscribe here." },
+		func(m *MailEvidence) { m.Authored = "Hello" },
+		func(m *MailEvidence) { m.Subject = "Weekend plans" },
+	} {
+		other := e
+		change(&other)
+		check(other, mailUnresolved)
+	}
+	e.Subject, e.Authored, e.DocumentState = "Báo giá", "Xin chào", "unread"
+	check(e, mailUnresolved)
+	e.businessFile = true
+	check(e, mailWork)
+}

@@ -6,6 +6,7 @@
 package compose
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
+	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -118,7 +120,8 @@ func TestMailHistoryUsesOriginalDeliveryOrder(t *testing.T) {
 	read(0)
 }
 
-func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T) {
+func serviceMailbox(t *testing.T) (*integration.Env, context.Context, context.Context, string, time.Time) {
+	t.Helper()
 	e := integration.Setup(t)
 	at := time.Date(2025, 6, 2, 9, 0, 0, 0, time.UTC)
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
@@ -131,6 +134,11 @@ func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T)
 	}); err != nil {
 		t.Fatal(err)
 	}
+	return e, reader, ctx, address, at
+}
+
+func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T) {
+	e, reader, ctx, address, at := serviceMailbox(t)
 	raw := []byte("Message-ID: <sign@example.test>\r\nFrom: noreply@docusign.net\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) + "\r\nSubject: Complete with Docusign: Order\r\n\r\nHello Reader,\r\nCustomer has sent you a new Docusign document to view and sign. Please review.\r\nReview Document\r\nhttps://na1.docusign.net/Signing/EmailStart.aspx?example")
 	msg, err := mailmap.Parse(raw, address)
 	if err != nil {
@@ -176,4 +184,46 @@ func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T)
 	if corrected.Assessment.Work != "automation" || corrected.Assessment.Suggestions.Requests != 0 {
 		t.Fatal("ignored reader correction")
 	}
+}
+
+func TestMailReceiptKeepsOriginalProofOnlyThroughInitialFileStorage(t *testing.T) {
+	e, reader, ctx, address, at := serviceMailbox(t)
+	raw := []byte("Message-ID: <receipt@example.test>\r\nFrom: noreply@docusign.net\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) +
+		"\r\nSubject: Completed: Order\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=files\r\n\r\n" +
+		"--files\r\nContent-Type: text/plain\r\n\r\nAll parties have completed the envelope.\r\n" +
+		"--files\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=order.pdf\r\n\r\n%PDF-1.4\r\n%%EOF\r\n--files--\r\n")
+	msg, err := mailmap.Parse(raw, address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := msg.ToRecord("gmail", raw)
+	rec.ProviderReceivedAt = at
+	rec.SenderAuthentication = connector.SenderAuthentication{Server: connector.GmailAuthServer, DMARCPassDomain: "docusign.net"}
+	sink := capture.NewSink(e.DB()).WithFileKeeper(fileKeeper(e.DB(), blobstore.NewMemory()))
+	ref, err := sink.Upsert(ctx, rec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(want string) {
+		t.Helper()
+		snap, err := e.Activities.MailSnapshot(reader, ref.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := snap.LocalAssessment(at)
+		if snap.Evidence.DocumentState != "unread" || got.Work != want || got.Suggestions != (activities.MailSuggestions{}) {
+			t.Fatalf("document %s, wanted %s, got %+v", snap.Evidence.DocumentState, want, got)
+		}
+	}
+	check("work")
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(e.Admin(), `UPDATE activity SET raw_capture_id=NULL WHERE id=@id AND raw_capture_id IS NOT NULL`, pgx.StrictNamedArgs{"id": ref.ID})
+		if err == nil && tag.RowsAffected() != 1 {
+			return errors.New("missing original link")
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	check("unresolved")
 }

@@ -131,7 +131,7 @@ func refuseUnreadableBatch(messages captureClassifyFixture) error {
 				"capture_classify/classify: message %d carries a body of %d characters, but the backlog read truncates every body to %d",
 				i+1, n, classifyBodyLimit)
 		}
-		if activities.ClassifyBody(m.Body, classifyBodyLimit) != strings.TrimSpace(m.Body) {
+		if activities.ClassifyBody(m.backlogRow().Kind, m.Body, classifyBodyLimit) != strings.TrimSpace(m.Body) {
 			return fmt.Errorf(
 				"capture_classify/classify: message %d carries quoted mail, but the backlog read sends only the sender's current message",
 				i+1)

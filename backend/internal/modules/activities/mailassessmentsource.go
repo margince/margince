@@ -36,6 +36,8 @@ func mailAssessmentSQL(write bool) string {
  (SELECT jsonb_agg(jsonb_build_array(l.id,l.deal_relevance,l.relevance_source) ORDER BY l.id) FROM activity_link l WHERE l.activity_id=a.id),
  (SELECT s.decided_at FROM activity_request_settlement s WHERE s.request_activity_id=a.id LIMIT 1),
  ` + readerSetAsideSQL("i.user_id", "false") + `)::text,
+ EXISTS(SELECT 1 FROM attachment d WHERE d.entity_type='activity' AND d.entity_id=a.id
+   AND d.archived_at IS NULL AND d.filename ~* '\.(pdf|docx?|xlsx?|pptx?|csv|odt|rtf)$'),
  coalesce(` + storekit.MailDocumentsSQL + `::text,''),
  coalesce(` + storekit.MailParticipantsSQL + `::text,'[]'),
  ARRAY(SELECT p.address FROM activity_participant p WHERE p.activity_id=a.id AND p.role='from' AND p.address IS NOT NULL ORDER BY p.address),
@@ -86,7 +88,7 @@ func mailSnapshotTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, write b
 	var sender mailSenderFacts
 	var reason, status *string
 	err := tx.QueryRow(ctx, mailAssessmentSQL(write), args).Scan(&snapshot.ImportID, &snapshot.SourceVersion, &s.At, &s.Subject, &s.Body, &s.BodyState, &s.NoticeDigest, &s.Mailbox, &received,
-		&sender.intact, &sender.address, &sender.machine, &sender.authenticated, &envelope.List, &envelope.VerifiedSender, &s.SourceRevision, &snapshot.Owed, &snapshot.ReviewedOwed, &s.OwnerRevision, &s.DocumentRevision, &s.ParticipantRevision,
+		&sender.intact, &sender.address, &sender.machine, &sender.authenticated, &envelope.List, &envelope.VerifiedSender, &s.SourceRevision, &snapshot.Owed, &snapshot.ReviewedOwed, &s.OwnerRevision, &s.BusinessFile, &s.DocumentRevision, &s.ParticipantRevision,
 		&envelope.From, &envelope.To, &envelope.Copies, &snapshot.Audience, &reason, &status, &snapshot.HumanReply, &snapshot.HumanLink, &snapshot.ExistingWork, &snapshot.Settled, &snapshot.SetAside)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return snapshot, apperrors.ErrNotFound

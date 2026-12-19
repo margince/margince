@@ -8187,7 +8187,19 @@ public.invalidate_original_mail_context() secdef=false cfg=- acl=- BEGIN
         OR OLD.channel_provider IS DISTINCT FROM NEW.channel_provider
         OR OLD.source_system IS DISTINCT FROM NEW.source_system
         OR OLD.source_id IS DISTINCT FROM NEW.source_id
-        OR OLD.raw_capture_id IS DISTINCT FROM NEW.raw_capture_id
+        -- Attachments are stored before the original can refer to them.
+        -- Only the initial link between two rows born together preserves proof.
+        OR (OLD.raw_capture_id IS DISTINCT FROM NEW.raw_capture_id AND NOT (
+            OLD.raw_capture_id IS NULL AND NEW.raw_capture_id IS NOT NULL
+            AND OLD.created_at = transaction_timestamp()
+            AND OLD.xmin = pg_current_xact_id()::xid
+            AND EXISTS (
+                SELECT 1 FROM public.raw_capture r
+                WHERE r.id = NEW.raw_capture_id
+                  AND r.xmin = pg_current_xact_id()::xid
+                  AND r.source_system = OLD.source_system AND r.source_id = OLD.source_id
+            )
+        ))
         OR OLD.captured_by IS DISTINCT FROM NEW.captured_by
         OR OLD.thread_key IS DISTINCT FROM NEW.thread_key
         OR OLD.counterparty_email IS DISTINCT FROM NEW.counterparty_email

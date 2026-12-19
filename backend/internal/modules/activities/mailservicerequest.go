@@ -60,7 +60,8 @@ func (sender mailSenderFacts) serviceEvent(s MailSource, envelope storekit.MailE
 		if strings.HasPrefix(subject, "complete with docusign:") && envelopeRequest.MatchString(text) && signingLink.MatchString(text) {
 			return serviceAssignment
 		}
-		if strings.HasPrefix(subject, "completed:") && completedEnvelope.MatchString(text) && strings.Contains(text, ".docusign.net/signing/emailstart.aspx?") {
+		if strings.HasPrefix(subject, "completed:") && completedEnvelope.MatchString(text) &&
+			(s.BusinessFile || strings.Contains(text, ".docusign.net/signing/emailstart.aspx?")) {
 			return serviceCompletion
 		}
 	case "mail.hellosign.com":

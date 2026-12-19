@@ -67,7 +67,7 @@ func (m replayMail) baseline(t *testing.T, digest string) maileval.Prediction {
 	t.Helper()
 	p := maileval.Prediction{Digest: digest, Work: "abstain", Action: "no", Protected: "no", Review: "yes"}
 	current := m.message
-	current.Body = activities.ClassifyBody(current.Body, classifyBodyLimit)
+	current.Body = activities.ClassifyBody(current.backlogRow().Kind, current.Body, classifyBodyLimit)
 	c, err := captureClassifyCases{}.Prepare(replayJSON(t, captureClassifyFixture{current}), replayJSON(t, []string{m.label}))
 	if err != nil {
 		t.Fatal(err)

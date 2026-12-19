@@ -15,9 +15,9 @@ var (
 	replyHeaderSent = regexp.MustCompile(`^\*{0,2}(Gesendet|Sent|Datum|Date|Đã gửi|Ngày gửi|Ngày):\*{0,2}\s`)
 )
 
-// replyHeaderWindow is how many lines from the sender field the sent-date
+// ReplyHeaderWindow is how many lines from the sender field the sent-date
 // field may sit.
-const replyHeaderWindow = 5
+const ReplyHeaderWindow = 5
 
 // OpensReplyHeader reports whether line starts an Outlook quote block, given
 // the lines that follow it.
@@ -25,5 +25,5 @@ func OpensReplyHeader(line string, following []string) bool {
 	if !replyHeaderFrom.MatchString(line) {
 		return false
 	}
-	return slices.ContainsFunc(following[:min(replyHeaderWindow-1, len(following))], replyHeaderSent.MatchString)
+	return slices.ContainsFunc(following[:min(ReplyHeaderWindow-1, len(following))], replyHeaderSent.MatchString)
 }

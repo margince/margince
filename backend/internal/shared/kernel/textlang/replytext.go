@@ -216,10 +216,20 @@ type quoteReading struct {
 // opensReplyHeader reports whether the line starts an Outlook block, by the
 // rule the mail display splitter applies: a sent-date field sits just below.
 func opensReplyHeader(runes []rune, offset int, line []rune) bool {
-	rest := strings.Split(string(runes[offset+len(line):]), "\n")
-	if len(rest) > 5 {
-		rest = rest[:5]
+	// Only the next few lines matter. Copying the rest of the thread for
+	// each line would make a message with many short lines quadratic.
+	following := runes[offset+len(line):]
+	end, lines := len(following), 0
+	for i, r := range following {
+		if r == '\n' {
+			lines++
+			if lines == mailquote.ReplyHeaderWindow {
+				end = i
+				break
+			}
+		}
 	}
+	rest := strings.Split(string(following[:end]), "\n")
 	for i := range rest {
 		rest[i] = strings.TrimSpace(rest[i])
 	}
@@ -399,19 +409,25 @@ func currentMessageTo(text string, boundary func([]rune) int) string {
 	return strings.TrimSpace(string(runes))
 }
 
-// SenderLines are the lines the sender of this message typed, signature
-// included. The stored envelope, every ">" line with its attribution, and all
-// text from an unmarked quote or forward down are dropped. Every reader that
-// takes a fact about the sender from a mail body reads these lines.
-//
-// CurrentMessage stops at the first ">" line instead, because quote proofs
-// hash its text. Both cut at the same boundaries quoteBoundary finds.
+// SenderLines keeps the signature and inline replies. An unmarked quote
+// or forward ends the sender's contribution.
 func SenderLines(body string) []string {
+	return senderLines(body, "")
+}
+
+// SenderPassages separates inline answers so fragments on opposite sides
+// of a quotation cannot form one continuous request.
+func SenderPassages(body string) string {
+	text := strings.Join(senderLines(body, "…"), "\n")
+	return currentMessageTo(text, signatureStart)
+}
+
+func senderLines(body, gap string) []string {
 	runes := []rune(body)
 	if offset := unmarkedQuoteStart(runes); offset >= 0 {
 		runes = runes[:offset]
 	}
-	return WrittenLines(string(runes))
+	return writtenLines(string(runes), gap)
 }
 
 // SenderText is SenderLines as one text, for a reader that shows a model the

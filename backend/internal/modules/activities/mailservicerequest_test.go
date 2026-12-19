@@ -107,3 +107,21 @@ func TestMailSigningCompletionIsWorkWithoutAnAssignment(t *testing.T) {
 		}
 	}
 }
+
+func TestSigningReceiptRequiresCorroboration(t *testing.T) {
+	at := time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC)
+	sender := mailSenderFacts{address: "notice@docusign.net", intact: true, machine: true, authenticated: true}
+	envelope := storekit.MailEnvelope{From: []string{sender.address}, To: []string{"buyer@example.test"}}
+	source := MailSource{At: at, Subject: "Completed: Contract", Body: "All parties have signed the contract.", BodyState: mailComplete, DocumentState: "unread", Role: storekit.MailRoleProof{Role: "direct", Since: at}}
+	if sender.serviceEvent(source, envelope) != "" {
+		t.Error("uncorroborated completion")
+	}
+	source.BusinessFile = true
+	if got := sender.serviceEvent(source, envelope); got != serviceCompletion {
+		t.Fatalf("document receipt gave %q", got)
+	}
+	sender.authenticated = false
+	if sender.serviceEvent(source, envelope) != "" {
+		t.Fatal("unauthenticated receipt")
+	}
+}

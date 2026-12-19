@@ -145,6 +145,7 @@ func TestMailRoute(t *testing.T) {
 			sheet := ai.SeedModelRates(now)
 			switch tc.name {
 			case "missed_request":
+				s.Evidence.Subject = "Order contract"
 				s.Evidence.Authored = "Please review the order."
 			case "excerpt", "excerpt_noise":
 				s.Evidence.BodyState = "incomplete"
@@ -262,5 +263,24 @@ func TestMailStateDropsOldestTurnsBeforeRecentContext(t *testing.T) {
 	state, err := mailState(t.Context(), &e)
 	if err != nil || len(state) > mailStateBytes || !strings.Contains(string(state), "Latest") || strings.Contains(string(state), "Oldest") || !strings.Contains(string(state), "ContextCut") || e.Excerpt || len(e.Prior) != 10 {
 		t.Fatalf("history budget %d %v", len(state), err)
+	}
+}
+
+func TestMailRouteKeepsOfflineWorkOpenForActionReview(t *testing.T) {
+	now := time.Date(2026, 6, 1, 9, 0, 0, 0, time.UTC)
+	source := activities.MailSnapshot{
+		Evidence: activities.MailEvidence{
+			Digest: "revision", At: now, BodyState: "complete", DocumentState: "none", Origin: "human",
+			Role: storekit.MailRoleProof{Role: "direct", Since: now}, Subject: "Order contract", Authored: "Please review the order.",
+		},
+	}
+	got := (&mailRoute{}).assess(t.Context(), source, now)
+	if got.Stop != "disabled" || got.Assessment.Work != "work" || got.Assessment.Suggestions != (activities.MailSuggestions{Unresolved: 1}) {
+		t.Fatalf("offline decision finalized an action: %+v", got)
+	}
+	source.Version = 1
+	source.Decision = activities.MailAssessment{Work: "personal", Origin: "human", Fresh: true}
+	if got := (&mailRoute{}).assess(t.Context(), source, now); !got.Reused || got.Assessment.Work != "personal" {
+		t.Fatal("local evidence replaced a correction")
 	}
 }
