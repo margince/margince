@@ -65,11 +65,15 @@ func TestOwnerMailChecksEveryDispatchAndRequiresOriginalEvidence(t *testing.T) {
 		{name: "partial decision", malformed: true, calls: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			s := activities.MailSnapshot{Settled: tc.settled, Admission: activities.CommitmentAdmissionEvidence{OccurredAt: now, ContextAssessed: true},
-				Evidence: activities.MailEvidence{At: now, Digest: "never-export", BodyState: "complete", DocumentState: "none", Origin: "human",
+			s := activities.MailSnapshot{
+				Settled: tc.settled, Admission: activities.CommitmentAdmissionEvidence{OccurredAt: now, ContextAssessed: true},
+				Evidence: activities.MailEvidence{
+					At: now, Digest: "never-export", BodyState: "complete", DocumentState: "none", Origin: "human",
 					Delivery: activities.MailDelivery{Direction: "inbound", Authenticated: true, Original: true},
 					Role:     storekit.MailRoleProof{Role: "direct", Since: now}, Authored: "Please approve the revised schedule.",
-					Quoted: "Earlier https://example.test/book/manage-never-export and editor@never-export.test"}}
+					Quoted: "Earlier https://example.test/book/manage-never-export and editor@never-export.test",
+				},
+			}
 			if tc.missingRole {
 				s.Evidence.Role.Since = time.Time{}
 			}
@@ -94,8 +98,10 @@ func TestOwnerMailChecksEveryDispatchAndRequiresOriginalEvidence(t *testing.T) {
 
 func TestOwnerMailContextNeverEstablishesAnAction(t *testing.T) {
 	pass := ownerPass{authored: "Please approve.", input: ownerInput{Short: ownerPayload{Current: "Please approve."}}}
-	response := model.Response{ServedModel: ai.MailReviewModel, FinishReason: "stop", InputTokens: 12,
-		Text: `{"Work":"yes","Protection":"no","Action":"yes","Topic":"business","Kind":"request","Clause":"Please approve."}`}
+	response := model.Response{
+		ServedModel: ai.MailReviewModel, FinishReason: "stop", InputTokens: 12,
+		Text: `{"Work":"yes","Protection":"no","Action":"yes","Topic":"business","Kind":"request","Clause":"Please approve."}`,
+	}
 	if _, err := pass.readReview(maileval.ContextStage, response); err != nil || pass.clause != "" {
 		t.Fatalf("context clause %q, err %v", pass.clause, err)
 	}
@@ -111,8 +117,10 @@ func TestOwnerMailContextNeverEstablishesAnAction(t *testing.T) {
 }
 
 func TestOwnerMailUsesTopicCuesWithoutSendingFileNames(t *testing.T) {
-	e := activities.MailEvidence{Subject: "Re: Confidential board meeting", Authored: "Thank you!", DocumentState: "unread",
-		Delivery: activities.MailDelivery{Direction: "inbound", Document: true, FileTitles: "legal-payroll-never-export.pdf"}}
+	e := activities.MailEvidence{
+		Subject: "Re: Confidential board meeting", Authored: "Thank you!", DocumentState: "unread",
+		Delivery: activities.MailDelivery{Direction: "inbound", Document: true, FileTitles: "legal-payroll-never-export.pdf"},
+	}
 	input := ownerEvidence(e)
 	for _, key := range []string{"thread", "reply", "financial", "personnel", "legal", "confidential", "sensitive", "ack", "document"} {
 		if !input.Local.Flags[key] {

@@ -33,15 +33,19 @@ func ownerEvidence(e activities.MailEvidence) ownerInput {
 	machine := e.Origin == mailMachine
 	files := e.DocumentState != mailNoFiles
 	subject := ownerHide(e.Subject)
-	p := ownerPayload{Subject: textcut.Runes(subject, 240), Current: ownerHide(e.Authored), Direction: direction, Role: role,
-		Origin: e.Origin, MachineSender: machine, CalendarPart: d.Calendar, Attachments: files, SigningRequest: signature}
+	p := ownerPayload{
+		Subject: textcut.Runes(subject, 240), Current: ownerHide(e.Authored), Direction: direction, Role: role,
+		Origin: e.Origin, MachineSender: machine, CalendarPart: d.Calendar, Attachments: files, SigningRequest: signature,
+	}
 	if disputed {
-		p.Direction = "unknown"
+		p.Direction = directionUnknown
 	}
 	p.Excerpt = e.Excerpt || p.Subject != subject
-	rich := ownerRichPayload{ownerPayload: p, SenderVerified: d.Authenticated, ProviderSent: d.Sent && !disputed,
+	rich := ownerRichPayload{
+		ownerPayload: p, SenderVerified: d.Authenticated, ProviderSent: d.Sent && !disputed,
 		Reply: flags["reply"], Forward: flags["forward"], MultiRecipient: role == "multiple", HeaderIndicatesService: flags["service"],
-		Distribution: d.List, Document: d.Document, SignatureCorrespondence: flags["signature"], CredentialNotification: local.Flags["security"], DirectionDisputed: disputed}
+		Distribution: d.List, Document: d.Document, SignatureCorrespondence: flags["signature"], CredentialNotification: local.Flags["security"], DirectionDisputed: disputed,
+	}
 	if earlier := ownerHide(e.Quoted); len(earlier) > 30 {
 		p.QuotedHistory, rich.QuotedHistory = true, true
 		p.EarlierQuotedText = textcut.HeadTail(earlier, 640)
@@ -67,7 +71,7 @@ func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailS
 		return uncertainMail(mailBlocked), errors.New("mail decision client unavailable")
 	}
 	pass := ownerPass{input: ownerEvidence(s.Evidence), authored: s.Evidence.Authored}
-	pass.input.Local.LocalWork = s.LocalAssessment(now).Work == "work"
+	pass.input.Local.LocalWork = s.LocalAssessment(now).Work == ownerWorkLabel
 	subjects := &model.Subjects{Activities: []ids.UUID{id}}
 	rank, err := pass.run(func(stage, purpose maileval.OwnerStage) (maileval.OwnerVote, error) {
 		if err := check(); err != nil {
@@ -107,7 +111,7 @@ func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailS
 }
 
 func (p *ownerPass) kind() string {
-	if p.input.Local.Direction == "outbound" {
+	if p.input.Local.Direction == ownerOutbound {
 		return mailPromise
 	}
 	return mailRequest
@@ -115,26 +119,31 @@ func (p *ownerPass) kind() string {
 
 // A candidate can change only the reader's private count. The evidence
 // and lifecycle checks own the final decision even after a second opinion.
+func (p *ownerPass) supportedActs() []activities.MailAct {
+	if p.clause == "" && p.input.Local.Flags["followup"] {
+		p.clause = activities.OriginalMailClause(p.authored, maileval.OwnerFollowup(p.authored), mailPromise)
+	}
+	if strings.TrimSpace(p.clause) != "" {
+		act := activities.MailAct{Kind: p.kind(), Actor: "counterparty", Target: "owner", State: mailActOpen, Condition: "unconditional", Clause: p.clause}
+		if act.Kind == mailPromise {
+			act.Actor, act.Target = act.Target, act.Actor
+		}
+		return []activities.MailAct{act}
+	}
+	return nil
+}
+
 func (p *ownerPass) assessment(s activities.MailSnapshot, r maileval.Ranking, now time.Time) mailResult {
-	v := mailVote{Choice: "work"}
+	v := mailVote{Choice: ownerWorkLabel}
 	switch {
-	case r.Work == mailActionYes, s.LocalAssessment(now).Work == "work":
+	case r.Work == mailActionYes, s.LocalAssessment(now).Work == ownerWorkLabel:
 	case r.Work == mailActionNo && r.Protection == mailActionNo && r.ActionCandidate == mailActionNo && !s.Evidence.PartialMail() && s.Evidence.Wrapper == "":
-		v.Choice = "noise"
+		v.Choice = mailNoise
 	default:
 		return uncertainMail(mailAccepted)
 	}
 	if r.ActionCandidate == mailActionYes && !p.input.Disputed {
-		if p.clause == "" && p.input.Local.Flags["followup"] {
-			p.clause = activities.OriginalMailClause(p.authored, maileval.OwnerFollowup(p.authored), mailPromise)
-		}
-		if strings.TrimSpace(p.clause) != "" {
-			act := activities.MailAct{Kind: p.kind(), Actor: "counterparty", Target: "owner", State: "open", Condition: "unconditional", Clause: p.clause}
-			if act.Kind == mailPromise {
-				act.Actor, act.Target = act.Target, act.Actor
-			}
-			v.Acts = []activities.MailAct{act}
-		}
+		v.Acts = p.supportedActs()
 	}
 	result := decideMailWork(s, v, now)
 	if r.ActionCandidate != mailActionNo && len(v.Acts) == 0 {

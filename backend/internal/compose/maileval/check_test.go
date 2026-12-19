@@ -60,11 +60,11 @@ func TestChecksSeparatePrivacyWorkAndObligations(t *testing.T) {
 	author := OwnerEvidence{Readable: true, Role: "author", Direction: "outbound", Flags: Signals{"sent": true, "reply": true, "thread": true}}
 	blocked := direct
 	blocked.Readable = false
-	copy := direct
-	copy.Role = "copy"
+	copied := direct
+	copied.Role = "copy"
 	work := OwnerVote{Work: "yes", Action: "no", Protection: "no"}
 	request := OwnerVote{Work: "yes", Action: "yes", Protection: "no"}
-	clear := OwnerVote{Work: "no", Action: "no", Protection: "no"}
+	negative := OwnerVote{Work: "no", Action: "no", Protection: "no"}
 	cited := request
 	cited.Check = &OwnerCheck{Cited: true, Action: .7, Protection: .95}
 	absent := work
@@ -90,17 +90,17 @@ func TestChecksSeparatePrivacyWorkAndObligations(t *testing.T) {
 	}{
 		{"blocked", blocked, false, nil, Ranking{labelAbstain, labelAbstain, labelAbstain}},
 		{"independent citation", direct, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: cited}, Ranking{"yes", "no", "yes"}},
-		{"copied recipient", copy, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: cited}, Ranking{"yes", "no", "no"}},
-		{"protected copy", copy, false, map[OwnerStage]OwnerVote{DecisionStage: personal}, Ranking{"yes", "yes", "no"}},
+		{"copied recipient", copied, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: cited}, Ranking{"yes", "no", "no"}},
+		{"protected copy", copied, false, map[OwnerStage]OwnerVote{DecisionStage: personal}, Ranking{"yes", "yes", "no"}},
 		{"two negative checks", direct, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: absent, LocateStage: absent}, Ranking{"yes", "no", "no"}},
 		{"uncertain rejection", direct, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: absent, LocateStage: unsure, ReviewStage: request}, Ranking{"yes", "no", "yes"}},
 		{"one positive is insufficient", direct, false, map[OwnerStage]OwnerVote{DecisionStage: request, CheckStage: absent, LocateStage: unsure, ReviewStage: work}, Ranking{"yes", "no", "no"}},
 		{"disputed delivery", author, true, map[OwnerStage]OwnerVote{CheckStage: context, PrivacyStage: restricted}, Ranking{"yes", "yes", labelAbstain}},
-		{"personal conversation", author, false, map[OwnerStage]OwnerVote{DecisionStage: clear, CheckStage: {Work: "no", Action: labelAbstain, Protection: "no", Check: &OwnerCheck{Protection: .9}}, TopicStage: topic}, Ranking{"yes", "yes", "no"}},
+		{"personal conversation", author, false, map[OwnerStage]OwnerVote{DecisionStage: negative, CheckStage: {Work: "no", Action: labelAbstain, Protection: "no", Check: &OwnerCheck{Protection: .9}}, TopicStage: topic}, Ranking{"yes", "yes", "no"}},
 		{"author follow up", local, false, map[OwnerStage]OwnerVote{DecisionStage: request}, Ranking{"yes", "no", "yes"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := routeOwnerMail(tc.local, routingOptions{directionDisputed: tc.disputed, checkFirst: true}, func(s OwnerStage) (OwnerVote, error) {
+			got, err := replayOwnerMail(tc.local, routingOptions{directionDisputed: tc.disputed, checkFirst: true}, func(s OwnerStage) (OwnerVote, error) {
 				v, ok := tc.votes[s]
 				if !ok {
 					t.Fatalf("unexpected stage %s", s)
@@ -125,11 +125,11 @@ func TestCheckRejectsUnsupportedClaims(t *testing.T) {
 		{Work: "yes", Protection: "no", Action: labelAbstain, Check: &OwnerCheck{Protection: 2}},
 		{Work: "bad", Protection: "yes", Action: labelAbstain, Check: &OwnerCheck{Protection: .99}},
 	} {
-		if _, err := routeOwnerMail(e, routingOptions{directionDisputed: true, checkFirst: true}, func(OwnerStage) (OwnerVote, error) { return vote, nil }); err == nil {
+		if _, err := replayOwnerMail(e, routingOptions{directionDisputed: true, checkFirst: true}, func(OwnerStage) (OwnerVote, error) { return vote, nil }); err == nil {
 			t.Fatalf("accepted invalid context: %+v", vote)
 		}
 	}
-	if _, err := routeOwnerMail(e, routingOptions{directionDisputed: true, checkFirst: true}, func(s OwnerStage) (OwnerVote, error) {
+	if _, err := replayOwnerMail(e, routingOptions{directionDisputed: true, checkFirst: true}, func(s OwnerStage) (OwnerVote, error) {
 		if s == CheckStage {
 			return OwnerVote{Work: "yes", Protection: "no", Action: labelAbstain, Check: &OwnerCheck{Protection: .4}}, nil
 		}

@@ -59,7 +59,10 @@ func (m Message) stockEventText(link string) bool {
 	if !ok || (pre != "" && !strings.HasSuffix(pre, "\n")) || !m.scheduleOnly(rest, guests, link) {
 		return false
 	}
-	first := strings.TrimSpace(pre)
+	return m.stockIntro(strings.TrimSpace(pre), link)
+}
+
+func (m Message) stockIntro(first, link string) bool {
 	switch m.calendarMethod {
 	case "REPLY":
 		return !strings.ContainsAny(first, "\n?!") && (strings.HasSuffix(first, " has accepted this invitation.") || strings.HasSuffix(first, " has declined this invitation."))
@@ -74,68 +77,90 @@ func (m Message) stockEventText(link string) bool {
 	return false
 }
 
+type eventReminder struct{ active, display, description, trigger bool }
+
+func (r eventReminder) complete() bool {
+	return r.display && r.description && r.trigger
+}
+
+func (r *eventReminder) consume(line icalLine) bool {
+	switch {
+	case line.is("ACTION") && line.value == "DISPLAY" && !r.display:
+		r.display = true
+	case line.is("DESCRIPTION") && line.value == "This is an event reminder" && !r.description:
+		r.description = true
+	case line.is("TRIGGER") && reminderTrigger.MatchString(line.value) && !r.trigger:
+		r.trigger = true
+	case line.is("END") && strings.EqualFold(line.value, "VALARM") && r.complete():
+		r.active = false
+	default:
+		return false
+	}
+	return true
+}
+
 func (m Message) calendarTemplate(payload []byte) bool {
 	if !bytes.HasPrefix(payload, []byte("BEGIN:VCALENDAR")) || !bytes.HasSuffix(bytes.TrimSpace(payload), []byte("END:VCALENDAR")) {
 		return false
 	}
-	var events, ends, methods, descriptions int
-	var link string
-	alarm := false
-	var display, reminder, trigger bool
+	var event eventTemplate
 	for _, line := range icalLines(payload) {
-		if alarm {
-			switch {
-			case line.is("ACTION") && line.value == "DISPLAY" && !display:
-				display = true
-			case line.is("DESCRIPTION") && line.value == "This is an event reminder" && !reminder:
-				reminder = true
-			case line.is("TRIGGER") && reminderTrigger.MatchString(line.value) && !trigger:
-				trigger = true
-			case line.is("END") && strings.EqualFold(line.value, "VALARM") && display && reminder && trigger:
-				alarm = false
-			default:
-				return false
-			}
-			continue
-		}
-		switch {
-		case line.is("BEGIN") && strings.EqualFold(line.value, "VEVENT"):
-			events++
-		case line.is("END") && strings.EqualFold(line.value, "VEVENT"):
-			ends++
-		case line.is("BEGIN") && strings.EqualFold(line.value, "VALARM"):
-			if display || events != 1 || ends != 0 {
-				return false
-			}
-			alarm = true
-		case line.is("END") && strings.EqualFold(line.value, "VALARM"):
+		if !event.consume(line, m.calendarMethod) {
 			return false
-		case line.is("METHOD"):
-			methods++
-			if line.value != m.calendarMethod {
-				return false
-			}
-		case line.is("COMMENT"), line.is("X-ALT-DESC"), line.is("ATTACH"):
-			return false
-		case line.is("DESCRIPTION"):
-			desc := icalText(line.value)
-			if events != 1 || ends != 0 {
-				return false
-			}
-			descriptions++
-			if match := bookingDescription.FindStringSubmatch(desc); match != nil {
-				link = match[1]
-				desc = strings.TrimPrefix(desc, match[0])
-				if desc == "" {
-					return false
-				}
-			}
-			if desc != "" && !meetInstructions(desc) {
-				return false
-			}
 		}
 	}
-	return !alarm && methods == 1 && events == 1 && ends == 1 && descriptions <= 1 && m.stockEventText(link)
+	return !event.alarm.active && event.methods == 1 && event.starts == 1 && event.ends == 1 &&
+		event.descriptions <= 1 && m.stockEventText(event.link)
+}
+
+type eventTemplate struct {
+	starts, ends, methods, descriptions int
+	link                                string
+	alarm                               eventReminder
+}
+
+func (e eventTemplate) inEvent() bool {
+	return e.starts == 1 && e.ends == 0
+}
+
+func (e *eventTemplate) consume(line icalLine, method string) bool {
+	if e.alarm.active {
+		return e.alarm.consume(line)
+	}
+	switch {
+	case line.is("BEGIN") && strings.EqualFold(line.value, "VEVENT"):
+		e.starts++
+	case line.is("END") && strings.EqualFold(line.value, "VEVENT"):
+		e.ends++
+	case line.is("BEGIN") && strings.EqualFold(line.value, "VALARM"):
+		e.alarm.active = true
+		return !e.alarm.display && e.inEvent()
+	case line.is("END") && strings.EqualFold(line.value, "VALARM"):
+		return false
+	case line.is("METHOD"):
+		e.methods++
+		return line.value == method
+	case line.is("COMMENT"), line.is("X-ALT-DESC"), line.is("ATTACH"):
+		return false
+	case line.is("DESCRIPTION"):
+		e.descriptions++
+		var valid bool
+		e.link, valid = eventInstructions(icalText(line.value))
+		return valid && e.inEvent()
+	}
+	return true
+}
+
+func eventInstructions(desc string) (string, bool) {
+	var link string
+	if match := bookingDescription.FindStringSubmatch(desc); match != nil {
+		link = match[1]
+		desc = strings.TrimPrefix(desc, match[0])
+		if desc == "" {
+			return "", false
+		}
+	}
+	return link, desc == "" || meetInstructions(desc)
 }
 
 // Only known lines can rule out a note between meeting links.
@@ -192,7 +217,7 @@ func (m Message) scheduleOnly(rest, guests, link string) bool {
 		if line == "" || line == m.calendarEvent.Location || scheduleLine.MatchString(line) {
 			continue
 		}
-		if i > 0 && i+1 < len(lines) && (lines[i-1] == "Organizer" || lines[i-1] == "Organisator") && strings.EqualFold(strings.TrimSpace(lines[i+1]), m.calendarEvent.Organizer) && m.calendarEvent.Organizer != "" {
+		if m.organizerLine(lines, i) {
 			continue
 		}
 		if !m.eventParticipant(line) {
@@ -200,6 +225,10 @@ func (m Message) scheduleOnly(rest, guests, link string) bool {
 		}
 	}
 	return link == ""
+}
+
+func (m Message) organizerLine(lines []string, i int) bool {
+	return i > 0 && i+1 < len(lines) && (lines[i-1] == "Organizer" || lines[i-1] == "Organisator") && strings.EqualFold(strings.TrimSpace(lines[i+1]), m.calendarEvent.Organizer) && m.calendarEvent.Organizer != ""
 }
 
 var guestReply = regexp.MustCompile(`^(Reply for [^[:space:]@]+@[^[:space:]@]+ and view more details|Für [^[:space:]@]+@[^[:space:]@]+ antworten und weitere Details ansehen|https://calendar\.google\.com/[^[:space:]]+)$`)
@@ -228,6 +257,12 @@ func (m Message) eventParticipant(line string) bool {
 	return false
 }
 
+func reviewableCalendarLine(text string) (icalLine, bool) {
+	line, ok := parseICalLine(text)
+	return line, ok && line.name != "" && !line.is("ATTACH") && !strings.Contains(strings.ToLower(text), "data:") &&
+		line.param("ENCODING") == "" && !strings.EqualFold(strings.TrimSpace(line.param("VALUE")), "BINARY")
+}
+
 // CalendarReviewText keeps notes and attendee fields that a schedule view omits.
 // Encoded payloads and nested files need a separate reader before disclosure.
 func CalendarReviewText(raw []byte, limit int) (string, bool) {
@@ -238,34 +273,37 @@ func CalendarReviewText(raw []byte, limit int) (string, bool) {
 	if len(lines) < 3 || !strings.EqualFold(lines[0], "BEGIN:VCALENDAR") || !strings.EqualFold(lines[len(lines)-1], "END:VCALENDAR") {
 		return "", false
 	}
+	if !reviewableCalendar(lines) {
+		return "", false
+	}
+	return credentialmask.MaskText(strings.Join(lines, "\n")), true
+}
+
+func reviewableCalendar(lines []string) bool {
 	var stack []string
 	for i, text := range lines {
 		if text == "" {
 			continue
 		}
-		line, ok := parseICalLine(text)
-		if !ok || line.name == "" || line.is("ATTACH") || strings.Contains(strings.ToLower(text), "data:") ||
-			line.param("ENCODING") != "" || strings.EqualFold(strings.TrimSpace(line.param("VALUE")), "BINARY") {
-			return "", false
+		line, ok := reviewableCalendarLine(text)
+		if !ok {
+			return false
 		}
 		switch {
 		case line.is("BEGIN"):
 			if i > 0 && strings.EqualFold(line.value, "VCALENDAR") {
-				return "", false
+				return false
 			}
 			stack = append(stack, line.value)
 		case line.is("END"):
 			if len(stack) == 0 || !strings.EqualFold(stack[len(stack)-1], line.value) {
-				return "", false
+				return false
 			}
 			stack = stack[:len(stack)-1]
 			if len(stack) == 0 && i != len(lines)-1 {
-				return "", false
+				return false
 			}
 		}
 	}
-	if len(stack) != 0 {
-		return "", false
-	}
-	return credentialmask.MaskText(strings.Join(lines, "\n")), true
+	return len(stack) == 0
 }

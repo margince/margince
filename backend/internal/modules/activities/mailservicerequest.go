@@ -33,13 +33,16 @@ const (
 	serviceCompletion mailServiceEvent = "completion"
 )
 
+// A direct role requires a personal import and proof on this mailbox at receipt.
+// The service attests the request, never the trustworthiness of its customer.
+func (sender mailSenderFacts) directServiceMessage(s MailSource, envelope storekit.MailEnvelope) bool {
+	return sender.intact && sender.machine && sender.authenticated && s.Role.Role == mailDirect && len(envelope.To) == 1 &&
+		!envelope.List && !envelope.Shared && !envelope.VerifiedDelegate && !s.Role.Since.IsZero() &&
+		!s.Role.Since.After(s.At) && s.BodyState == mailComplete && utf8.RuneCountInString(s.Body) <= 20000
+}
+
 func (sender mailSenderFacts) serviceEvent(s MailSource, envelope storekit.MailEnvelope) mailServiceEvent {
-	// A direct role requires a personal import and proof on this mailbox at receipt.
-	// The service attests the request, never the trustworthiness of its customer.
-	if !sender.intact || !sender.machine || !sender.authenticated || s.Role.Role != "direct" || len(envelope.To) != 1 ||
-		envelope.List || envelope.Shared || envelope.VerifiedDelegate ||
-		s.Role.Since.IsZero() || s.Role.Since.After(s.At) || s.BodyState != mailComplete || utf8.RuneCountInString(s.Body) > 20000 || len(envelope.From) != 1 ||
-		!strings.EqualFold(envelope.From[0], sender.address) || mailsubject.IsForward(s.Subject) ||
+	if !sender.directServiceMessage(s, envelope) || len(envelope.From) != 1 || !strings.EqualFold(envelope.From[0], sender.address) || mailsubject.IsForward(s.Subject) ||
 		mailsubject.WithoutReplyPrefix(s.Subject) != s.Subject {
 		return ""
 	}
@@ -49,26 +52,35 @@ func (sender mailSenderFacts) serviceEvent(s MailSource, envelope storekit.MailE
 	}
 	_, plain := mailquote.Preamble(s.Body)
 	text := strings.ToLower(strings.TrimSpace(plain))
+	return s.providerEvent(domain, text)
+}
+
+func (s MailSource) envelopeEvent(text string) mailServiceEvent {
+	text = strings.Join(strings.Fields(text), " ")
+	subject := strings.ToLower(s.Subject)
+	if strings.HasPrefix(subject, "complete with docusign:") && envelopeRequest.MatchString(text) && signingLink.MatchString(text) {
+		return serviceAssignment
+	}
+	if strings.HasPrefix(subject, "completed:") && completedEnvelope.MatchString(text) &&
+		(s.BusinessFile || strings.Contains(text, ".docusign.net/signing/emailstart.aspx?")) {
+		return serviceCompletion
+	}
+	return ""
+}
+
+func (s MailSource) providerEvent(domain, text string) mailServiceEvent {
 	switch domain {
 	case "docs.google.com":
 		if docAssignment.MatchString(text) && docLink.MatchString(text) && strings.Count(text, "_assigned to you_") == 1 && !strings.Contains(text, "_marked as resolved_") {
 			return serviceAssignment
 		}
 	case "docusign.net":
-		text = strings.Join(strings.Fields(text), " ")
-		subject := strings.ToLower(s.Subject)
-		if strings.HasPrefix(subject, "complete with docusign:") && envelopeRequest.MatchString(text) && signingLink.MatchString(text) {
-			return serviceAssignment
-		}
-		if strings.HasPrefix(subject, "completed:") && completedEnvelope.MatchString(text) &&
-			(s.BusinessFile || strings.Contains(text, ".docusign.net/signing/emailstart.aspx?")) {
-			return serviceCompletion
-		}
+		return s.envelopeEvent(text)
 	case "mail.hellosign.com":
 		if signatureRequest.MatchString(text) {
 			return serviceAssignment
 		}
-		if strings.Contains(strings.Join(strings.Fields(text), " "), "you have successfully signed") && s.DocumentState == "unread" {
+		if strings.Contains(strings.Join(strings.Fields(text), " "), "you have successfully signed") && s.DocumentState == mailUnread {
 			return serviceCompletion
 		}
 	}

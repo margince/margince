@@ -28,9 +28,9 @@ func (e checkedMail) canCheck(stage OwnerStage) bool {
 		return e.selective && e.Direction == labelInbound && d.Work == labelYes && d.Action == labelYes &&
 			d.Protection != labelAbstain && !e.Flags.has("document", "forward")
 	case ContextStage:
-		return e.Role != "unknown" || e.Flags["sent"] || e.selective && e.Flags["document"]
+		return e.Role != labelUnknown || e.Flags["sent"] || e.selective && e.Flags["document"]
 	case StrongStage:
-		return e.Role == "author"
+		return e.Role == roleAuthor
 	default:
 		return false
 	}
@@ -49,12 +49,12 @@ func (e checkedMail) checked(stage OwnerStage, request ownerRequest) (Ranking, e
 		return e.checkedAction(vote, check, request)
 	}
 	// A short reply can deliver the work even when both classifiers say no.
-	if stage == ContextStage && vote.Work != labelYes && e.Flags["reply"] && !e.Flags["auto"] && valid(e.Role, "direct", "copy") {
+	if stage == ContextStage && vote.Work != labelYes && e.Flags["reply"] && !e.Flags["auto"] && valid(e.Role, roleDirect, "copy") {
 		return e.fullReview(ContextStage, request)
 	}
 	e.Context = &vote
 	result := e.rank()
-	if e.Role == "author" && e.Flags["sent"] && e.Flags["document"] && e.Flags["forward"] && e.Flags["legal"] {
+	if e.forwardedLegalDocument() {
 		result.Work = labelYes
 	}
 	result.Protection, err = e.checkedProtection(stage, result.Protection, check, request)
@@ -62,6 +62,10 @@ func (e checkedMail) checked(stage OwnerStage, request ownerRequest) (Ranking, e
 		return Ranking{}, err
 	}
 	return result, nil
+}
+
+func (e OwnerEvidence) forwardedLegalDocument() bool {
+	return e.Role == roleAuthor && e.Flags["sent"] && e.Flags["document"] && e.Flags["forward"] && e.Flags["legal"]
 }
 
 func (e checkedMail) checkedProtection(stage OwnerStage, protection string, check OwnerCheck, request ownerRequest) (string, error) {
@@ -89,6 +93,10 @@ func (e checkedMail) checkedProtection(stage OwnerStage, protection string, chec
 	if e.selective && e.Decision == nil && e.Flags["reply"] {
 		return labelYes, nil
 	}
+	return privacyDecision(request)
+}
+
+func privacyDecision(request ownerRequest) (string, error) {
 	privacy, err := request(PrivacyStage)
 	if err != nil {
 		return "", err
@@ -109,8 +117,15 @@ func (e OwnerEvidence) resolvedAction() bool {
 	if e.indirect() {
 		return d.Work == labelYes && d.Protection == labelYes
 	}
-	return e.Role == "author" && e.Direction == "outbound" && e.Flags["sent"] && e.Flags["followup"] &&
+	return e.Role == roleAuthor && e.Direction == labelOutbound && e.Flags["sent"] && e.Flags["followup"] &&
 		!e.Flags.has("forward", "calendar") && d.Action == labelYes && d.Work == labelYes && d.Protection != labelAbstain
+}
+
+func (e checkedMail) validPassage(v OwnerVote, c OwnerCheck) bool {
+	if c.Start == 0 && c.End == 0 {
+		return true
+	}
+	return e.selective && v.Action == labelYes && !c.Cited && c.Absent == 0 && c.Start >= 0 && c.Start < c.End
 }
 
 func (e checkedMail) readCheck(request ownerRequest, stage OwnerStage, action bool) (OwnerVote, OwnerCheck, error) {
@@ -122,8 +137,7 @@ func (e checkedMail) readCheck(request ownerRequest, stage OwnerStage, action bo
 	if c == nil || !v.validLabels() || v.Confidence != nil || !c.valid(action) || !action && v.Action != labelAbstain {
 		return OwnerVote{}, OwnerCheck{}, errors.New("check the independent mail answers and evidence")
 	}
-	if (c.Start != 0 || c.End != 0) &&
-		(!e.selective || v.Action != labelYes || c.Cited || c.Absent != 0 || c.Start < 0 || c.Start >= c.End) {
+	if !e.validPassage(v, *c) {
 		return OwnerVote{}, OwnerCheck{}, errors.New("supply a valid passage for a positive candidate")
 	}
 	v.Check = nil
@@ -151,6 +165,10 @@ func (e checkedMail) checkedAction(v OwnerVote, check OwnerCheck, request ownerR
 	if e.Decision.Action != labelYes && (v.Action != "no" || check.Cited) {
 		return e.fullReview(ReviewStage, request)
 	}
+	return e.checkPassage(v, check, request)
+}
+
+func (e checkedMail) checkPassage(v OwnerVote, check OwnerCheck, request ownerRequest) (Ranking, error) {
 	loc, proof, err := e.readCheck(request, LocateStage, true)
 	if err != nil {
 		return Ranking{}, err
@@ -175,7 +193,7 @@ func (e OwnerEvidence) noClause(a, b OwnerCheck) bool {
 	if e.Decision.Action == labelAbstain && a.Absent > 0 && b.Absent > 0 && a.Action >= .5 && b.Action >= .5 {
 		return true
 	}
-	if e.Role != "direct" || e.Direction != labelInbound {
+	if e.Role != roleDirect || e.Direction != labelInbound {
 		return false
 	}
 	delivery := e.Flags["humanFile"] && e.Flags["authenticated"] && !e.Flags["reply"]

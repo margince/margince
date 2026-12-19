@@ -24,13 +24,11 @@ func main() {
 
 func run(args []string, in io.Reader, out io.Writer) error {
 	if len(args) == 0 || (args[0] != "compare" && args[0] != "campaign" && len(args) != 1) {
-		return errors.New("choose screen, rank, route, grade, forecast, seal, compare or campaign and pipe JSON to stdin")
+		return errors.New("choose rank, route, grade, forecast, seal, compare or campaign and pipe JSON to stdin")
 	}
 	decoder := json.NewDecoder(in)
 	decoder.DisallowUnknownFields()
 	switch args[0] {
-	case "screen":
-		return process(decoder, out, maileval.ReplayScreens)
 	case "rank":
 		return process(decoder, out, maileval.RankOwnerMail)
 	case "route":
@@ -65,9 +63,9 @@ func run(args []string, in io.Reader, out io.Writer) error {
 }
 
 func process[
-	Input maileval.RouteSample | []maileval.OwnerEvidence | []maileval.ScreenEvidence |
+	Input maileval.RouteSample | []maileval.OwnerEvidence |
 		compose.RecordedMailCase | maileval.Sample | maileval.Panel | maileval.Campaign,
-	Output maileval.RouteReport | []maileval.Ranking | []maileval.Screen |
+	Output maileval.RouteReport | []maileval.Ranking |
 		compose.MailGrade | maileval.Seal | maileval.Comparison | maileval.Report,
 ](d *json.Decoder, w io.Writer, fn func(Input) (Output, error)) error {
 	var input Input

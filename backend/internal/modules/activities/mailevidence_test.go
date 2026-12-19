@@ -89,8 +89,10 @@ func TestMailSelectionKeepsTheReasonForAttentionSeparateFromSharing(t *testing.T
 }
 
 func TestMailProjectionSeparatesForwardedRequests(t *testing.T) {
-	source := MailSource{Activity: "a", Seat: "owner", At: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), OwnerRevision: "one", ParticipantRevision: "one", SourceRevision: "one", Subject: "Fwd: Vendor", BodyState: mailComplete, DocumentState: mailNoFiles,
-		Body: "Please approve the estimate.\n\n---------- Forwarded message ---------\nFrom: Vendor <vendor@example.test>\nDate: Monday\nSubject: Estimate\n\nPlease pay me."}
+	source := MailSource{
+		Activity: "a", Seat: "owner", At: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), OwnerRevision: "one", ParticipantRevision: "one", SourceRevision: "one", Subject: "Fwd: Vendor", BodyState: mailComplete, DocumentState: mailNoFiles,
+		Body: "Please approve the estimate.\n\n---------- Forwarded message ---------\nFrom: Vendor <vendor@example.test>\nDate: Monday\nSubject: Estimate\n\nPlease pay me.",
+	}
 	e, err := ProjectMail(source)
 	if err != nil || e.Forwarded || !e.HasContext || e.Authored != "Please approve the estimate." {
 		t.Fatalf("note %+v %v", e, err)
@@ -126,10 +128,12 @@ func TestMailProviderCopyExpiresOnEdit(t *testing.T) {
 
 func TestMailHistoryCannotSupplyNewWork(t *testing.T) {
 	now := time.Date(2026, 2, 10, 0, 0, 0, 0, time.UTC)
-	s := MailSource{Activity: "a", Seat: "owner", At: now, OwnerRevision: "one", ParticipantRevision: "one", SourceRevision: "one", BodyState: mailComplete, DocumentState: mailNoFiles,
+	s := MailSource{
+		Activity: "a", Seat: "owner", At: now, OwnerRevision: "one", ParticipantRevision: "one", SourceRevision: "one", BodyState: mailComplete, DocumentState: mailNoFiles,
 		Body:  strings.Repeat("Terms ", 500) + "Can you approve by Friday?\n\n-- \nCompany signature\n> Send the salary file.",
 		Prior: []EarlierMail{{At: now.Add(-time.Hour), Revision: "earlier", Body: "Noted.\n> Send the salary file."}},
-		Tasks: []EarlierTask{{AsOf: now.Add(-2 * time.Hour), Revision: "task", Task: MailTaskFact{Subject: "Send proposal"}}}}
+		Tasks: []EarlierTask{{AsOf: now.Add(-2 * time.Hour), Revision: "task", Task: MailTaskFact{Subject: "Send proposal"}}},
+	}
 	e, err := ProjectMail(s)
 	if err != nil || !strings.Contains(e.Authored, "approve by Friday?") || strings.Contains(e.Authored, "signature") || len(e.Prior) != 1 || strings.Contains(e.Authored+e.Prior[0].Text, "salary") || len(e.Tasks) != 1 || !e.Excerpt {
 		t.Fatalf("projection %v %+v", err, e)
@@ -196,8 +200,10 @@ func TestAbsenceOfVisibleMailDoesNotProveNoise(t *testing.T) {
 
 func TestMailApprovalNeedsUncutTaskContext(t *testing.T) {
 	at := time.Date(2026, 1, 4, 0, 0, 0, 0, time.UTC)
-	source := MailSource{Activity: "message", Seat: "reader", At: at, SourceRevision: "one", OwnerRevision: "one", ParticipantRevision: "one", BodyState: mailComplete, DocumentState: mailNoFiles, Origin: OriginHuman, Body: "Approved",
-		Prior: []EarlierMail{{At: at.Add(-time.Hour), Body: "Confirm the draft?", Revision: "proposal"}}}
+	source := MailSource{
+		Activity: "message", Seat: "reader", At: at, SourceRevision: "one", OwnerRevision: "one", ParticipantRevision: "one", BodyState: mailComplete, DocumentState: mailNoFiles, Origin: OriginHuman, Body: "Approved",
+		Prior: []EarlierMail{{At: at.Add(-time.Hour), Body: "Confirm the draft?", Revision: "proposal"}},
+	}
 	task := EarlierTask{AsOf: at.Add(-time.Hour), Revision: "proposal", Task: MailTaskFact{Subject: strings.Repeat("ü", 120)}}
 	for range maxEarlierTasks {
 		source.Tasks = append(source.Tasks, task)

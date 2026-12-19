@@ -199,13 +199,13 @@ func TestAnAnswerBelowTheFloorLeavesTheMessageUnjudged(t *testing.T) {
 	e := integration.Setup(t)
 	activity := seedWaitingMail(t, e, "Ambiguous note")
 
-	clear := seedWaitingMail(t, e, "Send the proposal")
+	request := seedWaitingMail(t, e, "Send the proposal")
 	brain := &owedBrainStub{verdict: activities.OwedVerdictAsksUs, confidence: 0.95, doubtful: "Ambiguous note"}
 	runOwedWorker(t, e, brain)
 	if got := verdictOf(t, e, activity); got != nil {
 		t.Errorf("below-floor answer wrote %q", *got)
 	}
-	if got := verdictOf(t, e, clear); got == nil || *got != activities.OwedVerdictAsksUs {
+	if got := verdictOf(t, e, request); got == nil || *got != activities.OwedVerdictAsksUs {
 		t.Error("the confident verdict did not survive the solo assessment")
 	}
 	if len(brain.prompts) != 2 {

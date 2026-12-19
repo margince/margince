@@ -5,7 +5,10 @@
 
 package migrations_test
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestOwnerMailRollsBackAndReinstalls(t *testing.T) {
 	t.Parallel()
@@ -13,8 +16,8 @@ func TestOwnerMailRollsBackAndReinstalls(t *testing.T) {
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
 	files := []string{"core/1797696583_mail_review_budget", "core/1797697226_original_mail_context", "core/1797697227_deferred_mail_original", "core/1797698837_mail_review_digest_bound"}
-	for i := len(files) - 1; i >= 0; i-- {
-		applyMigrationFile(t, conn, files[i]+".down.sql")
+	for _, name := range slices.Backward(files) {
+		applyMigrationFile(t, conn, name+".down.sql")
 	}
 	for _, name := range files {
 		applyMigrationFile(t, conn, name+".up.sql")

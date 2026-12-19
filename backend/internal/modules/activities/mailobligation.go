@@ -94,7 +94,7 @@ func OriginalMailClause(authored, passage, kind string) string {
 	}
 
 	start, end := -1, 0
-	for _, word := range strings.Fields(authored) {
+	for word := range strings.FieldsSeq(authored) {
 		pos := end + strings.Index(authored[end:], word)
 		if start < 0 && offset < len(word) {
 			start = pos + offset
@@ -127,6 +127,10 @@ func completeMailClause(body, clause, kind string) bool {
 	if !found || strings.Contains(after, clause) || reportedSpeech.MatchString(before) {
 		return false
 	}
+	return standaloneClause(before, clause, after)
+}
+
+func standaloneClause(before, clause, after string) bool {
 	before = strings.TrimRight(before, " \t")
 	start := strings.LastIndexByte(before, '\n') + 1
 	switch strings.TrimSpace(before[start:]) {

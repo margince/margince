@@ -37,7 +37,7 @@ func ObserveOwnerMail(e activities.MailEvidence, signing bool) (OwnerEvidence, b
 	}
 	direction := labelInbound
 	if d.Sent {
-		direction = "outbound"
+		direction = labelOutbound
 	}
 	titles := e.Subject + " " + d.FileTitles
 	current := e.Subject + " " + e.Authored
@@ -50,7 +50,7 @@ func ObserveOwnerMail(e activities.MailEvidence, signing bool) (OwnerEvidence, b
 		"legal": ownerLegal.MatchString(titles), "personnel": ownerPersonnel.MatchString(titles),
 		"financial": ownerFinancial.MatchString(titles), "confidential": capture.ExplicitlyConfidential(e.Subject), "sensitive": ownerSensitive.MatchString(titles),
 		"security": ownerSecurity.MatchString(current), "ack": ownerAcknowledgment.MatchString(strings.TrimSpace(e.Authored)),
-		"marketing": ownerMarketing.MatchString(e.Subject + " " + textcut.Runes(e.Authored, 1100)),
+		marketingCue: ownerMarketing.MatchString(e.Subject + " " + textcut.Runes(e.Authored, 1100)),
 	}
 	for k, on := range flags {
 		if !on {

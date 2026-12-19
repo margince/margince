@@ -33,6 +33,8 @@ type MailDelivery struct {
 }
 
 // MailSource is transient. Only the revision digest and bounded decisions may persist.
+//
+//nolint:tagliatelle // These keys participate in the persisted evidence digest.
 type MailSource struct {
 	Delivery                                                                    MailDelivery
 	BusinessFile                                                                bool `json:",omitempty"`
@@ -48,6 +50,8 @@ type MailSource struct {
 }
 
 // EarlierMail must have been visible and strictly earlier than the message.
+//
+//nolint:tagliatelle // The revision digest includes the original direction key.
 type EarlierMail struct {
 	At             time.Time
 	Revision, Body string
@@ -60,18 +64,23 @@ const (
 )
 
 // MailTurn carries only the visible author's words. Revisions stay inside the digest.
+//
+//nolint:tagliatelle // The review prompt names the direction and text fields by their Go names.
 type MailTurn struct {
 	Direction string `json:",omitempty"`
 	Text      string
 }
 
-// Revision includes both source and task identity. Only the bounded task facts leave the reader scope.
+// EarlierTask binds the visible task to the revision of its source.
 type EarlierTask struct {
 	Revision string
 	AsOf     time.Time
 	Task     MailTaskFact
 }
 
+// MailTaskFact excludes the task identifier and the assignee from the prompt.
+//
+//nolint:tagliatelle // The review prompt uses the same field spelling for all task facts.
 type MailTaskFact struct {
 	Subject string
 	Done    bool
@@ -114,8 +123,8 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 	encoded, err := json.Marshal(struct {
 		Version      string
 		Source       MailSource
-		ServiceEvent mailServiceEvent `json:",omitempty"`
-		TaskCut      bool             `json:",omitempty"`
+		ServiceEvent mailServiceEvent `json:",omitempty"` //nolint:tagliatelle // Keep the persisted digest stable.
+		TaskCut      bool             `json:",omitempty"` //nolint:tagliatelle // Keep the persisted digest stable.
 	}{MailProjectionVersion, s, s.serviceEvent, taskCut})
 	if err != nil {
 		return MailEvidence{}, err
@@ -229,7 +238,7 @@ func (s MailSource) validate() error {
 		}
 	}
 	for i, turn := range s.Prior {
-		if turn.Direction != "" && turn.Direction != "inbound" && turn.Direction != "outbound" {
+		if turn.Direction != "" && turn.Direction != directionInbound && turn.Direction != directionOutbound {
 			return errors.New("invalid earlier mail direction")
 		}
 		if !turn.At.Before(s.At) || turn.At.IsZero() || turn.Revision == "" || (i > 0 && turn.At.After(s.Prior[i-1].At)) {

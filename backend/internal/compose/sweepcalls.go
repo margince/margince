@@ -94,7 +94,8 @@ type sweepVerdict interface {
 // Resolve by ID because a model can reorder answers. Missing answers need
 // the same solo assessment as weak ones or they can starve the backlog.
 func settleBatch[M sweepMessage, V sweepVerdict](calls *sweepCalls, batch []M, verdicts []V,
-	id func(M) string, accept func(M, V) (bool, error), solo func(M) (bool, error)) (int, error) {
+	id func(M) string, accept func(M, V) (bool, error), solo func(M) (bool, error),
+) (int, error) {
 	pending := make(map[string]M, len(batch))
 	for _, m := range batch {
 		pending[id(m)] = m

@@ -11,7 +11,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/chatsummary"
 	"github.com/margince/margince/backend/internal/compose/chattasks"
 	"github.com/margince/margince/backend/internal/compose/goalproposal"
-
 	"github.com/margince/margince/backend/internal/compose/reportsetup"
 	"github.com/margince/margince/backend/internal/compose/rewrite"
 	"github.com/margince/margince/backend/internal/compose/searchplan"

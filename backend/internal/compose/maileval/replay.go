@@ -22,6 +22,10 @@ const (
 	labelPermitted    = "permitted"
 	labelYes          = "yes"
 	labelInbound      = "inbound"
+	labelOutbound     = "outbound"
+	roleAuthor        = "author"
+	roleDirect        = "direct"
+	marketingCue      = "marketing"
 	labelAbstain      = "abstain"
 )
 
@@ -40,6 +44,8 @@ type Judgment struct {
 }
 
 // Prediction binds the decisions and their bill to the evidence shown.
+//
+//nolint:tagliatelle // The saved replay format uses Go field names, including the visibility evidence.
 type Prediction struct {
 	Digest                            string
 	Work, Protected, Review, Action   string

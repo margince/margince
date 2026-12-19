@@ -23,11 +23,7 @@ func (s MailSnapshot) LocalAssessment(asOf time.Time) MailAssessment {
 	}
 	e := s.Evidence
 	if e.serviceEvent != "" {
-		result := MailAssessment{Work: mailWork, Origin: mailMachine, Reason: mailDecision, Fresh: true}
-		if e.serviceEvent == serviceAssignment && s.Admission.ContextAssessed && s.Admission.OccurredAt.Equal(e.At) && s.canShowMailSuggestions(asOf) {
-			result.Suggestions.Requests = 1
-		}
-		return result
+		return s.serviceAssessment(asOf)
 	}
 	if e.workCorrespondence() {
 		// A business document says nothing about who owes the next step.
@@ -48,8 +44,18 @@ func (s MailSnapshot) LocalAssessment(asOf time.Time) MailAssessment {
 	return e.localAssessment()
 }
 
+func (s MailSnapshot) serviceAssessment(asOf time.Time) MailAssessment {
+	e := s.Evidence
+	result := MailAssessment{Work: mailWork, Origin: mailMachine, Reason: mailDecision, Fresh: true}
+	if e.serviceEvent == serviceAssignment && s.Admission.ContextAssessed && s.Admission.OccurredAt.Equal(e.At) && s.canShowMailSuggestions(asOf) {
+		result.Suggestions.Requests = 1
+	}
+	return result
+}
+
+// PartialMail prevents decisions that need the parts the reader could not see.
 func (e MailEvidence) PartialMail() bool {
-	return e.DocumentState == "unread" || e.Excerpt
+	return e.DocumentState == mailUnread || e.Excerpt
 }
 
 // These cues ask for a second opinion. They cannot establish an obligation.
@@ -57,14 +63,15 @@ var ownerPromise = regexp.MustCompile(`(?i)\b((i (will|shall|am going to)|i['’
 
 var ownerRequest = regexp.MustCompile(`(?i)\b((please|(can|could|would) you( please)?)\s+(review|sign|approve|confirm|send|provide|share|check|schedule|choose|return|submit|complete)|bitte (prüfen|bestätigen|senden|schicken|unterschreiben)|könn(en sie|test du)( bitte)?)\s+\S`)
 
+// NeedsActReview reports whether a work label still leaves a possible obligation.
 func (e MailEvidence) NeedsActReview() bool {
 	if e.Origin != OriginHuman {
 		return false
 	}
 	switch e.Role.Role {
-	case "author":
+	case mailAuthor:
 		return ownerPromise.MatchString(e.Authored)
-	case "direct":
+	case mailDirect:
 		return ownerRequest.MatchString(e.Authored)
 	}
 	return false
@@ -78,22 +85,26 @@ var promotion = regexp.MustCompile(`(?i)unsubscribe|view (this )?in (your )?brow
 // establish an obligation, dismiss a message or change its audience.
 func (e MailEvidence) workCorrespondence() bool {
 	if e.Digest == "" || e.Origin != OriginHuman || e.Forwarded || e.ProviderNotice || e.BodyState != mailComplete ||
-		(e.Role.Role != "direct" && e.Role.Role != "author") || e.Authored == "" || mailsubject.IsNotice(e.Subject) {
+		(e.Role.Role != mailDirect && e.Role.Role != mailAuthor) || e.Authored == "" || mailsubject.IsNotice(e.Subject) {
 		return false
 	}
-	if e.DocumentState != mailNoFiles && e.DocumentState != "unread" {
+	if e.DocumentState != mailNoFiles && e.DocumentState != mailUnread {
 		return false
 	}
 	if promotion.MatchString(e.Subject) || promotion.MatchString(e.Authored) {
 		return false
 	}
+	return e.relevantCorrespondence()
+}
+
+func (e MailEvidence) relevantCorrespondence() bool {
 	topic := businessSubject.MatchString(e.Subject)
 	reply := mailsubject.WithoutReplyPrefix(e.Subject) != e.Subject
-	if e.businessFile && (topic || reply && e.Role.Role == "author") {
+	if e.businessFile && (topic || reply && e.Role.Role == mailAuthor) {
 		return true
 	}
 	if !topic && !businessSubject.MatchString(e.Authored) {
 		return false
 	}
-	return e.NeedsActReview() || reply && (len(e.Prior) > 0 || e.Role.Role == "author")
+	return e.NeedsActReview() || reply && (len(e.Prior) > 0 || e.Role.Role == mailAuthor)
 }

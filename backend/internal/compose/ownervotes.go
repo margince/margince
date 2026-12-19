@@ -47,7 +47,7 @@ func ownerSite(stage, purpose maileval.OwnerStage) string {
 }
 
 func ownerLabel(label string) string {
-	if label == "unknown" || label == "" {
+	if label == ownerUndecided || label == "" {
 		return ownerAbstain
 	}
 	return label
@@ -58,7 +58,7 @@ func (p *ownerPass) readDecision(stage maileval.OwnerStage, q decision.Request, 
 		return maileval.OwnerVote{}, errors.New("invalid mail decisions")
 	}
 	a := response.Answers
-	work, protection, action := a["work"], a["protection"], a["action"]
+	work, protection, action := a[ownerWorkLabel], a["protection"], a[mailActionKey]
 	v := maileval.OwnerVote{Work: ownerLabel(work.Choice), Action: ownerLabel(action.Choice), Protection: ownerLabel(protection.Choice)}
 	switch stage {
 	case maileval.DecisionStage:
@@ -78,7 +78,7 @@ func (p *ownerPass) readDecision(stage maileval.OwnerStage, q decision.Request, 
 	v.Check = c
 	if action.Choice == "" {
 		if v.Work == mailActionYes {
-			v.Topic = "business"
+			v.Topic = mailBusinessTopic
 		}
 		return v, nil
 	}
@@ -118,6 +118,12 @@ func (p *ownerPass) readReview(stage maileval.OwnerStage, response model.Respons
 	return p.parseReview(stage, response.Text)
 }
 
+func (h ownerHypothesis) valid() bool {
+	return slices.Contains(ownerTopicList, h.Topic) && slices.Contains(ownerLabelList, h.Work) &&
+		slices.Contains(ownerLabelList, h.Action) && slices.Contains(ownerLabelList, h.Protection) &&
+		slices.Contains([]string{mailNoFiles, ownerUnclear, mailPromise, mailRequest}, h.Kind)
+}
+
 func (p *ownerPass) parseReview(stage maileval.OwnerStage, text string) (maileval.OwnerVote, error) {
 	body := ai.Unfence(text)
 	if body != mailReply(text) {
@@ -138,9 +144,7 @@ func (p *ownerPass) parseReview(stage maileval.OwnerStage, text string) (maileva
 	var h ownerHypothesis
 	d := json.NewDecoder(strings.NewReader(body))
 	d.DisallowUnknownFields()
-	if d.Decode(&h) != nil || !errors.Is(d.Decode(&struct{}{}), io.EOF) || !slices.Contains(ownerTopicList, h.Topic) ||
-		!slices.Contains(ownerLabelList, h.Work) || !slices.Contains(ownerLabelList, h.Action) || !slices.Contains(ownerLabelList, h.Protection) ||
-		!slices.Contains([]string{mailNoFiles, "unclear", mailPromise, mailRequest}, h.Kind) {
+	if d.Decode(&h) != nil || !errors.Is(d.Decode(&struct{}{}), io.EOF) || !h.valid() {
 		return maileval.OwnerVote{}, errors.New("invalid mail review")
 	}
 	p.clause = ""

@@ -402,22 +402,22 @@ func currentMessageTo(text string, boundary func([]rune) int) string {
 // SenderLines keeps the signature and inline replies. An unmarked quote
 // or forward ends the sender's contribution.
 func SenderLines(body string) []string {
-	return senderLines(body, "")
+	return senderChunks(body, "")
 }
 
 // SenderPassages separates inline answers so fragments on opposite sides
 // of a quotation cannot form one continuous request.
 func SenderPassages(body string) string {
-	text := strings.Join(senderLines(body, "…"), "\n")
+	text := strings.Join(senderChunks(body, "…"), "\n")
 	return currentMessageTo(text, signatureStart)
 }
 
-func senderLines(body, gap string) []string {
+func senderChunks(body, gap string) []string {
 	runes := []rune(body)
 	if offset := unmarkedQuoteStart(runes); offset >= 0 {
 		runes = runes[:offset]
 	}
-	return writtenLines(string(runes), gap)
+	return linesWithGaps(string(runes), gap)
 }
 
 // SenderText is SenderLines as one text, for a reader that shows a model the

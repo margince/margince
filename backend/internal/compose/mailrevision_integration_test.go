@@ -8,6 +8,7 @@ package compose
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -74,7 +75,7 @@ func TestMailRevisionIsolation(t *testing.T) {
 			return err
 		}
 		if len(leases) != 0 {
-			return fmt.Errorf("refreshed unfinished thread")
+			return errors.New("refreshed unfinished thread")
 		}
 		return nil
 	}); err != nil {
@@ -260,7 +261,6 @@ func TestMailQueueRecovery(t *testing.T) {
 	}); err != nil || n != 1 || provider.asked != 1 || route.run.Spend().Unknown != 1 {
 		t.Fatalf("unpriced call changed work or left the queue: rows=%d calls=%d spend=%+v err=%v", n, provider.asked, route.run.Spend(), err)
 	}
-
 }
 
 func TestMailRevisionLateAttachment(t *testing.T) {

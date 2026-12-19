@@ -117,7 +117,7 @@ func mailSnapshotTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, write b
 	}
 	s.Origin = sender.origin(s.Role.Role)
 	if s.DocumentRevision != "" {
-		s.DocumentState = "unread"
+		s.DocumentState = mailUnread
 	}
 	err = earlierMailTx(ctx, tx, id, reader, &s)
 	if err != nil {
@@ -210,7 +210,7 @@ func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *
 		if err := rows.Scan(&prior.At, &prior.Direction, &prior.Revision, &prior.Body, &task.Done, &task.Due, &subject); err != nil {
 			return err
 		}
-		if prior.Direction == "task" {
+		if prior.Direction == mailTaskFactKind {
 			task.Subject = prior.Body
 			source.Tasks = append(source.Tasks, EarlierTask{Revision: prior.Revision, AsOf: prior.At, Task: task})
 		} else {
@@ -232,7 +232,7 @@ func (sender mailSenderFacts) origin(role string) string {
 	if sender.machine {
 		return mailMachine
 	}
-	if role == "author" || (sender.authenticated && role == "direct") {
+	if role == mailAuthor || (sender.authenticated && role == mailDirect) {
 		return OriginHuman
 	}
 	return mailUnknown

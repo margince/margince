@@ -45,7 +45,7 @@ func TestSelectiveReviewOnlySkipsOrdinaryAuthoredReplies(t *testing.T) {
 	d := OwnerVote{Work: labelYes, Protection: "no", Action: "no", Confidence: &OwnerConfidence{Work: .85, Protection: .91, Action: .9}}
 	e := OwnerEvidence{Readable: true, Role: "author", Direction: "outbound", Flags: Signals{"sent": true, "thread": true, "reply": true}}
 	run := func() (Ranking, error) {
-		return routeOwnerMail(e, routingOptions{checkFirst: true, selectiveReview: true}, func(s OwnerStage) (OwnerVote, error) {
+		return replayOwnerMail(e, routingOptions{checkFirst: true, selectiveReview: true}, func(s OwnerStage) (OwnerVote, error) {
 			if s == DecisionStage {
 				return d, nil
 			}
@@ -112,7 +112,7 @@ func TestSelectiveReviewUsesTwoPassageSearches(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			opts := routingOptions{checkFirst: true, selectiveReview: true}
 			votes := map[OwnerStage]OwnerVote{DecisionStage: decision, CheckStage: tc.first, LocateStage: tc.second, ReviewStage: review}
-			got, err := routeOwnerMail(tc.mail, opts, func(s OwnerStage) (OwnerVote, error) { return votes[s], nil })
+			got, err := replayOwnerMail(tc.mail, opts, func(s OwnerStage) (OwnerVote, error) { return votes[s], nil })
 			if err != nil || got != tc.want {
 				t.Fatalf("ranking %v error %v", got, err)
 			}
@@ -126,7 +126,7 @@ func TestSelectiveDocumentContextCannotSupplyAnAssignment(t *testing.T) {
 	first := OwnerVote{Work: "no", Action: "no", Protection: labelAbstain}
 	check := OwnerVote{Work: labelYes, Action: labelAbstain, Protection: labelYes, Topic: "legal", Check: &OwnerCheck{Protection: .9}}
 	run := func() (Ranking, error) {
-		return routeOwnerMail(e, opts, func(stage OwnerStage) (OwnerVote, error) {
+		return replayOwnerMail(e, opts, func(stage OwnerStage) (OwnerVote, error) {
 			if stage == DecisionStage {
 				return first, nil
 			}
@@ -155,7 +155,7 @@ func TestSelectiveReviewRejectsContradictoryPassageEvidence(t *testing.T) {
 		{Protection: .9, Action: .9, End: 4, Cited: true},
 	} {
 		opts := routingOptions{checkFirst: true, selectiveReview: true}
-		got, err := routeOwnerMail(e, opts, func(s OwnerStage) (OwnerVote, error) {
+		got, err := replayOwnerMail(e, opts, func(s OwnerStage) (OwnerVote, error) {
 			v := OwnerVote{Work: labelYes, Action: labelYes, Protection: "no"}
 			switch s {
 			case CheckStage:

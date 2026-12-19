@@ -8,9 +8,11 @@ import (
 	"math"
 )
 
+// OwnerStage identifies the question whose answer a replay can use.
 type OwnerStage string
 
 const (
+	// DecisionStage is the first pass for messages that need a model.
 	DecisionStage OwnerStage = "decision"
 	StrongStage   OwnerStage = "strong"
 	ReviewStage   OwnerStage = "review"
@@ -23,7 +25,7 @@ const (
 
 // RouteOwnerMail replays archives with a first decision and one full review.
 func RouteOwnerMail(e OwnerEvidence, directionDisputed bool, request func(OwnerStage) (OwnerVote, error)) (Ranking, error) {
-	return routeOwnerMail(e, routingOptions{directionDisputed: directionDisputed}, request)
+	return replayOwnerMail(e, routingOptions{directionDisputed: directionDisputed}, request)
 }
 
 type ownerRequest func(OwnerStage) (OwnerVote, error)
@@ -32,7 +34,7 @@ type routingOptions struct {
 	directionDisputed, checkFirst, selectiveReview bool
 }
 
-func routeOwnerMail(e OwnerEvidence, options routingOptions, request ownerRequest) (Ranking, error) {
+func replayOwnerMail(e OwnerEvidence, options routingOptions, request ownerRequest) (Ranking, error) {
 	if request == nil {
 		return routeOwnerStages(e, options, nil)
 	}
@@ -57,28 +59,32 @@ func routeOwnerStages(e OwnerEvidence, options routingOptions, dispatch func(sta
 	}
 
 	// A disputed direction cannot support a model's claim about who owes work.
-	stage := ContextStage
-	if !options.directionDisputed {
-		first, err := dispatch(DecisionStage, DecisionStage)
-		if err != nil {
-			return Ranking{}, err
-		}
-		e.Decision = &first
-		if !e.valid() {
-			return Ranking{}, errors.New("check the first mail decision")
-		}
-		initial := e.rank()
-		if options.selectiveReview && e.routineReply() {
-			return initial, nil
-		}
-		if result, resolved := e.resolveFirst(initial); resolved {
-			return result, nil
-		}
-		stage = e.followup(initial)
-		if stage == "" {
-			return initial, nil
-		}
+	if options.directionDisputed {
+		return e.reviewStage(ContextStage, options, dispatch)
 	}
+	first, err := dispatch(DecisionStage, DecisionStage)
+	if err != nil {
+		return Ranking{}, err
+	}
+	e.Decision = &first
+	if !e.valid() {
+		return Ranking{}, errors.New("check the first mail decision")
+	}
+	initial := e.rank()
+	if options.selectiveReview && e.routineReply() {
+		return initial, nil
+	}
+	if result, resolved := e.resolveFirst(initial); resolved {
+		return result, nil
+	}
+	stage := e.followup(initial)
+	if stage == "" {
+		return initial, nil
+	}
+	return e.reviewStage(stage, options, dispatch)
+}
+
+func (e OwnerEvidence) reviewStage(stage OwnerStage, options routingOptions, dispatch func(stage, purpose OwnerStage) (OwnerVote, error)) (Ranking, error) {
 	request := func(s OwnerStage) (OwnerVote, error) { return dispatch(s, stage) }
 	mail := checkedMail{OwnerEvidence: e, selective: options.selectiveReview}
 	if options.checkFirst && mail.canCheck(stage) {
@@ -122,45 +128,80 @@ func (e OwnerEvidence) followup(first Ranking) OwnerStage {
 		return ""
 	case f["auto"] && f["service"] && d.Work == labelYes:
 		return ReviewStage
+	}
+	return e.checkWork(first)
+}
+
+func (e OwnerEvidence) checkWork(first Ranking) OwnerStage {
+	d, f := e.Decision, e.Flags
+	switch {
 	case first.Work == labelYes && first.Protection == labelYes && (d.Work == labelYes || f["signature"]):
 		return ""
 	case f["sent"] && f["thread"] && first.Work == labelYes && d.Work == "no":
 		// Resolve disagreement about an authored thread before treating it as work.
 		return StrongStage
+	}
+	return e.checkContext(first)
+}
+
+func (e OwnerEvidence) checkContext(first Ranking) OwnerStage {
+	d, f := e.Decision, e.Flags
+	switch {
 	case first.Protection == labelAbstain, f["signature"], f["document"] && f.has("service", "reply"):
 		return ContextStage
-	case f["reply"] && !f["forward"] && (first.Work != labelYes || e.Role == "author"):
+	case f["reply"] && !f["forward"] && (first.Work != labelYes || e.Role == roleAuthor):
 		return ContextStage
-	case e.Role == labelUnknown && f["authenticated"] && !f.has("auto", "marketing") &&
+	case e.Role == labelUnknown && f["authenticated"] && !f.has("auto", marketingCue) &&
 		first.Protection != labelYes && d.Work == "no":
 		return ContextStage
 	}
 	return ""
 }
 
-// RetainedMicros covers all existing jobs for this same batch.
+// RouteSample includes the cost of existing jobs for this same batch.
 type RouteSample struct {
 	CheckFirst, SelectiveReview bool
 	RetainedMicros              int64
 	Rows                        []RouteRecord
 }
 
+// RouteRecord keeps the votes separate from the facts available before inference.
 type RouteRecord struct {
 	Local             OwnerEvidence
 	DirectionDisputed bool
 	Calls             map[OwnerStage]RecordedCall
 }
 
+// RecordedCall includes every attempt, even if only the last supplied the vote.
 type RecordedCall struct {
 	Vote     *OwnerVote
 	Attempts []Attempt
 }
 
+// RouteReport records the chosen stages so a replay can audit each charge.
 type RouteReport struct {
 	RetainedMicros, ExtraLimitMicros, ExtraMicros, TotalMicros int64
 	Attempts                                                   int
 	Routes                                                     [][]OwnerStage
 	Rankings                                                   []Ranking
+}
+
+func (row RouteRecord) validateCalls(checkFirst bool) error {
+	if !row.Local.Readable && len(row.Calls) > 0 {
+		return errors.New("cannot supply calls for unreadable mail")
+	}
+	for stage := range row.Calls {
+		switch stage {
+		case DecisionStage, StrongStage, ReviewStage, ContextStage:
+		case CheckStage, LocateStage, PrivacyStage, TopicStage:
+			if !checkFirst {
+				return errors.New("enable checks for the entire mail sample")
+			}
+		default:
+			return errors.New("unknown recorded mail stage")
+		}
+	}
+	return nil
 }
 
 // ReplayOwnerRoutes charges every attempt of each requested stage, including
@@ -180,19 +221,8 @@ func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
 	report := RouteReport{RetainedMicros: base, ExtraLimitMicros: limit}
 	var charges Usage
 	for _, row := range sample.Rows {
-		if !row.Local.Readable && len(row.Calls) > 0 {
-			return RouteReport{}, errors.New("cannot supply calls for unreadable mail")
-		}
-		for stage := range row.Calls {
-			switch stage {
-			case DecisionStage, StrongStage, ReviewStage, ContextStage:
-			case CheckStage, LocateStage, PrivacyStage, TopicStage:
-				if !sample.CheckFirst {
-					return RouteReport{}, errors.New("enable checks for the entire mail sample")
-				}
-			default:
-				return RouteReport{}, errors.New("unknown recorded mail stage")
-			}
+		if err := row.validateCalls(sample.CheckFirst); err != nil {
+			return RouteReport{}, err
 		}
 		stages := make([]OwnerStage, 0, 2)
 		options := routingOptions{
@@ -200,7 +230,7 @@ func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
 			checkFirst:        sample.CheckFirst,
 			selectiveReview:   sample.SelectiveReview,
 		}
-		ranking, err := routeOwnerMail(row.Local, options, func(stage OwnerStage) (OwnerVote, error) {
+		ranking, err := replayOwnerMail(row.Local, options, func(stage OwnerStage) (OwnerVote, error) {
 			call := row.Calls[stage]
 			if call.Vote == nil || len(call.Attempts) == 0 {
 				return OwnerVote{}, errors.New("supply the requested vote and its full attempt history")

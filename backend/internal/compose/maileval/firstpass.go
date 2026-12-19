@@ -12,11 +12,7 @@ func (e OwnerEvidence) resolveFirst(first Ranking) (Ranking, bool) {
 		return first, false
 	}
 	if d.Action != "no" {
-		// A weak request guess cannot overrule strong non-work evidence for
-		// an unaddressed message. Keep direct requests and replies for review.
-		if d.Action == labelYes && d.Work == "no" && c.Work >= .8 && c.Action < .7 &&
-			e.Direction == labelInbound && e.Role == labelUnknown && f["authenticated"] &&
-			!e.LocalWork && !f.has("sent", "thread", "reply", "signature", "service") {
+		if e.weakUnaddressedRequest() {
 			vote := *d
 			vote.Action = "no"
 			e.Decision = &vote
@@ -28,12 +24,34 @@ func (e OwnerEvidence) resolveFirst(first Ranking) (Ranking, bool) {
 		first.Work = labelYes
 		return first, true
 	}
-	if first.Work == "no" && d.Work == "no" && d.Protection == "no" && f["authenticated"] &&
-		!f.has("sent", "signature", "document") && c.Protection >= .9 && c.Action >= .8 &&
-		(c.Work >= .9 || e.Role == labelUnknown && c.Work >= .7) {
+	if e.confidentSkip(first) {
 		return first, true
 	}
-	if e.Role == "direct" && d.Work == labelYes && f["auto"] && f["service"] && f["authenticated"] &&
+	return e.serviceNotice(first)
+}
+
+// A weak request guess cannot overrule strong non-work evidence for
+// an unaddressed message. Keep direct requests and replies for review.
+func (e OwnerEvidence) weakUnaddressedRequest() bool {
+	d, f := e.Decision, e.Flags
+	c := d.Confidence
+	return d.Action == labelYes && d.Work == "no" && c.Work >= .8 && c.Action < .7 &&
+		e.Direction == labelInbound && e.Role == labelUnknown && f["authenticated"] &&
+		!e.LocalWork && !f.has("sent", "thread", "reply", "signature", "service")
+}
+
+func (e OwnerEvidence) confidentSkip(first Ranking) bool {
+	d, f := e.Decision, e.Flags
+	c := d.Confidence
+	return first.Work == "no" && d.Work == "no" && d.Protection == "no" && f["authenticated"] &&
+		!f.has("sent", "signature", "document") && c.Protection >= .9 && c.Action >= .8 &&
+		(c.Work >= .9 || e.Role == labelUnknown && c.Work >= .7)
+}
+
+func (e OwnerEvidence) serviceNotice(first Ranking) (Ranking, bool) {
+	d, f := e.Decision, e.Flags
+	c := d.Confidence
+	if e.Role == roleDirect && d.Work == labelYes && f["auto"] && f["service"] && f["authenticated"] &&
 		!e.LocalWork && !f.has("signature", "document") {
 		switch {
 		case f["discussion"] && !f["shareNotice"] && c.Work >= .7:
@@ -47,11 +65,11 @@ func (e OwnerEvidence) resolveFirst(first Ranking) (Ranking, bool) {
 }
 
 func (e OwnerEvidence) protectedBusiness(first Ranking) bool {
-	if first.Protection != labelYes || e.Flags["marketing"] {
+	if first.Protection != labelYes || e.Flags[marketingCue] {
 		return false
 	}
 	f := e.Flags
-	if e.Role == "direct" && f["signature"] && f["personnel"] {
+	if e.Role == roleDirect && f["signature"] && f["personnel"] {
 		return true
 	}
 	return f["document"] && f["authenticated"] && f.has("financial", "legal", "personnel") &&

@@ -23,6 +23,7 @@ func beforeDispatchError(task Task, err error) error {
 }
 
 const (
+	// MailDecisionModel is the only model the grouped decision contract accepts.
 	MailDecisionModel = geminiDecisionTwo
 	MailReviewModel   = geminiHydrogen
 )

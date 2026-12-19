@@ -3,9 +3,37 @@
 
 package maileval
 
-import "errors"
+import (
+	"errors"
+	"strings"
+)
 
-// Confidence is optional for archives that only recorded the winning categories.
+// Signals holds only cues that were present when the message arrived.
+type Signals map[string]bool
+
+func (s Signals) has(keys ...string) bool {
+	for _, key := range keys {
+		if s[key] {
+			return true
+		}
+	}
+	return false
+}
+
+func (s Signals) valid(words string) bool {
+	if s == nil {
+		return false
+	}
+	vocabulary := " " + words + " "
+	for key, on := range s {
+		if !on || key == "" || strings.Contains(key, " ") || !strings.Contains(vocabulary, " "+key+" ") {
+			return false
+		}
+	}
+	return true
+}
+
+// OwnerConfidence is optional for archives that only recorded the winning categories.
 type OwnerConfidence struct {
 	Work, Protection, Action float64
 }
@@ -14,6 +42,7 @@ func (c *OwnerConfidence) valid() bool {
 	return c == nil || (c.Work > 0 && c.Work <= 1 && c.Protection > 0 && c.Protection <= 1 && c.Action > 0 && c.Action <= 1)
 }
 
+// OwnerVote records one response without granting access to the message.
 type OwnerVote struct {
 	Work, Protection, Action, Topic string
 	Confidence                      *OwnerConfidence
@@ -35,6 +64,7 @@ type Ranking struct {
 	Work, Protection, ActionCandidate string
 }
 
+// RankOwnerMail preserves input order and refuses partial evidence.
 func RankOwnerMail(rows []OwnerEvidence) ([]Ranking, error) {
 	if len(rows) == 0 {
 		return nil, errors.New("provide at least one message")
@@ -51,12 +81,16 @@ func RankOwnerMail(rows []OwnerEvidence) ([]Ranking, error) {
 
 func (e OwnerEvidence) valid() bool {
 	if !e.Flags.valid("bulk calendar signature authenticated document sent thread forward marketing ack security sensitive financial personnel legal reply auto service confidential shareNotice discussion followup humanFile") ||
-		!valid(e.Direction, labelInbound, "outbound", labelUnknown) || !valid(e.Role, labelUnknown, "direct", "multiple", "list", "shared", "delegate", "copy", "author", "declared") {
+		!valid(e.Direction, labelInbound, labelOutbound, labelUnknown) || !valid(e.Role, labelUnknown, roleDirect, "multiple", "list", "shared", "delegate", "copy", roleAuthor, "declared") {
 		return false
 	}
-	if !e.Readable && (e.LocalWork || e.LocalAssignment) || e.LocalAssignment && (e.Role != "direct" || !e.LocalWork) {
+	if !e.Readable && (e.LocalWork || e.LocalAssignment) || e.LocalAssignment && (e.Role != roleDirect || !e.LocalWork) {
 		return false
 	}
+	return e.validVotes()
+}
+
+func (e OwnerEvidence) validVotes() bool {
 	for stage, v := range []*OwnerVote{e.Decision, e.Strong, e.Review, e.Context} {
 		if v == nil {
 			continue
@@ -72,7 +106,7 @@ func (e OwnerEvidence) valid() bool {
 }
 
 func (v OwnerVote) validLabels() bool {
-	if !valid(v.Topic, "", "business", "schedule", "delivered", "assignment", "legal", "finance", "personnel", "personal", "security", "notification", "marketing", "cold", "social", "other") {
+	if !valid(v.Topic, "", "business", "schedule", "delivered", "assignment", "legal", "finance", "personnel", "personal", "security", "notification", marketingCue, "cold", "social", "other") {
 		return false
 	}
 	for _, label := range []string{v.Work, v.Protection, v.Action} {
@@ -127,7 +161,7 @@ func (e OwnerEvidence) broadcast() bool { return e.Flags["bulk"] || e.Role == "l
 
 func (e OwnerEvidence) protection() string {
 	f := e.Flags
-	if f["confidential"] || !e.broadcast() && !f["marketing"] && (f["security"] || f.has("financial", "personnel", "legal", "sensitive") && f.has("reply", "sent")) {
+	if f["confidential"] || !e.broadcast() && !f[marketingCue] && (f["security"] || f.has("financial", "personnel", "legal", "sensitive") && f.has("reply", "sent")) {
 		return labelYes
 	}
 	result := labelAbstain
@@ -148,16 +182,21 @@ func (e OwnerEvidence) protection() string {
 func (e OwnerEvidence) business(topic string) bool {
 	f := e.Flags
 	if !f["calendar"] {
-		if f["signature"] && f["authenticated"] && (f["document"] || e.Role == "direct") {
+		if f["signature"] && f["authenticated"] && (f["document"] || e.Role == roleDirect) {
 			return true
 		}
-		if f["sent"] && f["thread"] && !f.has("forward", "marketing", "ack") && !valid(topic, "personal", "cold", "marketing") {
+		if f["sent"] && f["thread"] && !f.has("forward", marketingCue, "ack") && !valid(topic, "personal", "cold", marketingCue) {
 			return true
 		}
 	}
+	return e.contextualBusiness(topic)
+}
+
+func (e OwnerEvidence) contextualBusiness(topic string) bool {
+	f := e.Flags
 	if v := e.Context; v != nil {
 		topic = v.Topic
-		participant := valid(e.Role, "direct", "author", "copy", "multiple") || e.Direction == "outbound"
+		participant := valid(e.Role, roleDirect, roleAuthor, "copy", "multiple") || e.Direction == labelOutbound
 		// A service announcing a share is different from the delivery of a signed document.
 		notice := f["auto"] && f["service"] && !f["signature"]
 		document := f["document"] && valid(topic, "legal", "personnel", "finance")

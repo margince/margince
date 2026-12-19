@@ -26,6 +26,9 @@ var AssessMail = config.Define(config.Spec[bool]{
 	Doc: "Check queued mail for each reader with both models. Requires the mail queue and both model bindings.",
 })
 
+const mailDigestArg = "digest"
+
+// ModelAssessmentEnabled requires separate consent to use the model on queued mail.
 func ModelAssessmentEnabled(ctx context.Context) bool { return config.Enabled(ctx, AssessMail) }
 
 // MailQueueEnabled lets the worker pause without discarding checkpoints.
@@ -71,12 +74,12 @@ func (l MailLease) Checkpoint(ctx context.Context, tx pgx.Tx, done bool) error {
 func refreshOwnerMailTx(ctx context.Context, tx pgx.Tx, thread string, reader ids.UUID) error {
 	_, err := tx.Exec(ctx, `UPDATE capture_import i SET mail_due_at=now()
  FROM activity a
- WHERE a.id=i.activity_id AND a.kind='email' AND a.thread_key=@thread AND i.user_id=@reader
+ WHERE a.id=i.activity_id AND a.kind='email' AND a.thread_key=@mailThread AND i.user_id=@reader
  AND a.archived_at IS NULL AND a.restricted_at IS NULL
  AND (i.mail_due_at>now() OR (i.mail_due_at IS NULL AND EXISTS (
      SELECT 1 FROM activity_mail_assessment m WHERE m.activity_id=a.id
        AND m.reader_id=i.user_id AND m.work_origin='machine')))`,
-		pgx.StrictNamedArgs{"thread": thread, "reader": reader})
+		pgx.StrictNamedArgs{"mailThread": thread, "reader": reader})
 	return err
 }
 
@@ -85,13 +88,13 @@ func refreshOwnerMailTx(ctx context.Context, tx pgx.Tx, thread string, reader id
 func (l MailLease) ReserveReview(ctx context.Context, tx pgx.Tx, digest string) (bool, error) {
 	tag, err := tx.Exec(ctx, `UPDATE capture_import SET mail_review_digest=@digest
  WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease AND mail_due_at>now()
- AND mail_review_digest IS DISTINCT FROM @digest`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, "digest": digest})
+ AND mail_review_digest IS DISTINCT FROM @digest`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, mailDigestArg: digest})
 	if err != nil || tag.RowsAffected() == 1 {
 		return err == nil, err
 	}
 	var spent bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM capture_import WHERE activity_id=@mailID AND user_id=@reader
- AND mail_due_at=@lease AND mail_due_at>now() AND mail_review_digest=@digest)`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, "digest": digest}).Scan(&spent); err != nil {
+ AND mail_due_at=@lease AND mail_due_at>now() AND mail_review_digest=@digest)`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, mailDigestArg: digest}).Scan(&spent); err != nil {
 		return false, err
 	}
 	if !spent {
@@ -103,6 +106,6 @@ func (l MailLease) ReserveReview(ctx context.Context, tx pgx.Tx, digest string) 
 // ReleaseReview is only for a refusal before the first provider call.
 func (l MailLease) ReleaseReview(ctx context.Context, tx pgx.Tx, digest string) error {
 	_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_review_digest=NULL
- WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease AND mail_review_digest=@digest`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, "digest": digest})
+ WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease AND mail_review_digest=@digest`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, mailDigestArg: digest})
 	return err
 }

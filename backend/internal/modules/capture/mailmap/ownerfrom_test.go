@@ -4,8 +4,9 @@
 package mailmap
 
 import (
-	"github.com/margince/margince/backend/internal/modules/capture"
 	"testing"
+
+	"github.com/margince/margince/backend/internal/modules/capture"
 )
 
 func TestSentAddressNeedsOneUnambiguousProviderFiledOwner(t *testing.T) {
@@ -15,7 +16,9 @@ func TestSentAddressNeedsOneUnambiguousProviderFiledOwner(t *testing.T) {
 		sent bool
 		want string
 	}{
-		{owner, true, owner}, {owner, false, ""}, {"alias@example.org", true, "alias@example.org"},
+		{owner, true, owner},
+		{owner, false, ""},
+		{"alias@example.org", true, "alias@example.org"},
 		{owner + ", other@example.org", true, ""},
 		{owner + "\r\nFrom: other@example.org", true, ""},
 		{owner + "\r\nSender: other@example.org", true, ""},

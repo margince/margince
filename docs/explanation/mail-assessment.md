@@ -237,32 +237,6 @@ The drawer withholds suggestions when it cannot establish the later state. A sin
 one attempt has a 95 percent Wilson lower bound of about 21 percent. These examples cannot
 justify automated tasks, a change of provider or a claim of improved accuracy on unseen mail.
 
-### Replay the screening policy
-
-From `backend/`, run `go run ./internal/compose/mailevalcmd screen < evidence.json`.
-The [example](../../backend/internal/compose/mailevalcmd/main_test.go) uses an array of
-[message signals](../../backend/internal/compose/maileval/screenroute.go). Keep the original
-panel order. The [router](../../backend/internal/compose/maileval/screenroute.go) ranks
-disagreements across the panel and uses that order to break ties. It rejects missing
-votes and votes on the wrong route. It reserves at most one review per four
-messages, rounded down. A smaller panel takes no review votes. No call leaves the
-process. The ranking weights and rules were tuned on development cases. Replaying
-those cases checks reproducibility. Use separate threads to measure quality.
-
-Each signal set holds the names of present cues with value `true`. Use an empty object
-when the check found none. Supply the ordered intent words separately. The caller
-must establish which earlier messages the reader could see and exclude later mail.
-Keep labels out of this input. This replay takes the extraction and model answers as
-given, so it cannot test either step.
-
-The result has one row per message in input order. Work means useful to the owner.
-Protected flags sensitive material. Review predicts whether a colleague could review
-the message. Action predicts an open obligation. These are offline predictions.
-They never grant access, set aside a message or create a task. For example, an owner
-can promise a delivery and ask a buyer to confirm a date in the same reply. The
-question to the buyer does not cancel the promise. The task writer still needs its
-own evidence for the promise.
-
 ### Rank private mail from saved votes
 
 From `backend/`, run `go run ./internal/compose/mailevalcmd rank < votes.json`.

@@ -43,8 +43,10 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	if !json.Valid(fixture) || decoder.Decode(&row) != nil || row.Body == "" || json.Unmarshal(expected, &want) != nil || (want != mailActionYes && want != mailActionNo) {
 		return nil, errors.New("supply a message and a yes or no judgment")
 	}
-	e := activities.MailEvidence{Subject: row.Subject, Authored: row.Body, Quoted: row.Quoted, Origin: activities.OriginHuman, DocumentState: mailNoFiles,
-		Delivery: activities.MailDelivery{Direction: "inbound", Authenticated: true, Original: true}}
+	e := activities.MailEvidence{
+		Subject: row.Subject, Authored: row.Body, Quoted: row.Quoted, Origin: activities.OriginHuman, DocumentState: mailNoFiles,
+		Delivery: activities.MailDelivery{Direction: ownerInbound, Authenticated: true, Original: true},
+	}
 	e.Role.Role = "direct"
 	input := ownerEvidence(e)
 	if f.site == ownerContext && !input.Full.QuotedHistory {
@@ -89,6 +91,7 @@ func (c *ownerMailCase) Floors() map[string]float64 {
 
 // A single answer can never satisfy the grouped questions.
 func (*ownerMailCase) GateDecision(decision.Answer) ai.DecisionVerdict { return ai.DecisionOffEnum }
+
 func (*ownerMailCase) EvaluateDecision(decision.Answer) aitasks.Outcome {
 	return aitasks.Outcome{Result: aitasks.OutcomeInvalid}
 }

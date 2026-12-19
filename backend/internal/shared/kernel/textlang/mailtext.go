@@ -207,10 +207,10 @@ func WordsWritten(text string) int {
 // WrittenLines excludes headers and quoted lines so a subject alone cannot
 // satisfy the language detector's word or stopword threshold.
 func WrittenLines(text string) []string {
-	return writtenLines(text, "")
+	return linesWithGaps(text, "")
 }
 
-func writtenLines(text, gap string) []string {
+func linesWithGaps(text, gap string) []string {
 	lines := strings.FieldsFunc(text, func(r rune) bool {
 		return r == '\n' || r == '\r'
 	})

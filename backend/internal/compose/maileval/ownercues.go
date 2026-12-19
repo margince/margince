@@ -36,11 +36,17 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 	e.Flags = f
 	current := textlang.NewTextOnly(textlang.SenderText(body))
 	delete(f, "followup")
-	if e.Role == "author" && e.Direction == "outbound" && f["sent"] && !f.has("auto", "forward", "calendar") && OwnerFollowup(current) != "" {
+	if e.Role == roleAuthor && e.Direction == labelOutbound && f["sent"] && !f.has("auto", "forward", "calendar") && OwnerFollowup(current) != "" {
 		f["followup"] = true
 	}
 	current = linkText.ReplaceAllString(current, "")
 	subject = linkText.ReplaceAllString(subject, "")
+	e.addMessageCues(subject, current)
+	return e
+}
+
+func (e OwnerEvidence) addMessageCues(subject, current string) {
+	f := e.Flags
 	if f["auto"] && f["service"] && f["authenticated"] {
 		if sharingText.MatchString(subject) && sharingText.MatchString(current) {
 			f["shareNotice"] = true
@@ -50,14 +56,13 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 		}
 	}
 	if f["reply"] && !f["auto"] {
-		if f["sent"] && e.Role == "author" && accountAccess.MatchString(current) {
+		if f["sent"] && e.Role == roleAuthor && accountAccess.MatchString(current) {
 			f["security"] = true
 		}
 		if f["document"] && agreementSubject.MatchString(subject) && confidentialText.MatchString(current) {
 			f["sensitive"] = true
 		}
 	}
-	return e
 }
 
 var (
