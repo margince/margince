@@ -6,11 +6,14 @@
 package compose
 
 import (
+	"bytes"
 	"context"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/go-pdf/fpdf"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
@@ -46,8 +49,10 @@ func TestMailRevisionIsolation(t *testing.T) {
 	ordinary := seedHeldThreadMail(t, e, "meeting", "customer@example.test", "Schedule")
 	sensitive := seedHeldThreadMail(t, e, "meeting", "customer@example.test", "Compensation")
 	question := seedThreadQuestion(t, e, "meeting", ordinary)
+	blob := blobstore.NewMemory()
+	e.CaptureMailFile(t, blob, sensitive, "invite.ics", "text/plain", []byte("BEGIN:VCALENDAR\r\nCOMMENT:Review pay\r\nEND:VCALENDAR"))
 	brain := &scriptedConfidentialityBrain{ownerDSN: testdb.For(t).OwnerDSN, kind: confidentialityOrdinary, confidence: 0.99, id: question}
-	engine := NewConfidentialityVerdictEngine(e.Pool, brain, slog.Default())
+	engine := NewConfidentialityVerdictEngine(e.Pool, brain, slog.Default()).WithObjectStore(blob)
 	if err := engine.RunWorkspace(ctx, 1); err != nil {
 		t.Fatal(err)
 	}
@@ -226,5 +231,128 @@ func TestMailRevisionRequiresEachReaderAndCompleteBody(t *testing.T) {
 				t.Fatalf("one verdict released mail with partial=%t", partial)
 			}
 		})
+	}
+}
+
+func TestMailRevisionReadsPastThePreviewOrKeepsTheHold(t *testing.T) {
+	const last = "final line of the proposal"
+	const private = "Minh Tran | Senior developer | 2450"
+	body := strings.Repeat("é", capture.MaxCapturedBodyChars+1)
+	file := strings.Repeat("a", confidentialityDocumentChars+1)
+	for _, tc := range []struct{ name, body, file, tail, status string }{
+		{"body", body + last, "", last, capture.VerdictCleared},
+		{"private body", body + private, "", private, capture.VerdictHeld},
+		{"long attachment", "See attached", file + last, last, capture.VerdictCleared},
+		{"excessive body", strings.Repeat("a", 64000) + last, "", "", capture.VerdictUnsure},
+		{"excessive attachment", "See attached", strings.Repeat("b", confidentialityCVChars+1) + last, "", capture.VerdictUnsure},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := integration.Setup(t)
+			ctx := revisionContext(t)
+			mail := seedHeldThreadMail(t, e, "revision", "buyer@example.test", "Delivery")
+			question := seedThreadQuestion(t, e, "revision", mail)
+			if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, `UPDATE activity SET body=@body,body_completeness='complete' WHERE id=@id`, pgx.StrictNamedArgs{"body": tc.body, "id": mail})
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+			blob := blobstore.NewMemory()
+			if tc.file != "" {
+				e.CaptureMailFile(t, blob, mail, "proposal.txt", "text/plain", []byte(tc.file))
+			}
+			brain := &salaryReadingBrain{}
+			engine := NewConfidentialityVerdictEngine(e.Pool, brain, slog.Default()).WithObjectStore(blob)
+			if err := engine.RunWorkspace(ctx, 1); err != nil {
+				t.Fatal(err)
+			}
+			if len(brain.prompts) != 1 || (tc.tail == "" && strings.Contains(brain.prompts[0], last)) ||
+				(tc.tail != "" && !strings.Contains(brain.prompts[0], tc.tail)) {
+				t.Fatal("unexpected evidence boundary")
+			}
+			if got := threadStatus(t, e, question); got != tc.status {
+				t.Fatalf("status %q, want %q", got, tc.status)
+			}
+			if open := activityAudience(t, e, mail) == "workspace"; open != (tc.status == capture.VerdictCleared) {
+				t.Fatalf("workspace visibility %t", open)
+			}
+		})
+	}
+}
+
+func TestMailRevisionAttachmentBoundaries(t *testing.T) {
+	var longPDF bytes.Buffer
+	pdf := fpdf.New("P", "mm", "A4", "")
+	pdf.AddPage()
+	pdf.SetFont("Helvetica", "", 10)
+	pdf.MultiCell(0, 5, strings.Repeat("Proposal ", confidentialityCVChars/8), "", "L", false)
+	if err := pdf.Output(&longPDF); err != nil {
+		t.Fatal(err)
+	}
+	const calendar = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Review\r\n"
+	const end = "\r\nEND:VEVENT\r\nEND:VCALENDAR"
+	for _, tc := range []struct {
+		name, file, mime string
+		raw              []byte
+		status           string
+	}{
+		{"schedule", "invite.ics", "text/plain", []byte(calendar + "COMMENT:Discuss delivery" + end), capture.VerdictCleared},
+		{"folded private note", "invite.ics", "text/plain", []byte(calendar + "COMMENT:Minh Tran | Senior devel\r\n oper | 2450" + end), capture.VerdictHeld},
+		{"nested file", "invite.ics", "text/plain", []byte(calendar + "ATTACH:another.pdf" + end), capture.VerdictUnsure},
+		{"too much PDF text", "proposal.pdf", "application/pdf", longPDF.Bytes(), capture.VerdictUnsure},
+		{"image", "photo.png", "image/png", []byte("unread"), capture.VerdictUnsure},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := integration.Setup(t)
+			mail := seedHeldThreadMail(t, e, "file", "client@example.test", "Review")
+			question := seedThreadQuestion(t, e, "file", mail)
+			blob := blobstore.NewMemory()
+			e.CaptureMailFile(t, blob, mail, tc.file, tc.mime, tc.raw)
+			brain := &salaryReadingBrain{}
+			engine := NewConfidentialityVerdictEngine(e.Pool, brain, slog.Default()).WithObjectStore(blob)
+			if err := engine.RunWorkspace(revisionContext(t), 1); err != nil {
+				t.Fatal(err)
+			}
+			if got := threadStatus(t, e, question); got != tc.status {
+				t.Fatalf("status %q want %q", got, tc.status)
+			}
+			if open := activityAudience(t, e, mail) == "workspace"; open != (tc.status == capture.VerdictCleared) {
+				t.Fatalf("workspace visibility %t", open)
+			}
+		})
+	}
+}
+
+type narrowReviewLane struct{ *scriptedConfidentialityBrain }
+
+func (narrowReviewLane) PromptWindow() int { return 32 }
+
+func TestMailRevisionCannotTrustACutPrompt(t *testing.T) {
+	e := integration.Setup(t)
+	id := seedHeldThreadMail(t, e, "small", "client@example.test", "Review")
+	q := seedThreadQuestion(t, e, "small", id)
+	lane := narrowReviewLane{&scriptedConfidentialityBrain{ownerDSN: testdb.For(t).OwnerDSN, kind: confidentialityOrdinary, confidence: .99, id: q}}
+	if err := NewConfidentialityVerdictEngine(e.Pool, lane, slog.Default()).RunWorkspace(revisionContext(t), 1); err != nil {
+		t.Fatal(err)
+	}
+	if threadStatus(t, e, q) != capture.VerdictUnsure || activityAudience(t, e, id) != "participants" {
+		t.Fatal("trusted an opening answer beyond the prompt window")
+	}
+}
+
+func TestMailRevisionRetractsPersonalContactDespiteUnreadFile(t *testing.T) {
+	e := integration.Setup(t)
+	const sender = "relative@example.test"
+	id := seedHeldThreadMail(t, e, "private", sender, "Birthday")
+	q := seedThreadQuestion(t, e, "private", id)
+	contact := seedCapturedContact(t, e, sender)
+	blob := blobstore.NewMemory()
+	e.CaptureMailFile(t, blob, id, "photo.png", "image/png", []byte("unread"))
+	lane := &scriptedConfidentialityBrain{ownerDSN: testdb.For(t).OwnerDSN, kind: confidentialityPersonal, confidence: .99, id: q}
+	if err := NewConfidentialityVerdictEngine(e.Pool, lane, slog.Default()).WithObjectStore(blob).RunWorkspace(revisionContext(t), 1); err != nil {
+		t.Fatal(err)
+	}
+	if !contactIsArchived(t, e, contact) || threadStatus(t, e, q) != capture.VerdictHeld {
+		t.Fatal("incomplete evidence prevented a personal restriction")
 	}
 }

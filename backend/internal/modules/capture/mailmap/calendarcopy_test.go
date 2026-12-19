@@ -71,3 +71,20 @@ func TestMeetInstructionsRejectFreeTextBetweenLinks(t *testing.T) {
 		}
 	}
 }
+
+func TestCalendarReviewRequiresAllTheWords(t *testing.T) {
+	const start = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n"
+	const end = "END:VEVENT\r\nEND:VCALENDAR\r\n"
+	plain := []byte(start + "COMMENT:Compen\r\n sation\r\n" + end)
+	if got, ok := CalendarReviewText(plain, len(plain)); !ok || !bytes.Contains([]byte(got), []byte("COMMENT:Compensation")) {
+		t.Fatalf("lost a folded note %q", got)
+	}
+	if _, ok := CalendarReviewText(plain, len(plain)-1); ok {
+		t.Fatal("approved a partial calendar")
+	}
+	for _, field := range []string{"ATTACH:plan.pdf", "IMAGE:dAtA:image/png;base64,aA==", "X-ALT-DESC:<img src=data:image/png;base64,aA==>", "X-NOTE;ENCODING=BASE64:abc", "X-NOTE;VALUE=BINARY:abc", "END:VALARM", "BEGIN:VEVENT", "not a field"} {
+		if _, ok := CalendarReviewText([]byte(start+field+"\r\n"+end), 1024); ok {
+			t.Errorf("read %q as plain text", field)
+		}
+	}
+}

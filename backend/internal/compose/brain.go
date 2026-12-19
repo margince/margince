@@ -423,6 +423,8 @@ type routerBrain struct {
 	companyContext *companyContextProvider
 }
 
+func (b routerBrain) PromptWindow() int { return b.router.PromptWindow(b.task) }
+
 // AttachmentMIMEs answers what a caller may hand this lane as a document part:
 // what every bound rung of the task's ladder declares it carries. A lane whose
 // task is never handed one simply never asks.

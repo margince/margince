@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
@@ -139,4 +140,46 @@ func (m Message) eventParticipant(line string) bool {
 		}
 	}
 	return false
+}
+
+// CalendarReviewText keeps notes and attendee fields that a schedule view omits.
+// Encoded payloads and nested files need a separate reader before disclosure.
+func CalendarReviewText(raw []byte, limit int) (string, bool) {
+	if limit <= 0 || !utf8.Valid(raw) || utf8.RuneCount(raw) > limit {
+		return "", false
+	}
+	lines := unfoldICalendar(bytes.TrimSpace(raw))
+	if len(lines) < 3 || !strings.EqualFold(lines[0], "BEGIN:VCALENDAR") || !strings.EqualFold(lines[len(lines)-1], "END:VCALENDAR") {
+		return "", false
+	}
+	var stack []string
+	for i, text := range lines {
+		if text == "" {
+			continue
+		}
+		line, ok := parseICalLine(text)
+		if !ok || line.name == "" || line.is("ATTACH") || strings.Contains(strings.ToLower(text), "data:") ||
+			line.param("ENCODING") != "" || strings.EqualFold(strings.TrimSpace(line.param("VALUE")), "BINARY") {
+			return "", false
+		}
+		switch {
+		case line.is("BEGIN"):
+			if i > 0 && strings.EqualFold(line.value, "VCALENDAR") {
+				return "", false
+			}
+			stack = append(stack, line.value)
+		case line.is("END"):
+			if len(stack) == 0 || !strings.EqualFold(stack[len(stack)-1], line.value) {
+				return "", false
+			}
+			stack = stack[:len(stack)-1]
+			if len(stack) == 0 && i != len(lines)-1 {
+				return "", false
+			}
+		}
+	}
+	if len(stack) != 0 {
+		return "", false
+	}
+	return strings.Join(lines, "\n"), true
 }

@@ -10,7 +10,12 @@ separately. Who can see the evidence? Does this reader need the message? Who owe
 1. Capture records one import per mailbox. For classified mail the revision check keeps an
    unfamiliar message pending even after an ordinary exchange with the same sender. The claim
    binds the body, subject, participants and document revisions. The writer checks again under
-   lock. Missing or changed evidence cannot open the message. A second importing seat can still
+   lock. With revision checks enabled, the reviewer reads beyond the inbox preview.
+   The [body limit](../../backend/internal/modules/capture/mailrevision.go) and
+   [document limits](../../backend/internal/compose/confidentialitydocuments.go) bound the review.
+   A calendar file must include the full invitation, including folded notes. An embedded
+   attachment, unreadable page or missing text keeps the message on hold. Partial evidence
+   can still justify restricting access. It cannot clear the message. A second importing seat can still
    limit access. The existing audience calculation, private-contact retraction and visibility
    checks apply. The owner category grants no access to any downstream reader.
 2. The owner pass takes the importing colleague's current grants. It checks content visibility
