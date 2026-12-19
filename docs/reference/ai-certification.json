@@ -1,9 +1,9 @@
 {
   "totals": {
     "sites": 65,
-    "sites_best_current": 50,
+    "sites_best_current": 49,
     "sites_best_partial": 0,
-    "sites_best_stale": 14,
+    "sites_best_stale": 15,
     "sites_absent": 1,
     "scenarios": 407,
     "records": 468,
@@ -371,7 +371,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -381,7 +381,7 @@
             },
             "same_model": true,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 21,
@@ -1571,7 +1571,7 @@
             "env": "eu_hosted"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -1581,7 +1581,7 @@
             },
             "same_model": true,
             "band": "certified",
-            "state": "current",
+            "state": "stale",
             "measured_on": {
               "provider": "gemini",
               "model": "gemini-3.1-flash-lite",
@@ -2905,7 +2905,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -2915,7 +2915,7 @@
             },
             "same_model": true,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 21,
@@ -4020,7 +4020,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -4030,7 +4030,7 @@
             },
             "same_model": true,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 21,
@@ -5135,7 +5135,7 @@
             "env": "cloud_frontier"
           },
           "band": "supported_degraded",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -5145,7 +5145,7 @@
             },
             "same_model": false,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 30,
@@ -6250,7 +6250,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -6260,7 +6260,7 @@
             },
             "same_model": true,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 21,
@@ -7365,7 +7365,7 @@
             "env": "eu_hosted"
           },
           "band": "not_supported",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -7375,7 +7375,7 @@
             },
             "same_model": true,
             "band": "not_supported",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 84,
@@ -9357,7 +9357,7 @@
       "usable_with_care": 4,
       "not_reliable_yet": 3,
       "too_few_runs": 20,
-      "recheck_pending": 38,
+      "recheck_pending": 39,
       "judges": [
         "gemini-3.8-flash"
       ],
@@ -9369,9 +9369,9 @@
             "env": "cloud_frontier"
           },
           "sites": 57,
-          "sites_current": 22,
+          "sites_current": 21,
           "sites_partial": 0,
-          "sites_stale": 35,
+          "sites_stale": 36,
           "runs": 1299,
           "passed": 1252,
           "reliability": 0.9638183217859893,
@@ -9674,7 +9674,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 21,
           "passed": 21,
           "records": 1,
@@ -10377,7 +10377,7 @@
       "usable_with_care": 5,
       "not_reliable_yet": 5,
       "too_few_runs": 19,
-      "recheck_pending": 15,
+      "recheck_pending": 16,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -10389,9 +10389,9 @@
             "env": "cloud_frontier"
           },
           "sites": 64,
-          "sites_current": 49,
+          "sites_current": 48,
           "sites_partial": 0,
-          "sites_stale": 15,
+          "sites_stale": 16,
           "runs": 1797,
           "passed": 1732,
           "reliability": 0.9638286032276016,
@@ -10669,7 +10669,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 21,
           "passed": 21,
           "records": 1,
@@ -11372,7 +11372,7 @@
       "usable_with_care": 8,
       "not_reliable_yet": 6,
       "too_few_runs": 16,
-      "recheck_pending": 38,
+      "recheck_pending": 39,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -11409,9 +11409,9 @@
             "env": "cloud_frontier"
           },
           "sites": 57,
-          "sites_current": 22,
+          "sites_current": 21,
           "sites_partial": 0,
-          "sites_stale": 35,
+          "sites_stale": 36,
           "runs": 1416,
           "passed": 1382,
           "reliability": 0.9759887005649718,
@@ -11689,7 +11689,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 21,
           "passed": 21,
           "records": 1,
@@ -12392,7 +12392,7 @@
       "usable_with_care": 4,
       "not_reliable_yet": 0,
       "too_few_runs": 17,
-      "recheck_pending": 15,
+      "recheck_pending": 16,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -12404,9 +12404,9 @@
             "env": "cloud_frontier"
           },
           "sites": 36,
-          "sites_current": 29,
+          "sites_current": 28,
           "sites_partial": 0,
-          "sites_stale": 7,
+          "sites_stale": 8,
           "runs": 1116,
           "passed": 1090,
           "reliability": 0.9767025089605734,
@@ -12716,7 +12716,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 21,
           "passed": 21,
           "records": 1,
@@ -13449,7 +13449,7 @@
       "usable_with_care": 14,
       "not_reliable_yet": 11,
       "too_few_runs": 11,
-      "recheck_pending": 19,
+      "recheck_pending": 20,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -13461,9 +13461,9 @@
             "env": "cloud_frontier"
           },
           "sites": 10,
-          "sites_current": 6,
+          "sites_current": 5,
           "sites_partial": 1,
-          "sites_stale": 3,
+          "sites_stale": 4,
           "runs": 642,
           "passed": 621,
           "reliability": 0.9672897196261683,
@@ -13486,9 +13486,9 @@
             "env": "cloud_frontier"
           },
           "sites": 62,
-          "sites_current": 43,
+          "sites_current": 42,
           "sites_partial": 1,
-          "sites_stale": 18,
+          "sites_stale": 19,
           "runs": 1899,
           "passed": 1660,
           "reliability": 0.8741442864665614,
@@ -13766,7 +13766,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 24,
           "passed": 24,
           "records": 2,
@@ -14469,7 +14469,7 @@
       "usable_with_care": 11,
       "not_reliable_yet": 13,
       "too_few_runs": 15,
-      "recheck_pending": 37,
+      "recheck_pending": 38,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -14506,9 +14506,9 @@
             "env": "eu_hosted"
           },
           "sites": 57,
-          "sites_current": 22,
+          "sites_current": 21,
           "sites_partial": 0,
-          "sites_stale": 35,
+          "sites_stale": 36,
           "runs": 1911,
           "passed": 1444,
           "reliability": 0.7556253270538985,
@@ -14786,7 +14786,7 @@
             "env": "eu_hosted"
           },
           "band": "not_supported",
-          "state": "current",
+          "state": "stale",
           "runs": 84,
           "passed": 51,
           "records": 1,
@@ -15474,9 +15474,9 @@
         "env": "cloud_frontier"
       },
       "sites": 57,
-      "sites_current": 22,
+      "sites_current": 21,
       "sites_partial": 0,
-      "sites_stale": 35,
+      "sites_stale": 36,
       "runs": 1299,
       "passed": 1252,
       "reliability": 0.9638183217859893,
@@ -15524,9 +15524,9 @@
         "env": "cloud_frontier"
       },
       "sites": 60,
-      "sites_current": 31,
+      "sites_current": 30,
       "sites_partial": 0,
-      "sites_stale": 29,
+      "sites_stale": 30,
       "runs": 1710,
       "passed": 1636,
       "reliability": 0.9567251461988304,
@@ -15702,9 +15702,9 @@
         "env": "cloud_frontier"
       },
       "sites": 64,
-      "sites_current": 49,
+      "sites_current": 48,
       "sites_partial": 0,
-      "sites_stale": 15,
+      "sites_stale": 16,
       "runs": 1797,
       "passed": 1732,
       "reliability": 0.9638286032276016,
@@ -15727,9 +15727,9 @@
         "env": "cloud_frontier"
       },
       "sites": 10,
-      "sites_current": 6,
+      "sites_current": 5,
       "sites_partial": 1,
-      "sites_stale": 3,
+      "sites_stale": 4,
       "runs": 642,
       "passed": 621,
       "reliability": 0.9672897196261683,
@@ -15752,9 +15752,9 @@
         "env": "cloud_frontier"
       },
       "sites": 64,
-      "sites_current": 43,
+      "sites_current": 42,
       "sites_partial": 1,
-      "sites_stale": 20,
+      "sites_stale": 21,
       "runs": 2331,
       "passed": 2092,
       "reliability": 0.8974688974688975,
@@ -15802,9 +15802,9 @@
         "env": "eu_hosted"
       },
       "sites": 60,
-      "sites_current": 22,
+      "sites_current": 21,
       "sites_partial": 0,
-      "sites_stale": 38,
+      "sites_stale": 39,
       "runs": 2184,
       "passed": 1608,
       "reliability": 0.7362637362637363,
@@ -15852,9 +15852,9 @@
         "env": "cloud_frontier"
       },
       "sites": 59,
-      "sites_current": 22,
+      "sites_current": 21,
       "sites_partial": 0,
-      "sites_stale": 37,
+      "sites_stale": 38,
       "runs": 1485,
       "passed": 1445,
       "reliability": 0.9730639730639731,
@@ -24433,23 +24433,8 @@
       "key": "deal_verdict/deal_verdict",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-3.1-flash-lite",
-          "env": "cloud_frontier"
-        },
-        "band": "certified",
-        "runs": 21,
-        "passed": 21,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.927459,
-          "upper": 1
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "a_friendly_check_in_changes_nothing",
@@ -24501,10 +24486,10 @@
             "model": "claude-haiku-5-5",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "gemini-3.8-flash",
-          "scenarios_measured": 7,
+          "scenarios_measured": 0,
           "scenarios_total": 7,
           "runs": 21,
           "passed": 21,
@@ -24521,7 +24506,27 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_cause": {
+            "prompt_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
+            "grader_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ]
+          }
         },
         {
           "binding": {
@@ -24529,10 +24534,10 @@
             "model": "gemini-3.1-flash-lite",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 7,
+          "scenarios_measured": 0,
           "scenarios_total": 7,
           "runs": 21,
           "passed": 21,
@@ -24549,7 +24554,27 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_cause": {
+            "prompt_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
+            "grader_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ]
+          }
         },
         {
           "binding": {
@@ -24583,7 +24608,13 @@
               "a_verbal_yes_names_the_price_and_moves_the_chances"
             ],
             "prompt_changed": [
-              "a_verbal_yes_names_the_price_and_moves_the_chances"
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
             ],
             "grader_changed": [
               "a_friendly_check_in_changes_nothing",
@@ -24602,10 +24633,10 @@
             "model": "deepseek/deepseek-v4.1-flash",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 7,
+          "scenarios_measured": 0,
           "scenarios_total": 7,
           "runs": 21,
           "passed": 21,
@@ -24622,7 +24653,27 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_cause": {
+            "prompt_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
+            "grader_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ]
+          }
         },
         {
           "binding": {
@@ -24630,10 +24681,10 @@
             "model": "google/gemma-4-26b-a4b-it",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 7,
+          "scenarios_measured": 0,
           "scenarios_total": 7,
           "runs": 30,
           "passed": 28,
@@ -24650,7 +24701,27 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_cause": {
+            "prompt_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
+            "grader_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ]
+          }
         },
         {
           "binding": {
@@ -24658,10 +24729,10 @@
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 7,
+          "scenarios_measured": 0,
           "scenarios_total": 7,
           "runs": 24,
           "passed": 24,
@@ -24678,7 +24749,27 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_cause": {
+            "prompt_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
+            "grader_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ]
+          }
         },
         {
           "binding": {
@@ -24686,10 +24777,10 @@
             "model": "mistralai/mistral-small-2603",
             "env": "eu_hosted"
           },
-          "state": "current",
+          "state": "stale",
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 7,
+          "scenarios_measured": 0,
           "scenarios_total": 7,
           "runs": 84,
           "passed": 51,
@@ -24706,7 +24797,27 @@
             "invalid": 24,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_cause": {
+            "prompt_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
+            "grader_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ]
+          }
         },
         {
           "binding": {
@@ -24714,10 +24825,10 @@
             "model": "openai/gpt-6-luna",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 7,
+          "scenarios_measured": 0,
           "scenarios_total": 7,
           "runs": 21,
           "passed": 21,
@@ -24734,7 +24845,27 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_cause": {
+            "prompt_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
+            "grader_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyer_asks_for_the_contract_and_the_deal_moves_on",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ]
+          }
         },
         {
           "binding": {

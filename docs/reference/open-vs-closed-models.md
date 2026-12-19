@@ -9,12 +9,12 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 
 | Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Of the grades, awaiting re-check | Cost of one run of each feature | Against Gemini |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Google Gemini | closed | 32 | 5 | 1 | 1 | 9 | $0.0662 (38 of 39 features priced) | 1.0× |
-| Anthropic Claude | closed | 31 | 4 | 3 | 1 | 21 | $0.2566 (38 of 39 features priced) | 3.9× |
-| OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 1 | 21 | $0.0470 (38 of 39 features priced) | 0.7× |
-| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 21 | 9 | 8 | 1 | 14 | $0.0295 (38 of 39 features priced) | 0.4× |
-| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 29 | 6 | 3 | 1 | 9 | $0.0467 (38 of 39 features priced) | 0.7× |
-| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 20 | 2 | 20 | $0.0868 (37 of 39 features priced) | 1.4× |
+| Google Gemini | closed | 32 | 5 | 1 | 1 | 10 | $0.0662 (38 of 39 features priced) | 1.0× |
+| Anthropic Claude | closed | 31 | 4 | 3 | 1 | 22 | $0.2566 (38 of 39 features priced) | 3.9× |
+| OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 1 | 22 | $0.0470 (38 of 39 features priced) | 0.7× |
+| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 21 | 9 | 8 | 1 | 15 | $0.0295 (38 of 39 features priced) | 0.4× |
+| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 29 | 6 | 3 | 1 | 10 | $0.0467 (38 of 39 features priced) | 0.7× |
+| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 20 | 2 | 21 | $0.0868 (37 of 39 features priced) | 1.4× |
 
 Read the counts as a rough order. Each grade rests on one run, and an older record may be graded by another judge, so a gap of one or two features says little.
 
@@ -38,7 +38,7 @@ The standard is Google Gemini.
 | Onboarding read | Usable with care (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0007 | $0.0006 |
 | Document corpus question | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0019 | $0.0006 |
 | Deal status card | Not reliable yet · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`google/gemma-4-31b-it`) | $0.0011 | $0.0009 |
-| Checking the dates, amount and chances of a deal | Ready (`gemini-3.1-flash-lite`) | Usable with care (`google/gemma-4-26b-a4b-it`) | $0.0005 | $0.0005 |
+| Checking the dates, amount and chances of a deal | Ready · re-check pending (`gemini-3.1-flash-lite`) | Usable with care · re-check pending (`google/gemma-4-26b-a4b-it`) | $0.0005 | $0.0005 |
 | Document extraction | Ready (`gemini-3.8-flash`) | Not reliable yet (`google/gemma-4-31b-it`) | $0.0018 | $0.0003 |
 | Reply drafting | Usable with care · re-check pending (`gemini-3.8-flash`) | Usable with care · re-check pending (`google/gemma-4-31b-it`) | $0.0035 | $0.0016 |
 | Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0007 | $0.0008 |
@@ -68,7 +68,6 @@ The standard is Google Gemini.
 
 Gemini is Ready and this setup is not, on these features with current measurements:
 
-- Checking the dates, amount and chances of a deal
 - Document extraction
 - Company fit assessment
 - Website research
@@ -81,6 +80,7 @@ Gemini is Ready and this setup is not, on these features that wait for a re-chec
 
 - Agent reasoning loop
 - Message classification
+- Checking the dates, amount and chances of a deal
 - Natural-language search
 - Assessing a sales report
 - Checking whether the reply answered the request
@@ -105,7 +105,7 @@ The standard is Google Gemini.
 | Onboarding read | Usable with care (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0007 | $0.0005 |
 | Document corpus question | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0019 | $0.0004 |
 | Deal status card | Not reliable yet · re-check pending (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0011 | $0.0014 |
-| Checking the dates, amount and chances of a deal | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0005 | $0.0004 |
+| Checking the dates, amount and chances of a deal | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0005 | $0.0004 |
 | Document extraction | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0018 | $0.0005 |
 | Reply drafting | Usable with care · re-check pending (`gemini-3.8-flash`) | Usable with care · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0035 | $0.0013 |
 | Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0007 | $0.0020 |
@@ -164,7 +164,7 @@ The standard is Google Gemini.
 | Onboarding read | Usable with care (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0007 | $0.0003 |
 | Document corpus question | Ready (`gemini-3.8-flash`) | Ready (`mistralai/mistral-large-4-0`) | $0.0019 | $0.0049 |
 | Deal status card | Not reliable yet · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0011 | $0.0005 |
-| Checking the dates, amount and chances of a deal | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0005 | $0.0002 |
+| Checking the dates, amount and chances of a deal | Ready · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0005 | $0.0002 |
 | Document extraction | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`mistralai/mistral-large-4-0`) | $0.0018 | $0.0051 |
 | Reply drafting | Usable with care · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0035 | $0.0007 |
 | Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0007 | $0.0003 |
@@ -195,7 +195,6 @@ The standard is Google Gemini.
 Gemini is Ready and this setup is not, on these features with current measurements:
 
 - First-time sender check
-- Checking the dates, amount and chances of a deal
 - Signature enrichment
 - Offer drafting
 - Buying-role reading
@@ -210,6 +209,7 @@ Gemini is Ready and this setup is not, on these features that wait for a re-chec
 - Message classification
 - Thread confidentiality check
 - Chat channel summary
+- Checking the dates, amount and chances of a deal
 - Company fit assessment
 - Natural-language search
 - Unanswered-message triage
