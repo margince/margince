@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import {
   day,
+  findPressableVerb,
   jsonResponse,
   renderWorklist,
   row,
@@ -279,9 +280,7 @@ describe("a waiting message whose prepared move is the reply", () => {
     aWaitingRow();
 
     await user.click(
-      await screen.findByRole("button", {
-        name: en["worklist.verb.draft_reply_now"],
-      }),
+      await findPressableVerb(en["worklist.verb.draft_reply_now"]),
     );
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeNull();
@@ -314,9 +313,7 @@ describe("a waiting message whose prepared move is the reply", () => {
     const user = userEvent.setup();
 
     await user.click(
-      await screen.findByRole("button", {
-        name: en["worklist.verb.draft_reply_now"],
-      }),
+      await findPressableVerb(en["worklist.verb.draft_reply_now"]),
     );
     await waitFor(() => expect(asked).toHaveLength(1));
   });
