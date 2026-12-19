@@ -53,9 +53,9 @@ Worklist mail reader checks who owes a reply, includes messages filed on a conta
 Account owners can reuse routine briefs that day if the same cited evidence is over a week old. New deal activity replaces old advice even without a summary. Home keeps the last review time.
 
 When mail is removed, Home keeps advice only if its saved sources rule out that mail and the records made from it.
-If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It leaves the advice
-blank until the next review. The worker can replace a missing review outside working hours. Readers can also
-ask for a new review. Both use the same [daily slots](../../backend/internal/compose/sellerday/slots.go).
+If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It can show an old review with its own time once the
+worker checks the same facts and every record it read. If that fails, a reader or the worker can use the next available
+hour to replace missing advice. Both use the same [daily slots](../../backend/internal/compose/sellerday/slots.go).
 
 An earlier decision to wait cannot hide new work. A check on a reply or promise you owe shows its advice beside that
 work and leaves the work on the row. A change to access, including a grant expiring, hides the saved advice. Your own
