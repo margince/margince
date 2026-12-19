@@ -16,10 +16,10 @@ import (
 // The facts a new_opportunity cite carries under "fields". Deal Scout reads an
 // explicit request as enough to open a deal on its own.
 const (
-	RequestKindKey  = "request_kind"
-	BudgetQuoteKey  = "budget_quote"
-	DecisionDateKey = "decision_date"
-	// An older signal can carry a model date without supporting words.
+	RequestKindKey       = "request_kind"
+	BudgetQuoteKey       = "budget_quote"
+	ModelDecisionDateKey = "decision_date"
+	// Only a date verified against the buyer’s words may reach a deal.
 	verifiedDecisionDay = "verified_decision_day"
 	RequestKindExplicit = "explicit_request"
 	RequestKindNeed     = "need"

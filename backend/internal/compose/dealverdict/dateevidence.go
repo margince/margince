@@ -15,7 +15,7 @@ import (
 // Match the commitment and day together. A deadline elsewhere in the same
 // message cannot supply the day, even when the model quotes only part of it.
 const (
-	decisionEN = `(?:we|I|our board|our committee) (?:will )?(?:sign(?: the (?:contract|agreement))?|decide|make (?:our |the )?(?:final )?decision) on`
+	decisionEN = `(?:we|I|our board|our committee)(?: will|['’]ll)? (?:sign(?: the (?:contract|agreement))?|decide|make (?:our |the )?(?:final )?decision) on`
 	decisionDE = `wir (?:(?:unterschreiben|unterzeichnen)(?: den vertrag)?|entscheiden|treffen (?:unsere |die )?entscheidung) am`
 	decisionVI = `(?:chúng tôi|tôi) (?:sẽ )?(?:ký hợp đồng|quyết định) (?:vào )?ngày`
 	exactDay   = `\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.\d{4}|\d{1,2}\.? \pL+\.? \d{4}|\pL+ \d{1,2},? \d{4}|\d{1,2} tháng \d{1,2} năm \d{4}`
@@ -24,6 +24,7 @@ const (
 var (
 	commitment = regexp.MustCompile(`(?i)(?:` + decisionEN + `|` + decisionDE + `|` + decisionVI + `) (` + exactDay + `)`)
 	// Leave questions, conditions and alternatives to the owner.
+	uncertain = regexp.MustCompile(`(?i)(?:^|[^\pL])(?:if|unless|subject to|pending|not|nothing|unconfirmed|provisional|tentative|example|falls|wenn|vorbehaltlich|nicht|noch offen|nếu|chưa|không)(?:$|[^\pL])`)
 	leadIn    = regexp.MustCompile(`(?i)(?:^|[.!] |, so |^(?:hi|dear|hello|hallo|guten tag|chào)(?: [\pL-]+){0,3}, )$`)
 	ending    = regexp.MustCompile(`(?i)^(?: and (?:start|launch|begin) in (\pL+))?[.!]?(?: (?:thanks|thank you|best regards|regards|vielen dank|viele grüße|cảm ơn|trân trọng)[,!]?(?: [\pL-]+){0,2})?$`)
 	dateParts = strings.NewReplacer(".", " ", ",", " ", " tháng ", " ", " năm ", " ")
@@ -39,7 +40,8 @@ func DecisionQuote(body string, day time.Time) string {
 	}
 	m := matches[0]
 	tail := ending.FindStringSubmatch(text[m[1]:])
-	if tail == nil || !leadIn.MatchString(text[:m[0]]) || !namesDay(text[m[2]:m[3]], day) {
+	prefix := text[:m[0]]
+	if tail == nil || !leadIn.MatchString(prefix) || uncertain.MatchString(prefix) || !namesDay(text[m[2]:m[3]], day) {
 		return ""
 	}
 	if _, ok := textlang.MonthWord(strings.ToLower(tail[1])); tail[1] != "" && !ok {

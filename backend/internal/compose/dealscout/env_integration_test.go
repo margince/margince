@@ -134,7 +134,7 @@ func (e *requestEnv) opportunity(message, buyer ids.UUID, kind, budget string) m
 		"quote": "Please send a quotation.", "due_date": "", "confidence": 0.9,
 		"commercial_role": "buyer", "buyer_ref": "contact:" + buyer.String(),
 		dealscout.RequestKindKey: kind, dealscout.BudgetQuoteKey: budget,
-		dealscout.DecisionDateKey: e.decisionDay(),
+		dealscout.ModelDecisionDateKey: e.decisionDay(),
 	}
 }
 
