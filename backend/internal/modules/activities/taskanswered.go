@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -19,6 +20,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
+
+const followUpEvidence = "follow_up_guard"
 
 const taskAnsweredBy = "task_answered_by"
 
@@ -38,10 +41,16 @@ func (s *Store) CompleteContactTasksAnsweredByTx(ctx context.Context, tx pgx.Tx,
 		return 0, err
 	}
 	var stamp string
+	var guard *crmcontracts.FollowUpGuard
 	var sender *ids.UUID
 	args := schedulingArgs{}
-	query := `SELECT sent.captured_by,` + answeringSenderSQL("sent") + ` FROM activity sent WHERE sent.id=` + args.add(email) + ` AND ` + answeringMailSQL("sent")
-	if err := tx.QueryRow(ctx, query, args...).Scan(&stamp, &sender); errors.Is(err, pgx.ErrNoRows) {
+	query := `SELECT sent.captured_by,` + answeringSenderSQL("sent") + `,
+ (SELECT logged.evidence->'` + followUpEvidence + `' FROM comms_outbound receipt
+ JOIN audit_log logged ON logged.entity_type='activity' AND logged.entity_id=receipt.activity_id AND logged.action='create'
+ WHERE receipt.activity_id=sent.id AND receipt.answers_activity_id IS NOT NULL AND receipt.status='sent'
+ AND logged.evidence ? '` + followUpEvidence + `' LIMIT 1)
+ FROM activity sent WHERE sent.id=` + args.add(email) + ` AND ` + answeringMailSQL("sent")
+	if err := tx.QueryRow(ctx, query, args...).Scan(&stamp, &sender, &guard); errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
 	} else if err != nil {
 		return 0, err
@@ -50,11 +59,31 @@ func (s *Store) CompleteContactTasksAnsweredByTx(ctx context.Context, tx pgx.Tx,
 	if human == "" {
 		return 0, nil
 	}
+	if guard != nil {
+		return s.completeGuardedReviewTx(ctx, tx, email, human, guard)
+	}
 	tasks, err := tasksAnsweredByTx(ctx, tx, email, human, nil)
 	if err != nil {
 		return 0, err
 	}
 	return s.closeAnsweredTasksTx(ctx, tx, email, tasks, nil)
+}
+
+// A guarded send answers one verified review, even when only the deal
+// is linked. A later edit or Undo must survive a delayed or repeated receipt.
+func (s *Store) completeGuardedReviewTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, guard *crmcontracts.FollowUpGuard) (int, error) {
+	var task ids.UUID
+	err := tx.QueryRow(ctx, `SELECT task.id FROM activity task
+ WHERE task.id=@review AND task.version=@revision AND task.assignee_id::text=@sender
+ AND task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.restricted_at IS NULL
+ AND `+overnightReviewSQL("task")+` FOR UPDATE`, pgx.NamedArgs{"review": guard.TaskId, "revision": guard.TaskVersion, "sender": human}).Scan(&task)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return s.closeAnsweredTasksTx(ctx, tx, email, []ids.UUID{task}, nil)
 }
 
 // answeringMailSQL is the mail side of the rule: our own attested, delivered,

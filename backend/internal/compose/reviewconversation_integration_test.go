@@ -15,6 +15,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -22,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 const proposalAddress = "offer@customer.example"
@@ -51,6 +53,13 @@ func (e *reconcileEnv) proposalBuyer(t *testing.T) ids.UUID {
 
 func TestOfferReviewChecksBothTabsBeforeStaging(t *testing.T) {
 	t.Parallel()
+	for _, change := range []string{"unchanged", "edited", "reassigned"} {
+		t.Run(change, func(t *testing.T) { checkProposalSend(t, change) })
+	}
+}
+
+func checkProposalSend(t *testing.T, change string) {
+	t.Helper()
 	e := setupReconcile(t)
 	buyer := e.proposalBuyer(t)
 	e.WsExec(t, `INSERT INTO role_assignment(role_id,user_id) SELECT id,@user FROM role WHERE key='rep'`, pgx.NamedArgs{"user": e.Rep1})
@@ -85,6 +94,10 @@ func TestOfferReviewChecksBothTabsBeforeStaging(t *testing.T) {
 	assertReviewTarget(t, task)
 	move := task.FollowUpMove
 	guard := &crmcontracts.FollowUpGuard{TaskId: task.Id, TaskVersion: task.Version, SourceVersion: move.Basis.SourceVersion}
+	other, _, err := e.Activities.LogActivity(reader, activities.LogActivityInput{Kind: "task", Subject: new("Call about billing"), Source: "manual", AssigneeID: new(ids.From[ids.UserKind](e.Rep1)), Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: buyer}}})
+	if err != nil {
+		t.Fatal(err)
+	}
 	adapter := newCommsAdapter(e.Pool, nil, nil, SendPath{PublicBaseURL: "https://mail.example.test", Delivery: realDeliveryStager(t, e.Env)})
 	send := func(blind ...string) error {
 		_, err := adapter.store.SendEmail(reader, activities.FromActivity(ids.From[ids.ActivityKind](anchor)), activities.SendEmailInput{
@@ -112,5 +125,58 @@ func TestOfferReviewChecksBothTabsBeforeStaging(t *testing.T) {
 	}
 	if count := e.WsCount(t, `SELECT count(*) FROM comms_outbound WHERE answers_activity_id=@mail AND thread_key=@thread`, pgx.NamedArgs{"mail": anchor, "thread": key}); count != 1 {
 		t.Fatalf("got %d deliveries on the original thread", count)
+	}
+
+	if change != "unchanged" {
+		edit := activities.UpdateActivityInput{IfVersion: task.Version}
+		if change == "edited" {
+			edit.Subject = new("Call after the board meeting")
+		} else {
+			edit.AssigneeID = new(ids.From[ids.UserKind](e.Rep2))
+		}
+		if _, err := e.Activities.UpdateActivity(e.Admin(), ids.From[ids.ActivityKind](ids.UUID(task.Id)), edit); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.checkReviewDelivery(t, reader, anchor, ids.UUID(task.Id), change == "unchanged")
+	if got := e.WsCount(t, `SELECT count(*) FROM activity WHERE id=@other AND NOT is_done`, pgx.NamedArgs{"other": other.Id}); got != 1 {
+		t.Fatal("the reply closed a different task")
+	}
+}
+
+func (e *reconcileEnv) checkReviewDelivery(t *testing.T, reader context.Context, anchor, task ids.UUID, completes bool) {
+	t.Helper()
+	var delivery ids.UUID
+	if err := e.Pool.QueryRow(reader, `SELECT id FROM comms_outbound WHERE answers_activity_id=@anchor`, pgx.NamedArgs{"anchor": anchor}).Scan(&delivery); err != nil {
+		t.Fatal(err)
+	}
+	settle := sentPartySettlement(e.Pool)
+	system := principal.SystemActing(reader, "system:completion-test")
+	check := func(done bool) {
+		t.Helper()
+		if err := settle(system, delivery); err != nil {
+			t.Fatal(err)
+		}
+		row, err := e.Activities.GetActivity(e.Admin(), ids.From[ids.ActivityKind](task), storekit.LiveOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if row.IsDone == nil || *row.IsDone != done {
+			t.Fatalf("expected task completion state %v", done)
+		}
+	}
+	check(false)
+	store := comms.NewStore(e.DB(), time.Now, e.Activities)
+	if err := store.RecordSent(sendWorkerScope(reader), delivery, connector.SendReceipt{ProviderMessageID: "accepted-review"}); err != nil {
+		t.Fatal(err)
+	}
+	check(completes)
+	check(completes)
+	want := 0
+	if completes {
+		want = 1
+	}
+	if got := e.WsCount(t, `SELECT count(*) FROM audit_log a JOIN comms_outbound c ON c.activity_id::text=a.evidence->>'task_answered_by' WHERE a.entity_id=@task AND c.id=@delivery`, pgx.NamedArgs{"task": task, "delivery": delivery}); got != want {
+		t.Fatalf("got %d completions for one receipt, want %d", got, want)
 	}
 }

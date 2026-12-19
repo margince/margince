@@ -62,6 +62,7 @@ func activityCapturedPayload(ctx context.Context, in LogActivityInput) (crmcontr
 }
 
 type LogActivityInput struct {
+	followUpGuard   *crmcontracts.FollowUpGuard
 	sourceAuthority SourceAuthority
 	DueIntent       *crmcontracts.IntentTime
 	RemindIntent    *crmcontracts.IntentTime

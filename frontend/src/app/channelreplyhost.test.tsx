@@ -3,7 +3,7 @@
 
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
@@ -34,9 +34,9 @@ const CLOSED_CHAT: ChannelReplyProps = {
   businessReply: { anchor_id: "a-chat", refusal: "window_closed" },
 };
 
-function ChatMessageRow() {
+function ReplyRow({ target }: { target: ChannelReplyProps }) {
   const reply = useChannelReply();
-  return reply === null ? <p>no host</p> : reply(CLOSED_CHAT);
+  return reply === null ? <p>no host</p> : reply(target);
 }
 
 // The session grants activity writes; the day holds one closed business chat;
@@ -93,7 +93,7 @@ afterEach(async () => {
   window.location.hash = "";
 });
 
-function renderUnder(host: boolean) {
+function renderUnder(host: boolean, target = CLOSED_CHAT) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -102,15 +102,32 @@ function renderUnder(host: boolean) {
       <LocaleProvider initial="en">
         {host ? (
           <ChannelReplyHost>
-            <ChatMessageRow />
+            <ReplyRow target={target} />
           </ChannelReplyHost>
         ) : (
-          <ChatMessageRow />
+          <ReplyRow target={target} />
         )}
       </LocaleProvider>
     </QueryClientProvider>,
   );
 }
+
+it("keeps the prepared action visible while the composer loads", async () => {
+  serveShell();
+  const name = en["worklist.verb.draft_follow_up_now"];
+  renderUnder(true, {
+    activityId: "proposal",
+    entityType: "deal",
+    entityId: "offer",
+    kind: "email",
+    prepared: { label: name, intent: "Ask about the proposal" },
+  });
+  const action = () => screen.getByRole("button", { name });
+  expect(action().getAttribute("aria-disabled")).toBe("true");
+  await waitFor(() =>
+    expect(action().getAttribute("aria-disabled")).not.toBe("true"),
+  );
+});
 
 describe("the shell's Reply to a chat message", () => {
   it("hands a surface under the host the composer's Reply", async () => {
