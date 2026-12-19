@@ -261,6 +261,7 @@ func TestHomeReviewKeepsOnShiftRecoveryWithinHourlySlots(t *testing.T) {
 }
 
 func TestHomeReviewChecksProfileReadsAndLegacyAdviceAfterNarrowing(t *testing.T) {
+	t.Parallel()
 	for _, field := range []string{"legacy", "contact", "company"} {
 		t.Run(field, func(t *testing.T) {
 			t.Parallel()
