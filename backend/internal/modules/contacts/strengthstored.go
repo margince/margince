@@ -158,11 +158,7 @@ func DirectionlessSendersPageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, 
 // MemberSendersPageTx selects contacts whose dates could include a message
 // from a member who used the same address. Directionless mail excludes members already.
 func MemberSendersPageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) (inspected, selected []ids.UUID, err error) {
-	return senderPageTx(ctx, tx, after, limit, `a.direction = 'inbound' AND EXISTS (
-		SELECT FROM activity_participant member
-		 WHERE member.activity_id = a.id AND member.role = 'from'
-		   AND member.user_id IS NOT NULL AND member.contact_id IS NULL
-		   AND `+relstrength.AddressProvesSQL("p.id", "lower(member.address)")+`)`)
+	return senderPageTx(ctx, tx, after, limit, relstrength.MemberSenderMatchesSQL("p.id", "a"))
 }
 
 func senderPageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int, match string) (inspected, selected []ids.UUID, err error) {

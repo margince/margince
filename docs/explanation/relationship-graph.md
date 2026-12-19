@@ -115,14 +115,10 @@ links the contact. An activity that is no longer held gets none of those writes.
 
 ### Who sent a received message
 
-A follow-up the contact asked for needs a message they wrote. `inboundQualifyingEvent` counts a
-received message filed under the contact only when its `from` participant names them. It asks
-through `authorIsTheSubject`, the same rule a reply uses. That rule matches the contact record.
-On a row that names no record, it matches the recipient's address or channel account.
-When a [sender row](../../backend/internal/shared/kernel/relstrength/sender.go) names only a
-member, a contact who uses the same address does not inherit that message.
-A [data task](../../backend/internal/compose/strengthdates/directionless.go) recalculates
-stored contact dates for earlier matches.
+For follow-ups and replies, `inboundQualifyingEvent` and `authorIsTheSubject` ask whether the
+contact wrote the message. The [sender row](../../backend/internal/shared/kernel/relstrength/sender.go)
+names the contact or, if it names no record, gives their address or channel account.
+A row that names only a member cannot count for a contact who has the same address.
 
 A message logged by hand names its sender like this:
 
