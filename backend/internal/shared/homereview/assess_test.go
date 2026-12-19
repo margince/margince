@@ -678,3 +678,92 @@ func TestReviewWithoutCompleteSourceProofCannotSurviveAMessageScrub(t *testing.T
 		t.Fatalf("reused advice lost its unproven source, got %v, %v", got, err)
 	}
 }
+
+func taskReview(t *testing.T, in Input) *Review {
+	t.Helper()
+	in.Reader, in.Revision, in.Day = "rep", "2", "2026-06-17"
+	review, err := Prepare(in, time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return review
+}
+
+func taskAnswer(why string) json.RawMessage {
+	return json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"act","why":"` + why + `","review":""}]}`)
+}
+
+func TestAReasonNamingAnotherMemberOnATaskIsRefusedWithoutTheirName(t *testing.T) {
+	t.Parallel()
+	members := []string{"Sara Lindqvist", "Omar Haddad", "Will Smith", "Mark Jones", "Ana Silva", "Ana Costa"}
+	task := Fact{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the confirmation"}
+	for why, refused := range map[string]bool{
+		"Sara Lindqvist owns this quote, so chase her.":  true,
+		"Ask for it today; Sara has the installer slot.": true,
+		"Omar Haddad": true,
+		"Send the confirmation before the installer releases the slot.": false,
+		"The buyer will respond, so mark the quote as sent.":            false,
+		"Sara needs it first.":                    false,
+		"Hope the slot holds; Ana will confirm.":  false,
+		"Sarah from the buyer side asked for it.": false,
+	} {
+		_, err := taskReview(t, Input{Members: members, Facts: []Fact{task}}).Accept(taskAnswer(why))
+		if (err != nil) != refused {
+			t.Errorf("%q: refused=%v err=%v", why, refused, err)
+		}
+		if err != nil {
+			for _, name := range members {
+				if strings.Contains(strings.ToLower(err.Error()), strings.ToLower(strings.Fields(name)[0])) {
+					t.Errorf("%q: the retry message %q carries the roster value %q", why, err, name)
+				}
+			}
+		}
+	}
+}
+
+func TestATaskReasonMayNameWhoseWordsTheTaskEvidenceCarries(t *testing.T) {
+	t.Parallel()
+	task := Fact{
+		ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the confirmation",
+		Entries: []Entry{{Record: "mail", Head: "RECEIVED", Text: "Sara Lindqvist asked for the slot."}},
+	}
+	in := Input{Members: []string{"Sara Lindqvist"}, Facts: []Fact{task}}
+	if _, err := taskReview(t, in).Accept(taskAnswer("Sara Lindqvist asked for it, so send it today.")); err != nil {
+		t.Errorf("a name the task's history carries was refused: %v", err)
+	}
+}
+
+func TestAColleagueNamedAsAnotherFactsHolderIsKnownWithoutARoster(t *testing.T) {
+	t.Parallel()
+	review := taskReview(t, Input{Facts: []Fact{
+		{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the quote"},
+		{ID: "deal", Kind: "deal", Owner: "colleague Sara Lindqvist", Summary: "Quiet deal"},
+	}})
+	answer := `{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Sara Lindqvist owns this.","review":""},{"id":"f2","action":"routine","why":"Quiet.","review":""}]}`
+	if _, err := review.Accept(json.RawMessage(answer)); err == nil {
+		t.Fatal("a task reason naming the other deal's owner was accepted")
+	}
+}
+
+func TestACutShortRosterIsNotChecked(t *testing.T) {
+	t.Parallel()
+	task := Fact{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the confirmation"}
+	in := Input{Members: []string{"Sara Lindqvist"}, MembersPartial: true, Facts: []Fact{task}}
+	if _, err := taskReview(t, in).Accept(taskAnswer("Sara Lindqvist owns this.")); err != nil {
+		t.Errorf("a partial roster was checked: %v", err)
+	}
+}
+
+func TestARenamedMemberChangesTheRosterDigest(t *testing.T) {
+	t.Parallel()
+	before := Input{Members: []string{"Sara Lindqvist", "Omar Haddad"}}.RosterDigest()
+	if before != (Input{Members: []string{"omar  haddad", "Sara Lindqvist"}}).RosterDigest() {
+		t.Error("the same roster in another order or spacing changed the digest")
+	}
+	if before == (Input{Members: []string{"Sara Berg", "Omar Haddad"}}).RosterDigest() {
+		t.Error("a renamed member left the digest unchanged")
+	}
+	if before == (Input{Members: []string{"Sara Lindqvist", "Omar Haddad"}, MembersPartial: true}).RosterDigest() {
+		t.Error("a cut roster has the digest of a whole one")
+	}
+}

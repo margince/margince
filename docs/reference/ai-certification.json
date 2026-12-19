@@ -1,11 +1,11 @@
 {
   "totals": {
     "sites": 65,
-    "sites_best_current": 49,
-    "sites_best_partial": 0,
+    "sites_best_current": 48,
+    "sites_best_partial": 1,
     "sites_best_stale": 15,
     "sites_absent": 1,
-    "scenarios": 407,
+    "scenarios": 409,
     "records": 468,
     "bindings": 17,
     "self_judged_records": 0
@@ -768,7 +768,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "partial",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -778,7 +778,7 @@
             },
             "same_model": true,
             "band": "certified",
-            "state": "current"
+            "state": "partial"
           },
           "abandoned": 0,
           "runs": 33,
@@ -2098,7 +2098,7 @@
             "env": "eu_hosted"
           },
           "band": "certified",
-          "state": "current",
+          "state": "partial",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -2108,7 +2108,7 @@
             },
             "same_model": true,
             "band": "certified",
-            "state": "current",
+            "state": "partial",
             "measured_on": {
               "provider": "gemini",
               "model": "gemini-3.1-flash-lite",
@@ -12404,8 +12404,8 @@
             "env": "cloud_frontier"
           },
           "sites": 36,
-          "sites_current": 28,
-          "sites_partial": 0,
+          "sites_current": 27,
+          "sites_partial": 1,
           "sites_stale": 8,
           "runs": 1116,
           "passed": 1090,
@@ -13071,7 +13071,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "partial",
           "runs": 33,
           "passed": 33,
           "records": 1,
@@ -15524,8 +15524,8 @@
         "env": "cloud_frontier"
       },
       "sites": 60,
-      "sites_current": 30,
-      "sites_partial": 0,
+      "sites_current": 29,
+      "sites_partial": 1,
       "sites_stale": 30,
       "runs": 1710,
       "passed": 1636,
@@ -29658,6 +29658,12 @@
           "file": "backend/internal/compose/aicert/corpus/home_review/account_owner_day_with_website_noise.yaml"
         },
         {
+          "name": "advice_keeps_a_task_with_its_recorded_holder",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/home_review/advice_keeps_a_task_with_its_recorded_holder.yaml"
+        },
+        {
           "name": "afternoon_before_leave_changes_its_order",
           "expects": "accepted",
           "graded_by": "judge",
@@ -35795,7 +35801,7 @@
       "key": "request_settlement/request_settle",
       "scope": "single_call",
       "missing_context_scopes": [],
-      "best_state": "current",
+      "best_state": "partial",
       "recommended": {
         "binding": {
           "provider": "gemini",
@@ -35810,9 +35816,15 @@
           "lower": 0.952587,
           "upper": 1
         },
-        "state": "current"
+        "state": "partial"
       },
       "scenarios": [
+        {
+          "name": "a_closing_reply_from_the_buyer_settles_the_request_in_english_german_and_vietnamese",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/request_settlement/customer_closing_reply_settles_en_de_vi.yaml"
+        },
         {
           "name": "a_new_ask_after_our_answer_is_a_separate_request",
           "expects": "accepted",
@@ -35891,7 +35903,7 @@
           "band": "certified",
           "judge": "gemini-3.8-flash",
           "scenarios_measured": 0,
-          "scenarios_total": 11,
+          "scenarios_total": 12,
           "runs": 27,
           "passed": 27,
           "reliability": 1,
@@ -35939,11 +35951,11 @@
             "model": "gemini-3.1-flash-lite",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "partial",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 11,
-          "scenarios_total": 11,
+          "scenarios_total": 12,
           "runs": 33,
           "passed": 33,
           "reliability": 1,
@@ -35971,7 +35983,7 @@
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 11,
+          "scenarios_total": 12,
           "runs": 42,
           "passed": 27,
           "reliability": 0.6428571428571429,
@@ -36028,7 +36040,7 @@
           "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 11,
+          "scenarios_total": 12,
           "runs": 30,
           "passed": 30,
           "reliability": 1,
@@ -36082,7 +36094,7 @@
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 11,
+          "scenarios_total": 12,
           "runs": 48,
           "passed": 38,
           "reliability": 0.7916666666666666,
@@ -36134,7 +36146,7 @@
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 11,
+          "scenarios_total": 12,
           "runs": 57,
           "passed": 46,
           "reliability": 0.8070175438596491,
@@ -36186,7 +36198,7 @@
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 11,
+          "scenarios_total": 12,
           "runs": 108,
           "passed": 76,
           "reliability": 0.7037037037037037,
@@ -36238,7 +36250,7 @@
           "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 11,
+          "scenarios_total": 12,
           "runs": 27,
           "passed": 27,
           "reliability": 1,
@@ -36290,7 +36302,7 @@
           "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 11,
+          "scenarios_total": 12,
           "runs": 27,
           "passed": 27,
           "reliability": 1,

@@ -23,8 +23,13 @@ type Input struct {
 	Check                 func(context.Context) error `json:"-"`
 	Reader, Day, Revision string
 	Facts                 []Fact
-	Partial               bool
-	Prior                 *Result
+	// Members names the other workspace members, so advice cannot hand a task
+	// to somebody its record does not name.
+	Members []string `json:"-"`
+	// MembersPartial says the roster was cut at its cap, so the check skips it.
+	MembersPartial bool `json:"-"`
+	Partial        bool
+	Prior          *Result
 }
 
 // Fact keeps each obligation separate even when several share a deal.
