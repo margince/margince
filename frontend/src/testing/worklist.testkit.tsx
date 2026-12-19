@@ -202,6 +202,9 @@ export function findRowMenu(): Promise<HTMLElement> {
   });
 }
 
+/** The reply dialog loads this module on first use; a cold load under coverage outlasts the wait. */
+export const loadReplyDialog = () => import("../features/mail/compose");
+
 export function renderWorklist(
   locale: Locale = "en",
   opensOn?: string,
