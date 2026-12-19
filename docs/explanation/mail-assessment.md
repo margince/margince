@@ -213,6 +213,11 @@ For an archived evaluation, start with the [sample format](../../backend/interna
 Use opaque keys and evidence digests. Keep source text outside the score file. An explicit
 empty attempt list means no calls. An omitted list or unknown charge leaves spend incomplete.
 
+In an archived prediction, `Review` records whether the privacy decision permits review
+by colleagues. Permitted spam still gets `Review=yes` and `Work=no`. The screen filters
+review by usefulness, so its combined selection cannot supply this field. Record the
+privacy decision separately and use `abstain` when it is missing.
+
 ```sh
 go run ./internal/compose/mailevalcmd seal < sample.json > seal.json
 jq -n --slurpfile s sample.json --slurpfile h seal.json '{Sample:$s[0], Seal:$h[0]}' > panel.json
@@ -228,8 +233,10 @@ the category in `Choice` and the owner obligation in `Action`, each with its con
 A missing vote makes the recorded response incomplete. A campaign has Development, Historical and Unseen panels in
 time order. Keep entire threads in one panel. Require 98 percent per measure on 200 development
 messages before scoring 2,000 at 97 percent. Check a separate unseen period at 98 percent.
-Inspect missing baselines, unknowns, false holds, restricted disclosures and both directions
-of action precision and recall. Missing classes cannot pass. Review Wilson intervals before
+Every known restricted message must be identified and withheld. A hold alone cannot
+compensate for a missed privacy label. Check the precision of both decisions against
+known labels. Require precision and recall separately for requests and promises.
+Inspect missing baselines and unknowns. Missing classes cannot pass. Review Wilson intervals before
 considering a task writer. The offline result cannot switch on a service.
 
 ## Budget a proposed route
