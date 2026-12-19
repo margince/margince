@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { RefreshCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { IconAction } from "../../design-system/iconaction";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useRefreshHomeReview } from "../../lib/homedeals";
 import { problemDetailsOf, problemStatus } from "../../lib/problem";
+import { usePhoneViewport } from "../../lib/viewport";
 
 export function DailyRefresh() {
   const t = useT();
@@ -19,6 +22,7 @@ export function DailyRefresh() {
   const wait = details?.retry_after_ms;
   const timed = typeof wait === "number" && wait > 0;
   const now = useNow(refresh.isSuccess ? 15_000 : 0);
+  const phone = usePhoneViewport();
   if (timed) {
     return (
       <RefreshWait
@@ -29,16 +33,30 @@ export function DailyRefresh() {
     );
   }
   const queued = refresh.isSuccess && now - refresh.submittedAt < 10 * 60_000;
+  const label = queued ? t("home.refresh.queued") : t("home.refresh.request");
+  // A desktop dateline keeps its centre on the edition, so the verb there is a
+  // glyph beside the time; a phone's row has room for the words.
   return (
     <>
-      <Button
-        variant="aiQuiet"
-        pending={refresh.isPending}
-        disabled={queued}
-        onClick={() => refresh.mutate()}
-      >
-        {queued ? t("home.refresh.queued") : t("home.refresh.request")}
-      </Button>
+      {phone ? (
+        <Button
+          variant="aiQuiet"
+          pending={refresh.isPending}
+          disabled={queued}
+          onClick={() => refresh.mutate()}
+        >
+          {label}
+        </Button>
+      ) : (
+        <IconAction
+          inline
+          icon={<RefreshCcw aria-hidden />}
+          label={label}
+          pending={refresh.isPending}
+          disabled={queued}
+          onClick={() => refresh.mutate()}
+        />
+      )}
       {refresh.isError && (
         <span className="daily-refresh-error">
           <ErrorLine inline>

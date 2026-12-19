@@ -82,10 +82,11 @@
   grid-template-rows: 0fr;
 }
 
+/* Three columns with equal ends keep the edition on the page's centre line,
+   whatever the date and the preparation time measure. */
 .daily-dateline-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: baseline;
   gap: var(--space-1) var(--space-4);
   margin: 0;
@@ -94,6 +95,33 @@
   padding-block: var(--space-2);
   font: var(--fontDailyDateline);
   color: var(--daily-ink);
+}
+
+.daily-prepared {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  justify-self: end;
+  align-items: center;
+  gap: 0 var(--space-1);
+}
+/* The refresh glyph is part of the dateline's type: no pane and no edge,
+   the accent's ink, and the mint wash only under the pointer or focus. */
+.daily-prepared .btn-icon {
+  --btnFill: transparent;
+  --ghostEdge: transparent;
+  box-shadow: none;
+  color: var(--accentText);
+}
+.daily-prepared .btn-icon:hover:not(:disabled, [aria-disabled="true"]),
+.daily-prepared .btn-icon:focus-visible {
+  --ghostEdge: transparent;
+  background: var(--bgHover);
+}
+/* The square overhangs its line, so the ring is drawn inside it, clear of
+   the double rule under the row. */
+.daily-prepared .btn-icon:focus-visible {
+  outline-offset: -2px;
 }
 
 .daily-refresh-error {
@@ -1056,7 +1084,12 @@
     --daily-mark: 12rem;
   }
   .daily-dateline-row {
+    display: flex;
+    flex-wrap: wrap;
     justify-content: center;
+  }
+  .daily-prepared {
+    display: contents;
   }
   .daily-edition {
     display: none;

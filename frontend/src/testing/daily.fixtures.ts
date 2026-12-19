@@ -179,6 +179,7 @@ export const dailyDay: HomeDeals = withLeads(
     meetings,
     review: {
       coverage: "complete",
+      as_of: "2026-12-18T13:28:00Z",
       first: `activity:${id(801)}`,
       decisions: [
         {
