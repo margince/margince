@@ -230,41 +230,51 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, day review
 	if err != nil {
 		return false, err
 	}
-	if candidate.Reader != stamp.reader.String() || candidate.Revision != stamp.revision.String() {
+	if !stamp.matches(candidate) {
 		return false, nil
 	}
 	input, err := s.evidence(ctx, stamp, nil, local)
 	if err != nil {
 		return false, err
 	}
-	exact := candidate.Revision == input.Revision
-	if candidate.Access != stamp.access && !exact {
-		if err := stamp.bindOriginalDay(&input, candidate.Result); err != nil {
-			return false, err
-		}
+	fresh := stamp.fresh(candidate, input, local)
+	visible, err := s.canRestore(ctx, stamp, candidate, input, local)
+	if err != nil {
+		return false, err
 	}
-	input.Prior = &candidate.Result
-	if !input.CanDisplay(local, s.ReadCheck(ctx, local, input)) {
-		// Another worker can finish verification while this one reopens a record.
-		if err := input.Check(ctx); err != nil {
-			return false, err
-		}
+	if !visible || (candidate.Access == stamp.access && !fresh) {
 		// Retry an inaccessible record next hour, on a new access stamp or before a slot.
 		s.Seeded.Add(memo, key)
 		return false, nil
 	}
-	fresh := exact && candidate.Next.After(local) && !candidate.Partial && !input.Partial && stamp.next > local.UnixMicro()
-	if candidate.Access == stamp.access {
-		if !fresh {
-			s.Seeded.Add(memo, key)
-			return false, nil
-		}
-	} else {
+	if candidate.Access != stamp.access {
 		candidate.WinProbability = nil
 		candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
 	}
 	err = s.restore(ctx, stamp, day, ref, candidate, fresh)
 	return err == nil && fresh, err
+}
+
+func (stamp reviewStamp) matches(candidate publication) bool {
+	return candidate.Reader == stamp.reader.String() && candidate.Revision == stamp.revision.String()
+}
+
+func (stamp reviewStamp) fresh(candidate publication, input homereview.Input, local time.Time) bool {
+	return candidate.Revision == input.Revision && candidate.Next.After(local) && !candidate.Partial && !input.Partial && stamp.next > local.UnixMicro()
+}
+
+func (s Scheduler) canRestore(ctx context.Context, stamp reviewStamp, candidate publication, input homereview.Input, local time.Time) (bool, error) {
+	if candidate.Access != stamp.access && candidate.Revision != input.Revision {
+		if err := stamp.bindOriginalDay(&input, candidate.Result); err != nil {
+			return false, err
+		}
+	}
+	input.Prior = &candidate.Result
+	if input.CanDisplay(local, s.ReadCheck(ctx, local, input)) {
+		return true, nil
+	}
+	// Another worker can finish verification while this one reopens a record.
+	return false, input.Check(ctx)
 }
 
 func (s Scheduler) savedReview(ctx context.Context, stamp reviewStamp, local time.Time) (publication, error) {
