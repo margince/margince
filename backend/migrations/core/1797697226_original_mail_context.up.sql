@@ -31,9 +31,9 @@ LANGUAGE plpgsql AS $$BEGIN
     RETURN NEW;
 END;$$;
 
--- Compare final values after the other BEFORE triggers, including edits to
--- fields that were not in the original statement.
-CREATE TRIGGER zz_invalidate_original_mail_context
+-- Compare the values after other triggers edit them. The participant stamp
+-- wait must still take its row lock last.
+CREATE TRIGGER verify_original_mail_context
 BEFORE UPDATE ON public.activity FOR EACH ROW
 WHEN (OLD.original_mail_context IS TRUE OR NEW.original_mail_context IS TRUE)
 EXECUTE FUNCTION public.invalidate_original_mail_context();

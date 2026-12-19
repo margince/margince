@@ -198,9 +198,9 @@ public.activity.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE 
 public.activity.thread_key text gen=- def=-
 public.activity.trg_activity_updated CREATE TRIGGER trg_activity_updated BEFORE UPDATE ON public.activity FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()
 public.activity.updated_at timestamp with time zone NOT NULL gen=- def=now()
+public.activity.verify_original_mail_context CREATE TRIGGER verify_original_mail_context BEFORE UPDATE ON public.activity FOR EACH ROW WHEN (((old.original_mail_context IS TRUE) OR (new.original_mail_context IS TRUE))) EXECUTE FUNCTION invalidate_original_mail_context()
 public.activity.version bigint NOT NULL gen=- def=1
 public.activity.wait_for_participant_stamps CREATE TRIGGER wait_for_participant_stamps BEFORE UPDATE ON public.activity FOR EACH ROW WHEN ((new.domain_evidence_version IS DISTINCT FROM old.domain_evidence_version)) EXECUTE FUNCTION wait_for_participant_stamps()
-public.activity.zz_invalidate_original_mail_context CREATE TRIGGER zz_invalidate_original_mail_context BEFORE UPDATE ON public.activity FOR EACH ROW WHEN (((old.original_mail_context IS TRUE) OR (new.original_mail_context IS TRUE))) EXECUTE FUNCTION invalidate_original_mail_context()
 public.activity_audience_member acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.activity_audience_member.activity_audience_member_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES activity(id) ON DELETE CASCADE
 public.activity_audience_member.activity_audience_member_pkey PRIMARY KEY (activity_id, subject_type, subject_id)

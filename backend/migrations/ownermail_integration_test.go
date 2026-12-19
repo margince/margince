@@ -23,7 +23,7 @@ func TestOwnerMailRollsBackAndReinstalls(t *testing.T) {
 		applyMigrationFile(t, conn, name+".up.sql")
 	}
 	var valid bool
-	if err := conn.QueryRow(t.Context(), `SELECT EXISTS (SELECT FROM pg_trigger WHERE tgrelid='activity'::regclass AND tgname='zz_invalidate_original_mail_context')
+	if err := conn.QueryRow(t.Context(), `SELECT EXISTS (SELECT FROM pg_trigger WHERE tgrelid='activity'::regclass AND tgname='verify_original_mail_context')
  AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='capture_import'::regclass AND attname='mail_review_digest' AND NOT attisdropped)`).Scan(&valid); err != nil || !valid {
 		t.Fatalf("restored mail schema %v, err %v", valid, err)
 	}
