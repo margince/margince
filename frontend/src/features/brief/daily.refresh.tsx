@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Button } from "../../design-system/atoms";
+import { ErrorLine } from "../../design-system/errorline";
 import { useNow } from "../../format/now";
 import { useT } from "../../i18n";
 import { useRefreshHomeReview } from "../../lib/homedeals";
@@ -23,13 +24,13 @@ export function DailyRefresh() {
         {queued ? t("home.refresh.queued") : t("home.refresh.request")}
       </Button>
       {refresh.isError && (
-        <span role="alert">
+        <ErrorLine inline>
           {problemStatus(refresh.error) === 409
             ? t("home.refresh.limit")
             : problemStatus(refresh.error) === 403
               ? t("home.refresh.grant")
               : t("home.refresh.failed")}
-        </span>
+        </ErrorLine>
       )}
     </span>
   );

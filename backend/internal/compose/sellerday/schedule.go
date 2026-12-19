@@ -50,7 +50,7 @@ type Scheduler struct {
 	NotRight func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]string, error)
 }
 
-// Scheduled updates follow working hours. A missing publication can recover off shift.
+// Seed schedules ordinary updates during working hours and restores missing reviews even on days off.
 func (s Scheduler) Seed(ctx context.Context, now time.Time) error {
 	spec := runner.HomeReviewSpec()
 	grants, err := s.dueReviews(ctx, now, spec.Name)
@@ -98,22 +98,11 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 		if err != nil {
 			return err
 		}
-		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !stamp.revision.IsZero() || day.last == nil || day.automatic(stamp) == "" {
+		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !day.checkCleanup(stamp) {
 			return err
 		}
-		// If cleanup removed this review, wait for the burst to end
-		// before spending the next hourly slot.
-		var first, latest *time.Time
-		if err := tx.QueryRow(runCtx, `WITH changes AS (
- SELECT occurred_at,lag(occurred_at) OVER (ORDER BY occurred_at) AS prior
- FROM audit_log WHERE occurred_at>@since AND occurred_at<=@now AND action IN ('erase','anonymize','restrict')
-)
-SELECT max(occurred_at) FILTER (WHERE prior IS NULL OR occurred_at-prior>=@quiet::interval), max(occurred_at)
- FROM changes`, pgx.NamedArgs{"since": now.Add(-cleanupLimit - cleanupQuiet), "now": now, "quiet": cleanupQuiet}).Scan(&first, &latest); err != nil {
-			return err
-		}
-		clearing = cleanupActive(now, first, latest)
-		return nil
+		clearing, err = reviewCleanupActive(runCtx, tx, now)
+		return err
 	})
 	if err != nil || clearing || day.local.IsZero() {
 		return err
@@ -127,6 +116,21 @@ SELECT max(occurred_at) FILTER (WHERE prior IS NULL OR occurred_at-prior>=@quiet
 		return err
 	}
 	return s.reserve(runCtx, now, trigger, ref)
+}
+
+func reviewCleanupActive(ctx context.Context, tx pgx.Tx, now time.Time) (bool, error) {
+	// If cleanup removed this review, wait for the burst to end
+	// before spending the next hourly slot.
+	var first, latest *time.Time
+	if err := tx.QueryRow(ctx, `WITH changes AS (
+ SELECT occurred_at,lag(occurred_at) OVER (ORDER BY occurred_at) AS prior
+ FROM audit_log WHERE occurred_at>@since AND occurred_at<=@now AND action IN ('erase','anonymize','restrict')
+)
+SELECT max(occurred_at) FILTER (WHERE prior IS NULL OR occurred_at-prior>=@quiet::interval), max(occurred_at)
+ FROM changes`, pgx.NamedArgs{"since": now.Add(-cleanupLimit - cleanupQuiet), "now": now, "quiet": cleanupQuiet}).Scan(&first, &latest); err != nil {
+		return false, err
+	}
+	return cleanupActive(now, first, latest), nil
 }
 
 func inReviewWindow(hours identity.WorkingHours, now time.Time) (time.Time, bool, error) {

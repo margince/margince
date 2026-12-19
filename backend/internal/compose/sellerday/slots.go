@@ -5,6 +5,7 @@ package sellerday
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"time"
 
@@ -49,7 +50,7 @@ func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error 
 	d.triggers = dayTriggers(key)
 	d.extras = []string{key + "/refresh/1", key + "/refresh/2", key + "/refresh/3"}
 	d.recovery = []string{key + "/recover/1", key + "/recover/2"}
-	extra := append(d.extras, d.recovery...)
+	extra := slices.Concat(d.extras, d.recovery)
 	return tx.QueryRow(ctx, `SELECT coalesce(max(array_position(@regular::text[],trigger_ref)),0),
  max(due_at) FILTER (WHERE trigger_ref=ANY(@regular::text[])),
  count(*) FILTER (WHERE trigger_ref=ANY(@extra::text[])),
@@ -57,9 +58,9 @@ func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error 
  max(due_at) FILTER (WHERE trigger_ref=ANY(@extra::text[])),
  coalesce(bool_or(status='done'),false),
  coalesce(bool_or(status='queued' OR (status='running' AND (due_at>@cutoff OR EXISTS (SELECT FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref AND ar.status='running' AND ar.created_at>@cutoff)))),false)
- FROM runner_job WHERE agent_spec=@spec AND trigger_ref=ANY(@refs::text[])`, pgx.NamedArgs{
-		"regular": d.triggers, "extra": extra, "refs": append(d.triggers, extra...),
-		"spec": runner.HomeReviewSpec().Name, "cutoff": d.local.Add(-15 * time.Minute),
+ FROM runner_job WHERE agent_spec=@agentSpec AND trigger_ref=ANY(@refs::text[])`, pgx.NamedArgs{
+		"regular": d.triggers, "extra": extra, "refs": slices.Concat(d.triggers, extra),
+		"agentSpec": runner.HomeReviewSpec().Name, "cutoff": d.local.Add(-15 * time.Minute),
 	}).Scan(&d.used, &d.last, &d.requested, &d.latest, &d.lastRequest, &d.published, &d.busy)
 }
 
@@ -70,6 +71,10 @@ func (d reviewDay) extra() string {
 		return ""
 	}
 	return d.extras[d.requested]
+}
+
+func (d reviewDay) checkCleanup(stamp reviewStamp) bool {
+	return stamp.revision.IsZero() && d.last != nil && d.automatic(stamp) != ""
 }
 
 func (d reviewDay) automatic(stamp reviewStamp) string {
@@ -109,7 +114,7 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 	}
 	spec := runner.HomeReviewSpec()
 	return s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended(@reader,0))`, pgx.NamedArgs{"reader": "home_review:" + actor.UserID.String()}); err != nil {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended(@lockKey,0))`, pgx.NamedArgs{"lockKey": "home_review:" + actor.UserID.String()}); err != nil {
 			return err
 		}
 		stamp, _, err := readReviewStamp(ctx, tx, now, false)

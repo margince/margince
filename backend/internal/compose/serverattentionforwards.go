@@ -96,6 +96,7 @@ func (s Server) ReopenWorklistRows(w http.ResponseWriter, r *http.Request) {
 	s.attentionHandlers.ReopenWorklistRows(w, r)
 }
 
+// RefreshHomeReview queues work under the existing grant, without waiting for the model.
 func (s Server) RefreshHomeReview(w http.ResponseWriter, r *http.Request) {
 	if err := s.refreshReview(r.Context()); err != nil {
 		httperr.Write(w, r, err)

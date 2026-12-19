@@ -395,8 +395,8 @@ const (
 	// Raised by 25 for projecting live task permissions onto Home and attention rows and by 1 for the approval sign-off.
 	// Raised by 40 for the follow-up task that names its mail and the read that tells a promise owed outside the company from one between colleagues.
 	// Raised by 153 for the data task that merges colleagues added in Google to a booked meeting. Raised by 117 for the held-thread batch decision, its handler and its partial answer. Raised by 21 for the booked-copy fold that rechecks the copy under the pair locks and the data task's paging by original.
-	// Raised by 13 to connect the signed-in reader to the Home scheduler.
-	composeRootProductionLines = 240_298
+	// Raised by 14 to connect the signed-in reader to the Home scheduler.
+	composeRootProductionLines = 240_299
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
