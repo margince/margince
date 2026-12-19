@@ -90,8 +90,10 @@ func TestABookingOnlyFinishesOutreachAndMeetingTasks(t *testing.T) {
 	f := newInvitationFixture(t)
 	lead := f.seedLead(t, "guest@example.test")
 	tasks := make(map[crmcontracts.TaskType]ids.UUID)
-	for _, kind := range []crmcontracts.TaskType{crmcontracts.TaskTypeReply, crmcontracts.TaskTypeReachOut, crmcontracts.TaskTypeMeet,
-		crmcontracts.TaskTypeReview, crmcontracts.TaskTypeDecide, crmcontracts.TaskTypeDo} {
+	for _, kind := range []crmcontracts.TaskType{
+		crmcontracts.TaskTypeReply, crmcontracts.TaskTypeReachOut, crmcontracts.TaskTypeMeet,
+		crmcontracts.TaskTypeReview, crmcontracts.TaskTypeDecide, crmcontracts.TaskTypeDo,
+	} {
 		task, _, err := f.store.LogActivity(f.ctx, LogActivityInput{
 			Kind: "task", Subject: new(string(kind)), TaskType: &kind, Source: "manual", AssigneeID: new(ids.From[ids.UserKind](f.env.rep)),
 			Links: []ActivityLinkInput{{EntityType: "lead", EntityID: lead}},
