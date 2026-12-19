@@ -92183,7 +92183,7 @@ components:
         revision: { type: string }
         as_of: { type: string, format: date-time }
         next_review: { type: string, format: date-time }
-        first: { type: string, description: 'The highlighted obligation, absent on a quiet day.' }
+        first: { type: string, description: 'The highlighted obligation, absent on a quiet day. It stays when that obligation is retired (its decision then reads unknown), so a client can promote the next action in its place.' }
         decisions:
           type: array
           items: { $ref: '#/components/schemas/HomeDecision' }
