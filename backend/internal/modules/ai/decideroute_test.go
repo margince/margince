@@ -351,11 +351,11 @@ func TestTheDecisionStateIsStrippedBeforeItLeaves(t *testing.T) {
 	decider := &scriptedDecider{replies: []decisionReply{answered("parked", 0.95)}}
 	f := newDecideFixture(t, decider, 0)
 	planted := triageQuestion
-	planted.State = json.RawMessage(`{"page":{"text":"login AKIAIOSFODNN7EXAMPLE region eu-central-1"}}`)
+	planted.State = json.RawMessage(`{"page":{"text":"login AKIAIOSFODNN7EXAMPLE region eu-central-1 https://app.example/#/book/manage-example_guest_control"}}`)
 	if _, _, err := f.decide(t, planted); err != nil {
 		t.Fatal(err)
 	}
-	if sent := string(decider.calls[0].State); strings.Contains(sent, "AKIAIOSFODNN7EXAMPLE") || !json.Valid(decider.calls[0].State) {
+	if sent := string(decider.calls[0].State); strings.Contains(sent, "AKIAIOSFODNN7EXAMPLE") || strings.Contains(sent, "example_guest_control") || !json.Valid(decider.calls[0].State) {
 		t.Fatalf("the decider received %s", sent)
 	}
 }
