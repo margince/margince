@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -30,9 +31,14 @@ func (f storedAnswerFixture) seat(user ids.UUID) context.Context {
 // task writes the rep's open task on a fresh contact reached at address.
 func (f storedAnswerFixture) task(t *testing.T, address string) (ids.UUID, time.Time) {
 	t.Helper()
+	return f.typedTask(t, address, nil)
+}
+
+func (f storedAnswerFixture) typedTask(t *testing.T, address string, kind *crmcontracts.TaskType) (ids.UUID, time.Time) {
+	t.Helper()
 	contact := f.e.seedContact(t)
 	f.e.exec(t, `INSERT INTO contact_email (contact_id,email,email_type,source,captured_by) VALUES ($1,$2,'work','manual','human:test')`, contact, address)
-	task, _, err := f.store.LogActivity(f.rep, LogActivityInput{Kind: "task", Subject: new("Send the file"), Source: "manual", AssigneeID: new(ids.From[ids.UserKind](f.e.rep)), Links: []ActivityLinkInput{{EntityType: "contact", EntityID: contact}}})
+	task, _, err := f.store.LogActivity(f.rep, LogActivityInput{Kind: "task", TaskType: kind, Subject: new("Send the file"), Source: "manual", AssigneeID: new(ids.From[ids.UserKind](f.e.rep)), Links: []ActivityLinkInput{{EntityType: "contact", EntityID: contact}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,5 +152,27 @@ func TestStoredMailClosesTheTasksItAnsweredOnce(t *testing.T) {
 	}
 	if n := f.run(t, 2); n != 0 {
 		t.Fatalf("a second run completed %d tasks", n)
+	}
+}
+
+func TestMailRespectsTaskType(t *testing.T) {
+	t.Parallel()
+	e := setupResolve(t)
+	f := storedAnswerFixture{e: e, store: NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))}
+	f.rep = f.seat(e.rep)
+	for kind, want := range map[crmcontracts.TaskType]int{
+		crmcontracts.TaskTypeReply: 1, crmcontracts.TaskTypeReachOut: 1, crmcontracts.TaskTypeMeet: 0,
+		crmcontracts.TaskTypeReview: 0, crmcontracts.TaskTypeDecide: 0, crmcontracts.TaskTypeDo: 0,
+	} {
+		address := string(kind) + "@stored.test"
+		_, created := f.typedTask(t, address, &kind)
+		mail := f.mail(f.rep, t, address, created.Add(time.Hour))
+		n, err := f.store.completeContactTasksAnsweredBy(e.systemCtx(), ids.From[ids.ActivityKind](mail))
+		if err != nil || n != want {
+			t.Fatalf("type %s closed %d, want %d: %v", kind, n, want, err)
+		}
+	}
+	if n := f.run(t, 2); n != 0 {
+		t.Fatalf("replay closed %d unrelated tasks", n)
 	}
 }

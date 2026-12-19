@@ -85,6 +85,31 @@ func (f *invitationFixture) systemCtx() context.Context {
 	return principal.SystemActing(f.ctx, "system:test")
 }
 
+func TestABookingOnlyFinishesOutreachAndMeetingTasks(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	lead := f.seedLead(t, "guest@example.test")
+	tasks := make(map[crmcontracts.TaskType]ids.UUID)
+	for _, kind := range []crmcontracts.TaskType{crmcontracts.TaskTypeReply, crmcontracts.TaskTypeReachOut, crmcontracts.TaskTypeMeet,
+		crmcontracts.TaskTypeReview, crmcontracts.TaskTypeDecide, crmcontracts.TaskTypeDo} {
+		task, _, err := f.store.LogActivity(f.ctx, LogActivityInput{
+			Kind: "task", Subject: new(string(kind)), TaskType: &kind, Source: "manual", AssigneeID: new(ids.From[ids.UserKind](f.env.rep)),
+			Links: []ActivityLinkInput{{EntityType: "lead", EntityID: lead}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		tasks[kind] = ids.UUID(task.Id)
+	}
+	f.bookThroughThePage(t, invitationIntent{Lead: ids.From[ids.LeadKind](lead)})
+	for kind, id := range tasks {
+		want := kind == crmcontracts.TaskTypeReachOut || kind == crmcontracts.TaskTypeMeet
+		if got := f.taskIsDone(t, id); got != want {
+			t.Errorf("booking left %s done=%t, want %t", kind, got, want)
+		}
+	}
+}
+
 func TestABookingThroughThePageClosesTheOpenTasksOnTheBookedLead(t *testing.T) {
 	t.Parallel()
 	f := newInvitationFixture(t)

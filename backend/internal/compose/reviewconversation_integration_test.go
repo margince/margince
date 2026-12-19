@@ -53,7 +53,7 @@ func (e *reconcileEnv) proposalBuyer(t *testing.T) ids.UUID {
 
 func TestOfferReviewChecksBothTabsBeforeStaging(t *testing.T) {
 	t.Parallel()
-	for _, change := range []string{"unchanged", "edited", "reassigned"} {
+	for _, change := range []string{"unchanged", "edited", "reassigned", "recovery"} {
 		t.Run(change, func(t *testing.T) { checkProposalSend(t, change) })
 	}
 }
@@ -94,7 +94,7 @@ func checkProposalSend(t *testing.T, change string) {
 	assertReviewTarget(t, task)
 	move := task.FollowUpMove
 	guard := &crmcontracts.FollowUpGuard{TaskId: task.Id, TaskVersion: task.Version, SourceVersion: move.Basis.SourceVersion}
-	other, _, err := e.Activities.LogActivity(reader, activities.LogActivityInput{Kind: "task", Subject: new("Call about billing"), Source: "manual", AssigneeID: new(ids.From[ids.UserKind](e.Rep1)), Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: buyer}}})
+	other, _, err := e.Activities.LogActivity(reader, activities.LogActivityInput{Kind: "task", TaskType: new(crmcontracts.TaskTypeReachOut), Subject: new("Ask about billing"), Source: "manual", AssigneeID: new(ids.From[ids.UserKind](e.Rep1)), Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: buyer}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +128,7 @@ func checkProposalSend(t *testing.T, change string) {
 		t.Fatalf("got %d deliveries on the original thread", count)
 	}
 
-	if change != "unchanged" {
+	if change == "edited" || change == "reassigned" {
 		edit := activities.UpdateActivityInput{IfVersion: task.Version}
 		if change == "edited" {
 			edit.Subject = new("Call after the board meeting")
@@ -139,13 +139,13 @@ func checkProposalSend(t *testing.T, change string) {
 			t.Fatal(err)
 		}
 	}
-	e.checkReviewDelivery(reader, t, anchor, ids.UUID(task.Id), change == "unchanged")
+	e.checkReviewDelivery(reader, t, anchor, ids.UUID(task.Id), change)
 	if got := e.WsCount(t, `SELECT count(*) FROM activity WHERE id=@other AND NOT is_done`, pgx.NamedArgs{"other": other.Id}); got != 1 {
 		t.Fatal("the reply closed a different task")
 	}
 }
 
-func (e *reconcileEnv) checkReviewDelivery(reader context.Context, t *testing.T, anchor, task ids.UUID, completes bool) {
+func (e *reconcileEnv) checkReviewDelivery(reader context.Context, t *testing.T, anchor, task ids.UUID, change string) {
 	t.Helper()
 	var delivery, email ids.UUID
 	if err := e.Pool.QueryRow(reader, `SELECT id,activity_id FROM comms_outbound WHERE answers_activity_id=@anchor`, pgx.NamedArgs{"anchor": anchor}).Scan(&delivery, &email); err != nil {
@@ -170,10 +170,22 @@ func (e *reconcileEnv) checkReviewDelivery(reader context.Context, t *testing.T,
 		t.Fatal(err)
 	}
 	check(false)
-	store := NewMailDeliveryStore(e.Pool, NewCaptureSink(e.Pool, CaptureConfig{}).AdmitActivityParties)
+	sink := NewCaptureSink(e.Pool, CaptureConfig{})
+	admit := sink.AdmitActivityParties
+	if change == "recovery" {
+		admit = func(context.Context, ids.ActivityID) error { return errors.New("receipt processing unavailable") }
+	}
+	store := NewMailDeliveryStore(e.Pool, admit)
 	if err := store.RecordSent(sendWorkerScope(reader), delivery, connector.SendReceipt{ProviderMessageID: "accepted-review"}); err != nil {
 		t.Fatal(err)
 	}
+	if change == "recovery" {
+		check(false)
+		if err := sink.RecoverPartyAdmissions(system, 200); err != nil {
+			t.Fatal(err)
+		}
+	}
+	completes := change == "unchanged" || change == "recovery"
 	check(completes)
 	if err := settle(system, delivery); err != nil {
 		t.Fatal(err)
@@ -192,6 +204,13 @@ func (e *reconcileEnv) checkReviewDelivery(reader context.Context, t *testing.T,
 		}
 		check(false)
 	}
+	if err := e.DB().Tx(system, func(tx pgx.Tx) error {
+		_, _, err := e.Activities.CompleteAnsweredTasksTx(system, tx, ids.UUID{}, 100)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	check(false)
 	if got := e.WsCount(t, `SELECT count(*) FROM audit_log a JOIN comms_outbound c ON c.activity_id::text=a.evidence->>'task_answered_by' WHERE a.entity_id=@task AND c.id=@delivery`, pgx.NamedArgs{"task": task, "delivery": delivery}); got != want {
 		t.Fatalf("got %d completions for one receipt, want %d", got, want)
 	}

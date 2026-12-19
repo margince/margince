@@ -558,8 +558,8 @@ const (
 	// Raised by 265 for review freshness, overnight read costs and send concurrency across stores.
 	// Raised by 241 test lines for the follow-up task that names its mail, the promise audience cases and the source-line label.
 	// Raised by 196 for queue, idle and recovery tests. Raised by 109 for the deal name template cases. Raised by 96 for the held-thread batch cases.
-	// Raised by 82 for guarded delivery, edits, reassignment and Undo across the mail and activity stores.
-	composeRootTestLines = 379_140
+	// Raised by 101 for guarded delivery, edits, reassignment and Undo across the mail and activity stores.
+	composeRootTestLines = 379_159
 )
 
 // A read under these floors stopped early or read the wrong place, and would
