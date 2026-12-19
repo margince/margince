@@ -1,0 +1,316 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package jobfanout
+
+import (
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+const reviewAnswer = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""}]}}`
+
+func reviewFixture(t *testing.T) (*runnerEnv, time.Time, string) {
+	t.Helper()
+	re := setupRunner(t)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	setReviewHours(t, re)
+	if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("grant: %d", status)
+	}
+	deal := apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	re.brain.Script(reviewAnswer, reviewAnswer, reviewAnswer, reviewAnswer)
+	return re, time.Date(2026, 1, 9, 18, 33, 0, 0, time.UTC), deal
+}
+
+type adviceState int
+
+const (
+	hiddenAdvice adviceState = iota
+	lastAdvice
+	currentAdvice
+)
+
+func checkAdvice(t *testing.T, re *runnerEnv, now time.Time, want adviceState, calls int) {
+	ctx := re.asRep(re.sessionUser(t))
+	visible, current := want != hiddenAdvice, want == currentAdvice
+	t.Helper()
+	if err := database.WithTx(ctx, re.pool, func(tx pgx.Tx) error {
+		r, err := sellerday.HomeReviewTx(ctx, tx, now)
+		if err != nil {
+			return err
+		}
+		result, found, err := r.Result()
+		if found != visible || r.Current() != current || (visible && len(result.Decisions) != 1) || len(re.brain.Calls()) != calls {
+			t.Errorf("at %s visible=%t current=%t decisions=%d calls=%d, want visible=%t current=%t calls=%d", now, found, r.Current(), len(result.Decisions), len(re.brain.Calls()), visible, current, calls)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestHomeReviewSurvivesAnotherReadersClassification(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	other := re.colleague(t, "elsewhere@example.test")
+	contact := re.created(t, "/v1/contacts", integration.AnyMap{"linkedin_url": apptest.ContactProfile(), "full_name": "Other contact", "owner_id": other.String(), "source": "manual"})
+	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Other company", "owner_id": other.String(), "source": "manual"})
+	mail := createPrivateMail(t, re, false)
+	linked := createPrivateMail(t, re, false)
+	write := func(sql string, args ...any) {
+		t.Helper()
+		if tag, err := re.Owner.Exec(re.wsCtx, sql, args...); err != nil || tag.RowsAffected() != 1 {
+			t.Fatalf("write %s: %v, %v", sql, tag, err)
+		}
+	}
+	write(`UPDATE contact SET visibility='owner' WHERE id=$1`, contact)
+	write(`UPDATE company SET visibility='owner' WHERE id=$1`, company)
+	write(`UPDATE activity SET audience='workspace',created_at=$2,occurred_at=$2 WHERE id=$1`, linked, now.Add(-time.Hour))
+	write(`INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES ($1,'deal',$2)`, linked, deal)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
+	write(`INSERT INTO capture_import(activity_id,user_id,posture_at_import,verdict_status) VALUES($1,$2,'classified','cleared')`, mail, other)
+	recompute := func(want string) {
+		t.Helper()
+		if err := database.WithTx(re.wsCtx, re.pool, func(tx pgx.Tx) error {
+			return activities.RecomputeAudienceTx(re.wsCtx, tx, ids.From[ids.ActivityKind](mail))
+		}); err != nil {
+			t.Fatal(err)
+		}
+		var audience string
+		if err := re.Owner.QueryRow(re.wsCtx, `SELECT audience FROM activity WHERE id=$1`, mail).Scan(&audience); err != nil || audience != want {
+			t.Fatalf("audience=%s want %s: %v", audience, want, err)
+		}
+	}
+	recompute("workspace")
+	write(`UPDATE contact SET visibility='workspace' WHERE id=$1`, contact)
+	write(`UPDATE company SET visibility='workspace' WHERE id=$1`, company)
+	checkAdvice(t, re, now, currentAdvice, 1)
+	write(`UPDATE capture_import SET verdict_status='held' WHERE activity_id=$1`, mail)
+	recompute("participants")
+	checkAdvice(t, re, now, lastAdvice, 1)
+	if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now.Add(time.Minute), lastAdvice, 1)
+	write(`UPDATE activity SET audience='participants' WHERE id=$1`, linked)
+	checkAdvice(t, re, now.Add(time.Minute), hiddenAdvice, 1)
+	if err := re.svc.Tick(re.wsCtx, now.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now.Add(2*time.Minute), hiddenAdvice, 1)
+}
+
+func TestHomeReviewRecoversHiddenAdviceAfterBothRetries(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	other := re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	tickReviewWorkers(t, re, other, now)
+	for i, name := range []string{"One", "Two", "Three", "Four"} {
+		if _, err := re.Owner.Exec(re.wsCtx, `UPDATE deal SET name=$2 WHERE id=$1`, deal, name); err != nil {
+			t.Fatal(err)
+		}
+		checkAdvice(t, re, now, lastAdvice, i+1)
+		if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
+			t.Fatal(err)
+		}
+		checkAdvice(t, re, now, hiddenAdvice, i+1)
+		tickReviewWorkers(t, re, other, now.Add(9*time.Minute))
+		checkAdvice(t, re, now, hiddenAdvice, i+1)
+		now = now.Add(time.Hour)
+		tickReviewWorkers(t, re, other, now)
+		if i == 3 {
+			checkAdvice(t, re, now, hiddenAdvice, 4)
+		} else {
+			checkAdvice(t, re, now, currentAdvice, i+2)
+		}
+	}
+	if got := re.Call(t, http.MethodPost, "/v1/home/review/refresh", nil, nil, nil); got != http.StatusAccepted {
+		t.Fatalf("manual refresh: %d", got)
+	}
+}
+
+func TestHomeReviewChecksNarrowerScopes(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	mail := createPrivateMail(t, re, false)
+	other := re.colleague(t, "sales@example.test")
+	contact := re.created(t, "/v1/contacts", integration.AnyMap{"linkedin_url": apptest.ContactProfile(), "full_name": "Contact", "owner_id": other.String(), "source": "manual"})
+	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Company", "owner_id": other.String(), "source": "manual"})
+	tick := func() {
+		t.Helper()
+		if err := re.svc.Tick(re.wsCtx, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tick()
+	checkAdvice(t, re, now, currentAdvice, 1)
+	for _, change := range []struct {
+		query string
+		key   string
+	}{
+		{`UPDATE contact SET visibility='owner' WHERE id=$1`, contact},
+		{`UPDATE company SET visibility='owner' WHERE id=$1`, company},
+		{`UPDATE activity SET audience='workspace',captured_by='connector:other' WHERE id=$1`, mail.String()},
+		{`UPDATE activity SET audience='selected' WHERE id=$1`, mail.String()},
+		{`UPDATE activity SET internal_mail_authorization='{"connection_id":"a","owner_user_id":"b","provider":"gmail","generation":1,"enrolled_at":"2026-01-01","enrolled_by":"c","policy_since":"2026-01-01"}' WHERE id=$1`, mail.String()},
+	} {
+		if tag, err := re.Owner.Exec(re.wsCtx, change.query, change.key); err != nil || tag.RowsAffected() != 1 {
+			t.Fatalf("narrow scope: %v %v", tag, err)
+		}
+		checkAdvice(t, re, now, hiddenAdvice, 1)
+		tick()
+		checkAdvice(t, re, now, currentAdvice, 1)
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET internal_mail_authorization=jsonb_set(internal_mail_authorization,'{generation}','2'::jsonb) WHERE id=$1`, mail); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
+}
+
+func TestHomeReviewRechecksUnknownMailSourcesWithoutDiscardingAdvice(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	mail := createPrivateMail(t, re, false)
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='workspace' WHERE id=$1`, mail); err != nil {
+		t.Fatal(err)
+	}
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE home_review SET result=result-'activity_sources'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, mail); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+	if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now.Add(time.Minute), currentAdvice, 1)
+}
+
+func TestHomeReviewChecksNarrowerMailAtCommitAfterPublication(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	mail := createPrivateMail(t, re, false)
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='workspace',created_at=$2,occurred_at=$2 WHERE id=$1`, mail, now.Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, `INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES ($1,'deal',$2)`, mail, deal); err != nil {
+		t.Fatal(err)
+	}
+	// The publisher sees the original audience while the classifier has
+	// written its verdict but has yet to commit.
+	if err := database.WithTx(re.wsCtx, re.pool, func(writer pgx.Tx) error {
+		if _, err := writer.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, mail); err != nil {
+			return err
+		}
+		if err := re.svc.Tick(re.wsCtx, now); err != nil {
+			return err
+		}
+		checkAdvice(t, re, now, currentAdvice, 1)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+}
+
+func TestHomeReviewKeepsOnShiftRecoveryWithinHourlySlots(t *testing.T) {
+	t.Parallel()
+	re, _, deal := reviewFixture(t)
+	now := time.Date(2026, 1, 5, 4, 0, 0, 0, time.UTC)
+	tick := func(at time.Time) {
+		t.Helper()
+		if err := re.svc.Tick(re.wsCtx, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tick(now)
+	checkAdvice(t, re, now, currentAdvice, 1)
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE deal SET name='Changed' WHERE id=$1`, deal); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
+		t.Fatal(err)
+	}
+	for _, delay := range []time.Duration{10 * time.Minute, 59 * time.Minute} {
+		tick(now.Add(delay))
+		checkAdvice(t, re, now.Add(delay), hiddenAdvice, 1)
+	}
+	tick(now.Add(time.Hour))
+	checkAdvice(t, re, now.Add(time.Hour), currentAdvice, 2)
+	var extras int
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM runner_job WHERE agent_spec='home_review' AND trigger_ref LIKE '%/recover/%'`).Scan(&extras); err != nil || extras != 0 {
+		t.Fatalf("extra slots %d: %v", extras, err)
+	}
+}
+
+func TestHomeReviewChecksProfileReadsAndLegacyAdviceAfterNarrowing(t *testing.T) {
+	t.Parallel()
+	for _, field := range []string{"legacy", "contact", "company"} {
+		t.Run(field, func(t *testing.T) {
+			t.Parallel()
+			re, now, _ := reviewFixture(t)
+			mail := createPrivateMail(t, re, false)
+			if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='workspace' WHERE id=$1`, mail); err != nil {
+				t.Fatal(err)
+			}
+			if err := re.svc.Tick(re.wsCtx, now); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := re.Owner.Exec(re.wsCtx, `UPDATE home_review SET result=CASE WHEN $1::text='legacy' THEN result-'Access' ELSE result||jsonb_build_object('UsedTools',true,'reads',jsonb_build_array(jsonb_build_object('Kind',$1::text))) END`, field); err != nil {
+				t.Fatal(err)
+			}
+			checkAdvice(t, re, now, currentAdvice, 1)
+			if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, mail); err != nil {
+				t.Fatal(err)
+			}
+			checkAdvice(t, re, now, hiddenAdvice, 1)
+		})
+	}
+}
+
+func TestHomeReviewRechecksHiddenAdviceAfterTheScheduledTime(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
+	// The scheduling cutoff can precede the deadline in the model response.
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE home_review SET next_at=$1`, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
+		t.Fatal(err)
+	}
+	later := now.Add(15 * time.Minute)
+	checkAdvice(t, re, later, hiddenAdvice, 1)
+	if err := re.svc.Tick(re.wsCtx, later); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, later, lastAdvice, 1)
+	var jobs int
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM runner_job WHERE agent_spec='home_review'`).Scan(&jobs); err != nil || jobs != 1 {
+		t.Fatalf("jobs %d, want the original alone: %v", jobs, err)
+	}
+}
