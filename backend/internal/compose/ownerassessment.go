@@ -122,7 +122,7 @@ func (p *ownerPass) supportedActs() []activities.MailAct {
 		p.clause = activities.OriginalMailClause(p.authored, maileval.OwnerFollowup(p.authored), mailPromise)
 	}
 	if strings.TrimSpace(p.clause) != "" {
-		act := activities.MailAct{Kind: p.kind(), Actor: "counterparty", Target: "owner", State: mailActOpen, Condition: "unconditional", Clause: p.clause}
+		act := activities.MailAct{Kind: p.kind(), Actor: "counterparty", Target: mailActOwner, State: mailActOpen, Condition: "unconditional", Clause: p.clause}
 		if act.Kind == mailPromise {
 			act.Actor, act.Target = act.Target, act.Actor
 		}

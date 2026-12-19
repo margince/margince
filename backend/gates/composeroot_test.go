@@ -7,12 +7,7 @@
 
 package gates
 
-// The root compose package may not grow.
-//
-// It is one Go package that imports every module, so every lint, vet and test
-// run analyses all of it after a change anywhere below. Its test files are most
-// of that cost, so they are held as well. New feature code goes in a subpackage
-// under internal/compose. A change that moves code out lowers these ceilings.
+// A change in any module rebuilds compose and its tests. Keep feature code in subpackages.
 
 import (
 	"bytes"
@@ -34,8 +29,7 @@ import (
 
 const composeRootDir = "internal/compose"
 
-// Lower each ceiling when code moves out. Explain growth immediately
-// above the affected ceiling so concurrent increases conflict in git.
+// Lower ceilings when code moves out. Explain growth above each ceiling so concurrent raises conflict.
 const (
 	// Raised by 1 for the history-narrowing fleet worker, which binds each
 	// workspace through this package's unexported job helpers. Raised by 1 for
@@ -49,9 +43,7 @@ const (
 	// Raised by 1 for the seat-bound deal reads a unit asks as its own user.
 	// Raised by the files develop's import, analytics and release fixes added,
 	// met with main's in the back-sync.
-	// Raised by 1 for the WhatsApp Embedded Signup start and callback, which bind
-	// the unexported state signer and nonce cookie; the held grant lives in
-	// compose/whatsappsignup.
+	// Raised by 1 for WhatsApp signup to bind the private state signer and nonce cookie.
 	// Provider callbacks bind private Server state; shared engines live in subpackages.
 	// Raised by 4 when the files that hold each composition's own state met
 	// main's in the merge.
@@ -398,8 +390,8 @@ const (
 	// Raised by 40 for the follow-up task that names its mail and the read that tells a promise owed outside the company from one between colleagues.
 	// Raised by 153 for the data task that merges colleagues added in Google to a booked meeting. Raised by 117 for the held-thread batch decision, its handler and its partial answer. Raised by 21 for the booked-copy fold that rechecks the copy under the pair locks and the data task's paging by original.
 	// Raised by 14 to connect the signed-in reader to the Home scheduler. Raised by 399 for the stored-names block and the company-name correction of a task read from meeting notes. Raised by 21 for the daily sweep step that closes colleague test leads and the data task's rule. Raised by 29 for review outcomes and the refresh limit response. Raised by 9 to carry sender authentication and detect truncated deal evidence.
-	// Raised by 952 for the private mail worker, model adapters and certification cases.
-	composeRootProductionLines = 241_709
+	// Raised by 961 for the private mail worker, model adapters and certification cases.
+	composeRootProductionLines = 241_718
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that

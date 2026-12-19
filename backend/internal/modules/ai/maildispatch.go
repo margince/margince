@@ -22,8 +22,8 @@ func beforeDispatchError(task Task, err error) error {
 	return errors.Join(ErrMailNotAttempted, err)
 }
 
+// Mail routing requires the decision and review models to implement different contracts.
 const (
-	// MailDecisionModel is the only model the grouped decision contract accepts.
 	MailDecisionModel = geminiDecisionTwo
 	MailReviewModel   = geminiHydrogen
 )

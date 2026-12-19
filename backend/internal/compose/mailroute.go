@@ -35,6 +35,7 @@ const (
 	mailNoise         = "noise"
 	mailBusinessTopic = "business"
 	mailActOpen       = "open"
+	mailActOwner      = "owner"
 	ownerUndecided    = "unknown"
 	ownerOutbound     = "outbound"
 	ownerInbound      = "inbound"

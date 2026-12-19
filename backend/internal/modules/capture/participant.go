@@ -381,7 +381,7 @@ func insertParticipant(
 		            SELECT 1 FROM activity_participant p
 		             WHERE p.activity_id=@activity AND p.role=@role AND p.user_id=@seat)))
 		ON CONFLICT DO NOTHING`, pgx.StrictNamedArgs{
-		partyActivityArg: activityID, "seat": userID, "contact": contactID, "address": address,
+		partyActivityArg: activityID, "seat": userID, "contact": contactID, fieldAddress: address,
 		"channel": channelUserID, "role": role, "addressDomain": owndomain.StoredOfAddress(address),
 	})
 	return err

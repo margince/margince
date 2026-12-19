@@ -100,7 +100,7 @@ func threadDocuments(files []ThreadDocument, includeCalendar bool) (kept []Threa
 		files, omitted = files[:maxStoredFiles], 1
 	}
 	for _, f := range files {
-		if !IsThreadDocument(f.Filename, f.ContentType) && !(includeCalendar && f.CalendarFile()) {
+		if !(IsThreadDocument(f.Filename, f.ContentType) || includeCalendar && f.CalendarFile()) {
 			continue
 		}
 		if len(kept) == MaxThreadDocuments {

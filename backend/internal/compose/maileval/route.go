@@ -11,8 +11,8 @@ import (
 // OwnerStage identifies the question whose answer a replay can use.
 type OwnerStage string
 
+// These names identify recorded calls across policy revisions.
 const (
-	// DecisionStage is the first pass for messages that need a model.
 	DecisionStage OwnerStage = "decision"
 	StrongStage   OwnerStage = "strong"
 	ReviewStage   OwnerStage = "review"

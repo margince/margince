@@ -68,9 +68,11 @@ func TestMeetInstructionsRejectFreeTextBetweenLinks(t *testing.T) {
 	if !meetInstructions(start + "Or dial: (US) +1 555-0100 PIN: 123#\n" + end) {
 		t.Fatal("lost the dial-in block")
 	}
-	for _, note := range []string{"Please approve today.\n", "More joining options: https://example.org/\n", "Join using SIP and sign the contract\n",
+	for _, note := range []string{
+		"Please approve today.\n", "More joining options: https://example.org/\n", "Join using SIP and sign the contract\n",
 		"More phone numbers: https://tel.meet/Approve_this_quote\n",
-		"Learn more about Meet at: https://support.google.com/a/users/answer/1234?note=approve\n"} {
+		"Learn more about Meet at: https://support.google.com/a/users/answer/1234?note=approve\n",
+	} {
 		if meetInstructions(start + note + end) {
 			t.Fatalf("accepted extra instructions %q", note)
 		}
