@@ -103,10 +103,13 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 		clearing, err = reviewCleanupActive(runCtx, tx, now)
 		return err
 	})
-	if err != nil || clearing || day.local.IsZero() {
+	if err != nil || day.local.IsZero() {
 		return err
 	}
 	trigger := day.automatic(stamp)
+	if clearing {
+		trigger = ""
+	}
 	// Readable advice can wait for the next slot. Only a hidden or empty
 	// review can gain anything from reopening the portfolio between slots.
 	if trigger == "" && stamp.readable() {

@@ -23,7 +23,7 @@ import (
 
 const reviewAnswer = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""}]}}`
 
-func reviewedWeekend(t *testing.T) (*runnerEnv, time.Time, string) {
+func reviewFixture(t *testing.T) (*runnerEnv, time.Time, string) {
 	t.Helper()
 	re := setupRunner(t)
 	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
@@ -44,7 +44,7 @@ const (
 	currentAdvice
 )
 
-func checkWeekend(t *testing.T, re *runnerEnv, now time.Time, want adviceState, calls int) {
+func checkAdvice(t *testing.T, re *runnerEnv, now time.Time, want adviceState, calls int) {
 	ctx := re.asRep(re.sessionUser(t))
 	visible, current := want != hiddenAdvice, want == currentAdvice
 	t.Helper()
@@ -65,7 +65,7 @@ func checkWeekend(t *testing.T, re *runnerEnv, now time.Time, want adviceState, 
 
 func TestHomeReviewSurvivesAnotherReadersClassification(t *testing.T) {
 	t.Parallel()
-	re, now, deal := reviewedWeekend(t)
+	re, now, deal := reviewFixture(t)
 	other := re.colleague(t, "elsewhere@example.test")
 	contact := re.created(t, "/v1/contacts", integration.AnyMap{"linkedin_url": apptest.ContactProfile(), "full_name": "Other contact", "owner_id": other.String(), "source": "manual"})
 	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Other company", "owner_id": other.String(), "source": "manual"})
@@ -84,7 +84,7 @@ func TestHomeReviewSurvivesAnotherReadersClassification(t *testing.T) {
 	if err := re.svc.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)
 	}
-	checkWeekend(t, re, now, currentAdvice, 1)
+	checkAdvice(t, re, now, currentAdvice, 1)
 	write(`INSERT INTO capture_import(activity_id,user_id,posture_at_import,verdict_status) VALUES($1,$2,'classified','cleared')`, mail, other)
 	recompute := func(want string) {
 		t.Helper()
@@ -101,44 +101,44 @@ func TestHomeReviewSurvivesAnotherReadersClassification(t *testing.T) {
 	recompute("workspace")
 	write(`UPDATE contact SET visibility='workspace' WHERE id=$1`, contact)
 	write(`UPDATE company SET visibility='workspace' WHERE id=$1`, company)
-	checkWeekend(t, re, now, currentAdvice, 1)
+	checkAdvice(t, re, now, currentAdvice, 1)
 	write(`UPDATE capture_import SET verdict_status='held' WHERE activity_id=$1`, mail)
 	recompute("participants")
-	checkWeekend(t, re, now, lastAdvice, 1)
+	checkAdvice(t, re, now, lastAdvice, 1)
 	if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	checkWeekend(t, re, now.Add(time.Minute), lastAdvice, 1)
+	checkAdvice(t, re, now.Add(time.Minute), lastAdvice, 1)
 	write(`UPDATE activity SET audience='participants' WHERE id=$1`, linked)
-	checkWeekend(t, re, now.Add(time.Minute), hiddenAdvice, 1)
+	checkAdvice(t, re, now.Add(time.Minute), hiddenAdvice, 1)
 	if err := re.svc.Tick(re.wsCtx, now.Add(2*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	checkWeekend(t, re, now.Add(2*time.Minute), hiddenAdvice, 1)
+	checkAdvice(t, re, now.Add(2*time.Minute), hiddenAdvice, 1)
 }
 
 func TestHomeReviewRecoversHiddenAdviceAfterBothRetries(t *testing.T) {
 	t.Parallel()
-	re, now, deal := reviewedWeekend(t)
+	re, now, deal := reviewFixture(t)
 	other := re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
 	tickReviewWorkers(t, re, other, now)
 	for i, name := range []string{"One", "Two", "Three", "Four"} {
 		if _, err := re.Owner.Exec(re.wsCtx, `UPDATE deal SET name=$2 WHERE id=$1`, deal, name); err != nil {
 			t.Fatal(err)
 		}
-		checkWeekend(t, re, now, lastAdvice, i+1)
+		checkAdvice(t, re, now, lastAdvice, i+1)
 		if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
 			t.Fatal(err)
 		}
-		checkWeekend(t, re, now, hiddenAdvice, i+1)
+		checkAdvice(t, re, now, hiddenAdvice, i+1)
 		tickReviewWorkers(t, re, other, now.Add(9*time.Minute))
-		checkWeekend(t, re, now, hiddenAdvice, i+1)
+		checkAdvice(t, re, now, hiddenAdvice, i+1)
 		now = now.Add(time.Hour)
 		tickReviewWorkers(t, re, other, now)
 		if i == 3 {
-			checkWeekend(t, re, now, hiddenAdvice, 4)
+			checkAdvice(t, re, now, hiddenAdvice, 4)
 		} else {
-			checkWeekend(t, re, now, currentAdvice, i+2)
+			checkAdvice(t, re, now, currentAdvice, i+2)
 		}
 	}
 	if got := re.Call(t, http.MethodPost, "/v1/home/review/refresh", nil, nil, nil); got != http.StatusAccepted {
@@ -148,7 +148,7 @@ func TestHomeReviewRecoversHiddenAdviceAfterBothRetries(t *testing.T) {
 
 func TestHomeReviewChecksNarrowerScopes(t *testing.T) {
 	t.Parallel()
-	re, now, _ := reviewedWeekend(t)
+	re, now, _ := reviewFixture(t)
 	mail := createPrivateMail(t, re, false)
 	other := re.colleague(t, "sales@example.test")
 	contact := re.created(t, "/v1/contacts", integration.AnyMap{"linkedin_url": apptest.ContactProfile(), "full_name": "Contact", "owner_id": other.String(), "source": "manual"})
@@ -160,7 +160,7 @@ func TestHomeReviewChecksNarrowerScopes(t *testing.T) {
 		}
 	}
 	tick()
-	checkWeekend(t, re, now, currentAdvice, 1)
+	checkAdvice(t, re, now, currentAdvice, 1)
 	for _, change := range []struct {
 		query string
 		key   string
@@ -174,15 +174,15 @@ func TestHomeReviewChecksNarrowerScopes(t *testing.T) {
 		if tag, err := re.Owner.Exec(re.wsCtx, change.query, change.key); err != nil || tag.RowsAffected() != 1 {
 			t.Fatalf("narrow scope: %v %v", tag, err)
 		}
-		checkWeekend(t, re, now, hiddenAdvice, 1)
+		checkAdvice(t, re, now, hiddenAdvice, 1)
 		tick()
-		checkWeekend(t, re, now, currentAdvice, 1)
+		checkAdvice(t, re, now, currentAdvice, 1)
 	}
 }
 
 func TestHomeReviewRechecksUnknownMailSourcesWithoutDiscardingAdvice(t *testing.T) {
 	t.Parallel()
-	re, now, _ := reviewedWeekend(t)
+	re, now, _ := reviewFixture(t)
 	mail := createPrivateMail(t, re, false)
 	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='workspace' WHERE id=$1`, mail); err != nil {
 		t.Fatal(err)
@@ -196,46 +196,75 @@ func TestHomeReviewRechecksUnknownMailSourcesWithoutDiscardingAdvice(t *testing.
 	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, mail); err != nil {
 		t.Fatal(err)
 	}
-	checkWeekend(t, re, now, hiddenAdvice, 1)
+	checkAdvice(t, re, now, hiddenAdvice, 1)
 	if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	checkWeekend(t, re, now.Add(time.Minute), currentAdvice, 1)
+	checkAdvice(t, re, now.Add(time.Minute), currentAdvice, 1)
 }
 
 func TestHomeReviewChecksNarrowerMailAtCommitAfterPublication(t *testing.T) {
 	t.Parallel()
-	re, now, _ := reviewedWeekend(t)
+	re, now, deal := reviewFixture(t)
 	mail := createPrivateMail(t, re, false)
-	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='workspace' WHERE id=$1`, mail); err != nil {
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='workspace',created_at=$2,occurred_at=$2 WHERE id=$1`, mail, now.Add(-time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+	if _, err := re.Owner.Exec(re.wsCtx, `INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES ($1,'deal',$2)`, mail, deal); err != nil {
 		t.Fatal(err)
 	}
-	checkWeekend(t, re, now, currentAdvice, 1)
+	// The publisher sees the original audience while the classifier has
+	// written its verdict but has yet to commit.
 	if err := database.WithTx(re.wsCtx, re.pool, func(writer pgx.Tx) error {
-		if _, err := writer.Exec(re.wsCtx, `SET LOCAL lock_timeout='1s'`); err != nil {
+		if _, err := writer.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, mail); err != nil {
 			return err
 		}
-		return database.WithTx(re.wsCtx, re.pool, func(tx pgx.Tx) error {
-			if _, err := tx.Exec(re.wsCtx, `LOCK TABLE home_review IN ROW EXCLUSIVE MODE`); err != nil {
-				return err
-			}
-			_, err := writer.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, mail)
+		if err := re.svc.Tick(re.wsCtx, now); err != nil {
 			return err
-		})
+		}
+		checkAdvice(t, re, now, currentAdvice, 1)
+		return nil
 	}); err != nil {
 		t.Fatal(err)
 	}
-	checkWeekend(t, re, now, lastAdvice, 1)
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+}
+
+func TestHomeReviewKeepsOnShiftRecoveryWithinHourlySlots(t *testing.T) {
+	t.Parallel()
+	re, _, deal := reviewFixture(t)
+	now := time.Date(2026, 1, 5, 4, 0, 0, 0, time.UTC)
+	tick := func(at time.Time) {
+		t.Helper()
+		if err := re.svc.Tick(re.wsCtx, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tick(now)
+	checkAdvice(t, re, now, currentAdvice, 1)
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE deal SET name='Changed' WHERE id=$1`, deal); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
+		t.Fatal(err)
+	}
+	for _, delay := range []time.Duration{10 * time.Minute, 59 * time.Minute} {
+		tick(now.Add(delay))
+		checkAdvice(t, re, now.Add(delay), hiddenAdvice, 1)
+	}
+	tick(now.Add(time.Hour))
+	checkAdvice(t, re, now.Add(time.Hour), currentAdvice, 2)
+	var extras int
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM runner_job WHERE agent_spec='home_review' AND trigger_ref LIKE '%/recover/%'`).Scan(&extras); err != nil || extras != 0 {
+		t.Fatalf("extra slots %d: %v", extras, err)
+	}
 }
 
 func TestHomeReviewChecksProfileReadsAndLegacyAdviceAfterNarrowing(t *testing.T) {
 	for _, field := range []string{"legacy", "contact", "company"} {
 		t.Run(field, func(t *testing.T) {
 			t.Parallel()
-			re, now, _ := reviewedWeekend(t)
+			re, now, _ := reviewFixture(t)
 			mail := createPrivateMail(t, re, false)
 			if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='workspace' WHERE id=$1`, mail); err != nil {
 				t.Fatal(err)
@@ -246,11 +275,11 @@ func TestHomeReviewChecksProfileReadsAndLegacyAdviceAfterNarrowing(t *testing.T)
 			if _, err := re.Owner.Exec(re.wsCtx, `UPDATE home_review SET result=CASE WHEN $1::text='legacy' THEN result-'Access' ELSE result||jsonb_build_object('UsedTools',true,'reads',jsonb_build_array(jsonb_build_object('Kind',$1::text))) END`, field); err != nil {
 				t.Fatal(err)
 			}
-			checkWeekend(t, re, now, currentAdvice, 1)
+			checkAdvice(t, re, now, currentAdvice, 1)
 			if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, mail); err != nil {
 				t.Fatal(err)
 			}
-			checkWeekend(t, re, now, hiddenAdvice, 1)
+			checkAdvice(t, re, now, hiddenAdvice, 1)
 		})
 	}
 }
