@@ -161,7 +161,12 @@ func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *
  JOIN capture_import old ON old.activity_id=p.id AND old.user_id=i.user_id AND old.delivered_by && i.delivered_by
  WHERE a.id=$%d AND i.user_id=$%d AND %s AND %s
  AND a.occurred_precision='instant' AND p.occurred_precision='instant'
- AND p.occurred_at<a.occurred_at AND p.updated_at<a.occurred_at
+ AND p.occurred_at<a.occurred_at
+ AND (p.updated_at<a.occurred_at OR (
+      p.original_mail_context AND a.original_mail_context
+      AND old.source_occurred_at=p.occurred_at AND i.source_occurred_at=a.occurred_at
+      AND cardinality(i.delivered_by)=1 AND old.delivered_by=i.delivered_by
+      AND old.provider_received_at<i.provider_received_at))
  AND p.audience='workspace' AND p.restricted_at IS NULL AND old.verdict_status IN ('cleared','shared_by_owner')
  ), allowed AS MATERIALIZED (%s),
  earlier AS (SELECT * FROM candidates WHERE %s), latest AS (

@@ -21,7 +21,14 @@ separately. Who can see the evidence? Does this reader need the message? Who owe
 2. The owner pass takes the importing colleague's current grants. It checks content visibility
    before reading. A verified address must cover the relevant mailbox and time. A copied reader,
    a list or a shared sender supplies no direct assignment. Earlier visible mail can explain
-   “Approved.” Subsequent mail can withdraw a suggestion and cannot explain an earlier choice.
+   “Approved.” A historical import may arrive years later. Capture marks the original
+   wording and conversation on new messages. An edit removes that mark. When the database
+   update happened after the reply, both messages need intact originals, matching source
+   times and delivery times in the same order from one mailbox generation. A forward to
+   oneself supplies no such proof. Provider clocks can reflect a mailbox migration.
+   They order private context only. They cannot verify authorship or grant access.
+   Existing rows gain no new proof.
+   Subsequent mail can withdraw a suggestion and cannot explain an earlier choice.
 3. An exact file notice from a machine becomes automation. Add “Can you check the amounts?”
    and the reader sees work. Quoted history cannot create a promise. A direct request needs an
    exact authored clause and supporting evidence. The same text in a copy or a conditional offer

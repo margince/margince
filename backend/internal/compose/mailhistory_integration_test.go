@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package compose
+
+import (
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
+)
+
+func TestMailHistoryUsesOriginalDeliveryOrder(t *testing.T) {
+	e := integration.Setup(t)
+	at := time.Date(2021, 1, 4, 9, 0, 0, 0, time.UTC)
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
+	ctx := principal.WithActor(reader, principal.Principal{Type: principal.PrincipalConnector, ID: "connector:gmail", UserID: e.Rep1, OnBehalfOf: e.Rep1, Permissions: integration.AdminPerms})
+	exec := func(query string, args pgx.StrictNamedArgs) {
+		t.Helper()
+		if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+			tag, err := tx.Exec(ctx, query, args)
+			if err == nil && tag.RowsAffected() != 1 {
+				return fmt.Errorf("fixture affected %d rows", tag.RowsAffected())
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const address = "rep@ourco.test"
+	exec(`INSERT INTO capture_connection (user_id,provider,status,mail_posture,credential_ref,account_label,account_bound_at)
+ VALUES (@seat,'gmail','connected','shared','vault:test',@address,@bound)`, pgx.StrictNamedArgs{"seat": e.Rep1, "address": address, "bound": at.Add(-time.Hour)})
+	ingest := func(name string, sent, received time.Time) ids.UUID {
+		t.Helper()
+		raw := []byte(fmt.Sprintf("Message-ID: <%s@customer.test>\r\nReferences: <root@customer.test>\r\nDate: %s\r\nFrom: buyer@customer.test\r\nTo: %s\r\nSubject: Review\r\n\r\n%s", name, sent.Format(time.RFC1123Z), address, name))
+		msg, err := mailmap.Parse(raw, address)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec := msg.ToRecord("gmail", raw)
+		rec.ProviderReceivedAt = received
+		rec.SenderAuthentication = connector.SenderAuthentication{Server: connector.GmailAuthServer, DMARCPassDomain: "customer.test"}
+		ref, err := capture.NewSink(e.DB()).Upsert(ctx, rec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		exec(`UPDATE capture_import SET verdict_status='cleared' WHERE activity_id=@id`, pgx.StrictNamedArgs{"id": ref.ID})
+		return ref.ID
+	}
+	current := ingest("Approved", at, at)
+	earlier := ingest("Proposal", at.Add(-time.Hour), at.Add(-time.Hour))
+	ingest("Backdated", at.Add(-2*time.Hour), at.Add(time.Hour))
+	ingest("Undated", at.Add(-3*time.Hour), time.Time{})
+	expected := "Proposal"
+	read := func(want int) {
+		t.Helper()
+		snap, err := e.Activities.MailSnapshot(reader, current)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := snap.Evidence
+		if got.Role.Role != "direct" || len(got.Prior) != want || want > 0 && got.Prior[0].Text != expected {
+			t.Fatalf("role %s, prior %+v, want %d", got.Role.Role, got.Prior, want)
+		}
+	}
+	read(1)
+	args := pgx.StrictNamedArgs{"id": earlier}
+	exec(`UPDATE activity SET capture_label='other',capture_labeled_at=now() WHERE id=@id`, args)
+	read(1)
+	exec(`UPDATE activity SET body=body WHERE id=@id`, args)
+	read(1)
+	exec(`UPDATE capture_import SET source_occurred_at=source_occurred_at+interval '1 day' WHERE activity_id=@id`, args)
+	read(0)
+	exec(`UPDATE capture_import SET source_occurred_at=source_occurred_at-interval '1 day' WHERE activity_id=@id`, args)
+	read(1)
+	exec(`UPDATE capture_import SET delivered_by=array_append(delivered_by,'other:1') WHERE activity_id=@id`, args)
+	read(0)
+	exec(`UPDATE capture_import SET delivered_by=array_remove(delivered_by,'other:1') WHERE activity_id=@id`, args)
+	read(1)
+	exec(`UPDATE activity SET body='Revised' WHERE id=@id`, args)
+	read(0)
+	exec(`UPDATE activity SET body='Proposal',original_mail_context=true WHERE id=@id`, args)
+	read(0)
+
+	expected = "Second"
+	ingest("Second", at.Add(-4*time.Hour), at.Add(-4*time.Hour))
+	read(1)
+	exec(`UPDATE activity SET subject='Changed' WHERE id=@id`, pgx.StrictNamedArgs{"id": current})
+	read(0)
+}
