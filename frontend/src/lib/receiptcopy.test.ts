@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { browserZone } from "../format/timezone";
 import { LOCALES, translate } from "../i18n";
+import { automaticDateReceipt } from "../testing/worklist.receiptreview.fixtures";
 import { headlineUnder, receiptBasis, receiptSummary } from "./receiptcopy";
 
 it.each(LOCALES)(
@@ -173,7 +174,36 @@ it.each(LOCALES)(
       key: Parameters<typeof translate>[1],
       values?: Record<string, string>,
     ) => translate(locale, key, values);
-    const applied = receiptSummary(receipt, t, locale, browserZone());
+    const applied = receiptSummary(
+      { ...receipt, customer_quote: "We sign on 2026-10-12." },
+      t,
+      locale,
+      browserZone(),
+    );
+    const historical = receiptSummary(receipt, t, locale, browserZone());
+    expect(historical).toContain(t("home.receipt.date").split(":")[0]);
+    expect(historical).not.toContain(
+      t("home.receipt.verdictDate").split(":")[0],
+    );
+    const review = automaticDateReceipt.review;
+    if (!review) throw new Error("Missing date review");
+    const replaced = receiptSummary(
+      { ...receipt, review: { ...review, can_undo: false } },
+      t,
+      locale,
+      browserZone(),
+    );
+    for (const flags of [{ accepted: true }, { writable: false }]) {
+      expect(
+        receiptSummary(
+          { ...receipt, review: { ...review, can_undo: false, ...flags } },
+          t,
+          locale,
+          browserZone(),
+        ),
+      ).toEqual(historical);
+    }
+    expect(replaced).toContain(t("home.receipt.previousDate").split(":")[0]);
     const undone = receiptSummary(
       { ...receipt, undo: { audit_log_id: "a", version: 2, reversed: true } },
       t,

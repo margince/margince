@@ -143,7 +143,7 @@ func (e *requestEnv) decisionDay() string { return e.now.AddDate(0, 1, 0).Format
 // request captures a buyer's mail and has the signal pass file it as kind.
 func (e *requestEnv) request(t *testing.T, company ids.UUID, kind, budget string, m mail) ids.UUID {
 	t.Helper()
-	message, buyer := e.capture(t, company, "We need a platform for 40 seats. Please send a quotation. "+budget, m)
+	message, buyer := e.capture(t, company, "We need a platform for 40 seats. Please send a quotation. "+budget+". We decide on "+e.decisionDay()+".", m)
 	e.read(t, e.opportunity(message, buyer, kind, budget))
 	return message
 }

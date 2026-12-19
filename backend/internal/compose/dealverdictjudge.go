@@ -169,6 +169,15 @@ func (p dealVerdictPass) applyAsOwner(
 			return mode == approvals.ModeAuto, err
 		},
 		EvidenceHolds: func(ctx context.Context, tx pgx.Tx) (bool, error) {
+			// A pass can cross midnight while waiting for the model or the row lock.
+			for _, change := range changes {
+				if change.Correction == deals.VerdictCloseDateCorrection {
+					today, err := installationToday(ctx, tx, p.now())
+					if err != nil || !change.CloseDate.After(today) {
+						return false, err
+					}
+				}
+			}
 			return verdictEvidenceHolds(ctx, tx, c, read, changes)
 		},
 		Record: func(ctx context.Context, tx pgx.Tx, applied []deals.VerdictChange) (ids.UUID, error) {

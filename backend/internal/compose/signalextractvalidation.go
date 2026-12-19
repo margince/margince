@@ -96,7 +96,7 @@ func extractSchema(thread settledThread) json.RawMessage {
 					"readiness_kind": schema.Enum(append([]string{""}, buyerreadiness.Kinds...)...).
 						Describe("For buyer_readiness: what the buyer showed. Empty for every other kind."),
 					dealscout.DecisionDateKey: schema.String().
-						Describe("For new_opportunity: the day they say they decide or need it by, as YYYY-MM-DD resolved against the message date, or empty."),
+						Describe("For new_opportunity: the explicit buyer decision or signing day as YYYY-MM-DD, or empty."),
 				},
 				paramKind, "message_id", "summary", claimQuoteKey, "due_date", "promiser_ref", extractionConfidenceKey,
 				commitmentMeaningField, "restated_message_id", "restated_quote", commitmentRecipientsKey,

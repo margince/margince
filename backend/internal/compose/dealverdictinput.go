@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
@@ -131,7 +132,7 @@ func readVerdictActivities(ctx context.Context, tx pgx.Tx, deal ids.UUID, read *
 		 WHERE l.deal_id = $1 AND a.archived_at IS NULL AND a.kind IN ('email', 'meeting', 'call', 'note')
 		   AND `+visibleToAllSQL("a")+` AND `+relstrength.OriginIsEngagementSQL("a")+` AND a.origin <> 'agent'
 		   AND `+relstrength.DealEvidenceSQL("a", "l.deal_id")+`
-		 ORDER BY a.occurred_at DESC, a.id DESC LIMIT $3`, deal, dealVerdictBodyChars, dealVerdictActivities)
+		 ORDER BY a.occurred_at DESC, a.id DESC LIMIT $3`, deal, dealVerdictBodyChars+1, dealVerdictActivities)
 	if err != nil {
 		return fmt.Errorf("compose: reading the deal's activities: %w", err)
 	}
@@ -142,6 +143,12 @@ func readVerdictActivities(ctx context.Context, tx pgx.Tx, deal ids.UUID, read *
 		if err := rows.Scan(&activity.ID, &activity.Kind, &activity.Direction, &activity.OccurredAt,
 			&activity.Subject, &activity.Body, &activity.ArrivedAt, &arrived, &activity.FromOurSide); err != nil {
 			return err
+		}
+		// A cutoff after a date could hide a condition or a correction.
+		if utf8.RuneCountInString(activity.Body) > dealVerdictBodyChars {
+			_, size := utf8.DecodeLastRuneInString(activity.Body)
+			activity.Body = activity.Body[:len(activity.Body)-size]
+			activity.BodyTruncated = true
 		}
 		read.in.Activities = append(read.in.Activities, activity)
 		read.newestEvidenceAt = laterOf(read.newestEvidenceAt, arrived)

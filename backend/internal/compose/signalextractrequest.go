@@ -78,8 +78,8 @@ A relationship the source does state still holds when the client it relays is un
 transcript provider passing on an unidentified client’s need is provider, not unknown.
 For new_opportunity, request_kind is explicit_request only when the buyer asks us outright for a
 quotation, proposal, offer, RFI, RFQ or vendor brief; any other need is need. budget_quote copies
-the cited message's words that state their budget, or "". decision_date is the day they say they
-decide or need it by, or "". For other kinds all three are "".
+the cited message's words that state their budget, or "". decision_date is the exact day, month
+and year the buyer says they will decide or sign, or "". Never use a bid, meeting or delivery date. For other kinds all three are "".
 A message from our own employee that states a need a vendor would fill is a new_opportunity with
 commercial_role supplier and buyer_ref empty. It is an event, and not silence, because a later
 proposal must not read the vendor as the customer.

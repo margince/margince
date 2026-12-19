@@ -1213,6 +1213,7 @@
   "home.receipt.date": "Ngày chốt: {before} → {after}",
   "home.receipt.dateUnconfirmed": "Ngày chốt ước tính: {before} → {after} (cần xác nhận)",
   "home.receipt.undated": "Chưa có ngày",
+  "home.receipt.previousDate": "Thay đổi ngày chốt trước đây: {before} → {after}",
   "home.receipt.verdictDate": "Ngày chốt theo lời khách hàng: {before} → {after}",
   "home.receipt.verdictDateReverted": "Đã hoàn tác: ngày chốt trở lại {before} (trước đó {after})",
   "home.receipt.confidence": "Đã cập nhật độ tin cậy dự báo",

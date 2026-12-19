@@ -126,14 +126,15 @@ Also called: already answered, reply sent, close the reminder.
 Each night Margince also reads the mail, meetings, calls, notes and offers on
 every open deal. It may then set three things for the owner:
 
-- **The close date**, when a message names the day or the month the customer
-  will decide or sign. Margince sets a date only inside a day, a month or a
-  quarter the words of the message name.
+- **The close date**, when the customer writes the exact day, month and year
+  they will decide or sign in their own email. A proposal deadline, meeting,
+  project start or launch does not tell you when the customer will buy.
+  If the email gives only a month or quarter, the date stays as it is.
 - **The amount**, when the customer names a price in their current email.
   Margince sets the price the words state, to the cent. Our own words and quoted history do not count.
 - **The win probability**, when the evidence clearly moves it. Margince may
-  lower it when words from the customer support the change. It never raises it above the
-  probability of the deal's stage. To lower it, Margince needs a quote from the current email.
+  raise or lower it only with a quote from the customer's current email.
+  It never raises it above the probability of the deal's stage.
 
 Margince reads a deal again only when something new arrived on it, its close
 date passed, or its owner changed a switch. A deal whose price had no exchange
@@ -149,7 +150,7 @@ Margince leaves a value alone in these cases:
 - It is not sure enough of what the words say.
 - A colleague changed the field after the message the change rests on arrived.
 - You set the win probability yourself.
-- The new close date is in the past, more than 18 months away, or not in the
+- The new close date is today or earlier, more than 18 months away, or not in the
   words of the message.
 - An accepted offer fixes the amount. Margince may still set the deal to the
   exact amount of that offer.
@@ -187,7 +188,9 @@ rate, through the base currency. It is rounded to whole units. The receipt
 shows the customer's words, the amount they named and the date of the rate.
 
 A close date from the customer is no longer an estimate, so Margince marks it
-as confirmed. **Undo** marks it as an estimate again.
+as confirmed. Under **Done for you**, you can see the words that gave the
+date when you have access to them. **Earlier close date change** shows a
+change that another edit has replaced. Open the deal for its current date.
 
 Each change shows on the owner's **Home** under **Done for you**, with the
 old and new value, the reason and **Undo**. It stays there for 7 days unless

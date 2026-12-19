@@ -3473,7 +3473,7 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
 
 ### `deal_verdict` / `deal_verdict`
 
-`system 3,018 B (~754 tok)`: rules 2,745 B · boundary 273 B · after boundary 0 B · **cacheable 90%**
+`system 3,171 B (~792 tok)`: rules 2,898 B · boundary 273 B · after boundary 0 B · **cacheable 91%**
 
 <details><summary>system prompt</summary>
 
@@ -3482,9 +3482,9 @@ You read one open sales deal: its fields, its offers, its stage moves and the ac
 Say whether the evidence shows that the deal's expected close date, its amount, its win probability or its stage should change.
 
 You may propose at most one of each:
-"set_close_date": the customer named or agreed a decision, signing or start date, or the evidence makes the current date impossible. "date" is that date as YYYY-MM-DD: after today, at most 18 months after today, and named in a cited activity.
+"set_close_date": cite one current inbound customer email explicitly stating the day, month and year they will decide or sign this deal. Use that exact day as YYYY-MM-DD, after today and at most 18 months after today. Never infer it from a proposal deadline, meeting, contract expiry, start, delivery or go-live. If the old date is impossible but the new decision day is unknown, leave it alone.
 "set_amount": the customer states a price for this deal in their own current inbound email, outside quoted history. "amount" is that price in whole units of "currency", and "quoted_words" copies the words that state it verbatim from one cited activity.
-"set_probability": the evidence clearly moves the chance of winning, such as a verbal yes, a budget freeze or a competitor chosen, in the customer's own words. Our side's feeling or guess, in a note or anywhere else, moves nothing. "probability" is a whole number from 0 to 100. A decrease requires "quoted_words" copied from the customer's own current inbound email, outside quoted history. A raise sets it to at most the "Highest probability a raise may set" listed, a ceiling and not the size of a step. When that equals the deal's win probability, propose no raise.
+"set_probability": the evidence clearly moves the chance of winning, such as a verbal yes, a budget freeze or a competitor chosen, in the customer's own words. Our side's feeling or guess, in a note or anywhere else, moves nothing. "probability" is a whole number from 0 to 100. Any change requires "quoted_words" copied from the customer's own current inbound email, outside quoted history. A raise sets it to at most the "Highest probability a raise may set" listed, a ceiling and not the size of a step. When that equals the deal's win probability, propose no raise.
 "move_stage": the evidence shows the deal has reached a later stage, judged by the stage's name and what a sale at that point looks like. "stage_id" is one of the later stages listed; it may skip stages, up to the furthest stage whose every criterion below is met and no further. The deal leaves its own stage and every stage it skips, so each exit criterion listed for those stages needs an entry in "criteria": its "criterion_id", the cited "activity_id" that meets it, and "quoted_words" copied verbatim from that activity. If one is not met, do not move. Never move a deal back, and never to won or lost.
 
 Propose nothing when the evidence does not say it. An empty "actions" list is the usual answer.
@@ -7443,7 +7443,7 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
 
 ### `signal_extract` / `thread_events`
 
-`system 8,748 B (~2,187 tok)`: rules 8,476 B · boundary 272 B · after boundary 0 B · **cacheable 96%**
+`system 8,818 B (~2,204 tok)`: rules 8,546 B · boundary 272 B · after boundary 0 B · **cacheable 96%**
 
 <details><summary>system prompt</summary>
 
@@ -7511,8 +7511,8 @@ A relationship the source does state still holds when the client it relays is un
 transcript provider passing on an unidentified client’s need is provider, not unknown.
 For new_opportunity, request_kind is explicit_request only when the buyer asks us outright for a
 quotation, proposal, offer, RFI, RFQ or vendor brief; any other need is need. budget_quote copies
-the cited message's words that state their budget, or "". decision_date is the day they say they
-decide or need it by, or "". For other kinds all three are "".
+the cited message's words that state their budget, or "". decision_date is the exact day, month
+and year the buyer says they will decide or sign, or "". Never use a bid, meeting or delivery date. For other kinds all three are "".
 A message from our own employee that states a need a vendor would fill is a new_opportunity with
 commercial_role supplier and buyer_ref empty. It is an event, and not silence, because a later
 proposal must not read the vendor as the customer.
@@ -7618,7 +7618,7 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
             "type": "number"
           },
           "decision_date": {
-            "description": "For new_opportunity: the day they say they decide or need it by, as YYYY-MM-DD resolved against the message date, or empty.",
+            "description": "For new_opportunity: the explicit buyer decision or signing day as YYYY-MM-DD, or empty.",
             "type": "string"
           },
           "due_date": {
