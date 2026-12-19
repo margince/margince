@@ -1,4 +1,5 @@
 import { KeyRound } from "lucide-react";
+import { type CSSProperties, useId } from "react";
 import "./provider-mark.css";
 
 /*
@@ -21,7 +22,12 @@ import "./provider-mark.css";
  * Webflow's and Typeform's marks come from the CC0 sets Simple Icons and SVG
  * Logos. The WhatsApp and Telegram marks are Simple Icons 16.40.0 (CC0), one
  * ink. Zalo's is our own drawing of its app tile, a bubble with a Z. Its
- * wordmark reads as a word, not an icon, at 16px.
+ * wordmark reads as a word, not an icon, at 16px. In a ProviderRow's tile the
+ * three take their brand colours (`CHAT_BRAND`), since there the mark names
+ * the account rather than sitting beside a number.
+ *
+ * Dispact's mark is its own app icon, traced from the logo Dispact supplied:
+ * the orange tile with the cream D and speech bubble.
  *
  * The mark is chosen from the provider's `key`, the only part of a provider
  * this frontend decides. The button's label is the installation's own string,
@@ -176,6 +182,47 @@ const CHAT_MARKS: Readonly<Record<string, string>> = {
   zalo: "M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm2.5 3.5a5 5 0 0 0-2.65 9.24L5.8 18.3l4.5-2.8h4.2a5 5 0 0 0 0-10ZM8 7.4h8v1.8l-4.8 2.6H16v1.8H8v-1.8l4.8-2.6H8Z",
 };
 
+// The same three in their own colours, which a ProviderRow's tile uses.
+const CHAT_BRAND: Readonly<Record<string, string>> = {
+  whatsapp: "#25D366",
+  telegram: "#26A5E4",
+  zalo: "#0068FF",
+};
+
+const DISPACT_LETTERS =
+  "M11.42 18.05C11.71 17.85 12.16 17.41 12.63 16.9L13.05 16.43 L14.65 16.4C16.46 16.37 16.65 16.34 17.34 15.98C19.11 15.06 19.97 12.44 19.33 9.88C18.88 8.07 17.72 6.86 16.22 6.61C15.79 6.54 13.3 6.55 13.15 6.62C12.98 6.69 13 6.84 13.2 7.03C13.65 7.47 13.84 7.92 13.85 8.62C13.86 9.25 13.83 9.23 14.85 9.23C15.41 9.23 15.66 9.25 15.78 9.3C16.17 9.47 16.63 10.15 16.8 10.8C17.1 11.99 16.78 13.01 15.92 13.58L15.59 13.8 L13.2 13.82C11.55 13.83 10.79 13.85 10.75 13.88C10.7 13.92 10.69 14.34 10.69 15.97C10.69 17.94 10.69 18 10.78 18.09C10.92 18.23 11.19 18.22 11.42 18.05ZM9.51 15.93C9.6 15.83 9.58 13.95 9.49 13.85C9.43 13.79 9.26 13.78 8.41 13.78C7.16 13.78 6.99 13.73 6.79 13.29C6.66 12.99 6.66 8.27 6.79 8.1C6.88 7.99 6.9 7.99 7.85 7.98C9.53 7.95 10.09 8.15 10.45 8.88L10.6 9.18 L10.62 10.48C10.64 11.63 10.65 11.8 10.72 11.85C10.83 11.93 12.75 11.93 12.83 11.85C12.88 11.81 12.89 11.47 12.89 10.61C12.89 9.47 12.89 9.41 12.77 9.04C12.23 7.32 11.06 6.14 9.6 5.84C9.3 5.78 8.87 5.77 7.09 5.77L4.94 5.77 L4.78 5.87C4.43 6.1 4.45 5.86 4.47 10.08C4.48 13.54 4.49 13.87 4.56 14.13C4.88 15.17 5.56 15.79 6.53 15.94C6.96 16 9.44 15.99 9.51 15.93Z";
+
+// Each mark on a page needs its own gradient id, or every tile paints with
+// the first one's and a hidden first mark leaves the rest unfilled.
+function DispactMark() {
+  // React's ids carry punctuation an SVG url() reference may not survive.
+  const gradient = `dispact${useId().replaceAll(/[^\w-]/g, "")}`;
+  return (
+    <svg
+      className="provider-mark"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <linearGradient
+          id={gradient}
+          x1="0"
+          y1="24"
+          x2="24"
+          y2="0"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0" stopColor="#EC6604" />
+          <stop offset="1" stopColor="#E8823B" />
+        </linearGradient>
+      </defs>
+      <rect width="24" height="24" rx="5.5" fill={`url(#${gradient})`} />
+      <path fill="#FBE3D2" d={DISPACT_LETTERS} />
+    </svg>
+  );
+}
+
 const LINKEDIN_LETTERS =
   "M7.12 9.4H4.4V19.4h2.72zm-1.36-4.36a1.58 1.58 0 1 0 0 3.16 1.58 1.58 0 0 0 0-3.16M19.6 19.4v-5.5c0-2.95-1.57-4.32-3.67-4.32a3.17 3.17 0 0 0-2.87 1.58V9.4H10.35c.03.72 0 10 0 10h2.71v-5.58c0-.3.02-.6.11-.81a1.79 1.79 0 0 1 1.63-1.2c1.15 0 1.6.87 1.6 2.16v5.43z";
 
@@ -196,16 +243,7 @@ export function ProviderMark({
   ink?: boolean;
 }>) {
   if (providerKey === "dispact") {
-    return (
-      <svg
-        className="provider-mark"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <circle cx="12" cy="12" r="8" fill="#F97316" />
-      </svg>
-    );
+    return <DispactMark />;
   }
   if (providerKey === "slack") {
     return (
@@ -406,10 +444,13 @@ export function ProviderMark({
   if (Object.hasOwn(CHAT_MARKS, providerKey)) {
     return (
       <svg
-        className="provider-mark"
+        className="provider-mark provider-mark-chat"
         viewBox="0 0 24 24"
         aria-hidden="true"
         focusable="false"
+        style={
+          { "--providerMarkBrand": CHAT_BRAND[providerKey] } as CSSProperties
+        }
       >
         <path fill="currentColor" d={CHAT_MARKS[providerKey]} />
       </svg>

@@ -27382,6 +27382,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.customerGroup": "Kundennachrichten",
   "messenger.customerGroupAnswer":
     "Konten, an die Kunden schreiben. Nachrichten kommen als Kundenunterhaltungen an.",
+  "messenger.expandAll": "Alle ausklappen",
+  "messenger.collapseAll": "Alle einklappen",
+  "messenger.rowShow": "Details zu {name} anzeigen",
+  "messenger.rowHide": "Details zu {name} ausblenden",
   "messenger.serviceLabel": "Dienst",
   "messenger.serviceLabelHelp":
     "Bei Slack folgt beim Auswählen noch eine Frage.",
