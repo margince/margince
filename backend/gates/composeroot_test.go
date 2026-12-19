@@ -7,6 +7,7 @@
 
 package gates
 
+// The root compose package may not grow.
 // A change in any module rebuilds compose and its tests. Keep feature code in subpackages.
 
 import (
