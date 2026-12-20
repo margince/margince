@@ -153,7 +153,8 @@ const (
 	// Raised by 2 for dispatch and queue polling. Raised by 1 each for the deal name template cases and the held-thread batch's unreached keys. Raised by 1 for the integration cases of that correction. Raised by 1 for the closing-mail case, which needs the shared mailbox fixture of this package. Raised by 1 for the colleague test lead integration cases.
 	// Raised by 2 for the reader history and live dispatch checks.
 	// Raised by 2 for delivery and refusal regression tests.
-	composeRootTestFiles = 2_005
+	// Raised by 1 for the demo Home writer and its reader, version and correction checks.
+	composeRootTestFiles = 2_006
 	// Earlier raises below give production and test lines for private compose code.
 	// Shared figure floor (+107) and attention zone lookup import (+1).
 	// Two capture certification paths (+249, +62), health footer (+58 tests).
@@ -544,7 +545,8 @@ const (
 	// Raised by 985 for the reader, delivery and concurrent privacy checks.
 	// Raised by 43 to verify carried, mixed and over-budget read proofs through the Home runner.
 	// Raised by 235 for delivery and refusal regression tests.
-	composeRootTestLines = 381_140
+	// Raised by 225 for the demo Home writer and its reader, version and correction checks.
+	composeRootTestLines = 381_365
 )
 
 // A read under these floors stopped early or read the wrong place, and would
