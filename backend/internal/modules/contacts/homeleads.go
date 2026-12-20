@@ -35,6 +35,7 @@ type HomeLead struct {
 	Version          int64
 	Name             string
 	Company          *string
+	Title            *string
 	Status           string
 	AssessmentStatus string
 	UpcomingMeeting  *ids.UUID
@@ -114,7 +115,7 @@ func HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time,
 	pool := homeLeadPool{policy: policy, mayTake: auth.Allows(ctx, leadEntity, principal.ActionUpdate), onTeam: onTeam, scope: where}
 	query := `SELECT id, version,
 			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
-			status, score, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
+			NULLIF(btrim(title), ''), status, score, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
 			COALESCE(email, '') <> '', COALESCE(phone, '') <> '', COALESCE(phone, ''),
 			` + leadOwesAReplySQL + `, routed_at, first_response_at,
 			` + leadAssessmentSQL(ctx, true, arg) + `,
@@ -157,6 +158,7 @@ const (
 // homeLeadWithheld blanks what each maskable lead field shows on a Home row.
 var homeLeadWithheld = map[string]func(*HomeLead){
 	maskFullName:    func(l *HomeLead) { l.Name = "" },
+	fieldTitle:      func(l *HomeLead) { l.Title = nil },
 	maskCompany:     func(l *HomeLead) { l.Company = nil },
 	maskScore:       func(l *HomeLead) { l.Score = 0 },
 	maskSource:      func(l *HomeLead) { l.Source, l.Origin = "", nil },
@@ -185,7 +187,7 @@ type homeLeadPool struct {
 // reply is overdue, when the reader is on the SDR team and may take it. That arm
 // keeps the oldest homeLeadRows deadlines among the leads the reader may see.
 func (p homeLeadPool) where(arg func(any) int) string {
-	const open = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged')`
+	const open = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged') AND colleague_test_at IS NULL`
 	pool := "FALSE"
 	if p.policy.enabled && p.mayTake {
 		start := "COALESCE(routed_at, created_at)"
@@ -203,7 +205,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	var openTasks int
 	var nextTask []byte
 	var dueAt *time.Time
-	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Status, &l.Score, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
+	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Title, &l.Status, &l.Score, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
 		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &routedAt, &firstResponseAt, assessment.scan(),
 		pgtype.CompositeFields{&openTasks, &nextTask, &dueAt}, &l.ContactIDs); err != nil {
 		return l, err

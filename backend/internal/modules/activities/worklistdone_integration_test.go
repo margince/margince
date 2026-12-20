@@ -40,6 +40,22 @@ func doneNow(ctx context.Context, t *testing.T, e *loadEnv, among ...WorklistRow
 	return out
 }
 
+// doneAmong counts the rows this reader has put down, wherever each keeps it.
+func doneAmong(t *testing.T, s *Store, e *loadEnv, rows []WorklistRowRef) int {
+	t.Helper()
+	got, err := s.WorklistRowsAlreadyDone(e.followUpReader(), rows)
+	if err != nil {
+		t.Fatalf("reading rows marked done: %v", err)
+	}
+	n := 0
+	for _, done := range got {
+		if done {
+			n++
+		}
+	}
+	return n
+}
+
 func doneTrail(t *testing.T, e *loadEnv, row WorklistRowRef) int {
 	t.Helper()
 	var n int
@@ -71,14 +87,16 @@ func TestDoneTakesFollowUpsOffTheListAndUndoPutsThemBack(t *testing.T) {
 	if awaited(t, s, e, sent) {
 		t.Error("a message marked done is still a follow-up")
 	}
-	if len(doneNow(e.followUpReader(), t, e, batch...)) != len(batch) {
+	// Both rows keep their Done on the activity, so the reader's own state
+	// answers for them and worklist_done does not.
+	if doneAmong(t, s, e, batch) != len(batch) {
 		t.Error("the batch did not record both completions")
 	}
 
 	if err := s.ReopenWorklistRows(e.followUpReader(), batch); err != nil {
 		t.Fatalf("undoing the batch: %v", err)
 	}
-	if !awaited(t, s, e, sent) || len(doneNow(e.followUpReader(), t, e, batch...)) != 0 {
+	if !awaited(t, s, e, sent) || doneAmong(t, s, e, batch) != 0 {
 		t.Error("one Undo for the batch did not put both follow-ups back")
 	}
 }

@@ -42,6 +42,7 @@ bound for its ladder's rungs, and may retain the prompt for debugging.
 | `enrich` | `local_small` → `cheap_cloud` | no | no | none | shipped |
 | `growth_fit` | `cheap_cloud` → `premium` | no | no | none | shipped |
 | `home_review` | `frontier` | no | yes | none | shipped |
+| `mail_assessment` | `cheap_cloud` → `premium` | no | yes | the bound decision model | shipped |
 | `nl_search` | `cheap_cloud` → `premium` | no | no | none | shipped |
 | `offer_draft` | `cheap_cloud` → `premium` | no | no | none | shipped |
 | `owed_verdict` | `local_small` → `cheap_cloud` | no | yes | none | shipped |
@@ -52,7 +53,7 @@ bound for its ladder's rungs, and may retain the prompt for debugging.
 | `report_setup` | `cheap_cloud` → `premium` | no | no | none | shipped |
 | `request_settlement` | `local_small` → `cheap_cloud` | no | yes | none | shipped |
 | `rewrite` | `premium` → `cheap_cloud` | no | no | none | shipped |
-| `signal_extract` | `frontier` | no | yes | none | shipped |
+| `signal_extract` | `premium` | no | yes | none | shipped |
 | `site_extract` | `premium` | no | no | none | shipped |
 | `site_fact_extract` | `cheap_cloud` → `premium` | no | no | none | shipped |
 | `site_triage` | `cheap_cloud` → `premium` | no | no | the bound decision model | shipped |

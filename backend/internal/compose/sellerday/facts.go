@@ -43,6 +43,9 @@ const (
 	touchRunes = 3000
 	// buyerRunes bounds a lead's own words, which no day shortens.
 	buyerRunes = 800
+	// memberNameLimit bounds the roster the review checks its advice against. A longer
+	// roster is not checked, so the check never runs on a partial list.
+	memberNameLimit = 500
 )
 
 // reviewInput reads the reader's tasks, leads and deals as facts.
@@ -58,6 +61,10 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 	}
 	in.Subjects = &model.Subjects{}
 	in.Partial = more
+	if in.Members, in.MembersPartial, err = identity.MemberNamesTx(ctx, tx, reader, memberNameLimit); err != nil {
+		return in, err
+	}
+	in.TaskTitles = make(map[string]string, len(tasks))
 	openTasks := make(map[string]bool, len(tasks))
 	for _, task := range tasks {
 		in.Subjects.Activities = append(in.Subjects.Activities, task.ID)
@@ -69,7 +76,9 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 				return in, err
 			}
 		}
-		in.Facts = append(in.Facts, reviewTask(task, reader, now, record))
+		fact := reviewTask(task, reader, now, record)
+		in.TaskTitles[fact.ID] = task.Subject
+		in.Facts = append(in.Facts, fact)
 		openTasks[task.ID.String()] = true
 	}
 	leads, err := contacts.HomeLeadsTx(ctx, tx, reader, now.UTC(), s.SDRTeam)
@@ -163,7 +172,7 @@ func taskDue(at *time.Time, timed bool, intent *crmcontracts.IntentTime, record,
 
 func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *time.Location) homereview.Fact {
 	f := homereview.Fact{
-		ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
+		WorkVersion: activities.ReviewVersion(t.FollowUpMove), ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
 		Summary: t.Subject, Due: taskDue(t.DueAt, t.DueHasTime, t.DueIntent, record, now.Location()), Obligation: true,
 	}
 	if t.SourceSystem != "" {
@@ -238,7 +247,7 @@ func bindReview(in *homereview.Input, stamp reviewStamp, local time.Time, prior 
 		}
 	}
 	in.Policy = runner.HomeReviewSpec().Goal
-	digest := sha256.Sum256(fmt.Appendf(body, "/%s/%d/%s", stamp.passport, crossed, in.Policy))
+	digest := sha256.Sum256(fmt.Appendf(body, "/%s/%d/%s/%s", stamp.passport, crossed, in.Policy, in.RosterDigest()))
 	in.Revision = ids.UUID(digest[:16]).String()
 	if len(prior) == 0 {
 		return nil
@@ -377,4 +386,11 @@ func includeMail(in *homereview.Input, reminders map[string][]int, f homereview.
 	} else {
 		in.Facts = append(in.Facts, f)
 	}
+}
+
+// Compare only facts read under today's permissions. The saved day is for
+// rebuilding the revision, never for authorizing the read.
+func (s reviewStamp) bindOriginalDay(input *homereview.Input, saved homereview.Result) error {
+	input.Day, input.Revision = saved.Day, ""
+	return bindReview(input, s, saved.At, nil)
 }

@@ -67,6 +67,10 @@ func (stubs) RelinkThread(w nethttp.ResponseWriter, r *nethttp.Request, params c
 	httperr.NotImplemented(w, r, "RelinkThread")
 }
 
+func (stubs) SetThreadAudiences(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "SetThreadAudiences")
+}
+
 func (stubs) SetThreadAudience(w nethttp.ResponseWriter, r *nethttp.Request, threadKey string) {
 	httperr.NotImplemented(w, r, "SetThreadAudience")
 }
@@ -125,6 +129,10 @@ func (stubs) AssignWebsiteInquiry(w nethttp.ResponseWriter, r *nethttp.Request, 
 
 func (stubs) PreviewWebsiteInquiryAssignment(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "PreviewWebsiteInquiryAssignment")
+}
+
+func (stubs) SetMailAttention(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "SetMailAttention")
 }
 
 func (stubs) WithdrawMailShareRequest(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
@@ -2805,6 +2813,10 @@ func (stubs) GetHomeDealRows(w nethttp.ResponseWriter, r *nethttp.Request, param
 
 func (stubs) GetHomeDone(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "GetHomeDone")
+}
+
+func (stubs) RefreshHomeReview(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "RefreshHomeReview")
 }
 
 func (stubs) ListImportRuns(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListImportRunsParams) {

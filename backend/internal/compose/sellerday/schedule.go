@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -35,14 +34,13 @@ const reviewsPerDay = 1 + 8
 // Scheduler uses the seller’s own passport to read and publish their day.
 type Scheduler struct {
 	DB         *database.DB
-	Store      *runner.Store
 	Identity   *identity.Service
 	Seeded     *runner.SeededMemo
 	Deals      *deals.Store
 	Forecast   deals.WinChanceReader
 	Activities *activities.Store
 	SDRTeam    string
-	Reusable   func(context.Context, time.Time, homereview.Input) bool
+	ReadCheck  func(context.Context, time.Time, homereview.Input) func([]homereview.ReadProof) bool
 	Review     func(context.Context, time.Time, homereview.Input) (homereview.Result, error)
 	Sent       func(context.Context, time.Time) ([]attention.AwaitedReply, bool, error)
 	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error)
@@ -51,27 +49,36 @@ type Scheduler struct {
 	NotRight func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]string, error)
 }
 
-// Seed starts each local day once. Only a seller on shift can receive updates.
+// Seed schedules ordinary updates during working hours and restores missing reviews even on days off.
 func (s Scheduler) Seed(ctx context.Context, now time.Time) error {
 	spec := runner.HomeReviewSpec()
-	grants, err := s.Store.LiveGrantsFor(ctx, spec.Name)
+	grants, err := s.dueReviews(ctx, now, spec.Name)
 	if err != nil {
 		return err
 	}
+	return s.schedule(ctx, now, grants)
+}
+
+// Manual and periodic requests share the same seat key and daily ledger.
+func (s Scheduler) schedule(ctx context.Context, now time.Time, grants []reviewSeat) error {
+	spec := runner.HomeReviewSpec()
 	var failures []error
 	for _, grant := range grants {
-		if grant.PassportID == nil {
-			continue
-		}
 		ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), grant.UserID) }
-		if err := s.seedReview(ctx, now, spec, *grant.PassportID, ref); err != nil {
+		var err error
+		if grant.PassportID.IsZero() {
+			err = s.reserve(ctx, now, "", ref)
+		} else {
+			err = s.seedReview(ctx, now, grant.PassportID, ref)
+		}
+		if err != nil {
 			failures = append(failures, err)
 		}
 	}
 	return errors.Join(failures...)
 }
 
-func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.AgentSpec, passport ids.PassportID, ref func(time.Time) string) error {
+func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.PassportID, ref func(time.Time) string) error {
 	agent, err := s.Identity.AuthenticateAgentByID(ctx, passport)
 	if err != nil {
 		return err
@@ -90,111 +97,47 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.Ag
 		if err != nil {
 			return err
 		}
-		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !stamp.revision.IsZero() || day.last == nil || day.nextTrigger() == "" {
+		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !day.checkCleanup(stamp) {
 			return err
 		}
-		// Privacy cleanups invalidate every publication. Wait for the burst to end
-		// before spending the next hourly slot.
-		var first, latest *time.Time
-		if err := tx.QueryRow(runCtx, `WITH changes AS (
+		clearing, err = reviewCleanupActive(runCtx, tx, now)
+		return err
+	})
+	if err != nil || day.local.IsZero() || day.busy {
+		return err
+	}
+	trigger := day.automatic(stamp)
+	if clearing {
+		trigger = ""
+	}
+	// Readable advice can wait for the next slot. Only a hidden or empty
+	// review can gain anything from reopening the portfolio between slots.
+	if trigger == "" && stamp.readable() {
+		return nil
+	}
+	restored, err := s.revalidate(runCtx, stamp, day, ref(day.local), trigger != "")
+	if errors.Is(err, apperrors.ErrConflict) {
+		return nil
+	}
+	if err != nil || restored || trigger == "" {
+		return err
+	}
+	return s.reserve(runCtx, now, trigger, ref)
+}
+
+func reviewCleanupActive(ctx context.Context, tx pgx.Tx, now time.Time) (bool, error) {
+	// If cleanup removed this review, wait for the burst to end
+	// before spending the next hourly slot.
+	var first, latest *time.Time
+	if err := tx.QueryRow(ctx, `WITH changes AS (
  SELECT occurred_at,lag(occurred_at) OVER (ORDER BY occurred_at) AS prior
  FROM audit_log WHERE occurred_at>@since AND occurred_at<=@now AND action IN ('erase','anonymize','restrict')
 )
 SELECT max(occurred_at) FILTER (WHERE prior IS NULL OR occurred_at-prior>=@quiet::interval), max(occurred_at)
  FROM changes`, pgx.NamedArgs{"since": now.Add(-cleanupLimit - cleanupQuiet), "now": now, "quiet": cleanupQuiet}).Scan(&first, &latest); err != nil {
-			return err
-		}
-		clearing = cleanupActive(now, first, latest)
-		return nil
-	})
-	if err != nil || clearing || day.local.IsZero() {
-		return err
+		return false, err
 	}
-	trigger := day.nextTrigger()
-	restored, err := s.revalidate(runCtx, stamp, day.local, trigger != "")
-	if errors.Is(err, apperrors.ErrConflict) {
-		return nil
-	}
-	if err != nil || restored || trigger == "" || s.Seeded.Has(now, spec.Name, trigger) {
-		return err
-	}
-	if err := s.Store.EnqueueJob(ctx, spec.Name, trigger, &passport, now); err != nil {
-		return err
-	}
-	s.Seeded.Add(spec.Name, trigger)
-	return nil
-}
-
-type reviewDay struct {
-	local    time.Time
-	onShift  bool
-	triggers []string
-	used     int
-	last     *time.Time
-}
-
-func reviewDayTx(ctx context.Context, tx pgx.Tx, user ids.UserID, now time.Time) (reviewDay, error) {
-	hours, _, err := identity.WorkingHoursOf(ctx, tx, user)
-	if err != nil {
-		return reviewDay{}, err
-	}
-	local, active, err := inReviewWindow(hours, now)
-	if err != nil {
-		return reviewDay{}, err
-	}
-	return reviewDay{local: local, onShift: active}, nil
-}
-
-func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error {
-	d.triggers = dayTriggers(key)
-	// The highest reservation closes all earlier slots, even on failure.
-	return tx.QueryRow(ctx, `SELECT coalesce(max(array_position($2::text[],trigger_ref)),0),max(due_at)
- FROM runner_job WHERE agent_spec=$1 AND trigger_ref=ANY($2::text[])`, runner.HomeReviewSpec().Name, d.triggers).Scan(&d.used, &d.last)
-}
-
-// TriggerRef normalizes to UTC. Keep the seller's calendar date.
-func calendarDate(local time.Time) time.Time {
-	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
-}
-
-func dayTriggers(key string) []string {
-	triggers := make([]string, reviewsPerDay)
-	for i := range triggers {
-		triggers[i] = key + "/" + strconv.Itoa(i)
-	}
-	return triggers
-}
-
-func (d reviewDay) nextTrigger() string {
-	if d.used == 0 && d.onShift {
-		return d.triggers[1]
-	}
-	if d.used >= len(d.triggers) {
-		return ""
-	}
-	// Missed ticks do not cause a catch-up burst. An elapsed hour also
-	// works across the repeated and missing hours at a DST boundary.
-	if d.used != 0 && (!d.onShift || d.last == nil || d.local.Sub(*d.last) < time.Hour) {
-		return ""
-	}
-	return d.triggers[d.used]
-}
-
-const (
-	cleanupLimit = 10 * time.Minute
-	cleanupQuiet = 2 * time.Minute
-)
-
-// Allow two quiet minutes after a cleanup, but never wait through a continuous stream.
-func cleanupActive(now time.Time, first, latest *time.Time) bool {
-	return first != nil && latest != nil && now.Sub(*latest) < cleanupQuiet && now.Sub(*first) < cleanupLimit
-}
-
-func (d reviewDay) current(trigger string) bool {
-	if d.last == nil || d.used == 0 || d.used > len(d.triggers) || d.triggers[d.used-1] != trigger {
-		return false
-	}
-	return d.last.In(d.local.Location()).Format(time.DateOnly) == d.local.Format(time.DateOnly) && (d.used > 1) == d.onShift
+	return cleanupActive(now, first, latest), nil
 }
 
 func inReviewWindow(hours identity.WorkingHours, now time.Time) (time.Time, bool, error) {
@@ -223,7 +166,7 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 		if err != nil {
 			return err
 		}
-		if stamp.valid || stamp.passport != actor.PassportID {
+		if stamp.passport != actor.PassportID {
 			return apperrors.ErrConflict
 		}
 		day, err = reviewDayTx(ctx, tx, ids.From[ids.UserKind](stamp.reader), now)
@@ -236,7 +179,9 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 	if err != nil {
 		return err
 	}
-	if !day.current(trigger) {
+	if day.requestedRun(trigger) {
+		body = nil
+	} else if !day.admits(trigger, stamp) {
 		return apperrors.ErrConflict
 	}
 	return s.assess(ctx, stamp, body, day.local)
@@ -268,17 +213,71 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 
 // A counter can change for an unrelated seller. Verify the whole authorized
 // input before spending a slot, including when the hourly budget is exhausted.
-func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time.Time, due bool) (bool, error) {
-	if stamp.revision.IsZero() || stamp.next <= local.UnixMicro() {
+func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, day reviewDay, ref string, due bool) (bool, error) {
+	local := day.local
+	// A deadline cannot make a hidden review safe, or readable advice unsafe.
+	if stamp.revision.IsZero() || (stamp.authorized() && stamp.next <= local.UnixMicro()) {
 		return false, nil
 	}
 	const memo = "home_review:checked"
 	// A real mismatch need not reload the portfolio on every tick. Check
 	// again before reserving in case the change has since been undone.
-	key := fmt.Sprintf("%s:%s:%d:%x", stamp.passport, stamp.revision, stamp.next, stamp.access)
+	key := fmt.Sprintf("%s:%s:%d:%x:%d", stamp.passport, stamp.revision, stamp.next, stamp.access, local.Hour())
 	if s.Seeded.Has(local, memo, key) && !due {
 		return false, nil
 	}
+	candidate, err := s.savedReview(ctx, stamp, local)
+	if err != nil {
+		return false, err
+	}
+	if !stamp.matches(candidate) {
+		return false, nil
+	}
+	input, err := s.evidence(ctx, stamp, nil, local)
+	if err != nil {
+		return false, err
+	}
+	fresh := stamp.fresh(candidate, input, local)
+	visible, err := s.canRestore(ctx, stamp, candidate, input, local)
+	if err != nil {
+		return false, err
+	}
+	if !visible || (candidate.Access == stamp.access && !fresh) {
+		// Retry an inaccessible record next hour, on a new access stamp or before a slot.
+		s.Seeded.Add(memo, key)
+		return false, nil
+	}
+	if candidate.Access != stamp.access {
+		candidate.WinProbability = nil
+		candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
+	}
+	err = s.restore(ctx, stamp, day, ref, candidate, fresh)
+	return err == nil && fresh, err
+}
+
+func (stamp reviewStamp) matches(candidate publication) bool {
+	return candidate.Reader == stamp.reader.String() && candidate.Revision == stamp.revision.String()
+}
+
+func (stamp reviewStamp) fresh(candidate publication, input homereview.Input, local time.Time) bool {
+	return candidate.Revision == input.Revision && candidate.Next.After(local) && !candidate.Partial && !input.Partial && stamp.next > local.UnixMicro()
+}
+
+func (s Scheduler) canRestore(ctx context.Context, stamp reviewStamp, candidate publication, input homereview.Input, local time.Time) (bool, error) {
+	if candidate.Access != stamp.access && candidate.Revision != input.Revision {
+		if err := stamp.bindOriginalDay(&input, candidate.Result); err != nil {
+			return false, err
+		}
+	}
+	input.Prior = &candidate.Result
+	if input.CanDisplay(local, s.ReadCheck(ctx, local, input)) {
+		return true, nil
+	}
+	// Another worker can finish verification while this one reopens a record.
+	return false, input.Check(ctx)
+}
+
+func (s Scheduler) savedReview(ctx context.Context, stamp reviewStamp, local time.Time) (publication, error) {
 	var body []byte
 	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		current, prior, err := readReviewStamp(ctx, tx, local, true)
@@ -292,38 +291,40 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 		return nil
 	})
 	if err != nil {
-		return false, err
-	}
-	input, err := s.evidence(ctx, stamp, nil, local)
-	if err != nil {
-		return false, err
+		return publication{}, err
 	}
 	// An unrelated permission change can hide a valid review. Only verification
 	// may see the candidate until the current snapshot and every tool read match.
 	var candidate publication
 	if err := json.Unmarshal(body, &candidate); err != nil {
-		return false, fmt.Errorf("decode saved review: %w", err)
+		return candidate, fmt.Errorf("decode saved review: %w", err)
 	}
-	input.Prior = &candidate.Result
-	if !s.Reusable(ctx, local, input) {
-		// Another worker can finish verification while this one reopens a record.
-		if err := input.Check(ctx); err != nil {
-			return false, err
+	return candidate, nil
+}
+
+func (s Scheduler) restore(ctx context.Context, stamp reviewStamp, day reviewDay, ref string, candidate publication, fresh bool) error {
+	local := day.local
+	return s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		// A click during verification must win. Moving the saved deadline
+		// under a running job would make its new answer look superseded.
+		if err := lockReviewSeat(ctx, tx, stamp.reader); err != nil {
+			return err
 		}
-		// A failed record read can recover before the next model slot.
-		if !input.Prior.UsedTools || input.Revision != input.Prior.Revision {
-			s.Seeded.Add(memo, key)
+		if err := day.loadSlots(ctx, tx, ref); err != nil {
+			return err
 		}
-		return false, nil
-	}
-	if candidate.Access != stamp.access {
-		candidate.WinProbability = nil
-		candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
-	}
-	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		return stamp.publish(ctx, tx, *input.Prior, local, time.UnixMicro(stamp.next))
+		if day.busy {
+			return apperrors.ErrConflict
+		}
+		if candidate.Access == stamp.access {
+			return stamp.confirm(ctx, tx, candidate.Result, local)
+		}
+		next := time.UnixMicro(stamp.next)
+		if !fresh && next.After(local) {
+			next = local
+		}
+		return stamp.publish(ctx, tx, candidate.Result, local, next)
 	})
-	return err == nil, err
 }
 
 func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, local time.Time) error {
@@ -342,8 +343,44 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if result.Next.After(local) && result.Next.Before(next) {
 		next = result.Next
 	}
-	result.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
-	return s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.publish(ctx, tx, result, local, next) })
+	publish := func(snapshot reviewStamp) error {
+		result.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
+		return s.DB.Tx(ctx, func(tx pgx.Tx) error { return snapshot.publish(ctx, tx, result, local, next) })
+	}
+	if err := publish(stamp); !errors.Is(err, apperrors.ErrConflict) {
+		return err
+	}
+	// A cleanup can finish while the model answers. Never repeat inference
+	// or transplant advice across a grant change to settle that race.
+	fresh, err := s.verifyAfterChange(ctx, stamp, local, result)
+	if err != nil {
+		return err
+	}
+	return publish(fresh)
+}
+
+func (s Scheduler) verifyAfterChange(ctx context.Context, prior reviewStamp, local time.Time, result homereview.Result) (reviewStamp, error) {
+	var fresh reviewStamp
+	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		fresh, _, err = readReviewStamp(ctx, tx, local, false)
+		return err
+	})
+	if err != nil {
+		return reviewStamp{}, err
+	}
+	if fresh.valid || fresh.reader != prior.reader || fresh.passport != prior.passport || fresh.revision != prior.revision || fresh.next != prior.next {
+		return reviewStamp{}, apperrors.ErrConflict
+	}
+	current, err := s.evidence(ctx, fresh, nil, local)
+	if err != nil {
+		return reviewStamp{}, err
+	}
+	current.Prior = &result
+	if !current.Unchanged(local, s.ReadCheck(ctx, local, current)) {
+		return reviewStamp{}, apperrors.ErrConflict
+	}
+	return fresh, nil
 }
 
 // Read the forecast once per review outside the model and the interactive Home request.

@@ -130,7 +130,7 @@ func liftAndEraseHeldRecord(ctx context.Context, tx pgx.Tx, id ids.UUID, due str
 		UPDATE activity a
 		   SET internal_mail_authorization = `+erasedInternalMailAuthorizationSQL+`,
  restricted_at = NULL, restricted_reason = NULL, restricted_until = NULL,
-		       subject = NULL, body = NULL, meeting_notes = NULL, body_own_end = NULL, system_text = NULL, raw = NULL, agenda_fingerprint = NULL, calendar_event = NULL, counterparty_email = NULL,
+		       subject = NULL, body = NULL, meeting_notes = NULL, body_own_end = NULL, closes_thread = NULL, system_text = NULL, raw = NULL, agenda_fingerprint = NULL, calendar_event = NULL, counterparty_email = NULL,
 		       source_author_name = NULL, language = NULL,
 		       reply_verdict = NULL, reply_verdict_at = NULL, reply_verdict_by = NULL,
 		       redacted_fields = a.redacted_fields || ARRAY(SELECT c FROM unnest(ARRAY[

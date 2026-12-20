@@ -10,6 +10,9 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 func TestOnlyCurrentEvidenceCanAppearInAnUpdate(t *testing.T) {
@@ -617,5 +620,196 @@ func TestDealEvidenceMustComeFromThatDealsVisibleEntries(t *testing.T) {
 		if err != nil || len(result.Decisions) != 2 || result.Decisions[0].Evidence != tc.want {
 			t.Fatalf("reference %q: %+v, %v", tc.ref, result.Decisions, err)
 		}
+	}
+}
+
+func TestReviewTracksActivitySourcesBeyondDirectCitations(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	base, tool, linked := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	in := Input{Reader: "rep", Revision: "1", Day: now.Format(time.DateOnly), Subjects: &model.Subjects{Activities: []ids.UUID{base}}, Facts: []Fact{{ID: "open", Kind: "deal", Summary: "Decision", Record: tool.String()}}}
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Include("activity", tool.String()); err != nil {
+		t.Fatal(err)
+	}
+	r.Observation(json.RawMessage(fmt.Sprintf(`{"record_type":"activity","id":"%s"}`, tool)), json.RawMessage(fmt.Sprintf(`{"related":"%s"}`, linked)))
+	out, err := r.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []ids.UUID{base, tool, linked} {
+		if !out.ActivitySources[id.String()] {
+			t.Errorf("missing dependency %s", id)
+		}
+	}
+}
+
+func TestReviewWithoutCompleteSourceProofCannotSurviveAMessageScrub(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	company := ids.NewV7()
+	in := Input{Reader: "rep", Revision: "1", Day: now.Format(time.DateOnly), Subjects: &model.Subjects{}, Facts: []Fact{
+		{ID: "deal:a", Kind: "deal", Summary: "Confirm the date", Record: company.String()},
+		{ID: "lead:b", Kind: "lead", Summary: "Vendor pitch"},
+	}}
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Include("company", company.String()); err != nil {
+		t.Fatal(err)
+	}
+	r.Observation(json.RawMessage(fmt.Sprintf(`{"record_type":"company","id":"%s"}`, company)), json.RawMessage(`{"profile_fields":[{"field":"country","value":"DE"}]}`))
+	prior, err := r.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date."},{"id":"f2","action":"skip","why":"Vendor pitch."}]}`))
+	if err != nil || prior.ActivitySources != nil {
+		t.Fatalf("profile without source IDs must stay unproven, got %v, %v", prior.ActivitySources, err)
+	}
+	// Older publications can have a source list even with an untracked profile.
+	prior.ActivitySources = map[string]bool{}
+	prior.UsedTools, prior.Reads = true, r.Reads
+	in.Prior, in.Facts = &prior, in.Facts[1:]
+	reused, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := reused.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
+	if err != nil || len(got.Decisions) != 1 || got.ActivitySources != nil {
+		t.Fatalf("reused advice lost its unproven source, got %v, %v", got, err)
+	}
+}
+
+func taskReview(t *testing.T, in Input) *Review {
+	t.Helper()
+	in.Reader, in.Revision, in.Day = "rep", "2", "2026-06-17"
+	review, err := Prepare(in, time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return review
+}
+
+func taskAnswer(why string) json.RawMessage {
+	return json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"act","why":"` + why + `","review":""}]}`)
+}
+
+func TestAnUnsupportedTaskOwnerReplacesOnlyTheExplanation(t *testing.T) {
+	t.Parallel()
+	members := []string{"Sara Lindqvist", "Omar Haddad", "Will Smith", "Mark Jones", "Ana Silva", "Ana Costa"}
+	task := Fact{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the confirmation"}
+	for why, replace := range map[string]bool{
+		"Sara Lindqvist owns this quote, so chase her.":  true,
+		"Ask for it today; Sara has the installer slot.": true,
+		"Omar Haddad": true,
+		"Send the confirmation before the installer releases the slot.": false,
+		"The buyer will respond, so mark the quote as sent.":            false,
+		"Sara needs it first.":                    false,
+		"Hope the slot holds; Ana will confirm.":  false,
+		"Sarah from the buyer side asked for it.": false,
+	} {
+		got, err := taskReview(t, Input{Members: members, Facts: []Fact{task}}).Accept(taskAnswer(why))
+		want := why
+		if replace {
+			want = task.Summary
+		}
+		if err != nil || got.First != task.ID || len(got.Decisions) != 1 || got.Decisions[0].Why != want {
+			t.Errorf("%q: want %q, got %+v, %v", why, want, got.Decisions, err)
+		}
+	}
+}
+
+func TestAnUnsafeTaskTitleCannotReplaceADisputedReason(t *testing.T) {
+	t.Parallel()
+	task := Fact{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Call f1"}
+	review := taskReview(t, Input{Members: []string{"Sara Lindqvist"}, Facts: []Fact{task}})
+	got, err := review.Accept(taskAnswer("Ask Sara Lindqvist to call."))
+	if err != nil || len(got.Decisions) != 1 || got.Decisions[0].Why != "" {
+		t.Fatalf("expected no model label, got %+v, %v", got.Decisions, err)
+	}
+	if _, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"Sara Lindqvist owns this."}]}`)); err == nil {
+		t.Fatal("a disputed owner hid an obligation")
+	}
+}
+
+func TestATaskReasonMayNameWhoseWordsTheTaskEvidenceCarries(t *testing.T) {
+	t.Parallel()
+	task := Fact{
+		ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the confirmation",
+		Entries: []Entry{{Record: "mail", Head: "RECEIVED", Text: "Sara Lindqvist asked for the slot."}},
+	}
+	in := Input{Members: []string{"Sara Lindqvist"}, Facts: []Fact{task}}
+	if _, err := taskReview(t, in).Accept(taskAnswer("Sara Lindqvist asked for it, so send it today.")); err != nil {
+		t.Errorf("a name the task's history carries was refused: %v", err)
+	}
+}
+
+func TestAColleagueNamedAsAnotherFactsHolderIsKnownWithoutARoster(t *testing.T) {
+	t.Parallel()
+	review := taskReview(t, Input{TaskTitles: map[string]string{"task": "Send the quote"}, Facts: []Fact{
+		{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the quote; source mail"},
+		{ID: "deal", Kind: "deal", Owner: "colleague Sara Lindqvist", Summary: "Quiet deal"},
+	}})
+	answer := `{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Sara Lindqvist owns this.","review":""},{"id":"f2","action":"routine","why":"Quiet.","review":""}]}`
+	got, err := review.Accept(json.RawMessage(answer))
+	if err != nil || got.Partial || got.First != "task" || len(got.Decisions) != 2 || got.Decisions[0].Why != "Send the quote" || got.Decisions[1].Why != "Quiet." {
+		t.Fatalf("want the task title and the independent deal advice, got %+v, %v", got.Decisions, err)
+	}
+}
+
+func TestACutShortRosterIsNotChecked(t *testing.T) {
+	t.Parallel()
+	task := Fact{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the confirmation"}
+	in := Input{Members: []string{"Sara Lindqvist"}, MembersPartial: true, Facts: []Fact{task}}
+	if _, err := taskReview(t, in).Accept(taskAnswer("Sara Lindqvist owns this.")); err != nil {
+		t.Errorf("a partial roster was checked: %v", err)
+	}
+}
+
+func TestARenamedMemberChangesTheRosterDigest(t *testing.T) {
+	t.Parallel()
+	before := Input{Members: []string{"Sara Lindqvist", "Omar Haddad"}}.RosterDigest()
+	if before != (Input{Members: []string{"omar  haddad", "Sara Lindqvist"}}).RosterDigest() {
+		t.Error("the same roster in another order or spacing changed the digest")
+	}
+	if before == (Input{Members: []string{"Sara Berg", "Omar Haddad"}}).RosterDigest() {
+		t.Error("a renamed member left the digest unchanged")
+	}
+	if before == (Input{Members: []string{"Sara Lindqvist", "Omar Haddad"}, MembersPartial: true}).RosterDigest() {
+		t.Error("a cut roster has the digest of a whole one")
+	}
+}
+
+func TestDisputedHandoffCannotDelayADueTaskOrBreakAPause(t *testing.T) {
+	t.Parallel()
+	task := Fact{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send quote", Due: "2026-06-17"}
+	response := json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"wait","review":"2026-06-18","why":"Sara Lindqvist has it."}]}`)
+	for _, tc := range []struct{ pause, due, action string }{
+		{"", "2026-06-17", "check"},
+		{"", "2026-06-17T09:01:00Z", "routine"},
+		{"2026-06-18", "2026-06-19", "wait"},
+	} {
+		task.WaitingUntil, task.Due = tc.pause, tc.due
+		review := taskReview(t, Input{Members: []string{"Sara Lindqvist"}, Facts: []Fact{task}})
+		got, err := review.Accept(response)
+		if err != nil || len(got.Decisions) != 1 || got.Decisions[0].Action != tc.action || got.Decisions[0].Review != tc.pause || got.Decisions[0].Why != task.Summary {
+			t.Errorf("%+v: %+v, %v", tc, got.Decisions, err)
+		}
+	}
+}
+
+func TestDisputedSecondTaskKeepsACommitmentDuringAPause(t *testing.T) {
+	t.Parallel()
+	title := strings.Repeat("確認", longestReason)
+	r := taskReview(t, Input{Members: []string{"Sara Lindqvist"}, TaskTitles: map[string]string{"second": title}, Facts: []Fact{
+		{ID: "first", Kind: "task", Owner: "me", Obligation: true, Summary: "Return the call"},
+		{ID: "second", Kind: "task", Owner: "me", Obligation: true, Summary: title, Due: "2026-06-17", WaitingUntil: "2026-06-19"},
+	}})
+	got, err := r.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Return the call."},{"id":"f2","action":"check","why":"Ask Sara Lindqvist for an update."}]}`))
+	if err != nil || len(got.Decisions) != 2 || got.First != "first" || got.Decisions[0].Why != "Return the call." {
+		t.Fatalf("lost first action: %+v, %v", got.Decisions, err)
+	}
+	second := got.Decisions[1]
+	if second.ID != "second" || second.Action != "check" || utf8.RuneCountInString(second.Why) != longestReason+1 || !strings.HasSuffix(second.Why, "…") {
+		t.Errorf("second action: %+v", second)
 	}
 }

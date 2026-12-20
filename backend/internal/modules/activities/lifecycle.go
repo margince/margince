@@ -395,6 +395,7 @@ func applyActivityPatch(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in Up
 		  subject = coalesce($%[2]d, subject),
 		  body = CASE WHEN $%[3]d::text IS NULL THEN body ELSE nullif($%[3]d::text, '') END,
 		  body_own_end = CASE WHEN $%[3]d::text IS NULL AND $%[2]d::text IS NULL THEN body_own_end ELSE $%[30]d::int END,
+		  closes_thread = CASE WHEN $%[3]d::text IS NULL AND $%[2]d::text IS NULL THEN closes_thread END,
 		  occurred_at = coalesce($%[4]d, occurred_at),
 		  due_at = CASE WHEN $%[11]d THEN NULL ELSE coalesce($%[5]d, due_at) END,
 		  remind_at = CASE WHEN $%[12]d THEN NULL ELSE coalesce($%[6]d, remind_at) END,

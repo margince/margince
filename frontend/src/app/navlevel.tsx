@@ -38,7 +38,7 @@ import {
 } from "./nav";
 import { useRowIntent } from "./navintent";
 import { type TipState, useRowTip } from "./navrowtip";
-import { NavTip } from "./navtip";
+import { NavTip, ShortcutTip } from "./navtip";
 
 // ONE navigation level, whatever its depth. The rail's ten destinations and the
 // entries of a section drilled into from them render through this, so the two
@@ -258,7 +258,7 @@ function NavLevelRow({
       tip.raise(by);
     }
   };
-  const tipText = cut && !state.collapsed ? label : tip.text;
+  const tipContent = cut && !state.collapsed ? { label } : tip.content;
   const handlers = useRowIntent({
     level,
     entry,
@@ -295,7 +295,7 @@ function NavLevelRow({
           row and never tears it away mid-read (WCAG 1.4.13, hoverable). A
           sibling could not manage that without making the wrapper itself
           interactive. */}
-      {tipText !== null && state.tip === key && <NavTip>{tipText}</NavTip>}
+      {state.tip === key && tipContent && <ShortcutTip {...tipContent} />}
     </AppLink>
   );
 }

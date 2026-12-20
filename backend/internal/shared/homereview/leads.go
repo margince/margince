@@ -11,7 +11,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -39,12 +38,7 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 	if r.leadEvidence == nil {
 		r.leadEvidence = make(map[string]string)
 	}
-	due, err := time.Parse(time.RFC3339, f.Due)
-	reached := f.Due != "" && f.Due <= r.input.Day
-	if err == nil {
-		reached = deadline.Arrived(&due, r.now)
-	}
-	digest := fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%q/%t/%#v", r.input.Policy, r.input.Language, reached, f)))
+	digest := fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%q/%t/%#v", r.input.Policy, r.input.Language, r.dueReached(f), f)))
 	r.leadEvidence[f.ID] = digest
 	d, ok := prior[f.ID]
 	if !ok || r.input.Prior.LeadEvidence[f.ID] != digest {
@@ -91,3 +85,6 @@ func (m modelDecision) grounded(f Fact) Decision {
 		utf8.RuneCountInString(values.CollapseSpace(m.DealQuote)) >= 8 && slices.ContainsFunc(f.BuyerEvidence, func(message string) bool { return values.Quoted(message, m.DealQuote) })
 	return d
 }
+
+// HasLeads limits qualification instructions to leads the model actually sees.
+func (r *Review) HasLeads() bool { return r.hasLeads }

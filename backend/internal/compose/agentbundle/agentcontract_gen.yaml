@@ -7248,6 +7248,33 @@ paths:
               schema: {$ref: '#/components/schemas/EmailPresentation'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/ValidationError'}
+  /activities/{id}/mail-attention:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Activities]
+      operationId: setMailAttention
+      security: [{bearerAuth: []}]
+      summary: Correct the importing reader's private attention category for one email.
+      description: |-
+        Read mail_attention from the email presentation first. Return its digest and version
+        unchanged. Use clear to withdraw a choice and leave the message undecided. A correction
+        never changes access, archives mail, creates work or changes another reader's choice.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SetMailAttentionRequest'}
+      responses:
+        '204': {description: "The reader's private decision was recorded."}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
   /activities/{id}/audience:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -9203,6 +9230,12 @@ paths:
           in: query
           schema: {type: integer}
           description: Triage by score.
+        - name: colleague_test
+          in: query
+          schema: {type: boolean}
+          description: |-
+            `false` leaves out the leads a colleague's website form test made, which are nobody's
+            work. `true` returns only those. Omitted returns both.
         - name: industry
           in: query
           schema:
@@ -30800,6 +30833,30 @@ components:
         decodes, so its text can never be checked. Automatic work (commitments, requests and their
         settlement, and the events read from a conversation) is read only from a `complete` mail
         body.
+    SetMailAttentionRequest:
+      type: object
+      additionalProperties: false
+      required: [digest, version, category]
+      properties:
+        digest: {type: string, minLength: 64, maxLength: 64, pattern: '^[0-9a-f]{64}$', description: Opaque evidence revision for this reader.}
+        version: {type: integer, format: int64, minimum: 0, description: The reader's current decision version.}
+        category:
+          type: string
+          enum: [work, personal, automation, marketing, spam, noise, clear]
+    MailAttention:
+      type: object
+      additionalProperties: false
+      required: [digest, version, category, reason, origin, fresh, can_correct, requests, promises]
+      properties:
+        digest: {type: string, minLength: 64, maxLength: 64, pattern: '^[0-9a-f]{64}$', description: Opaque evidence revision for this reader.}
+        version: {type: integer, format: int64, minimum: 0, description: The reader's current decision version.}
+        category: {type: string, enum: [work, personal, automation, marketing, spam, noise, unresolved]}
+        origin: {type: string, enum: [machine, human, delegate, unknown]}
+        reason: {type: string, enum: [notice, acknowledgment, decision, uncertain, corrected, cleared]}
+        fresh: {type: boolean}
+        can_correct: {type: boolean}
+        requests: {type: integer, minimum: 0, maximum: 16}
+        promises: {type: integer, minimum: 0, maximum: 16}
     EmailPresentation:
       type: object
       description: |-
@@ -30808,6 +30865,7 @@ components:
         write, so what this says a caller may do is what the caller may do.
       required: [id, lifecycle, occurred_at, occurred_precision, summary, access, version, from, to, cc, bcc, attachments, links, bcc_withheld, can_reply, can_forward, can_relink]
       properties:
+        mail_attention: {$ref: '#/components/schemas/MailAttention'}
         id: {type: string, format: uuid}
         lifecycle:
           type: string
@@ -38733,6 +38791,8 @@ components:
         to send; absent for `none`.
       required: [action, reason, evidence]
       properties:
+        follow_up_move: {$ref: '#/components/schemas/WorklistMove'}
+        task_subject: {type: string}
         recommendation: {$ref: '#/components/schemas/RecommendationReceipt'}
         mail_coverage: {$ref: '#/components/schemas/MailCaptureCoverage'}
         action: {type: string}
@@ -42707,6 +42767,7 @@ components:
       required: [id, name, is_default, position]
       properties:
         billing_asked_from_stage_id: {type: [string, 'null'], format: uuid, description: 'Ask for work start and billing at this open stage and later stages. Null asks only at win.'}
+        deal_name_template: {type: [string, 'null'], maxLength: 120, description: 'Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.'}
         id: {type: string, format: uuid}
         name: {type: string}
         is_default: {type: boolean, default: false, description: At most one default per company.}
@@ -42723,6 +42784,7 @@ components:
       required: [name]
       properties:
         name: {type: string, maxLength: 120}
+        deal_name_template: {type: [string, 'null'], maxLength: 120, description: 'Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.'}
         is_default: {type: boolean, default: false}
         position: {type: integer, default: 0}
         stages:
@@ -42754,6 +42816,7 @@ components:
       type: object
       properties:
         billing_asked_from_stage_id: {type: [string, 'null'], format: uuid, description: 'Ask for work start and billing at this open stage and later stages. Null asks only at win.'}
+        deal_name_template: {type: [string, 'null'], maxLength: 120, description: 'Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.'}
         name: {type: string, maxLength: 120}
         is_default: {type: boolean}
         position: {type: integer}
@@ -43473,6 +43536,10 @@ components:
           type: boolean
           description: >-
             Whether Write email on this row opens with a recipient filled in: true exactly when `GET /activities/{id}/reply-recipient` answers a non-empty `address` for a call, meeting, note or task. Both are computed by one rule, the one `email_target` states. Always false for an email or a message, which are answered with Reply instead, for an archived row, for a task the product filed itself (`automatic_kind` product), and for a row whose content is withheld from the caller. False for a company target too, which has no single address: the composer asks which of the company's contacts the mail is for.
+        follow_up_move:
+          allOf: [{$ref: '#/components/schemas/WorklistMove'}]
+          readOnly: true
+          description: The current reader's next step for an overnight review.
         task_type:
           allOf: [{$ref: '#/components/schemas/TaskType'}]
           readOnly: true
@@ -43499,6 +43566,12 @@ components:
           items: {type: string, enum: [share, keep_private, not_about_deal]}
         business_reply:
           $ref: '#/components/schemas/ActivityBusinessReply'
+        follow_up_mail_id:
+          type: [string, 'null']
+          format: uuid
+          readOnly: true
+          description: >-
+            Task only. The sent mail a follow-up task from the overnight review can draft its reply on. Present only while that mail is still the newest one the reader may read in its thread, no reply the reader may read has answered it, and it is filed on the task's deal. A later reply the reader may not read does not count. Absent for a source that is not a mail, a mail with a reply the reader may read, one refiled on another deal, an archived or restricted one, and one the reader may not read. A client drafts the follow-up as a reply on this mail when it is present, and otherwise as a new mail on the task's deal.
         source:
           type: string
           description: >-
@@ -44697,11 +44770,22 @@ components:
       required: [requested]
       properties:
         requested: {type: boolean}
+    FollowUpGuard:
+      type: object
+      additionalProperties: false
+      required: [task_id, task_version, source_version]
+      properties:
+        task_id: {type: string, format: uuid}
+        task_version: {$ref: '#/components/schemas/RowVersion'}
+        source_version: {$ref: '#/components/schemas/RowVersion'}
     DraftSteering:
       type: object
       description: >-
         What every draft-email route takes to steer a draft: the caller's ask and, for a rewrite, the words on the composer's screen. Each route extends it with the fields its own record needs.
       properties:
+        follow_up_guard:
+          description: Accepted only when drafting on the activity that anchors the reply.
+          allOf: [{$ref: '#/components/schemas/FollowUpGuard'}]
         subject:
           type: [string, 'null']
           maxLength: 998
@@ -44947,6 +45031,7 @@ components:
       type: object
       required: [subject, body, to]
       properties:
+        follow_up_guard: {$ref: '#/components/schemas/FollowUpGuard'}
         from_connection_id:
           type: [string, 'null']
           format: uuid
@@ -45975,6 +46060,7 @@ components:
           description: >-
             Set when this lead was merged away into another, and null otherwise. It is what separates a merged-away lead from a disqualified one: both are archived and neither carries a `promoted_contact_id`, so without this a reader can only see that the lead ended, not which of two very different things happened to it. Disqualified says a human judged the lead not worth pursuing; merged says it was the same lead as another one. The id names the survivor to read instead. `contact` and `company` already carry the same field for the same reason.
         promoted_at: {type: [string, 'null'], format: date-time}
+        colleague_test_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'Set when a colleague tested the website form with their own address. Such a lead stays out of every list of work and closes by itself a week later.'}
         routed_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'When routing assigned an owner.'}
         first_response_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'First real response to this lead: an outbound activity, a human status change off `new`, or an explicit disposition. A cold-outbound auto-touch does NOT satisfy it.'}
         first_response_marked_by:
@@ -47644,6 +47730,9 @@ components:
           type: array
           items: {type: string, enum: [subject, body]}
         source_version: {type: integer, format: int64}
+        subject_by_system:
+          type: boolean
+          description: Margince or its model wrote the subject, so a client marks it as not the author's own words. The server decides this once for every client.
     FilterProposalRequest:
       type: object
       description: A list described in plain words, to be turned into filter clauses.
@@ -52405,6 +52494,8 @@ components:
           items: {$ref: '#/components/schemas/ComposedExtensionSetupItem'}
         mail_hooks:
           $ref: '#/components/schemas/ComposedExtensionMailHooks'
+        chat_hooks:
+          $ref: '#/components/schemas/ComposedExtensionChatHooks'
     ComposedExtensionSetupItem:
       type: object
       additionalProperties: false
@@ -52439,6 +52530,31 @@ components:
         body_characters:
           type: integer
           description: How many characters of the mail's text a hook reads.
+        reasons:
+          type: array
+          description: The reason keys the unit's answers may give, sorted.
+          items: {type: string}
+    ComposedExtensionChatHooks:
+      type: object
+      additionalProperties: false
+      required: [counterparty, recap, reads, text_characters, reasons]
+      description: >-
+        The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
+      properties:
+        counterparty:
+          type: boolean
+          description: True when the unit may narrow how core files a chat message under its sender.
+        recap:
+          type: boolean
+          description: True when the unit may add facts to a channel recap or adjust the recap note.
+        reads:
+          type: array
+          description: >-
+            What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`).
+          items: {type: string, enum: [provider, channel, sender, text, recap_record, recap_note]}
+        text_characters:
+          type: integer
+          description: How many characters of a chat message's text the counterparty hook reads.
         reasons:
           type: array
           description: The reason keys the unit's answers may give, sorted.
@@ -54060,6 +54176,7 @@ components:
         - home_review
         - brief_ranking
         - capture_classify
+        - mail_assessment
         - capture_confidentiality_verdict
         - capture_counterparty_verdict
         - chat_summary
@@ -54097,7 +54214,7 @@ components:
         - weekly_review
     AiActivityKind:
       type: string
-      enum: [home_review, morning_brief, overnight_at_risk_sweep, document_extract, site_read, brief_ranking, capture_classify, capture_confidentiality_verdict, capture_counterparty_verdict, cert_judge, cold_start, deal_health, draft_reply, enrich, extension_task, growth_fit, nl_search, offer_draft, rate_extract, signal_extract, site_extract, site_fact_extract, site_triage, stage_evidence_extract, summarize, transcript, transcript_propose, voice_build, corpus_ask, weekly_review, weekly_learnings, propose_roles, owed_verdict, request_settlement, account_scan, tag_suggest, report_setup, report_interpret, reader_rendering, deal_verdict, rewrite, chat_summary, chat_task_reading]
+      enum: [home_review, morning_brief, overnight_at_risk_sweep, document_extract, site_read, brief_ranking, capture_classify, mail_assessment, capture_confidentiality_verdict, capture_counterparty_verdict, cert_judge, cold_start, deal_health, draft_reply, enrich, extension_task, growth_fit, nl_search, offer_draft, rate_extract, signal_extract, site_extract, site_fact_extract, site_triage, stage_evidence_extract, summarize, transcript, transcript_propose, voice_build, corpus_ask, weekly_review, weekly_learnings, propose_roles, owed_verdict, request_settlement, account_scan, tag_suggest, report_setup, report_interpret, reader_rendering, deal_verdict, rewrite, chat_summary, chat_task_reading]
       description: |-
         What kind of AI work an occurrence is. Every AI task this build can run reports here,
         because a task that reports nothing is AI work the product performed and then denied.
@@ -59952,6 +60069,8 @@ components:
       type: object
       required: [kind, label]
       properties:
+        follow_up_move: {$ref: '#/components/schemas/WorklistMove'}
+        task_subject: {type: string}
         kind:
           type: string
           enum: [call, email, open_task, create_task, open_meeting_brief, bring_in_manager]
@@ -61736,6 +61855,19 @@ components:
         The next step this row suggests, and what it would act on.
       required: [action]
       properties:
+        work_id: {type: string, description: Stable identity across record and inbox views.}
+        intent:
+          type: string
+          enum: [reply, follow_up, new_email, coordinate, call, meeting, complete, decide]
+        direction: {type: string, enum: [inbound, outbound]}
+        task_id: {type: string, format: uuid}
+        task_version: {$ref: '#/components/schemas/RowVersion'}
+        alternatives:
+          type: array
+          items: {type: string}
+        blocker:
+          type: string
+          description: Reason code when this action has no permitted target.
         recommendation: {$ref: '#/components/schemas/RecommendationReceipt'}
         mail_coverage: {$ref: '#/components/schemas/MailCaptureCoverage'}
         basis:

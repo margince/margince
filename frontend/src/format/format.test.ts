@@ -659,10 +659,13 @@ describe("a percent in the reader's locale", () => {
 });
 
 describe("formatAgeParts", () => {
-  it("draws each unit in the reader's own short spelling", () => {
-    expect(formatAgeParts({ unit: "day", count: 3 }, "en")).toBe("3d");
-    expect(formatAgeParts({ unit: "hour", count: 5 }, "en")).toBe("5h");
-    expect(formatAgeParts({ unit: "minute", count: 20 }, "en")).toBe("20m");
+  it("spells each unit out in the reader's own words", () => {
+    expect(formatAgeParts({ unit: "day", count: 3 }, "en")).toBe("3 days");
+    expect(formatAgeParts({ unit: "hour", count: 1 }, "en")).toBe("1 hour");
+    expect(formatAgeParts({ unit: "minute", count: 20 }, "en")).toBe(
+      "20 minutes",
+    );
+    expect(formatAgeParts({ unit: "day", count: 250 }, "de")).toBe("250 Tage");
   });
 
   it("counts an earlier date in days and today in hours", () => {

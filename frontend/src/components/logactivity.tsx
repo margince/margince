@@ -95,7 +95,7 @@ export function LogActivityForm({
   onlyNotes?: boolean;
   initialDraft?: Readonly<
     Pick<ActivityDraft, "subject" | "body"> &
-      Partial<Pick<ActivityDraft, "taskType" | "aiAssisted">>
+      Partial<Pick<ActivityDraft, "taskType" | "aiAssisted" | "assigneeId">>
   >;
 
   sourceActivityId?: string;

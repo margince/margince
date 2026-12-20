@@ -3,16 +3,26 @@
 
 import type { components } from "../api/schema";
 import { formatActivityWhen } from "../format/activitywhen";
-import { useLocale, useT } from "../i18n";
+import { type Translator, useLocale, useT } from "../i18n";
 import { useActivity } from "../lib/activityread";
 import type { SourceOpenerFor } from "../lib/opensource";
 import { ProblemError, problemCode } from "../lib/problem";
+import { displayedSubject, subjectByModel } from "../lib/systemdisplay";
 import { useViewerZone } from "../lib/viewerzone";
 import { Button } from "./atoms";
 import { SourceEmailPanel } from "./sourceemailpanel";
 import { type SectionState, SurfaceState } from "./surfacestate";
 
 type Activity = components["schemas"]["Activity"];
+
+function sourceSubject(
+  source: Activity,
+  t: Translator,
+): string | null | undefined {
+  const subject = displayedSubject(source);
+  if (!subject || !subjectByModel(source)) return subject;
+  return t("source.aiSummarySubject", { title: subject });
+}
 
 /**
  * The evidence a task was read out of, in the form that evidence takes.
@@ -96,7 +106,7 @@ export function SourceEvidence({
             locale,
             readerZone,
           ),
-          source.subject,
+          sourceSubject(source, t),
         ]
           .filter(Boolean)
           .join(" · ")}

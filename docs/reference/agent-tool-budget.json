@@ -31,7 +31,7 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54776,
+    "tokens": 54767,
     "median_tool_tokens": 808,
     "mean_tool_tokens": 1140
   },
@@ -47,11 +47,11 @@
         "read_record"
       ],
       "of_served_tools": 48,
-      "tokens": 4505,
-      "listing_tokens": 2095,
-      "step_schema_tokens": 1679,
+      "tokens": 4522,
+      "listing_tokens": 2103,
+      "step_schema_tokens": 1688,
       "percent_of_ceiling": 13,
-      "headroom_tokens": 11879,
+      "headroom_tokens": 11862,
       "dangling_cross_references": [],
       "temptation_weight": 4
     },
@@ -68,11 +68,11 @@
         "whats_slipping_this_week"
       ],
       "of_served_tools": 48,
-      "tokens": 6587,
-      "listing_tokens": 3250,
-      "step_schema_tokens": 2606,
+      "tokens": 6605,
+      "listing_tokens": 3259,
+      "step_schema_tokens": 2615,
       "percent_of_ceiling": 20,
-      "headroom_tokens": 9797,
+      "headroom_tokens": 9779,
       "dangling_cross_references": [],
       "temptation_weight": 5
     }
@@ -92,11 +92,11 @@
     },
     {
       "name": "change_activities",
-      "tokens": 3072
+      "tokens": 3050
     },
     {
       "name": "read_workspace",
-      "tokens": 3015
+      "tokens": 3019
     },
     {
       "name": "change_state",
@@ -104,7 +104,7 @@
     },
     {
       "name": "find_records",
-      "tokens": 2144
+      "tokens": 2153
     },
     {
       "name": "change_reports",

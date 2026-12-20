@@ -342,6 +342,7 @@ func taskItem(task Task, asOf, until time.Time, loc *time.Location) crmcontracts
 		Subject:        subjectOf(task.LinkType, task.LinkID), MayBeDone: task.MayBeDone,
 		RequestCheck: task.RequestCheck,
 		TaskType:     task.TaskType,
+		FollowUpMove: task.FollowUpMove,
 		Actions:      taskActions(task),
 	}
 	if task.BusinessReply != nil {
@@ -355,6 +356,9 @@ func taskItem(task Task, asOf, until time.Time, loc *time.Location) crmcontracts
 	}
 	if len(task.Recipients) > 0 {
 		item.PromiseRecipients = &task.Recipients
+	}
+	if task.OvernightReview {
+		item.Kind = new(provenance.OvernightReconcileSource)
 	}
 	if task.HolderReview {
 		item.Kind = new(provenance.HolderReviewTaskSource)

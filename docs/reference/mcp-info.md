@@ -17,7 +17,7 @@ input and output schema in folds below it. What a tool may do and whether a huma
 | Resources | 14 |
 | Tool catalog | 247.3 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64712 |
+| Approx. wire tokens | 64707 |
 | Largest tool | `read_details` (16.2 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -33,8 +33,8 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 | Part | Bytes | Share | In a run's prompt? |
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
-| Descriptions (incl. governance clause) | 51.8 KB | 20% | Yes, every step |
-| Input schemas | 151.3 KB | 61% | Yes, every step |
+| Descriptions (incl. governance clause) | 51.6 KB | 20% | Yes, every step |
+| Input schemas | 151.5 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
 | **Description + input schema** | **203.1 KB** | **82%** | **the recurring cost** |
 
@@ -68,7 +68,7 @@ descriptions and input schemas are what each step pays for.
 | [`archive_record`](#archive_record) | Archive a record |  |  | 299 |
 | [`bulk_update_records`](#bulk_update_records) | Change many records at once |  |  | 893 |
 | [`change_access`](#change_access) | Share records and set up members and teams |  |  | 1151 |
-| [`change_activities`](#change_activities) | Log, plan and file activities |  |  | 3072 |
+| [`change_activities`](#change_activities) | Log, plan and file activities |  |  | 3050 |
 | [`change_attention`](#change_attention) | Act on proposals, notices and the weekly plan |  |  | 1825 |
 | [`change_capture`](#change_capture) | Decide what comes into the CRM |  |  | 1985 |
 | [`change_compliance`](#change_compliance) | Record consent, stops, holds and privacy work |  |  | 1389 |
@@ -87,7 +87,7 @@ descriptions and input schemas are what each step pays for.
 | [`decide_approvals`](#decide_approvals) | Approve or reject staged actions |  |  | 486 |
 | [`draft_outbound`](#draft_outbound) | Draft an email or follow-ups |  |  | 523 |
 | [`enrich`](#enrich) | Enrich a company from its website |  |  | 445 |
-| [`find_records`](#find_records) | Find records | yes |  | 2144 |
+| [`find_records`](#find_records) | Find records | yes |  | 2153 |
 | [`list_approvals`](#list_approvals) | List what is waiting for a decision | yes | [`ui://margince/approval-queue.html`](#approval_queue_view) | 475 |
 | [`list_documents`](#list_documents) | List a record's documents or read one | yes |  | 351 |
 | [`preview_import`](#preview_import) | Preview an import |  |  | 1017 |
@@ -105,7 +105,7 @@ descriptions and input schemas are what each step pays for.
 | [`read_reports`](#read_reports) | Read sales reports | yes |  | 3367 |
 | [`read_tags`](#read_tags) | Read tags | yes |  | 357 |
 | [`read_view`](#read_view) | Read a view | yes |  | 1953 |
-| [`read_workspace`](#read_workspace) | Read how this company is set up | yes |  | 3015 |
+| [`read_workspace`](#read_workspace) | Read how this company is set up | yes |  | 3019 |
 | [`resolve_duplicates`](#resolve_duplicates) | Merge two records or dismiss a flagged pair |  |  | 617 |
 | [`run_research`](#run_research) | Run AI work for your user |  |  | 1495 |
 | [`schedule_meeting`](#schedule_meeting) | Invite to a meeting |  |  | 526 |
@@ -798,28 +798,26 @@ remove_member, remove_team_member.)
 **Log, plan and file activities**
 
 ```text
-Log, plan and file activities, and work the mail, drafts and documents on them. log records what
-already happened; one the user only tells you about is logged from what they said, saying so,
-without its exact words. relink files one activity under another record too, and relink_many a named
-set; with replace_existing_of_type they move it off the old record of that type instead. relink and
-relink_many usually run at once; filing under a project, or a move the installation's policy holds,
-answers staged with an approval id, and nothing has moved until the retry answers. Tell the user
-before you file under a project, which only a member can undo from the activity. Before log, read
-the record's recent activity with read_context about catch_up: a call or meeting already on it is
-reported as there, never logged a second time. attach checks the record first; read list_documents
-before attaching the same file again. A logged meeting names who takes part: leave off anyone whose
-invitation did not go out. Use schedule_meeting to book a meeting still to come, change_state with
-move_deal when the same event moves a deal, so move and note are one change, and change_reports
-record_decision for a sales review's decision, which a note cannot track. Keep the activity id; a
-relink needs it. A staged answer's approval id is what the retry carries. (Governance: runs
-immediately for accept_document_fields, accept_link_suggestion, archive_document, assign_inquiry,
-attach, attach_link, bring_back, cancel_send, check_new_send, check_send, deal_relevance,
-decline_deal, detach_document_from_contract, discard_draft, file_document_on_contract,
-hide_document, log, preview_inquiry_assignment, preview_sign_off, read_document_fields,
-read_transcript, ready, reject_link_suggestion, request_document_access, reschedule_send,
-save_draft, set_aside, set_audience, set_document_details, set_thread_audience, show_document, task,
-unready; decided per call from its arguments for relink, relink_many; ask the user first for the
-actions archive_document, assign_inquiry, reject_link_suggestion.)
+Log, plan and file activities. Manage mail, drafts and documents. Use log for past events. If the
+user is your only source, say so and paraphrase what they said. Use relink for one activity or
+relink_many for a named set. Both add a record unless replace_existing_of_type moves the filing from
+the old record of that type. Relinks run immediately unless project filing or policy stages them. A
+staged move takes effect only on successful retry. Warn before filing under a project. Only a member
+can undo it from the activity. Before log, use read_context about catch_up. A call or meeting
+already there is reported, never logged a second time. attach checks the record first. Check
+list_documents before reattaching a file. Omit meeting participants whose invitations never went
+out. Use schedule_meeting to book a meeting still to come, change_state with move_deal when the same
+event moves a deal, so move and note are one change, and change_reports record_decision for a sales
+review's decision, which a note cannot track. Keep the activity id; a relink needs it. A staged
+answer's approval id is what the retry carries. (Governance: runs immediately for
+accept_document_fields, accept_link_suggestion, archive_document, assign_inquiry, attach,
+attach_link, bring_back, cancel_send, check_new_send, check_send, deal_relevance, decline_deal,
+detach_document_from_contract, discard_draft, file_document_on_contract, hide_document, log,
+mail_attention, preview_inquiry_assignment, preview_sign_off, read_document_fields, read_transcript,
+ready, reject_link_suggestion, request_document_access, reschedule_send, save_draft, set_aside,
+set_audience, set_document_details, set_thread_audience, show_document, task, unready; decided per
+call from its arguments for relink, relink_many; ask the user first for the actions
+archive_document, assign_inquiry, reject_link_suggestion.)
 ```
 
 <details><summary>Input schema</summary>
@@ -828,7 +826,7 @@ actions archive_document, assign_inquiry, reject_link_suggestion.)
 {
   "properties": {
     "action": {
-      "description": "accept_document_fields: Accept staged extraction fields onto the attachment's deal (deal-scoped attachments only)\naccept_link_suggestion: Accept a suggestion, filing the message under its record\narchive_document: Archive an attachment (soft delete)\nassign_inquiry: Take an inquiry or hand its lead and this task to a colleague in one transaction\nattach: Put a file the user gave you on a company, contact, deal, lead or project, where it appears on the record's Documents tab, or on one activity such as the meeting it came from\nattach_link: Add a web link to a record's documents\nbring_back: Pick the message back up (the undo behind every set-aside verb)\ncancel_send: Delete a scheduled message before it fires\ncheck_new_send: Would a new message with no thread behind it be allowed, and on what ground\ncheck_send: Would this reply be allowed, and on what ground (asked before a word is typed)\ndeal_relevance: Say whether an activity linked to a deal is about that deal, or take that back\ndecline_deal: Say a captured message is not about a deal, or about none of the deals its question offered\ndetach_document_from_contract: Take a document off its contract\ndiscard_draft: Discard one of the caller's unsent messages\nfile_document_on_contract: File an existing document as paper for a contract\nhide_document: Stop listing a captured file on this deal without touching the file\nlog: Record something that happened (a call, a meeting, a note, a message) on every record it was about\npreview_inquiry_assignment: Show the inquiry task and record ownership before taking or assigning it\npreview_sign_off: The sign-off a send of this message would append beneath it\nread_document_fields: Find the deal facts this attached document states (a background reading that ends in staged, evidence-carrying fields)\nread_transcript: Find the next steps this meeting transcript states: a background reading that ends in staged 🟡 proposals\nready: Say the user is ready for a meeting they attend, so their Worklist stops asking them to prepare it\nreject_link_suggestion: Reject a suggestion\nrelink: Fix what a recorded activity is about, when a captured mail or meeting landed on the wrong record or on none\nrelink_many: Move up to 500 named activities onto one record, all or nothing\nrequest_document_access: Request access to a restricted attachment (audit row only, no notification system)\nreschedule_send: Move a scheduled message to a different moment\nsave_draft: Save the caller's unsent message for one anchor, replacing what was saved before\nset_aside: Put a waiting message down, so the Worklist stops offering it\nset_audience: Limit (or re-open) who may see this activity's content\nset_document_details: Set a document's category, title, state or supersedes pointer\nset_thread_audience: Share a thread with the team, or keep it private\nshow_document: List the file on this deal again\ntask: Put a to-do on someone's list: what is owed, by whom, on which records\nunready: Take back the user's confirmation that they are ready for a meeting",
+      "description": "accept_document_fields: Accept staged extraction fields onto the attachment's deal (deal-scoped attachments only)\naccept_link_suggestion: Accept a suggestion, filing the message under its record\narchive_document: Archive an attachment (soft delete)\nassign_inquiry: Take an inquiry or hand its lead and this task to a colleague in one transaction\nattach: Put a file the user gave you on a company, contact, deal, lead or project, where it appears on the record's Documents tab, or on one activity such as the meeting it came from\nattach_link: Add a web link to a record's documents\nbring_back: Pick the message back up (the undo behind every set-aside verb)\ncancel_send: Delete a scheduled message before it fires\ncheck_new_send: Would a new message with no thread behind it be allowed, and on what ground\ncheck_send: Would this reply be allowed, and on what ground (asked before a word is typed)\ndeal_relevance: Say whether an activity linked to a deal is about that deal, or take that back\ndecline_deal: Say a captured message is not about a deal, or about none of the deals its question offered\ndetach_document_from_contract: Take a document off its contract\ndiscard_draft: Discard one of the caller's unsent messages\nfile_document_on_contract: File an existing document as paper for a contract\nhide_document: Stop listing a captured file on this deal without touching the file\nlog: Record something that happened (a call, a meeting, a note, a message) on every record it was about\nmail_attention: Correct the importing reader's private attention category for one email\npreview_inquiry_assignment: Show the inquiry task and record ownership before taking or assigning it\npreview_sign_off: The sign-off a send of this message would append beneath it\nread_document_fields: Find the deal facts this attached document states (a background reading that ends in staged, evidence-carrying fields)\nread_transcript: Find the next steps this meeting transcript states: a background reading that ends in staged 🟡 proposals\nready: Say the user is ready for a meeting they attend, so their Worklist stops asking them to prepare it\nreject_link_suggestion: Reject a suggestion\nrelink: Fix what a recorded activity is about, when a captured mail or meeting landed on the wrong record or on none\nrelink_many: Move up to 500 named activities onto one record, all or nothing\nrequest_document_access: Request access to a restricted attachment (audit row only, no notification system)\nreschedule_send: Move a scheduled message to a different moment\nsave_draft: Save the caller's unsent message for one anchor, replacing what was saved before\nset_aside: Put a waiting message down, so the Worklist stops offering it\nset_audience: Limit (or re-open) who may see this activity's content\nset_document_details: Set a document's category, title, state or supersedes pointer\nset_thread_audience: Share a thread with the team, or keep it private\nshow_document: List the file on this deal again\ntask: Put a to-do on someone's list: what is owed, by whom, on which records\nunready: Take back the user's confirmation that they are ready for a meeting",
       "enum": [
         "accept_document_fields",
         "accept_link_suggestion",
@@ -847,6 +845,7 @@ actions archive_document, assign_inquiry, reject_link_suggestion.)
         "file_document_on_contract",
         "hide_document",
         "log",
+        "mail_attention",
         "preview_inquiry_assignment",
         "preview_sign_off",
         "read_document_fields",
@@ -1004,7 +1003,7 @@ actions archive_document, assign_inquiry, reject_link_suggestion.)
       "type": "object"
     },
     "id": {
-      "description": "accept_document_fields, accept_link_suggestion, archive_document, assign_inquiry, bring_back, cancel_send, check_send, deal_relevance, decline_deal, detach_document_from_contract, discard_draft, file_document_on_contract, hide_document, preview_inquiry_assignment, read_document_fields, read_transcript, reject_link_suggestion, request_document_access, reschedule_send, set_aside, set_audience, set_document_details, show_document only",
+      "description": "accept_document_fields, accept_link_suggestion, archive_document, assign_inquiry, bring_back, cancel_send, check_send, deal_relevance, decline_deal, detach_document_from_contract, discard_draft, file_document_on_contract, hide_document, mail_attention, preview_inquiry_assignment, read_document_fields, read_transcript, reject_link_suggestion, request_document_access, reschedule_send, set_aside, set_audience, set_document_details, show_document only",
       "type": "string"
     },
     "idempotency_key": {
@@ -1084,7 +1083,7 @@ actions archive_document, assign_inquiry, reject_link_suggestion.)
       "type": "boolean"
     },
     "request_body": {
-      "description": "accept_document_fields, assign_inquiry, attach_link, check_new_send, check_send, deal_relevance, decline_deal, file_document_on_contract, preview_inquiry_assignment, preview_sign_off, read_document_fields, reschedule_send, save_draft, set_aside, set_audience, set_document_details, set_thread_audience only: The chosen action's request body; read_workspace topic actions lists its shape",
+      "description": "accept_document_fields, assign_inquiry, attach_link, check_new_send, check_send, deal_relevance, decline_deal, file_document_on_contract, mail_attention, preview_inquiry_assignment, preview_sign_off, read_document_fields, reschedule_send, save_draft, set_aside, set_audience, set_document_details, set_thread_audience only: The chosen action's request body; read_workspace topic actions lists its shape",
       "type": "object"
     },
     "source_activity_id": {
@@ -3405,6 +3404,9 @@ next_cursor to read on.
           "type": "string"
         },
         "close_to": {
+          "type": "string"
+        },
+        "colleague_test": {
           "type": "string"
         },
         "commercial_motion": {
@@ -9530,6 +9532,7 @@ user first for the actions ai_call, ai_calls.)
           "site_read",
           "brief_ranking",
           "capture_classify",
+          "mail_assessment",
           "capture_confidentiality_verdict",
           "capture_counterparty_verdict",
           "cert_judge",

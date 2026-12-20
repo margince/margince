@@ -117,6 +117,17 @@ export function shiftCalendarDay(day: string, days: number): ISODate {
   return shifted;
 }
 
+// The last day of the month `months` after `day`'s own: 0 is its own month.
+// It is the day before the first of the month after that one.
+export function monthEndAfter(day: string, months: number): ISODate {
+  if (!isRealCalendarDay(day))
+    throw new RangeError(`not a calendar day: ${day}`);
+  const index = Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) + months;
+  const year = Math.floor(index / 12);
+  const month = String((index % 12) + 1).padStart(2, "0");
+  return shiftCalendarDay(`${year}-${month}-01`, -1);
+}
+
 // The day it is now in `zone`, for a form whose date box opens on it and
 // refuses anything earlier. The zone is the one the form's server counts its
 // days in, so the floor the form offers is a day the server takes.

@@ -33,6 +33,11 @@ const answerWalkOwner = "internal/platform/database/storekit/answered.go:threadA
 // answerWalksAdmitted are the thread walks that ask something other than
 // "was this inbound answered", keyed by file and declaration.
 var answerWalksAdmitted = gatekit.Waive(map[string]string{
+	"internal/modules/activities/taskansweredbatch.go:newestAnswerTx":         "replays sent mail against the original outgoing offer for an open task",
+	"internal/modules/activities/taskanswered.go:mailAnswerTx":                "settles one task for a delivered follow-up to an outbound offer",
+	"internal/modules/activities/taskanswered.go:mailAnswersTaskSQL":          "matches the task holder’s follow-up to an outgoing offer",
+	"internal/modules/activities/taskanswered.go:answersDealReviewSQL":        "compares two outbound messages to check the offer thread, never an inbound reply",
+	"internal/modules/activities/mailassessmentsource.go:mailAssessmentSQL":   "reads the sender proof on one message and the importing reader’s privacy status, never a later reply",
 	"internal/modules/capture/dealrecheck.go:explicitDealEvidence":            "asks whether a proven mail of the conversation is filed on the deal, the thread evidence the deal rule reads. It decides whether a link is rechecked, never whether an inbound was answered",
 	"internal/modules/capture/senderstanding.go:WithheldUnansweredOutboundTx": "asks whether the address the owner wrote to has answered the workspace at all, through capture's addressAnswered (the reply evidence the verdict and the reply promotion share). It decides whether a released contact stays outbound_no_answer, never a needs-reply badge",
 	"internal/modules/activities/businessreply.go:businessReplyCopyOfTx":      "asks whether the row holding a business chat copy's key is the account's own copy of a reply Margince sent, so the two fold into one record. It decides no needs-reply badge",
@@ -45,6 +50,7 @@ var answerWalksAdmitted = gatekit.Waive(map[string]string{
 	"internal/modules/activities/emailmove.go:EmailStatesFor":                        "the email row's page read; its move is moveSQL, and it asks no answer question of its own",
 	"internal/modules/activities/emailmove.go:moveSQL":                               "the email row's waiting-for-them badge composes awaitingTheirAnswerSQL for a mail the reader sent; whether an inbound is owed is owedSQL, which reads answeredSQL",
 	"internal/modules/activities/emailrowfacts.go:withMessageMoves":                  "reads moveSQL, the email row's badge, for a page's readable chat messages; it asks no answer question of its own",
+	"internal/modules/activities/overnightevidence.go:withOvernightEvidence":         "uses MailMoveColumnSQL for the cited mail and its readable thread, without a separate answer predicate",
 	"internal/modules/activities/emailmove.go:MailMoveColumnSQL":                     "moveSQL as a column, for a reader that already selects the row; it asks no answer question of its own",
 	"internal/modules/activities/emailmove.go:MailMovesFor":                          "reads moveSQL, the email row's badge, for the mails asked about, testing the mail and its later mail against one gated set; it asks no answer question of its own",
 	"internal/modules/activities/waitingsql.go:waitingSelectSQL":                     "the Engaged column asks whether we wrote on the thread BEFORE the message arrived, to rank the row; it is reported, never used to hide one",

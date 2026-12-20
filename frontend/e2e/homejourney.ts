@@ -332,8 +332,8 @@ const VITALS_KEY = "__homeVitals";
 const ACTIVITY_KEY = "__homeDayActivity";
 const DRAIN_KEY = "__homeDayDrain";
 
-/** Home's day content, the front page's lead: the one element its paints are timed under. */
-export const DAY_ROOT = `.daily-lead-title[elementtiming="${HOME_DAY_TIMING}"]`;
+/** Time the single front-page heading, including days with no selected priority. */
+export const DAY_ROOT = `:is(.daily-lead-title,.daily-strip-title,.daily-clear-title)[elementtiming="${HOME_DAY_TIMING}"]`;
 
 /**
  * Records, from the start of every document the page loads, each Element

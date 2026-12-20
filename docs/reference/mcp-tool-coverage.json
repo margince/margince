@@ -12678,7 +12678,7 @@
     },
     {
       "name": "change_activities",
-      "tokens": 3072,
+      "tokens": 3050,
       "agents": [
         "overnight_at_risk_sweep"
       ],
@@ -12748,7 +12748,7 @@
     },
     {
       "name": "read_workspace",
-      "tokens": 3015,
+      "tokens": 3019,
       "agents": [],
       "required_by_cases": [
         "case111_how_is_the_workspace_doing"
@@ -12926,7 +12926,7 @@
     },
     {
       "name": "find_records",
-      "tokens": 2144,
+      "tokens": 2153,
       "agents": [
         "morning_brief",
         "overnight_at_risk_sweep"

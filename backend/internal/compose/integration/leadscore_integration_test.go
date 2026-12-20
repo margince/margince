@@ -35,8 +35,8 @@ func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 	// A working lead with a decision-maker title from a high-intent
 	// origin: fit = 15 + 8 = 23. Inserted with score 0 so the
 	// recompute demonstrably rebuilds fit AND behavior.
-	leadID := e.SeedID(t, `INSERT INTO lead (id, full_name, title, status, source, origin, score, captured_by)
-	                     VALUES ($1, 'Vera VP', 'VP Sales', 'contacted', 'inbound', 'website', 0, 'human:x')`)
+	leadID := e.SeedID(t, `INSERT INTO lead (id, full_name, email, title, status, source, origin, score, captured_by)
+	                     VALUES ($1, 'Vera VP', 'vera@buyer.example', 'VP Sales', 'contacted', 'inbound', 'website', 0, 'human:x')`)
 
 	// An inbound email linked to the lead = one fresh reply (+25).
 	subject := "Re: your offer"
@@ -45,8 +45,10 @@ func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 	store := activities.NewStore(e.DB())
 	reply, _, err := store.LogActivity(ctx, activities.LogActivityInput{
 		Kind: "email", Subject: &subject, Direction: &direction, OccurredAt: &occurred,
-		Links:  []activities.ActivityLinkInput{{EntityType: "lead", EntityID: leadID}},
-		Source: "manual",
+		// A reply scores only when its sender is the lead.
+		CounterpartyEmail: "vera@buyer.example",
+		Links:             []activities.ActivityLinkInput{{EntityType: "lead", EntityID: leadID}},
+		Source:            "manual",
 	})
 	if err != nil {
 		t.Fatalf("logging the lead-linked reply: %v", err)

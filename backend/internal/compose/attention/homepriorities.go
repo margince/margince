@@ -20,6 +20,7 @@ import (
 
 // HomePriorities keeps the review and the deal rows in the same order.
 type HomePriorities struct {
+	workVersions  map[string]string
 	Review        crmcontracts.HomeReview
 	position      map[string]int
 	evidence      map[string]ids.UUID
@@ -33,6 +34,7 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 	if !found {
 		return p
 	}
+	p.workVersions = result.WorkVersions
 	p.chances = result.WinChance
 	p.probabilities = result.WinProbability
 	p.Review.Revision = &result.Revision
@@ -91,10 +93,15 @@ func (p HomePriorities) Citation(deal ids.UUID) (ids.UUID, bool) {
 	return source, ok
 }
 
-// CheckSources limits the live task lookup to cited private checks.
+// CheckSources names the sources to recheck while a review is pending.
 func (p HomePriorities) CheckSources() []ids.UUID {
 	var out []ids.UUID
 	for _, decision := range p.Review.Decisions {
+		if p.workVersions[decision.Obligation] != "" {
+			if id, err := ids.Parse(strings.TrimPrefix(decision.Obligation, "activity:")); err == nil {
+				out = append(out, id)
+			}
+		}
 		if source, ok := p.evidence[decision.Obligation]; ok && decision.Action == crmcontracts.HomeDecisionActionCheck {
 			out = append(out, source)
 		}
@@ -106,17 +113,23 @@ func (p HomePriorities) CheckSources() []ids.UUID {
 func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSource) {
 	for i := range p.Review.Decisions {
 		d := &p.Review.Decisions[i]
+		if version := p.workVersions[d.Obligation]; version != "" {
+			id, err := ids.Parse(strings.TrimPrefix(d.Obligation, "activity:"))
+			if err != nil || activities.ReviewVersion(sources[id].FollowUpMove) != version {
+				p.retire(d)
+				continue
+			}
+		}
 		if id, ok := p.evidence[d.Obligation]; ok && d.Action == crmcontracts.HomeDecisionActionCheck && sources[id].TaskDone {
 			p.retire(d)
 		}
 	}
 }
 
+// retire keeps Review.First on a retired obligation. The client can then tell a
+// first that dropped out from a day without one, and promote the next action.
 func (p *HomePriorities) retire(d *crmcontracts.HomeDecision) {
 	d.Action, d.Why, d.Headline = crmcontracts.HomeDecisionActionUnknown, "", nil
-	if p.Review.First != nil && *p.Review.First == d.Obligation {
-		p.Review.First = nil
-	}
 }
 
 func reviewKey(row crmcontracts.HomeDealRow) string {
@@ -199,8 +212,7 @@ func (p *HomePriorities) describeDecision(row *crmcontracts.HomeDealRow, receive
 	}
 	d := p.Review.Decisions[at-1]
 	pending := p.Review.Coverage == crmcontracts.HomeReviewCoveragePending
-	newer := pending && p.arrivedAfterReview(row, received)
-	if newer && (row.Sentence.Text != "" || contextOnly) {
+	if pending && p.arrivedAfterReview(row, received) {
 		p.retire(&p.Review.Decisions[at-1])
 		return
 	}
@@ -208,7 +220,7 @@ func (p *HomePriorities) describeDecision(row *crmcontracts.HomeDealRow, receive
 		return
 	}
 	safeRoutine := d.Action == crmcontracts.HomeDecisionActionRoutine && colleagueContext(row)
-	if !contextOnly && (!pending || !newer && (safeRoutine || row.Source.At != nil)) {
+	if !contextOnly && (!pending || safeRoutine || row.Source.At != nil) {
 		applyReviewAction(row, d.Action)
 	}
 	if d.Why != "" {

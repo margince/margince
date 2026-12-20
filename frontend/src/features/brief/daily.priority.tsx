@@ -3,6 +3,7 @@
 
 import { ArrowRight } from "lucide-react";
 import { useId } from "react";
+import { dealConversation } from "../../components/homedealaction";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
 import { Button, PendingBody } from "../../design-system/atoms";
@@ -75,14 +76,15 @@ function DealSource({
   );
 }
 
-/**
- * The way into a recommendation. Its Worklist entry when it has one, opened
- * there; otherwise the record, message or task it names. Opening it
- * sends nothing and drafts nothing.
- */
 function RecommendationGo({ rec }: Readonly<{ rec: Recommendation }>) {
   const t = useT();
   const openSource = useOpenSource();
+  if (rec.entry?.kind === "deal" && rec.entry.reviewAction !== "check") {
+    const conversation = dealConversation(rec.entry.deal, (id) =>
+      openQueue(`task:${id}`),
+    );
+    if (conversation) return conversation;
+  }
   if (rec.entry) {
     const { key } = rec.entry;
     return (
@@ -161,7 +163,10 @@ function LeadFacts({ deal }: Readonly<{ deal: HomeDealRow }>) {
  * The front page's lead: Margince's first recommendation, its reason, and the
  * way into it.
  */
-function LeadStory({ rec }: Readonly<{ rec: Recommendation }>) {
+function LeadStory({
+  rec,
+  nextAvailable,
+}: Readonly<{ rec: Recommendation; nextAvailable: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -177,6 +182,11 @@ function LeadStory({ rec }: Readonly<{ rec: Recommendation }>) {
       <div>
         <div className="daily-lead-top">
           <div className="daily-lead-context">
+            {nextAvailable && (
+              <span className="daily-lead-next">
+                {t("daily.priority.nextAvailable")}
+              </span>
+            )}
             <Kicker rec={rec} />
             <ProvenanceTag provenance={{ kind: "agent" }} />
           </div>
@@ -331,7 +341,10 @@ export function DailyPriority({
     <div className="daily-front" data-single={upNext.length === 0 || undefined}>
       <div className="daily-front-lead">
         {first ? (
-          <LeadStory rec={first} />
+          <LeadStory
+            rec={first}
+            nextAvailable={advice.state === "reviewed" && advice.nextAvailable}
+          />
         ) : (
           <QuietLead
             data={data}

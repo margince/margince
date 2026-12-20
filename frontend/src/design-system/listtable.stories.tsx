@@ -15,7 +15,7 @@ import { AppLink } from "./applink";
 import { Badge, Button, OverflowMenu } from "./atoms";
 import { Avatar } from "./avatar";
 import type { ListChip } from "./listsurface";
-import { CellStrip, type ListColumn, ListTable } from "./listtable";
+import { CellStrip, type ListColumn, ListName, ListTable } from "./listtable";
 import { SelectionBar } from "./selectionbar";
 
 // The list surface every record screen renders into: header, controls, rows and
@@ -788,10 +788,7 @@ const markedName: ListColumn<Company> = {
   header: "Company",
   fixed: true,
   cell: (row: Company) => (
-    <span className="avatar-row">
-      <Avatar identity={row.id} name={row.name} />
-      <strong>{row.name}</strong>
-    </span>
+    <ListName kind="company" identity={row.id} name={row.name} />
   ),
 };
 

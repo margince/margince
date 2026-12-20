@@ -80,7 +80,14 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		}
 		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, openTasks, record, zones.For(d.OwnerID))
 		nameDealOwner(&fact, d, names)
+		before := fact.Summary
 		addLaterMeeting(in, &fact, touches[d.ID].Activities, meetings, record)
+		if before == fact.Summary && notRight[d.ID] == "" && quietDeal(d, reader, now, touches[d.ID].Activities, filings) {
+			if in.QuietDeals == nil {
+				in.QuietDeals = map[string]string{}
+			}
+			in.QuietDeals[fact.ID] = d.OwnerID.String()
+		}
 		fact.Summary += DismissedNote(notRight[d.ID])
 		in.Facts = append(in.Facts, fact)
 	}
@@ -218,4 +225,32 @@ func taskStatus(a crmcontracts.Activity, reader ids.UUID, now time.Time, record 
 		status += ", due " + taskDue(a.DueAt, a.DueHasTime != nil && *a.DueHasTime, a.DueIntent, record, now.Location())
 	}
 	return status + "]"
+}
+
+// Inspect the full admitted history before the model's view is shortened.
+func quietDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]filing) bool {
+	if d.ReaderRole(reader) != crmcontracts.HomeDealRowReaderRoleAccountOwner || d.OwnerID == nil || d.PauseEndsAt != nil || len(touches) == 0 {
+		return false
+	}
+	cutoff := time.Date(now.Year(), now.Month(), now.Day()-recapDays, 0, 0, 0, 0, now.Location())
+	for _, a := range touches {
+		if a.OccurredAt.IsZero() || !a.OccurredAt.Before(cutoff) || a.Kind == crmcontracts.ActivityKindTask ||
+			filings[ids.UUID(a.Id)].count != 1 || a.ContentState != nil && *a.ContentState == crmcontracts.ActivityContentStateWithheld {
+			return false
+		}
+		if !quietSource(a) {
+			return false
+		}
+	}
+	return true
+}
+
+func quietSource(a crmcontracts.Activity) bool {
+	if a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.IsReader {
+		return false
+	}
+	if mail := a.EmailSummary; mail != nil && (mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld || mail.Move != crmcontracts.EmailSummaryMoveNone) {
+		return false
+	}
+	return true
 }

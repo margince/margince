@@ -372,14 +372,8 @@ func (s *RunnerService) executeJob(ctx context.Context, job runner.QueuedJob, no
 		bounded, cancel := context.WithTimeout(runCtx, RunWallClock)
 		defer cancel()
 		err := s.sellerDay().Run(bounded, job.TriggerRef, now)
-		failed := ""
-		if errors.Is(err, apperrors.ErrConflict) {
-			s.log.Info("runner: personal review superseded", "job", job.ID, "run", runID)
-			err = nil
-		} else if err != nil {
-			failed = string(runner.FailureRunFaulted)
-		}
-		s.landOutcome(runCtx, runID, job.TriggerRef, runner.Result{Outcome: runner.OutcomeCompleted, Steps: []runner.Step{}}, err)
+		result, failed, err := homeReviewOutcome(err)
+		s.landOutcome(runCtx, runID, job.TriggerRef, result, err)
 		s.finishJob(ctx, job.ID, &runID, failed)
 		return
 	}

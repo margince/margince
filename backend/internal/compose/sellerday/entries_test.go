@@ -207,3 +207,39 @@ func TestAWebsiteEnquiryKeepsItsText(t *testing.T) {
 		t.Fatalf("buyer evidence %q", lead.BuyerEvidence)
 	}
 }
+
+func TestQuietDealRequiresOlderUnsharedWorkByOthers(t *testing.T) {
+	now := time.Date(2026, 6, 15, 12, 0, 0, 0, time.UTC)
+	reader, owner := ids.NewV7(), ids.NewV7()
+	d := deals.HomeDeal{ID: ids.NewV7(), CompanyOwnerID: &reader, OwnerID: &owner}
+	note := touchAt(crmcontracts.ActivityKindNote, crmcontracts.ActivityDirectionInbound, now.AddDate(0, 0, -10), "Budget frozen")
+	filings := map[ids.UUID]filing{ids.UUID(note.Id): {count: 1}}
+	eligible := func() bool { return quietDeal(d, reader, now, []crmcontracts.Activity{note}, filings) }
+	if !eligible() {
+		t.Fatal("quiet account not eligible")
+	}
+	note.Voice = &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{IsReader: true}}
+	if eligible() {
+		t.Fatal("reader wrote the note")
+	}
+	note.Voice = nil
+	note.Kind = crmcontracts.ActivityKindTask
+	if eligible() {
+		t.Fatal("task omitted")
+	}
+	note.Kind = crmcontracts.ActivityKindNote
+	filings[ids.UUID(note.Id)] = filing{count: 2}
+	if eligible() {
+		t.Fatal("shared activity omitted")
+	}
+	filings[ids.UUID(note.Id)] = filing{count: 1}
+	note.OccurredAt = now.AddDate(0, 0, -7)
+	if eligible() {
+		t.Fatal("recent note omitted")
+	}
+	note.OccurredAt = now.AddDate(0, 0, -10)
+	d.OwnerID = &reader
+	if eligible() {
+		t.Fatal("reader-owned deal omitted")
+	}
+}

@@ -211,8 +211,9 @@ test("the companies list wraps a long name inside its phone row at 390px", async
   expect(await pageOverflow(page)).toEqual([]);
 });
 
-// At the 72px floor the chip, two gaps and the pill's own inset already fill the cell.
-const NARROW_COLUMN = 100;
+// At the 124px floor (96px and a selectable list's box) the chip, two gaps and the
+// pill's own inset already fill the cell.
+const NARROW_COLUMN = 128;
 
 test(`the companies list ends the archived badge in an ellipsis in a ${NARROW_COLUMN}px column`, async ({
   page,

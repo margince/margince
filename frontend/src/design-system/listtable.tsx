@@ -1,7 +1,6 @@
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { AnsweredSearch } from "./answeredsearch";
 import { EmptyState, useScrollRegion } from "./atoms";
-import type { ListSelection } from "./listcolumn";
 import {
   headCount,
   type PageRange,
@@ -26,20 +25,22 @@ import {
   emptyCauseOf,
   holdsCount,
   narrowedBy,
+  orderOf,
   type QueryDials,
   searchedFor,
-  sortedBy,
   sortOptionsOf,
 } from "./listtable.query";
 import { crowdedOut } from "./listtable.sizes";
 import { Pager } from "./pager";
 import "./listtable.css";
-import { ListBulkBar, useSelectAll } from "./listselection";
+import { holdsTicks, ListBulkBar, useSelectAll } from "./listselection";
 
 export type {
+  FilterDrawerSpec,
   ListChip,
   ListRefusal,
   ListView,
+  OwnFilters,
   SortControl,
   SortOption,
   ViewRow,
@@ -69,8 +70,9 @@ import { useDrawnColumns } from "./listgrid.phone";
 import type { ListTableProps } from "./listtable.props";
 
 export type { ListColumn, ListSelection } from "./listcolumn";
-export { CellAside, CellGloss, CellStrip } from "./listgrid";
+export { CellAside, CellGloss, CellStrip } from "./listgrid.cells";
 export { AbsentCell, PendingCell, WithheldCell } from "./listgrid.marks";
+export { ListName } from "./listname";
 
 const EMPTY_FILTERS: Readonly<Record<string, string>> = {};
 
@@ -129,6 +131,7 @@ export function ListTable<Row>({
   notice,
   quick,
   stated,
+  filterDrawer,
   body,
   bodyOwnsPaging = false,
   bodyEmpty = false,
@@ -176,7 +179,13 @@ export function ListTable<Row>({
     placed,
     display.hidden,
   );
-  const layout = useColumnWidths(shown, widthsKey, head, available);
+  const layout = useColumnWidths(
+    shown,
+    widthsKey,
+    head,
+    available,
+    selection !== undefined,
+  );
   useBlankCellReport(head, shown, unit, folded);
   // The body is where this surface hides columns, so it is the body that has
   // to be reachable. Named by the noun the count line uses.
@@ -192,6 +201,7 @@ export function ListTable<Row>({
       onViewChange,
       scopeKey,
       filteredBy,
+      own: filterDrawer?.own,
     }),
     [
       search,
@@ -203,6 +213,7 @@ export function ListTable<Row>({
       onViewChange,
       scopeKey,
       filteredBy,
+      filterDrawer?.own,
     ],
   );
   const paging = usePaging(
@@ -284,6 +295,7 @@ export function ListTable<Row>({
         phone={phone}
         folded={folded}
         pending={pending}
+        placeholders={paging.perPage}
         problem={problem}
         empty={emptyRow}
       />
@@ -299,6 +311,7 @@ export function ListTable<Row>({
       phone,
       folded,
       pending,
+      paging.perPage,
       problem,
       emptyRow,
     ],
@@ -349,7 +362,13 @@ export function ListTable<Row>({
         noRows,
         bodyOwnsPaging,
         bodyCount,
-        tallyOf(onScreen, unit, countScope, sortedBy(columns, sort), pending),
+        tallyOf(
+          onScreen,
+          unit,
+          countScope,
+          orderOf(columns, sort, rows[0]),
+          pending,
+        ),
       )}
       holdCount={holdsCount(bodyOwnsPaging, pending, dials, rows.length)}
       action={action}
@@ -375,6 +394,7 @@ export function ListTable<Row>({
       notice={notice}
       quick={quick}
       stated={stated}
+      filterDrawer={filterDrawer}
       bulk={ticked && <ListBulkBar selection={selection} all={all} />}
       footer={
         <>
@@ -419,6 +439,8 @@ export function ListTable<Row>({
           shown={shown}
           sort={sort}
           all={all}
+          pending={pending}
+          ticks={selection !== undefined}
         >
           {gridBody}
         </ListGrid>
@@ -446,12 +468,6 @@ function gridDisplayDials(
 ): Partial<ReturnType<typeof useDisplayRows>> {
   if (bodyOwnsPaging) return {};
   return phone ? { rows: dials.rows } : dials;
-}
-
-function holdsTicks<Row>(
-  selection: ListSelection<Row> | undefined,
-): selection is ListSelection<Row> {
-  return selection !== undefined && selection.selected.size > 0;
 }
 
 // A body's failure is said once above it; with no rows in hand it stands alone.

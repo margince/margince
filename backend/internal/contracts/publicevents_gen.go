@@ -2577,6 +2577,9 @@ type PublicEventPipelineArchived struct{}
 
 // PublicEventPipelineCreated Payload for pipeline.created — a pipeline was created with its initial stage set in the same transaction.
 type PublicEventPipelineCreated struct {
+	// DealNameTemplate The template that names deals Margince opens in this pipeline. Absent when none is set.
+	DealNameTemplate *string `json:"deal_name_template,omitempty"`
+
 	// IsDefault Whether this pipeline is the workspace default.
 	IsDefault bool `json:"is_default"`
 
@@ -4016,7 +4019,7 @@ var PublicEventSamples = map[string]string{
 	"onboarding.state_changed":                  "{\"completed\":true,\"connect_skipped\":true,\"path\":\"Sample path\",\"step\":\"Sample step\",\"user_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"version\":1,\"voice_skipped\":true}",
 	"passport.revoked":                          "{\"by\":\"0190a7f2-0000-7000-8000-000000000010\",\"passport_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"pipeline.archived":                         "{}",
-	"pipeline.created":                          "{\"is_default\":true,\"name\":\"Sample name\",\"stages\":[{\"name\":\"Sample name\",\"position\":1,\"semantic\":\"Sample semantic\"}]}",
+	"pipeline.created":                          "{\"deal_name_template\":\"Sample deal name template\",\"is_default\":true,\"name\":\"Sample name\",\"stages\":[{\"name\":\"Sample name\",\"position\":1,\"semantic\":\"Sample semantic\"}]}",
 	"pipeline.updated":                          "{\"changed_fields\":{}}",
 	"project.archived":                          "{}",
 	"project.created":                           "{\"company_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"key\":\"Sample key\",\"name\":\"Sample name\",\"owner_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"phase\":\"Sample phase\"}",

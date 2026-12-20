@@ -63,6 +63,9 @@ func openBookingPage(t *testing.T) (*apptest.AppEnv, *apptest.BookingProvider, f
 	e.BootstrapWorkspace(t)
 	apptest.EnableGoogleBookingPage(t, e)
 	claimOwnDomain(t, e, "example.com")
+	if err := parkCalendarSyncs(e, clocktest.Now(t)); err != nil {
+		t.Fatal(err)
+	}
 	return e, provider, startMeetingDelivery(t, e, provider)
 }
 
@@ -173,7 +176,25 @@ func syncCalendarOf(e *apptest.AppEnv, provider *apptest.BookingProvider, now ti
 		`SELECT id FROM capture_connection WHERE user_id = $1 AND provider = 'gcal'`, user).Scan(&connection); err != nil {
 		return fmt.Errorf("reading the calendar connection: %w", err)
 	}
-	return registry.SyncOnce(context.Background(), connection)
+	if err := registry.SyncOnce(context.Background(), connection); err != nil {
+		return err
+	}
+	return parkCalendarSyncs(e, now)
+}
+
+// parkCalendarSyncs schedules the next background pull of every Google
+// calendar a year after from, the frozen time the services read.
+// The test worker files an event with a plain sink.
+// A pull between a test's own syncs would add a second meeting the product never makes.
+func parkCalendarSyncs(e *apptest.AppEnv, from time.Time) error {
+	_, err := e.Owner.Exec(context.Background(), `
+		INSERT INTO capture_sync_state (connection_id, next_sync_at)
+		SELECT id, $1::timestamptz FROM capture_connection WHERE provider = 'gcal'
+		ON CONFLICT (connection_id) DO UPDATE SET next_sync_at = EXCLUDED.next_sync_at`, from.AddDate(1, 0, 0))
+	if err != nil {
+		return fmt.Errorf("parking the background calendar pulls: %w", err)
+	}
+	return nil
 }
 
 // readDocs connects the host's Google Docs on the calendar's account and runs

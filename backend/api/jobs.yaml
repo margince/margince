@@ -422,6 +422,19 @@ kinds:
       and both the fetch and the failure-recording write fail as a spurious
       "unreachable".
 
+  routine_due:
+    role: worker
+    fleet: true
+    go_type: RoutineDueArgs
+    queue: default
+    timeout: 30s
+    opts_owner: caller
+    cadence: 1m
+    retention: false
+    reason: >-
+      Check for unfinished work once per installation. Each worker still
+      checks its own permissions, deadlines and locks before acting.
+
   capture_history_narrowing:
     role: worker
     fleet: true
@@ -429,13 +442,13 @@ kinds:
     queue: default
     timeout: 2m
     opts_owner: caller
-    cadence: 10s
+    cadence: on_demand
     retention: false
     registration: always
     reason: >-
       Narrow one batch of one mailbox's earlier mail per run, after a posture
-      change asked for it. The cadence is the pause between batches, and a
-      database lock keeps one mailbox narrowing at a time across every process.
+      change asked for it. Requests and batches queue their own
+      continuation. The timer recovers interrupted work under the same lock.
 
   capture_classify:
     role: worker
@@ -486,10 +499,19 @@ kinds:
       hour was the wrong price on the other side — a sender who writes just
       after a tick waited most of an hour to become a record, and the contact
       waiting for them cannot tell that from the message not having arrived.
-      Every stage runs in dependency order inside one workspace's job — judging
-      fills the unsure backlog that staging then offers, and redaction only ever
-      acts on windows that closed before the tick.
 
+  capture_retention:
+    role: worker
+    fleet: true
+    go_type: CaptureRetentionArgs
+    queue: default
+    timeout: 20m
+    opts_owner: caller
+    cadence: 24h
+    retention: true
+    reason: >-
+      The undo windows last days. A daily pass drains expired mail in batches
+      independently of sender checks.
 
   capture_confidentiality_verdict:
     role: worker
@@ -1336,7 +1358,7 @@ kinds:
     timeout: 2m
     max_attempts: 1
     opts_owner: args
-    cadence: 1m
+    cadence: on_demand
     retention: false
     reason: >-
       A proposal a rep has put on automatic is one they have already answered,
@@ -1705,7 +1727,7 @@ kinds:
     queue: default
     timeout: 2m
     opts_owner: caller
-    cadence: 1m
+    cadence: on_demand
     retention: false
     reason: >-
       Every minute, so new mail is stamped soon after it arrives. A pass is at
@@ -1846,7 +1868,7 @@ kinds:
     queue: default
     timeout: 2m
     opts_owner: caller
-    cadence: 1m
+    cadence: on_demand
     retention: false
     reason: >-
       Settles every import run nothing else will move. A commit or undo slice
@@ -2558,7 +2580,7 @@ kinds:
     timeout: 2m
     max_attempts: 1
     opts_owner: args
-    cadence: 1m
+    cadence: on_demand
     retention: false
     reason: >-
       Reconcile durable budget deferrals after allowance changes and late commits.
@@ -2586,7 +2608,7 @@ kinds:
     queue: default
     timeout: 2m
     opts_owner: caller
-    cadence: 1m
+    cadence: on_demand
     retention: false
     fans_out_to: voice_build
     fan_out_unit: build

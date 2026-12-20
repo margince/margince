@@ -735,7 +735,11 @@ it("keeps a generated task without repeating an invitation address", async () =>
       [
         {
           ...taskRow("call", "Call Sam"),
-          system_display: { locale: "en", generated_parts: ["subject"] },
+          system_display: {
+            locale: "en",
+            generated_parts: ["subject"],
+            subject_by_system: true,
+          },
           source_record: { id: "invitation", type: "activity", label },
           why: { text: `Promised in ${label}. Buyer needs it Friday.` },
         },

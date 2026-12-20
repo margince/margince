@@ -59,6 +59,12 @@ function walkHeaders(event: KeyboardEvent<HTMLButtonElement>) {
 export const MIN_COLUMN_WIDTH = 96;
 
 /**
+ * What every row of a selectable list draws before the chip, box or its empty
+ * place: 16px and a 12px gap (`.lt-select`). Its identity column's floor adds it.
+ */
+export const SELECT_PLACE = 28;
+
+/**
  * A column header. Sortable only when the column names a server sort field,
  * so the arrow never appears on a column the API cannot order by.
  */
@@ -121,6 +127,8 @@ export function HeaderCell<Row>({
     { field: column.sort, numeric: column.numeric },
     state,
   );
+  // Unsorted, the faint arrow on hover and focus points the way a press sorts.
+  const pointing = state ?? sortState(column, next);
   return (
     <th
       className={className}
@@ -150,7 +158,7 @@ export function HeaderCell<Row>({
           size={12}
           strokeWidth={2}
           aria-hidden="true"
-          className={`lt-arrow${state === "asc" ? " up" : ""}`}
+          className={`lt-arrow${pointing === "asc" ? " up" : ""}`}
         />
       </button>
       {grip}

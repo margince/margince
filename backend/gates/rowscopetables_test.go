@@ -384,6 +384,7 @@ const (
 // narrow to. Narrowing such a pass to one seat would leave every other seat's
 // records unrepaired while the pass reported success.
 var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
+	"internal/modules/activities:reachesReviewBuyersSQL":     "tests whether every original addressee received a follow-up from the task holder. No contact identifier or address leaves the predicate",
 	"internal/modules/activities:DeliveryReportsTx":          "the delivery-report repair pages imported mail under auth.RequireSystem over the whole workspace; each lead id goes only to contacts.ReDeriveLeadFromRemainingTouchesTx, which probes writability",
 	"internal/modules/activities:LockBusinessReplyTx":        "a conversation plan's hand-out runs on the engine's system principal; the contact id goes only to contacts.LockContactOwnerTx and OwnUnownedContactTx, which gate the contact themselves, and no caller is shown it",
 	"internal/modules/activities:HomeSourcesTx":              "the contact id is the first contact an activity the reader may open is filed under; it reaches a reader only through contacts.HomeContactsTx, which applies ScopeClauseFor for contact, and a contact it does not return is never named",
@@ -398,7 +399,6 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 	"internal/modules/activities:carryMissingParticipantsTx": "copies a folded meeting copy's guests onto the meeting that stays, under a system job or a calendar sync; the contacts move between two rows of one meeting and none is returned",
 	"internal/modules/activities:copyEchoLinks":              "an echo's links are copied onto the human send that survives it, inside the fold's own transaction; the company, deal, lead and project ids move between link rows and none is returned",
 	"internal/modules/activities:lastTouchCandidateQuery":    "the quiet-account candidate scan, behind auth.RequireReadForReaders; the account arm groups by company to fold its last touch, and the reminder writer applies each record's scope before a card shows",
-	"internal/modules/activities:linkedLeads":                "the follow-up auto-resolve consumer asks which leads a captured activity touches, as the event worker; the lead ids select tasks to close and never reach a reader",
 	"internal/modules/activities:lockMeetingFacts":           "reads a meeting's participant contact ids only to hash them into the preparation's guest-list fingerprint; changeReadiness has already taken EnsureActivityContentVisibleLive on the meeting, and no id is returned",
 	"internal/modules/activities:reachableOnConversation":    "the reply goes to this conversation's counterparty: the links were visibility-checked when the anchor was read under EnsureActivityContentVisible, and each is re-checked when the reply's own links are inserted",
 	"internal/modules/activities:readPreparations":           "reads attendee contact ids only to hash them into the preparation fingerprint, for meetings the caller already read under the content clause; no id is returned",

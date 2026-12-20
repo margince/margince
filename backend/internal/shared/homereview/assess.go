@@ -25,9 +25,11 @@ import (
 const (
 	dealKind      = "deal"
 	leadKind      = "lead"
+	taskKind      = "task"
 	sentKind      = "sent"
 	actNow        = "act"
 	checkFirst    = "check"
+	routineAction = "routine"
 	waitAction    = "wait"
 	unknownAction = "unknown"
 	skipAction    = "skip"
@@ -35,6 +37,9 @@ const (
 
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
+	dealScope    string
+	dealEvidence map[string]string
+	hasLeads     bool
 	reused       []Decision
 	leadEvidence map[string]string
 	input        Input
@@ -66,48 +71,29 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 		input: in, now: now, facts: make(map[string]Fact),
 		ids: keepLabels("f", kept.Facts), records: keepLabels("r", kept.Records), threads: keepLabels("t", kept.Threads),
 	}
-	rows := make([]Fact, 0, len(in.Facts))
-	prior := in.leadAdvice(now)
-	r.input.Facts = make([]Fact, 0, len(in.Facts))
-	leadSlots := 24
-	for _, f := range in.Facts {
-		if _, ok := r.facts[f.ID]; ok || f.ID == "" {
-			return nil, errors.New("each source needs its own identifier")
-		}
-		if f.WaitingUntil != "" {
-			if _, err := time.Parse(time.DateOnly, f.WaitingUntil); err != nil {
-				return nil, errors.New("invalid pause date")
-			}
-		}
-		if f.Due != "" {
-			if _, err := time.Parse(time.RFC3339, f.Due); err != nil {
-				if _, dateErr := time.Parse(time.DateOnly, f.Due); dateErr != nil {
-					return nil, errors.New("invalid obligation deadline")
-				}
-			}
-		}
-		r.facts[f.ID] = f
-		if f.Kind == leadKind {
-			if r.reuseLead(f, prior) {
-				r.input.Facts = append(r.input.Facts, f)
-				continue
-			}
-			// Keep real obligations and dated leads visible even during a large
-			// import, as fit does.
-			if !f.Obligation && f.Due == "" {
-				if leadSlots == 0 {
-					r.input.Partial = true
-					delete(r.leadEvidence, f.ID)
-					continue
-				}
-				leadSlots--
-			}
-		}
-		r.input.Facts = append(r.input.Facts, f)
-		rows = append(rows, f)
+	rows, err := r.selectFacts(in, now)
+	if err != nil {
+		return nil, err
 	}
 	rows = r.fit(rows)
+	if r.input.Partial && len(r.dealEvidence) > 0 && len(r.reused) > 0 {
+		in.QuietDeals = nil
+		return Prepare(in, now)
+	}
 	for i := range rows {
+		r.hasLeads = r.hasLeads || rows[i].Kind == leadKind
+		if _, ok := r.dealEvidence[rows[i].ID]; ok {
+			full := r.facts[rows[i].ID]
+			if full.Summary != rows[i].Summary || len(full.Entries) != len(rows[i].Entries) {
+				delete(r.dealEvidence, rows[i].ID)
+			}
+			for j, e := range rows[i].Entries {
+				if j >= len(full.Entries) || e.Text != full.Entries[j].Text {
+					delete(r.dealEvidence, rows[i].ID)
+					break
+				}
+			}
+		}
 		rows[i].ID = r.ids.For(rows[i].ID)
 		if rows[i].Thread != "" {
 			rows[i].Thread = r.threads.For(rows[i].Thread)
@@ -168,8 +154,14 @@ func (r *Review) Record(ref string) (string, bool) {
 
 // Unchanged also checks records that were opened outside the initial portfolio.
 func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
+	return in.Prior != nil && !in.Prior.Partial && !in.Partial && in.Prior.Next.After(now) && in.CanDisplay(now, verify)
+}
+
+// CanDisplay checks the evidence and access for dated advice. Its deadline
+// determines when to replace it, not whether the reader may see it.
+func (in Input) CanDisplay(now time.Time, verify func([]ReadProof) bool) bool {
 	p := in.Prior
-	if p == nil || p.Partial || in.Partial || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) || !p.Next.After(now) {
+	if p == nil || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) {
 		return false
 	}
 	if !p.UsedTools {
@@ -244,7 +236,17 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	if err != nil {
 		return r.Empty(), err
 	}
+	out.DealScope, out.DealEvidence = r.dealScope, r.dealEvidence
 	out.LeadEvidence = r.leadEvidence
+	out.ActivitySources = r.activitySources()
+	for _, fact := range r.input.Facts {
+		if fact.WorkVersion != "" {
+			if out.WorkVersions == nil {
+				out.WorkVersions = map[string]string{}
+			}
+			out.WorkVersions[fact.ID] = fact.WorkVersion
+		}
+	}
 	for _, d := range r.reused {
 		seen[d.ID] = true
 		out.Decisions = append(out.Decisions, d)
@@ -276,7 +278,7 @@ func (d Decision) hasAdvice() bool { return d.Action != skipAction && d.Action !
 
 func (d Decision) missingDealBrief(f Fact, day string) bool {
 	return f.Kind == dealKind && !f.Obligation && f.WaitingUntil <= day &&
-		(!d.hasAdvice() || d.Action == "routine" && strings.TrimSpace(d.Why) == "")
+		(!d.hasAdvice() || d.Action == routineAction && strings.TrimSpace(d.Why) == "")
 }
 
 // longestReason is the most runes one reason keeps. The goal asks for 240.
@@ -307,10 +309,13 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 		d.Why = textcut.RunesMarked(d.Why, longestReason, "…")
 		// A later task the reader waits on is calm work that stays in sight.
 		if d.Action == waitAction && f.Obligation && f.WaitingUntil <= r.input.Day {
-			d.Action = "routine"
+			d.Action = routineAction
 		}
 		if err := r.validateDecision(d, f); err != nil {
 			return nil, fmt.Errorf("%s: %w", answer.ID, err)
+		}
+		if r.otherMemberNamed(d.Why, f) {
+			d = r.recordedTask(d, f)
 		}
 		if first == "" && d.Action == actNow {
 			return nil, errors.New("place the urgent action first")
@@ -354,6 +359,13 @@ func (r *Review) validateDecision(d Decision, f Fact) error {
 	return checkAction(d, f)
 }
 
+func (r *Review) dueReached(f Fact) bool {
+	if due, err := time.Parse(time.RFC3339, f.Due); err == nil {
+		return deadline.Arrived(&due, r.now)
+	}
+	return f.Due != "" && f.Due <= r.input.Day
+}
+
 func (r *Review) checkPause(d Decision, f Fact) error {
 	due := f.Due
 	if at, err := time.Parse(time.RFC3339, due); err == nil {
@@ -373,7 +385,7 @@ func (r *Review) checkPause(d Decision, f Fact) error {
 
 func checkAction(d Decision, f Fact) error {
 	switch d.Action {
-	case actNow, checkFirst, "routine":
+	case actNow, checkFirst, routineAction:
 		return nil
 	case waitAction:
 		if d.Review == "" {

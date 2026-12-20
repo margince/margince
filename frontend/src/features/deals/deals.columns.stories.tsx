@@ -9,7 +9,7 @@ import { LocaleProvider, translate, useT } from "../../i18n";
 import { buildStageTotals } from "../../lib/deals.queries";
 import { StoryProviders } from "../../testing/story-utils";
 import type { Deal, Stage } from "./deals";
-import { buildColumns, dealColumns } from "./deals.columns";
+import { buildColumns, dealColumns, type StageLabel } from "./deals.columns";
 
 const meta: Meta = {
   title: "Records/Deals/Converted board",
@@ -148,6 +148,39 @@ export const TableMarks: Story = {
   render: () => (
     <StoryProviders>
       <MarkedDealTable />
+    </StoryProviders>
+  ),
+};
+
+// A closing stage is a badge, so a won or lost deal does not read as one more
+// step of the funnel. An open stage stays plain words.
+const STAGE_LABELS = new Map<string, StageLabel>([
+  ["proposal", { name: "Proposal", semantic: "open" }],
+  ["won", { name: "Won", semantic: "won" }],
+  ["lost", { name: "Lost", semantic: "lost" }],
+]);
+
+function StagedDealTable() {
+  const t = useT();
+  const staged: Deal[] = [
+    { ...withStatus("open"), id: "open", stage_id: "proposal" },
+    { ...withStatus("won"), id: "won", name: "Cobalt Mining", stage_id: "won" },
+    { ...withStatus("lost"), id: "lost", name: "Westfalen", stage_id: "lost" },
+  ];
+  return (
+    <ListTable
+      rows={staged}
+      columns={dealColumns(t, "en", UTC_ZONE, STAGE_LABELS, [])}
+      rowKey={(deal) => deal.id}
+      unit="deals"
+    />
+  );
+}
+
+export const ClosingStages: Story = {
+  render: () => (
+    <StoryProviders>
+      <StagedDealTable />
     </StoryProviders>
   ),
 };

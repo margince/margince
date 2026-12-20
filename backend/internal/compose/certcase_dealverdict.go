@@ -131,7 +131,7 @@ func dealVerdictFixtureInput(f dealVerdictFixture) (dealverdict.Input, error) {
 			return dealverdict.Input{}, fmt.Errorf("deal_verdict/deal_verdict: activity date %q is not YYYY-MM-DD", a.At)
 		}
 		in.Activities = append(in.Activities, dealverdict.Activity{
-			ID: ids.NewV7().String(), Kind: a.Kind, Direction: a.Direction, OccurredAt: at, Subject: a.Subject, Body: a.Body,
+			AuthenticatedInbound: a.Direction == fixtureInbound && a.Kind == fixtureKindEmail, ID: ids.NewV7().String(), Kind: a.Kind, Direction: a.Direction, OccurredAt: at, Subject: a.Subject, Body: a.Body,
 		})
 	}
 	return in, nil

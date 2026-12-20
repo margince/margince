@@ -11,6 +11,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 )
 
@@ -36,6 +37,12 @@ func homeReviewSpec() runner.AgentSpec {
 	return spec
 }
 
+// Only the runner's public reason can cross the scheduler boundary. Steps
+// and validation errors may contain private record text.
+type incompleteHomeReview struct{ reason string }
+
+func (e *incompleteHomeReview) Error() string { return e.reason }
+
 func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input homereview.Input) (homereview.Result, error) {
 	review, err := homereview.Prepare(input, now)
 	if err != nil {
@@ -46,7 +53,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if err := review.Check(ctx); err != nil {
 		return review.Empty(), err
 	}
-	if s.canReuseHome(ctx, now, input) {
+	if input.Unchanged(now, s.homeReadCheck(ctx, now, input)) {
 		return *input.Prior, nil
 	}
 	if !review.NeedsModel() {
@@ -76,16 +83,20 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if err != nil {
 		return review.Empty(), err
 	}
+	if res.Outcome == runner.OutcomeDegraded {
+		return review.Empty(), &incompleteHomeReview{reason: res.DegradeReason}
+	}
 	if res.Outcome != runner.OutcomeCompleted {
 		return review.Empty(), errors.New("personal review could not finish")
 	}
-	if err := review.Check(ctx); err != nil {
-		return review.Empty(), err
-	}
+	// The publisher checks the final snapshot under lock, including tool reads
+	// if a concurrent change requires verification.
 	out, err := review.Accept(res.Final)
 	out.UsedTools = len(res.Steps) > 0
 	if len(review.Reads) == len(res.Steps) {
 		out.Reads = review.Reads
+	} else {
+		out.ActivitySources = nil
 	}
 	return out, err
 }
@@ -94,18 +105,35 @@ func (s *RunnerService) sellerDay() sellerday.Scheduler {
 	db := InstallationDB(s.pool)
 	waiting := newAttentionWaiting(db)
 	return sellerday.Scheduler{
-		DB: db, Store: s.store, Identity: s.identity, Seeded: &s.seeded,
+		DB: db, Identity: s.identity, Seeded: &s.seeded,
 		Forecast: chances.WinChances, Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
-		Reusable: s.canReuseHome, Review: s.reviewHome, Mail: waiting.unansweredMail,
+		ReadCheck: s.homeReadCheck, Review: s.reviewHome, Mail: waiting.unansweredMail,
 		Sent:     attentionAwaiting{store: waiting.store}.ReviewFollowUps,
 		NotRight: homeNotRight(s.pool),
 	}
 }
 
-func (s *RunnerService) canReuseHome(ctx context.Context, now time.Time, input homereview.Input) bool {
-	return input.Unchanged(now, func(reads []homereview.ReadProof) bool {
+func (s *RunnerService) homeReadCheck(ctx context.Context, now time.Time, input homereview.Input) func([]homereview.ReadProof) bool {
+	return func(reads []homereview.ReadProof) bool {
 		// Discard aliases learned during verification if a new review is needed.
 		review, err := homereview.Prepare(input, now)
 		return err == nil && s.home != nil && s.home.VerifyHomeReads(ctx, homeJob(review, input.Language), reads)
-	})
+	}
+}
+
+func homeReviewOutcome(err error) (runner.Result, string, error) {
+	result := runner.Result{Outcome: runner.OutcomeCompleted, Steps: []runner.Step{}}
+	if err == nil {
+		return result, "", nil
+	}
+	if errors.Is(err, apperrors.ErrConflict) {
+		result.Outcome, result.DegradeReason = runner.OutcomeDegraded, runner.ReasonReviewSuperseded
+		return result, "", nil
+	}
+	// A stopped run did not publish. A done job would suppress recovery.
+	if stopped, ok := errors.AsType[*incompleteHomeReview](err); ok {
+		result.Outcome, result.DegradeReason = runner.OutcomeDegraded, stopped.reason
+		return result, string(runner.FailureRunFaulted), nil
+	}
+	return result, string(runner.FailureRunFaulted), err
 }

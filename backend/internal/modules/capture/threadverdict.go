@@ -42,18 +42,16 @@ const threadVerdictLease = pendingLease
 // PendingThread is one thread awaiting a confidentiality answer, with the text
 // the classifier is allowed to see.
 //
-// Subject and body come from the thread's FIRST message and are capped at the
-// same lengths the sender verdict uses. The whole thread is not sent: a
-// classifier deciding whether a conversation is confidential does not need
-// every reply on it, and every extra message is more of somebody's mail leaving
-// the row it lives in.
+// Each mail claim covers one message. Revision checks require its full text
+// before an ordinary verdict can open it.
 type PendingThread struct {
-	ID         ids.UUID
-	ThreadKey  string
-	UserID     ids.UUID
-	ActivityID ids.UUID
-	Subject    string
-	Body       string
+	mailRevision []byte
+	ID           ids.UUID
+	ThreadKey    string
+	UserID       ids.UUID
+	ActivityID   ids.UUID
+	Subject      string
+	Body         string
 	// Attachments are the filenames on the first message. A name can carry the
 	// answer on its own — `Aufhebungsvertrag_final.pdf` is a termination
 	// agreement whatever the covering note says.
@@ -195,11 +193,11 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 			       claimed_by = `+p(claim)+`,
 			       updated_at = now()
 			 WHERE v.id IN (SELECT id FROM picked)
-			RETURNING v.id, v.thread_key, v.user_id, v.first_activity_id, v.attempts,
+			RETURNING v.id, v.thread_key, v.user_id, v.first_activity_id, v.attempts, `+claimRevisionSQL(ctx)+`,
 			          coalesce(left((SELECT a.subject FROM activity a
 			                          WHERE a.id = v.first_activity_id AND a.restricted_at IS NULL), `+p(MaxCapturedSubjectChars)+`), ''),
-			          coalesce(left((SELECT a.body FROM activity a
-			                          WHERE a.id = v.first_activity_id AND a.restricted_at IS NULL), `+p(MaxCapturedBodyChars)+`), ''),
+			          coalesce((SELECT `+reviewBodySQL(ctx)+`
+                               FROM activity a WHERE a.id=v.first_activity_id AND a.restricted_at IS NULL), ''),
 			          coalesce((SELECT array_agg(at.filename ORDER BY at.filename)
 			                      FROM attachment at
 			                     WHERE at.entity_type = 'activity' AND at.entity_id = v.first_activity_id
@@ -216,14 +214,14 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 			t := PendingThread{Claim: claim}
 			var activity *ids.UUID
 			var files []ThreadDocument
-			if err := rows.Scan(&t.ID, &t.ThreadKey, &t.UserID, &activity, &t.Attempts,
+			if err := rows.Scan(&t.ID, &t.ThreadKey, &t.UserID, &activity, &t.Attempts, &t.mailRevision,
 				&t.Subject, &t.Body, &t.Attachments, &files); err != nil {
 				return err
 			}
 			if activity != nil {
 				t.ActivityID = *activity
 			}
-			t.Documents, t.DocumentsOmitted = threadDocuments(files)
+			t.Documents, t.DocumentsOmitted = threadDocuments(files, t.HasMailRevision())
 			out = append(out, t)
 		}
 		return rows.Err()

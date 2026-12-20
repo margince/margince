@@ -120,12 +120,15 @@ const (
 	defaultJevEndpoint    = "https://api.typesafe.ai/v1/systemone"
 )
 
-// Google's Decisions API, which the Gemini Developer API alone serves, and the
-// one model Google documents for it.
+// The Gemini Developer API serves these decision models.
 const (
 	providerGeminiDecision        = "gemini_decision"
 	defaultGeminiDecisionEndpoint = "https://generativelanguage.googleapis.com/v1beta/decisions"
 	geminiDecisionModel           = "gemini-decision-1"
+	geminiDecisionTwo             = "gemini-decision-2"
+	geminiHydrogen                = "gemini-4-hydrogen"
+	gemini31ProPreview            = "gemini-3.1-pro-preview"
+	gemini38Flash                 = "gemini-3.8-flash"
 )
 
 // providerRegistry's row order is the order knownProviders reports, which

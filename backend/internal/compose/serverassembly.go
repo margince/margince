@@ -229,6 +229,9 @@ func (s *Server) wireSurfaces(pool *pgxpool.Pool, log *slog.Logger) {
 func (s *Server) wireStagedSurfaces(pool *pgxpool.Pool) {
 	staged := approvalsServiceTelling(pool, &siteLeadNoticeLane{}, s.queues)
 	s.attentionHandlers = newAttentionHandlers(pool, staged, s.capturing())
+	s.refreshReview = func(ctx context.Context) error {
+		return (sellerday.Scheduler{DB: InstallationDB(pool)}).Refresh(ctx, time.Now())
+	}
 	s.magicService = newMagicService(pool, staged, time.Now)
 	s.magicHandlers = magic.NewHandlers(s.magicService)
 }

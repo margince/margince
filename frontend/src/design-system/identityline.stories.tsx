@@ -36,7 +36,7 @@ export const Dotted: Story = {
         <IdentityFact>nordwind-logistik.de</IdentityFact>
         <IdentityFact>Hamburg</IdentityFact>
         <IdentityFact>Freight forwarding</IdentityFact>
-        <IdentityFact>201–500 employees</IdentityFact>
+        <IdentityFact>201-500 employees</IdentityFact>
         <IdentityFact quiet>Owner: Tim Rasche</IdentityFact>
       </IdentityLine>
     </IdentityMeta>

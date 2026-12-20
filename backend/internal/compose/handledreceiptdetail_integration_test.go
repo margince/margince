@@ -335,10 +335,14 @@ func TestATruncatedPageContinuesWhereItStopped(t *testing.T) {
 }
 
 // verdictOnAMeeting runs the verdict pass on a deal that cites a captured
-// meeting. Then the calendar moves that meeting to a later day.
+// meeting. Then the calendar moves that meeting to a later day. A price or
+// win chance must also cite the buyer's own mail. The mail is dated earlier,
+// so the meeting stays the newest source.
 func verdictOnAMeeting(t *testing.T) (*dealVerdictEnv, time.Time) {
 	t.Helper()
 	v := setupDealVerdict(t)
+	v.lane.also = v.note
+	v.WsExec(t, `UPDATE activity SET occurred_at = occurred_at - interval '1 hour' WHERE id = @id`, pgx.StrictNamedArgs{"id": v.note})
 	signing := v.now.AddDate(0, 2, 0).Format(time.DateOnly)
 	ref, err := calendarSink(v.Env).Upsert(calendarOwnerCtx(v.Env, v.AdminUser), connector.NormalizedRecord{
 		EntityType: "activity", NaturalKey: meetingKey,

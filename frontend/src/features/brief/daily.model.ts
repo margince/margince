@@ -12,9 +12,11 @@ import { itemTitle } from "../../lib/worklistcopy";
 import { everySourceAnswered } from "./home.model";
 import {
   activeDecisions,
+  currentRows,
+  dealDeferred,
   housekeeping,
+  namesEntry,
   type QueueEntry,
-  reviewKey,
 } from "./home.queue";
 import { type HomeLeadRow, leadActionKind, leadSentence } from "./homeleadrow";
 
@@ -60,6 +62,8 @@ export type DailyAdvice =
   | Readonly<{
       state: "reviewed";
       first?: Recommendation;
+      /** The review's own first dropped out and `first` is the next one in its order. */
+      nextAvailable: boolean;
       upNext: readonly Recommendation[];
       previous?: string;
       partial: boolean;
@@ -83,10 +87,7 @@ function targetOf(
   id: string,
   obligation: string,
 ) {
-  const entry = queue.find(
-    (candidate) =>
-      candidate.key === obligation || reviewKey(candidate) === obligation,
-  );
+  const entry = queue.find((candidate) => namesEntry(candidate, obligation));
   const item = data.other_work.find(
     (row) =>
       row.id === id &&
@@ -94,8 +95,10 @@ function targetOf(
         (kind === "mail" && row.source === "customer_waiting") ||
         (kind === "activity" && row.source === "task")),
   );
-  const deal = data.deals.find((row) =>
-    kind === "activity" ? row.action?.task_id === id : row.id === id,
+  const deal = data.deals.find(
+    (row) =>
+      !dealDeferred(row) &&
+      (kind === "activity" ? row.action?.task_id === id : row.id === id),
   );
   const lead = data.leads.rows.find((row) => row.id === id);
   if (kind === "deal" || kind === "activity")
@@ -112,6 +115,7 @@ export function recommendations(
   queue: readonly QueueEntry[],
 ): Recommendation[] {
   const seen = new Set<string>();
+  const current = { ...data, other_work: currentRows(data.other_work) };
   return activeDecisions(review).flatMap((decision) => {
     const { obligation, action } = decision;
     const why = decision.why.trim();
@@ -120,7 +124,7 @@ export function recommendations(
       ? undefined
       : parseObligation(obligation);
     const target =
-      named && targetOf(data, queue, named.kind, named.id, obligation);
+      named && targetOf(current, queue, named.kind, named.id, obligation);
     if (!named || !target || (target.entry && seen.has(target.entry.key)))
       return [];
     if (target.entry) seen.add(target.entry.key);
@@ -170,10 +174,14 @@ function adviceOf(
       ),
     };
   const active = recommendations(data, review, queue);
-  const first = active.find((rec) => rec.obligation === review.first);
+  // A first that was done, paused or withdrawn gives its place to the next
+  // published action, named as such until the review designates one again.
+  const named = active.find((rec) => rec.obligation === review.first);
+  const first = named ?? (review.first ? active[0] : undefined);
   return {
     state: "reviewed",
     first,
+    nextAvailable: !named && !!first,
     upNext: active.filter((rec) => rec !== first),
     previous: review.coverage === "pending" ? review.as_of : undefined,
     partial: review.coverage === "partial",

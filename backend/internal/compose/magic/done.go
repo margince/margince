@@ -246,7 +246,7 @@ func doneForType(
 	}
 	// Done FOR YOU: a deal is readable by every seat, and what a machine did
 	// to another team's deal is not this reader's business.
-	worksOn, err := auth.WorksOnClause(ctx, table, "e", arg)
+	worksOn, err := completedScope(ctx, table, "e", arg)
 	if err != nil {
 		return nil, err
 	}

@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
+import { groupedPhone } from "../format/contacturi";
 import { CallStartProvider } from "../lib/callstart";
 import {
   callMessengersRoute,
@@ -44,10 +45,11 @@ const dana = { entityType: "contact", entityId: "p-1" } as const;
 const row = { display: "flex", gap: "var(--space-4)", alignItems: "center" };
 
 // A number with its country code offers a chat mark per messenger; a national
-// one only dials.
+// one only dials. A stored number is spaced for reading; one its writer spaced stays.
 export const Value: Story = {
   render: () => (
     <div style={row}>
+      <CallAction appearance="value" record={dana} number="+491596369485" />
       <CallAction appearance="value" record={dana} number={DIALS} />
       <CallAction appearance="value" record={dana} number="030 1234 5678" />
       <CallAction appearance="value" record={dana} number={REFUSED} />
@@ -102,7 +104,7 @@ export const ValueAtPhoneWidth: Story = {
       name: /^Open chat in /,
     });
     if (!chat) throw new Error("the long number lost its chat marks");
-    const number = canvas.getByRole("link", { name: LONG });
+    const number = canvas.getByRole("link", { name: groupedPhone(LONG) });
     const page = canvasElement.getBoundingClientRect();
     for (const control of canvas.getAllByRole("link")) {
       await expect(control.getBoundingClientRect().right).toBeLessThanOrEqual(

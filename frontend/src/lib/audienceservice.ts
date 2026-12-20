@@ -93,6 +93,40 @@ export function useThreadAudience(options: {
   });
 }
 
+type ThreadAudienceTarget = components["schemas"]["ThreadAudienceTarget"];
+export type ThreadAudienceBatchOutcome =
+  components["schemas"]["ThreadAudienceBatchOutcome"];
+
+/** The most threads one batch decision takes, as the server bounds it. */
+export const THREAD_BATCH_LIMIT = 200;
+
+/**
+ * useThreadAudiences is useThreadAudience over many threads in one request, for
+ * a held backlog sorted a page at a time. Each thread is decided on the server
+ * as the single write decides it, and the same reads are refreshed.
+ */
+export function useThreadAudiences(options: { invalidate: () => QueryKey[] }) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (variables: {
+      threads: readonly ThreadAudienceTarget[];
+      share: boolean;
+    }): Promise<ThreadAudienceBatchOutcome> =>
+      unwrap(
+        await api.POST("/activities/threads/audience", {
+          body: { share: variables.share, threads: [...variables.threads] },
+        }),
+      ),
+    onSettled: async () => {
+      queryClient.invalidateQueries({ queryKey: ["system-health"] });
+      queryClient.invalidateQueries({ queryKey: ["capture-health"] });
+      // Settled, not succeeded: a batch stopped part-way still decided the
+      // threads before the one that failed.
+      await refreshMessageReads(queryClient, options.invalidate());
+    },
+  });
+}
+
 /** The audience write for a message somebody logged by hand. */
 export type MessageAudienceVariables = {
   activityId: string;

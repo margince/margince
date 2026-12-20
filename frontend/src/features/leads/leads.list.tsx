@@ -2,6 +2,7 @@
 // page a row opens lives in leads.tsx; the presentation both share sits in
 // leadpresentation.tsx.
 
+import { Columns3, Table2 } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { usePageName } from "../../app/pagemeta";
@@ -19,6 +20,7 @@ import {
   EmptyCreateLink,
   mineEmptyLine,
   ownerColumnUnlessOneOwner,
+  recordListOrder,
   standardViews,
   useOwnerTagChips,
 } from "../../components/recordlist";
@@ -70,6 +72,7 @@ import {
   fetchLeadsPage,
   UNASSIGNED_OWNER,
 } from "./leads.list.queries";
+import { bulkRefusal } from "./leadstanding";
 
 export { mapLeadBody, UNASSIGNED_OWNER } from "./leads.list.queries";
 
@@ -273,6 +276,7 @@ function LeadsWorkbench({
       bodyEmpty={!state.isPending && state.rows.length === 0}
       state={state}
       unit="unit.leads"
+      order={{ ...recordListOrder(t), unsorted: t("lead.queueOrder") }}
       emptyAction={
         <EmptyCreateLink
           screen="leads"
@@ -341,8 +345,10 @@ function LeadsWorkbench({
       selection={{
         selected: chosen.selected,
         limit: chosen.limit,
-        // A closed lead takes no writes (STATE-4a): no checkbox, no verb.
+        // An archived lead, closed or not, takes no writes (STATE-4a): no
+        // checkbox, no verb.
         selectable: (lead) => !lead.archived_at,
+        unselectableReason: (lead) => t(bulkRefusal(lead)),
         onChange: chosen.onChange,
         label: (lead) =>
           t("lead.bulkSelectRow", {
@@ -479,6 +485,10 @@ function LeadsWorkbench({
           labels={{
             board: t("deals.viewBoard"),
             table: t("deals.viewTable"),
+          }}
+          icons={{
+            board: <Columns3 strokeWidth={1.5} aria-hidden="true" />,
+            table: <Table2 strokeWidth={1.5} aria-hidden="true" />,
           }}
         />
       }

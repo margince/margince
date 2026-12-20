@@ -1440,6 +1440,7 @@ const (
 	AiActivityKindExtensionTask                 AiActivityKind = "extension_task"
 	AiActivityKindGrowthFit                     AiActivityKind = "growth_fit"
 	AiActivityKindHomeReview                    AiActivityKind = "home_review"
+	AiActivityKindMailAssessment                AiActivityKind = "mail_assessment"
 	AiActivityKindMorningBrief                  AiActivityKind = "morning_brief"
 	AiActivityKindNlSearch                      AiActivityKind = "nl_search"
 	AiActivityKindOfferDraft                    AiActivityKind = "offer_draft"
@@ -1505,6 +1506,8 @@ func (e AiActivityKind) Valid() bool {
 	case AiActivityKindGrowthFit:
 		return true
 	case AiActivityKindHomeReview:
+		return true
+	case AiActivityKindMailAssessment:
 		return true
 	case AiActivityKindMorningBrief:
 		return true
@@ -2052,6 +2055,7 @@ const (
 	AiTaskEnrich                        AiTask = "enrich"
 	AiTaskGrowthFit                     AiTask = "growth_fit"
 	AiTaskHomeReview                    AiTask = "home_review"
+	AiTaskMailAssessment                AiTask = "mail_assessment"
 	AiTaskNlSearch                      AiTask = "nl_search"
 	AiTaskOfferDraft                    AiTask = "offer_draft"
 	AiTaskOwedVerdict                   AiTask = "owed_verdict"
@@ -2114,6 +2118,8 @@ func (e AiTask) Valid() bool {
 	case AiTaskGrowthFit:
 		return true
 	case AiTaskHomeReview:
+		return true
+	case AiTaskMailAssessment:
 		return true
 	case AiTaskNlSearch:
 		return true
@@ -8164,6 +8170,36 @@ func (e CompanyVatCheckStatus) Valid() bool {
 	case CompanyVatCheckStatusCompanyVatCheckStatusUnavailable:
 		return true
 	case CompanyVatCheckStatusCompanyVatCheckStatusValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ComposedExtensionChatHooksReads.
+const (
+	ComposedExtensionChatHooksReadsChannel     ComposedExtensionChatHooksReads = "channel"
+	ComposedExtensionChatHooksReadsProvider    ComposedExtensionChatHooksReads = "provider"
+	ComposedExtensionChatHooksReadsRecapNote   ComposedExtensionChatHooksReads = "recap_note"
+	ComposedExtensionChatHooksReadsRecapRecord ComposedExtensionChatHooksReads = "recap_record"
+	ComposedExtensionChatHooksReadsSender      ComposedExtensionChatHooksReads = "sender"
+	ComposedExtensionChatHooksReadsText        ComposedExtensionChatHooksReads = "text"
+)
+
+// Valid indicates whether the value is a known member of the ComposedExtensionChatHooksReads enum.
+func (e ComposedExtensionChatHooksReads) Valid() bool {
+	switch e {
+	case ComposedExtensionChatHooksReadsChannel:
+		return true
+	case ComposedExtensionChatHooksReadsProvider:
+		return true
+	case ComposedExtensionChatHooksReadsRecapNote:
+		return true
+	case ComposedExtensionChatHooksReadsRecapRecord:
+		return true
+	case ComposedExtensionChatHooksReadsSender:
+		return true
+	case ComposedExtensionChatHooksReadsText:
 		return true
 	default:
 		return false
@@ -19516,6 +19552,93 @@ func (e MagicReceiptCutAtLimit) Valid() bool {
 	}
 }
 
+// Defines values for MailAttentionCategory.
+const (
+	MailAttentionCategoryAutomation MailAttentionCategory = "automation"
+	MailAttentionCategoryMarketing  MailAttentionCategory = "marketing"
+	MailAttentionCategoryNoise      MailAttentionCategory = "noise"
+	MailAttentionCategoryPersonal   MailAttentionCategory = "personal"
+	MailAttentionCategorySpam       MailAttentionCategory = "spam"
+	MailAttentionCategoryUnresolved MailAttentionCategory = "unresolved"
+	MailAttentionCategoryWork       MailAttentionCategory = "work"
+)
+
+// Valid indicates whether the value is a known member of the MailAttentionCategory enum.
+func (e MailAttentionCategory) Valid() bool {
+	switch e {
+	case MailAttentionCategoryAutomation:
+		return true
+	case MailAttentionCategoryMarketing:
+		return true
+	case MailAttentionCategoryNoise:
+		return true
+	case MailAttentionCategoryPersonal:
+		return true
+	case MailAttentionCategorySpam:
+		return true
+	case MailAttentionCategoryUnresolved:
+		return true
+	case MailAttentionCategoryWork:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailAttentionOrigin.
+const (
+	MailAttentionOriginDelegate MailAttentionOrigin = "delegate"
+	MailAttentionOriginHuman    MailAttentionOrigin = "human"
+	MailAttentionOriginMachine  MailAttentionOrigin = "machine"
+	MailAttentionOriginUnknown  MailAttentionOrigin = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the MailAttentionOrigin enum.
+func (e MailAttentionOrigin) Valid() bool {
+	switch e {
+	case MailAttentionOriginDelegate:
+		return true
+	case MailAttentionOriginHuman:
+		return true
+	case MailAttentionOriginMachine:
+		return true
+	case MailAttentionOriginUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailAttentionReason.
+const (
+	MailAttentionReasonAcknowledgment MailAttentionReason = "acknowledgment"
+	MailAttentionReasonCleared        MailAttentionReason = "cleared"
+	MailAttentionReasonCorrected      MailAttentionReason = "corrected"
+	MailAttentionReasonDecision       MailAttentionReason = "decision"
+	MailAttentionReasonNotice         MailAttentionReason = "notice"
+	MailAttentionReasonUncertain      MailAttentionReason = "uncertain"
+)
+
+// Valid indicates whether the value is a known member of the MailAttentionReason enum.
+func (e MailAttentionReason) Valid() bool {
+	switch e {
+	case MailAttentionReasonAcknowledgment:
+		return true
+	case MailAttentionReasonCleared:
+		return true
+	case MailAttentionReasonCorrected:
+		return true
+	case MailAttentionReasonDecision:
+		return true
+	case MailAttentionReasonNotice:
+		return true
+	case MailAttentionReasonUncertain:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MailCaptureCoverageChannel.
 const (
 	MailCaptureCoverageChannelEmail MailCaptureCoverageChannel = "email"
@@ -26542,6 +26665,39 @@ func (e SetBlockedDomainRequestAdmission) Valid() bool {
 	}
 }
 
+// Defines values for SetMailAttentionRequestCategory.
+const (
+	SetMailAttentionRequestCategoryAutomation SetMailAttentionRequestCategory = "automation"
+	SetMailAttentionRequestCategoryClear      SetMailAttentionRequestCategory = "clear"
+	SetMailAttentionRequestCategoryMarketing  SetMailAttentionRequestCategory = "marketing"
+	SetMailAttentionRequestCategoryNoise      SetMailAttentionRequestCategory = "noise"
+	SetMailAttentionRequestCategoryPersonal   SetMailAttentionRequestCategory = "personal"
+	SetMailAttentionRequestCategorySpam       SetMailAttentionRequestCategory = "spam"
+	SetMailAttentionRequestCategoryWork       SetMailAttentionRequestCategory = "work"
+)
+
+// Valid indicates whether the value is a known member of the SetMailAttentionRequestCategory enum.
+func (e SetMailAttentionRequestCategory) Valid() bool {
+	switch e {
+	case SetMailAttentionRequestCategoryAutomation:
+		return true
+	case SetMailAttentionRequestCategoryClear:
+		return true
+	case SetMailAttentionRequestCategoryMarketing:
+		return true
+	case SetMailAttentionRequestCategoryNoise:
+		return true
+	case SetMailAttentionRequestCategoryPersonal:
+		return true
+	case SetMailAttentionRequestCategorySpam:
+		return true
+	case SetMailAttentionRequestCategoryWork:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SetMailPostureRequestPosture.
 const (
 	SetMailPostureRequestPostureClassified SetMailPostureRequestPosture = "classified"
@@ -31867,6 +32023,60 @@ func (e WorklistMoveAction) Valid() bool {
 	}
 }
 
+// Defines values for WorklistMoveDirection.
+const (
+	WorklistMoveDirectionInbound  WorklistMoveDirection = "inbound"
+	WorklistMoveDirectionOutbound WorklistMoveDirection = "outbound"
+)
+
+// Valid indicates whether the value is a known member of the WorklistMoveDirection enum.
+func (e WorklistMoveDirection) Valid() bool {
+	switch e {
+	case WorklistMoveDirectionInbound:
+		return true
+	case WorklistMoveDirectionOutbound:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorklistMoveIntent.
+const (
+	WorklistMoveIntentCall       WorklistMoveIntent = "call"
+	WorklistMoveIntentComplete   WorklistMoveIntent = "complete"
+	WorklistMoveIntentCoordinate WorklistMoveIntent = "coordinate"
+	WorklistMoveIntentDecide     WorklistMoveIntent = "decide"
+	WorklistMoveIntentFollowUp   WorklistMoveIntent = "follow_up"
+	WorklistMoveIntentMeeting    WorklistMoveIntent = "meeting"
+	WorklistMoveIntentNewEmail   WorklistMoveIntent = "new_email"
+	WorklistMoveIntentReply      WorklistMoveIntent = "reply"
+)
+
+// Valid indicates whether the value is a known member of the WorklistMoveIntent enum.
+func (e WorklistMoveIntent) Valid() bool {
+	switch e {
+	case WorklistMoveIntentCall:
+		return true
+	case WorklistMoveIntentComplete:
+		return true
+	case WorklistMoveIntentCoordinate:
+		return true
+	case WorklistMoveIntentDecide:
+		return true
+	case WorklistMoveIntentFollowUp:
+		return true
+	case WorklistMoveIntentMeeting:
+		return true
+	case WorklistMoveIntentNewEmail:
+		return true
+	case WorklistMoveIntentReply:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorklistOwnerKind.
 const (
 	WorklistOwnerKindWorklistOwnerShared     WorklistOwnerKind = "shared"
@@ -36589,6 +36799,12 @@ type Activity struct {
 	// EmailTarget The record an email about this call, meeting, note or task goes to. It is the row's one linked contact. A task with no single contact goes on to its one live linked lead, and then to its one linked company; two live leads name nobody. A task whose only lead is closed and that names no company gets that lead, refused. Absent where the row names no target, on the same rows `offers_email` is always false for, and for a record this caller may not read. A client offers Write email or Draft email when this is present without `refusal`, and says the refusal otherwise.
 	EmailTarget *ActivityEmailTarget `json:"email_target,omitempty"`
 
+	// FollowUpMailId Task only. The sent mail a follow-up task from the overnight review can draft its reply on. Present only while that mail is still the newest one the reader may read in its thread, no reply the reader may read has answered it, and it is filed on the task's deal. A later reply the reader may not read does not count. Absent for a source that is not a mail, a mail with a reply the reader may read, one refiled on another deal, an archived or restricted one, and one the reader may not read. A client drafts the follow-up as a reply on this mail when it is present, and otherwise as a new mail on the task's deal.
+	FollowUpMailId *openapi_types.UUID `json:"follow_up_mail_id,omitempty"`
+
+	// FollowUpMove The current reader's next step for an overnight review.
+	FollowUpMove *WorklistMove `json:"follow_up_move,omitempty"`
+
 	// Guests Meeting only: the guests who are not a colleague seat and whose contact is not among the `links` you see. That covers a guest who is not a contact yet, and one past the link ceiling or filed under a contact you may not read. `contact_id` is set only for a contact you may read. A colleague is in `colleague_ids`. Filled wherever one activity is answered whole; a list leaves it out. Withheld with the content, like `colleague_ids`.
 	Guests *[]MeetingGuest `json:"guests,omitempty"`
 
@@ -41288,6 +41504,9 @@ type AttentionItem struct {
 	// language. `detail` keeps the English sentence.
 	EffectFailureCode *string `json:"effect_failure_code,omitempty"`
 
+	// FollowUpMove The current reader's next step for an overnight review.
+	FollowUpMove *WorklistMove `json:"follow_up_move,omitempty"`
+
 	// HostUserId Whose calendar a meeting came off. Sent by `source: meeting` and
 	// `source: meeting_outcome`. It moves to the organizer, whichever calendar
 	// synced first, when the organizer is a colleague with exactly one bound seat
@@ -41582,6 +41801,9 @@ type AttentionStagedFacts struct {
 
 	// MachineSender The address is a sending system rather than a contact.
 	MachineSender *bool `json:"machine_sender,omitempty"`
+
+	// OwedOutside A proposed commitment whose source names someone outside the company who is not only copied, so a customer is waiting on it. Read when the queue is built, never stored.
+	OwedOutside *bool `json:"owed_outside,omitempty"`
 }
 
 // AttentionSubject The record this item is about, named so a reader knows who it concerns before opening anything.
@@ -47979,6 +48201,9 @@ type CompleteWhatsAppSignupRequest struct {
 
 // ComposedExtension One enabled extension unit and what it contributes to this binary.
 type ComposedExtension struct {
+	// ChatHooks The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
+	ChatHooks *ComposedExtensionChatHooks `json:"chat_hooks,omitempty"`
+
 	// Description One sentence from the unit's own declaration saying what it is for. The access screen lists every composed unit, and a name alone leaves an operator deciding what to grant to something called `de`; only the unit's author knows the answer, so the declaration is where it comes from. Required at boot: a unit without one does not compose.
 	Description string `json:"description"`
 
@@ -48006,6 +48231,27 @@ type ComposedExtension struct {
 	// Version The unit's own declared version. It carries NO authority (ADR-0120 §7): operator decisions bind to manifest digests, never to this string. Display only.
 	Version string `json:"version"`
 }
+
+// ComposedExtensionChatHooks The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
+type ComposedExtensionChatHooks struct {
+	// Counterparty True when the unit may narrow how core files a chat message under its sender.
+	Counterparty bool `json:"counterparty"`
+
+	// Reads What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`).
+	Reads []ComposedExtensionChatHooksReads `json:"reads"`
+
+	// Reasons The reason keys the unit's answers may give, sorted.
+	Reasons []string `json:"reasons"`
+
+	// Recap True when the unit may add facts to a channel recap or adjust the recap note.
+	Recap bool `json:"recap"`
+
+	// TextCharacters How many characters of a chat message's text the counterparty hook reads.
+	TextCharacters int `json:"text_characters"`
+}
+
+// ComposedExtensionChatHooksReads defines model for ComposedExtensionChatHooks.Reads.
+type ComposedExtensionChatHooksReads string
 
 // ComposedExtensionMailHooks The unit's mail-capture hooks and what of each captured mail they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
 type ComposedExtensionMailHooks struct {
@@ -51834,9 +52080,11 @@ type CreatePartnerStageRequest struct {
 
 // CreatePipelineRequest defines model for CreatePipelineRequest.
 type CreatePipelineRequest struct {
-	IsDefault *bool  `json:"is_default,omitempty"`
-	Name      string `json:"name" singleline:"true"`
-	Position  *int   `json:"position,omitempty"`
+	// DealNameTemplate Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.
+	DealNameTemplate *string `json:"deal_name_template,omitempty"`
+	IsDefault        *bool   `json:"is_default,omitempty"`
+	Name             string  `json:"name" singleline:"true"`
+	Position         *int    `json:"position,omitempty"`
 
 	// Stages Optional initial stages.
 	Stages *[]CreatePipelineStage `json:"stages,omitempty"`
@@ -54207,6 +54455,31 @@ type DealStatusCardMove struct {
 	// nothing to do (`none`).
 	Fingerprint *string `json:"fingerprint,omitempty"`
 
+	// FollowUpMove The next step this row suggests, and what it would act on.
+	//
+	// The concept's clearest complaint about the surface this replaces: the product
+	// knew the buyer had written, knew nobody had answered, and knew the answer was to
+	// draft a reply, and the page said only "no contact for 83 days". A row that names
+	// the move carries what the product already worked out into the place the reader is
+	// standing.
+	//
+	// It DECIDES nothing. The verb routes to the endpoint that owns it, the same way
+	// the deal page's own next-step card does, and a row offering a move is not the
+	// product taking one.
+	//
+	// The verbs are `DealStatusCardMove`'s, because that is what decides a deal's next
+	// step from records. A queue row reasoning its way to a second answer is how two
+	// screens end up disagreeing about one deal.
+	//
+	// It differs from that vocabulary in two places, both deliberate. `draft_reply` is
+	// added because the card spells BOTH mail moves `draft_email` (its own surface
+	// draws neither as a button, so the difference never had to reach a label), while a
+	// row does draw them, and answering a waiting buyer outside their own thread is the
+	// failure this distinction exists to prevent. `reconnect` is added because a source
+	// that stopped answering is not a deal's problem at all, so the card has no word
+	// for it.
+	FollowUpMove *WorklistMove `json:"follow_up_move,omitempty"`
+
 	// MailCoverage The calling reader's mail capture for the requested interval. This does
 	// not assert that no reply exists. Partial means capture has succeeded but
 	// does not attest a complete Inbox and Sent interval. Current providers do
@@ -54219,6 +54492,7 @@ type DealStatusCardMove struct {
 
 	// Recommendation The rule and current facts behind a suggested action. The server checks these facts again when accepting the suggestion; the receipt grants no authority. Replaying the same accepted observation returns its original task.
 	Recommendation *RecommendationReceipt `json:"recommendation,omitempty"`
+	TaskSubject    *string                `json:"task_subject,omitempty"`
 }
 
 // DealStatusCardSection defines model for DealStatusCardSection.
@@ -55142,6 +55416,9 @@ type DraftContentFindingRequirement string
 
 // DraftSteering What every draft-email route takes to steer a draft: the caller's ask and, for a rewrite, the words on the composer's screen. Each route extends it with the fields its own record needs.
 type DraftSteering struct {
+	// FollowUpGuard Accepted only when drafting on the activity that anchors the reply.
+	FollowUpGuard *FollowUpGuard `json:"follow_up_guard,omitempty"`
+
 	// Intent Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted (the caller typed it) and so the only one outside the fence.
 	Intent *string `json:"intent,omitempty"`
 
@@ -55590,8 +55867,9 @@ type EmailPresentation struct {
 	Lifecycle EmailPresentationLifecycle `json:"lifecycle"`
 
 	// Links What the message is filed against, named for a reader.
-	Links      []ActivityLink `json:"links"`
-	OccurredAt time.Time      `json:"occurred_at"`
+	Links         []ActivityLink `json:"links"`
+	MailAttention *MailAttention `json:"mail_attention,omitempty"`
+	OccurredAt    time.Time      `json:"occurred_at"`
 
 	// OccurredPrecision How to read `occurred_at`. `day` means only its date is known, its UTC date, so a client draws no time.
 	OccurredPrecision OccurredPrecision `json:"occurred_precision"`
@@ -56799,6 +57077,22 @@ type FinanceSourceState struct {
 // `error`: the last attempt failed. What is shown is the last good answer,
 // and the reader is told it is not current.
 type FinanceSummaryState string
+
+// FollowUpGuard defines model for FollowUpGuard.
+type FollowUpGuard struct {
+	// SourceVersion Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
+	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
+	// send the last-seen value in `If-Match`; a mismatch returns `409 code: version_skew`
+	// (ErrVersionSkew) so the client re-reads before retrying.
+	SourceVersion *RowVersion        `json:"source_version,omitempty" minimum:"1"`
+	TaskId        openapi_types.UUID `json:"task_id"`
+
+	// TaskVersion Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
+	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
+	// send the last-seen value in `If-Match`; a mismatch returns `409 code: version_skew`
+	// (ErrVersionSkew) so the client re-reads before retrying.
+	TaskVersion *RowVersion `json:"task_version,omitempty" minimum:"1"`
+}
 
 // FollowUpSettings defines model for FollowUpSettings.
 type FollowUpSettings struct {
@@ -58284,7 +58578,31 @@ type HomeColleagueHolder struct {
 
 // HomeDealAction defines model for HomeDealAction.
 type HomeDealAction struct {
-	Kind HomeDealActionKind `json:"kind"`
+	// FollowUpMove The next step this row suggests, and what it would act on.
+	//
+	// The concept's clearest complaint about the surface this replaces: the product
+	// knew the buyer had written, knew nobody had answered, and knew the answer was to
+	// draft a reply, and the page said only "no contact for 83 days". A row that names
+	// the move carries what the product already worked out into the place the reader is
+	// standing.
+	//
+	// It DECIDES nothing. The verb routes to the endpoint that owns it, the same way
+	// the deal page's own next-step card does, and a row offering a move is not the
+	// product taking one.
+	//
+	// The verbs are `DealStatusCardMove`'s, because that is what decides a deal's next
+	// step from records. A queue row reasoning its way to a second answer is how two
+	// screens end up disagreeing about one deal.
+	//
+	// It differs from that vocabulary in two places, both deliberate. `draft_reply` is
+	// added because the card spells BOTH mail moves `draft_email` (its own surface
+	// draws neither as a button, so the difference never had to reach a label), while a
+	// row does draw them, and answering a waiting buyer outside their own thread is the
+	// failure this distinction exists to prevent. `reconnect` is added because a source
+	// that stopped answering is not a deal's problem at all, so the card has no word
+	// for it.
+	FollowUpMove *WorklistMove      `json:"follow_up_move,omitempty"`
+	Kind         HomeDealActionKind `json:"kind"`
 
 	// Label The button label in parts, so the screen sets it in the reader's language.
 	Label struct {
@@ -58293,7 +58611,8 @@ type HomeDealAction struct {
 	} `json:"label"`
 
 	// TaskId The existing task the action opens or completes. The action never creates a second one.
-	TaskId *openapi_types.UUID `json:"task_id,omitempty"`
+	TaskId      *openapi_types.UUID `json:"task_id,omitempty"`
+	TaskSubject *string             `json:"task_subject,omitempty"`
 }
 
 // HomeDealActionKind defines model for HomeDealAction.Kind.
@@ -58824,6 +59143,9 @@ type HomeLeads struct {
 	// Folded The leads with no action due today. Absent when there are none.
 	Folded *HomeLeadsFolded `json:"folded,omitempty"`
 
+	// Prospects Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work.
+	Prospects *[]HomeQuietLead `json:"prospects,omitempty"`
+
 	// Rows Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.
 	Rows []HomeLeadRow `json:"rows"`
 
@@ -58875,6 +59197,8 @@ type HomeMilestoneRecordType string
 
 // HomeQuietLead defines model for HomeQuietLead.
 type HomeQuietLead struct {
+	// ActivityYear Year of the last recorded activity in the reader’s time zone.
+	ActivityYear     *int    `json:"activity_year,omitempty"`
 	AssessmentReason *string `json:"assessment_reason,omitempty"`
 
 	// AssessmentStatus Current evidence about this open lead. Its workflow stage is independent.
@@ -58895,6 +59219,9 @@ type HomeQuietLead struct {
 
 	// SharedEmailPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
 	SharedEmailPrecision *OccurredPrecision `json:"shared_email_precision,omitempty"`
+
+	// Title Recorded job title for a prospect.
+	Title *string `json:"title,omitempty"`
 }
 
 // HomeRepairCounts defines model for HomeRepairCounts.
@@ -58959,7 +59286,7 @@ type HomeReview struct {
 	Coverage  HomeReviewCoverage `json:"coverage"`
 	Decisions []HomeDecision     `json:"decisions"`
 
-	// First The highlighted obligation, absent on a quiet day.
+	// First The highlighted obligation, absent on a quiet day. It stays when that obligation is retired (its decision then reads unknown), so a client can promote the next action in its place.
 	First      *string    `json:"first,omitempty"`
 	NextReview *time.Time `json:"next_review,omitempty"`
 	Revision   *string    `json:"revision,omitempty"`
@@ -61660,6 +61987,9 @@ type Lead struct {
 	// CapturedBy Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.
 	CapturedBy *string `json:"captured_by,omitempty"`
 
+	// ColleagueTestAt Set when a colleague tested the website form with their own address. Such a lead stays out of every list of work and closes by itself a week later.
+	ColleagueTestAt *time.Time `json:"colleague_test_at,omitempty"`
+
 	// CompanyFacts What the company the lead is linked to (`company_id`) records, read from the company record and never written through the lead. Sent only while `company_id` is set and the reader may open that company. Absent otherwise, including for a seat that may not read companies.
 	CompanyFacts *LeadCompanyFacts `json:"company_facts,omitempty"`
 
@@ -63704,6 +64034,32 @@ type MagicUndo struct {
 	// Version The record's current version, sent as the restore's `If-Match`. Present exactly when `undoable` is true.
 	Version *int64 `json:"version,omitempty"`
 }
+
+// MailAttention defines model for MailAttention.
+type MailAttention struct {
+	CanCorrect bool                  `json:"can_correct"`
+	Category   MailAttentionCategory `json:"category"`
+
+	// Digest Opaque evidence revision for this reader.
+	Digest   string              `json:"digest"`
+	Fresh    bool                `json:"fresh"`
+	Origin   MailAttentionOrigin `json:"origin"`
+	Promises int                 `json:"promises" maximum:"16" minimum:"0"`
+	Reason   MailAttentionReason `json:"reason"`
+	Requests int                 `json:"requests" maximum:"16" minimum:"0"`
+
+	// Version The reader's current decision version.
+	Version int64 `json:"version" minimum:"0"`
+}
+
+// MailAttentionCategory defines model for MailAttention.Category.
+type MailAttentionCategory string
+
+// MailAttentionOrigin defines model for MailAttention.Origin.
+type MailAttentionOrigin string
+
+// MailAttentionReason defines model for MailAttention.Reason.
+type MailAttentionReason string
 
 // MailCaptureCoverage The calling reader's mail capture for the requested interval. This does
 // not assert that no reply exists. Partial means capture has succeeded but
@@ -66843,7 +67199,10 @@ type Pipeline struct {
 	// BillingAskedFromStageId Ask for work start and billing at this open stage and later stages. Null asks only at win.
 	BillingAskedFromStageId *openapi_types.UUID `json:"billing_asked_from_stage_id,omitempty"`
 	CreatedAt               *time.Time          `json:"created_at,omitempty"`
-	Id                      openapi_types.UUID  `json:"id"`
+
+	// DealNameTemplate Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.
+	DealNameTemplate *string            `json:"deal_name_template,omitempty"`
+	Id               openapi_types.UUID `json:"id"`
 
 	// IsDefault At most one default per company.
 	IsDefault bool       `json:"is_default"`
@@ -74123,7 +74482,8 @@ type SendEmailRequest struct {
 	DraftRef *string `json:"draft_ref,omitempty"`
 
 	// Evidence Records the caller names in support of this send. Checked, never trusted.
-	Evidence *CommunicationEvidence `json:"evidence,omitempty"`
+	Evidence      *CommunicationEvidence `json:"evidence,omitempty"`
+	FollowUpGuard *FollowUpGuard         `json:"follow_up_guard,omitempty"`
 
 	// FromConnectionId The sender's own mailbox the message goes out from, the `id` of one of their
 	// `CaptureConnection`s that can send. Omitted, a reply goes out from the mailbox the
@@ -74575,6 +74935,20 @@ type SetLeadManualSignalRequest struct {
 	// blended into an auto-captured signal (AC-S7a).
 	SignalKind LeadManualSignalKind `json:"signal_kind"`
 }
+
+// SetMailAttentionRequest defines model for SetMailAttentionRequest.
+type SetMailAttentionRequest struct {
+	Category SetMailAttentionRequestCategory `json:"category"`
+
+	// Digest Opaque evidence revision for this reader.
+	Digest string `json:"digest"`
+
+	// Version The reader's current decision version.
+	Version int64 `json:"version" minimum:"0"`
+}
+
+// SetMailAttentionRequestCategory defines model for SetMailAttentionRequest.Category.
+type SetMailAttentionRequestCategory string
 
 // SetMailHistoryBaselineRequest The date one mailbox's automatic commitment suggestions start from.
 type SetMailHistoryBaselineRequest struct {
@@ -75765,6 +76139,9 @@ type SystemDisplay struct {
 	Locale         SystemDisplayLocale            `json:"locale"`
 	SourceVersion  *int64                         `json:"source_version,omitempty"`
 	Subject        *string                        `json:"subject,omitempty"`
+
+	// SubjectBySystem Margince or its model wrote the subject, so a client marks it as not the author's own words. The server decides this once for every client.
+	SubjectBySystem *bool `json:"subject_by_system,omitempty"`
 }
 
 // SystemDisplayGeneratedParts defines model for SystemDisplay.GeneratedParts.
@@ -76712,6 +77089,28 @@ type TelegramBusinessConnectionListResponse struct {
 	Data []TelegramBusinessConnection `json:"data"`
 }
 
+// ThreadAudienceBatchOutcome What a batch decision reached, thread by thread.
+type ThreadAudienceBatchOutcome struct {
+	Decided []ThreadAudienceDecided `json:"decided"`
+
+	// Skipped The threads left alone. Each answers `not_found`: you were not on it, or you may not
+	// decide it for the colleague named.
+	Skipped []string `json:"skipped"`
+
+	// Unfinished The threads not decided because a failure stopped the batch part way. The threads in
+	// `decided` stay decided; resend the ones listed here. Empty when the batch ran to its end.
+	Unfinished []string `json:"unfinished"`
+}
+
+// ThreadAudienceDecided defines model for ThreadAudienceDecided.
+type ThreadAudienceDecided struct {
+	// Outcome What an owner's decision about a thread reached.
+	Outcome ThreadAudienceOutcome `json:"outcome"`
+
+	// ThreadKey The key as the request named it.
+	ThreadKey string `json:"thread_key"`
+}
+
 // ThreadAudienceOutcome What an owner's decision about a thread reached.
 type ThreadAudienceOutcome struct {
 	// ActivityIds Which of your own messages the decision reached, so a client can refresh exactly
@@ -76733,6 +77132,16 @@ type ThreadAudienceOutcome struct {
 	// Shared Whether the messages are now readable by your company. False after a share means
 	// somebody else still holds them.
 	Shared bool `json:"shared"`
+}
+
+// ThreadAudienceTarget One thread of a batch decision, and whose hold the decision changes.
+type ThreadAudienceTarget struct {
+	// OnBehalfOf A deactivated colleague whose held mail you stand in for, as `setThreadAudience` takes it.
+	// Omit it to decide about your own mail.
+	OnBehalfOf *openapi_types.UUID `json:"on_behalf_of,omitempty"`
+
+	// ThreadKey The thread's key, as an activity or a held-thread row reports it.
+	ThreadKey string `json:"thread_key"`
 }
 
 // TotpConfirmRequest defines model for TotpConfirmRequest.
@@ -78317,9 +78726,12 @@ type UpdatePartnerStageRequest struct {
 type UpdatePipelineRequest struct {
 	// BillingAskedFromStageId Ask for work start and billing at this open stage and later stages. Null asks only at win.
 	BillingAskedFromStageId *openapi_types.UUID `json:"billing_asked_from_stage_id,omitempty"`
-	IsDefault               *bool               `json:"is_default,omitempty"`
-	Name                    *string             `json:"name,omitempty" singleline:"true"`
-	Position                *int                `json:"position,omitempty"`
+
+	// DealNameTemplate Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.
+	DealNameTemplate *string `json:"deal_name_template,omitempty"`
+	IsDefault        *bool   `json:"is_default,omitempty"`
+	Name             *string `json:"name,omitempty" singleline:"true"`
+	Position         *int    `json:"position,omitempty"`
 }
 
 // UpdateProductRequest Any subset; omit a field to leave it unchanged. A price change never re-prices existing offer lines (they hold snapshots).
@@ -82208,7 +82620,8 @@ type WorklistMove struct {
 	// `reconnect` acts on a source. A client draws a control only where the operand
 	// its verb needs is present: a `draft_reply` carrying no message names nothing
 	// to answer and is not drawable.
-	ActivityId *openapi_types.UUID `json:"activity_id,omitempty"`
+	ActivityId   *openapi_types.UUID `json:"activity_id,omitempty"`
+	Alternatives *[]string           `json:"alternatives,omitempty"`
 
 	// Arguments What the verb's own endpoint needs, in that endpoint's spelling: the subject
 	// and links for `create_task`, the provider for `reconnect`.
@@ -82228,6 +82641,11 @@ type WorklistMove struct {
 	// `activity.create`, or a seat that may not write at all, gets one.
 	BlockedReason *string `json:"blocked_reason,omitempty"`
 
+	// Blocker Reason code when this action has no permitted target.
+	Blocker   *string                `json:"blocker,omitempty"`
+	Direction *WorklistMoveDirection `json:"direction,omitempty"`
+	Intent    *WorklistMoveIntent    `json:"intent,omitempty"`
+
 	// MailCoverage The calling reader's mail capture for the requested interval. This does
 	// not assert that no reply exists. Partial means capture has succeeded but
 	// does not attest a complete Inbox and Sent interval. Current providers do
@@ -82240,6 +82658,16 @@ type WorklistMove struct {
 
 	// Recommendation The rule and current facts behind a suggested action. The server checks these facts again when accepting the suggestion; the receipt grants no authority. Replaying the same accepted observation returns its original task.
 	Recommendation *RecommendationReceipt `json:"recommendation,omitempty"`
+	TaskId         *openapi_types.UUID    `json:"task_id,omitempty"`
+
+	// TaskVersion Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
+	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
+	// send the last-seen value in `If-Match`; a mismatch returns `409 code: version_skew`
+	// (ErrVersionSkew) so the client re-reads before retrying.
+	TaskVersion *RowVersion `json:"task_version,omitempty" minimum:"1"`
+
+	// WorkId Stable identity across record and inbox views.
+	WorkId *string `json:"work_id,omitempty"`
 }
 
 // WorklistMoveAction `draft_reply` answers the message in `activity_id`, offered only where the
@@ -82265,6 +82693,12 @@ type WorklistMove struct {
 // read the same to a reader, so the producers drop it and send no `move`. A
 // client that meets one anyway draws nothing, which is the same outcome.
 type WorklistMoveAction string
+
+// WorklistMoveDirection defines model for WorklistMove.Direction.
+type WorklistMoveDirection string
+
+// WorklistMoveIntent defines model for WorklistMove.Intent.
+type WorklistMoveIntent string
 
 // WorklistOwner Who this row answers to.
 //
@@ -83368,6 +83802,13 @@ type RelinkThreadParams struct {
 	// than half-honoring it, so read this contract, not the client, to know which calls are safe
 	// to retry blind.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// SetThreadAudiencesJSONBody defines parameters for SetThreadAudiences.
+type SetThreadAudiencesJSONBody struct {
+	// Share True to share every thread with your company, false to keep them all private.
+	Share   bool                   `json:"share"`
+	Threads []ThreadAudienceTarget `json:"threads"`
 }
 
 // SetThreadAudienceJSONBody defines parameters for SetThreadAudience.
@@ -85656,6 +86097,9 @@ type DraftCompanyEmailJSONBody struct {
 	// DealId Which open deal the message is about. Absent draws on the account as a whole.
 	DealId *openapi_types.UUID `json:"deal_id,omitempty"`
 
+	// FollowUpGuard Accepted only when drafting on the activity that anchors the reply.
+	FollowUpGuard *FollowUpGuard `json:"follow_up_guard,omitempty"`
+
 	// Intent Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted (the caller typed it) and so the only one outside the fence.
 	Intent *string `json:"intent,omitempty"`
 
@@ -87004,6 +87448,9 @@ type DraftContactEmailJSONBody struct {
 
 	// DealId The deal the message is about, such as the deal page it was started from. The draft is grounded on that deal instead of the open deal closing soonest. It must be an open deal the caller can read, on which this contact holds a seat; any other id is `404`, so a deal the caller cannot see answers the same as one that does not exist. A nil UUID is `422` on `deal_id`.
 	DealId *openapi_types.UUID `json:"deal_id,omitempty"`
+
+	// FollowUpGuard Accepted only when drafting on the activity that anchors the reply.
+	FollowUpGuard *FollowUpGuard `json:"follow_up_guard,omitempty"`
 
 	// Intent Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted (the caller typed it) and so the only one outside the fence.
 	Intent *string `json:"intent,omitempty"`
@@ -89047,6 +89494,10 @@ type ListLeadsParams struct {
 
 	// MinScore Triage by score.
 	MinScore *int `form:"min_score,omitempty" json:"min_score,omitempty"`
+
+	// ColleagueTest `false` leaves out the leads a colleague's website form test made, which are nobody's
+	// work. `true` returns only those. Omitted returns both.
+	ColleagueTest *bool `form:"colleague_test,omitempty" json:"colleague_test,omitempty"`
 
 	// Industry Leads in one industry, matched exactly on the code; a value outside the list is `422`.
 	// A lead is in the industry of the company it is linked to, and in its own `industry` when
@@ -93278,6 +93729,9 @@ type RelinkActivitiesJSONRequestBody = RelinkActivitiesRequest
 // RelinkThreadJSONRequestBody defines body for RelinkThread for application/json ContentType.
 type RelinkThreadJSONRequestBody = RelinkThreadRequest
 
+// SetThreadAudiencesJSONRequestBody defines body for SetThreadAudiences for application/json ContentType.
+type SetThreadAudiencesJSONRequestBody SetThreadAudiencesJSONBody
+
 // SetThreadAudienceJSONRequestBody defines body for SetThreadAudience for application/json ContentType.
 type SetThreadAudienceJSONRequestBody SetThreadAudienceJSONBody
 
@@ -93307,6 +93761,9 @@ type AssignWebsiteInquiryJSONRequestBody = WebsiteInquiryAssignmentRequest
 
 // PreviewWebsiteInquiryAssignmentJSONRequestBody defines body for PreviewWebsiteInquiryAssignment for application/json ContentType.
 type PreviewWebsiteInquiryAssignmentJSONRequestBody = WebsiteInquiryAssignmentRequest
+
+// SetMailAttentionJSONRequestBody defines body for SetMailAttention for application/json ContentType.
+type SetMailAttentionJSONRequestBody = SetMailAttentionRequest
 
 // RequestMailShareJSONRequestBody defines body for RequestMailShare for application/json ContentType.
 type RequestMailShareJSONRequestBody = MailShareRequestInput
@@ -95128,6 +95585,22 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "email_target")
 	}
 
+	if raw, found := object["follow_up_mail_id"]; found {
+		err = json.Unmarshal(raw, &a.FollowUpMailId)
+		if err != nil {
+			return fmt.Errorf("error reading 'follow_up_mail_id': %w", err)
+		}
+		delete(object, "follow_up_mail_id")
+	}
+
+	if raw, found := object["follow_up_move"]; found {
+		err = json.Unmarshal(raw, &a.FollowUpMove)
+		if err != nil {
+			return fmt.Errorf("error reading 'follow_up_move': %w", err)
+		}
+		delete(object, "follow_up_move")
+	}
+
 	if raw, found := object["guests"]; found {
 		err = json.Unmarshal(raw, &a.Guests)
 		if err != nil {
@@ -95750,6 +96223,20 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["email_target"], err = json.Marshal(a.EmailTarget)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'email_target': %w", err)
+		}
+	}
+
+	if a.FollowUpMailId != nil {
+		object["follow_up_mail_id"], err = json.Marshal(a.FollowUpMailId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'follow_up_mail_id': %w", err)
+		}
+	}
+
+	if a.FollowUpMove != nil {
+		object["follow_up_move"], err = json.Marshal(a.FollowUpMove)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'follow_up_move': %w", err)
 		}
 	}
 
@@ -103863,6 +104350,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "captured_by")
 	}
 
+	if raw, found := object["colleague_test_at"]; found {
+		err = json.Unmarshal(raw, &a.ColleagueTestAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'colleague_test_at': %w", err)
+		}
+		delete(object, "colleague_test_at")
+	}
+
 	if raw, found := object["company_facts"]; found {
 		err = json.Unmarshal(raw, &a.CompanyFacts)
 		if err != nil {
@@ -104416,6 +104911,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 	object["captured_by"], err = json.Marshal(a.CapturedBy)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'captured_by': %w", err)
+	}
+
+	if a.ColleagueTestAt != nil {
+		object["colleague_test_at"], err = json.Marshal(a.ColleagueTestAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'colleague_test_at': %w", err)
+		}
 	}
 
 	if a.CompanyFacts != nil {
@@ -109327,6 +109829,9 @@ type ServerInterface interface {
 	// Re-associate every activity of one conversation thread to a chosen record, in one transaction.
 	// (POST /activities/relink-thread)
 	RelinkThread(w http.ResponseWriter, r *http.Request, params RelinkThreadParams)
+	// Share many threads with the team at once, or keep them all private.
+	// (POST /activities/threads/audience)
+	SetThreadAudiences(w http.ResponseWriter, r *http.Request)
 	// Share a thread with the team, or keep it private.
 	// (POST /activities/threads/{thread_key}/audience)
 	SetThreadAudience(w http.ResponseWriter, r *http.Request, threadKey string)
@@ -109372,6 +109877,9 @@ type ServerInterface interface {
 	// Show the inquiry task and record ownership before taking or assigning it.
 	// (POST /activities/{id}/inquiry-assignment/preview)
 	PreviewWebsiteInquiryAssignment(w http.ResponseWriter, r *http.Request, id Id)
+	// Correct the importing reader's private attention category for one email.
+	// (PUT /activities/{id}/mail-attention)
+	SetMailAttention(w http.ResponseWriter, r *http.Request, id Id)
 	// Take the caller's request for this email's conversation back.
 	// (DELETE /activities/{id}/mail-share-request)
 	WithdrawMailShareRequest(w http.ResponseWriter, r *http.Request, id Id)
@@ -111382,6 +111890,9 @@ type ServerInterface interface {
 	// What Margince did for the reader since the last brief, in one read.
 	// (GET /home/done)
 	GetHomeDone(w http.ResponseWriter, r *http.Request)
+	// Queue a personal review under the signed-in reader's existing grant.
+	// (POST /home/review/refresh)
+	RefreshHomeReview(w http.ResponseWriter, r *http.Request)
 	// List your company's recent CSV import runs, newest first.
 	// (GET /imports)
 	ListImportRuns(w http.ResponseWriter, r *http.Request, params ListImportRunsParams)
@@ -113125,6 +113636,12 @@ func (_ Unimplemented) RelinkThread(w http.ResponseWriter, r *http.Request, para
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Share many threads with the team at once, or keep them all private.
+// (POST /activities/threads/audience)
+func (_ Unimplemented) SetThreadAudiences(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Share a thread with the team, or keep it private.
 // (POST /activities/threads/{thread_key}/audience)
 func (_ Unimplemented) SetThreadAudience(w http.ResponseWriter, r *http.Request, threadKey string) {
@@ -113212,6 +113729,12 @@ func (_ Unimplemented) AssignWebsiteInquiry(w http.ResponseWriter, r *http.Reque
 // Show the inquiry task and record ownership before taking or assigning it.
 // (POST /activities/{id}/inquiry-assignment/preview)
 func (_ Unimplemented) PreviewWebsiteInquiryAssignment(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Correct the importing reader's private attention category for one email.
+// (PUT /activities/{id}/mail-attention)
+func (_ Unimplemented) SetMailAttention(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -117232,6 +117755,12 @@ func (_ Unimplemented) GetHomeDealRows(w http.ResponseWriter, r *http.Request, p
 // What Margince did for the reader since the last brief, in one read.
 // (GET /home/done)
 func (_ Unimplemented) GetHomeDone(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Queue a personal review under the signed-in reader's existing grant.
+// (POST /home/review/refresh)
+func (_ Unimplemented) RefreshHomeReview(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -121347,6 +121876,26 @@ func (siw *ServerInterfaceWrapper) RelinkThread(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// SetThreadAudiences operation middleware
+func (siw *ServerInterfaceWrapper) SetThreadAudiences(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetThreadAudiences(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SetThreadAudience operation middleware
 func (siw *ServerInterfaceWrapper) SetThreadAudience(w http.ResponseWriter, r *http.Request) {
 
@@ -121993,6 +122542,40 @@ func (siw *ServerInterfaceWrapper) PreviewWebsiteInquiryAssignment(w http.Respon
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewWebsiteInquiryAssignment(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetMailAttention operation middleware
+func (siw *ServerInterfaceWrapper) SetMailAttention(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetMailAttention(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -152003,6 +152586,26 @@ func (siw *ServerInterfaceWrapper) GetHomeDone(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// RefreshHomeReview operation middleware
+func (siw *ServerInterfaceWrapper) RefreshHomeReview(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefreshHomeReview(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListImportRuns operation middleware
 func (siw *ServerInterfaceWrapper) ListImportRuns(w http.ResponseWriter, r *http.Request) {
 
@@ -154248,6 +154851,19 @@ func (siw *ServerInterfaceWrapper) ListLeads(w http.ResponseWriter, r *http.Requ
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "min_score"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "min_score", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "colleague_test" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "colleague_test", r.URL.Query(), &params.ColleagueTest, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "colleague_test"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "colleague_test", Err: err})
 		}
 		return
 	}
@@ -175608,6 +176224,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/activities/relink-thread", wrapper.RelinkThread)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/activities/threads/audience", wrapper.SetThreadAudiences)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/activities/threads/{thread_key}/audience", wrapper.SetThreadAudience)
 	})
 	r.Group(func(r chi.Router) {
@@ -175651,6 +176270,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/activities/{id}/inquiry-assignment/preview", wrapper.PreviewWebsiteInquiryAssignment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/activities/{id}/mail-attention", wrapper.SetMailAttention)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/activities/{id}/mail-share-request", wrapper.WithdrawMailShareRequest)
@@ -177661,6 +178283,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/home/done", wrapper.GetHomeDone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/home/review/refresh", wrapper.RefreshHomeReview)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/imports", wrapper.ListImportRuns)

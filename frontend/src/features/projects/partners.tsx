@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { usePageName } from "../../app/pagemeta";
+import { ArchivedBadge } from "../../components/archivedbadge";
 import { EntityRef } from "../../components/entityref";
+import { companyReferenceQuery } from "../../components/entityref.queries";
 import {
   type ListPage,
   type ListQuery,
@@ -12,9 +15,14 @@ import {
   listFetchLimit,
   useListQuery,
 } from "../../components/listquery";
+import { recordListOrder } from "../../components/recordlist";
 import { Badge } from "../../design-system/atoms";
 import type { ListChip } from "../../design-system/listsurface";
-import { CellStrip, WithheldCell } from "../../design-system/listtable";
+import {
+  CellStrip,
+  ListName,
+  WithheldCell,
+} from "../../design-system/listtable";
 import { useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
 import { isOption } from "../../lib/options";
@@ -41,14 +49,8 @@ import {
 export { PartnerTab } from "./partners.tab";
 
 /**
- * One page of partners.
- *
- * No `sort`: `/partners` is keyset-paged by company id and orders by it,
- * so the ordering is not a dial anybody can turn. The parameter exists on the
- * operation and the handler never reads it, which is worse than its absence —
- * the list used to open on a "Newest" tab, send `sort=-created_at` and draw
- * rows in uuid order, telling the reader an ordering it did not have. Until the
- * store can answer one, this list offers none.
+ * One page of partners, in the server's own order: newest first. No column
+ * offers a sort yet, so the list sends none.
  */
 export async function fetchPartnersPage(
   query: ListQuery,
@@ -85,6 +87,29 @@ export async function fetchPartnersPage(
   };
 }
 
+/**
+ * The Partner payload carries only `company_id`, so the name and logo come off
+ * the company read `EntityRef` shares. Until it names the company, `EntityRef`
+ * says why not, as text: the row's own link already goes to this company.
+ */
+function PartnerName({ companyId }: Readonly<{ companyId: string }>) {
+  const reference = useQuery(companyReferenceQuery(companyId)).data;
+  const name = reference?.name?.trim();
+  if (!reference || !name) {
+    return <EntityRef kind="company" id={companyId} asText />;
+  }
+  return (
+    <ListName
+      kind="company"
+      identity={companyId}
+      name={name}
+      logo={reference.logo}
+    >
+      {reference.archived && <ArchivedBadge />}
+    </ListName>
+  );
+}
+
 export function PartnersScreen() {
   const t = useT();
   const pageName = usePageName("partners");
@@ -112,6 +137,7 @@ export function PartnersScreen() {
         title={pageName}
         state={state}
         unit="unit.partners"
+        order={recordListOrder(t)}
         emptyAction={t("partner.listEmptyNote", {
           more: t("record.moreActions"),
           setUp: t("company.partnerSetUp"),
@@ -122,13 +148,8 @@ export function PartnersScreen() {
           {
             key: "company",
             header: t("partner.company"),
-            // The Partner payload carries only company_id; EntityRef
-            // hydrates the company name off the company read.
-            // Named, not linked: the row's own identity link already goes to
-            // this company, and a control inside that link would be invalid
-            // markup offering the same destination twice.
             cell: (partner: Partner) => (
-              <EntityRef kind="company" id={partner.company_id} asText />
+              <PartnerName companyId={partner.company_id} />
             ),
             fixed: true,
           },

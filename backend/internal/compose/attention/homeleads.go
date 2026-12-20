@@ -77,14 +77,17 @@ type homeLeadDay struct {
 // homeLeadSection sorts the leads into Home's rows and the folded line.
 func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.HomeLeads {
 	var shown []homeLeadEntry
+	var prospects prospectList
 	dormant := 0
 	decisions := leadDecisions(day.review)
 	stale := make(map[string]bool)
 	var folded []homeLeadEntry
 	var waiting []contacts.HomeLead
-	for _, lead := range leads {
+	for i := range leads {
+		lead := leads[i]
 		if lead.AssessmentStatus == "dormant" && lead.NextTaskDueAt == nil && lead.NextTaskSubject == nil {
 			dormant++
+			prospects.consider(&leads[i], decisions[lead.ID.String()])
 			continue
 		}
 		d, assessed := decisions[lead.ID.String()]
@@ -125,7 +128,11 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 			waiting = append(waiting, lead)
 			continue
 		}
-		folded = append(folded, homeLeadEntry{lead: lead, decision: d, preview: quietLeadPriority(lead, d, day.asOf)})
+		priority := quietLeadPriority(lead, d, day.asOf)
+		if priority == 0 {
+			prospects.consider(&leads[i], decisions[lead.ID.String()])
+		}
+		folded = append(folded, homeLeadEntry{lead: lead, decision: d, preview: priority})
 	}
 	if len(stale) > 0 {
 		dropDecisions(day.review, "lead:", stale)
@@ -134,6 +141,9 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 	slices.SortFunc(shown, compareHomeLeads)
 	out := crmcontracts.HomeLeads{
 		Rows: make([]crmcontracts.HomeLeadRow, 0, len(shown)), Folded: homeLeadFold(folded), Waiting: homeLeadWaiting(waiting),
+	}
+	if len(shown) == 0 && len(waiting) == 0 {
+		out.Prospects = prospects.cards(day.loc)
 	}
 	if dormant > 0 {
 		out.DormantCount = &dormant
@@ -245,6 +255,13 @@ func compareTimes(a, b *time.Time) int {
 	return a.Compare(*b)
 }
 
+func newestFirst(a, b *time.Time) int {
+	if a == nil || b == nil {
+		return compareTimes(a, b)
+	}
+	return b.Compare(*a)
+}
+
 const sharedThreadPriority = 1
 
 // A shared thread comes after buyer messages and promises. It adds no work.
@@ -280,10 +297,7 @@ func homeLeadFold(folded []homeLeadEntry) *crmcontracts.HomeLeadsFolded {
 			if c := compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt); c != 0 {
 				return c
 			}
-			if c := compareTimes(b.lead.LastInboundAt, a.lead.LastInboundAt); c != 0 {
-				if a.lead.LastInboundAt == nil || b.lead.LastInboundAt == nil {
-					return -c
-				}
+			if c := newestFirst(a.lead.LastInboundAt, b.lead.LastInboundAt); c != 0 {
 				return c
 			}
 		}

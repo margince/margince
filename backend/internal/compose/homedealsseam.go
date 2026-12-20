@@ -148,14 +148,6 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 		return attention.HomeDealsRead{}, err
 	}
 	rows, total, masked, unpriced := buildHomeRows(f)
-	if first := f.priorities.Review.First; first != nil {
-		for _, d := range f.priorities.Review.Decisions {
-			if d.Obligation == *first && d.Action == crmcontracts.HomeDecisionActionUnknown {
-				f.priorities.Review.First = nil
-				break
-			}
-		}
-	}
 	var workNext []crmcontracts.HomeWorkNext
 	if only == nil {
 		workNext = f.priorities.WorkNext(rows, f.lastExchange, f.now)
@@ -296,10 +288,14 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 	}
 	part("sources", func() (err error) {
 		f.sources, err = activities.HomeSourcesTx(ctx, tx, homeCited(*f))
-		if err == nil {
-			f.priorities.ReconcileChecks(f.sources)
+		if err != nil {
+			return err
 		}
-		return err
+		if err := activities.HomeReviewMovesTx(ctx, tx, f.sources, f.now); err != nil {
+			return err
+		}
+		f.priorities.ReconcileChecks(f.sources)
+		return nil
 	})
 	f.reviewed = true
 	part(homeHoldersPart, func() (err error) {
@@ -421,6 +417,9 @@ func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeRe
 		}
 		sources, err := activities.HomeSourcesTx(ctx, tx, priorities.CheckSources())
 		if err != nil {
+			return err
+		}
+		if err := activities.HomeReviewMovesTx(ctx, tx, sources, h.now()); err != nil {
 			return err
 		}
 		priorities.ReconcileChecks(sources)

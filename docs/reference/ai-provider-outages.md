@@ -53,6 +53,7 @@ does in this state.
 | `enrich` | Signature enrichment | background | `local_small` → `cheap_cloud` | waits for the provider's next check; the attempt is not spent | — |
 | `growth_fit` | Company fit assessment | interactive | `cheap_cloud` → `premium` | answers from its own facts instead of failing | — |
 | `home_review` | Personal Home review | background | `frontier` | waits for the provider's next check; the attempt is not spent | — |
+| `mail_assessment` | Private mail assessment | background | `cheap_cloud` → `premium` | waits for the provider's next check; the attempt is not spent | a failed decision call hands the task to its ladder |
 | `nl_search` | Natural-language search | interactive | `cheap_cloud` → `premium` | fails at once with a 503 naming the cause | — |
 | `offer_draft` | Offer drafting | interactive | `cheap_cloud` → `premium` | answers from its own facts instead of failing | — |
 | `owed_verdict` | Unanswered-message triage | background | `local_small` → `cheap_cloud` | waits for the provider's next check; the attempt is not spent | — |
@@ -63,7 +64,7 @@ does in this state.
 | `report_setup` | Proposing a report setup or sales goals | interactive | `cheap_cloud` → `premium` | fails at once with a 503 naming the cause | — |
 | `request_settlement` | Checking whether the reply answered the request | background | `local_small` → `cheap_cloud` | waits for the provider's next check; the attempt is not spent | — |
 | `rewrite` | Rewriting | interactive | `premium` → `cheap_cloud` | fails at once with a 503 naming the cause | — |
-| `signal_extract` | Signal extraction | background | `frontier` | waits for the provider's next check; the attempt is not spent | — |
+| `signal_extract` | Signal extraction | background | `premium` | waits for the provider's next check; the attempt is not spent | — |
 | `site_extract` | Website research | background | `premium` | waits for the provider's next check; the attempt is not spent | — |
 | `site_fact_extract` | Website fact extraction | background | `cheap_cloud` → `premium` | waits for the provider's next check; the attempt is not spent | — |
 | `site_triage` | Website triage | background | `cheap_cloud` → `premium` | waits for the provider's next check; the attempt is not spent | a failed decision call hands the task to its ladder |

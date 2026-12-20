@@ -26,7 +26,7 @@ Someone is either a lead or a contact, never both. Open a deal when an existing 
 When a new lead carries an email or LinkedIn profile already held by a contact, Margince creates no lead. When you enter it by hand, the form refuses it and offers **View existing record**, which opens the contact. The form says "A contact already has this email address or LinkedIn profile." If someone else owns the contact, that owner gets a task on it to review what arrived. A contact with no owner, or one you own, gets none.
 ### The ladder
 
-An import over 60 days old with no activity can show **Dormant** without changing stage. New activity brings it back. Open **Dormant**, select leads and choose **Review archive**. Check the names and choose a reason. **Disqualify and archive** closes them and removes tags and shortlist memberships. Margince skips changed leads.
+An import over 60 days old with no activity can show **Dormant** without changing stage. New activity brings it back. Open **Dormant**, select leads and choose **More** → **Review archive**. Check the names and choose a reason. **Disqualify and archive** closes them and removes tags and shortlist memberships. Margince skips changed leads.
 
 | What the screen says | What it means |
 |---|---|
@@ -40,7 +40,7 @@ Messages about failed delivery and out-of-office replies stay on the timeline. T
 
 Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which. You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Press the status under the lead's name to open it. Margince itself only ever moves it forward.
 
-**Overview** shows the next step, first touch, score, source and company. **Details** shows fit and engagement. **History** opens the timeline. An **Engaged** lead with no reply or meeting reads **Not confirmed**. Your review shows whether the writer is a buyer or wants to sell or apply for a job. Choose **Review for a deal** to check a buyer’s request and decide whether to create a deal.
+**Overview** shows the next step, first touch, score, source and company. **Details** shows fit and engagement, and **History** opens the timeline. An **Engaged** lead with no reply or meeting reads **Not confirmed**. Your review shows whether the writer is a buyer or wants to sell or apply for a job. Choose **Review for a deal** to check a buyer’s request and decide whether to create a deal. The **Leads** table's **Assessment** column names what an open lead needs, such as **Review** or **Delivery failed**, and gives way first on a narrow window.
 
 On the leads board, the **Qualified** and **Disqualified** columns follow the board's filters, both their counts and their cards. When a filter cannot be counted, such as a search or tags, the count is withheld and the column says why. An open column lists a page of matching leads, and **Load more** at its foot adds the next page. If the owner filter names someone whose figures you may not see, it says "No count for this owner’s leads. Only an administrator can let you measure them." If the counts or the leads fail to load, the board offers **Retry**.
 
@@ -93,7 +93,7 @@ To disqualify a lead in Margince, open the lead, choose **More actions**, then *
 1. In **Disqualify {name}?**, pick a **Reason** (required; without one it says "Choose a reason first.").
 2. You may add a **Note (optional)**.
 3. Choose **Disqualify**.
-To disqualify several, tick them on the **Leads** list, pick a reason in the bulk bar and choose **Disqualify**. A message then says how many leads were disqualified, and the bar names any lead that was not. Leads have no archive action; disqualifying is how you close one.
+To disqualify several, tick them on the **Leads** list and choose **More** → **Disqualify** in the bulk bar. Pick a **Reason** in the window that opens, then press **Disqualify**. A message then says how many leads were disqualified, and the bar names any lead that was not. Leads have no archive action; disqualifying is how you close one.
 
 Disqualifying archives the lead. It records a reason, from a list that administrators manage, and a note if you add one. You can still open the lead, but it becomes read-only: "Disqualified. This lead is read-only." Its overview says "Closed: {reason}. The record is kept as history." with your note under it.
 
@@ -118,7 +118,7 @@ To change or set the owner of a lead in Margince, open the lead. Press **Edit** 
 
 Pick yourself on a lead with no owner to claim it, or anyone else to hand it over. **Unassigned**, first in the list, puts the lead back in the queue and confirms "Returned to the unassigned queue". The current owner is marked; picking them changes nothing.
 
-For many leads, tick them on the **Leads** table and use **Choose owner** → **Assign**. The list starts with **Unassigned**, then you, then every colleague by name. A message says how many leads went to the new owner, or back to the queue. The new owner must be "an active colleague you may assign work to".
+For many leads, tick them on the **Leads** table and use **Choose owner** → **Assign owner**. The list starts with **Unassigned**, then you, then every colleague by name. A message says how many leads went to the new owner, or back to the queue. The new owner must be "an active colleague you may assign work to".
 Also called: assign a lead, reassign a prospect, take a lead, claim a lead.
 
 ### How do I set which product a lead wants?
@@ -126,7 +126,7 @@ To name a lead's product in Margince, open the lead, press **Edit** in the **Abo
 Also called: lead product, the product a lead asks about.
 
 ### How do I see why a lead has its score?
-To see why a lead has its score in Margince, open the lead and look at its **Score** panel. Each factor lists what counted, and **{count} activities** on a factor opens **Activities behind this factor**. On the **Leads** table, point at a score to read its main reason.
+To see why a lead has its score in Margince, open the lead and look at its **Score** panel. Each factor lists what counted, and **{count} activities** on a factor opens **Activities behind this factor**. On the **Leads** table, point at a score to read its main reason. A lead with no signals yet shows no score there, not 0.
 Also called: lead score explained, why is this lead hot.
 
 ### Scoring
@@ -166,10 +166,11 @@ Old buying evidence carries its source date and a warning to check whether the b
 ### How do I create a deal?
 To create a deal in Margince, open **Deals** in the sidebar and choose **New deal**.
 1. Enter a **Deal name** (required).
-2. Pick a **Currency** (required) and a **Stage** (required; only open stages are offered).
-   The form opens on your base currency. Type a code or a name, such as "dong", to find another.
-3. You may fill **Total we bill over the whole contract**, **Company** and **Project** (offered once a company is chosen).
-   You may also set the **Owner** (you by default), **Acquisition source**, partner details, **Expected close** and custom fields.
+2. Pick a **Currency** (required) and press a **Stage** (required; only open stages are offered).
+   The form opens on your base currency. Type a code or a name, such as "dong", to find another. Each stage shows its usual win rate. The line under the stages says what that rate makes of the amount you typed.
+3. You may fill **Company**, **Total we bill over the whole contract** and **Project** (offered once a company is chosen).
+   For **Expected close**, pick a date. Or press **End of this month**, **End of next month** or **End of next quarter**.
+   The **Owner** is you, marked "(you)", until you pick a colleague. **Acquisition source**, partner details and **Work starts on** wait under **More details**.
 4. Choose **Create**. If a required field is empty, Create says so under it and takes you to the first one.
 The currency is saved only when you also enter a value.
 Also called: new opportunity, add a deal, open a deal.
@@ -216,7 +217,7 @@ Also called: move a deal to another account, attach a deal to a project.
 ### How do I change the owner of a deal?
 To reassign a deal to a colleague in Margince, open the deal and press **Edit** in the **People** section of its details. Pick the colleague in the dialog and press **Save**. On the **Board** view, open the card's **…** menu, choose **Change owner** and pick the colleague; that pick saves at once.
 
-To reassign many, switch **Deals** to **Table** and tick them. Use **Pick an owner** → **Assign owner** in the bulk bar, then **Change owner**.
+To reassign many, switch **Deals** to **Table** and tick them. Use **Choose owner** → **Assign owner** in the bulk bar, then **Change owner**.
 The new owner must be "an active colleague you may assign work to". That is any active colleague on a full seat, not an agent, even one whose records you cannot change. You may reassign only a deal you may change, or one with no owner.
 Also called: hand over a deal, change deal owner, transfer an opportunity.
 

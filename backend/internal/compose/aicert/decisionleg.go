@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/ports/decision"
 )
 
 // decisionLane is the lane a run certifies decisions on: a routed run's own
@@ -161,7 +162,13 @@ func (leg decisionLeg) askScenario(ctx context.Context, router *ai.Router, rec *
 		traceCalls(ctx, trace, "decision", leg.task, sc, i+1, 1, calls, log)
 		run := decisionRun{probe: probe, calls: calls}
 		if probe.Decided {
-			run.outcome = dc.EvaluateDecision(probe.Answer)
+			if group, ok := dc.(interface {
+				EvaluateGroup(decision.Response) aitasks.Outcome
+			}); ok {
+				run.outcome = group.EvaluateGroup(probe.Response)
+			} else {
+				run.outcome = dc.EvaluateDecision(probe.Answer)
+			}
 		}
 		runs = append(runs, run)
 	}

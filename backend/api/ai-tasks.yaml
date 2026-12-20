@@ -104,7 +104,7 @@
 # gates a merge.
 #
 # frontier sits one rung above premium: the strongest model a deployment is
-# willing to pay for. signal_extract's ladder selects it. A task that needs the
+# willing to pay for. home_review's ladder selects it. A task that needs the
 # top rung names it, so premium keeps one meaning for every other task.
 tiers: [local_small, cheap_cloud, premium, frontier, local_large]
 
@@ -120,6 +120,19 @@ tasks:
     company_context: none
     cost_unit: per_message
     no_payload: true
+
+  mail_assessment:
+    display_name: "Private mail assessment"
+    summary: "Checks which messages matter to the reader and which may need a reply."
+    ladder: [cheap_cloud, premium]
+    execution_mode: background
+    status: shipped
+    subject_restriction: honour
+    sites: [classification, action_check, passage, context_check, short_check, privacy]
+    company_context: none
+    decision: true
+    no_payload: true
+    doc: "The optional owner pass checks one message at a time. Each stage uses only the designated model on a configured lane. It defers if the budget or the binding is unavailable. The pass is off by default and has no history backfill."
 
   owed_verdict:
     display_name: "Unanswered-message triage"
@@ -200,7 +213,7 @@ tasks:
   signal_extract:
     display_name: "Signal extraction"
     summary: "Picks out important events from a finished thread, such as a contract ending or a new opportunity."
-    ladder: [frontier]
+    ladder: [premium]
     execution_mode: background
     status: shipped
     subject_restriction: honour

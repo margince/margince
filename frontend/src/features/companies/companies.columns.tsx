@@ -6,7 +6,6 @@ import { ArchivedBadge } from "../../components/archivedbadge";
 import {
   LIFECYCLE_LABELS,
   RELATIONSHIP_TYPE_LABELS,
-  sizeBandRange,
 } from "../../components/companylookups";
 import { hiddenHoldersNotice } from "../../components/contactemployersummary";
 import {
@@ -14,18 +13,20 @@ import {
   signalColumn,
   tagsColumn,
 } from "../../components/recordlist";
-import { Avatar, Badge } from "../../design-system/atoms";
+import { Badge } from "../../design-system/atoms";
 import { AvatarStack } from "../../design-system/avatarstack";
 import {
   AbsentCell,
   CellAside,
   CellStrip,
   type ListColumn,
+  ListName,
   WithheldCell,
 } from "../../design-system/listtable";
 import { Popover } from "../../design-system/popover";
 import { formatNumber } from "../../format/format";
 import { industryWords } from "../../format/industry";
+import { sizeBandRange } from "../../format/sizeband";
 import { type Locale, translatePlural, type useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
 import type { Company } from "./companies";
@@ -64,16 +65,14 @@ export function companyColumns({
       key: "name",
       header: t("company.name"),
       cell: (company) => (
-        <span className="avatar-row">
-          <Avatar
-            identity={company.id}
-            kind="company"
-            name={company.display_name}
-            src={company.logo_url}
-          />
-          <strong title={company.display_name}>{company.display_name}</strong>
+        <ListName
+          kind="company"
+          identity={company.id}
+          name={company.display_name}
+          logo={company.logo_url}
+        >
           {company.archived_at && <ArchivedBadge />}
-        </span>
+        </ListName>
       ),
       sort: "display_name",
       fixed: true,
@@ -95,11 +94,14 @@ export function companyColumns({
     {
       key: "employees",
       header: t("company.employees"),
+      numeric: true,
       // The range alone: the header names the unit, and "employees" on every
       // row cost the column the width the range needs.
       cell: (company) =>
         company.size_band ? (
-          <span className="t-num">{sizeBandRange(company.size_band)}</span>
+          <span className="t-num">
+            {sizeBandRange(company.size_band, locale)}
+          </span>
         ) : null,
     },
     {
@@ -121,6 +123,7 @@ export function companyColumns({
         ),
       // A reader shown no count is ordered by none: such rows go last.
       sort: "contact_count",
+      sortValue: (company) => company.contact_count,
     },
     {
       // Withheld (absent key), not zero, for a role without
@@ -136,13 +139,13 @@ export function companyColumns({
           formatNumber(company.open_deal_count, locale)
         ),
       sort: "open_deal_count",
+      sortValue: (company) => company.open_deal_count,
     },
     {
-      // Days counted on the rung's own calendar, so "Quiet 60d" and the
+      // Days counted on the rung's own calendar, so "Quiet 60 days" and the
       // Dormant filter never disagree near midnight.
       ...signalColumn<Company>(t, ladderZone, companySignal, {
         key: "lastActivity",
-        sort: "last_activity_at",
       }),
       phone: "end",
     },
@@ -151,6 +154,7 @@ export function companyColumns({
       key: "class",
       header: t("company.lifecycle"),
       sort: "status",
+      sortValue: (company) => company.status,
       initiallyHidden: true,
       // Reads status, because nothing writes classification. A column
       // on classification would show stale values forever.

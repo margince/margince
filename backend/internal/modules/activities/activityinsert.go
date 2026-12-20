@@ -11,6 +11,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
@@ -52,6 +53,8 @@ func insertLoggedActivityRow(ctx context.Context, tx pgx.Tx, in LogActivityInput
 	entityHolder := storekit.SQLf("$%d", len(args))
 	args = append(args, mailquote.OwnEnd(in.Kind, deref(in.Subject), in.Body))
 	ownEndHolder := storekit.SQLf(", $%d", len(args))
+	args = append(args, salutation.ClosesThread(in.Kind, deref(in.Direction), deref(in.Subject), in.Body))
+	ownEndHolder += storekit.SQLf(", $%d", len(args))
 	args = append(args, orWallClock(in.recordedAt))
 	undated := occurredday.UndatedSQL(storekit.SQLf("$%d", len(args)))
 	args = append(args, pickedWall(in.DueIntent), pickedZone(in.DueIntent), pickedWall(in.RemindIntent), pickedZone(in.RemindIntent), pickedWall(in.MeetingIntent), pickedZone(in.MeetingIntent))
@@ -72,7 +75,7 @@ func insertLoggedActivityRow(ctx context.Context, tx pgx.Tx, in LogActivityInput
 		`INSERT INTO activity (id, kind, channel_provider, subject, body, occurred_at, direction, meeting_status,
 		                       due_at, remind_at, assignee_id, host_user_id, claims_host_slot, booking_interval_exact, source_system, source_id, source, captured_by,
 		                       thread_key, counterparty_email, counterparty_outbound_attested, origin,
-		                       source_activity_id, raw, duration_seconds, sender_is_machine, due_has_time, call_outcome, task_type`+authorCols+`, legal_entity_id, body_own_end`+precisionCol+languageCol+assistedCol+systemCol+cfCols+`, due_wall, due_zone, remind_wall, remind_zone, meeting_wall, meeting_zone, business_chat_link_id, business_chat_customer_keys)
+		                       source_activity_id, raw, duration_seconds, sender_is_machine, due_has_time, call_outcome, task_type`+authorCols+`, legal_entity_id, body_own_end, closes_thread`+precisionCol+languageCol+assistedCol+systemCol+cfCols+`, due_wall, due_zone, remind_wall, remind_zone, meeting_wall, meeting_zone, business_chat_link_id, business_chat_customer_keys)
 		 VALUES ($1, $2, NULLIF($3, ''), $4, $5, coalesce($6, `+undated+`), $7, $8, $9, $10, $11, $12, $13, $13, $14, $15, $16, $17, NULLIF($18, ''),
 		         NULLIF($19, ''), $20, $21, $22, $23, $24, $25, $26, $27, $28`+authorHolders+`, `+entityHolder+ownEndHolder+precisionHolder+languageHolder+assistedHolder+systemHolder+cfHolders+timeHolders+businessChatHolder+`) RETURNING occurred_at`,
 		args...).Scan(&occurredAt)

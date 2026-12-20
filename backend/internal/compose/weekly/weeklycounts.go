@@ -172,7 +172,7 @@ func countWeekLeads(
 	if err != nil {
 		return 0, 0, 0, err
 	}
-	scope = orUnbounded(scope)
+	scope = "(" + orUnbounded(scope) + ") AND NOT " + auth.LeadIsColleagueTestSQL("l")
 	// One cohort, three counts over it.
 	err = tx.QueryRow(ctx, fmt.Sprintf(`
 		SELECT

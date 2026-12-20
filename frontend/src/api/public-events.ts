@@ -711,6 +711,8 @@ export interface components {
             name: string;
             /** @description Whether this pipeline is the workspace default. */
             is_default: boolean;
+            /** @description The template that names deals Margince opens in this pipeline. Absent when none is set. */
+            deal_name_template?: string;
             /** @description The pipeline's initial stages, in the order created. */
             stages: components["schemas"]["PublicEventPipelineCreatedStage"][];
         };

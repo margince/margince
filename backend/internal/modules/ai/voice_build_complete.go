@@ -300,6 +300,17 @@ type VoiceBuildRef struct {
 // The session lease makes repeated offers safe.
 const staleQueuedAge = time.Minute
 
+// VoiceRecoverySQL limits both the minute check and recovery to due builds.
+const VoiceRecoverySQL = `archived_at IS NULL
+ AND ((status = 'deferred' AND next_attempt_at <= @retryThrough)
+ OR (status = 'queued' AND created_at <= @queuedThrough)
+ OR status = 'running')`
+
+// VoiceRecoveryParams gives both queries the same retry and abandonment cutoffs.
+func VoiceRecoveryParams(now time.Time) pgx.StrictNamedArgs {
+	return pgx.StrictNamedArgs{"retryThrough": now, "queuedThrough": now.Add(-staleQueuedAge)}
+}
+
 // DueDeferredBuilds finds due deferrals, lost queued jobs and running builds with no session owner.
 func (s *VoiceStore) DueDeferredBuilds(ctx context.Context) ([]VoiceBuildRef, error) {
 	wsID, ok, err := database.LiveWorkspace(ctx, s.db.Pool())
@@ -311,10 +322,7 @@ func (s *VoiceStore) DueDeferredBuilds(ctx context.Context) ([]VoiceBuildRef, er
 		now := s.now().UTC()
 		wsRows, err := tx.Query(ctx, `
 			SELECT id, voice_profile_id, requested_by FROM voice_build
-			WHERE archived_at IS NULL
-			  AND ((status = 'deferred' AND next_attempt_at <= $1)
-			       OR (status = 'queued' AND created_at <= $2)
-			       OR status = 'running')`, now, now.Add(-staleQueuedAge))
+			WHERE `+VoiceRecoverySQL, VoiceRecoveryParams(now))
 		if err != nil {
 			return err
 		}

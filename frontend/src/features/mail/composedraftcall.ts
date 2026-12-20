@@ -13,6 +13,7 @@ import type { RewriteVerb } from "../../lib/rewrites";
 import type { DealRoute } from "./composedealrecipient";
 import type { RelinkKind } from "./composerelink";
 import { rewriteAsDraft } from "./composerewrite";
+import { useFollowUpGuard } from "./followupguard";
 import { stripEveryKeyTag } from "./subjecttag";
 
 type EmailDraft = components["schemas"]["EmailDraft"];
@@ -136,11 +137,13 @@ export function keptTag(subject: string): string {
 
 // The reply-side draft answers the message it is anchored to.
 async function draftFromActivity({
+  guard,
   activityId,
   steer,
   t,
 }: Readonly<{
   activityId: string;
+  guard?: ReturnType<typeof useFollowUpGuard>;
   steer: Steer;
   t: Translate;
 }>): Promise<DraftResult> {
@@ -148,7 +151,7 @@ async function draftFromActivity({
     "/activities/{id}/draft-email",
     {
       params: { path: { id: activityId } },
-      body: steering(steer),
+      body: { ...steering(steer), follow_up_guard: guard },
     },
   );
   return draftAnswer(response, error, data, t, steer.rewriteOf);
@@ -431,6 +434,7 @@ export function useDraftMutation({
   onSkipped: (ask: DraftAsk) => void;
   t: Translate;
 }>) {
+  const guard = useFollowUpGuard();
   return useMutation({
     mutationKey: ["email-draft", entityId],
     mutationFn: async (ask: DraftAsk): Promise<DraftResult> => {
@@ -450,7 +454,7 @@ export function useDraftMutation({
         language: ask.language,
       };
       if (activityId) {
-        return draftFromActivity({ activityId, steer, t });
+        return draftFromActivity({ activityId, steer, t, guard });
       }
       return draftFromAccount({
         entityType,

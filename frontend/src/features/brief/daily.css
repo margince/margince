@@ -82,10 +82,11 @@
   grid-template-rows: 0fr;
 }
 
+/* Three columns with equal ends keep the edition on the page's centre line,
+   whatever the date and the preparation time measure. */
 .daily-dateline-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: baseline;
   gap: var(--space-1) var(--space-4);
   margin: 0;
@@ -94,6 +95,38 @@
   padding-block: var(--space-2);
   font: var(--fontDailyDateline);
   color: var(--daily-ink);
+}
+
+.daily-prepared {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  justify-self: end;
+  align-items: center;
+  gap: 0 var(--space-1);
+}
+/* The refresh glyph is part of the dateline's type: no pane and no edge,
+   the accent's ink, and the mint wash only under the pointer or focus. */
+.daily-prepared .btn-icon {
+  --btnFill: transparent;
+  --ghostEdge: transparent;
+  box-shadow: none;
+  color: var(--accentText);
+}
+.daily-prepared .btn-icon:hover:not(:disabled, [aria-disabled="true"]),
+.daily-prepared .btn-icon:focus-visible {
+  --ghostEdge: transparent;
+  background: var(--bgHover);
+}
+/* The square overhangs its line, so the ring is drawn inside it, clear of
+   the double rule under the row. */
+.daily-prepared .btn-icon:focus-visible {
+  outline-offset: -2px;
+}
+
+.daily-refresh-error {
+  flex-basis: 100%;
+  text-align: end;
 }
 
 /* The sections stay under the shell while the paper scrolls. */
@@ -366,6 +399,11 @@
   gap: var(--space-1) var(--space-3);
   min-inline-size: 0;
 }
+.daily-lead-next {
+  color: var(--textSecondary);
+  font: var(--fontDailyMeta);
+  font-weight: var(--fontWeightMedium);
+}
 .daily-kicker {
   margin: 0;
   display: flex;
@@ -475,9 +513,10 @@
 .daily-entry-due[data-urgent] {
   color: var(--warningText);
 }
-/* Five short rows when the column has room, three when it is narrow or the
-   titles run long; the rest wait behind "Show N more". */
-.daily-next-list:not([data-open]) > li:nth-child(n + 6),
+/* Up next folds: five short rows when the column has room, three when it is
+   narrow or the titles run long, the rest behind "Show N more". A list without
+   data-limit, such as the Meetings page, shows every row. */
+.daily-next-list[data-limit]:not([data-open]) > li:nth-child(n + 6),
 .daily-next-list[data-limit="3"]:not([data-open]) > li:nth-child(n + 4) {
   display: none;
 }
@@ -485,7 +524,7 @@
   display: none;
 }
 @container daily-next (inline-size <= 28.4375rem) {
-  .daily-next-list:not([data-open]) > li:nth-child(n + 4) {
+  .daily-next-list[data-limit]:not([data-open]) > li:nth-child(n + 4) {
     display: none;
   }
   .daily-next-more[data-at="narrow"] {
@@ -670,12 +709,6 @@
 .daily-deal-say {
   white-space: pre-line;
   margin: var(--space-1) 0 0;
-}
-.daily-deal-say[data-clamp] {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
 }
 .daily-deal-meta {
   display: flex;
@@ -1051,14 +1084,38 @@
     --daily-mark: 12rem;
   }
   .daily-dateline-row {
+    display: flex;
+    flex-wrap: wrap;
     justify-content: center;
+  }
+  .daily-prepared {
+    display: contents;
   }
   .daily-edition {
     display: none;
   }
+  /* Beside the plate and the tools the headline had a word to a line, so on
+     a phone it takes the card's full width under them. */
   .daily-win {
-    grid-template-columns: 5rem 1fr auto;
-    gap: var(--space-3);
+    grid-template-columns: 5rem 1fr;
+    grid-template-areas:
+      "plate tools"
+      "text text";
+    gap: var(--space-2) var(--space-3);
+  }
+  .daily-win[data-folded] {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "text tools";
+  }
+  .daily-win-plate {
+    grid-area: plate;
+  }
+  .daily-win-text {
+    grid-area: text;
+  }
+  .daily-win-tools {
+    grid-area: tools;
+    justify-self: end;
   }
   .daily-front,
   .daily-deals-cols {

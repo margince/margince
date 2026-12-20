@@ -6,7 +6,7 @@ import { useT } from "../../i18n";
 import { useHostedCompose } from "../../lib/channelreply";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerId } from "../../lib/session";
-import { mayAct } from "./home.focus";
+import { mayAct } from "./home.dealfocus";
 import {
   holdCall,
   type Pinned,

@@ -579,13 +579,11 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
   expect(screen.getAllByText(why)).toHaveLength(2);
   expect(screen.getByText(/Last reviewed/)).toBeTruthy();
   fireEvent.click(
-    screen.getByRole("button", { name: en["daily.check.private"] }),
+    screen.getByRole("button", { name: en["task.next.reviewDeal"] }),
   );
   const drawer = within(await screen.findByRole("dialog"));
   expect(
-    (
-      await drawer.findByRole("link", { name: en["deal.openDeal"] })
-    ).getAttribute("href"),
+    (await drawer.findByRole("link", { name: "Pilot" })).getAttribute("href"),
   ).toContain(id);
 });
 

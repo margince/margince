@@ -1,4 +1,4 @@
-import { MoreVertical } from "lucide-react";
+import { ChevronDown, MoreVertical, UserRound } from "lucide-react";
 import {
   type ComponentProps,
   Fragment,
@@ -15,6 +15,7 @@ import { ChipValueList } from "./listfiltervalues";
 import { Menu, useAnchoredMenu } from "./listmenu";
 import type { FilterRowSegment, ListChip } from "./listsurface.dials";
 import { useStepFocus, ValueRow, ViewStep } from "./listviewmenu";
+import { PopoverSheet } from "./popover";
 import "./listtable.css";
 import { useTruncationTooltip } from "./tooltip";
 
@@ -34,7 +35,8 @@ export function FilterStep({
   labelFor: (key: string, value: string) => string | undefined;
   onPick: (key: string, value: string, label: string) => void;
   onDelete: (key: string) => void;
-  back: () => void;
+  /** Absent where the step is a drawer's whole body. */
+  back?: () => void;
 }>) {
   const t = useT();
   const [attributeKey, setAttributeKey] = useState<string | null>(null);
@@ -83,7 +85,7 @@ export function FilterStep({
     <div ref={wrap}>
       <ViewStep
         head={t("table.filters")}
-        back={{ label: t("list.viewMenuBack"), onBack: back }}
+        back={back && { label: t("list.viewMenuBack"), onBack: back }}
       >
         <label className="lt-fsearch">
           <span className="sr-only">{t("table.filterSearch")}</span>
@@ -327,8 +329,8 @@ function MenuSegment({
   );
 }
 
-// A short line may break the value only at its spaces: "1001–5000" would
-// otherwise break at its dash and read as two figures.
+// A short line may break the value only at its spaces: "1,001-5,000" would
+// otherwise break at its hyphen and read as two figures.
 function WholeWords({ text }: Readonly<{ text: string }>) {
   let offset = 0;
   return text.split(" ").map((word, index) => {
@@ -341,4 +343,58 @@ function WholeWords({ text }: Readonly<{ text: string }>) {
       </Fragment>
     );
   });
+}
+
+/**
+ * A filter that stands on the toolbar as its own button (Owner), naming the
+ * value it holds. Its panel is the same value list an applied row opens.
+ */
+export function PinnedFilter({
+  chip,
+  value,
+  pickedLabel,
+  open,
+  onOpenChange,
+  onPick,
+}: Readonly<{
+  chip: ListChip;
+  value: string;
+  pickedLabel?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onPick: (value: string, label: string) => void;
+}>) {
+  const face = value ? appliedLabel(chip, value, pickedLabel) : chip.label;
+  // In a menu wrap, so the surface's outside-click close spares its trigger.
+  return (
+    <span className="lt-menu-wrap">
+      <PopoverSheet
+        label={
+          <>
+            <UserRound strokeWidth={1.5} aria-hidden="true" />
+            <span className="lt-pin-face">{face}</span>
+            <span className="sr-only">{value ? `, ${chip.label}` : ""}</span>
+            <ChevronDown className="lt-caret" aria-hidden="true" />
+          </>
+        }
+        title={chip.label}
+        variant="ghost"
+        panelClassName="lt-vpopover"
+        fit
+        open={open}
+        onOpenChange={onOpenChange}
+      >
+        <div className="lt-vpanel">
+          <ChipValueList
+            chip={chip}
+            value={value}
+            onPick={(picked, label) => {
+              onPick(picked, label);
+              onOpenChange(false);
+            }}
+          />
+        </div>
+      </PopoverSheet>
+    </span>
+  );
 }

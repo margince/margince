@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "bfd51a143fadcbbc027f62ffb4ef3b9057c9aca6ff4837b33cbcb5d3bd656b38"
+const JobContractHash = "1b919a39cb4769e3e348ec362631c28c82d899875cd2751772d2a2c8d48fa241"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -90,7 +90,7 @@ var specs = map[string]Spec{
 		Timeout:     TimeoutPolicy{Fixed: 2 * time.Minute},
 		MaxAttempts: 1,
 		OptsOwner:   OptsArgs,
-		Cadence:     Cadence{Fixed: 1 * time.Minute},
+		Cadence:     Cadence{OnDemand: true},
 	},
 	"ai_price_sync_sweep": {
 		Kind:      "ai_price_sync_sweep",
@@ -110,7 +110,7 @@ var specs = map[string]Spec{
 		Timeout:     TimeoutPolicy{Fixed: 2 * time.Minute},
 		MaxAttempts: 1,
 		OptsOwner:   OptsArgs,
-		Cadence:     Cadence{Fixed: 1 * time.Minute},
+		Cadence:     Cadence{OnDemand: true},
 	},
 	"approval_expiry": {
 		Kind:        "approval_expiry",
@@ -263,7 +263,7 @@ var specs = map[string]Spec{
 		Queue:     "default",
 		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
 		OptsOwner: OptsCaller,
-		Cadence:   Cadence{Fixed: 10 * time.Second},
+		Cadence:   Cadence{OnDemand: true},
 	},
 	"capture_part_slim": {
 		Kind:         "capture_part_slim",
@@ -274,6 +274,17 @@ var specs = map[string]Spec{
 		OptsOwner:    OptsCaller,
 		Cadence:      Cadence{Fixed: 5 * time.Minute},
 		Registration: Registration{When: []string{"Blobstore"}},
+	},
+	"capture_retention": {
+		Kind:      "capture_retention",
+		GoType:    "CaptureRetentionArgs",
+		Role:      Worker,
+		Fleet:     true,
+		Retention: true,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 20 * time.Minute},
+		OptsOwner: OptsCaller,
+		Cadence:   Cadence{Fixed: 24 * time.Hour},
 	},
 	"capture_sync": {
 		Kind:           "capture_sync",
@@ -768,7 +779,7 @@ var specs = map[string]Spec{
 		Queue:     "default",
 		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
 		OptsOwner: OptsCaller,
-		Cadence:   Cadence{Fixed: 1 * time.Minute},
+		Cadence:   Cadence{OnDemand: true},
 	},
 	"import_undo": {
 		Kind:      "import_undo",
@@ -1036,7 +1047,7 @@ var specs = map[string]Spec{
 		Queue:     "default",
 		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
 		OptsOwner: OptsCaller,
-		Cadence:   Cadence{Fixed: 1 * time.Minute},
+		Cadence:   Cadence{OnDemand: true},
 	},
 	"report_schedule_sweep": {
 		Kind:      "report_schedule_sweep",
@@ -1057,6 +1068,16 @@ var specs = map[string]Spec{
 		Timeout:   TimeoutPolicy{Fixed: 5 * time.Minute},
 		OptsOwner: OptsCaller,
 		Cadence:   Cadence{Fixed: 1 * time.Hour},
+	},
+	"routine_due": {
+		Kind:      "routine_due",
+		GoType:    "RoutineDueArgs",
+		Role:      Worker,
+		Fleet:     true,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 30 * time.Second},
+		OptsOwner: OptsCaller,
+		Cadence:   Cadence{Fixed: 1 * time.Minute},
 	},
 	"signal_scan": {
 		Kind:      "signal_scan",
@@ -1257,7 +1278,7 @@ var specs = map[string]Spec{
 		FanOutUnit: FanOutBuild,
 		FanOutTo:   "voice_build",
 		OptsOwner:  OptsCaller,
-		Cadence:    Cadence{Fixed: 1 * time.Minute},
+		Cadence:    Cadence{OnDemand: true},
 	},
 	"waiting_horizon_refresh": {
 		Kind:        "waiting_horizon_refresh",

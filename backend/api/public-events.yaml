@@ -1518,6 +1518,9 @@ components:
         is_default:
           type: boolean
           description: Whether this pipeline is the workspace default.
+        deal_name_template:
+          type: string
+          description: The template that names deals Margince opens in this pipeline. Absent when none is set.
         stages:
           type: array
           items: { $ref: '#/components/schemas/PublicEventPipelineCreatedStage' }
