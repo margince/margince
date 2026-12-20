@@ -5,6 +5,7 @@
 package sellerday
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -17,18 +18,20 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dayrule"
+	"github.com/margince/margince/backend/internal/compose/momentaction"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
-	"github.com/margince/margince/backend/internal/shared/kernel/values"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -49,7 +52,7 @@ const (
 )
 
 // reviewInput reads the reader's tasks, leads and deals as facts.
-func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, mail personalMail) (homereview.Input, error) {
+func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
 	in := homereview.Input{Reader: reader.String(), Day: now.Format(time.DateOnly), Language: string(identity.ReaderLanguageForRecord(ctx, tx))}
 	record, err := dayrule.Zone(ctx, tx, occurredday.Combined, ids.Nil)
 	if err != nil {
@@ -77,7 +80,6 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 			}
 		}
 		fact := reviewTask(task, reader, now, record)
-		mail.linkDelivery(&fact, task, now.Location())
 		in.TaskTitles[fact.ID] = task.Subject
 		in.Facts = append(in.Facts, fact)
 		openTasks[task.ID.String()] = true
@@ -90,13 +92,16 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 	if err := leadHistory(ctx, tx, &in, leads, now, openTasks); err != nil {
 		return in, err
 	}
-	err = s.includeDeals(ctx, tx, reader, now, openTasks, &in, record)
+	if err := s.includeDeals(ctx, tx, reader, now, openTasks, &in, record); err != nil {
+		return in, err
+	}
+	err = s.promiseMail(ctx, tx, tasks, &in, now)
 	return in, err
 }
 
 func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UUID, now time.Time, record *time.Location) {
 	taskLeads := in.Subjects.Leads
-	for _, lead := range urgentFirst(leads) {
+	for _, lead := range attention.ReviewLeadOrder(leads) {
 		state, visible := attention.ReviewLead(lead, now)
 		if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) || (!visible && !leadConversation(lead, now)) {
 			if slices.Contains(taskLeads, lead.ID) {
@@ -111,39 +116,6 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
 		in.Facts = append(in.Facts, reviewLead(lead, reader, now, record, state))
 	}
-}
-
-// urgentFirst puts the leads that wait for our first reply first, the most
-// overdue of them first, then the newest exchange. A review leaves out the
-// leads past its room, so an owed enquiry must not queue behind quiet leads.
-func urgentFirst(leads []contacts.HomeLead) []contacts.HomeLead {
-	latest := func(l contacts.HomeLead) time.Time {
-		var at time.Time
-		for _, t := range []*time.Time{l.LastInboundAt, l.LastOutboundAt} {
-			if t != nil && t.After(at) {
-				at = *t
-			}
-		}
-		return at
-	}
-	out := slices.Clone(leads)
-	slices.SortStableFunc(out, func(a, b contacts.HomeLead) int {
-		switch {
-		case a.OwesReply != b.OwesReply && a.OwesReply:
-			return -1
-		case a.OwesReply != b.OwesReply:
-			return 1
-		case a.OwesReply && a.Deadline != nil && b.Deadline != nil && !a.Deadline.Equal(*b.Deadline):
-			return a.Deadline.Compare(*b.Deadline)
-		case a.OwesReply && (a.Deadline == nil) != (b.Deadline == nil):
-			if a.Deadline != nil {
-				return -1
-			}
-			return 1
-		}
-		return latest(b).Compare(latest(a))
-	})
-	return out
 }
 
 func reviewOwner(owner *ids.UUID, reader ids.UUID) string {
@@ -202,14 +174,7 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *t
 
 func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, record *time.Location, state crmcontracts.HomeLeadRowState) homereview.Fact {
 	needsReview := l.OwesReply || state == crmcontracts.HomeLeadRowStateAnswered
-	detail := string(state)
-	if state == "" {
-		detail = "no action due"
-		if l.AssessmentStatus != "" {
-			detail = l.AssessmentStatus
-		}
-
-	}
+	detail := cmp.Or(string(state), l.AssessmentStatus, "no action due")
 	loc := now.Location()
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s %s (%s) status %s", l.Name, derefString(l.Company), l.Source, l.Status)
@@ -278,7 +243,6 @@ func derefString(s *string) string {
 
 // personalMail is the reader's direct and sent mail as facts.
 type personalMail struct {
-	sent       map[ids.UUID][]attention.AwaitedReply
 	facts      []homereview.Fact
 	activities []ids.UUID
 	contacts   []ids.UUID
@@ -307,7 +271,18 @@ func (m personalMail) include(in *homereview.Input) {
 		if f.Kind == "sent" && held[f.Record] {
 			continue
 		}
-		includeMail(in, reminders, f)
+		if len(reminders[f.Record]) == 0 {
+			in.Facts = append(in.Facts, f)
+			continue
+		}
+		for _, index := range reminders[f.Record] {
+			task := &in.Facts[index]
+			task.Summary += "; " + f.Summary
+			task.Entries = append(task.Entries, f.Entries...)
+			if f.Thread != "" {
+				task.Thread = f.Thread
+			}
+		}
 	}
 	in.Subjects.Activities = append(in.Subjects.Activities, m.activities...)
 	in.Subjects.Contacts = append(in.Subjects.Contacts, m.contacts...)
@@ -323,10 +298,10 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 	}
 	m.partial = cut
 	for _, row := range rows {
-		if row.AddressedElsewhere || row.BccOnly || row.JudgeWithheld || row.OwnerID != reader {
+		mail := summaries[row.ActivityID]
+		if row.AddressedElsewhere || row.BccOnly || row.JudgeWithheld || row.OwnerID != reader || mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
 			continue
 		}
-		mail := summaries[row.ActivityID]
 		sender := row.Sender
 		if name := derefString(mail.Counterparty); name != "" && name != sender {
 			sender = name + " <" + sender + ">"
@@ -355,24 +330,69 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 	return m, nil
 }
 
-// Contact overlap identifies a candidate, never proof of fulfillment.
-// Link the mail excerpt once so the reviewer can check the actual item.
-func (m personalMail) linkDelivery(f *homereview.Fact, task activities.OpenTask, loc *time.Location) {
-	if task.CreatedAt.IsZero() {
+// Ask the Worklist's question only for unedited promises to one recipient.
+// One recipient's copy cannot resolve the other recipients' claims.
+func (s Scheduler) promiseMail(ctx context.Context, tx pgx.Tx, tasks []activities.OpenTask, in *homereview.Input, now time.Time) error {
+	var promises []momentaction.PromiseTask
+	for _, task := range tasks {
+		if task.Version == 1 {
+			promises = append(promises, momentaction.PromiseTask{ID: task.ID, System: task.SourceSystem, Source: task.SourceActivityID, Assignee: task.AssigneeID})
+		}
+	}
+	candidates, err := momentaction.DoneCandidates(database.WithHeldTx(ctx, tx), contacts.NewStore(s.DB), promises)
+	if err != nil {
+		return err
+	}
+	single := slices.DeleteFunc(candidates, func(c momentaction.DoneCandidate) bool { return len(c.Recipients) != 1 })
+	asked, err := momentaction.TasksDoneTx(ctx, tx, single, now)
+	if err != nil || len(asked) == 0 {
+		return err
+	}
+	idsToRead := make([]ids.UUID, 0, len(asked))
+	for _, q := range asked {
+		idsToRead = append(idsToRead, q.Sent.EmailID)
+	}
+	mail, err := activities.EmailSummariesByIDBatch(ctx, tx, idsToRead, now)
+	if err != nil {
+		return err
+	}
+	byID := make(map[string]*homereview.Fact, len(tasks))
+	for i, f := range in.Facts {
+		if f.Kind == "task" {
+			byID[f.ID] = &in.Facts[i]
+		}
+	}
+	for _, task := range tasks {
+		f := byID["activity:"+task.ID.String()]
+		if q, ok := asked[task.ID]; ok && f != nil {
+			linkDelivery(in, f, task.CreatedAt, q, mail[q.Sent.EmailID], now.Location())
+		}
+	}
+	return nil
+}
+
+func linkDelivery(in *homereview.Input, f *homereview.Fact, created time.Time, q momentaction.TaskAsked, mail crmcontracts.EmailSummary, loc *time.Location) {
+	id := q.Sent.EmailID
+	if !sentEvidence(&mail) || mail.Preview == nil || ids.UUID(mail.ActivityId) != id ||
+		mail.CounterpartyContactId == nil || ids.UUID(*mail.CounterpartyContactId) != q.Contact ||
+		created.IsZero() || !q.Sent.At.After(created) {
 		return
 	}
-	for _, about := range task.About {
-		if about.EntityType != "contact" {
-			continue
-		}
-		for _, sent := range m.sent[about.EntityID] {
-			if !sent.SentAt.After(task.CreatedAt) || (!sent.DealID.IsZero() && f.Record != "" && sent.DealID.String() != f.Record) {
-				continue
-			}
-			f.Entries = append(f.Entries, homereview.Entry{Record: sent.ActivityID.String(), Head: "Sent to task contact on " + sent.SentAt.In(loc).Format(time.DateOnly) + "; verify whether it carries the promised item"})
-			return
-		}
+	// A thread can cover two deals. Require this record's own filing.
+	if f.Record != "" && !slices.ContainsFunc(in.Facts, func(record homereview.Fact) bool {
+		return (record.Kind == dealKind || record.Kind == leadKind) && record.Record == f.Record &&
+			slices.ContainsFunc(record.Entries, func(e homereview.Entry) bool { return e.Record == id.String() })
+	}) {
+		return
 	}
+	f.Entries = append(f.Entries, mailText(id, mail.Preview, homereview.Entry{Head: "SENT on promise thread to recipient " + q.Sent.At.In(loc).Format(time.DateOnly) + "; verify the exact item"})...)
+	in.Subjects.Activities = append(in.Subjects.Activities, id)
+	in.Subjects.Contacts = append(in.Subjects.Contacts, q.Contact)
+}
+
+func sentEvidence(mail *crmcontracts.EmailSummary) bool {
+	return mail != nil && mail.DisplayStatus != crmcontracts.EmailAccessStatusWithheld &&
+		mail.CalendarInvitation == nil && mail.CalendarChange == nil && sentLabel(mail.Delivery) == entrySent
 }
 
 // addSent adds our mails that wait for an answer.
@@ -383,14 +403,10 @@ func (m *personalMail) addSent(sent []attention.AwaitedReply, now time.Time) {
 		m.partial = true
 		sent = sent[:attention.ReviewFollowUpLimit]
 	}
-	m.sent = make(map[ids.UUID][]attention.AwaitedReply)
 	for _, row := range sent {
 		mail := row.EmailSummary
-		if mail == nil || mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
+		if !sentEvidence(mail) {
 			continue
-		}
-		if !row.ContactID.IsZero() && mail.Preview != nil && sentLabel(crmcontracts.Activity{EmailSummary: mail}) == entrySent {
-			m.sent[row.ContactID] = append(m.sent[row.ContactID], row)
 		}
 		id := row.ActivityID.String()
 		m.facts = append(m.facts, homereview.Fact{
@@ -406,29 +422,14 @@ func (m *personalMail) addSent(sent []attention.AwaitedReply, now time.Time) {
 	}
 }
 
-// mailText is the text of a mail with a fact of its own. The review shortens it
-// as the day needs, so a light day reads the whole mail.
+// A quoted promise in a reply is not evidence that the sender kept it.
 func mailText(id ids.UUID, preview *string, e homereview.Entry) []homereview.Entry {
-	e.Text = values.CollapseSpace(linkText.ReplaceAllString(derefString(preview), "[link]"))
+	e.Text = entryText(textlang.OwnWords(derefString(preview)), "")
 	if e.Text == "" {
 		return nil
 	}
 	e.Record = id.String()
 	return []homereview.Entry{e}
-}
-
-func includeMail(in *homereview.Input, reminders map[string][]int, f homereview.Fact) {
-	if linked := reminders[f.Record]; len(linked) > 0 {
-		for _, i := range linked {
-			in.Facts[i].Summary += "; " + f.Summary
-			in.Facts[i].Entries = append(in.Facts[i].Entries, f.Entries...)
-			if f.Thread != "" {
-				in.Facts[i].Thread = f.Thread
-			}
-		}
-	} else {
-		in.Facts = append(in.Facts, f)
-	}
 }
 
 // Compare only facts read under today's permissions. The saved day is for

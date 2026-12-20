@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -16,10 +17,16 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
-var handoffWords = struct{ Check langcopy.Phrase }{Check: langcopy.Phrase{
+var handoffWords = struct{ Check, Refusal, Thread langcopy.Phrase }{Thread: langcopy.Phrase{
+	En: "this email thread", De: "diesem E-Mail-Verlauf", Vi: "chuỗi email này",
+}, Check: langcopy.Phrase{
 	En: "Check the task assignment before asking a colleague to take over.",
 	De: "Prüfe die Zuständigkeit für die Aufgabe, bevor du sie weitergibst.",
 	Vi: "Kiểm tra người phụ trách công việc trước khi nhờ đồng nghiệp tiếp nhận.",
+}, Refusal: langcopy.Phrase{
+	En: "Check the latest message for a refusal or a request to stop contact. Look for any question still open.",
+	De: "Prüfe die letzte Nachricht auf eine Absage oder einen Kontaktstopp. Ist noch eine Frage offen?",
+	Vi: "Kiểm tra tin nhắn mới nhất xem khách có từ chối hay yêu cầu ngừng liên hệ không. Còn câu hỏi nào chưa được trả lời không?",
 }}
 
 const shortestFirstName = 3
@@ -33,24 +40,33 @@ var ambiguousFirstNames = map[string]bool{
 	"hoa": true, "lan": true, "van": true, "an": true, "anh": true,
 }
 
-// names is the roster the input carries plus every colleague a fact names as
-// its holder, folded and without duplicates.
-func (r *Review) names() []string {
-	known := make([]string, 0, len(r.input.Members))
+type roster struct {
+	full  map[string]bool
+	first map[string]int
+}
+
+func (in Input) roster() roster {
+	var names roster
+	if in.MembersPartial {
+		return names
+	}
+	names = roster{map[string]bool{}, map[string]int{}}
 	add := func(name string) {
-		if name = fold(name); name != "" && !slices.Contains(known, name) {
-			known = append(known, name)
+		if name = fold(name); name != "" && !names.full[name] {
+			names.full[name] = true
+			first, _, _ := strings.Cut(name, " ")
+			names.first[first]++
 		}
 	}
-	for _, member := range r.input.Members {
+	for _, member := range in.Members {
 		add(member)
 	}
-	for _, fact := range r.input.Facts {
+	for _, fact := range in.Facts {
 		if name, ok := strings.CutPrefix(fact.Owner, "colleague "); ok {
 			add(name)
 		}
 	}
-	return known
+	return names
 }
 
 func fold(name string) string { return strings.ToLower(strings.Join(strings.Fields(name), " ")) }
@@ -66,31 +82,37 @@ func (in Input) RosterDigest() string {
 	return fmt.Sprintf("%x/%t", sha256.Sum256([]byte(strings.Join(names, "\n"))), in.MembersPartial)
 }
 
-// otherMemberNamed reports a task reason that names a colleague who does not
-// hold the task and whom the task's own evidence does not mention. The task's
-// assignee is the record's answer to who owes it, so advice that hands it to
-// somebody else contradicts the record. A roster cut short at its cap is not
-// checked: a partial list would pass names it never saw.
-func (r *Review) otherMemberNamed(why string, f Fact) bool {
-	if f.Kind != taskKind || r.input.MembersPartial {
+var nameWord = regexp.MustCompile(`[\pL\p{Nd}]+`)
+
+func (names roster) otherMemberNamed(why string, f Fact) bool {
+	if f.Kind != taskKind || len(names.full) == 0 {
 		return false
 	}
 	holder := fold(strings.TrimPrefix(f.Owner, "colleague "))
 	grounded := evidenceText(f)
-	roster := r.names()
-	lowered := strings.ToLower(why)
-	for _, name := range roster {
-		if name == holder || ambiguousFirstNames[name] || containsWord(grounded, name) {
+	lower := strings.ToLower(why)
+	for name := range names.full {
+		if name != holder && !ambiguousFirstNames[name] && containsWord(lower, name) && !containsWord(grounded, name) {
+			return true
+		}
+	}
+	// A first name alone needs a unique match and a capital inside a sentence.
+	for _, span := range nameWord.FindAllStringIndex(why, -1) {
+		word := why[span[0]:span[1]]
+		first := strings.ToLower(word)
+		if names.first[first] != 1 || names.full[first] || ambiguousFirstNames[first] ||
+			strings.HasPrefix(holder, first+" ") || utf8.RuneCountInString(word) < shortestFirstName {
 			continue
 		}
-		if containsWord(lowered, name) || r.firstNameWritten(why, name, roster, grounded) {
+		initial, _ := utf8.DecodeRuneInString(word)
+		before, _ := utf8.DecodeLastRuneInString(strings.TrimRight(why[:span[0]], " \t\"'“‘(["))
+		if unicode.IsUpper(initial) && before != utf8.RuneError && !strings.ContainsRune(".!?\n:", before) && !containsWord(grounded, first) {
 			return true
 		}
 	}
 	return false
 }
 
-// evidenceText is everything the task's admitted evidence says, lowercased.
 func evidenceText(f Fact) string {
 	var b strings.Builder
 	b.WriteString(f.Summary)
@@ -100,77 +122,20 @@ func evidenceText(f Fact) string {
 	return strings.ToLower(b.String())
 }
 
-// firstNameWritten reports a capitalised first name inside a sentence, for a
-// colleague who alone has it and whose name is no everyday word.
-func (r *Review) firstNameWritten(why, name string, roster []string, grounded string) bool {
-	first, _, hasSurname := strings.Cut(name, " ")
-	if !hasSurname || utf8.RuneCountInString(first) < shortestFirstName || ambiguousFirstNames[first] || containsWord(grounded, first) {
-		return false
-	}
-	lowered := strings.ToLower(why)
-	if rosterSharing(roster, first) != 1 || len(lowered) != len(why) {
-		return false
-	}
-	for from := 0; from < len(lowered); {
-		at := strings.Index(lowered[from:], first)
-		if at < 0 {
-			return false
-		}
-		start, end := from+at, from+at+len(first)
-		from = end
-		if letterBefore(lowered[:start]) || letterAfter(lowered[end:]) {
-			continue
-		}
-		if initial, _ := utf8.DecodeRuneInString(why[start:]); unicode.IsUpper(initial) && !startsSentence(why[:start]) {
-			return true
-		}
-	}
-	return false
-}
-
-// rosterSharing counts the roster names that begin with the first name.
-func rosterSharing(roster []string, first string) int {
-	sharing := 0
-	for _, other := range roster {
-		if other == first || strings.HasPrefix(other, first+" ") {
-			sharing++
-		}
-	}
-	return sharing
-}
-
-// startsSentence reports that nothing but a sentence end or an opening
-// quote or bracket precedes the word.
-func startsSentence(before string) bool {
-	before = strings.TrimRight(before, " \t")
-	before = strings.TrimRight(before, "\"'“‘([")
-	return before == "" || strings.HasSuffix(before, ".") || strings.HasSuffix(before, "!") ||
-		strings.HasSuffix(before, "?") || strings.HasSuffix(before, "\n") || strings.HasSuffix(before, ":")
-}
-
 func containsWord(text, word string) bool {
-	for from := 0; from < len(text); {
-		at := strings.Index(text[from:], word)
+	for start := 0; ; {
+		at := strings.Index(text[start:], word)
 		if at < 0 {
 			return false
 		}
-		start, end := from+at, from+at+len(word)
-		if !letterBefore(text[:start]) && !letterAfter(text[end:]) {
+		at += start
+		start = at + 1
+		left, _ := utf8.DecodeLastRuneInString(text[:at])
+		right, _ := utf8.DecodeRuneInString(text[at+len(word):])
+		if !unicode.IsLetter(left) && !unicode.IsDigit(left) && !unicode.IsLetter(right) && !unicode.IsDigit(right) {
 			return true
 		}
-		from = end
 	}
-	return false
-}
-
-func letterBefore(s string) bool {
-	r, size := utf8.DecodeLastRuneInString(s)
-	return size > 0 && (unicode.IsLetter(r) || unicode.IsDigit(r))
-}
-
-func letterAfter(s string) bool {
-	r, size := utf8.DecodeRuneInString(s)
-	return size > 0 && (unicode.IsLetter(r) || unicode.IsDigit(r))
 }
 
 // A disputed handoff cannot postpone an obligation. Keep a recorded pause,
@@ -197,6 +162,24 @@ func (r *Review) recordedTask(d Decision, f Fact) Decision {
 
 // Home already names the deal owner. Only drop a complete ownership clause
 // that matches the record and leaves a separate explanation.
+// A trailing cross-reference in a supporting note need not force a
+// new ranking. Leave any other label for the ordinary leak check.
+func (r *Review) supportingNote(d Decision, f Fact) string {
+	why := d.dealBrief(f)
+	if f.Thread == "" || f.Obligation || (d.Action != routineAction && d.Action != skipAction) {
+		return why
+	}
+	text := strings.TrimSuffix(why, ".")
+	at := strings.LastIndexByte(text, ' ') + 1
+	if at > 0 {
+		id, ok := r.ids.ID(text[at:])
+		if ok && id != f.ID && r.facts[id].Thread == f.Thread {
+			return text[:at] + langcopy.For(r.input.Language).Say(handoffWords.Thread) + why[len(text):]
+		}
+	}
+	return why
+}
+
 func (d Decision) dealBrief(f Fact) string {
 	owner, colleague := strings.CutPrefix(f.Owner, "colleague ")
 	if !colleague || owner == "" || f.Kind != dealKind || d.Action != routineAction {

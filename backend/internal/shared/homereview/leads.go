@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -74,7 +75,7 @@ type modelDecision struct {
 	DealQuote string `json:"deal_quote,omitempty"`
 }
 
-func (m modelDecision) grounded(f *Fact) Decision {
+func (m modelDecision) grounded(f *Fact, language string) Decision {
 	d := m.Decision
 	if f.Kind != leadKind {
 		d.LeadIntent, d.SuggestDeal = "", false
@@ -84,9 +85,15 @@ func (m modelDecision) grounded(f *Fact) Decision {
 	// separately recorded promise remains its own obligation.
 	if d.LeadIntent == optOutIntent || d.LeadIntent == declinedIntent {
 		d.LeadIntent, d.SuggestDeal = unclearIntent, false
-		if d.Action == skipAction && len(f.BuyerEvidence) > 0 && m.quotes(f.BuyerEvidence[0]) &&
-			correspondence.RefusalOnly(f.BuyerEvidence[0]) {
+		if d.Action != skipAction || len(f.BuyerEvidence) == 0 || !m.quotes(f.BuyerEvidence[0]) {
+			return d
+		}
+		if correspondence.RefusalOnly(f.BuyerEvidence[0]) {
 			f.Obligation, d.LeadIntent = false, "non_sales"
+		} else if f.Obligation && slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record != "" }) {
+			// A partial quote cannot clear the reply. Keep the linked conversation
+			// open for review without repeating a possible misreading.
+			d.Action, d.Why = routineAction, langcopy.For(language).Say(handoffWords.Refusal)
 		}
 		return d
 	}

@@ -11,6 +11,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
+	"github.com/margince/margince/backend/internal/compose/momentaction"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -79,7 +80,8 @@ func TestAMailJoinedToItsTaskKeepsItsText(t *testing.T) {
 	mail := ids.NewV7()
 	in := homereview.Input{Facts: []homereview.Fact{{ID: "activity:1", Kind: "task", Summary: "Answer Ana", SourceActivity: mail.String()}}}
 	body := "See https://example.test/a?b=1 and send the form."
-	includeMail(&in, map[string][]int{mail.String(): {0}}, homereview.Fact{Record: mail.String(), Summary: "Form", Entries: mailText(mail, &body, homereview.Entry{Head: entryReceived})})
+	in.Subjects = &model.Subjects{}
+	personalMail{facts: []homereview.Fact{{Record: mail.String(), Summary: "Form", Entries: mailText(mail, &body, homereview.Entry{Head: entryReceived})}}}.include(&in)
 	if len(in.Facts) != 1 || !strings.Contains(factText(in.Facts[0]), "See [link] and send the form.") {
 		t.Fatalf("the task lost the request it was made from: %+v", in.Facts)
 	}
@@ -200,21 +202,81 @@ func TestDismissalHoldsOnlyItsMailAndKeepsTheTask(t *testing.T) {
 func TestDeliveryEvidenceIsOnlyACandidateForItsOwnPromise(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, 6, 10, 10, 0, 0, 0, time.UTC)
-	contact, deal, mail := ids.NewV7(), ids.NewV7(), ids.NewV7()
-	task := activities.OpenTask{CreatedAt: at, About: []activities.TaskAbout{{EntityType: "contact", EntityID: contact}}}
-	sent := attention.AwaitedReply{ActivityID: mail, ContactID: contact, DealID: deal, SentAt: at.Add(time.Hour), EmailSummary: &crmcontracts.EmailSummary{Preview: new("Minutes attached")}}
-	other, older, failed, hidden := sent, sent, sent, sent
-	other.DealID = ids.NewV7()
-	older.SentAt = at.Add(-time.Hour)
-	failed.EmailSummary = &crmcontracts.EmailSummary{Preview: sent.EmailSummary.Preview, Delivery: &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStateBounced}}
-	hidden.EmailSummary = &crmcontracts.EmailSummary{DisplayStatus: crmcontracts.EmailAccessStatusWithheld}
-	for _, row := range []attention.AwaitedReply{other, older, failed, hidden, sent} {
-		var m personalMail
-		m.addSent([]attention.AwaitedReply{row}, at.Add(2*time.Hour))
-		f := homereview.Fact{Kind: "task", Obligation: true, Record: deal.String()}
-		m.linkDelivery(&f, task, time.UTC)
-		if !f.Obligation || (len(f.Entries) == 1 && f.Entries[0].Record == mail.String()) != (row == sent) {
-			t.Fatalf("unexpected candidate for %+v: %+v", row, f)
-		}
+	contact, deal, id := ids.NewV7(), ids.NewV7().String(), ids.NewV7()
+	q := momentaction.TaskAsked{Contact: contact, Sent: activities.PromiseFollowUp{EmailID: id, At: at.Add(time.Hour)}}
+	sent := crmcontracts.EmailSummary{ActivityId: openapi_types.UUID(id), CounterpartyContactId: new(openapi_types.UUID(contact)), Preview: new("Minutes attached.\n\nOn Tue, Ana wrote:\n> Please send prices too.")}
+	for _, tc := range []struct {
+		name string
+		edit func(*crmcontracts.EmailSummary)
+	}{
+		{"different message", func(m *crmcontracts.EmailSummary) { m.ActivityId = openapi_types.UUID(ids.NewV7()) }},
+		{"another buyer", func(m *crmcontracts.EmailSummary) { m.CounterpartyContactId = new(openapi_types.UUID(ids.NewV7())) }},
+		{"withheld", func(m *crmcontracts.EmailSummary) { m.DisplayStatus = crmcontracts.EmailAccessStatusWithheld }},
+		{"blank", func(m *crmcontracts.EmailSummary) { m.Preview = new("   ") }},
+		{"bounced", func(m *crmcontracts.EmailSummary) {
+			m.Delivery = &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStateBounced}
+		}},
+		{"pending", func(m *crmcontracts.EmailSummary) {
+			m.Delivery = &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStatePending}
+		}},
+		{"parked", func(m *crmcontracts.EmailSummary) {
+			m.Delivery = &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStateParked}
+		}},
+		{"invite", func(m *crmcontracts.EmailSummary) { m.CalendarInvitation = &crmcontracts.EmailCalendarInvitation{} }},
+		{"other deal", nil},
+		{"before task", nil},
+		{"same promise", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := sent
+			if tc.edit != nil {
+				tc.edit(&m)
+			}
+			created := at
+			task := homereview.Fact{Kind: "task", Record: deal, Obligation: true, Entries: []homereview.Entry{{Head: "Original request"}}}
+			if tc.name == "other deal" {
+				task.Record = ids.NewV7().String()
+			}
+			if tc.name == "before task" {
+				created = at.Add(2 * time.Hour)
+			}
+			in := homereview.Input{Subjects: &model.Subjects{}, Facts: []homereview.Fact{{Kind: dealKind, Record: deal, Entries: []homereview.Entry{{Record: id.String()}}}}}
+			linkDelivery(&in, &task, created, q, m, time.UTC)
+			if !task.Obligation || len(task.Entries) == 0 || task.Entries[0].Head != "Original request" {
+				t.Fatal("evidence must never settle an open task")
+			}
+			if tc.name != "same promise" {
+				if len(task.Entries) != 1 {
+					t.Fatalf("wrong evidence: %+v", task.Entries)
+				}
+				return
+			}
+			if len(task.Entries) != 2 || task.Entries[1].Record != id.String() || task.Entries[1].Text != "Minutes attached." || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact || len(in.Subjects.Activities) != 1 || in.Subjects.Activities[0] != id {
+				t.Fatalf("missing the promised item's own text or access scope: %+v %+v", task.Entries, in.Subjects)
+			}
+		})
+	}
+}
+
+func TestFailedSendsAreNotUnansweredOffers(t *testing.T) {
+	t.Parallel()
+	var mail personalMail
+	mail.addSent([]attention.AwaitedReply{{ActivityID: ids.NewV7(), EmailSummary: &crmcontracts.EmailSummary{Delivery: &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStateBounced}}}}, time.Time{})
+	if len(mail.facts) != 0 {
+		t.Fatalf("promoted bounced mail: %+v", mail.facts)
+	}
+}
+
+func TestRevisedAndManualTasksNeverAskForAutomaticDeliveryEvidence(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 6, 10, 10, 0, 0, 0, time.UTC)
+	source := ids.NewV7()
+	tasks := []activities.OpenTask{
+		{Version: 2, SourceActivityID: &source, SourceSystem: activities.CommitmentTaskSource},
+		{Version: 1, SourceActivityID: &source},
+		{Version: 1, SourceSystem: activities.CommitmentTaskSource},
+	}
+	if err := (Scheduler{}).promiseMail(t.Context(), nil, tasks, &homereview.Input{}, at); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -8,94 +8,63 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
-
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
-
-// A new activity may wake one deal. Losing an earlier source invalidates the whole proof.
-func dealScope(subjects model.Subjects, previous map[string]bool) string {
-	if previous != nil {
-		subjects.Activities = slices.DeleteFunc(slices.Clone(subjects.Activities), func(id ids.UUID) bool {
-			return !previous[id.String()]
-		})
-	}
-	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%#v", subjects)))
-}
 
 var relativeTime = regexp.MustCompile(`(?i)\b(today|tomorrow|tonight|yesterday|hours?|minutes?|(this|next|last) (morning|afternoon|evening|week|month)|monday|tuesday|wednesday|thursday|friday|saturday|sunday|days? ago)\b`)
 
-func (r *Review) priorBriefs() map[string]Decision {
-	in := r.input
+// Bind only complete, independent histories. A task on the same thread can
+// change what a quiet deal means even when the deal itself did not change.
+func (in Input) dealProofs() map[string]string {
 	if in.Partial || in.Subjects == nil || len(in.QuietDeals) == 0 || in.Policy == "" {
 		return nil
 	}
-	r.dealScope = dealScope(*in.Subjects, nil)
-	r.dealEvidence = make(map[string]string, len(in.QuietDeals))
-	if !r.canReuseBriefs() {
+	deals, activities := map[string]int{}, map[string]int{}
+	for _, id := range in.Subjects.Deals {
+		deals[id.String()]++
+	}
+	for _, id := range in.Subjects.Activities {
+		activities[id.String()]++
+	}
+	uses := map[string]int{}
+	for _, f := range in.Facts {
+		for _, key := range f.sources() {
+			uses[key]++
+		}
+	}
+	proofs := make(map[string]string, len(in.QuietDeals))
+	roster := in.RosterDigest()
+	for _, f := range in.Facts {
+		owner := in.QuietDeals[f.ID]
+		if owner == "" || deals[f.Record] != 1 || !f.independentHistory(uses, activities) {
+			continue
+		}
+		proofs[f.ID] = fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%q/%q/%q/%#v", in.Policy, in.Language, owner, roster, f)))
+	}
+	return proofs
+}
+
+func (f Fact) independentHistory(uses, activities map[string]int) bool {
+	return f.Kind == dealKind && !f.Obligation && f.Due == "" && f.Recipient == "" && f.WaitingUntil == "" && f.SourceActivity == "" &&
+		uses[f.Record] == 1 && (f.Thread == "" || uses[f.Thread] == 1) && len(f.Entries) > 0 &&
+		!slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Open || uses[e.Record] != 1 || activities[e.Record] != 1 })
+}
+
+func (d Decision) reusableBrief() bool {
+	return d.Action == routineAction && d.Review == "" && d.Why != "" && !relativeTime.MatchString(d.Why)
+}
+
+func (r *Review) priorBriefs() map[string]Decision {
+	p := r.input.Prior
+	if len(r.dealEvidence) == 0 || p == nil || !p.SourcesKnown() || p.Reader != r.input.Reader || p.Day != r.input.Day ||
+		p.Partial || p.UsedTools || len(p.Reads) != 0 || len(p.Unassessed) != 0 || p.At.After(r.now) || !p.Next.After(r.now) {
 		return nil
 	}
 	prior := make(map[string]Decision)
-	for _, d := range in.Prior.Decisions {
-		if d.Action == routineAction && d.Review == "" && d.Evidence != "" && d.Why != "" && !relativeTime.MatchString(d.Why) {
+	for _, d := range p.Decisions {
+		if proof := r.dealEvidence[d.ID]; proof != "" && proof == p.DealEvidence[d.ID] && p.ActivitySources[d.Evidence] &&
+			d.reusableBrief() {
 			prior[d.ID] = d
 		}
 	}
 	return prior
-}
-
-func (r *Review) canReuseBriefs() bool {
-	in, p := r.input, r.input.Prior
-	return p != nil && p.Reader == in.Reader && p.Day == in.Day && !p.Partial && !p.UsedTools && len(p.Reads) == 0 && len(p.Unassessed) == 0 &&
-		p.ActivitySources != nil && !p.At.After(r.now) && p.Next.After(r.now) && p.DealScope != "" && p.DealScope == dealScope(*in.Subjects, p.ActivitySources)
-}
-
-func (r *Review) reuseDeal(f Fact, prior map[string]Decision, shared map[string]bool) bool {
-	owner := r.input.QuietDeals[f.ID]
-	if owner == "" || r.dealEvidence == nil || f.needsReview() ||
-		shared[f.Record] || shared[f.Thread] {
-		return false
-	}
-	for _, e := range f.Entries {
-		if e.Open || shared[e.Record] {
-			return false
-		}
-	}
-	digest := fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%q/%q/%#v", r.input.Policy, r.input.Language, owner, f)))
-	r.dealEvidence[f.ID] = digest
-	d, ok := prior[f.ID]
-	if !ok || r.input.Prior.DealEvidence[f.ID] != digest || !r.input.Prior.ActivitySources[d.Evidence] ||
-		!slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record == d.Evidence }) {
-		return false
-	}
-	r.reused = append(r.reused, d)
-	return true
-}
-
-// A task, lead or another deal may change the meaning of an otherwise identical conversation.
-func sharedSources(facts []Fact) map[string]bool {
-	first := make(map[string]string)
-	shared := make(map[string]bool)
-	for _, f := range facts {
-		visit := func(id string) {
-			if id == "" {
-				return
-			}
-			if prev, seen := first[id]; seen && prev != f.ID {
-				shared[id] = true
-			}
-			first[id] = f.ID
-		}
-		visit(f.Record)
-		visit(f.SourceActivity)
-		visit(f.Thread)
-		for _, e := range f.Entries {
-			visit(e.Record)
-		}
-	}
-	return shared
-}
-
-func (f Fact) needsReview() bool {
-	return f.Obligation || f.Due != "" || f.Recipient != "" || f.WaitingUntil != ""
 }

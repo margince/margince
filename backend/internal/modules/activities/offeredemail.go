@@ -33,8 +33,12 @@ var eligibleRowsSQL = `
 	SELECT a.id, a.kind
 	  FROM activity a
 	 WHERE a.id = ANY($1) AND a.kind IN (` + storekit.TextLiterals(writtenAboutKinds...) + `) AND a.archived_at IS NULL
-	   AND (a.kind <> '` + string(crmcontracts.ActivityKindTask) + `' OR ` + storekit.TaskTypeSQL("a") + ` IN (` +
-	storekit.TextLiterals(writingTaskTypes...) + `))`
+	   AND (a.kind <> '` + string(crmcontracts.ActivityKindTask) + `' OR (` + mailChannelSQL("a") + ` AND ` + storekit.TaskTypeSQL("a") + ` IN (` +
+	storekit.TextLiterals(writingTaskTypes...) + `)))`
+
+// The contact may have an email address, but a shared chat needs an answer
+// on the account that received it. The offer and settlement must agree.
+func mailChannelSQL(task string) string { return task + ".business_chat_link_id IS NULL" }
 
 // writingTaskTypes are the task types whose work is a mail.
 var writingTaskTypes = []crmcontracts.TaskType{crmcontracts.TaskTypeReply, crmcontracts.TaskTypeReachOut}

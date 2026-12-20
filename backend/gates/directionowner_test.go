@@ -36,6 +36,7 @@ var literalDirection = regexp.MustCompile(`direction\s*(=|<>|IS DISTINCT FROM|IS
 // messageStateReaders read a direction to answer a question about one message
 // or thread, not which sides of a relationship have written.
 var messageStateReaders = gatekit.Waive(map[string]string{
+	"internal/modules/activities/businesschatwork.go":        "Checks whether an individual message on a business account opens a reply task or answers it. The sender may have no linked contact.",
 	"internal/modules/activities/homesources.go":             "tells whether one cited message came in, to pick whether a Home row names its author or its contact; it never counts which side of a relationship wrote",
 	"internal/modules/activities/dealnextsteps.go":           "asks whether one cited message holds the buyer's own words, inbound mail or a buyer's transcript line, on a deal the reader may read; it never counts which side of a relationship wrote",
 	"internal/modules/capture/recipientsuggestions.go":       "offers unbound recipients from one inbound captured mail owned by this mailbox seat; this is not evidence of who wrote in a relationship",

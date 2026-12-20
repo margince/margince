@@ -37,7 +37,6 @@ const (
 
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
-	dealScope    string
 	dealEvidence map[string]string
 	hasLeads     bool
 	reused       []Decision
@@ -75,24 +74,19 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows = r.fit(rows)
+	rows, err = r.fit(rows)
+	if err != nil {
+		return nil, err
+	}
 	if r.input.Partial && len(r.dealEvidence) > 0 && len(r.reused) > 0 {
 		in.QuietDeals = nil
 		return Prepare(in, now)
 	}
 	for i := range rows {
 		r.hasLeads = r.hasLeads || rows[i].Kind == leadKind
-		if _, ok := r.dealEvidence[rows[i].ID]; ok {
-			full := r.facts[rows[i].ID]
-			if full.Summary != rows[i].Summary || len(full.Entries) != len(rows[i].Entries) {
-				delete(r.dealEvidence, rows[i].ID)
-			}
-			for j, e := range rows[i].Entries {
-				if j >= len(full.Entries) || e.Text != full.Entries[j].Text {
-					delete(r.dealEvidence, rows[i].ID)
-					break
-				}
-			}
+		full := r.facts[rows[i].ID]
+		if r.dealEvidence[full.ID] != "" && !slices.EqualFunc(full.Entries, rows[i].Entries, func(a, b Entry) bool { return a.Text == b.Text }) {
+			delete(r.dealEvidence, full.ID)
 		}
 		rows[i].ID = r.ids.For(rows[i].ID)
 		if rows[i].Thread != "" {
@@ -235,7 +229,8 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	if err != nil {
 		return r.Empty(), err
 	}
-	out.DealScope, out.DealEvidence = r.dealScope, r.dealEvidence
+	r.consolidate(&out)
+	out.DealEvidence = r.dealEvidence
 	out.LeadEvidence = r.leadEvidence
 	r.bindSources(&out)
 	for _, fact := range r.input.Facts {
@@ -283,6 +278,7 @@ func (d Decision) missingDealBrief(f Fact, day string) bool {
 const longestReason = 400
 
 func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDecision) (map[string]bool, error) {
+	names := r.input.roster()
 	seen, leading := make(map[string]bool), true
 	for _, answer := range decisions {
 		id, ok := r.ids.ID(answer.ID)
@@ -290,7 +286,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 			return nil, errors.New("use each visible fact label at most once")
 		}
 		f := r.facts[id]
-		d := answer.grounded(&f)
+		d := answer.grounded(&f, r.input.Language)
 		// A record elsewhere in the portfolio cannot support this deal.
 		record, known := r.Record(d.Evidence)
 		d.Evidence = ""
@@ -302,15 +298,16 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 			seen[id] = false
 			continue
 		}
-		d.Why = textcut.RunesMarked(d.dealBrief(f), longestReason, "…")
-		// A later task the reader waits on is calm work that stays in sight.
-		if d.Action == waitAction && f.Obligation && f.WaitingUntil <= r.input.Day {
+		d.Why = textcut.RunesMarked(r.supportingNote(d, f), longestReason, "…")
+		// A reply may explain why a conditional reminder can wait. Only
+		// task completion can remove the obligation.
+		if f.WaitingUntil <= r.input.Day && r.keepRoutine(d, f) {
 			d.Action = routineAction
 		}
 		if err := r.validateDecision(d, f); err != nil {
 			return nil, fmt.Errorf("%s: %w", answer.ID, err)
 		}
-		if r.otherMemberNamed(d.Why, f) {
+		if names.otherMemberNamed(d.Why, f) {
 			d = r.recordedTask(d, f)
 		}
 		if first == "" && d.Action == actNow {
@@ -330,6 +327,16 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 		return nil, errors.New("first must be empty or the leading act or check")
 	}
 	return seen, nil
+}
+
+func (r *Review) keepRoutine(d Decision, f Fact) bool {
+	if d.Action == waitAction {
+		return f.Obligation || (d.LeadIntent == "prospect" && d.Review == "")
+	}
+	if !f.Obligation || d.Action != skipAction || f.Kind != taskKind || f.Record == "" || f.Owner != "me" || d.Review != "" {
+		return false
+	}
+	return slices.ContainsFunc(r.input.Facts, func(deal Fact) bool { return deal.Kind == dealKind && deal.Record == f.Record && len(deal.Entries) > 0 })
 }
 
 func (r *Review) validateDecision(d Decision, f Fact) error {
@@ -392,7 +399,7 @@ func checkAction(d Decision, f Fact) error {
 		}
 	case skipAction, unknownAction:
 		if f.Obligation {
-			return errors.New("never suppress a personal obligation")
+			return errors.New("replace skip or unknown on every obligation with routine, act or check. For an opt-out with extra text use routine and unclear without suggesting outreach. Keep answered reminders routine")
 		}
 	default:
 		return errors.New("choose a supported review action")

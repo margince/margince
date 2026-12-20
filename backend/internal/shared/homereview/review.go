@@ -96,7 +96,6 @@ type ReadProof struct {
 
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
-	DealScope             string                           `json:"deal_scope,omitempty"`
 	DealEvidence          map[string]string                `json:"deal_evidence,omitempty"`
 	WorkVersions          map[string]string                `json:"work_versions,omitempty"`
 	ActivitySources       map[string]bool                  `json:"activity_sources"`
@@ -186,4 +185,82 @@ func untrackedProfile(reads []ReadProof) bool {
 		}
 	}
 	return false
+}
+
+// The same record may carry two promises. Only collapse the same action
+// title on linked records, never two tasks or a check and its buyer reply.
+func (r *Review) consolidate(out *Result) {
+	type action struct{ verb, headline, record string }
+	tasks, mails := map[action]int{}, map[action]int{}
+	rows := out.Decisions
+	first := out.First
+	keyFor := func(d Decision, record string) action {
+		title, _, _ := strings.Cut(d.Why, "\n")
+		return action{d.Action, fold(title), record}
+	}
+	for i, d := range rows {
+		fact := r.facts[d.ID]
+		if !d.priority() || fact.WaitingUntil > r.input.Day || d.Review != "" || fact.Record == "" {
+			continue
+		}
+		key := keyFor(d, fact.Record)
+		switch {
+		case fact.Kind == taskKind && fact.Owner == "me":
+			if _, exists := tasks[key]; exists {
+				tasks[key] = -1
+				continue
+			}
+			tasks[key] = i
+		case fact.Kind == sentKind || strings.HasPrefix(d.ID, "mail:") || fact.Kind == "email":
+			mails[key] = i
+		}
+	}
+	for i, d := range rows {
+		fact := r.facts[d.ID]
+		if !d.priority() || fact.Kind != dealKind || fact.Obligation || d.Review != "" {
+			continue
+		}
+		task, hasTask := tasks[keyFor(d, fact.Record)]
+		hasTask = hasTask && task >= 0 && d.matchesTask(rows[task], r.facts[rows[task].ID])
+		mail, hasMail := mails[keyFor(d, d.Evidence)]
+		if !hasTask && !hasMail {
+			continue
+		}
+		best := mail
+		if hasTask {
+			best = task
+		}
+		if hasMail && hasTask {
+			out.deferCopy(mail, best)
+		}
+		out.deferCopy(i, best)
+	}
+	// A replacement inherits the first slot even if the model put its copy above it.
+	out.restoreFirst(first)
+}
+
+func (d Decision) matchesTask(task Decision, f Fact) bool {
+	return task.Why == d.Why || d.Evidence != "" && (d.Evidence == f.SourceActivity || f.ID == "activity:"+d.Evidence)
+}
+
+func (out *Result) restoreFirst(first string) {
+	rows := out.Decisions
+	if first == out.First {
+		return
+	}
+
+	at := slices.IndexFunc(rows, func(d Decision) bool { return d.ID == out.First })
+	old := slices.IndexFunc(rows, func(d Decision) bool { return d.ID == first })
+	rows[old], rows[at] = rows[at], rows[old]
+}
+
+func (out *Result) deferCopy(at, best int) {
+	d := &out.Decisions[at]
+	if d.ID == out.First {
+		out.First = out.Decisions[best].ID
+	}
+	d.Action = routineAction
+	if _, body, _ := strings.Cut(d.Why, "\n"); strings.TrimSpace(body) != "" {
+		d.Why = strings.TrimSpace(body)
+	}
 }
