@@ -3,13 +3,6 @@
 
 package compose
 
-// The capture pipeline's overnight River trio (ADR-0063): the catch-up
-// classify pass (§2.8), the signature-enrich pass (§2.9), and the
-// morning-digest build (CAP-DDL-6). Job args and worker adapters only —
-// the engines they delegate to (CaptureClassifier, CaptureEnricher, the
-// capture registry's digest builder) stay River-agnostic; NewJobRunner
-// (jobs.go) registers these on the shared periodic schedule.
-
 import (
 	"context"
 	"errors"
@@ -26,21 +19,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// CaptureClassifyArgs runs one catch-up classify pass (ADR-0063; §2.8).
 type CaptureClassifyArgs struct{}
 
-// Kind is the stable job identifier River persists in river_job.
 func (CaptureClassifyArgs) Kind() string { return "capture_classify" }
+func (CaptureClassifyArgs) FleetWide()   {}
 
-// FleetWide marks this as answering for the whole installation: it owns no
-// workspace, and walks them itself (jobs.FleetWide, ADR-0103).
-func (CaptureClassifyArgs) FleetWide() {}
-
-// captureClassifyWorker drives the batched label engine for every live
-// workspace; the engine commits per model call, so a mid-pass crash or budget
-// stop loses nothing and the next tick resumes from the shrunken backlog.
-//
-// One worker where there were two (ADR-0103).
+// Labels feed the evidence digest, so the label pass precedes private assessment.
 type captureClassifyWorker struct {
 	pool       *pgxpool.Pool
 	classifier *CaptureClassifier
@@ -62,10 +46,10 @@ func (w *captureClassifyWorker) classifyWorkspace(ctx context.Context, workspace
 		return err
 	}
 	var owner completer
-	if capture.MailQueueEnabled(wsCtx) && capture.ModelAssessmentEnabled(wsCtx) {
+	if capture.ModelAssessmentEnabled(wsCtx) {
 		owner = w.assessment
 	}
-	return drainOwnerMail(wsCtx, InstallationDB(w.pool), owner, mailPressure)
+	return drainOwnerMail(wsCtx, InstallationDB(w.pool), owner, capture.MailPressure)
 }
 
 // CaptureEnrichArgs runs one signature-enrich pass (ADR-0063; §2.9).

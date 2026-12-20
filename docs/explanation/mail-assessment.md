@@ -189,8 +189,11 @@ stays unresolved. File names contribute topic cues locally and stay out of promp
 
 The [queue](../../backend/internal/modules/capture/mailqueue.go) reads up to 64 imports from each end
 of the due index and picks up to 32. The oldest eligible import goes first. Within that page
-recent mail takes priority, with turns across readers. The worker starts each five-minute
-lease just before processing that message. It pauses when pool use reaches four fifths.
+recent mail takes priority, with turns across readers. The label pass runs first because
+the label is part of the evidence digest. A local decision and its checkpoint
+commit together. Rescheduling the import rolls both back. Only a model review
+takes a five-minute lease. The worker releases its connection before inference.
+It pauses when pool use reaches four fifths.
 Temporary failures wait five minutes to a day. Archived and restricted mail waits for
 restoration. Incomplete bodies and unseparated forwards wait for a message edit. Other missing evidence keeps a timed retry. A refusal before dispatch
 returns the reservation even if a thread refresh has replaced the lease.

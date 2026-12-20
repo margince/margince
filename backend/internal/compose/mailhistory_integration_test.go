@@ -252,27 +252,37 @@ func queuedReview(t *testing.T) (*integration.Env, context.Context, ids.UUID, ti
 	return e, reader, ref.ID, at
 }
 
+func idleMailPool(*database.DB) bool { return false }
+
 func TestOwnerMailMissingUsage(t *testing.T) {
 	t.Parallel()
 	e, _, id, _ := queuedReview(t)
 	ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
 	db := InstallationDB(e.Pool)
 	args := pgx.StrictNamedArgs{"id": id}
-	if err := db.Tx(ctx, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_due_at=now() WHERE activity_id=@id`, args)
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
+	e.WsExec(t, `UPDATE capture_import SET mail_due_at=now() WHERE activity_id=@id`, args)
 	provider := &ownerFixture{id: id, missingUsage: true}
-	if err := drainOwnerMail(ctx, db, provider, func(*database.DB) bool { return false }); err != nil {
+	if err := drainOwnerMail(ctx, db, provider, idleMailPool); err != nil {
 		t.Fatal(err)
 	}
-	var deferred bool
-	if err := db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT mail_due_at>now() AND mail_review_digest IS NOT NULL AND NOT EXISTS (SELECT FROM activity_mail_assessment WHERE activity_id=@id) FROM capture_import WHERE activity_id=@id`, args).Scan(&deferred)
-	}); err != nil || !deferred || provider.calls != 1 {
-		t.Fatalf("deferred=%t calls=%d err=%v", deferred, provider.calls, err)
+	if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND mail_due_at>now() AND mail_review_digest IS NOT NULL AND NOT EXISTS (SELECT FROM activity_mail_assessment WHERE activity_id=@id)`, args) != 1 || provider.calls != 1 {
+		t.Fatalf("expected a deferred review, calls=%d", provider.calls)
+	}
+}
+
+func TestOwnerMailRequiresOriginal(t *testing.T) {
+	t.Parallel()
+	e, _, id, _ := queuedReview(t)
+	args := pgx.StrictNamedArgs{"id": id}
+	e.WsExec(t, `UPDATE activity SET original_mail_context=false WHERE id=@id`, args)
+	e.WsExec(t, `UPDATE capture_import SET mail_due_at=now() WHERE activity_id=@id`, args)
+	ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
+	provider := &ownerFixture{id: id}
+	if err := drainOwnerMail(ctx, InstallationDB(e.Pool), provider, idleMailPool); err != nil {
+		t.Fatal(err)
+	}
+	if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND mail_due_at IS NULL AND mail_review_digest IS NULL`, args) != 1 || provider.calls != 0 {
+		t.Fatal("mail without original proof should finish without review")
 	}
 }
 
@@ -282,29 +292,21 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	audience := activityAudience(t, e, id)
 	fixture := &ownerFixture{id: id}
 	lease := capture.MailLease{Activity: id, Reader: e.Rep1, Until: time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC)}
-	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(reader, `UPDATE capture_import SET mail_due_at=@until WHERE activity_id=@id AND user_id=@reader`, pgx.StrictNamedArgs{"id": id, "until": lease.Until, "reader": lease.Reader})
-		return err
-	}); err != nil {
-		t.Fatal(err)
+	e.WsExec(t, `UPDATE capture_import SET mail_due_at=@until WHERE activity_id=@id AND user_id=@reader`, pgx.StrictNamedArgs{"id": id, "until": lease.Until, "reader": lease.Reader})
+	before, err := e.Activities.MailSnapshot(reader, id)
+	if err != nil || localMail(before, at).Stop != mailDisabled {
+		t.Fatalf("expected mail needing review, err %v", err)
 	}
-	check := func(route completer, want string) {
-		t.Helper()
-		got, err := assessOwnerMail(reader, e.DB(), e.Activities, route, lease, at)
-		if err != nil || got != want {
-			t.Fatalf("assessment %q, want %q, err %v", got, want, err)
-		}
-	}
-	check(nil, "disabled")
-	route := fixture
 	cancelled, cancel := context.WithCancel(reader)
 	defer cancel()
 	fixture.refuse = cancel
-	if _, err := assessOwnerMail(cancelled, e.DB(), e.Activities, route, lease, at); !errors.Is(err, ai.ErrMailNotAttempted) {
+	if _, err := reviewOwnerMail(cancelled, e.DB(), e.Activities, fixture, lease, before, at); !errors.Is(err, ai.ErrMailNotAttempted) {
 		t.Fatalf("refusal: %v", err)
 	}
 	fixture.refuse = nil
-	check(route, mailAccepted)
+	if got, err := reviewOwnerMail(reader, e.DB(), e.Activities, fixture, lease, before, at); err != nil || got != mailAccepted {
+		t.Fatalf("review %q, err %v", got, err)
+	}
 	if err := e.DB().Tx(reader, func(tx pgx.Tx) error {
 		s, err := e.Activities.MailSnapshot(reader, id)
 		if err != nil {
@@ -323,7 +325,14 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	check(route, "reuse")
+	ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
+	e.WsExec(t, `UPDATE capture_import SET mail_due_at=now(), mail_review_digest=NULL, mail_review_lease=NULL WHERE activity_id=@id`, pgx.StrictNamedArgs{"id": id})
+	if err := drainOwnerMail(ctx, InstallationDB(e.Pool), fixture, idleMailPool); err != nil {
+		t.Fatal(err)
+	}
+	if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND mail_due_at IS NULL AND mail_review_digest IS NULL`, pgx.StrictNamedArgs{"id": id}) != 1 {
+		t.Fatal("expected reuse without a review reservation")
+	}
 	s, err := e.Activities.MailSnapshot(reader, id)
 	if err != nil {
 		t.Fatal(err)
