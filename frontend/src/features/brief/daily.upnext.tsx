@@ -13,11 +13,11 @@ import { taskHref } from "../../lib/taskreminders";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
 import { entryAbout, useEntryWhen } from "./daily.entry";
-import type { Recommendation } from "./daily.model";
+import type { NextRow } from "./daily.model";
 import { leadHref } from "./homeleadrow";
 
 /** Where an Up next row's work sits, worded as the Worklist words its entry. */
-function contextOf(rec: Recommendation): string | undefined {
+function contextOf(rec: NextRow): string | undefined {
   if (rec.entry) return entryAbout(rec.entry, rec.title);
   if (rec.deal)
     return [rec.deal.company?.name, rec.deal.name].filter(Boolean).join(" · ");
@@ -34,12 +34,20 @@ const LONG_TITLE = 60;
 function UpNextRow({
   rec,
   when,
-}: Readonly<{ rec: Recommendation; when: ReturnType<typeof useEntryWhen> }>) {
+}: Readonly<{ rec: NextRow; when: ReturnType<typeof useEntryWhen> }>) {
+  const t = useT();
   const due = rec.entry ? when(rec.entry) : undefined;
-  const context = contextOf(rec);
+  const context = [rec.worklist && t("nav.worklist"), contextOf(rec)]
+    .filter(Boolean)
+    .join(" · ");
   const title = (
     <>
-      <span className="daily-entry-name t-voice-row" data-voice>
+      <span
+        className={
+          rec.worklist ? "daily-entry-name" : "daily-entry-name t-voice-row"
+        }
+        data-voice={!rec.worklist || undefined}
+      >
         {rec.title}
       </span>
       {(context || due?.text) && (
@@ -76,7 +84,7 @@ function UpNextRow({
 function UpNextLink({
   rec,
   children,
-}: Readonly<{ rec: Recommendation; children: ReactNode }>) {
+}: Readonly<{ rec: NextRow; children: ReactNode }>) {
   const openSource = useOpenSource();
   const href =
     rec.kind === "deal"
@@ -112,9 +120,7 @@ function UpNextLink({
  * none. Five show when the column has room and the titles are short, three
  * otherwise, and "Show N more" opens the rest in place.
  */
-export function UpNext({
-  recs,
-}: Readonly<{ recs: readonly Recommendation[] }>) {
+export function UpNext({ recs }: Readonly<{ recs: readonly NextRow[] }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();

@@ -235,10 +235,10 @@ func (s reviewStamp) confirm(ctx context.Context, tx pgx.Tx, result homereview.R
 	if tag.RowsAffected() != 1 {
 		return apperrors.ErrConflict
 	}
-	return s.recordPublication(ctx, tx, result.Revision)
+	return s.recordPublication(ctx, tx, result, nil)
 }
 
-func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.Result, now, next time.Time) error {
+func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.Result, prior *homereview.Result, now, next time.Time) error {
 	if err := s.lockPublication(ctx, tx, result, now); err != nil {
 		return err
 	}
@@ -261,10 +261,10 @@ func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.R
 	if tag.RowsAffected() != 1 {
 		return apperrors.ErrConflict
 	}
-	return s.recordPublication(ctx, tx, result.Revision)
+	return s.recordPublication(ctx, tx, result, prior)
 }
 
-func (s reviewStamp) recordPublication(ctx context.Context, tx pgx.Tx, revision string) error {
+func (s reviewStamp) recordPublication(ctx context.Context, tx pgx.Tx, result homereview.Result, prior *homereview.Result) error {
 	const object = "home_review"
 	action := "update"
 	before := map[string]string{"revision": s.revision.String()}
@@ -272,8 +272,8 @@ func (s reviewStamp) recordPublication(ctx context.Context, tx pgx.Tx, revision 
 		action = "create"
 		before = nil
 	}
-	image := map[string]string{"revision": revision}
-	audit, err := storekit.Audit(ctx, tx, action, object, s.reader, before, image)
+	image := map[string]string{"revision": result.Revision}
+	audit, err := storekit.AuditWithEvidence(ctx, tx, action, object, s.reader, before, image, result.PriorityHistory(prior))
 	if err != nil {
 		return err
 	}

@@ -13556,7 +13556,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để cấp lại quyền đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác.",
   "homeReview.unavailable": "Chưa có đánh giá mới về các ưu tiên.",
   "homeReview.previous":
-    "Lần đánh giá gần nhất vào {when}. Hoạt động mới sẽ được xem xét trong lần đánh giá tiếp theo.",
+    "AI đánh giá lúc {when}. Các công việc trong Danh sách công việc được cập nhật riêng.",
   "homeReview.pending": "Chưa chọn việc ưu tiên.",
   "homeReview.access": "Xem quyền truy cập",
   "homeReview.partial": "Một số ưu tiên chưa được xem xét.",
@@ -27321,6 +27321,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.check.failed": "Chọn văn bản và sao chép thủ công.",
   "daily.priority.open": "Mở việc",
   "daily.priority.nextAvailable": "Việc tiếp theo hiện có",
+  "daily.priority.openTasks": "Công việc khẩn cấp trong Danh sách công việc",
   "daily.priority.quiet": "Hiện không có ưu tiên nào.",
   "daily.priority.unassessed_one": "{count} deal chưa được đánh giá.",
   "daily.priority.unassessed_other": "{count} deal chưa được đánh giá.",

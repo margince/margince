@@ -335,7 +335,7 @@ func (s Scheduler) restore(ctx context.Context, stamp reviewStamp, day reviewDay
 		if !fresh && next.After(local) {
 			next = local
 		}
-		return stamp.publish(ctx, tx, candidate.Result, local, next)
+		return stamp.publish(ctx, tx, candidate.Result, nil, local, next)
 	})
 }
 
@@ -364,7 +364,7 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	}
 	publish := func(snapshot reviewStamp) error {
 		result.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
-		return s.DB.Tx(ctx, func(tx pgx.Tx) error { return snapshot.publish(ctx, tx, result, local, next) })
+		return s.DB.Tx(ctx, func(tx pgx.Tx) error { return snapshot.publish(ctx, tx, result, input.Prior, local, next) })
 	}
 	if err := publish(stamp); !errors.Is(err, apperrors.ErrConflict) {
 		return err

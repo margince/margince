@@ -68,10 +68,11 @@ func (s *Service) WithHomeLeads(src HomeLeadSource) *Service {
 
 // homeLeadDay is the reader's day the lead rows are judged against.
 type homeLeadDay struct {
-	asOf   time.Time
-	loc    *time.Location
-	brief  *time.Time
-	review *crmcontracts.HomeReview
+	represented map[string]bool
+	asOf        time.Time
+	loc         *time.Location
+	brief       *time.Time
+	review      *crmcontracts.HomeReview
 }
 
 // homeLeadSection sorts the leads into Home's rows and the folded line.
@@ -141,6 +142,9 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 	}
 	for rank, entry := range shown {
 		out.Rows = append(out.Rows, homeLeadRow(entry, rank, day))
+		if day.represented != nil && entry.state == crmcontracts.HomeLeadRowStateAttemptDue && entry.lead.NextTaskID != nil {
+			day.represented[entry.lead.NextTaskID.String()] = true
+		}
 	}
 	return out
 }
