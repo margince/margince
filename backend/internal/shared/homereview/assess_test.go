@@ -32,6 +32,7 @@ func TestOnlyCurrentEvidenceCanAppearInAnUpdate(t *testing.T) {
 	}
 	for _, bad := range []string{
 		`{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Call again.","review":""}]}`,
+		`{"first":"f1","decisions":[{"id":"f1","action":"wait","why":"Buyer requested Friday.","review":"2026-06-19"}]}`,
 		`{"first":"","decisions":[{"id":"f1","action":"wait","why":"See r1.","review":"2026-06-19"}]}`,
 		`{"first":"","decisions":[{"id":"f1","action":"wait","why":"Wait.","review":"2026-06-20"}]}`,
 		`{"first":"","decisions":[{"id":"f2","action":"wait","why":"Wait.","review":"2026-06-19"}]}`,
@@ -811,5 +812,27 @@ func TestDisputedSecondTaskKeepsACommitmentDuringAPause(t *testing.T) {
 	second := got.Decisions[1]
 	if second.ID != "second" || second.Action != "check" || utf8.RuneCountInString(second.Why) != longestReason+1 || !strings.HasSuffix(second.Why, "…") {
 		t.Errorf("second action: %+v", second)
+	}
+}
+
+func TestPausedDealDoesNotHideTodaysWork(t *testing.T) {
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{
+		{ID: "paused", Kind: "deal", Summary: "Wait until Friday.", WaitingUntil: "2026-06-19"},
+		{ID: "call", Kind: "task", Summary: "Call the buyer today.", Owner: "me", Obligation: true},
+	}}, time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, first := range []string{"f1", "f2", "f3"} {
+		out, err := review.Accept(json.RawMessage(`{"first":"` + first + `","decisions":[{"id":"f1","action":"wait","why":"Buyer asked for Friday.","review":"2026-06-19"},{"id":"f2","action":"act","why":"Call the buyer.","review":""}]}`))
+		if first != "f2" {
+			if err == nil {
+				t.Fatalf("accepted invalid priority %s", first)
+			}
+			continue
+		}
+		if err != nil || out.First != "call" || out.Partial || len(out.Decisions) != 2 || out.Decisions[0].Action != waitAction {
+			t.Fatalf("%s: %+v %v", first, out, err)
+		}
 	}
 }
