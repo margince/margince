@@ -107,7 +107,7 @@ func (plan RoutingConfig) bindMail(keys config.Lookup) (*mailClients, error) {
 		return nil, err
 	}
 	return &mailClients{
-		review:   trackClient(client, review.Provider, sharedProviderHealth),
+		review:   client,
 		decision: decisions, meta: embedInclusiveMeta(plan),
 	}, nil
 }

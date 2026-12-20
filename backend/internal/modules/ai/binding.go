@@ -112,6 +112,9 @@ func (b binding) withConfig(cfg RoutingConfig, decisions *decisionLane) binding 
 	b.decisions = decisions
 	plan := cfg.mailPlan()
 	b.mail, b.mailErr = plan.bindMail(cfg.keys)
+	if b.mail != nil {
+		b.mail.review = trackClient(b.mail.review, plan.Tiers[TierPremium].Provider, sharedProviderHealth)
+	}
 	b.ladders = cfg.TaskLadders
 	// ParseRouting defaults 0→defaultEmbedDimensions, but a programmatic
 	// RoutingConfig built without it (a hand-assembled test fixture) reaches
