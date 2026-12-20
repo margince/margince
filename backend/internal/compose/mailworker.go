@@ -41,7 +41,7 @@ func drainOwnerMail(ctx context.Context, db *database.DB, owner completer, press
 		if pressure(db) || ctx.Err() != nil {
 			break
 		}
-		if err := processOwnerMail(ctx, db, users, store, owner, l); err != nil {
+		if err := processOwnerMail(ctx, db, users, store, owner, l); err != nil && !errors.Is(err, apperrors.ErrConflict) {
 			return err
 		}
 	}
@@ -85,11 +85,7 @@ func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Serv
 		return l.Checkpoint(ctx, tx, disposition)
 	})
 	if itemErr == nil && err != nil {
-		if !errors.Is(err, apperrors.ErrConflict) {
-			return err
-		}
-		logMailResult(ctx, l, start, "stale", err)
-		return nil
+		return err
 	}
 	if itemErr != nil || claimed {
 		if claimed {
@@ -97,8 +93,7 @@ func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Serv
 		}
 		var disposition capture.MailDisposition
 		stop, disposition = mailOutcome(stop, itemErr)
-		err = db.Tx(ctx, func(tx pgx.Tx) error { return l.Checkpoint(ctx, tx, disposition) })
-		if err != nil && !errors.Is(err, apperrors.ErrConflict) {
+		if err := db.Tx(ctx, func(tx pgx.Tx) error { return l.Checkpoint(ctx, tx, disposition) }); err != nil {
 			return err
 		}
 	}

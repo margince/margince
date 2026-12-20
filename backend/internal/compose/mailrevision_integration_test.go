@@ -222,8 +222,8 @@ func TestMailQueueRecovery(t *testing.T) {
 		t.Fatalf("due leases %d, err %v", len(leases), err)
 	}
 	exec(`UPDATE capture_import SET mail_due_at=mail_due_at-interval '1 second' WHERE activity_id=@id`)
-	if err := processOwnerMail(ctx, db, identityServiceFor(db), e.Activities, nil, leases[0]); err != nil {
-		t.Fatal(err)
+	if err := processOwnerMail(ctx, db, identityServiceFor(db), e.Activities, nil, leases[0]); !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("expected reschedule conflict, got %v", err)
 	}
 	if e.WsCount(t, `SELECT count(*) FROM activity_mail_assessment WHERE activity_id=@id`, args) != 0 {
 		t.Fatal("lost checkpoint committed a prediction")

@@ -19,10 +19,14 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+// CaptureClassifyArgs starts the hourly label and assessment pass.
 type CaptureClassifyArgs struct{}
 
+// Kind identifies the pass in River.
 func (CaptureClassifyArgs) Kind() string { return "capture_classify" }
-func (CaptureClassifyArgs) FleetWide()   {}
+
+// FleetWide runs the pass once for the installation.
+func (CaptureClassifyArgs) FleetWide() {}
 
 // Labels feed the evidence digest, so the label pass precedes private assessment.
 type captureClassifyWorker struct {
