@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -165,9 +166,9 @@ func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T)
 	if activityAudience(t, e, ref.ID) != "participants" {
 		t.Fatal("shared a signing invitation")
 	}
-	route := mailRoute{}
+
 	snap := read()
-	result := route.assess(reader, snap, at)
+	result := localMail(snap, at)
 	if result.Stop != mailLocal || result.Assessment.Work != "work" || result.Assessment.Suggestions.Requests != 1 {
 		t.Fatalf("assignment: stop %s role %s origin %s suggestions %+v", result.Stop, snap.Evidence.Role.Role, snap.Evidence.Origin, result.Assessment.Suggestions)
 	}
@@ -183,7 +184,7 @@ func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T)
 	if err := e.Activities.CorrectMailWork(reader, ref.ID, key, new("automation")); err != nil {
 		t.Fatal(err)
 	}
-	corrected := route.assess(reader, read(), at)
+	corrected := localMail(read(), at)
 	if corrected.Assessment.Work != "automation" || corrected.Assessment.Suggestions.Requests != 0 {
 		t.Fatal("ignored reader correction")
 	}
@@ -232,8 +233,8 @@ func TestMailReceiptKeepsOriginalProofOnlyThroughInitialFileStorage(t *testing.T
 	check("unresolved")
 }
 
-func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
-	t.Parallel()
+func queuedReview(t *testing.T) (*integration.Env, context.Context, ids.UUID, time.Time) {
+	t.Helper()
 	e, reader, ctx, address, at := serviceMailbox(t)
 	e.GrantRole(t, e.Rep1, "rep")
 	raw := []byte("Message-ID: <review@example.test>\r\nFrom: editor@example.test\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) + "\r\nSubject: Scheduling\r\n\r\nPlease approve the revised schedule.")
@@ -248,24 +249,54 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	audience := activityAudience(t, e, ref.ID)
-	fixture := &ownerFixture{id: ref.ID}
-	lease := capture.MailLease{Activity: ref.ID, Reader: e.Rep1, Until: time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC)}
-	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_due_at=@until WHERE activity_id=@id AND user_id=@reader`, pgx.StrictNamedArgs{"id": ref.ID, "until": lease.Until, "reader": lease.Reader})
+	return e, reader, ref.ID, at
+}
+
+func TestOwnerMailMissingUsage(t *testing.T) {
+	t.Parallel()
+	e, _, id, _ := queuedReview(t)
+	ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
+	db := InstallationDB(e.Pool)
+	args := pgx.StrictNamedArgs{"id": id}
+	if err := db.Tx(ctx, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_due_at=now() WHERE activity_id=@id`, args)
 		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
-	check := func(route *mailRoute, want string) {
+	provider := &ownerFixture{id: id, missingUsage: true}
+	if err := drainOwnerMail(ctx, db, provider, func(*database.DB) bool { return false }); err != nil {
+		t.Fatal(err)
+	}
+	var deferred bool
+	if err := db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT mail_due_at>now() AND mail_review_digest IS NOT NULL AND NOT EXISTS (SELECT FROM activity_mail_assessment WHERE activity_id=@id) FROM capture_import WHERE activity_id=@id`, args).Scan(&deferred)
+	}); err != nil || !deferred || provider.calls != 1 {
+		t.Fatalf("deferred=%t calls=%d err=%v", deferred, provider.calls, err)
+	}
+}
+
+func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
+	t.Parallel()
+	e, reader, id, at := queuedReview(t)
+	audience := activityAudience(t, e, id)
+	fixture := &ownerFixture{id: id}
+	lease := capture.MailLease{Activity: id, Reader: e.Rep1, Until: time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC)}
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(reader, `UPDATE capture_import SET mail_due_at=@until WHERE activity_id=@id AND user_id=@reader`, pgx.StrictNamedArgs{"id": id, "until": lease.Until, "reader": lease.Reader})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	check := func(route completer, want string) {
 		t.Helper()
 		got, err := assessOwnerMail(reader, e.DB(), e.Activities, route, lease, at)
 		if err != nil || got != want {
 			t.Fatalf("assessment %q, want %q, err %v", got, want, err)
 		}
 	}
-	check(&mailRoute{}, "disabled")
-	route := &mailRoute{owner: fixture}
+	check(nil, "disabled")
+	route := fixture
 	cancelled, cancel := context.WithCancel(reader)
 	defer cancel()
 	fixture.refuse = cancel
@@ -275,7 +306,7 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	fixture.refuse = nil
 	check(route, mailAccepted)
 	if err := e.DB().Tx(reader, func(tx pgx.Tx) error {
-		s, err := e.Activities.MailSnapshot(reader, ref.ID)
+		s, err := e.Activities.MailSnapshot(reader, id)
 		if err != nil {
 			return err
 		}
@@ -293,11 +324,11 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(route, "reuse")
-	s, err := e.Activities.MailSnapshot(reader, ref.ID)
+	s, err := e.Activities.MailSnapshot(reader, id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fixture.calls != 2 || s.Decision.Work != "work" || !s.Decision.Fresh || s.ExistingWork || activityAudience(t, e, ref.ID) != audience {
+	if fixture.calls != 2 || s.Decision.Work != "work" || !s.Decision.Fresh || s.ExistingWork || activityAudience(t, e, id) != audience {
 		t.Fatalf("calls %d, decision %+v, existing task %t", fixture.calls, s.Decision, s.ExistingWork)
 	}
 }

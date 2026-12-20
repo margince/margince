@@ -91,10 +91,9 @@ has no earlier context.
 
 The [evidence builder](../../backend/internal/modules/activities/mailevidence.go) strips marked
 quotes and signatures before keeping the beginning and end of a long message.
-The [model request](../../backend/internal/compose/mailroute.go) drops the oldest turns first
-if the encoded evidence is too large. Each turn keeps its direction. A forward, an unreadable
-turn or a cut excerpt marks the context as incomplete. Completed tasks go before open ones. If the current
-text still needs a cut, the request marks it as an excerpt. Only the current author's own
+The [model request](../../backend/internal/compose/ownerprompts.go) limits the current
+message and marks excerpts. Quoted text from that message may go with it. Separate thread records and task text stay local.
+Only the current author's own
 words can support a new request. The model cannot complete the proposal task.
 
 The [clause check](../../backend/internal/modules/activities/mailobligation.go) keeps the
@@ -132,6 +131,16 @@ Leave the schema in place. The [sender rule](relationship-graph.md#who-sent-a-re
 also applies with the queue off. If you [roll back the migration in development](../how-to/apply-migrations.md),
 stop writers until you restore the new functions. The old functions can count a member's mail
 against a contact again, and a completed data task will not run again on upgrade.
+
+The queue downgrade returns up to 128 waiting imports to the old worker. It refuses
+larger sets so the schema change cannot rewrite an entire mailbox. To prepare a larger
+downgrade, stop capture writers and repeat this statement in separate transactions until
+it changes no rows. Keep the workers stopped until the downgrade finishes.
+
+```sql
+UPDATE public.capture_import SET mail_waiting = false, mail_due_at = now()
+WHERE id IN (SELECT id FROM public.capture_import WHERE mail_waiting LIMIT 128);
+```
 
 ### How the worker asks for a review
 
@@ -178,16 +187,20 @@ cannot pay for it again. A failed pass can therefore leave mail without a predic
 A new evidence revision can be assessed again. A payload that fails the safety check
 stays unresolved. File names contribute topic cues locally and stay out of prompts.
 
-The capture worker takes up to 32 imports per pass. It gives recent mail priority, then orders
-by turn within each mailbox and due time. It handles one message at a time and pauses when
-pool use reaches four fifths. A five-minute lease returns unfinished work after interruption.
-An unfinished claim waits five minutes to a day
-before another pass. Include these returns in capacity planning. Deleting an import
+The [queue](../../backend/internal/modules/capture/mailqueue.go) reads up to 64 imports from each end
+of the due index and picks up to 32. The oldest eligible import goes first. Within that page
+recent mail takes priority, with turns across readers. The worker starts each five-minute
+lease just before processing that message. It pauses when pool use reaches four fifths.
+Temporary failures wait five minutes to a day. Archived and restricted mail waits for
+restoration. Incomplete bodies and unseparated forwards wait for a message edit. Other missing evidence keeps a timed retry. A refusal before dispatch
+returns the reservation even if a thread refresh has replaced the lease.
+Deleting an import
 removes that reader’s assessment with it. Reconnecting cannot restore that choice.
 A settled privacy decision can change which earlier messages explain a reply.
 Once no sibling needs another verdict, the queue revisits that reader's machine
 assessments and unfinished claims in the thread. A late checkpoint cannot cancel
 the new pass. Imports that never entered the queue stay out.
+Individual failures log an error and leave other messages running. A checkpoint error stops the pass.
 A completed assessment survives a lost acknowledgement. The next pass reuses it. Watch the
 result, queue age and processing time in the mail assessment log. No subject, address or
 activity identifier is needed to aggregate these measures.
@@ -386,13 +399,12 @@ considering a task writer. The offline result cannot switch on a service.
 
 ## Budget a proposed route
 
-The offline comparison route checks permission on each
-attempt. A single call asks two questions about one message. Does the message matter
+The offline comparison reads saved answers without contacting a provider.
+The first vote answers two questions about one message. Does the message matter
 for work? Does the reader owe a specific action? An affirmative action vote requires a
 stronger pass to identify the exact clause. Either weak vote can also trigger that pass.
 A direct request or a promise in the author's words can prompt a second look even
-when the first vote missed it. An invalid answer can use one retry. Each attempt reserves a ceiling before
-dispatch. An unknown bill keeps that reservation. Stop the run and reconcile it before
+when the first vote missed it. An invalid answer can use one retry. The simulation reserves against recorded input and the output limit. An unknown bill keeps that reservation. Stop the run and reconcile it before
 starting another. A new process has no evidence of a previous allowance. Update the dated
 [rates](../../backend/internal/modules/ai/pricing.go) and regenerate the forecast when terms change.
 

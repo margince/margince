@@ -136,7 +136,7 @@ func (p *ownerPass) supportedActs() []activities.MailAct {
 func (p *ownerPass) assessment(s activities.MailSnapshot, r maileval.Ranking, now time.Time) mailResult {
 	v := mailVote{Choice: ownerWorkLabel}
 	switch {
-	case r.Work == mailActionYes, s.LocalAssessment(now).Work == ownerWorkLabel:
+	case r.Work == mailActionYes, p.input.Local.LocalWork:
 	case r.Work == mailActionNo && r.Protection == mailActionNo && r.ActionCandidate == mailActionNo && !s.Evidence.PartialMail() && s.Evidence.Wrapper == "":
 		v.Choice = mailNoise
 	default:

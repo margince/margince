@@ -13,14 +13,12 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/go-pdf/fpdf"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/config"
@@ -70,7 +68,7 @@ func TestMailRevisionIsolation(t *testing.T) {
 		t.Fatal("ordinary message must open alone and queue the unread reply")
 	}
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		leases, err := capture.ClaimOwnerMail(ctx, tx)
+		leases, err := capture.PendingOwnerMail(ctx, tx)
 		if err != nil {
 			return err
 		}
@@ -212,13 +210,13 @@ func TestMailQueueRecovery(t *testing.T) {
 	queue()
 	drain := func(paused bool) {
 		t.Helper()
-		if err := drainOwnerMail(ctx, db, &mailRoute{}, func(*database.DB) bool { return paused }); err != nil {
+		if err := drainOwnerMail(ctx, db, nil, func(*database.DB) bool { return paused }); err != nil {
 			t.Fatal(err)
 		}
 	}
 	drain(true)
 	if err := db.Tx(ctx, func(tx pgx.Tx) error {
-		leases, err := capture.ClaimOwnerMail(ctx, tx)
+		leases, err := capture.PendingOwnerMail(ctx, tx)
 		if err == nil && len(leases) != 1 {
 			t.Errorf("paused leases %d", len(leases))
 		}
@@ -247,20 +245,30 @@ func TestMailQueueRecovery(t *testing.T) {
 		t.Fatalf("expected one checkpoint, got %d (%v)", n, err)
 	}
 
-	// The queue must not checkpoint an unpriced prediction as completed work.
-	exec(`UPDATE activity SET body='The buyer approved the schedule.' WHERE id=@id`)
+	exec(`UPDATE activity SET body='',subject='' WHERE id=@id`)
 	queue()
-	provider := &mailProvider{choice: "work", action: mailActionNo, confidence: .99, first: "missing_usage"}
-	at := time.Date(2025, 12, 18, 0, 0, 0, 0, time.UTC)
-	route := &mailRoute{run: ai.NewMailRun(100000, at, ai.SeedModelRates(at)), cheap: mailStage{"gemini_decision", "gemini-decision-2"}, decide: provider, floor: .95, permit: func(context.Context, mailStage, string, string) bool { return true }}
-	if err := drainOwnerMail(ctx, db, route, func(*database.DB) bool { return false }); err != nil {
-		t.Fatal(err)
+	drain(false)
+	assertQueue := func(waiting bool) {
+		t.Helper()
+		var parked, ready bool
+		if err := db.Tx(ctx, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `SELECT mail_waiting,coalesce(mail_due_at<=now(),false) FROM capture_import WHERE activity_id=@id`, args).Scan(&parked, &ready)
+		}); err != nil || parked != waiting || ready == waiting {
+			t.Fatalf("waiting=%t ready=%t err=%v", parked, ready, err)
+		}
 	}
-	if err := db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT count(*) FROM activity_mail_assessment m JOIN capture_import i ON i.activity_id=m.activity_id AND i.user_id=m.reader_id WHERE i.activity_id=@id AND i.mail_due_at>now() AND m.version=1 AND m.work='automation'`, args).Scan(&n)
-	}); err != nil || n != 1 || provider.asked != 1 || route.run.Spend().Unknown != 1 {
-		t.Fatalf("unpriced call changed work or left the queue: rows=%d calls=%d spend=%+v err=%v", n, provider.asked, route.run.Spend(), err)
-	}
+	assertQueue(true)
+	exec(`UPDATE activity SET body='New message' WHERE id=@id`)
+	assertQueue(false)
+	exec(`UPDATE activity SET body_completeness='partial' WHERE id=@id`)
+	drain(false)
+	assertQueue(true)
+	exec(`UPDATE activity SET body_completeness='complete' WHERE id=@id`)
+	assertQueue(false)
+	exec(`UPDATE activity SET archived_at=now() WHERE id=@id`)
+	assertQueue(true)
+	exec(`UPDATE activity SET archived_at=NULL WHERE id=@id`)
+	assertQueue(false)
 }
 
 func TestMailRevisionLateAttachment(t *testing.T) {
@@ -476,7 +484,7 @@ func TestSettledThreadRefreshesOwnerMailAfterPrivacyReview(t *testing.T) {
 			pgx.StrictNamedArgs{"reply": reply, "reader": e.Rep1, "other": other}); err != nil {
 			return err
 		}
-		leases, err := capture.ClaimOwnerMail(ctx, tx)
+		leases, err := capture.PendingOwnerMail(ctx, tx)
 		if err != nil {
 			return err
 		}
@@ -484,7 +492,7 @@ func TestSettledThreadRefreshesOwnerMailAfterPrivacyReview(t *testing.T) {
 			return fmt.Errorf("claimed %d imports", len(leases))
 		}
 		active = leases[0]
-		return nil
+		return active.Claim(ctx, tx)
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -494,10 +502,10 @@ func TestSettledThreadRefreshesOwnerMailAfterPrivacyReview(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
-		if err := active.Checkpoint(ctx, tx, true); err != nil {
+		if err := active.Checkpoint(ctx, tx, capture.FinishMail); err != nil {
 			return err
 		}
-		leases, err := capture.ClaimOwnerMail(ctx, tx)
+		leases, err := capture.PendingOwnerMail(ctx, tx)
 		if err != nil {
 			return err
 		}
