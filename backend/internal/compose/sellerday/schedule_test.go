@@ -449,7 +449,11 @@ func TestHiddenReviewSharesTheRemainingHoursWithTheReader(t *testing.T) {
 
 func TestChangedAccessDropsPriorLeadAdviceBeforeReview(t *testing.T) {
 	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
-	prior := publication{Result: homereview.Result{Reader: "rep", Day: now.Format(time.DateOnly), UsedTools: true, Reads: []homereview.ReadProof{{Ref: "r1", Kind: "activity", Digest: "original"}}, LeadSources: true, LeadEvidence: map[string]string{"lead:1": "old"}}}
+	var prior publication
+	prior.Reader, prior.Day = "rep", now.Format(time.DateOnly)
+	prior.UsedTools, prior.LeadSources = true, true
+	prior.Reads = []homereview.ReadProof{{Ref: "r1", Kind: "activity", Digest: "original"}}
+	prior.LeadEvidence = map[string]string{"lead:1": "old"}
 	body, err := json.Marshal(prior)
 	if err != nil {
 		t.Fatal(err)
