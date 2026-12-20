@@ -96,6 +96,10 @@ func (names roster) otherMemberNamed(why string, f Fact) bool {
 			return true
 		}
 	}
+	return names.otherFirstName(why, holder, grounded)
+}
+
+func (names roster) otherFirstName(why, holder, grounded string) bool {
 	// A first name alone needs a unique match and a capital inside a sentence.
 	for _, span := range nameWord.FindAllStringIndex(why, -1) {
 		word := why[span[0]:span[1]]

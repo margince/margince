@@ -196,23 +196,21 @@ func (d Decision) missingDealBrief(f Fact, day string) bool {
 		(!d.hasAdvice() || d.Action == routineAction && strings.TrimSpace(d.Why) == "")
 }
 
-// The same record may carry two promises. Only collapse the same action
-// title on linked records, never two tasks or a check and its buyer reply.
-func (r *Review) consolidate(out *Result) {
-	type action struct{ verb, headline, record string }
-	tasks, mails := map[action]int{}, map[action]int{}
-	rows := out.Decisions
-	first := out.First
-	keyFor := func(d Decision, record string) action {
-		title, _, _ := strings.Cut(d.Why, "\n")
-		return action{d.Action, fold(title), record}
-	}
+type actionKey struct{ verb, headline, record string }
+
+func (d Decision) keyFor(record string) actionKey {
+	title, _, _ := strings.Cut(d.Why, "\n")
+	return actionKey{d.Action, fold(title), record}
+}
+
+func (r *Review) linkedActions(rows []Decision) (map[actionKey]int, map[actionKey]int) {
+	tasks, mails := map[actionKey]int{}, map[actionKey]int{}
 	for i, d := range rows {
 		fact := r.facts[d.ID]
 		if !d.priority() || fact.WaitingUntil > r.input.Day || d.Review != "" || fact.Record == "" {
 			continue
 		}
-		key := keyFor(d, fact.Record)
+		key := d.keyFor(fact.Record)
 		switch {
 		case fact.Kind == taskKind && fact.Owner == "me":
 			if _, exists := tasks[key]; exists {
@@ -224,14 +222,22 @@ func (r *Review) consolidate(out *Result) {
 			mails[key] = i
 		}
 	}
+	return tasks, mails
+}
+
+// The same record may carry two promises. Only collapse the same action
+// title on linked records, never two tasks or a check and its buyer reply.
+func (r *Review) consolidate(out *Result) {
+	rows, first := out.Decisions, out.First
+	tasks, mails := r.linkedActions(rows)
 	for i, d := range rows {
 		fact := r.facts[d.ID]
 		if !d.priority() || fact.Kind != dealKind || fact.Obligation || d.Review != "" {
 			continue
 		}
-		task, hasTask := tasks[keyFor(d, fact.Record)]
+		task, hasTask := tasks[d.keyFor(fact.Record)]
 		hasTask = hasTask && task >= 0 && d.matchesTask(rows[task], r.facts[rows[task].ID])
-		mail, hasMail := mails[keyFor(d, d.Evidence)]
+		mail, hasMail := mails[d.keyFor(d.Evidence)]
 		if !hasTask && !hasMail {
 			continue
 		}
