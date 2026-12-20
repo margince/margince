@@ -72,6 +72,7 @@ export type DailyAdvice =
 
 export type DailyFront = Readonly<{
   advice: DailyAdvice;
+  urgent: readonly { entry: QueueEntry; item: WorklistItem }[];
   /** The keys a new Focus round begins with: recommended rows, then the queue's order. */
   round: readonly string[];
 }>;
@@ -189,6 +190,60 @@ function adviceOf(
   };
 }
 
+// The Worklist owns urgency. Keep these rows outside the saved AI result.
+function urgentTasks(
+  queue: readonly QueueEntry[],
+  picked: Set<string | undefined>,
+) {
+  const tasks: { entry: QueueEntry; item: WorklistItem }[] = [];
+  for (const entry of queue) {
+    const item =
+      entry.kind === "other"
+        ? entry.item
+        : entry.kind === "deal"
+          ? entry.task
+          : undefined;
+    if (
+      item?.source !== "task" ||
+      !item.urgent ||
+      item.batch ||
+      picked.has(entry.key) ||
+      picked.has(`activity:${item.id}`)
+    )
+      continue;
+    tasks.push({ entry, item });
+  }
+  return tasks;
+}
+
+export type NextRow = Pick<
+  Recommendation,
+  "kind" | "id" | "obligation" | "title" | "entry" | "deal" | "lead" | "item"
+> & { worklist?: boolean };
+
+export function nextRows(
+  front: DailyFront,
+  t: Translator,
+  locale: Locale,
+): readonly NextRow[] {
+  const { advice, urgent } = front;
+  const ranked = advice.state === "reviewed" ? advice.upNext : [];
+  return [
+    ...ranked,
+    ...urgent.map(
+      ({ entry, item }): NextRow => ({
+        obligation: `activity:${item.id}`,
+        kind: "activity",
+        id: item.id,
+        title: itemTitle(item, t, locale, true),
+        entry,
+        item,
+        worklist: true,
+      }),
+    ),
+  ];
+}
+
 // The front shows published advice. Focus can fill the remaining places with work already due.
 
 export function dailyFront(
@@ -202,11 +257,16 @@ export function dailyFront(
     !data || !review ? { state: "none" } : adviceOf(data, review, queue, stale);
   const picked = new Set(
     advice.state === "reviewed"
-      ? [advice.first, ...advice.upNext].map((rec) => rec?.entry?.key)
+      ? [advice.first, ...advice.upNext].flatMap((rec) => [
+          rec?.entry?.key,
+          rec?.obligation,
+        ])
       : [],
   );
+  if (advice.state === "pending") picked.add(advice.next?.key);
   return {
     advice,
+    urgent: urgentTasks(queue, picked),
     round: queue
       .filter(
         (e) =>
@@ -353,15 +413,17 @@ export function quietWords(
   plural: PluralTranslator,
   locale: Locale,
   data: HomeDeals | undefined,
-  advice: DailyAdvice,
+  front: DailyFront,
   stale: boolean,
 ): string {
+  const { advice, urgent } = front;
   if (stale || !data || !everySourceAnswered(data.sections))
     return t("home.sentence.unread");
   if (advice.state === "pending")
     return advice.next
       ? entryHeadline(advice.next, t, locale).text
       : t("homeReview.pending");
+  if (urgent.length) return t("daily.priority.openTasks");
   if (advice.state === "unavailable") return t("homeReview.unavailable");
   const unassessed = data.deals.filter((row) => row.assessment_pending).length;
   if (unassessed > 0)

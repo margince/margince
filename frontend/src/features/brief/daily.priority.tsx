@@ -33,6 +33,7 @@ import { Kicker } from "./daily.kicker";
 import {
   type DailyAdvice,
   type DailyFront,
+  nextRows,
   quietWords,
   type Recommendation,
 } from "./daily.model";
@@ -223,13 +224,13 @@ function LeadStory({
 /** What stands in the lead's place when no recommendation leads, with the way to the list. */
 function QuietLead({
   data,
-  advice,
+  front,
   pending,
   stale,
   work,
 }: Readonly<{
   data: HomeDeals | undefined;
-  advice: DailyAdvice;
+  front: DailyFront;
   pending: boolean;
   /** The last refresh failed, so what shows may be out of date. */
   stale: boolean;
@@ -249,7 +250,7 @@ function QuietLead({
   return (
     <DailyStrip
       titleId="brief-today"
-      title={quietWords(t, plural, locale, data, advice, stale)}
+      title={quietWords(t, plural, locale, data, front, stale)}
       action={
         work > 0 && (
           <>
@@ -333,9 +334,10 @@ export function DailyPriority({
 }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const t = useT();
   const { advice } = front;
   const first = advice.state === "reviewed" ? advice.first : undefined;
-  const upNext = advice.state === "reviewed" ? advice.upNext : [];
+  const upNext = nextRows(front, t, locale);
   const staleAsOf = data ? formatDateTime(data.as_of, locale, zone) : undefined;
   return (
     <div className="daily-front" data-single={upNext.length === 0 || undefined}>
@@ -348,7 +350,7 @@ export function DailyPriority({
         ) : (
           <QuietLead
             data={data}
-            advice={advice}
+            front={front}
             pending={pending}
             stale={stale}
             work={front.round.length}

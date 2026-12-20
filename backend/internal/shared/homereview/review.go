@@ -125,8 +125,8 @@ type Labels struct {
 
 // SourcesKnown excludes reviews whose quoted lead tasks cannot be traced
 // during targeted erasure.
-func (r Result) SourcesKnown() bool {
-	return r.LeadSources || len(r.LeadEvidence) == 0 && !slices.ContainsFunc(r.Decisions, func(d Decision) bool {
+func (out Result) SourcesKnown() bool {
+	return out.LeadSources || len(out.LeadEvidence) == 0 && !slices.ContainsFunc(out.Decisions, func(d Decision) bool {
 		return strings.HasPrefix(d.ID, "lead:")
 	})
 }

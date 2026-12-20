@@ -19,6 +19,7 @@ import {
   dealSaid,
   entryHeadline,
   isClearDay,
+  nextRows,
   ROUND_ROWS,
   recommendations,
 } from "./daily.model";
@@ -142,6 +143,43 @@ describe("the front page after a task is done", () => {
       expect(front.round[0]).toBe(lead?.entry?.key);
     },
   );
+
+  it("counts an urgent task named by its deal once through completion", () => {
+    const before = taskFirst(true);
+    const live: HomeDeals = {
+      ...before,
+      other_work: before.other_work.map((row) =>
+        row.source === "task" ? { ...row, urgent: true } : row,
+      ),
+      counts: {
+        ...before.counts,
+        work_through: 2,
+        other_things: 1,
+        deals_need_you: 1,
+      },
+    };
+    expect(frontOf(live).urgent).toHaveLength(0);
+    expect(done(live).counts).toMatchObject({
+      work_through: 1,
+      other_things: 1,
+      deals_need_you: 0,
+    });
+  });
+
+  it("does not repeat a reviewed task when the deal opens a separate internal check", () => {
+    const before = taskFirst(true);
+    const front = frontOf({
+      ...before,
+      deals: before.deals.map((row) => ({ ...row, private_check: true })),
+      other_work: before.other_work.map((row) =>
+        row.source === "task" ? { ...row, urgent: true } : row,
+      ),
+    });
+    expect(front.advice).toMatchObject({
+      first: { obligation: `activity:${id(3)}` },
+    });
+    expect(front.urgent).toHaveLength(0);
+  });
 
   it("keeps the task first when the write is refused and Home is read again", () => {
     // A refused write re-reads Home, which still holds the task.
@@ -568,4 +606,60 @@ it("uses the current task version when an older signal arrives first", () => {
     queue,
   );
   expect(picks.map((pick) => pick.item?.version)).toEqual([4]);
+});
+
+describe("live tasks alongside a saved review", () => {
+  const work = { ...taskRow(id(3), "Call the installer"), urgent: true };
+  const data = homeDeals(
+    [],
+    [
+      sentOffer(1, "Proposal"),
+      work,
+      {
+        ...taskRow(id(5), "Due later"),
+        urgent: true,
+        due_at: "2027-01-01T10:00:00Z",
+        due_group: "later",
+      },
+      taskRow(id(6), "Optional"),
+    ],
+    {
+      review: {
+        coverage: "pending",
+        as_of: "2026-12-20T10:04:00Z",
+        first: four[0].obligation,
+        decisions: [four[0]],
+      },
+    },
+  );
+  it("keeps the reviewed lead and shows only the urgent live task until completion", () => {
+    expect(picks(data).first).toBe(four[0].obligation);
+    const rows = nextRows(frontOf(data), t, "en");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      worklist: true,
+      title: work.title,
+      entry: { item: work },
+    });
+    expect(
+      nextRows(
+        frontOf(homeWithoutRows([{ id: work.id, source: "task" }], data)),
+        t,
+        "en",
+      ),
+    ).toEqual([]);
+  });
+  it("keeps the freshest task version and never duplicates the reviewed task", () => {
+    const reviewed = morning([four[2]], four[2].obligation);
+    const rows = [
+      { ...work, version: 1 },
+      { ...work, version: 2 },
+    ];
+    expect(
+      nextRows(frontOf({ ...reviewed, other_work: rows }), t, "en"),
+    ).toEqual([]);
+    expect(
+      nextRows(frontOf({ ...data, other_work: rows }), t, "en"),
+    ).toHaveLength(1);
+  });
 });

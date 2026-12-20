@@ -102,7 +102,14 @@ export function homeWithoutRows(
   );
   const settled = linked.filter((deal) => deal.counts_for_today);
   if (gone.length === 0 && linked.length === 0) return home;
-  const today = gone.filter(dueToday).length;
+  const today = gone.filter(
+    (item) =>
+      dueToday(item) &&
+      !(
+        item.source === "task" &&
+        settled.some((deal) => deal.action?.task_id === item.id)
+      ),
+  ).length;
   const own = (state: string) =>
     settled.filter((deal) => deal.state === state).length;
   const needYou = own("act_now") + own("review");

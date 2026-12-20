@@ -330,3 +330,21 @@ func TestHomeProspectsRankTheWholePortfolioWithoutAddingWork(t *testing.T) {
 		t.Fatalf("due work = %+v", dayOut)
 	}
 }
+
+func TestOnlyTheDisplayedLeadAttemptAbsorbsItsUrgentTask(t *testing.T) {
+	day := leadDay()
+	day.represented = map[string]bool{}
+	lead := dueAttempt("Buyer", -5, 30)
+	task := ids.NewV7()
+	lead.NextTaskID = &task
+	leads := homeLeadSection([]contacts.HomeLead{lead}, day)
+	queue := []crmcontracts.WorklistItem{
+		{Id: task.String(), Source: sourceTask, Subject: aboutRecord(subjectLead, lead.ID), Urgent: new(true)},
+		{Id: "second", Source: sourceTask, Subject: aboutRecord(subjectLead, lead.ID), Urgent: new(true)},
+	}
+	other, _, _ := sortHomeDay(queue, nil, day.represented)
+	counts := homeCounts(nil, other, 0, len(leads.Rows), day.asOf, day.loc)
+	if len(leads.Rows) != 1 || len(other) != 1 || other[0].Id != "second" || counts.WorkThrough != 2 {
+		t.Fatalf("lost a second task or repeated an attempt: %+v, %+v", other, counts)
+	}
+}
