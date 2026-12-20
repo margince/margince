@@ -51,8 +51,10 @@ func TestHomeReviewQuotingALeadsTaskGoesWithTheMessageTheTaskCameFrom(t *testing
 	message := note("Casey wants a quote for 40 level sensors.", now.Add(-48*time.Hour))
 	const taskSubject = "Quote Casey forty level sensors"
 	var task struct{ ID string }
-	call(http.MethodPost, "activities", integration.AnyMap{"kind": "task", "source": "manual", "subject": taskSubject, "assignee_id": colleague.String(),
-		"source_activity_id": message, "links": links}, &task, http.StatusCreated)
+	call(http.MethodPost, "activities", integration.AnyMap{
+		"kind": "task", "source": "manual", "subject": taskSubject, "assignee_id": colleague.String(),
+		"source_activity_id": message, "links": links,
+	}, &task, http.StatusCreated)
 	// Later touches take the lead's citation slots, as a busy lead's do.
 	for i, subject := range []string{"Casey called back.", "Casey shared the floor plan.", "Casey confirmed the site visit."} {
 		note(subject, now.Add(time.Duration(i-3)*time.Hour))

@@ -20,11 +20,15 @@ func TestReusedLeadAdviceStaysHiddenOnceTheMailItReadIsNarrowed(t *testing.T) {
 	start := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
 	lead, mail := ids.NewV7(), ids.NewV7()
 	leadFact := Fact{ID: "lead:" + lead.String(), Kind: leadKind, Record: lead.String(), Summary: "Casey Lane (manual) status new; first reply pending false"}
-	mailFact := Fact{ID: "sent:" + mail.String(), Kind: sentKind, Owner: "me", Record: mail.String(), Summary: "sent by me to Casey; no reply visible: Rollout",
-		Entries: []Entry{{Record: mail.String(), Head: "sent", Text: "Attached is the quote for the rollout."}}}
+	mailFact := Fact{
+		ID: "sent:" + mail.String(), Kind: sentKind, Owner: "me", Record: mail.String(), Summary: "sent by me to Casey; no reply visible: Rollout",
+		Entries: []Entry{{Record: mail.String(), Head: "sent", Text: "Attached is the quote for the rollout."}},
+	}
 
-	first := Input{Reader: "rep", Day: start.Format(time.DateOnly), Revision: "1", Facts: []Fact{leadFact, mailFact},
-		Subjects: &model.Subjects{Leads: []ids.UUID{lead}, Activities: []ids.UUID{mail}}}
+	first := Input{
+		Reader: "rep", Day: start.Format(time.DateOnly), Revision: "1", Facts: []Fact{leadFact, mailFact},
+		Subjects: &model.Subjects{Leads: []ids.UUID{lead}, Activities: []ids.UUID{mail}},
+	}
 	run1, err := Prepare(first, start)
 	if err != nil {
 		t.Fatal(err)
@@ -45,8 +49,10 @@ func TestReusedLeadAdviceStaysHiddenOnceTheMailItReadIsNarrowed(t *testing.T) {
 	}
 	written.UsedTools, written.Reads = true, run1.Reads
 
-	second := Input{Reader: "rep", Day: first.Day, Revision: "2", Facts: []Fact{leadFact},
-		Subjects: &model.Subjects{Leads: []ids.UUID{lead}}, Prior: &written}
+	second := Input{
+		Reader: "rep", Day: first.Day, Revision: "2", Facts: []Fact{leadFact},
+		Subjects: &model.Subjects{Leads: []ids.UUID{lead}}, Prior: &written,
+	}
 	run2, err := Prepare(second, start.Add(time.Hour))
 	if err != nil || run2.NeedsModel() {
 		t.Fatalf("the unchanged lead was not reused: %v", err)

@@ -124,8 +124,8 @@ type Labels struct {
 	Threads map[string]string `json:"threads,omitempty"`
 }
 
-// A review without a source index for quoted lead tasks must be rebuilt
-// before it can take part in targeted erasure.
+// SourcesKnown excludes reviews whose quoted lead tasks cannot be traced
+// during targeted erasure.
 func (r Result) SourcesKnown() bool {
 	return r.LeadSources || len(r.LeadEvidence) == 0 && !slices.ContainsFunc(r.Decisions, func(d Decision) bool {
 		return strings.HasPrefix(d.ID, "lead:")
