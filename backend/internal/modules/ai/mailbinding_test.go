@@ -256,6 +256,13 @@ func TestMailProviderChoicesAreVisibleWithoutChangingSharedRoutes(t *testing.T) 
 	if err := router.Rebind(after); err != nil {
 		t.Fatal(err)
 	}
+	profile := router.ConfiguredProfile()
+	if len(profile.Providers) != 1 || string(profile.Providers[0]) != providerGemini || profile.InferenceMode != "cloud" {
+		t.Fatal("the provider list must disclose the mail route")
+	}
+	if !reflect.DeepEqual(profile.ConfiguredModels, publicConfiguredModels(before)) {
+		t.Fatal("mail changed the shared models in the profile")
+	}
 	defaults := cfg
 	defaults.Providers = map[string]ProviderSettings{
 		providerGemini:         {BaseURL: defaultGeminiBaseURL},
@@ -332,7 +339,7 @@ func TestGeminiEmbeddingAndSharedDecisionsDoNotSelectMail(t *testing.T) {
 	cfg.Profile = ProfileCloudFrontier
 	cfg.Embeddings.ProviderConfig = ProviderConfig{Provider: providerGemini, Model: "embedding"}
 	cfg.Decisions = &DecisionsConfig{Provider: providerGeminiDecision, Model: geminiDecisionModel}
-	stored, err := FromStored(cfg, cloudKeyFor(providerGemini, "test"))
+	stored, err := FromStored(StoredShape(cfg), cloudKeyFor(providerGemini, "test"))
 	if err != nil {
 		t.Fatal(err)
 	}
