@@ -421,7 +421,7 @@ func ValidateTierBinding(profile Profile, tier Tier, binding ProviderConfig) err
 func (cfg RoutingConfig) UnboundLadderWarnings() []string {
 	var warnings []string
 	for _, task := range RoutedTasks() {
-		ladder := taskLadders[task]
+		ladder := cfg.Ladder(task)
 		bound := false
 		for _, tier := range ladder {
 			if _, ok := cfg.Tiers[tier]; ok {

@@ -70,6 +70,8 @@ Generated from ` + "`" + `backend/api/ai-tasks.yaml` + "`" + `. A provider is **
 is ` + "`" + `down` + "`" + `, ` + "`" + `out_of_credit` + "`" + ` or ` + "`" + `unauthorized` + "`" + `; ` + "`" + `degraded` + "`" + ` still takes calls and blocks
 nothing. How a provider gets each status, and how it clears, is
 [ai-provider-health.md](../explanation/ai-provider-health.md).
+The table shows allowed tiers. A configured order can narrow the list.
+[Personal Home review](../explanation/ai-runtime.md) selects one tier by default.
 
 Three rules decide every row:
 

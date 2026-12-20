@@ -51,7 +51,7 @@ func usageWindowRefusal(from, to time.Time) *httperr.DetailedError {
 	return nil
 }
 
-// GetAiUsage implements (GET /ai/usage).
+// GetAiUsage reports calls, tokens and costs on the same UTC dates.
 func (h Handlers) GetAiUsage(w http.ResponseWriter, r *http.Request, params crmcontracts.GetAiUsageParams) {
 	from, to := h.meter.UsageWindow()
 	if params.From != nil {

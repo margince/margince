@@ -669,10 +669,8 @@ func TestSheetHeadLeavesOutTheRowThatNamesNoModelWhilePricingStillReadsIt(t *tes
 	}
 }
 
-// Two calls on one UTC date fall on different Los Angeles days. The report
-// lists them under different days. It prices each at the rate in force on its
-// own installation day.
-func TestCostReportDatesACallByTheInstallationDay(t *testing.T) {
+// One UTC bucket can span two rates when the installation is west of UTC.
+func TestCostReportUsesLocalRatesOnTheMeterUTCDate(t *testing.T) {
 	t.Parallel()
 	e := setupRateStore(t)
 	ctx := context.Background()
@@ -710,12 +708,7 @@ func TestCostReportDatesACallByTheInstallationDay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := map[string]int64{}
-	for _, dc := range report {
-		got[dc.Day.Format(time.DateOnly)] = dc.CostMicroUSD
-	}
-	want := map[string]int64{"2026-02-05": 1000, "2026-02-06": 2000}
-	if len(got) != len(want) || got["2026-02-05"] != want["2026-02-05"] || got["2026-02-06"] != want["2026-02-06"] {
-		t.Errorf("report by day = %v, want %v", got, want)
+	if len(report) != 1 || report[0].Day.Format(time.DateOnly) != "2026-02-06" || report[0].CostMicroUSD != 3000 {
+		t.Fatalf("want both calls on the sixth at their respective rates, got %+v", report)
 	}
 }

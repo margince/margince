@@ -27,7 +27,7 @@ func TestFeaturePolicyAgreesWithServingBudgetAndProfile(t *testing.T) {
 				if task == TaskEmbeddings {
 					continue
 				}
-				ladder, _, err := router.applyBudget(wsContext(t), task, taskLadders[task])
+				ladder, _, err := router.applyBudget(wsContext(t), task, cfg.Ladder(task))
 				if errors.Is(err, ErrBudgetDeferred) {
 					if row.Impact != "budget_blocked" {
 						t.Fatalf("%s: expected deferral", task)

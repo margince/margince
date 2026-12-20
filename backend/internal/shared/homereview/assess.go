@@ -287,8 +287,8 @@ func (d Decision) missingDealBrief(f Fact, day string) bool {
 const longestReason = 400
 
 func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDecision) (map[string]bool, error) {
-	seen := make(map[string]bool)
-	for i, answer := range decisions {
+	seen, leading := make(map[string]bool), true
+	for _, answer := range decisions {
 		id, ok := r.ids.ID(answer.ID)
 		if _, duplicate := seen[id]; !ok || duplicate {
 			return nil, errors.New("use each visible fact label at most once")
@@ -320,11 +320,14 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 		if first == "" && d.Action == actNow {
 			return nil, errors.New("place the urgent action first")
 		}
-		if i == 0 && d.ID == first && d.priority() {
-			out.First = id
+		// A valid pause can precede the ranked work but cannot be today's priority.
+		if leading && d.Action != waitAction {
+			leading = false
+			if d.ID == first && d.priority() {
+				out.First = id
+			}
 		}
-		d.ID = id
-		seen[id] = true
+		d.ID, seen[id] = id, true
 		out.Decisions = append(out.Decisions, d)
 	}
 	if first != "" && out.First == "" {
