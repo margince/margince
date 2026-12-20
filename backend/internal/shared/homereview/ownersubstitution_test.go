@@ -32,3 +32,9 @@ func TestAReplacedTaskReasonIsRecorded(t *testing.T) {
 		t.Error("the replaced reason left no log line, and Result carries no count of it")
 	}
 }
+
+func TestJoinedNamesDoNotEstablishAnotherOwner(t *testing.T) {
+	if !containsWord("xana ana ana", "ana ana") || containsWord("annaanna", "anna") || containsWord("tú5", "tú") || !containsWord("annaanna, anna.", "anna") {
+		t.Fatal("name boundaries changed after a partial match")
+	}
+}

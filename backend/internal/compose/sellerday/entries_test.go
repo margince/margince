@@ -10,6 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -121,7 +122,7 @@ func TestTheMostOverdueEnquiryIsReadFirst(t *testing.T) {
 		{Name: "overdue", OwesReply: true, Deadline: &soon},
 	}
 	var order []string
-	for _, l := range urgentFirst(leads) {
+	for _, l := range attention.ReviewLeadOrder(leads) {
 		order = append(order, l.Name)
 	}
 	if got := strings.Join(order, ","); got != "overdue,later,no deadline,quiet" {
@@ -138,7 +139,7 @@ func TestEnquiriesDueAtOnceAreReadNewestFirst(t *testing.T) {
 		{Name: "older", OwesReply: true, Deadline: &due, LastInboundAt: &older},
 		{Name: "newer", OwesReply: true, Deadline: &due, LastInboundAt: &newer},
 	}
-	if first := urgentFirst(leads)[0].Name; first != "newer" {
+	if first := attention.ReviewLeadOrder(leads)[0].Name; first != "newer" {
 		t.Fatalf("%s read first", first)
 	}
 }

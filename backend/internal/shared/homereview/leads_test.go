@@ -207,3 +207,23 @@ func TestOnlyACitedLeadRefusalCanReleaseItsOwnReply(t *testing.T) {
 		}
 	}
 }
+
+func TestPartialRefusalKeepsTheConversationAvailableForReview(t *testing.T) {
+	for _, intent := range []string{"opt_out", "declined"} {
+		f := Fact{ID: "lead", Kind: leadKind, Obligation: true, BuyerEvidence: []string{"Please cancel my order. Do not email me."}, Entries: []Entry{{Head: "RECEIVED", Record: "message"}}}
+		raw := json.RawMessage(fmt.Sprintf(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"","lead_intent":%q,"deal_quote":"Do not email me."}]}`, intent))
+		got, err := taskReview(t, Input{Language: "en", Facts: []Fact{f}}).Accept(raw)
+		if err != nil || len(got.Decisions) != 1 || got.Partial {
+			t.Fatalf("review lost: %+v %v", got, err)
+		}
+		d := got.Decisions[0]
+		if d.Action != routineAction || d.LeadIntent != unclearIntent || d.SuggestDeal || !strings.Contains(d.Why, "latest message") {
+			t.Fatalf("lost open request: %+v", d)
+		}
+		f.Obligation = false
+		quiet, err := taskReview(t, Input{Facts: []Fact{f}}).Accept(raw)
+		if err != nil || len(quiet.Decisions) != 1 || quiet.Decisions[0].Action != skipAction {
+			t.Fatalf("unexpected work: %+v %v", quiet, err)
+		}
+	}
+}

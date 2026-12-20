@@ -101,24 +101,15 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 			d.SuggestDeal = nil
 		}
 		if assessed && lead.NextTaskDueAt == nil {
-			switch d.Action {
-			case crmcontracts.HomeDecisionActionRoutine:
-				if outsideSales(d.LeadIntent) && day.review.Coverage != crmcontracts.HomeReviewCoveragePending {
-					due = false
-				}
-			case crmcontracts.HomeDecisionActionSkip, crmcontracts.HomeDecisionActionWait:
-				if day.review.Coverage != crmcontracts.HomeReviewCoveragePending {
-					due = false
-				}
-			case crmcontracts.HomeDecisionActionAct, crmcontracts.HomeDecisionActionCheck:
-				if !due {
-					state, due = crmcontracts.HomeLeadRowStateAttemptDue, true
-				}
+			quiet := d.Action == crmcontracts.HomeDecisionActionSkip || d.Action == crmcontracts.HomeDecisionActionWait ||
+				d.Action == crmcontracts.HomeDecisionActionRoutine && outsideSales(d.LeadIntent)
+			if quiet && day.review.Coverage != crmcontracts.HomeReviewCoveragePending {
+				due = false
 			}
-		}
-		// Waiting for a buyer still leaves the seller free to review a deal internally.
-		if !due && d.SuggestDeal != nil && *d.SuggestDeal && lead.NextTaskDueAt == nil {
-			state, due = crmcontracts.HomeLeadRowStateAttemptDue, true
+			// Waiting for a buyer still leaves the seller free to review a deal internally.
+			if !due && (actionable(d) || d.SuggestDeal != nil && *d.SuggestDeal) {
+				state, due = crmcontracts.HomeLeadRowStateAttemptDue, true
+			}
 		}
 		if due {
 			shown = append(shown, homeLeadEntry{lead: lead, state: state, decision: d})
@@ -197,8 +188,7 @@ func repliedToday(lead contacts.HomeLead, day homeLeadDay) bool {
 	if sent == nil || lead.LastInboundAt == nil || !sent.After(*lead.LastInboundAt) {
 		return false
 	}
-	const dayKey = "2006-01-02"
-	return sent.In(day.loc).Format(dayKey) == day.asOf.In(day.loc).Format(dayKey)
+	return sent.In(day.loc).Format(time.DateOnly) == day.asOf.In(day.loc).Format(time.DateOnly)
 }
 
 // homeLeadWaiting lists the leads that wait for an answer, the oldest reply first.
@@ -218,22 +208,52 @@ func homeLeadWaiting(waiting []contacts.HomeLead) *[]crmcontracts.HomeLeadWaitin
 	return &out
 }
 
+// ReviewLeadOrder keeps the most urgent first replies even if only part
+// of the portfolio fits. Ties go to the newest conversation.
+func ReviewLeadOrder(leads []contacts.HomeLead) []contacts.HomeLead {
+	latest := func(l contacts.HomeLead) *time.Time {
+		if newestFirst(l.LastInboundAt, l.LastOutboundAt) < 0 {
+			return l.LastInboundAt
+		}
+		return l.LastOutboundAt
+	}
+	out := slices.Clone(leads)
+	slices.SortStableFunc(out, func(a, b contacts.HomeLead) int {
+		return cmp.Or(firstReplyOrder(replyOrder{a.OwesReply, a.Deadline}, replyOrder{b.OwesReply, b.Deadline}), newestFirst(latest(a), latest(b)))
+	})
+	return out
+}
+
+func leadRank(preferred bool) int {
+	if preferred {
+		return 0
+	}
+	return 1
+}
+
+type replyOrder struct {
+	owed     bool
+	deadline *time.Time
+}
+
+func firstReplyOrder(a, b replyOrder) int {
+	if a.owed && b.owed {
+		return compareTimes(a.deadline, b.deadline)
+	}
+	return leadRank(a.owed) - leadRank(b.owed)
+}
+
 // compareHomeLeads orders the rows. Leads waiting for a first reply come first,
 // by the time left. Attempts and answers due now follow, then the score.
 func compareHomeLeads(a, b homeLeadEntry) int {
 	waitingA, waitingB := a.state == crmcontracts.HomeLeadRowStateReplyDue, b.state == crmcontracts.HomeLeadRowStateReplyDue
-	if waitingA != waitingB {
-		if waitingA {
-			return -1
-		}
-		return 1
+	if c := firstReplyOrder(replyOrder{waitingA, a.lead.Deadline}, replyOrder{waitingB, b.lead.Deadline}); c != 0 {
+		return c
 	}
-	if waitingA {
-		if c := compareTimes(a.lead.Deadline, b.lead.Deadline); c != 0 {
+	if !waitingA {
+		if c := compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt); c != 0 {
 			return c
 		}
-	} else if c := compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt); c != 0 {
-		return c
 	}
 	return cmp.Or(
 		cmp.Compare(b.lead.Score, a.lead.Score),
@@ -244,13 +264,8 @@ func compareHomeLeads(a, b homeLeadEntry) int {
 
 // compareTimes puts the earlier instant first and a missing one last.
 func compareTimes(a, b *time.Time) int {
-	switch {
-	case a == nil && b == nil:
-		return 0
-	case a == nil:
-		return 1
-	case b == nil:
-		return -1
+	if a == nil || b == nil {
+		return leadRank(a != nil) - leadRank(b != nil)
 	}
 	return a.Compare(*b)
 }
@@ -294,20 +309,11 @@ func homeLeadFold(folded []homeLeadEntry) *crmcontracts.HomeLeadsFolded {
 			return b.lead.SharedEmailAt.Compare(*a.lead.SharedEmailAt)
 		}
 		if a.preview > 0 {
-			if c := compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt); c != 0 {
-				return c
-			}
-			if c := newestFirst(a.lead.LastInboundAt, b.lead.LastInboundAt); c != 0 {
+			if c := cmp.Or(compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt), newestFirst(a.lead.LastInboundAt, b.lead.LastInboundAt)); c != 0 {
 				return c
 			}
 		}
-		if (a.decision.Why == "") != (b.decision.Why == "") {
-			if a.decision.Why != "" {
-				return -1
-			}
-			return 1
-		}
-		return cmp.Or(b.lead.CreatedAt.Compare(a.lead.CreatedAt), cmp.Compare(a.lead.ID.String(), b.lead.ID.String()))
+		return cmp.Or(leadRank(a.decision.Why != "")-leadRank(b.decision.Why != ""), b.lead.CreatedAt.Compare(a.lead.CreatedAt), slices.Compare(a.lead.ID[:], b.lead.ID[:]))
 	})
 	const limit = 50
 	entries := make([]crmcontracts.HomeQuietLead, 0, min(len(folded), limit))

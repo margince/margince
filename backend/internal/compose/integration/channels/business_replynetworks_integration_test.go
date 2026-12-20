@@ -193,6 +193,9 @@ func TestAWhatsAppReplyMetaReportsFailedReadsAsNotDelivered(t *testing.T) {
 	if got := c.count(t, `SELECT count(*) FROM comms_outbound WHERE activity_id = $1 AND bounced_at IS NOT NULL`, sent.Id.String()); got != 1 {
 		t.Fatalf("%d bounced deliveries for the reply after Meta reported it failed, want 1", got)
 	}
+	if n := c.count(t, `SELECT count(*) FROM activity WHERE source_system='business_chat_reply' AND source_activity_id=$1 AND NOT is_done`, asked.id); n != 1 {
+		t.Fatalf("after a failed delivery got %d open reply tasks, want one", n)
+	}
 }
 
 // Past a day since the customer last wrote, Meta takes no free-form message.
@@ -428,5 +431,32 @@ func TestAPhoneMessageToAnotherNumberLeavesTheWindowClosed(t *testing.T) {
 	closed := crmcontracts.ActivityBusinessReplyRefusalWindowClosed
 	if offer := c.businessReplyOffer(t, filed.id); offer == nil || offer.Refusal == nil || *offer.Refusal != closed {
 		t.Errorf("number 7107 offers %+v, want Reply disabled: the customer wrote to 7108 only", offer)
+	}
+}
+
+func TestAChatReplyLeavesCompetingTasksOpen(t *testing.T) {
+	t.Parallel()
+	c := setupWhatsApp(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	n := c.connectNumber(t, "7112")
+	// Separate questions by phone and business ID precede the first proof
+	// that both identifiers belong to one contact.
+	for _, delivery := range []string{
+		waInboundAt(n.phoneID, "wamid.P1", "Does it ship today?", time.Unix(1764000100, 0)),
+		waChange("messages", n.phoneID, `{"profile":{"name":"Ada"},"user_id":"US.10"}`, "messages",
+			`{"from_user_id":"US.10","id":"wamid.P2","timestamp":"1764000200","type":"text","text":{"body":"Is there a warranty?"}}`),
+		waChange("messages", n.phoneID, `{"profile":{"name":"Ada"},"wa_id":"491701234567","user_id":"US.10"}`, "messages",
+			`{"from":"491701234567","from_user_id":"US.10","id":"wamid.P3","timestamp":"1764000300","type":"text","text":{"body":"Hello?"}}`),
+		waEcho(n.phoneID, "wamid.P4", "Yes."),
+	} {
+		c.deliverWA(t, n, delivery)
+		awaitWA(t, sub)
+	}
+	if _, found := c.waFiled(t, "wamid.P4"); !found {
+		t.Fatal("missing provider reply")
+	}
+	if got := c.count(t, `SELECT count(*) FROM activity WHERE source_system='business_chat_reply' AND NOT is_done`); got != 2 {
+		t.Fatalf("ambiguous reply left %d tasks open, want two", got)
 	}
 }

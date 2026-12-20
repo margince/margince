@@ -79,11 +79,24 @@ func (ranks reviewRanks) work(item crmcontracts.WorklistItem) int {
 	case item.Source == sourceWaiting:
 		return ranks["mail:"+item.Id]
 	case item.Source == sourceTask:
-		return ranks["activity:"+item.Id]
+		rank := ranks["activity:"+item.Id]
+		if id := foldedOffer(item); id != "" {
+			return max(rank, ranks["sent:"+id])
+		}
+		return rank
 	case item.Subject != nil:
 		return ranks[string(item.Subject.Type)+":"+item.Subject.Id.String()]
 	}
 	return 0
+}
+
+// A task can carry an unrelated source message. Only the merged reminder
+// has both its mail summary and the waiting reason.
+func foldedOffer(item crmcontracts.WorklistItem) string {
+	if item.Source == sourceTask && item.EmailSummary != nil && hasReason(item, "you_wrote_last") {
+		return item.EmailSummary.ActivityId.String()
+	}
+	return ""
 }
 
 func (ranks reviewRanks) orderWork(rows []crmcontracts.WorklistItem) {
@@ -115,6 +128,11 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 	for _, row := range day.Queue {
 		seen[row.Id] = true
 		delete(wanted, row.Id)
+		if id := foldedOffer(row); id != "" {
+			seen[id] = true
+			delete(wanted, id)
+			carryOffer(review, id, row.Id)
+		}
 	}
 	if !pending && len(wanted) == 0 {
 		return
@@ -150,6 +168,33 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 	}
 	if len(wanted) > 0 {
 		dropDecisions(review, "sent:", wanted)
+	}
+}
+
+// Point the review at the row with both Reply and Done. A task already
+// ranked in its own right keeps its advice.
+func carryOffer(review *crmcontracts.HomeReview, sent, task string) {
+	from, to := "sent:"+sent, "activity:"+task
+	rows := review.Decisions
+	offer := slices.IndexFunc(rows, func(d crmcontracts.HomeDecision) bool { return d.Obligation == from && actionable(d) })
+	if offer < 0 {
+		return
+	}
+	existing := slices.IndexFunc(rows, func(d crmcontracts.HomeDecision) bool { return d.Obligation == to })
+	if existing >= 0 && !actionable(rows[existing]) && rows[existing].Action != crmcontracts.HomeDecisionActionRoutine {
+		dropDecisions(review, "sent:", map[string]bool{sent: true})
+		return
+	}
+	if review.First != nil && *review.First == from {
+		review.First = &to
+	}
+	if existing >= 0 && actionable(rows[existing]) {
+		review.Decisions = slices.Delete(rows, offer, offer+1)
+		return
+	}
+	rows[offer].Obligation = to
+	if existing >= 0 {
+		review.Decisions = slices.Delete(rows, existing, existing+1)
 	}
 }
 

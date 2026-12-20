@@ -33,13 +33,7 @@ func derivedFrom(row ranked) string {
 	return record.Id.String()
 }
 
-// A review can carry a reminder even though finishing it settles no promise.
-func ownFollowUp(row ranked, reader ids.UUID) bool {
-	return row.item.Source == sourceTask && !reader.IsZero() &&
-		row.ownerRef == ownedBy(reader) && derivedFrom(row) != ""
-}
-
-// A review carries its reminder ahead of other tasks, then due order breaks ties.
+// Prefer the review that offers a reply, then the earliest due promise.
 type dueOrder struct {
 	review bool
 	due    time.Time
@@ -68,46 +62,34 @@ func dueOrderOf(row ranked) dueOrder {
 // reader's stays as it was.
 func foldFollowUpsIntoPromises(rows []ranked, reader ids.UUID) []ranked {
 	rows = groupTaskSignals(rows)
-	reminders := map[string]ranked{}
-	for _, row := range rows {
-		if row.item.Source == sourceAwaitingReply {
-			reminders[derivedFrom(row)] = row
-		}
+	if reader.IsZero() {
+		return rows
 	}
-	promises := map[string]int{}
+	promises, reminders := map[string]int{}, map[string]int{}
 	for i, row := range rows {
-		email := derivedFrom(row)
-		if _, waits := reminders[email]; !waits || !ownFollowUp(row, reader) {
+		if row.item.Source == sourceAwaitingReply {
+			reminders[derivedFrom(row)] = i
 			continue
 		}
-		if at, held := promises[email]; !held || dueOrderOf(row).before(dueOrderOf(rows[at])) {
+		if row.item.Source != sourceTask || row.ownerRef != ownedBy(reader) {
+			continue
+		}
+		email := derivedFrom(row)
+		if at, held := promises[email]; email != "" && (!held || dueOrderOf(row).before(dueOrderOf(rows[at]))) {
 			promises[email] = i
 		}
 	}
-	if len(promises) == 0 {
-		return rows
-	}
-	kept := make([]ranked, 0, len(rows))
-	for i, row := range rows {
-		email := derivedFrom(row)
-		at, held := promises[email]
-		switch {
-		case held && i == at:
-			row = withFollowUp(row, reminders[email])
-		case held && row.item.Source == sourceAwaitingReply:
-			continue
+	for source, i := range reminders {
+		if at, ok := promises[source]; ok {
+			rows[at] = withFollowUp(rows[at], rows[i])
 		}
-		kept = append(kept, row)
 	}
-	return kept
+	return slices.DeleteFunc(rows, func(row ranked) bool {
+		_, held := promises[derivedFrom(row)]
+		return row.item.Source == sourceAwaitingReply && held
+	})
 }
 
-// withFollowUp is the promise row carrying its reminder. That is the email,
-// why it waits, and the follow-up the composer drafts from it. The task's own
-// verbs stay, so completing the row completes the task. The row is never less
-// urgent than the reminder it replaces. A reminder due now keeps a later
-// promise in today's work, because the email is unanswered today. A snooze
-// moves only the task's date.
 func withFollowUp(promise, reminder ranked) ranked {
 	keepUrgency(&promise, reminder)
 	item := &promise.item

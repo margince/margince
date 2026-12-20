@@ -153,7 +153,7 @@ func MeetingRoomColumns(ctx context.Context, arg func(any) int) (string, error) 
 		auth.TrustedOwnDomainsFoldedSQL, owndomain.CoversSQL("addressed.domain_folded", "own_domain.domain")), nil
 }
 
-// readableScope is one record kind's visibility for MeetingRoomColumns: nothing
+// readableScope is one record kind's visibility for meeting and receipt names: nothing
 // without the object grant, its row scope with it. The grant is asked by the
 // caller, where the object is a literal the reader censuses can see.
 func readableScope(ctx context.Context, granted bool, object, alias string, arg func(any) int) (string, error) {

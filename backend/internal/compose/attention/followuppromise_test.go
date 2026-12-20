@@ -483,3 +483,35 @@ func TestReschedulingReplacesTheEarlierUrgencyOfTheSameTask(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeKeepsTheReplyAndTaskTogetherAfterReadingReviewedOffers(t *testing.T) {
+	d := newFollowUpDay()
+	d.task.ID = d.promise
+	page := d.worklist(t, []Task{d.task}, []ranked{classifyAwaiting(d.reminder, rankInstant, time.UTC)})
+	s := Service{awaiting: &countingAwaiting{rows: []AwaitedReply{d.reminder}}}
+	first, task := "sent:"+d.sent.String(), "activity:"+d.promise.String()
+	review := crmcontracts.HomeReview{First: &first, Decisions: []crmcontracts.HomeDecision{
+		{Obligation: first, Action: crmcontracts.HomeDecisionActionAct, Why: "Ask about pricing"},
+		{Obligation: task, Action: crmcontracts.HomeDecisionActionRoutine, Why: "Quote sent"},
+	}}
+	if len(page.Queue) != 1 || ReviewedRanks(&review).work(page.Queue[0]) == 0 {
+		t.Fatal("the combined task lost the offer rank")
+	}
+	s.addReviewedOffers(t.Context(), &page, &review, rankInstant, time.UTC)
+	if len(page.Queue) != 1 || page.Queue[0].Move == nil || page.Queue[0].Move.Action != crmcontracts.WorklistMoveActionDraftReply ||
+		review.First == nil || *review.First != task || len(review.Decisions) != 1 || review.Decisions[0].Why != "Ask about pricing" {
+		t.Fatalf("review split or lost the executable offer: %+v, %d rows", review, len(page.Queue))
+	}
+}
+
+func TestOnePromiseGetsTheWaitingReasonsOnce(t *testing.T) {
+	d := newFollowUpDay()
+	d.task.ID = d.promise
+	reminder := classifyAwaiting(d.reminder, rankInstant, time.UTC)
+	page := d.worklist(t, []Task{d.task}, []ranked{reminder, reminder})
+	row, found := rowOf(page, sourceTask, d.promise)
+	kinds := reasonKinds(row)
+	if !found || len(page.Queue) != 1 || len(slices.DeleteFunc(kinds, func(k crmcontracts.WorklistReasonKind) bool { return k != "you_wrote_last" })) != 1 {
+		t.Fatal("the reminder was repeated or lost")
+	}
+}

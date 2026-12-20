@@ -13,7 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-var openMailTaskSQL = `FROM activity task WHERE task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.assignee_id IS NOT NULL
+var openMailTaskSQL = `FROM activity task WHERE task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.assignee_id IS NOT NULL AND ` + mailChannelSQL("task") + `
  AND (EXISTS (SELECT 1 FROM activity_link target WHERE target.activity_id=task.id AND target.contact_id IS NOT NULL)
  OR (` + overnightReviewSQL("task") + ` AND task.source_activity_id IS NOT NULL AND task.version=1))`
 
@@ -30,29 +30,25 @@ func (s *Store) CompleteAnsweredTasksTx(ctx context.Context, tx pgx.Tx, after id
 		return nil, 0, err
 	}
 	type openTask struct {
-		id       ids.UUID
-		assignee string
+		ID       ids.UUID
+		Assignee string
 	}
-	page, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (openTask, error) {
-		var one openTask
-		err := row.Scan(&one.id, &one.assignee)
-		return one, err
-	})
+	page, err := pgx.CollectRows(rows, pgx.RowToStructByPos[openTask])
 	if err != nil {
 		return nil, 0, err
 	}
 	scanned := make([]ids.UUID, 0, len(page))
 	completed := 0
 	for _, task := range page {
-		scanned = append(scanned, task.id)
-		email, found, err := newestAnswerTx(ctx, tx, task.id, task.assignee, nil)
+		scanned = append(scanned, task.ID)
+		email, found, err := newestAnswerTx(ctx, tx, task.ID, task.Assignee, nil)
 		if err != nil {
 			return nil, 0, err
 		}
 		if !found {
 			continue
 		}
-		n, err := s.completeAnswerTx(ctx, tx, email, task.id, UpdateActivityInput{})
+		n, err := s.completeAnswerTx(ctx, tx, email, task.ID, UpdateActivityInput{})
 		if err != nil {
 			return nil, 0, err
 		}
