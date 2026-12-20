@@ -175,7 +175,7 @@ func (r Read) Result() (homereview.Result, bool, error) {
 	if result.Reader != r.stamp.reader.String() || result.Revision != r.stamp.revision.String() {
 		return homereview.Result{}, false, nil
 	}
-	if !r.stamp.readable() || result.Access != r.stamp.proof.Access {
+	if !result.SourcesKnown() || !r.stamp.readable() || result.Access != r.stamp.proof.Access {
 		return homereview.Result{}, false, nil
 	}
 	if !r.stamp.canQualify {

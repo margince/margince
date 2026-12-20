@@ -65,6 +65,7 @@ type HomeLead struct {
 	InboundIDs           []ids.UUID
 	LastOutboundAt       *time.Time
 	// NextTaskSubject and NextTaskDueAt describe the earliest open task.
+	NextTaskID        *ids.UUID
 	NextTaskSubject   *string
 	NextTaskDueAt     *time.Time
 	NextTaskDueIntent *crmcontracts.IntentTime
@@ -222,13 +223,15 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	if l.OwesReply {
 		l.Deadline, l.SLAState = leadSLAFields(now, policy, routedAt, l.CreatedAt, firstResponseAt, nil)
 	}
-	var task crmcontracts.Lead
-	task.NextTaskDueAt = dueAt
-	if err := nameNextTask(&task, nextTask, reader); err != nil {
+	task, subject, err := decodeNextTask(nextTask, reader)
+	if err != nil {
 		return l, err
 	}
-	l.NextTaskSubject, l.NextTaskDueAt = task.NextTaskSubject, dueAt
-	l.NextTaskDueIntent = task.NextTaskDueIntent
-	l.NextTaskHasTime = task.NextTaskDueHasTime != nil && *task.NextTaskDueHasTime
+	l.NextTaskSubject, l.NextTaskDueAt = subject, dueAt
+	if task != nil {
+		l.NextTaskID = task.ID
+		l.NextTaskDueIntent = task.DueIntent
+		l.NextTaskHasTime = task.DueHasTime && dueAt != nil
+	}
 	return l, nil
 }

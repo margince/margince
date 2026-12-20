@@ -168,6 +168,10 @@ func (r *Router) probeDecision(ctx context.Context, task Task, site string, dreq
 // An unset override leaves a level the request already names.
 func (r *Router) withTaskThinking(lc *logicalCall, task Task, req model.Request, b *binding, ladder []Tier) model.Request {
 	level := r.callSettings(lc, task).Thinking
+	if task == TaskHomeReview && lc.overrides[task].Thinking == "" && b.homeThinking != "" {
+		level = b.homeThinking
+		lc.settings.Thinking = level
+	}
 	if level == effortMinimal {
 		level = taskThinking(level, b.walkModels(servableLadder(b, ladder)))
 	}

@@ -443,3 +443,7 @@
 1797673571_a_colleagues_test_post_is_a_marked_lead.up.sql | lead_disqualify_reason | inserts one built-in reason, found by its shipped key, and changes no existing row
 1797698837_mail_review_digest_bound.up.sql | * | replaces the two text limit triggers for future capture imports without rewriting stored rows
 1797698837_mail_review_digest_bound.down.sql | * | restores both capture import triggers without rewriting stored rows
+1797757762_home_note_reach.up.sql | *, home_review | replaces the reach triggers and marks unverified lead snapshots due in a cache limited to one review per user
+1797757762_home_note_reach.down.sql | * | restores the mail scope and the reach triggers without updating stored reviews
+1797757967_google_standard_rates.up.sql | *, ai_model_rate, audit_log | three models with two dates each add at most six prices and six audit rows
+1797757967_google_standard_rates.down.sql | * | a single SELECT keeps the historical rates

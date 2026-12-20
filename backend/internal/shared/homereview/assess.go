@@ -160,7 +160,7 @@ func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
 // determines when to replace it, not whether the reader may see it.
 func (in Input) CanDisplay(now time.Time, verify func([]ReadProof) bool) bool {
 	p := in.Prior
-	if p == nil || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) {
+	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) {
 		return false
 	}
 	if !p.UsedTools {
@@ -237,7 +237,7 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	}
 	out.DealScope, out.DealEvidence = r.dealScope, r.dealEvidence
 	out.LeadEvidence = r.leadEvidence
-	out.ActivitySources = r.activitySources()
+	r.bindSources(&out)
 	for _, fact := range r.input.Facts {
 		if fact.WorkVersion != "" {
 			if out.WorkVersions == nil {

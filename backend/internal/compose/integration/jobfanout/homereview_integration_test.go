@@ -451,6 +451,8 @@ func createPrivateMail(t *testing.T, re *runnerEnv, attachment bool) ids.UUID {
 func purgeUnrelatedMessages(t *testing.T, re *runnerEnv) {
 	t.Helper()
 	purgeUnrelatedMail(t, re, privacy.PurgePersonalVerdict, false)
+	purgeUnrelatedMail(t, re, privacy.PurgeOwnerRule, true)
+	purgeUnrelatedMail(t, re, privacy.PurgeWorkspaceRule, false)
 	purgeUnrelatedMail(t, re, privacy.PurgeMailboxDeletion, false)
 	purgeUnrelatedMail(t, re, privacy.PurgeMailboxDeletion, true)
 }

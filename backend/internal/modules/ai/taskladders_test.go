@@ -308,28 +308,11 @@ func TestHomeReviewPreviewAndDispatchAgree(t *testing.T) {
 		change func(RoutingConfig)
 		want   Tier
 	}{
-		{"matched models", func(RoutingConfig) {}, TierPremium},
-		{"operator pin", func(cfg RoutingConfig) { cfg.TaskLadders[TaskHomeReview] = []Tier{TierFrontier} }, TierFrontier},
-		{"custom provider host", func(cfg RoutingConfig) {
-			cfg.Providers[providerGemini] = ProviderSettings{BaseURL: "https://custom.example"}
-		}, TierFrontier},
-		{"high tier thinking", func(cfg RoutingConfig) {
-			cfg.Tiers[TierPremium] = ProviderConfig{Provider: providerGemini, Model: gemini38Flash, ThinkingLevel: "high"}
-		}, TierPremium},
-		{"model resource name", func(cfg RoutingConfig) {
-			cfg.Tiers[TierPremium] = ProviderConfig{Provider: providerGemini, Model: "models/" + gemini38Flash, ThinkingLevel: effortLow}
-		}, TierPremium},
-		{"different frontier", func(cfg RoutingConfig) {
-			cfg.Tiers[TierFrontier] = ProviderConfig{Provider: providerGemini, Model: "other"}
-		}, TierFrontier},
-		{"different premium", func(cfg RoutingConfig) {
-			cfg.Tiers[TierPremium] = ProviderConfig{Provider: providerGemini, Model: "other"}
-		}, TierFrontier},
-		{"different endpoint", func(cfg RoutingConfig) {
-			cfg.Tiers[TierFrontier] = ProviderConfig{Provider: providerGemini, Model: geminiHydrogen, BaseURL: "https://custom.example"}
-		}, TierFrontier},
-		{"different provider", func(cfg RoutingConfig) {
-			cfg.Tiers[TierPremium] = ProviderConfig{Provider: providerGeminiVertex, Model: gemini38Flash}
+		{"default", func(RoutingConfig) {}, TierFrontier},
+		{"operator selects premium", func(cfg RoutingConfig) { cfg.TaskLadders[TaskHomeReview] = []Tier{TierPremium} }, TierPremium},
+		{"resource names", func(cfg RoutingConfig) {
+			cfg.Tiers[TierFrontier] = ProviderConfig{Provider: providerGemini, Model: "models/" + geminiHydrogen}
+			cfg.Tiers[TierPremium] = ProviderConfig{Provider: providerGemini, Model: "models/" + gemini38Flash}
 		}, TierFrontier},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

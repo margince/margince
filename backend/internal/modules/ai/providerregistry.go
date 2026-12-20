@@ -126,6 +126,8 @@ const (
 	defaultGeminiDecisionEndpoint = "https://generativelanguage.googleapis.com/v1beta/decisions"
 	geminiDecisionModel           = "gemini-decision-1"
 	geminiDecisionTwo             = "gemini-decision-2"
+	geminiHelium                  = "gemini-helium"
+	claudeSonnet55                = "claude-sonnet-5-5"
 	geminiHydrogen                = "gemini-4-hydrogen"
 	gemini31ProPreview            = "gemini-3.1-pro-preview"
 	gemini38Flash                 = "gemini-3.8-flash"

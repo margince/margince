@@ -64,6 +64,16 @@ func checkAdvice(t *testing.T, re *runnerEnv, now time.Time, want adviceState, c
 	}
 }
 
+func reviewWriter(t *testing.T, re *runnerEnv) func(string, ...any) {
+	t.Helper()
+	return func(sql string, args ...any) {
+		t.Helper()
+		if tag, err := re.Owner.Exec(re.wsCtx, sql, args...); err != nil || tag.RowsAffected() != 1 {
+			t.Fatalf("write %s: %v, %v", sql, tag, err)
+		}
+	}
+}
+
 func TestHomeReviewSurvivesAnotherReadersClassification(t *testing.T) {
 	t.Parallel()
 	re, now, deal := reviewFixture(t)
@@ -72,12 +82,7 @@ func TestHomeReviewSurvivesAnotherReadersClassification(t *testing.T) {
 	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Other company", "owner_id": other.String(), "source": "manual"})
 	mail := createPrivateMail(t, re, false)
 	linked := createPrivateMail(t, re, false)
-	write := func(sql string, args ...any) {
-		t.Helper()
-		if tag, err := re.Owner.Exec(re.wsCtx, sql, args...); err != nil || tag.RowsAffected() != 1 {
-			t.Fatalf("write %s: %v, %v", sql, tag, err)
-		}
-	}
+	write := reviewWriter(t, re)
 	write(`UPDATE contact SET visibility='owner' WHERE id=$1`, contact)
 	write(`UPDATE company SET visibility='owner' WHERE id=$1`, company)
 	write(`UPDATE activity SET audience='workspace',created_at=$2,occurred_at=$2 WHERE id=$1`, linked, now.Add(-time.Hour))
@@ -416,4 +421,29 @@ func TestDatedHomeReviewReturnsWithoutWaitingForAnotherModelCall(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestHomeReviewOnlyRechecksAdviceThatUsesANarrowedNote(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	write := reviewWriter(t, re)
+	used, unrelated := ids.NewV7(), ids.NewV7()
+	for _, id := range []ids.UUID{used, unrelated} {
+		write(`INSERT INTO activity (id,kind,subject,body,source,captured_by,audience,created_at,occurred_at)
+ VALUES ($1,'note','Offer','The buyer asked for delivery details.','manual','system:demo','workspace',$2,$2)`, id, now.Add(-time.Hour))
+	}
+	write(`INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES ($1,'deal',$2)`, used, deal)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
+	const narrow = `UPDATE activity SET audience='participants' WHERE id=$1`
+	write(narrow, unrelated)
+	checkAdvice(t, re, now, lastAdvice, 1)
+	if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now.Add(time.Minute), lastAdvice, 1)
+	write(narrow, used)
+	checkAdvice(t, re, now.Add(time.Minute), hiddenAdvice, 1)
 }

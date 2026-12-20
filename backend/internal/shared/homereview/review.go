@@ -100,6 +100,7 @@ type Result struct {
 	DealEvidence          map[string]string                `json:"deal_evidence,omitempty"`
 	WorkVersions          map[string]string                `json:"work_versions,omitempty"`
 	ActivitySources       map[string]bool                  `json:"activity_sources"`
+	LeadSources           bool                             `json:"lead_sources,omitempty"`
 	LeadEvidence          map[string]string                `json:"lead_evidence,omitempty"`
 	WinChance             map[string]winprobability.Chance `json:"win_chance,omitempty"`
 	WinProbability        map[string]int                   `json:"win_probability,omitempty"`
@@ -121,6 +122,35 @@ type Labels struct {
 	Facts   map[string]string `json:"facts,omitempty"`
 	Records map[string]string `json:"records,omitempty"`
 	Threads map[string]string `json:"threads,omitempty"`
+}
+
+// SourcesKnown excludes reviews whose quoted lead tasks cannot be traced
+// during targeted erasure.
+func (r Result) SourcesKnown() bool {
+	return r.LeadSources || len(r.LeadEvidence) == 0 && !slices.ContainsFunc(r.Decisions, func(d Decision) bool {
+		return strings.HasPrefix(d.ID, "lead:")
+	})
+}
+
+// Replay the original tool calls before new ones that may use their aliases.
+func (r *Review) bindSources(out *Result) {
+	out.ActivitySources = r.activitySources()
+	out.LeadSources = r.leadEvidence != nil
+	out.Reads, out.UsedTools = r.Reads, len(r.Reads) > 0
+	p := r.input.Prior
+	if len(r.reused) == 0 || p == nil || (!p.UsedTools && len(p.Reads) == 0) {
+		return
+	}
+	out.UsedTools, out.Reads = true, nil
+	if !p.UsedTools || len(p.Reads) == 0 {
+		return
+	}
+	out.Reads = slices.Clone(p.Reads)
+	for _, read := range r.Reads {
+		if !slices.Contains(out.Reads, read) {
+			out.Reads = append(out.Reads, read)
+		}
+	}
 }
 
 // A reused sentence can still depend on a message outside today's timeline.

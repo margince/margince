@@ -556,7 +556,8 @@ const (
 	// Raised by 241 test lines for the follow-up task that names its mail, the promise audience cases and the source-line label.
 	// Raised by 196 for queue, idle and recovery tests. Raised by 109 for the deal name template cases. Raised by 96 for the held-thread batch cases. Raised by 251 for the cases of that correction. Raised by 99 for the closing-mail case on the badge, the follow-up lane and Contact 360. Raised by 101 for the delivery, edit, reassignment and Undo cases of the follow-up. Raised by 241 for the colleague test lead integration cases and the report exclusion case. Raised by 70 for the refresh response and confirmed replies on a shared offer. Raised by 47 to test buyer evidence, receipts and expired dates through the verdict pass. Raised by 10 for the buyer-mail citation in the two receipt-source tests.
 	// Raised by 985 for the reader, delivery and concurrent privacy checks.
-	composeRootTestLines = 380_862
+	// Raised by 43 to verify carried, mixed and over-budget read proofs through the Home runner.
+	composeRootTestLines = 380_905
 )
 
 // A read under these floors stopped early or read the wrong place, and would

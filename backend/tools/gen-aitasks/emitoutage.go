@@ -26,7 +26,7 @@ func emitOutageDoc(c contract) []byte {
 			name,
 			def.DisplayName,
 			def.ExecutionMode,
-			ladderCell(def.Ladder),
+			ladderCell(name, def.Ladder),
 			outageCell(def),
 			decisionOutageCell(def))
 	}

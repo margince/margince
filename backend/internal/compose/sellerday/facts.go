@@ -104,6 +104,9 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 			continue
 		}
 		in.Subjects.Leads = append(in.Subjects.Leads, lead.ID)
+		if lead.NextTaskID != nil {
+			in.Subjects.Activities = append(in.Subjects.Activities, *lead.NextTaskID)
+		}
 		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
 		in.Facts = append(in.Facts, reviewLead(lead, reader, now, record, state))
 	}
@@ -174,6 +177,9 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *t
 	f := homereview.Fact{
 		WorkVersion: activities.ReviewVersion(t.FollowUpMove), ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
 		Summary: t.Subject, Due: taskDue(t.DueAt, t.DueHasTime, t.DueIntent, record, now.Location()), Obligation: true,
+	}
+	if t.DueAt != nil && !t.DueHasTime {
+		f.Summary += "; due at end of day"
 	}
 	if t.SourceSystem != "" {
 		f.Summary += "; source " + t.SourceSystem
