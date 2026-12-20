@@ -93,6 +93,7 @@ func (l MailLease) args() pgx.StrictNamedArgs {
 // MailDisposition distinguishes a timer from a wait for new evidence.
 type MailDisposition int
 
+// A zero disposition keeps the import eligible for a later attempt.
 const (
 	RetryMail MailDisposition = iota
 	FinishMail
