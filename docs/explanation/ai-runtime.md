@@ -73,7 +73,7 @@ tasks:
   `local_small` to a hosted cloud model. Only the presets for an own server keep it local.
 - `cheap_cloud` is fast and cheap and hosted. `premium` is strong hosted reasoning.
   `frontier` is the strongest a deployment will pay for.
-- `home_review` uses the configured `frontier` model by default. To choose a different
+- `home_review` uses the `frontier` model you set by default. To choose a different
   tier, set `task_ladders.home_review` to `[premium]`.
 - For a single tier, Home uses the level set on the model. It asks for high thinking on
   `claude-sonnet-5-5` and low on other models when no level is set. A task setting comes
