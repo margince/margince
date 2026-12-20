@@ -5,6 +5,7 @@ package attention
 
 import (
 	"cmp"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -121,7 +122,7 @@ func (p *HomePriorities) ReconcileDeals(open []deals.HomeDeal, now time.Time) {
 	for i := range p.Review.Decisions {
 		d := &p.Review.Decisions[i]
 		if actionable(*d) && strings.HasPrefix(d.Obligation, "deal:") && !active[d.Obligation] {
-			p.retire(d)
+			p.retire(d, "deal_inactive")
 		}
 	}
 }
@@ -147,20 +148,27 @@ func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSou
 			version := p.workVersions[d.Obligation]
 			id, err := ids.Parse(raw)
 			source, present := sources[id]
-			if err != nil || source.TaskDone || actionable(*d) && !present || version != "" && activities.ReviewVersion(source.FollowUpMove) != version {
-				p.retire(d)
-				continue
+			switch {
+			case err != nil || actionable(*d) && !present:
+				p.retire(d, "task_unavailable")
+			case source.TaskDone:
+				p.retire(d, "task_completed")
+			case version != "" && activities.ReviewVersion(source.FollowUpMove) != version:
+				p.retire(d, "task_evidence_changed")
 			}
 		}
 		if id, ok := p.evidence[d.Obligation]; ok && d.Action == crmcontracts.HomeDecisionActionCheck && sources[id].TaskDone {
-			p.retire(d)
+			p.retire(d, "linked_task_completed")
 		}
 	}
 }
 
 // retire keeps Review.First on a retired obligation. The client can then tell a
 // first that dropped out from a day without one, and promote the next action.
-func (p *HomePriorities) retire(d *crmcontracts.HomeDecision) {
+func (p *HomePriorities) retire(d *crmcontracts.HomeDecision, reason string) {
+	if p.Review.Revision != nil && actionable(*d) {
+		slog.Debug("Home priority withheld", "revision", *p.Review.Revision, "position", p.position[d.Obligation], "reason", reason)
+	}
 	d.Action, d.Why, d.Headline = crmcontracts.HomeDecisionActionUnknown, "", nil
 }
 
@@ -231,7 +239,7 @@ func (p *HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.T
 		// A separate task stays available in the worklist during a deal pause.
 		row.PrivateCheck, row.CountsForToday = nil, false
 		if at := p.position["deal:"+row.Id.String()]; at > 0 {
-			p.retire(&p.Review.Decisions[at-1])
+			p.retire(&p.Review.Decisions[at-1], "deal_paused")
 		}
 		return
 	}
@@ -278,7 +286,7 @@ func (p *HomePriorities) describeDecision(row *crmcontracts.HomeDealRow, receive
 	d := p.Review.Decisions[at-1]
 	pending := p.Review.Coverage == crmcontracts.HomeReviewCoveragePending
 	if pending && p.arrivedAfterReview(row, received) {
-		p.retire(&p.Review.Decisions[at-1])
+		p.retire(&p.Review.Decisions[at-1], "new_deal_activity")
 		return
 	}
 	if !canDescribe(row, d.Action) {

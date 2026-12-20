@@ -48,6 +48,8 @@ The worker has one slot at the start of each reader's local day. If the first ti
 first of up to 8 working hours slots. These run at least an hour apart. A failed job consumes its slot. The worker
 checks the same counters as Home and reuses a saved review only while the evidence and access still match.
 
+The publication audit keeps the ranked actions and the new status of priorities that left the previous review. The audit identifies a decision by its position in the review. It keeps no customer identifier or message text. When a live check withholds advice, the debug log gives the revision and reason. A missing record alone gives no proof of completion.
+
 The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. If advice names a colleague the task does not name, Home uses the task title. A task without a safe title stays in the Worklist.
 
 The Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.

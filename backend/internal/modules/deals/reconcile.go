@@ -216,6 +216,19 @@ func reconcileCandidatesSQL(ctx context.Context, tx pgx.Tx, now time.Time) (stri
 			  -- A call grounds a follow-up only when it reached somebody: a
 			  -- voicemail is no conversation to follow up on.
 			  AND (a.kind <> 'call' OR %[6]s)
+			  -- Only the newest message on each thread can ask for a reply.
+			  -- A follow-up we sent is already the next step on that thread.
+			  AND NOT (a.kind='email' AND coalesce(a.thread_key,'')<>'' AND EXISTS (
+				SELECT 1 FROM activity sibling
+				JOIN activity_link linked ON linked.activity_id=sibling.id AND linked.deal_id=d.id
+				WHERE sibling.kind='email' AND sibling.thread_key=a.thread_key
+				  AND sibling.channel_provider IS NOT DISTINCT FROM a.channel_provider
+				  AND sibling.archived_at IS NULL AND sibling.restricted_at IS NULL
+				  AND `+auth.WorkspaceAudienceSQL("sibling")+`
+				  AND sibling.id<>a.id AND %[7]s
+				  AND (a.direction IS NOT DISTINCT FROM 'outbound'
+				       OR (sibling.occurred_at,sibling.id)>(a.occurred_at,a.id))
+			  ))
 			ORDER BY a.occurred_at DESC, a.id DESC
 			LIMIT 1
 		) ev ON true
@@ -228,7 +241,7 @@ func reconcileCandidatesSQL(ctx context.Context, tx pgx.Tx, now time.Time) (stri
 		meetingoutcome.HeldSQL("a"),
 		occurredday.BegunSQL("a", "$3"),
 		occurredday.FromSQL("a", "$1"),
-		relstrength.CallCountsSQL("a")), args, nil
+		relstrength.CallCountsSQL("a"), occurredday.BegunSQL("sibling", "$3")), args, nil
 }
 
 func (r *FollowUpReconciler) reconcileWorkspace(ctx context.Context) error {

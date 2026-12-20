@@ -828,3 +828,26 @@ it("reports a manual forecast without guessing that a colleague set it", async (
   expect(tip.textContent).toContain(en["deal.winProbability.reason.human"]);
   expect(tip.textContent).not.toMatch(/colleague|you set/i);
 });
+
+it("shows a live urgent task under Up next even without an AI pick", async () => {
+  const task = {
+    ...taskRow("456f07ca-bbe2-47d6-98a5-6ef1fad00abc", "Confirm delivery date"),
+    urgent: true,
+  };
+  answer(
+    homeDeals([], [task], { review: { coverage: "complete", decisions: [] } }),
+  );
+  renderHome();
+  const next = within(
+    await screen.findByRole("region", { name: en["daily.upNext"] }),
+  );
+  expect(next.getByText(en["nav.worklist"])).toBeTruthy();
+  expect(next.getByText("Confirm delivery date").hasAttribute("data-voice")).toBe(false);
+  expect(screen.queryByText(en["daily.priority.quiet"])).toBeNull();
+  await userEvent
+    .setup()
+    .click(next.getByRole("button", { name: /Confirm delivery date/ }));
+  const drawer = await screen.findByRole("dialog");
+  await waitFor(() => expect(drawer.textContent).toContain(task.title));
+  expect(window.location.hash).toContain("queue=1");
+});

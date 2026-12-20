@@ -224,6 +224,48 @@ func TestOurOwnOutboundEmailIsNotAThreadToAnswer(t *testing.T) {
 	}
 }
 
+func TestOurReplyClosesTheQuestionOnThatThread(t *testing.T) {
+	t.Parallel()
+	e := setupReconcile(t)
+	deal := e.SeedDeal(t, "Delivery question", e.pipeline, e.open, &e.Rep1)
+	question := e.seedAnswerableThread(t, deal, "Delivery")
+	sent := e.seedInteraction(t, deal, "email", "Delivery dates", 1)
+	e.WsExec(t, `UPDATE activity SET thread_key='delivery',occurred_at=now()-interval '5 hours' WHERE id=$1`, question)
+	e.WsExec(t, `UPDATE activity SET direction='outbound',thread_key='delivery',
+		channel_provider=(SELECT channel_provider FROM activity WHERE id=$1) WHERE id=$2`, question, sent)
+	if err := e.reconcile(); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.followUps(t, deal); got != 0 {
+		t.Fatalf("got %d reminders after answering the question", got)
+	}
+	if got := e.WsCount(t, `SELECT count(*) FROM approval WHERE kind='held_draft' AND target_entity_id=$1`, deal); got != 0 {
+		t.Fatalf("got %d drafts for the answered question", got)
+	}
+}
+
+func TestOurReplyDoesNotRestartAnOvernightFollowUp(t *testing.T) {
+	t.Parallel()
+	e := setupReconcile(t)
+	deal := e.SeedDeal(t, "Replied to buyer", e.pipeline, e.open, &e.Rep1)
+	original := e.seedInteraction(t, deal, "email", "Proposal", 20)
+	sent := e.seedInteraction(t, deal, "email", "Updated proposal", 1)
+	e.WsExec(t, `UPDATE activity SET direction='outbound',thread_key='quote' WHERE id IN ($1,$2)`, original, sent)
+	if err := e.reconcile(); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.followUps(t, deal); got != 0 {
+		t.Fatalf("another task after replying: %d", got)
+	}
+	e.WsExec(t, `UPDATE activity SET thread_key='separate' WHERE id=$1`, sent)
+	if err := e.reconcile(); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.followUps(t, deal); got != 1 {
+		t.Fatalf("first offer on another thread got %d tasks", got)
+	}
+}
+
 // One deal, one pending reply — never two a rep can approve independently.
 //
 // The pending check asks about the TASK kind, and a drafted reply is staged
@@ -546,5 +588,22 @@ func TestTheNightlyDraftAnswersTheLatestEligibleDealMessage(t *testing.T) {
 	_, draft := e.heldDraftFor(t, deal)
 	if draft.AnchorActivityID != latest {
 		t.Fatalf("nightly draft anchor = %s, want latest %s", draft.AnchorActivityID, latest)
+	}
+}
+
+func TestReplyLeavesAnotherThreadsQuestionOnTheSameDeal(t *testing.T) {
+	t.Parallel()
+	e := setupReconcile(t)
+	deal := e.SeedDeal(t, "Two questions", e.pipeline, e.open, &e.Rep1)
+	question := e.seedAnswerableThread(t, deal, "Delivery")
+	e.WsExec(t, `UPDATE activity SET thread_key='delivery',occurred_at=now()-interval '30 hours' WHERE id=$1`, question)
+	offer := e.seedInteraction(t, deal, "email", "Offer", 72)
+	reply := e.seedInteraction(t, deal, "email", "Offer follow-up", 1)
+	e.WsExec(t, `UPDATE activity SET direction='outbound',thread_key='offer' WHERE id IN ($1,$2)`, offer, reply)
+	if err := e.reconcile(); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.WsCount(t, `SELECT count(*) FROM approval WHERE kind='held_draft' AND target_entity_id=$1 AND status='pending'`, deal); got != 1 {
+		t.Fatalf("got %d drafts for the unanswered delivery question", got)
 	}
 }
