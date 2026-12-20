@@ -172,6 +172,7 @@ public.activity.reply_settled_at timestamp with time zone gen=- def=-
 public.activity.reply_verdict text gen=- def=-
 public.activity.reply_verdict_at timestamp with time zone gen=- def=-
 public.activity.reply_verdict_by text gen=- def=-
+public.activity.reschedule_pending_mail CREATE TRIGGER reschedule_pending_mail AFTER UPDATE OF archived_at, restricted_at, subject, body, body_completeness, original_mail_context ON public.activity FOR EACH ROW WHEN (((new.kind = 'email'::text) AND ((old.archived_at IS DISTINCT FROM new.archived_at) OR (old.restricted_at IS DISTINCT FROM new.restricted_at) OR (old.subject IS DISTINCT FROM new.subject) OR (old.body_completeness IS DISTINCT FROM new.body_completeness) OR (old.original_mail_context IS DISTINCT FROM new.original_mail_context) OR (old.body IS DISTINCT FROM new.body)))) EXECUTE FUNCTION reschedule_pending_mail()
 public.activity.restricted_at timestamp with time zone gen=- def=-
 public.activity.restricted_reason text gen=- def=-
 public.activity.restricted_until timestamp with time zone gen=- def=-
@@ -2738,6 +2739,8 @@ public.capture_import.imported_at timestamp with time zone NOT NULL gen=- def=no
 public.capture_import.legal_entity_id uuid gen=- def=-
 public.capture_import.mail_due_at timestamp with time zone gen=- def=-
 public.capture_import.mail_review_digest text gen=- def=-
+public.capture_import.mail_review_lease timestamp with time zone gen=- def=-
+public.capture_import.mail_waiting boolean NOT NULL gen=- def=false
 public.capture_import.posture_at_import text gen=- def=-
 public.capture_import.provider_message_ids text[] NOT NULL gen=- def='{}'::text[]
 public.capture_import.provider_received_at timestamp with time zone gen=- def=-
@@ -11071,6 +11074,15 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN
     PERFORM set_config('margince.last_activity_move', coalesce(moving, ''), true);
     RAISE;
+END;
+
+public.reschedule_pending_mail() secdef=false cfg=- acl=- DECLARE
+    suspended boolean := NEW.archived_at IS NOT NULL OR NEW.restricted_at IS NOT NULL;
+BEGIN
+    UPDATE public.capture_import
+    SET mail_waiting = suspended, mail_due_at = CASE WHEN NOT suspended THEN now() END
+    WHERE activity_id = NEW.id AND (mail_waiting OR mail_due_at IS NOT NULL);
+    RETURN NULL;
 END;
 
 public.resolve_intent_time(wall_clock timestamp without time zone, zone_name text) secdef=false cfg=search_path=pg_catalog acl=- 

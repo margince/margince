@@ -5,6 +5,7 @@ package capture
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -40,39 +41,82 @@ type MailLease struct {
 	Imported, Until  time.Time
 }
 
-// ClaimOwnerMail prioritizes recent imports and takes turns across readers.
-func ClaimOwnerMail(ctx context.Context, tx pgx.Tx) ([]MailLease, error) {
+// PendingOwnerMail samples both ends of the due index. The oldest row
+// gets a turn even under continuous live traffic. Park pre-existing archives
+// outside the batch. Lock the activity too so a concurrent restore
+// cannot be overwritten with an archive decision from an old snapshot.
+func PendingOwnerMail(ctx context.Context, tx pgx.Tx) ([]MailLease, error) {
 	rows, err := tx.Query(ctx, `
-WITH ranked AS (
- SELECT id,mail_due_at, coalesce(provider_received_at,source_occurred_at) >= imported_at-interval '24 hours' AS live,
- row_number() OVER (PARTITION BY user_id ORDER BY
- (coalesce(provider_received_at,source_occurred_at) >= imported_at-interval '24 hours') DESC NULLS LAST,mail_due_at,id) AS turn
- FROM capture_import WHERE mail_due_at<=now() AND user_id IS NOT NULL
-), chosen AS (
- SELECT i.id FROM ranked r JOIN capture_import i USING(id) WHERE i.mail_due_at<=now()
- ORDER BY r.live DESC NULLS LAST,r.turn,r.mail_due_at,i.id LIMIT 32 FOR UPDATE OF i SKIP LOCKED
+WITH page AS (
+ SELECT id,activity_id,user_id,imported_at,mail_due_at,
+ coalesce(provider_received_at,source_occurred_at)>=imported_at-interval '24 hours' AS live
+ FROM capture_import WHERE id IN (
+ (SELECT id FROM capture_import WHERE mail_due_at<=now() AND user_id IS NOT NULL
+ ORDER BY mail_due_at,user_id LIMIT 64)
+ UNION ALL
+ (SELECT id FROM capture_import WHERE mail_due_at<=now() AND user_id IS NOT NULL
+ ORDER BY mail_due_at DESC,user_id DESC LIMIT 64)
+ ) AND mail_due_at<=now() FOR UPDATE SKIP LOCKED
+), eligible AS (
+ SELECT p.*,a.archived_at IS NULL AND a.restricted_at IS NULL AS active
+ FROM page p JOIN activity a ON a.id=p.activity_id
+ FOR SHARE OF a SKIP LOCKED
+), park AS (
+ UPDATE capture_import i SET mail_due_at=NULL,mail_waiting=true
+ FROM eligible e WHERE i.id=e.id AND NOT e.active
+), ranked AS (
+ SELECT *,row_number() OVER (ORDER BY mail_due_at,id)=1 AS oldest,
+ row_number() OVER (PARTITION BY user_id ORDER BY live DESC NULLS LAST,mail_due_at,id) AS turn
+ FROM eligible WHERE active
 )
-UPDATE capture_import i SET mail_due_at=now()+interval '5 minutes'
-FROM chosen WHERE i.id=chosen.id
-RETURNING i.activity_id,i.user_id,i.imported_at,i.mail_due_at`)
+SELECT activity_id,user_id,imported_at,mail_due_at FROM ranked
+ORDER BY oldest DESC,live DESC NULLS LAST,turn,mail_due_at,id LIMIT 32`)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[MailLease])
 }
 
-// Checkpoint delays unfinished work and retires only the matching claim.
-func (l MailLease) Checkpoint(ctx context.Context, tx pgx.Tx, done bool) error {
-	_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_due_at=CASE WHEN NOT @finished THEN
- now()+greatest(interval '5 minutes',least(interval '24 hours',(now()-imported_at)/2)) END
- WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, "finished": done})
+// Claim starts the clock only when the worker is ready for this message.
+func (l *MailLease) Claim(ctx context.Context, tx pgx.Tx) error {
+	err := tx.QueryRow(ctx, `UPDATE capture_import SET mail_due_at=now()+interval '5 minutes'
+ WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease AND mail_due_at<=now()
+ RETURNING mail_due_at`, l.args()).Scan(&l.Until)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apperrors.ErrConflict
+	}
 	return err
 }
 
-// Settling the thread can change earlier evidence after an assessment finished.
-// Replace active leases too, so a late checkpoint cannot retire the fresh work.
+func (l MailLease) args() pgx.StrictNamedArgs {
+	return pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until}
+}
+
+// MailDisposition distinguishes a timer from a wait for new evidence.
+type MailDisposition int
+
+// A zero disposition keeps the import eligible for a later attempt.
+const (
+	RetryMail MailDisposition = iota
+	FinishMail
+	WaitForMail
+)
+
+// Checkpoint ignores a late result if the lease has been replaced.
+func (l MailLease) Checkpoint(ctx context.Context, tx pgx.Tx, disposition MailDisposition) error {
+	args := l.args()
+	args["retry"], args["waiting"] = disposition == RetryMail, disposition == WaitForMail
+	_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_waiting=@waiting,mail_due_at=CASE WHEN @retry THEN
+ now()+greatest(interval '5 minutes',least(interval '24 hours',(now()-imported_at)/2)) END
+ WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease`, args)
+	return err
+}
+
+// Privacy settlement also revisits completed machine work. The database
+// trigger reschedule_pending_mail covers pending imports across all activity
+// writers, including restores that never pass through thread settlement.
 func refreshOwnerMailTx(ctx context.Context, tx pgx.Tx, thread string, reader ids.UUID) error {
-	_, err := tx.Exec(ctx, `UPDATE capture_import i SET mail_due_at=now()
+	_, err := tx.Exec(ctx, `UPDATE capture_import i SET mail_waiting=false,mail_due_at=now()
  FROM activity a
  WHERE a.id=i.activity_id AND a.kind='email' AND a.thread_key=@mailThread AND i.user_id=@reader
  AND a.archived_at IS NULL AND a.restricted_at IS NULL
@@ -86,26 +130,29 @@ func refreshOwnerMailTx(ctx context.Context, tx pgx.Tx, thread string, reader id
 // ReserveReview spends at most one model pass on a reader's revision, even
 // after a lost checkpoint. A replacement lease cannot use an old worker's slot.
 func (l MailLease) ReserveReview(ctx context.Context, tx pgx.Tx, digest string) (bool, error) {
-	tag, err := tx.Exec(ctx, `UPDATE capture_import SET mail_review_digest=@digest
- WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease AND mail_due_at>now()
- AND mail_review_digest IS DISTINCT FROM @digest`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, mailDigestArg: digest})
-	if err != nil || tag.RowsAffected() == 1 {
-		return err == nil, err
-	}
-	var spent bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM capture_import WHERE activity_id=@mailID AND user_id=@reader
- AND mail_due_at=@lease AND mail_due_at>now() AND mail_review_digest=@digest)`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, mailDigestArg: digest}).Scan(&spent); err != nil {
-		return false, err
-	}
-	if !spent {
+	args := l.args()
+	args[mailDigestArg] = digest
+	var reserved bool
+	err := tx.QueryRow(ctx, `WITH held AS (
+ SELECT id,mail_review_digest IS DISTINCT FROM @digest AS available FROM capture_import
+ WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease AND mail_due_at>now() FOR UPDATE
+ ), reserved AS (
+ UPDATE capture_import i SET mail_review_digest=@digest, mail_review_lease=@lease
+ FROM held WHERE i.id=held.id AND held.available RETURNING i.id
+ ) SELECT EXISTS(SELECT FROM reserved) FROM held`, args).Scan(&reserved)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return false, apperrors.ErrConflict
 	}
-	return false, nil
+	return reserved, err
 }
 
-// ReleaseReview is only for a refusal before the first provider call.
+// ReleaseReview invalidates a replacement that may already have seen
+// the unused reservation as spent. Its late checkpoint must not hide the retry.
 func (l MailLease) ReleaseReview(ctx context.Context, tx pgx.Tx, digest string) error {
-	_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_review_digest=NULL
- WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease AND mail_review_digest=@digest`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, mailDigestArg: digest})
+	args := l.args()
+	args[mailDigestArg] = digest
+	_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_review_digest=NULL,mail_review_lease=NULL,
+ mail_due_at=CASE WHEN NOT mail_waiting AND mail_due_at IS DISTINCT FROM @lease THEN now() ELSE mail_due_at END
+ WHERE activity_id=@mailID AND user_id=@reader AND mail_review_lease=@lease AND mail_review_digest=@digest`, args)
 	return err
 }
