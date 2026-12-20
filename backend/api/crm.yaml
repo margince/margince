@@ -92735,7 +92735,7 @@ components:
     HomeLeadRow:
       type: object
       description: One open lead as a finished row.
-      required: [id, version, name, state, rank, unassigned, new_since_brief, score, source, channels, action]
+      required: [id, version, name, state, rank, unassigned, new_since_brief, arrived_at, score, source, channels, action]
       properties:
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
@@ -92753,6 +92753,7 @@ components:
         rank: { type: integer, minimum: 0, description: 'The place of this row in the order of the section, from 0.' }
         unassigned: { type: boolean, description: 'True for an unassigned lead whose first reply is overdue. The reader may take it.' }
         new_since_brief: { type: boolean }
+        arrived_at: { type: string, format: date-time, description: 'When the lead was created.' }
         score: { type: integer, minimum: 0, maximum: 100, description: 'The lead score. The screen reads the band from it.' }
         source:
           type: object

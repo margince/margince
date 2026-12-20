@@ -5,7 +5,7 @@
     "sites_best_partial": 0,
     "sites_best_stale": 18,
     "sites_absent": 7,
-    "scenarios": 421,
+    "scenarios": 422,
     "records": 468,
     "bindings": 17,
     "self_judged_records": 0
@@ -30067,6 +30067,12 @@
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/home_review/advice_keeps_a_task_with_its_recorded_holder.yaml"
+        },
+        {
+          "name": "advice_names_a_lead_by_its_stored_name",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/advice_names_a_lead_by_its_stored_name.yaml"
         },
         {
           "name": "afternoon_before_leave_changes_its_order",
