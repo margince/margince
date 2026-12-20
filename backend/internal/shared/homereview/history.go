@@ -13,19 +13,19 @@ type priorityMark struct {
 
 // PriorityHistory goes into the existing publication audit. An omitted
 // record may have left the reader's scope. Omission never proves completion.
-func (r Result) PriorityHistory(prior *Result) map[string]any {
-	states := make(map[string]Decision, len(r.Decisions))
+func (out Result) PriorityHistory(prior *Result) map[string]any {
+	states := make(map[string]Decision, len(out.Decisions))
 	var ranked, removed []priorityMark
-	for i, d := range r.Decisions {
+	for i, d := range out.Decisions {
 		states[d.ID] = d
 		if d.priority() {
-			ranked = append(ranked, priorityMark{i + 1, d.Action, d.ID == r.First})
+			ranked = append(ranked, priorityMark{i + 1, d.Action, d.ID == out.First})
 		}
 	}
-	for _, id := range r.Unassessed {
+	for _, id := range out.Unassessed {
 		states[id] = Decision{Action: "unassessed"}
 	}
-	if prior != nil && prior.Reader == r.Reader && prior.Revision != r.Revision {
+	if prior != nil && prior.Reader == out.Reader && prior.Revision != out.Revision {
 		for i, d := range prior.Decisions {
 			if !d.priority() || states[d.ID].priority() {
 				continue

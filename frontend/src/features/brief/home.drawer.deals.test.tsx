@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { formatTimeOfDay } from "../../format/format";
+import { formatDateTime } from "../../format/format.dates";
 import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { ChannelReplyProvider } from "../../lib/channelreply";
@@ -578,7 +579,12 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
   expect(mine.getByText(`Company ${id}`)).toBeTruthy();
   expect(screen.getAllByText(why)).toHaveLength(2);
   expect(
-    screen.getByText(/AI review from .*Worklist tasks update separately/),
+    screen.getByText(
+      en["homeReview.previous"].replace(
+        "{when}",
+        formatDateTime(asOf, "en", browserZone()),
+      ),
+    ),
   ).toBeTruthy();
   fireEvent.click(
     screen.getByRole("button", { name: en["task.next.reviewDeal"] }),
