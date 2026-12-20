@@ -80,7 +80,7 @@ type plannedBinding struct {
 // from its providers. A serving role can lag it until its next rebind;
 // in-flight calls retain their original installed snapshot.
 func boundPlan(cfg RoutingConfig, task Task, band string) ([]plannedBinding, bool) {
-	cfg = cfg.planFor(task)
+	cfg = cfg.PlanFor(task)
 	if cfg.Embeddings.Dimensions == 0 {
 		cfg.Embeddings.Dimensions = defaultEmbedDimensions
 	}

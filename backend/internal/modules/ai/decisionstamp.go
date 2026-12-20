@@ -21,7 +21,7 @@ func decisionRoute(row *crmcontracts.AiFeatureRoute, cfg RoutingConfig, task Tas
 		return
 	}
 	// The lane reads its host from its provider, as every planned lane does.
-	cfg = cfg.planFor(task)
+	cfg = cfg.PlanFor(task)
 	skip := decisionSkipFor(cfg.Decisions)
 	if lane := cfg.Decisions; lane != nil {
 		row.DecisionCandidate = &crmcontracts.AiRouteCandidate{

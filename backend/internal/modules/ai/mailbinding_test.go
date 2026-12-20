@@ -208,6 +208,10 @@ func TestMailProviderRecoveryWithoutSharedTiers(t *testing.T) {
 	if r.ServesOnlyFake() || r.binding().decisions != nil {
 		t.Fatal("the optional pair changed the shared decision or escaped the provider census")
 	}
+	health := Handlers{}.WithTaskRouter(r)
+	if got := health.configuredProviders(); !slices.Contains(got, providerGemini) || !slices.Contains(got, providerGeminiDecision) {
+		t.Fatal("health omitted the mail providers")
+	}
 	status := sharedProviderHealth.tracker(providerGemini)
 	status.observe(admission{}, ErrProviderUnauthorized)
 	q := triageQuestion
@@ -228,7 +232,7 @@ func TestMailProviderRecoveryWithoutSharedTiers(t *testing.T) {
 	}
 	status.observe(admission{}, ErrProviderUnauthorized)
 	r.Unbind()
-	if status.current().Health != model.HealthOK || r.Bound() {
+	if status.current().Health != model.HealthOK || r.Bound() || len(health.configuredProviders()) != 0 {
 		t.Fatal("unbinding retained the mail provider")
 	}
 }
@@ -345,5 +349,17 @@ func TestGeminiEmbeddingAndSharedDecisionsDoNotSelectMail(t *testing.T) {
 	}
 	if stored.mailPlan().Decisions != nil {
 		t.Fatal("selected mail from unrelated provider choices")
+	}
+}
+
+func TestHealthIncludesEmbeddingProviderWithoutAnExplicitModel(t *testing.T) {
+	cfg := FakeRoutingConfig()
+	cfg.Embeddings.ProviderConfig = ProviderConfig{Provider: providerGemini}
+	r, err := NewLocalRouter(cfg.WithKeys(cloudKeyFor(providerGemini, "test")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(r.binding().providers(), providerGemini) || r.ServesOnlyFake() {
+		t.Fatal("missing the embedding provider when its model defaults")
 	}
 }

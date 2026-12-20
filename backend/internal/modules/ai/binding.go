@@ -44,7 +44,8 @@ type binding struct {
 	// embedDims is the configured embeddings width. Zero on a Router assembled
 	// without a RoutingConfig: Embed then leaves a caller-unset Dimensions at
 	// 0 and each adapter's own provider default still applies.
-	embedDims int
+	embedDims     int
+	embedProvider string
 	// credentialVersion is a digest of the provider credentials this Router's
 	// clients were built WITH, and it is separate from configSnapshot on
 	// purpose: rotating a key must rebind the clients but must NOT move
@@ -120,7 +121,7 @@ func (b binding) withConfig(cfg RoutingConfig, decisions *decisionLane) binding 
 	if embedDims == 0 {
 		embedDims = defaultEmbedDimensions
 	}
-	b.embedDims = embedDims
+	b.embedDims, b.embedProvider = embedDims, cfg.Embeddings.Provider
 	b.configSnapshot = newConfigSnapshot(cfg.sourceHash, embedDims)
 	b.mailSnapshot = newConfigSnapshot(digestJSON(plan), embedDims)
 	b.configHash = b.configSnapshot.Hash
@@ -248,7 +249,12 @@ func (r *Router) RoutingVersion() string { return r.binding().configSnapshot.Rou
 
 // providers names every provider this binding's tiers are bound to.
 func (b *binding) providers() []string {
-	providers := laneProviders(b.boundModels())
+	lanes := b.boundModels()
+	// An embedder can use the provider's default without a priceable model ID.
+	if b.embedProvider != "" {
+		lanes[TierEmbedLane] = ModelRef{Provider: b.embedProvider}
+	}
+	providers := laneProviders(lanes)
 	if b.mail == nil {
 		return providers
 	}

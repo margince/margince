@@ -23,26 +23,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
 )
 
-// decisionLane is the lane a run certifies decisions on: a routed run's own
-// `decisions:` block. A MODEL= run names one chat model and no lane.
-func (c RunnerConfig) decisionLane() *ai.DecisionsConfig {
+func (c RunnerConfig) decisionLane(task ai.Task) *ai.DecisionsConfig {
 	if c.Routing == nil {
 		return nil
 	}
-	return c.Routing.Decisions
-}
-
-// refuseInvalidDecisionLane holds the lane to the rule a parsed config meets,
-// under the profile its records are filed under, before a paid call.
-func refuseInvalidDecisionLane(cfg RunnerConfig) error {
-	lane := cfg.decisionLane()
-	if lane == nil {
-		return nil
-	}
-	if err := ai.ValidateDecisionsLane(cfg.recordProfile(), *lane); err != nil {
-		return fmt.Errorf("the routing's decisions lane cannot be certified: %w", err)
-	}
-	return nil
+	return c.Routing.PlanFor(task).Decisions
 }
 
 // decisionLeg is one task's decision certification: the scenarios, the chat
@@ -62,8 +47,7 @@ type decisionLeg struct {
 // decisionRouter is the router the leg asks: the candidate's config with the
 // lane bound, which answers every decision site as production's does.
 func (leg decisionLeg) decisionRouter() (*ai.Router, *traceRecorder, error) {
-	cfg, err := ladderForTask("candidate (the rung MARGINCE_AICERT_ROUTING resolved)", leg.candidate,
-		candidateRole.profileFor(leg.profile), leg.task)
+	cfg, err := candidateRole.ladder(leg.candidate, leg.profile, leg.task, &leg.lane)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -181,7 +165,7 @@ func (leg decisionLeg) askScenario(ctx context.Context, router *ai.Router, rec *
 func certifyDecisionsFor(ctx context.Context, cfg RunnerConfig, task ai.Task, scenarios []Scenario, candidate ai.ProviderConfig,
 	llm Record, hooks *certifyHooks, log *slog.Logger,
 ) ([]Record, error) {
-	lane := cfg.decisionLane()
+	lane := cfg.decisionLane(task)
 	if lane == nil {
 		return nil, nil
 	}

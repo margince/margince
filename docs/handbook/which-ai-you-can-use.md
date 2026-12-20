@@ -21,13 +21,13 @@ Also called: which model should I use, best model, recommended model, which LLM,
 | Model setup | Where your data goes | Ready | Usable with care | Not reliable yet | Not measured |
 |---|---|---:|---:|---:|---:|
 | Google Gemini | global cloud | 32 | 5 | 1 | 2 |
-| Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 32 | 5 | 1 | 2 |
-| Anthropic Claude | global cloud | 31 | 4 | 3 | 2 |
-| OpenAI models, through OpenRouter | global cloud | 24 | 9 | 5 | 2 |
-| Gemma 4 you could run yourself, through OpenRouter | global cloud | 21 | 9 | 8 | 2 |
-| DeepSeek V4.1 Flash, through OpenRouter | global cloud | 29 | 6 | 3 | 2 |
-| Mistral models in the EU, through OpenRouter | EU-hosted cloud | 8 | 9 | 20 | 3 |
-| Gemma 4 on your own server, through Ollama | your own servers | 0 | 0 | 0 | 40 |
+| Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 32 | 5 | 1 | 1 |
+| Anthropic Claude | global cloud | 31 | 4 | 3 | 1 |
+| OpenAI models, through OpenRouter | global cloud | 24 | 9 | 5 | 1 |
+| Gemma 4 you could run yourself, through OpenRouter | global cloud | 21 | 9 | 8 | 1 |
+| DeepSeek V4.1 Flash, through OpenRouter | global cloud | 29 | 6 | 3 | 1 |
+| Mistral models in the EU, through OpenRouter | EU-hosted cloud | 8 | 9 | 20 | 2 |
+| Gemma 4 on your own server, through Ollama | your own servers | 0 | 0 | 0 | 39 |
 
 [118 of these 265 grades](https://github.com/margince/margince/blob/main/docs/reference/ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
 

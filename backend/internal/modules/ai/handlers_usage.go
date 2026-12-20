@@ -248,9 +248,11 @@ func (h Handlers) WithBoundModels(bound func() map[Tier]ModelRef) Handlers {
 	return h
 }
 
-// WithTaskOrder reads a task's rung order from the router's own binding.
-func (h Handlers) WithTaskOrder(order func(Task) []Tier) Handlers {
-	h.ladderOf = order
+// Task-specific providers can share a tier name with a different model.
+func (h Handlers) WithTaskRouter(router *Router) Handlers {
+	h = h.WithBoundModels(router.BoundModels)
+	h.boundProviders = func() []string { return router.binding().providers() }
+	h.ladderOf = router.TaskOrder
 	return h
 }
 
@@ -331,6 +333,9 @@ func (h Handlers) PassIfAnswered(ctx context.Context, source *crmcontracts.Healt
 // configuredProviders names every provider the lanes bind now. Read from the
 // same bindings as the lane health, so a rebind moves both answers together.
 func (h Handlers) configuredProviders() []string {
+	if h.boundProviders != nil {
+		return h.boundProviders()
+	}
 	if h.boundModels == nil {
 		return []string{}
 	}

@@ -11,7 +11,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-func (cfg RoutingConfig) planFor(task Task) RoutingConfig {
+// PlanFor resolves the models and hosts for previews and certification.
+// A task with its own models must never inherit a shared candidate.
+func (cfg RoutingConfig) PlanFor(task Task) RoutingConfig {
 	if task == TaskMailAssessment {
 		return cfg.mailPlan()
 	}
