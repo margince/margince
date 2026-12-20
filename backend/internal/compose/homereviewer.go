@@ -92,10 +92,8 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	// The publisher checks the final snapshot under lock, including tool reads
 	// if a concurrent change requires verification.
 	out, err := review.Accept(res.Final)
-	out.UsedTools = len(res.Steps) > 0
-	if len(review.Reads) == len(res.Steps) {
-		out.Reads = review.Reads
-	} else {
+	if len(review.Reads) != len(res.Steps) || len(out.Reads) >= job.Budget.MaxSteps {
+		out.UsedTools, out.Reads = true, nil
 		out.ActivitySources = nil
 	}
 	return out, err

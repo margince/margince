@@ -4,6 +4,7 @@
 package sellerday
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -442,6 +443,32 @@ func TestHiddenReviewSharesTheRemainingHoursWithTheReader(t *testing.T) {
 			if _, err := day.manual(hidden); err == nil {
 				t.Fatal("spent a second hour immediately")
 			}
+		}
+	}
+}
+
+func TestChangedAccessDropsPriorLeadAdviceBeforeReview(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	var prior publication
+	prior.Reader, prior.Day = "rep", now.Format(time.DateOnly)
+	prior.UsedTools, prior.LeadSources = true, true
+	prior.Reads = []homereview.ReadProof{{Ref: "r1", Kind: "activity", Digest: "original"}}
+	prior.LeadEvidence = map[string]string{"lead:1": "old"}
+	body, err := json.Marshal(prior)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, changed := range []bool{false, true} {
+		stamp := reviewStamp{}
+		if changed {
+			stamp.access[0] = 1
+		}
+		in := homereview.Input{Reader: "rep", Day: prior.Day}
+		if err := bindReview(&in, stamp, now, body); err != nil {
+			t.Fatal(err)
+		}
+		if (in.Prior == nil) != changed {
+			t.Fatalf("changed=%t prior=%+v", changed, in.Prior)
 		}
 	}
 }
