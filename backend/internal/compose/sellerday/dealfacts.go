@@ -21,6 +21,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
+// Dismissal ties a seller’s decision to the evidence it covered.
+type Dismissal struct {
+	Reason string
+	Source ids.UUID
+}
+
 func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, openTasks map[string]bool, in *homereview.Input, record *time.Location) error {
 	base, err := identity.BaseCurrencyShownTx(ctx, tx)
 	if err != nil {
@@ -42,7 +48,7 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 			owners = append(owners, ids.From[ids.UserKind](*d.OwnerID))
 		}
 	}
-	notRight := map[ids.UUID]string{}
+	notRight := map[ids.UUID]Dismissal{}
 	if s.NotRight != nil {
 		if notRight, err = s.NotRight(ctx, tx, reader, now, keys); err != nil {
 			return err
@@ -82,13 +88,19 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		nameDealOwner(&fact, d, names)
 		before := fact.Summary
 		addLaterMeeting(in, &fact, touches[d.ID].Activities, meetings, record)
-		if before == fact.Summary && notRight[d.ID] == "" && quietDeal(d, reader, now, touches[d.ID].Activities, filings) {
+		if before == fact.Summary && notRight[d.ID].Reason == "" && quietDeal(d, reader, now, touches[d.ID].Activities, filings) {
 			if in.QuietDeals == nil {
 				in.QuietDeals = map[string]string{}
 			}
 			in.QuietDeals[fact.ID] = d.OwnerID.String()
 		}
-		fact.Summary += DismissedNote(notRight[d.ID])
+		if mark := notRight[d.ID]; mark.Reason != "" {
+			fact.Summary += DismissedNote(mark.Reason)
+			if !mark.Source.IsZero() {
+				fact.SourceActivity = mark.Source.String()
+				in.Subjects.Activities = append(in.Subjects.Activities, mark.Source)
+			}
+		}
 		in.Facts = append(in.Facts, fact)
 	}
 	return nil

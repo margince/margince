@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -56,13 +57,15 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 }
 
 const (
-	unclearIntent = "unclear"
-	buyerIntent   = "buyer"
+	unclearIntent  = "unclear"
+	buyerIntent    = "buyer"
+	optOutIntent   = "opt_out"
+	declinedIntent = "declined"
 )
 
 // LeadIntents supplies both the constrained answer schema and its reader.
 func LeadIntents() []string {
-	return []string{buyerIntent, "vendor", "recruitment", "spam", "prospect", "non_sales", unclearIntent}
+	return []string{buyerIntent, "vendor", "recruitment", "spam", "prospect", "non_sales", unclearIntent, optOutIntent, declinedIntent}
 }
 
 // The quotation is needed only while validating the model response.
@@ -71,10 +74,20 @@ type modelDecision struct {
 	DealQuote string `json:"deal_quote,omitempty"`
 }
 
-func (m modelDecision) grounded(f Fact) Decision {
+func (m modelDecision) grounded(f *Fact) Decision {
 	d := m.Decision
 	if f.Kind != leadKind {
 		d.LeadIntent, d.SuggestDeal = "", false
+		return d
+	}
+	// A refusal applies only to the lead's inferred response clock. A
+	// separately recorded promise remains its own obligation.
+	if d.LeadIntent == optOutIntent || d.LeadIntent == declinedIntent {
+		d.LeadIntent, d.SuggestDeal = unclearIntent, false
+		if d.Action == skipAction && len(f.BuyerEvidence) > 0 && m.quotes(f.BuyerEvidence[0]) &&
+			correspondence.RefusalOnly(f.BuyerEvidence[0]) {
+			f.Obligation, d.LeadIntent = false, "non_sales"
+		}
 		return d
 	}
 	if d.LeadIntent != "" && !slices.Contains(LeadIntents(), d.LeadIntent) {
@@ -86,9 +99,13 @@ func (m modelDecision) grounded(f Fact) Decision {
 	// A seller's own offer, another lead's request or a stray word cannot
 	// support a deal. Keep the underlying action even if the citation fails.
 	d.SuggestDeal = d.SuggestDeal && d.LeadIntent == buyerIntent && d.hasAdvice() &&
-		utf8.RuneCountInString(values.CollapseSpace(m.DealQuote)) >= 8 && slices.ContainsFunc(f.BuyerEvidence, func(message string) bool { return values.Quoted(message, m.DealQuote) })
+		slices.ContainsFunc(f.BuyerEvidence, m.quotes)
 	return d
 }
 
 // HasLeads limits qualification instructions to leads the model actually sees.
 func (r *Review) HasLeads() bool { return r.hasLeads }
+
+func (m modelDecision) quotes(message string) bool {
+	return utf8.RuneCountInString(values.CollapseSpace(m.DealQuote)) >= 8 && values.Quoted(message, m.DealQuote)
+}

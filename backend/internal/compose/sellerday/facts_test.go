@@ -10,12 +10,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 func TestDealFactStatesTheAmountInMajorUnits(t *testing.T) {
@@ -175,5 +177,44 @@ func TestReviewMarksForecastPastOnTheOwnersDay(t *testing.T) {
 	}
 	if strings.Contains(dealSummary(deal, now.In(east), time.UTC), "[past forecast]") {
 		t.Error("only the reader has crossed midnight")
+	}
+}
+
+func TestDismissalHoldsOnlyItsMailAndKeepsTheTask(t *testing.T) {
+	t.Parallel()
+	source := ids.NewV7().String()
+	in := homereview.Input{Subjects: &model.Subjects{}, Facts: []homereview.Fact{
+		{ID: "deal:x", Kind: "deal", SourceActivity: source},
+		{ID: "activity:y", Kind: "task", SourceActivity: source, Obligation: true, Summary: "Send pricing"},
+	}}
+	m := personalMail{facts: []homereview.Fact{
+		{ID: "sent:x", Record: source, Kind: "sent", Summary: "wrong offer"},
+		{ID: "sent:y", Record: ids.NewV7().String(), Kind: "sent", Summary: "other offer"},
+	}}
+	m.include(&in)
+	if len(in.Facts) != 3 || !in.Facts[1].Obligation || !strings.Contains(in.Facts[1].Summary, "dismissed") || strings.Contains(in.Facts[1].Summary, "wrong offer") || in.Facts[2].ID != "sent:y" {
+		t.Fatalf("dismissal confused separate work: %+v", in.Facts)
+	}
+}
+
+func TestDeliveryEvidenceIsOnlyACandidateForItsOwnPromise(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 6, 10, 10, 0, 0, 0, time.UTC)
+	contact, deal, mail := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	task := activities.OpenTask{CreatedAt: at, About: []activities.TaskAbout{{EntityType: "contact", EntityID: contact}}}
+	sent := attention.AwaitedReply{ActivityID: mail, ContactID: contact, DealID: deal, SentAt: at.Add(time.Hour), EmailSummary: &crmcontracts.EmailSummary{Preview: new("Minutes attached")}}
+	other, older, failed, hidden := sent, sent, sent, sent
+	other.DealID = ids.NewV7()
+	older.SentAt = at.Add(-time.Hour)
+	failed.EmailSummary = &crmcontracts.EmailSummary{Preview: sent.EmailSummary.Preview, Delivery: &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStateBounced}}
+	hidden.EmailSummary = &crmcontracts.EmailSummary{DisplayStatus: crmcontracts.EmailAccessStatusWithheld}
+	for _, row := range []attention.AwaitedReply{other, older, failed, hidden, sent} {
+		var m personalMail
+		m.addSent([]attention.AwaitedReply{row}, at.Add(2*time.Hour))
+		f := homereview.Fact{Kind: "task", Obligation: true, Record: deal.String()}
+		m.linkDelivery(&f, task, time.UTC)
+		if !f.Obligation || (len(f.Entries) == 1 && f.Entries[0].Record == mail.String()) != (row == sent) {
+			t.Fatalf("unexpected candidate for %+v: %+v", row, f)
+		}
 	}
 }

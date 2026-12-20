@@ -127,7 +127,7 @@ func (s *Store) ReconcileTasksAnsweredByMeeting(ctx context.Context, meeting ids
 			return err
 		}
 		var err error
-		if changed, err = s.reopenTasksTx(ctx, tx, meeting); err != nil {
+		if changed, err = s.reopenTasksTx(ctx, tx, meeting, answeredByLapsedMeetingSQL); err != nil {
 			return err
 		}
 		closed, err := s.closeForHoldersTx(ctx, tx, meeting, nil)
@@ -276,11 +276,14 @@ func (s *Store) stillAnsweredTx(ctx context.Context, tx pgx.Tx, task ids.UUID) (
 // task. reopenTasksTx then asks whether another meeting still answers it.
 func answeredByLapsedMeetingSQL(args *schedulingArgs, meeting ids.ActivityID) string {
 	changed := args.add(meeting)
+	return answeredLastSQL(`said.kind='meeting' AND (said.id=` + changed + ` OR EXISTS (SELECT 1 FROM activity_link t JOIN activity_link filed ON filed.activity_id=` + changed + ` AND (filed.contact_id=t.contact_id OR filed.lead_id=t.lead_id)
+       WHERE t.activity_id=task.id))`)
+}
+
+func answeredLastSQL(condition string) string {
 	return `SELECT task.id FROM activity task WHERE task.kind='task' AND task.is_done AND task.archived_at IS NULL
- AND EXISTS (SELECT 1 FROM audit_log closed JOIN activity said ON said.id=(closed.evidence->>'` + taskAnsweredBy + `')::uuid AND said.kind='meeting'
+ AND EXISTS (SELECT 1 FROM audit_log closed JOIN activity said ON said.id=(closed.evidence->>'` + taskAnsweredBy + `')::uuid AND ` + condition + `
    WHERE closed.entity_type='activity' AND closed.entity_id=task.id
-     AND (said.id=` + changed + ` OR EXISTS (SELECT 1 FROM activity_link t JOIN activity_link filed ON filed.activity_id=` + changed + ` AND (filed.contact_id=t.contact_id OR filed.lead_id=t.lead_id)
-       WHERE t.activity_id=task.id))
      AND NOT EXISTS (SELECT 1 FROM audit_log later WHERE later.entity_type='activity' AND later.entity_id=task.id
        AND (later.occurred_at,later.id)>(closed.occurred_at,closed.id)
        AND (later.actor_type<>'system' OR later.evidence ? '` + taskAnsweredBy + `' OR later.evidence ? '` + taskReopenedBy + `')))`
@@ -296,7 +299,7 @@ func (s *Store) ReopenTasksAnsweredByMeeting(ctx context.Context, meeting ids.Ac
 	reopened := 0
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		reopened, err = s.reopenTasksTx(ctx, tx, meeting)
+		reopened, err = s.reopenTasksTx(ctx, tx, meeting, answeredByLapsedMeetingSQL)
 		return err
 	})
 	return reopened, err
@@ -306,14 +309,14 @@ func (s *Store) ReopenTasksAnsweredByMeeting(ctx context.Context, meeting ids.Ac
 // lock keeps its old snapshot and misses the audit row of the edit it waited
 // for. The reopen carries its own evidence, so a later mail or the same
 // meeting may answer the task again.
-func (s *Store) reopenTasksTx(ctx context.Context, tx pgx.Tx, meeting ids.ActivityID) (int, error) {
+func (s *Store) reopenTasksTx(ctx context.Context, tx pgx.Tx, proof ids.ActivityID, selectTasks func(*schedulingArgs, ids.ActivityID) string) (int, error) {
 	lockArgs := schedulingArgs{}
-	locked, err := collectTaskIDs(ctx, tx, answeredByLapsedMeetingSQL(&lockArgs, meeting)+` ORDER BY task.id FOR UPDATE OF task`, lockArgs)
+	locked, err := collectTaskIDs(ctx, tx, selectTasks(&lockArgs, proof)+` ORDER BY task.id FOR UPDATE OF task`, lockArgs)
 	if err != nil || len(locked) == 0 {
 		return 0, err
 	}
 	args := schedulingArgs{}
-	query := answeredByLapsedMeetingSQL(&args, meeting)
+	query := selectTasks(&args, proof)
 	tasks, err := collectTaskIDs(ctx, tx, query+` AND task.id=ANY(`+args.add(locked)+`) ORDER BY task.id`, args)
 	if err != nil {
 		return 0, err
@@ -328,7 +331,7 @@ func (s *Store) reopenTasksTx(ctx context.Context, tx pgx.Tx, meeting ids.Activi
 			continue
 		}
 		_, err = updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), UpdateActivityInput{
-			IsDone: new(false), Trail: storekit.AuditTrail{Evidence: map[string]any{taskReopenedBy: meeting.String()}},
+			IsDone: new(false), Trail: storekit.AuditTrail{Evidence: map[string]any{taskReopenedBy: proof.String()}},
 		})
 		if err != nil {
 			return 0, err
