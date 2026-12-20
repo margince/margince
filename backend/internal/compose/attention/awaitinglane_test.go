@@ -123,14 +123,14 @@ func TestHomeQueuesOnlyReviewedOffersStillWaitingForAReply(t *testing.T) {
 	s := Service{awaiting: reader, names: &stubNames{labels: map[ids.UUID]string{contact: "Ari"}}, employers: employersSaying{asked: &asked, known: map[ids.UUID]crmcontracts.ContactEmployer{contact: {CompanyName: "Buyer"}}}}
 	day := crmcontracts.Worklist{}
 	review := crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
-		{Obligation: "sent:" + sent.String(), Action: crmcontracts.HomeDecisionActionAct},
+		{Obligation: "sent:" + sent.String(), Action: crmcontracts.HomeDecisionActionAct, Why: "Check the offer."},
 		{Obligation: "sent:" + replied.String(), Action: crmcontracts.HomeDecisionActionAct},
 	}}
 	first := review.Decisions[1].Obligation
 	review.First = &first
 	day.Queue = []crmcontracts.WorklistItem{{Id: "task", Source: sourceTask}}
 	s.addReviewedOffers(t.Context(), &day, &review, at, time.UTC)
-	if review.First != nil || len(review.Decisions) != 1 || review.Coverage != crmcontracts.HomeReviewCoveragePartial {
+	if review.First == nil || *review.First != "sent:"+sent.String() || len(review.Decisions) != 1 || review.Coverage != crmcontracts.HomeReviewCoveragePartial {
 		t.Fatalf("stale offer remained: %+v", review)
 	}
 	ReviewedRanks(&review).orderWork(day.Queue)

@@ -288,20 +288,16 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 			return nil
 		})
 	}
+	if parts.progress {
+		f.priorities.ReconcileDeals(f.deals, f.now)
+	}
+	part("sources", func() (err error) {
+		f.sources, err = reviewSources(ctx, tx, &f.priorities, homeCited(*f), f.now)
+		return err
+	})
 	if len(dealIDs) == 0 {
 		return
 	}
-	part("sources", func() (err error) {
-		f.sources, err = activities.HomeSourcesTx(ctx, tx, homeCited(*f))
-		if err != nil {
-			return err
-		}
-		if err := activities.HomeReviewMovesTx(ctx, tx, f.sources, f.now); err != nil {
-			return err
-		}
-		f.priorities.ReconcileChecks(f.sources)
-		return nil
-	})
 	f.reviewed = true
 	part(homeHoldersPart, func() (err error) {
 		if f.withheld, err = activities.HomeWithheldSourcesTx(ctx, tx, homeWithheld(*f)); err != nil {
@@ -407,31 +403,6 @@ func (h homeDealSource) CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, de
 
 func isTaskSource(s dealstatus.Source) bool {
 	return !s.ActivityID.IsZero() && s.Kind == dealstatus.SourceTask
-}
-
-func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeReview, error) {
-	var out crmcontracts.HomeReview
-	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
-		review, err := sellerday.HomeReviewTx(ctx, tx, h.now())
-		if err != nil {
-			return err
-		}
-		priorities, err := homePrioritiesFor(review)
-		if err != nil {
-			return err
-		}
-		sources, err := activities.HomeSourcesTx(ctx, tx, priorities.CheckSources())
-		if err != nil {
-			return err
-		}
-		if err := activities.HomeReviewMovesTx(ctx, tx, sources, h.now()); err != nil {
-			return err
-		}
-		priorities.ReconcileChecks(sources)
-		out = priorities.Review
-		return nil
-	})
-	return out, err
 }
 
 func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeReadParts) error {

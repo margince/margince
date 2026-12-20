@@ -6,13 +6,21 @@ package homereview
 import (
 	"crypto/sha256"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
+
+var handoffWords = struct{ Check langcopy.Phrase }{Check: langcopy.Phrase{
+	En: "Check the task assignment before asking a colleague to take over.",
+	De: "Prüfe die Zuständigkeit für die Aufgabe, bevor du sie weitergibst.",
+	Vi: "Kiểm tra người phụ trách công việc trước khi nhờ đồng nghiệp tiếp nhận.",
+}}
 
 const shortestFirstName = 3
 
@@ -72,7 +80,7 @@ func (r *Review) otherMemberNamed(why string, f Fact) bool {
 	roster := r.names()
 	lowered := strings.ToLower(why)
 	for _, name := range roster {
-		if name == holder || containsWord(grounded, name) {
+		if name == holder || ambiguousFirstNames[name] || containsWord(grounded, name) {
 			continue
 		}
 		if containsWord(lowered, name) || r.firstNameWritten(why, name, roster, grounded) {
@@ -179,8 +187,10 @@ func (r *Review) recordedTask(d Decision, f Fact) Decision {
 		title = f.Summary
 	}
 	d.Why = textcut.RunesMarked(strings.Join(strings.Fields(title), " "), longestReason, "…")
-	if err := r.validateDecision(d, f); err != nil {
-		d.Why = ""
+	err := r.validateDecision(d, f)
+	slog.Info("Home replaced an unverified task handoff", "used_title", err == nil)
+	if err != nil {
+		d.Why = langcopy.For(r.input.Language).Say(handoffWords.Check)
 	}
 	return d
 }

@@ -97,7 +97,7 @@ func (p HomePriorities) Citation(deal ids.UUID) (ids.UUID, bool) {
 func (p HomePriorities) CheckSources() []ids.UUID {
 	var out []ids.UUID
 	for _, decision := range p.Review.Decisions {
-		if p.workVersions[decision.Obligation] != "" {
+		if p.workVersions[decision.Obligation] != "" || actionable(decision) && strings.HasPrefix(decision.Obligation, "activity:") {
 			if id, err := ids.Parse(strings.TrimPrefix(decision.Obligation, "activity:")); err == nil {
 				out = append(out, id)
 			}
@@ -109,13 +109,45 @@ func (p HomePriorities) CheckSources() []ids.UUID {
 	return out
 }
 
-// ReconcileChecks retires tasks a colleague finished between reviews.
+// ReconcileDeals takes a complete portfolio or all the reviewed deals. A
+// paused deal can still have a separate personal task.
+func (p *HomePriorities) ReconcileDeals(open []deals.HomeDeal, now time.Time) {
+	active := make(map[string]bool, len(open))
+	for _, deal := range open {
+		if deal.PauseEndsAt == nil || !deal.PauseEndsAt.After(now) {
+			active["deal:"+deal.ID.String()] = true
+		}
+	}
+	for i := range p.Review.Decisions {
+		d := &p.Review.Decisions[i]
+		if actionable(*d) && strings.HasPrefix(d.Obligation, "deal:") && !active[d.Obligation] {
+			p.retire(d)
+		}
+	}
+}
+
+// ReviewedDeals identifies the deals to check before showing a ranked action.
+func (p HomePriorities) ReviewedDeals() []ids.UUID {
+	var out []ids.UUID
+	for _, d := range p.Review.Decisions {
+		if raw, ok := strings.CutPrefix(d.Obligation, "deal:"); ok && actionable(d) {
+			if id, err := ids.Parse(raw); err == nil {
+				out = append(out, id)
+			}
+		}
+	}
+	return out
+}
+
+// ReconcileChecks retires tasks finished between reviews, including manual tasks without a version.
 func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSource) {
 	for i := range p.Review.Decisions {
 		d := &p.Review.Decisions[i]
-		if version := p.workVersions[d.Obligation]; version != "" {
-			id, err := ids.Parse(strings.TrimPrefix(d.Obligation, "activity:"))
-			if err != nil || activities.ReviewVersion(sources[id].FollowUpMove) != version {
+		if raw, task := strings.CutPrefix(d.Obligation, "activity:"); task {
+			version := p.workVersions[d.Obligation]
+			id, err := ids.Parse(raw)
+			source, present := sources[id]
+			if err != nil || source.TaskDone || actionable(*d) && !present || version != "" && activities.ReviewVersion(source.FollowUpMove) != version {
 				p.retire(d)
 				continue
 			}

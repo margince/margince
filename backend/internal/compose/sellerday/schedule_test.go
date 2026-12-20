@@ -475,3 +475,21 @@ func TestChangedAccessDropsPriorLeadAdviceBeforeReview(t *testing.T) {
 		}
 	}
 }
+
+func TestHiddenHomeCanRecoverAfterTheLastWorkingHourSlot(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 4, 6, 15, 0, 0, 0, time.UTC)
+	last := now.Add(-20 * time.Minute)
+	day := reviewDay{local: now, last: &last, onShift: true, lastSucceeded: true, used: reviewsPerDay}
+	day.keys("Monday")
+	hidden := reviewStamp{revision: ids.NewV7()}
+	hidden.access[0] = 1
+	if got := day.automatic(hidden); got != day.recovery[0] {
+		t.Fatalf("no recovery after final slot: %q", got)
+	}
+	hidden.proof.Access = hidden.access
+	hidden.proof.Advice = true
+	if day.automatic(hidden) != "" {
+		t.Fatal("spent a recovery on readable advice")
+	}
+}
