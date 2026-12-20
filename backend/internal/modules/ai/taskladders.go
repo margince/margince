@@ -11,7 +11,7 @@ import (
 	"slices"
 )
 
-// An explicit order takes precedence over model-specific defaults.
+// Ladder returns the tiers to try for a task. An explicit order takes precedence over model-specific defaults.
 func (cfg RoutingConfig) Ladder(task Task) []Tier {
 	if order, reordered := cfg.TaskLadders[task]; reordered {
 		return slices.Clone(order)
