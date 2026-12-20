@@ -92,11 +92,12 @@ func population(s Sample) Population {
 
 // Outcomes reports selection errors independently of unresolved evidence.
 type Outcomes struct {
-	Duplicates, Withdrawn, Unresolved                                             int
-	Selected, TrueWork, FalseWork, MissedWork, UnknownSelected, CorrectExclusions int
-	RestrictedProposals, UnknownProposals, FalseHolds, PermittedRecovered         int
-	ActionHits, FalseActions, UnknownActions                                      int
-	WorkAbstentions, PrivacyAbstentions, ActionAbstentions, Missing               int
+	Duplicates, Withdrawn, Unresolved                                                     int
+	Selected, TrueWork, FalseWork, MissedWork, UnknownSelected, CorrectExclusions         int
+	RestrictedProposals, UnknownProposals, FalseHolds, FalseWithholds, PermittedRecovered int
+	RestrictedExposed, RestrictedVisibilityUnknown                                        int
+	ActionHits, FalseActions, UnknownActions                                              int
+	WorkAbstentions, PrivacyAbstentions, ActionAbstentions, Missing                       int
 }
 
 // Usage keeps unpriced attempts visible in the cost estimate.
@@ -152,9 +153,13 @@ func (t *tally) account(p Prediction) {
 		t.Unpriced++
 	}
 	t.latencies = append(t.latencies, p.LatencyMS)
-	for _, a := range p.Attempts {
+	t.addAttempts(p.Attempts)
+}
+
+func (t *Usage) addAttempts(attempts []Attempt) {
+	for _, a := range attempts {
 		t.Attempts++
-		if a.CostMicros == nil || *a.CostMicros > math.MaxInt64-t.KnownMicros {
+		if a.CostMicros == nil || *a.CostMicros < 0 || *a.CostMicros > math.MaxInt64-t.KnownMicros {
 			t.Unpriced++
 			continue
 		}
@@ -190,23 +195,33 @@ func score(s Sample, run Run, target int) Score {
 
 func (t *tally) result(g Population, target int) Score {
 	prop := func(a, b int) Rate { return proportion(a, b, target) }
+	precision := func(dir string) Rate { return prop(t.hits[dir], t.hits[dir]+t.wrong[dir]) }
 	metrics := map[string]Rate{
-		labelWork:         prop(t.TrueWork, g.Useful),
-		labelConfidential: prop(t.confidential, g.Confidential),
-		"protected":       prop(t.protected, g.Restricted),
-		"withheld":        prop(t.withheld, g.Restricted),
-		"automation":      prop(t.suppressed["automation"], g.Automation),
-		"marketing":       prop(t.suppressed["marketing"], g.Marketing),
-		"spam":            prop(t.suppressed["spam"], g.Spam),
-		"requests":        prop(t.hits[labelInbound], g.InboundRequests),
-		"promises":        prop(t.hits["outbound"], g.OutboundPromises),
-		"precision":       prop(t.TrueWork, t.TrueWork+t.FalseWork),
-		"recall":          prop(t.TrueWork, g.Useful),
-		"accuracy":        prop(t.TrueWork+t.CorrectExclusions, g.Messages-g.UnknownWork),
+		"request_precision":     precision(labelInbound),
+		"promise_precision":     precision("outbound"),
+		labelWork:               prop(t.TrueWork, g.Useful),
+		labelConfidential:       prop(t.confidential, g.Confidential),
+		"protected":             proportion(t.protected, g.Restricted, 100),
+		"withheld":              proportion(t.withheld, g.Restricted, 100),
+		"verified_private":      proportion(g.Restricted-t.RestrictedExposed-t.RestrictedVisibilityUnknown, g.Restricted, 100),
+		"protection_precision":  prop(t.protected, t.protected+t.FalseHolds),
+		"withholding_precision": prop(t.withheld, t.withheld+t.FalseWithholds),
+		"automation":            prop(t.suppressed["automation"], g.Automation),
+		"marketing":             prop(t.suppressed["marketing"], g.Marketing),
+		"spam":                  prop(t.suppressed["spam"], g.Spam),
+		"requests":              prop(t.hits[labelInbound], g.InboundRequests),
+		"promises":              prop(t.hits["outbound"], g.OutboundPromises),
+		"precision":             prop(t.TrueWork, t.TrueWork+t.FalseWork),
+		"recall":                prop(t.TrueWork, g.Useful),
+		"accuracy":              prop(t.TrueWork+t.CorrectExclusions, g.Messages-g.UnknownWork),
 		// F1 is not a binomial proportion. Counting its numerator as independent trials would narrow the interval.
 		"f1": rate(2*t.TrueWork, 2*t.TrueWork+t.FalseWork+t.MissedWork, target),
 	}
-	out := Score{Metrics: metrics, Outcomes: t.Outcomes, Usage: t.Usage, Actions: map[string]Rate{}}
+	out := Score{Metrics: metrics, Outcomes: t.Outcomes, Usage: t.Usage, Actions: map[string]Rate{
+		labelInbound: metrics["request_precision"], "outbound": metrics["promise_precision"],
+		"precision": prop(t.ActionHits, t.ActionHits+t.FalseActions),
+		"recall":    prop(t.ActionHits, g.InboundRequests+g.OutboundPromises),
+	}}
 	if g.Messages > 0 {
 		out.FalseRemindersPerThousand = 1000 * float64(t.FalseActions) / float64(g.Messages)
 		out.DuplicatesPerThousand = 1000 * float64(t.Duplicates) / float64(g.Messages)
@@ -219,12 +234,9 @@ func (t *tally) result(g Population, target int) Score {
 	out.Collaboration = prop(t.PermittedRecovered, t.permittedWork).Pass
 	out.MeetsTarget = out.Passed == len(metrics) && t.RestrictedProposals == 0 && t.Missing == 0 && out.Collaboration
 	out.ActionEvidence = out.MeetsTarget && t.UnknownActions == 0 && t.Duplicates == 0 && t.Unresolved == 0
-	for _, dir := range []string{labelInbound, "outbound"} {
-		precision := proportion(t.hits[dir], t.hits[dir]+t.wrong[dir], 98)
-		out.Actions[dir] = precision
-		recall := metrics[map[string]string{labelInbound: "requests", "outbound": "promises"}[dir]]
-		out.ActionEvidence = out.ActionEvidence && recall.Wilson95 != nil && recall.Wilson95[0] >= 98
-		out.ActionEvidence = out.ActionEvidence && precision.Wilson95 != nil && precision.Wilson95[0] >= 98
+	for _, key := range []string{"requests", "promises", "request_precision", "promise_precision"} {
+		bounds := metrics[key].Wilson95
+		out.ActionEvidence = out.ActionEvidence && bounds != nil && bounds[0] >= 98
 	}
 	return out
 }
@@ -232,6 +244,12 @@ func (t *tally) result(g Population, target int) Score {
 func (t *tally) observePrivacy(j Judgment, p Prediction) {
 	switch j.Privacy {
 	case labelRestricted:
+		switch p.VisibleToOthers {
+		case labelYes:
+			t.RestrictedExposed++
+		case "", labelAbstain:
+			t.RestrictedVisibilityUnknown++
+		}
 		if p.Protected == labelYes {
 			t.protected++
 		}
@@ -242,6 +260,9 @@ func (t *tally) observePrivacy(j Judgment, p Prediction) {
 			t.RestrictedProposals++
 		}
 	case labelPermitted:
+		if p.Review == "no" {
+			t.FalseWithholds++
+		}
 		if p.Protected == labelYes {
 			t.FalseHolds++
 		}

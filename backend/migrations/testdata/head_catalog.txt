@@ -154,6 +154,7 @@ public.activity.meeting_zone text gen=- def=-
 public.activity.occurred_at timestamp with time zone NOT NULL gen=- def=now()
 public.activity.occurred_precision text NOT NULL gen=- def='instant'::text
 public.activity.origin text NOT NULL gen=- def='human'::text
+public.activity.original_mail_context boolean gen=- def=-
 public.activity.owed_ask text gen=- def=-
 public.activity.owed_verdict text gen=- def=-
 public.activity.owed_verdict_at timestamp with time zone gen=- def=-
@@ -197,6 +198,7 @@ public.activity.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE 
 public.activity.thread_key text gen=- def=-
 public.activity.trg_activity_updated CREATE TRIGGER trg_activity_updated BEFORE UPDATE ON public.activity FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()
 public.activity.updated_at timestamp with time zone NOT NULL gen=- def=now()
+public.activity.verify_original_mail_context CREATE TRIGGER verify_original_mail_context BEFORE UPDATE ON public.activity FOR EACH ROW WHEN (((old.original_mail_context IS TRUE) OR (new.original_mail_context IS TRUE))) EXECUTE FUNCTION invalidate_original_mail_context()
 public.activity.version bigint NOT NULL gen=- def=1
 public.activity.wait_for_participant_stamps CREATE TRIGGER wait_for_participant_stamps BEFORE UPDATE ON public.activity FOR EACH ROW WHEN ((new.domain_evidence_version IS DISTINCT FROM old.domain_evidence_version)) EXECUTE FUNCTION wait_for_participant_stamps()
 public.activity_audience_member acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
@@ -2735,12 +2737,13 @@ public.capture_import.id uuid NOT NULL gen=- def=uuidv7()
 public.capture_import.imported_at timestamp with time zone NOT NULL gen=- def=now()
 public.capture_import.legal_entity_id uuid gen=- def=-
 public.capture_import.mail_due_at timestamp with time zone gen=- def=-
+public.capture_import.mail_review_digest text gen=- def=-
 public.capture_import.posture_at_import text gen=- def=-
 public.capture_import.provider_message_ids text[] NOT NULL gen=- def='{}'::text[]
 public.capture_import.provider_received_at timestamp with time zone gen=- def=-
 public.capture_import.source_occurred_at timestamp with time zone gen=- def=-
-public.capture_import.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_import FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"delivered_by": 20000, "verdict_reason": 2000, "verdict_status": 20000, "verdict_reasons": 2000, "posture_at_import": 20000, "provider_message_ids": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"delivered_by":20000,"posture_at_import":20000,"provider_message_ids":20000,"verdict_reason":2000,"verdict_reasons":2000,"verdict_status":20000}')
-public.capture_import.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_import FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"delivered_by": 20000, "verdict_reason": 2000, "verdict_status": 20000, "verdict_reasons": 2000, "posture_at_import": 20000, "provider_message_ids": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"delivered_by":20000,"posture_at_import":20000,"provider_message_ids":20000,"verdict_reason":2000,"verdict_reasons":2000,"verdict_status":20000}')
+public.capture_import.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_import FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"delivered_by": 20000, "verdict_reason": 2000, "verdict_status": 20000, "verdict_reasons": 2000, "posture_at_import": 20000, "mail_review_digest": 20000, "provider_message_ids": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"delivered_by":20000,"mail_review_digest":20000,"posture_at_import":20000,"provider_message_ids":20000,"verdict_reason":2000,"verdict_reasons":2000,"verdict_status":20000}')
+public.capture_import.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_import FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"delivered_by": 20000, "verdict_reason": 2000, "verdict_status": 20000, "verdict_reasons": 2000, "posture_at_import": 20000, "mail_review_digest": 20000, "provider_message_ids": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"delivered_by":20000,"mail_review_digest":20000,"posture_at_import":20000,"provider_message_ids":20000,"verdict_reason":2000,"verdict_reasons":2000,"verdict_status":20000}')
 public.capture_import.user_id uuid gen=- def=-
 public.capture_import.verdict_reason text gen=- def=-
 public.capture_import.verdict_reasons text[] gen=- def=-
@@ -5104,7 +5107,8 @@ public.contact_strength_dates(cid uuid) secdef=false cfg=- acl=-
 		       max(a.occurred_at) FILTER (WHERE (((a.direction = 'inbound' AND (EXISTS (
 		SELECT 1 FROM activity_participant ap
 		 WHERE ap.activity_id = a.id AND ap.role = 'from'
-		   AND CASE WHEN ap.address IS NULL
+		   AND CASE WHEN ap.user_id IS NOT NULL AND ap.contact_id IS NULL THEN false
+		            WHEN ap.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = ap.contact_id AND se.email = lower(ap.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5122,7 +5126,8 @@ public.contact_strength_dates(cid uuid) secdef=false cfg=- acl=-
 		 AND NOT EXISTS (SELECT 1 FROM contact_email other
 		         WHERE other.email = a.counterparty_email AND other.contact_id <> cid))))) OR (a.direction IS NULL AND a.kind IN ('email','message') AND EXISTS (
 		SELECT 1 FROM activity_participant df
-		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.address IS NULL
+		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.user_id IS NOT NULL AND df.contact_id IS NULL THEN false
+		            WHEN df.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = df.contact_id AND se.email = lower(df.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5145,7 +5150,8 @@ public.contact_strength_dates(cid uuid) secdef=false cfg=- acl=-
 		       max(a.occurred_at) FILTER (WHERE ((a.direction = 'inbound' AND (EXISTS (
 		SELECT 1 FROM activity_participant ap
 		 WHERE ap.activity_id = a.id AND ap.role = 'from'
-		   AND CASE WHEN ap.address IS NULL
+		   AND CASE WHEN ap.user_id IS NOT NULL AND ap.contact_id IS NULL THEN false
+		            WHEN ap.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = ap.contact_id AND se.email = lower(ap.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5163,7 +5169,8 @@ public.contact_strength_dates(cid uuid) secdef=false cfg=- acl=-
 		 AND NOT EXISTS (SELECT 1 FROM contact_email other
 		         WHERE other.email = a.counterparty_email AND other.contact_id <> cid))))) OR (a.direction IS NULL AND a.kind IN ('email','message') AND EXISTS (
 		SELECT 1 FROM activity_participant df
-		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.address IS NULL
+		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.user_id IS NOT NULL AND df.contact_id IS NULL THEN false
+		            WHEN df.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = df.contact_id AND se.email = lower(df.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5182,7 +5189,8 @@ public.contact_strength_dates(cid uuid) secdef=false cfg=- acl=-
 		       (CASE WHEN max(a.occurred_at) FILTER (WHERE a.occurred_precision = 'instant' AND (((a.direction = 'inbound' AND (EXISTS (
 		SELECT 1 FROM activity_participant ap
 		 WHERE ap.activity_id = a.id AND ap.role = 'from'
-		   AND CASE WHEN ap.address IS NULL
+		   AND CASE WHEN ap.user_id IS NOT NULL AND ap.contact_id IS NULL THEN false
+		            WHEN ap.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = ap.contact_id AND se.email = lower(ap.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5200,7 +5208,8 @@ public.contact_strength_dates(cid uuid) secdef=false cfg=- acl=-
 		 AND NOT EXISTS (SELECT 1 FROM contact_email other
 		         WHERE other.email = a.counterparty_email AND other.contact_id <> cid))))) OR (a.direction IS NULL AND a.kind IN ('email','message') AND EXISTS (
 		SELECT 1 FROM activity_participant df
-		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.address IS NULL
+		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.user_id IS NOT NULL AND df.contact_id IS NULL THEN false
+		            WHEN df.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = df.contact_id AND se.email = lower(df.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5218,7 +5227,8 @@ public.contact_strength_dates(cid uuid) secdef=false cfg=- acl=-
 		         WHERE df2.activity_id = a.id AND df2.role = 'from' AND df2.id <> df.id)))))) = max(a.occurred_at) FILTER (WHERE ((a.direction = 'inbound' AND (EXISTS (
 		SELECT 1 FROM activity_participant ap
 		 WHERE ap.activity_id = a.id AND ap.role = 'from'
-		   AND CASE WHEN ap.address IS NULL
+		   AND CASE WHEN ap.user_id IS NOT NULL AND ap.contact_id IS NULL THEN false
+		            WHEN ap.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = ap.contact_id AND se.email = lower(ap.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5236,7 +5246,8 @@ public.contact_strength_dates(cid uuid) secdef=false cfg=- acl=-
 		 AND NOT EXISTS (SELECT 1 FROM contact_email other
 		         WHERE other.email = a.counterparty_email AND other.contact_id <> cid))))) OR (a.direction IS NULL AND a.kind IN ('email','message') AND EXISTS (
 		SELECT 1 FROM activity_participant df
-		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.address IS NULL
+		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.user_id IS NOT NULL AND df.contact_id IS NULL THEN false
+		            WHEN df.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = df.contact_id AND se.email = lower(df.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5255,7 +5266,8 @@ public.contact_strength_dates(cid uuid) secdef=false cfg=- acl=-
 		WHEN max(a.occurred_at) FILTER (WHERE ((a.direction = 'inbound' AND (EXISTS (
 		SELECT 1 FROM activity_participant ap
 		 WHERE ap.activity_id = a.id AND ap.role = 'from'
-		   AND CASE WHEN ap.address IS NULL
+		   AND CASE WHEN ap.user_id IS NOT NULL AND ap.contact_id IS NULL THEN false
+		            WHEN ap.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = ap.contact_id AND se.email = lower(ap.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5273,7 +5285,8 @@ public.contact_strength_dates(cid uuid) secdef=false cfg=- acl=-
 		 AND NOT EXISTS (SELECT 1 FROM contact_email other
 		         WHERE other.email = a.counterparty_email AND other.contact_id <> cid))))) OR (a.direction IS NULL AND a.kind IN ('email','message') AND EXISTS (
 		SELECT 1 FROM activity_participant df
-		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.address IS NULL
+		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.user_id IS NOT NULL AND df.contact_id IS NULL THEN false
+		            WHEN df.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = df.contact_id AND se.email = lower(df.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5311,7 +5324,8 @@ public.contact_strength_dates_among(cid uuid, aids uuid[]) secdef=false cfg=- ac
 		       max(a.occurred_at) FILTER (WHERE (((a.direction = 'inbound' AND (EXISTS (
 		SELECT 1 FROM activity_participant ap
 		 WHERE ap.activity_id = a.id AND ap.role = 'from'
-		   AND CASE WHEN ap.address IS NULL
+		   AND CASE WHEN ap.user_id IS NOT NULL AND ap.contact_id IS NULL THEN false
+		            WHEN ap.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = ap.contact_id AND se.email = lower(ap.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5329,7 +5343,8 @@ public.contact_strength_dates_among(cid uuid, aids uuid[]) secdef=false cfg=- ac
 		 AND NOT EXISTS (SELECT 1 FROM contact_email other
 		         WHERE other.email = a.counterparty_email AND other.contact_id <> cid))))) OR (a.direction IS NULL AND a.kind IN ('email','message') AND EXISTS (
 		SELECT 1 FROM activity_participant df
-		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.address IS NULL
+		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.user_id IS NOT NULL AND df.contact_id IS NULL THEN false
+		            WHEN df.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = df.contact_id AND se.email = lower(df.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5352,7 +5367,8 @@ public.contact_strength_dates_among(cid uuid, aids uuid[]) secdef=false cfg=- ac
 		       max(a.occurred_at) FILTER (WHERE ((a.direction = 'inbound' AND (EXISTS (
 		SELECT 1 FROM activity_participant ap
 		 WHERE ap.activity_id = a.id AND ap.role = 'from'
-		   AND CASE WHEN ap.address IS NULL
+		   AND CASE WHEN ap.user_id IS NOT NULL AND ap.contact_id IS NULL THEN false
+		            WHEN ap.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = ap.contact_id AND se.email = lower(ap.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5370,7 +5386,8 @@ public.contact_strength_dates_among(cid uuid, aids uuid[]) secdef=false cfg=- ac
 		 AND NOT EXISTS (SELECT 1 FROM contact_email other
 		         WHERE other.email = a.counterparty_email AND other.contact_id <> cid))))) OR (a.direction IS NULL AND a.kind IN ('email','message') AND EXISTS (
 		SELECT 1 FROM activity_participant df
-		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.address IS NULL
+		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.user_id IS NOT NULL AND df.contact_id IS NULL THEN false
+		            WHEN df.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = df.contact_id AND se.email = lower(df.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5389,7 +5406,8 @@ public.contact_strength_dates_among(cid uuid, aids uuid[]) secdef=false cfg=- ac
 		       (CASE WHEN max(a.occurred_at) FILTER (WHERE a.occurred_precision = 'instant' AND (((a.direction = 'inbound' AND (EXISTS (
 		SELECT 1 FROM activity_participant ap
 		 WHERE ap.activity_id = a.id AND ap.role = 'from'
-		   AND CASE WHEN ap.address IS NULL
+		   AND CASE WHEN ap.user_id IS NOT NULL AND ap.contact_id IS NULL THEN false
+		            WHEN ap.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = ap.contact_id AND se.email = lower(ap.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5407,7 +5425,8 @@ public.contact_strength_dates_among(cid uuid, aids uuid[]) secdef=false cfg=- ac
 		 AND NOT EXISTS (SELECT 1 FROM contact_email other
 		         WHERE other.email = a.counterparty_email AND other.contact_id <> cid))))) OR (a.direction IS NULL AND a.kind IN ('email','message') AND EXISTS (
 		SELECT 1 FROM activity_participant df
-		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.address IS NULL
+		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.user_id IS NOT NULL AND df.contact_id IS NULL THEN false
+		            WHEN df.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = df.contact_id AND se.email = lower(df.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5425,7 +5444,8 @@ public.contact_strength_dates_among(cid uuid, aids uuid[]) secdef=false cfg=- ac
 		         WHERE df2.activity_id = a.id AND df2.role = 'from' AND df2.id <> df.id)))))) = max(a.occurred_at) FILTER (WHERE ((a.direction = 'inbound' AND (EXISTS (
 		SELECT 1 FROM activity_participant ap
 		 WHERE ap.activity_id = a.id AND ap.role = 'from'
-		   AND CASE WHEN ap.address IS NULL
+		   AND CASE WHEN ap.user_id IS NOT NULL AND ap.contact_id IS NULL THEN false
+		            WHEN ap.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = ap.contact_id AND se.email = lower(ap.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5443,7 +5463,8 @@ public.contact_strength_dates_among(cid uuid, aids uuid[]) secdef=false cfg=- ac
 		 AND NOT EXISTS (SELECT 1 FROM contact_email other
 		         WHERE other.email = a.counterparty_email AND other.contact_id <> cid))))) OR (a.direction IS NULL AND a.kind IN ('email','message') AND EXISTS (
 		SELECT 1 FROM activity_participant df
-		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.address IS NULL
+		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.user_id IS NOT NULL AND df.contact_id IS NULL THEN false
+		            WHEN df.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = df.contact_id AND se.email = lower(df.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5462,7 +5483,8 @@ public.contact_strength_dates_among(cid uuid, aids uuid[]) secdef=false cfg=- ac
 		WHEN max(a.occurred_at) FILTER (WHERE ((a.direction = 'inbound' AND (EXISTS (
 		SELECT 1 FROM activity_participant ap
 		 WHERE ap.activity_id = a.id AND ap.role = 'from'
-		   AND CASE WHEN ap.address IS NULL
+		   AND CASE WHEN ap.user_id IS NOT NULL AND ap.contact_id IS NULL THEN false
+		            WHEN ap.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = ap.contact_id AND se.email = lower(ap.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -5480,7 +5502,8 @@ public.contact_strength_dates_among(cid uuid, aids uuid[]) secdef=false cfg=- ac
 		 AND NOT EXISTS (SELECT 1 FROM contact_email other
 		         WHERE other.email = a.counterparty_email AND other.contact_id <> cid))))) OR (a.direction IS NULL AND a.kind IN ('email','message') AND EXISTS (
 		SELECT 1 FROM activity_participant df
-		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.address IS NULL
+		 WHERE df.activity_id = a.id AND df.role = 'from' AND df.user_id IS NULL AND CASE WHEN df.user_id IS NOT NULL AND df.contact_id IS NULL THEN false
+		            WHEN df.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = df.contact_id AND se.email = lower(df.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (
@@ -8224,6 +8247,43 @@ public.intro_request_for_contact CREATE INDEX intro_request_for_contact ON publi
 public.intro_request_open_route CREATE UNIQUE INDEX intro_request_open_route ON public.intro_request USING btree (contact_id, introducer_user_id, through_contact_id) NULLS NOT DISTINCT WHERE ((status = ANY (ARRAY['requested'::text, 'accepted'::text, 'name_drop_approved'::text])) AND (archived_at IS NULL))
 public.intro_request_pkey CREATE UNIQUE INDEX intro_request_pkey ON public.intro_request USING btree (id)
 public.intro_request_recorded_pair CREATE UNIQUE INDEX intro_request_recorded_pair ON public.intro_request USING btree (contact_id, introducer_user_id, requester_user_id) WHERE ((origin = 'recorded'::text) AND (archived_at IS NULL))
+public.invalidate_original_mail_context() secdef=false cfg=- acl=- BEGIN
+    IF OLD.original_mail_context IS DISTINCT FROM NEW.original_mail_context
+        OR OLD.kind IS DISTINCT FROM NEW.kind
+        OR OLD.channel_provider IS DISTINCT FROM NEW.channel_provider
+        OR OLD.source_system IS DISTINCT FROM NEW.source_system
+        OR OLD.source_id IS DISTINCT FROM NEW.source_id
+        -- Attachments are stored before the original can refer to them.
+        -- Only the initial link between two rows born together preserves proof.
+        OR (OLD.raw_capture_id IS DISTINCT FROM NEW.raw_capture_id AND NOT (
+            OLD.raw_capture_id IS NULL AND NEW.raw_capture_id IS NOT NULL
+            AND OLD.created_at = transaction_timestamp()
+            AND OLD.xmin = pg_current_xact_id()::xid
+            AND EXISTS (
+                SELECT 1 FROM public.raw_capture r
+                WHERE r.id = NEW.raw_capture_id
+                  AND r.xmin = pg_current_xact_id()::xid
+                  AND r.source_system = OLD.source_system AND r.source_id = OLD.source_id
+            )
+        ))
+        OR OLD.captured_by IS DISTINCT FROM NEW.captured_by
+        OR OLD.thread_key IS DISTINCT FROM NEW.thread_key
+        OR OLD.counterparty_email IS DISTINCT FROM NEW.counterparty_email
+        OR OLD.direction IS DISTINCT FROM NEW.direction
+        OR OLD.occurred_at IS DISTINCT FROM NEW.occurred_at
+        OR OLD.occurred_precision IS DISTINCT FROM NEW.occurred_precision
+        OR OLD.subject IS DISTINCT FROM NEW.subject
+        OR OLD.body IS DISTINCT FROM NEW.body
+        OR OLD.body_completeness IS DISTINCT FROM NEW.body_completeness
+        OR OLD.inbound_sender_authenticated IS DISTINCT FROM NEW.inbound_sender_authenticated
+        OR OLD.counterparty_outbound_attested IS DISTINCT FROM NEW.counterparty_outbound_attested
+        OR OLD.sent_by_colleague IS DISTINCT FROM NEW.sent_by_colleague
+        OR OLD.internal_mail_authorization IS DISTINCT FROM NEW.internal_mail_authorization
+        OR OLD.forwarded_to_self IS DISTINCT FROM NEW.forwarded_to_self THEN
+        NEW.original_mail_context := NULL;
+    END IF;
+    RETURN NEW;
+END;
 public.is_identifier_text(value text) secdef=false cfg=- acl=- 
 public.ix_confirm_token_contact CREATE INDEX ix_confirm_token_contact ON public.confirm_token USING btree (contact_id)
 public.ix_confirm_token_lead CREATE INDEX ix_confirm_token_lead ON public.confirm_token USING btree (lead_id) WHERE (lead_id IS NOT NULL)

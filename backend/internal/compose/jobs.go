@@ -182,7 +182,8 @@ type JobRunnerConfig struct {
 	// ClassifyBrain is the capture-classify model lane (the worker's
 	// modelPath.CaptureClassify). Nil = no AI configured — the label pass
 	// is absent by omission and mail simply stays unlabeled (honest no-op).
-	ClassifyBrain completer
+	ClassifyBrain       completer
+	MailAssessmentBrain completer
 	// OwedBrain is the owed-verdict lane, which judges whether a waiting
 	// message actually asks its recipient side for anything. Nil = no AI
 	// configured, and the consequence is deliberately mild: every message stays

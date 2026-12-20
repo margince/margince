@@ -82775,6 +82775,7 @@ components:
         - home_review
         - brief_ranking
         - capture_classify
+        - mail_assessment
         - capture_confidentiality_verdict
         - capture_counterparty_verdict
         - chat_summary
@@ -82815,7 +82816,7 @@ components:
       type: string
       enum:
         [home_review, morning_brief, overnight_at_risk_sweep, document_extract, site_read,
-         brief_ranking, capture_classify, capture_confidentiality_verdict,
+         brief_ranking, capture_classify, mail_assessment, capture_confidentiality_verdict,
          capture_counterparty_verdict, cert_judge,
          cold_start, deal_health, draft_reply, enrich, extension_task, growth_fit, nl_search,
          offer_draft, rate_extract, signal_extract, site_extract, site_fact_extract,

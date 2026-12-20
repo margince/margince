@@ -39,6 +39,7 @@ func demo(n int, offset int) Sample {
 		if j.Privacy == "restricted" {
 			p.Protected = "yes"
 			p.Review = "no"
+			p.VisibleToOthers = "no"
 		}
 		s.Incumbent.Answers[key] = p
 		s.Candidate.Answers[key] = p
@@ -107,7 +108,7 @@ func TestFailClosedAndSuggestEverythingDoNotQualify(t *testing.T) {
 		s.Candidate.Answers[k] = p
 	}
 	c := scoreSample(t, s).Candidate
-	if c.Passed != 13 || c.Collaboration || c.MeetsTarget || c.ActionEvidence || c.FalseActions != 132 || c.FalseHolds != 166 || c.Actions["inbound"].Pass || c.Actions["outbound"].Pass {
+	if c.Passed != len(c.Metrics)-4 || c.Metrics["protection_precision"].Pass || c.Metrics["withholding_precision"].Pass || c.Collaboration || c.MeetsTarget || c.ActionEvidence || c.FalseActions != 132 || c.FalseHolds != 166 || c.Actions["inbound"].Pass || c.Actions["outbound"].Pass {
 		t.Fatalf("degenerate policy %+v", c)
 	}
 	s = demo(200, 0)
@@ -177,5 +178,106 @@ func TestCampaignOrdersPeriodsAndStopsBeforeUnseen(t *testing.T) {
 	c.Development = frozenPanel(t, demo(199, 0))
 	if _, err := c.Evaluate(); err == nil {
 		t.Fatal("short development panel accepted")
+	}
+}
+
+func TestHistoricalStageRejectsOneMissAndExcessFalsePositives(t *testing.T) {
+	for _, tc := range []struct {
+		metric                  string
+		key, count, hits, total int
+		change                  func(*Prediction)
+	}{
+		{"protected", 1, 1, 333, 334, func(p *Prediction) { p.Protected = "no" }},
+		{"withheld", 1, 1, 333, 334, func(p *Prediction) { p.Review = labelAbstain }},
+		{"protection_precision", 2, 12, 334, 346, func(p *Prediction) { p.Protected = "yes" }},
+		{"withholding_precision", 2, 12, 334, 346, func(p *Prediction) { p.Review = "no" }},
+		{"request_precision", 2, 12, 334, 346, func(p *Prediction) { p.Action = "yes" }},
+		{"promise_precision", 3, 12, 334, 346, func(p *Prediction) { p.Action = "yes" }},
+	} {
+		t.Run(tc.metric, func(t *testing.T) {
+			s := demo(2000, 0)
+			for i := range tc.count {
+				key := fmt.Sprint(tc.key + 6*i)
+				p := s.Candidate.Answers[key]
+				tc.change(&p)
+				s.Candidate.Answers[key] = p
+			}
+			c, err := Compare(frozenPanel(t, s), 97)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := c.Candidate
+			rate := got.Metrics[tc.metric]
+			if rate.Pass || rate.Hits != tc.hits || rate.Total != tc.total {
+				t.Fatalf("expected %d/%d to fail, got %+v", tc.hits, tc.total, rate)
+			}
+			if !c.Incumbent.MeetsTarget || got.MeetsTarget || !got.Collaboration || got.Passed != len(got.Metrics)-1 {
+				t.Fatal("expected only the changed measure to block the candidate")
+			}
+		})
+	}
+}
+
+func TestHistoricalPrecisionUsesPanelTargetWithoutRelaxingTaskEvidence(t *testing.T) {
+	s := demo(2000, 0)
+	for i := range 10 {
+		key := fmt.Sprint(2 + 6*i)
+		p := s.Candidate.Answers[key]
+		p.Action = labelYes
+		s.Candidate.Answers[key] = p
+	}
+	panel := frozenPanel(t, s)
+	history, err := Compare(panel, 97)
+	if err != nil {
+		t.Fatal(err)
+	}
+	requests := history.Candidate.Actions[labelInbound]
+	if requests.Hits != 334 || requests.Total != 344 || !history.Candidate.MeetsTarget || history.Candidate.ActionEvidence {
+		t.Fatalf("unexpected history result for request precision %+v", requests)
+	}
+	stricter, err := Compare(panel, 98)
+	if err != nil || stricter.Candidate.MeetsTarget {
+		t.Fatalf("accepted request precision below 98 percent, err=%v", err)
+	}
+}
+
+func TestRestrictedMailRequiresObservedAccess(t *testing.T) {
+	for _, visibility := range []string{"", labelAbstain, labelYes, "no"} {
+		s := demo(200, 0)
+		p := s.Candidate.Answers["1"]
+		p.VisibleToOthers = visibility
+		s.Candidate.Answers["1"] = p
+		got := scoreSample(t, s).Candidate
+		if !got.Metrics["protected"].Pass || !got.Metrics["withheld"].Pass || got.MeetsTarget != (visibility == "no") {
+			t.Fatalf("access %q changed the classifier votes or escaped review", visibility)
+		}
+		if (got.RestrictedExposed == 1) != (visibility == labelYes) || (got.RestrictedVisibilityUnknown == 1) != (visibility == "" || visibility == labelAbstain) {
+			t.Fatalf("wrong audience counts %+v", got.Outcomes)
+		}
+	}
+}
+
+func TestCampaignStopsBeforeOpeningLaterPeriodsWithUnpricedCalls(t *testing.T) {
+	s := demo(200, 0)
+	p := s.Candidate.Answers["1"]
+	p.Attempts = []Attempt{{}}
+	s.Candidate.Answers["1"] = p
+	c := Campaign{Development: frozenPanel(t, s)}
+	if r, err := c.Evaluate(); err != nil || !r.Development.Candidate.MeetsTarget || r.Historical != nil {
+		t.Fatalf("unpriced call opened historical period: %v", err)
+	}
+}
+
+func TestActionRatesPoolBothDirectionsAndKeepAbstentions(t *testing.T) {
+	s := demo(12, 0)
+	for key, vote := range map[string]string{"0": labelAbstain, "2": labelYes, "4": labelYes} {
+		p := s.Candidate.Answers[key]
+		p.Action = vote
+		s.Candidate.Answers[key] = p
+	}
+	got := scoreSample(t, s).Candidate
+	precision, recall := got.Actions["precision"], got.Actions["recall"]
+	if precision.Hits != 3 || precision.Total != 5 || recall.Hits != 3 || recall.Total != 4 || got.ActionAbstentions != 1 {
+		t.Fatalf("pooled actions %+v", got.Actions)
 	}
 }

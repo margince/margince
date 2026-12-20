@@ -91,8 +91,8 @@ func runReviewedClassification(t *testing.T, change string) {
 		if change == "human_prior_change" && len(brain.prompts) != 0 {
 			t.Fatal("human-adopted work sent for prediction")
 		}
-		if change == "uncertain" && len(brain.prompts) != 2 {
-			t.Fatalf("ordinary solo confidence fallback not reused: %d", len(brain.prompts))
+		if change == "uncertain" && len(brain.prompts) != 1 {
+			t.Fatalf("uncertain message reached the model %d times, want once", len(brain.prompts))
 		}
 		return
 	}

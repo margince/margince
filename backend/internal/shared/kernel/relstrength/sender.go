@@ -12,6 +12,7 @@ import "fmt"
 // nothing about authorship. Reading it that way put another sender's title,
 // employer and address onto a contact.
 //
+// A member row with no contact keeps its address as evidence for that member.
 // The stored contact decides in three cases. The row has no address. The
 // contact holds the row's address. Or they once held it, and another contact
 // holds it now. So mail stays with its author after the address moves on, but an
@@ -40,10 +41,22 @@ const senderSQL = `EXISTS (
 // `contact`", by the rule SenderSQL states. Every reader that asks which part a
 // contact had on a message asks it through this one rule.
 func ParticipantNamesSQL(contact, participant string) string {
-	return fmt.Sprintf(participantNamesSQL, contact, participant, AddressProvesSQL(contact, "lower("+participant+".address)"))
+	return fmt.Sprintf(participantNamesSQL, contact, participant, AddressProvesSQL(contact, "lower("+participant+".address)"), memberOnlySQL(participant))
 }
 
-const participantNamesSQL = `CASE WHEN %[2]s.address IS NULL
+func memberOnlySQL(participant string) string {
+	return participant + ".user_id IS NOT NULL AND " + participant + ".contact_id IS NULL"
+}
+
+// MemberSenderMatchesSQL finds dates that may credit a member's message to
+// the contact. An inferred seat without an address cannot match.
+func MemberSenderMatchesSQL(contact, activity string) string {
+	match := memberOnlySQL("ap") + " AND " + AddressProvesSQL(contact, "lower(ap.address)")
+	return inboundSQL(activity) + " AND " + fmt.Sprintf(senderSQL, contact, activity, match)
+}
+
+const participantNamesSQL = `CASE WHEN %[4]s THEN false
+		            WHEN %[2]s.address IS NULL
 		              OR EXISTS (SELECT 1 FROM contact_email se
 		                          WHERE se.contact_id = %[2]s.contact_id AND se.email = lower(%[2]s.address)
 		                            AND (se.archived_at IS NULL OR EXISTS (

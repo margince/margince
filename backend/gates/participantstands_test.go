@@ -49,6 +49,7 @@ const participantStandsRule = "ParticipantStandsSQL"
 // "package-dir:FuncName". Every entry says why a guessed owner cannot matter
 // there; an entry whose declaration stops reading the table fails as stale.
 var presenceReadsAdmitted = gatekit.Waive(map[string]string{
+	"internal/modules/capture:insertParticipant":                  "avoids inserting the same sender seat twice even when its first row is inferred. No row grants presence or access here",
 	"internal/modules/activities:transcriptReadersImage":          "the audit image of a transcript's colleague rows, before and after its readers are copied from the meeting. It records rows; it decides no presence",
 	"internal/platform/database/storekit:DirectMailActivitiesSQL": "its user_id test is on capture_import, picking the mail only shared mailboxes imported. The participant arms match addresses, and the seat test inside SharedMailWorkOwnerSQL composes the standing rule through auth.SeatMayReadMailSQL",
 	"internal/modules/activities:participantCandidatesSQL": "the participant backfill's batch: its NOT EXISTS asks " +

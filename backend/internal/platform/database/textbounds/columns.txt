@@ -312,6 +312,7 @@ public.capture_exclusion.value document checked: a mail address or domain
 public.capture_freemail_domain.domain document
 public.capture_freemail_domain.kind document
 public.capture_import.delivered_by document
+public.capture_import.mail_review_digest document
 public.capture_import.posture_at_import document
 public.capture_import.provider_message_ids document
 public.capture_import.verdict_reason note

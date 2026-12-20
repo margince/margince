@@ -1440,6 +1440,7 @@ const (
 	AiActivityKindExtensionTask                 AiActivityKind = "extension_task"
 	AiActivityKindGrowthFit                     AiActivityKind = "growth_fit"
 	AiActivityKindHomeReview                    AiActivityKind = "home_review"
+	AiActivityKindMailAssessment                AiActivityKind = "mail_assessment"
 	AiActivityKindMorningBrief                  AiActivityKind = "morning_brief"
 	AiActivityKindNlSearch                      AiActivityKind = "nl_search"
 	AiActivityKindOfferDraft                    AiActivityKind = "offer_draft"
@@ -1505,6 +1506,8 @@ func (e AiActivityKind) Valid() bool {
 	case AiActivityKindGrowthFit:
 		return true
 	case AiActivityKindHomeReview:
+		return true
+	case AiActivityKindMailAssessment:
 		return true
 	case AiActivityKindMorningBrief:
 		return true
@@ -2052,6 +2055,7 @@ const (
 	AiTaskEnrich                        AiTask = "enrich"
 	AiTaskGrowthFit                     AiTask = "growth_fit"
 	AiTaskHomeReview                    AiTask = "home_review"
+	AiTaskMailAssessment                AiTask = "mail_assessment"
 	AiTaskNlSearch                      AiTask = "nl_search"
 	AiTaskOfferDraft                    AiTask = "offer_draft"
 	AiTaskOwedVerdict                   AiTask = "owed_verdict"
@@ -2114,6 +2118,8 @@ func (e AiTask) Valid() bool {
 	case AiTaskGrowthFit:
 		return true
 	case AiTaskHomeReview:
+		return true
+	case AiTaskMailAssessment:
 		return true
 	case AiTaskNlSearch:
 		return true

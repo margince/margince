@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 253194,
+    "tool_catalog_bytes": 253212,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64703,
+    "approx_wire_tokens_total": 64707,
     "largest_tool_bytes": 16603,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52807,
-      "input_schema_bytes": 155155,
+      "input_schema_bytes": 155173,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 207962
+      "description_plus_input_schema_bytes": 207980
     }
   },
   "tools": {
@@ -8734,6 +8734,7 @@
                   "site_read",
                   "brief_ranking",
                   "capture_classify",
+                  "mail_assessment",
                   "capture_confidentiality_verdict",
                   "capture_counterparty_verdict",
                   "cert_judge",
@@ -28267,6 +28268,7 @@
                 "site_read",
                 "brief_ranking",
                 "capture_classify",
+                "mail_assessment",
                 "capture_confidentiality_verdict",
                 "capture_counterparty_verdict",
                 "cert_judge",

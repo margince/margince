@@ -8,11 +8,7 @@
 package gates
 
 // The root compose package may not grow.
-//
-// It is one Go package that imports every module, so every lint, vet and test
-// run analyses all of it after a change anywhere below. Its test files are most
-// of that cost, so they are held as well. New feature code goes in a subpackage
-// under internal/compose. A change that moves code out lowers these ceilings.
+// A change in any module rebuilds compose and its tests. Keep feature code in subpackages.
 
 import (
 	"bytes"
@@ -34,8 +30,7 @@ import (
 
 const composeRootDir = "internal/compose"
 
-// Lower each ceiling when code moves out. Explain growth immediately
-// above the affected ceiling so concurrent increases conflict in git.
+// Lower ceilings when code moves out. Explain growth above each ceiling so concurrent raises conflict.
 const (
 	// Raised by 1 for the history-narrowing fleet worker, which binds each
 	// workspace through this package's unexported job helpers. Raised by 1 for
@@ -49,9 +44,7 @@ const (
 	// Raised by 1 for the seat-bound deal reads a unit asks as its own user.
 	// Raised by the files develop's import, analytics and release fixes added,
 	// met with main's in the back-sync.
-	// Raised by 1 for the WhatsApp Embedded Signup start and callback, which bind
-	// the unexported state signer and nonce cookie; the held grant lives in
-	// compose/whatsappsignup.
+	// Raised by 1 for WhatsApp signup to bind the private state signer and nonce cookie.
 	// Provider callbacks bind private Server state; shared engines live in subpackages.
 	// Raised by 4 when the files that hold each composition's own state met
 	// main's in the merge.
@@ -85,7 +78,8 @@ const (
 	// Raised by 1 for the data task that merges a booked meeting's calendar copies.
 	// Raised by 3 for the reader worker, model route and its recorded replay.
 	// Raised by 1 each for the promise audience adapter, shared dispatch, and the data task that merges colleagues added in Google to a booked meeting. Raised by 1 for the file that corrects a company name in a task read from meeting notes.
-	composeRootProductionFiles = 1_448
+	// Raised by 4 for the reader pass, its prompts, vote checks and certification adapter.
+	composeRootProductionFiles = 1_452
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -156,7 +150,8 @@ const (
 	// Raised by 2 for the overnight query bound and the conversation across deal and mail stores.
 	// Raised by 2 for the follow-up task that names its mail and the promise audience integration test.
 	// Raised by 2 for dispatch and queue polling. Raised by 1 each for the deal name template cases and the held-thread batch's unreached keys. Raised by 1 for the integration cases of that correction. Raised by 1 for the closing-mail case, which needs the shared mailbox fixture of this package. Raised by 1 for the colleague test lead integration cases.
-	composeRootTestFiles = 2_001
+	// Raised by 2 for the reader history and live dispatch checks.
+	composeRootTestFiles = 2_003
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -396,7 +391,8 @@ const (
 	// Raised by 40 for the follow-up task that names its mail and the read that tells a promise owed outside the company from one between colleagues.
 	// Raised by 153 for the data task that merges colleagues added in Google to a booked meeting. Raised by 117 for the held-thread batch decision, its handler and its partial answer. Raised by 21 for the booked-copy fold that rechecks the copy under the pair locks and the data task's paging by original.
 	// Raised by 14 to connect the signed-in reader to the Home scheduler. Raised by 399 for the stored-names block and the company-name correction of a task read from meeting notes. Raised by 21 for the daily sweep step that closes colleague test leads and the data task's rule. Raised by 29 for review outcomes and the refresh limit response. Raised by 9 to carry sender authentication and detect truncated deal evidence.
-	composeRootProductionLines = 240_757
+	// Raised by 962 for the private mail worker, model adapters, date task and certification cases.
+	composeRootProductionLines = 241_719
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -558,7 +554,8 @@ const (
 	// Raised by 265 for review freshness, overnight read costs and send concurrency across stores.
 	// Raised by 241 test lines for the follow-up task that names its mail, the promise audience cases and the source-line label.
 	// Raised by 196 for queue, idle and recovery tests. Raised by 109 for the deal name template cases. Raised by 96 for the held-thread batch cases. Raised by 251 for the cases of that correction. Raised by 99 for the closing-mail case on the badge, the follow-up lane and Contact 360. Raised by 101 for the delivery, edit, reassignment and Undo cases of the follow-up. Raised by 241 for the colleague test lead integration cases and the report exclusion case. Raised by 70 for the refresh response and confirmed replies on a shared offer. Raised by 47 to test buyer evidence, receipts and expired dates through the verdict pass. Raised by 10 for the buyer-mail citation in the two receipt-source tests.
-	composeRootTestLines = 379_877
+	// Raised by 985 for the reader, delivery and concurrent privacy checks.
+	composeRootTestLines = 380_862
 )
 
 // A read under these floors stopped early or read the wrong place, and would

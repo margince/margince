@@ -15,6 +15,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 )
@@ -71,5 +72,18 @@ func TestTheRulesetSampleRendersEveryLineOfTheTemplate(t *testing.T) {
 		if !strings.Contains(rendered, line) {
 			t.Errorf("the ruleset sample does not render %q, so an edit to that line would not move the stamp", line)
 		}
+	}
+}
+
+func TestVerbatimAskCannotQuoteSyntheticEvidence(t *testing.T) {
+	const body = "Please…send the contract. See [link] today."
+	for _, ask := range []string{"Please…send the contract.", "Please send the contract.", "See [link] today.", "link", "link] today."} {
+		if got := VerbatimAsk(activities.OwedVerdictAsksUs, ask, body); got != "" {
+			t.Errorf("accepted synthetic evidence %q", got)
+		}
+	}
+	const clause = "send the contract."
+	if got := VerbatimAsk(activities.OwedVerdictAsksUs, clause, body); got != clause {
+		t.Errorf("lost exact words: %q", got)
 	}
 }

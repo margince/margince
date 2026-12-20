@@ -1,11 +1,11 @@
 {
   "totals": {
-    "sites": 65,
-    "sites_best_current": 47,
+    "sites": 71,
+    "sites_best_current": 46,
     "sites_best_partial": 0,
-    "sites_best_stale": 17,
-    "sites_absent": 1,
-    "scenarios": 409,
+    "sites_best_stale": 18,
+    "sites_absent": 7,
+    "scenarios": 421,
     "records": 468,
     "bindings": 17,
     "self_judged_records": 0
@@ -132,7 +132,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -142,7 +142,7 @@
             },
             "same_model": true,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 42,
@@ -510,6 +510,44 @@
           "cases_below_quality_bar": 0,
           "unmeasured_sites": [
             "home_review/home_review"
+          ],
+          "scope": "full_invocation"
+        },
+        {
+          "task": "mail_assessment",
+          "label": "Private mail assessment",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "",
+          "state": "",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "gemini",
+              "model": "gemini-3.8-flash",
+              "env": "cloud_frontier",
+              "thinking_level": "low"
+            },
+            "same_model": false,
+            "band": "",
+            "state": ""
+          },
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "mail_assessment/action_check",
+            "mail_assessment/classification",
+            "mail_assessment/context_check",
+            "mail_assessment/passage",
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -1099,7 +1137,7 @@
         "not_supported": 1,
         "too_few_runs": 0
       },
-      "untested": 1,
+      "untested": 2,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -1252,7 +1290,7 @@
             "env": "eu_hosted"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -1262,7 +1300,7 @@
             },
             "same_model": true,
             "band": "certified",
-            "state": "current",
+            "state": "stale",
             "measured_on": {
               "provider": "gemini",
               "model": "gemini-3.1-flash-lite",
@@ -1753,6 +1791,44 @@
           "cases_below_quality_bar": 0,
           "unmeasured_sites": [
             "home_review/home_review"
+          ],
+          "scope": "full_invocation"
+        },
+        {
+          "task": "mail_assessment",
+          "label": "Private mail assessment",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "gemini_vertex",
+            "model": "gemini-3.1-flash-lite",
+            "env": "eu_hosted"
+          },
+          "band": "",
+          "state": "",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "gemini_vertex",
+              "model": "gemini-3.8-flash",
+              "env": "eu_hosted",
+              "thinking_level": "low"
+            },
+            "same_model": false,
+            "band": "",
+            "state": ""
+          },
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "mail_assessment/action_check",
+            "mail_assessment/classification",
+            "mail_assessment/context_check",
+            "mail_assessment/passage",
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -2540,7 +2616,7 @@
         "not_supported": 1,
         "too_few_runs": 0
       },
-      "untested": 1,
+      "untested": 2,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -3051,6 +3127,43 @@
           "cases_below_quality_bar": 0,
           "unmeasured_sites": [
             "home_review/home_review"
+          ],
+          "scope": "full_invocation"
+        },
+        {
+          "task": "mail_assessment",
+          "label": "Private mail assessment",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "anthropic",
+            "model": "claude-haiku-5-5",
+            "env": "cloud_frontier"
+          },
+          "band": "",
+          "state": "",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "anthropic",
+              "model": "claude-sonnet-5-5",
+              "env": "cloud_frontier"
+            },
+            "same_model": false,
+            "band": "",
+            "state": ""
+          },
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "mail_assessment/action_check",
+            "mail_assessment/classification",
+            "mail_assessment/context_check",
+            "mail_assessment/passage",
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -3655,7 +3768,7 @@
         "not_supported": 3,
         "too_few_runs": 0
       },
-      "untested": 1,
+      "untested": 2,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -4166,6 +4279,43 @@
           "cases_below_quality_bar": 0,
           "unmeasured_sites": [
             "home_review/home_review"
+          ],
+          "scope": "full_invocation"
+        },
+        {
+          "task": "mail_assessment",
+          "label": "Private mail assessment",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "openai/gpt-6-luna",
+            "env": "cloud_frontier"
+          },
+          "band": "",
+          "state": "",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "openai/gpt-5.4-mini",
+              "env": "cloud_frontier"
+            },
+            "same_model": false,
+            "band": "",
+            "state": ""
+          },
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "mail_assessment/action_check",
+            "mail_assessment/classification",
+            "mail_assessment/context_check",
+            "mail_assessment/passage",
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -4770,7 +4920,7 @@
         "not_supported": 5,
         "too_few_runs": 0
       },
-      "untested": 1,
+      "untested": 2,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -4901,7 +5051,7 @@
             "env": "cloud_frontier"
           },
           "band": "supported_degraded",
-          "state": "partial",
+          "state": "stale",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -4911,7 +5061,7 @@
             },
             "same_model": false,
             "band": "supported_degraded",
-            "state": "partial"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 57,
@@ -5281,6 +5431,43 @@
           "cases_below_quality_bar": 0,
           "unmeasured_sites": [
             "home_review/home_review"
+          ],
+          "scope": "full_invocation"
+        },
+        {
+          "task": "mail_assessment",
+          "label": "Private mail assessment",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "google/gemma-4-31b-it",
+            "env": "cloud_frontier"
+          },
+          "band": "",
+          "state": "",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "google/gemma-4-31b-it",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "",
+            "state": ""
+          },
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "mail_assessment/action_check",
+            "mail_assessment/classification",
+            "mail_assessment/context_check",
+            "mail_assessment/passage",
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -5885,7 +6072,7 @@
         "not_supported": 8,
         "too_few_runs": 0
       },
-      "untested": 1,
+      "untested": 2,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -6016,7 +6203,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -6026,7 +6213,7 @@
             },
             "same_model": true,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 42,
@@ -6396,6 +6583,43 @@
           "cases_below_quality_bar": 0,
           "unmeasured_sites": [
             "home_review/home_review"
+          ],
+          "scope": "full_invocation"
+        },
+        {
+          "task": "mail_assessment",
+          "label": "Private mail assessment",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "",
+          "state": "",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "",
+            "state": ""
+          },
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "mail_assessment/action_check",
+            "mail_assessment/classification",
+            "mail_assessment/context_check",
+            "mail_assessment/passage",
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -7000,7 +7224,7 @@
         "not_supported": 3,
         "too_few_runs": 0
       },
-      "untested": 1,
+      "untested": 2,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -7511,6 +7735,43 @@
           "cases_below_quality_bar": 0,
           "unmeasured_sites": [
             "home_review/home_review"
+          ],
+          "scope": "full_invocation"
+        },
+        {
+          "task": "mail_assessment",
+          "label": "Private mail assessment",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "mistralai/mistral-small-2603",
+            "env": "eu_hosted"
+          },
+          "band": "",
+          "state": "",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "mistralai/mistral-large-4-0",
+              "env": "eu_hosted"
+            },
+            "same_model": false,
+            "band": "",
+            "state": ""
+          },
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "mail_assessment/action_check",
+            "mail_assessment/classification",
+            "mail_assessment/context_check",
+            "mail_assessment/passage",
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -8117,7 +8378,7 @@
         "not_supported": 20,
         "too_few_runs": 0
       },
-      "untested": 2,
+      "untested": 3,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -8678,6 +8939,43 @@
           "cases_below_quality_bar": 0,
           "unmeasured_sites": [
             "home_review/home_review"
+          ],
+          "scope": "full_invocation"
+        },
+        {
+          "task": "mail_assessment",
+          "label": "Private mail assessment",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "ollama",
+            "model": "gemma4:12b",
+            "env": "sovereign"
+          },
+          "band": "",
+          "state": "",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "ollama",
+              "model": "gemma4:12b",
+              "env": "sovereign"
+            },
+            "same_model": true,
+            "band": "",
+            "state": ""
+          },
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "mail_assessment/action_check",
+            "mail_assessment/classification",
+            "mail_assessment/context_check",
+            "mail_assessment/passage",
+            "mail_assessment/privacy",
+            "mail_assessment/short_check"
           ],
           "scope": "full_invocation"
         },
@@ -9342,7 +9640,7 @@
         "not_supported": 0,
         "too_few_runs": 0
       },
-      "untested": 39,
+      "untested": 40,
       "unbound": 0,
       "unrecognised": 0
     }
@@ -9351,7 +9649,7 @@
     {
       "name": "Claude",
       "answer": "mostly",
-      "sites_shipped": 65,
+      "sites_shipped": 71,
       "sites_measured": 64,
       "ready": 37,
       "usable_with_care": 4,
@@ -10371,13 +10669,13 @@
     {
       "name": "Deepseek",
       "answer": "mostly",
-      "sites_shipped": 65,
+      "sites_shipped": 71,
       "sites_measured": 64,
       "ready": 35,
       "usable_with_care": 5,
       "not_reliable_yet": 5,
       "too_few_runs": 19,
-      "recheck_pending": 17,
+      "recheck_pending": 18,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -10389,9 +10687,9 @@
             "env": "cloud_frontier"
           },
           "sites": 64,
-          "sites_current": 47,
+          "sites_current": 46,
           "sites_partial": 0,
-          "sites_stale": 17,
+          "sites_stale": 18,
           "runs": 1797,
           "passed": 1732,
           "reliability": 0.9638286032276016,
@@ -10477,7 +10775,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 33,
           "passed": 33,
           "records": 1,
@@ -11366,7 +11664,7 @@
     {
       "name": "GPT",
       "answer": "mostly",
-      "sites_shipped": 65,
+      "sites_shipped": 71,
       "sites_measured": 64,
       "ready": 34,
       "usable_with_care": 8,
@@ -12386,13 +12684,13 @@
     {
       "name": "Gemini",
       "answer": "mostly",
-      "sites_shipped": 65,
+      "sites_shipped": 71,
       "sites_measured": 64,
       "ready": 43,
       "usable_with_care": 4,
       "not_reliable_yet": 0,
       "too_few_runs": 17,
-      "recheck_pending": 18,
+      "recheck_pending": 19,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -12404,9 +12702,9 @@
             "env": "cloud_frontier"
           },
           "sites": 36,
-          "sites_current": 26,
+          "sites_current": 25,
           "sites_partial": 0,
-          "sites_stale": 10,
+          "sites_stale": 11,
           "runs": 1116,
           "passed": 1090,
           "reliability": 0.9767025089605734,
@@ -12520,7 +12818,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 33,
           "passed": 33,
           "records": 1,
@@ -13443,13 +13741,13 @@
     {
       "name": "Gemma",
       "answer": "not_yet",
-      "sites_shipped": 65,
+      "sites_shipped": 71,
       "sites_measured": 64,
       "ready": 28,
       "usable_with_care": 14,
       "not_reliable_yet": 11,
       "too_few_runs": 11,
-      "recheck_pending": 20,
+      "recheck_pending": 21,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -13462,8 +13760,8 @@
           },
           "sites": 10,
           "sites_current": 5,
-          "sites_partial": 1,
-          "sites_stale": 4,
+          "sites_partial": 0,
+          "sites_stale": 5,
           "runs": 642,
           "passed": 621,
           "reliability": 0.9672897196261683,
@@ -13487,8 +13785,8 @@
           },
           "sites": 62,
           "sites_current": 42,
-          "sites_partial": 1,
-          "sites_stale": 19,
+          "sites_partial": 0,
+          "sites_stale": 20,
           "runs": 1899,
           "passed": 1660,
           "reliability": 0.8741442864665614,
@@ -13574,7 +13872,7 @@
             "env": "cloud_frontier"
           },
           "band": "supported_degraded",
-          "state": "partial",
+          "state": "stale",
           "runs": 39,
           "passed": 38,
           "records": 2,
@@ -14463,7 +14761,7 @@
     {
       "name": "Mistral",
       "answer": "not_yet",
-      "sites_shipped": 65,
+      "sites_shipped": 71,
       "sites_measured": 63,
       "ready": 24,
       "usable_with_care": 11,
@@ -15524,9 +15822,9 @@
         "env": "cloud_frontier"
       },
       "sites": 60,
-      "sites_current": 28,
+      "sites_current": 27,
       "sites_partial": 0,
-      "sites_stale": 32,
+      "sites_stale": 33,
       "runs": 1710,
       "passed": 1636,
       "reliability": 0.9567251461988304,
@@ -15702,9 +16000,9 @@
         "env": "cloud_frontier"
       },
       "sites": 64,
-      "sites_current": 47,
+      "sites_current": 46,
       "sites_partial": 0,
-      "sites_stale": 17,
+      "sites_stale": 18,
       "runs": 1797,
       "passed": 1732,
       "reliability": 0.9638286032276016,
@@ -15728,8 +16026,8 @@
       },
       "sites": 10,
       "sites_current": 5,
-      "sites_partial": 1,
-      "sites_stale": 4,
+      "sites_partial": 0,
+      "sites_stale": 5,
       "runs": 642,
       "passed": 621,
       "reliability": 0.9672897196261683,
@@ -15753,8 +16051,8 @@
       },
       "sites": 64,
       "sites_current": 42,
-      "sites_partial": 1,
-      "sites_stale": 21,
+      "sites_partial": 0,
+      "sites_stale": 22,
       "runs": 2331,
       "passed": 2092,
       "reliability": 0.8974688974688975,
@@ -18258,23 +18556,8 @@
       "key": "capture_classify/classify",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-3.1-flash-lite",
-          "env": "cloud_frontier"
-        },
-        "band": "certified",
-        "runs": 33,
-        "passed": 33,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.952587,
-          "upper": 1
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "a_chat_line_is_labelled_on_its_own_and_judged_no_reply",
@@ -18370,8 +18653,19 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "10 scenarios it scored have changed since (how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 4 more",
+          "stale_reason": "10 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 4 more",
           "stale_cause": {
+            "prompt_changed": [
+              "a_message_that_is_both_is_labelled_commitment",
+              "a_mixed_batch_keeps_every_label_on_its_own_message",
+              "a_plain_refusal_is_negative",
+              "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
+              "a_stated_promise_is_a_commitment",
+              "an_auto_reply_carries_no_commitment_and_no_meeting",
+              "meeting_request_from_reply",
+              "the_wrong_recipient_is_neutral_not_a_refusal"
+            ],
             "grader_changed": [
               "a_chat_line_is_labelled_on_its_own_and_judged_no_reply",
               "a_message_that_is_both_is_labelled_commitment",
@@ -18392,10 +18686,10 @@
             "model": "gemini-3.1-flash-lite",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 11,
+          "scenarios_measured": 0,
           "scenarios_total": 11,
           "runs": 33,
           "passed": 33,
@@ -18412,7 +18706,34 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "11 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 5 more",
+          "stale_cause": {
+            "prompt_changed": [
+              "a_message_that_is_both_is_labelled_commitment",
+              "a_mixed_batch_keeps_every_label_on_its_own_message",
+              "a_plain_refusal_is_negative",
+              "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
+              "a_stated_promise_is_a_commitment",
+              "an_abwesenheitsnotiz_carries_no_commitment_and_no_meeting",
+              "an_auto_reply_carries_no_commitment_and_no_meeting",
+              "meeting_request_from_reply",
+              "the_wrong_recipient_is_neutral_not_a_refusal"
+            ],
+            "grader_changed": [
+              "a_chat_line_is_labelled_on_its_own_and_judged_no_reply",
+              "a_message_that_is_both_is_labelled_commitment",
+              "a_mixed_batch_keeps_every_label_on_its_own_message",
+              "a_plain_refusal_is_negative",
+              "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
+              "a_stated_promise_is_a_commitment",
+              "an_abwesenheitsnotiz_carries_no_commitment_and_no_meeting",
+              "an_auto_reply_carries_no_commitment_and_no_meeting",
+              "meeting_request_from_reply",
+              "the_wrong_recipient_is_neutral_not_a_refusal"
+            ]
+          }
         },
         {
           "binding": {
@@ -18483,10 +18804,10 @@
             "model": "deepseek/deepseek-v4.1-flash",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 11,
+          "scenarios_measured": 0,
           "scenarios_total": 11,
           "runs": 33,
           "passed": 33,
@@ -18503,7 +18824,34 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "11 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 5 more",
+          "stale_cause": {
+            "prompt_changed": [
+              "a_message_that_is_both_is_labelled_commitment",
+              "a_mixed_batch_keeps_every_label_on_its_own_message",
+              "a_plain_refusal_is_negative",
+              "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
+              "a_stated_promise_is_a_commitment",
+              "an_abwesenheitsnotiz_carries_no_commitment_and_no_meeting",
+              "an_auto_reply_carries_no_commitment_and_no_meeting",
+              "meeting_request_from_reply",
+              "the_wrong_recipient_is_neutral_not_a_refusal"
+            ],
+            "grader_changed": [
+              "a_chat_line_is_labelled_on_its_own_and_judged_no_reply",
+              "a_message_that_is_both_is_labelled_commitment",
+              "a_mixed_batch_keeps_every_label_on_its_own_message",
+              "a_plain_refusal_is_negative",
+              "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
+              "a_stated_promise_is_a_commitment",
+              "an_abwesenheitsnotiz_carries_no_commitment_and_no_meeting",
+              "an_auto_reply_carries_no_commitment_and_no_meeting",
+              "meeting_request_from_reply",
+              "the_wrong_recipient_is_neutral_not_a_refusal"
+            ]
+          }
         },
         {
           "binding": {
@@ -18511,10 +18859,10 @@
             "model": "google/gemma-4-26b-a4b-it",
             "env": "cloud_frontier"
           },
-          "state": "partial",
+          "state": "stale",
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 10,
+          "scenarios_measured": 0,
           "scenarios_total": 11,
           "runs": 48,
           "passed": 41,
@@ -18531,7 +18879,32 @@
             "invalid": 7,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "10 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 4 more",
+          "stale_cause": {
+            "prompt_changed": [
+              "a_message_that_is_both_is_labelled_commitment",
+              "a_mixed_batch_keeps_every_label_on_its_own_message",
+              "a_plain_refusal_is_negative",
+              "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
+              "a_stated_promise_is_a_commitment",
+              "an_auto_reply_carries_no_commitment_and_no_meeting",
+              "meeting_request_from_reply",
+              "the_wrong_recipient_is_neutral_not_a_refusal"
+            ],
+            "grader_changed": [
+              "a_chat_line_is_labelled_on_its_own_and_judged_no_reply",
+              "a_message_that_is_both_is_labelled_commitment",
+              "a_mixed_batch_keeps_every_label_on_its_own_message",
+              "a_plain_refusal_is_negative",
+              "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
+              "a_stated_promise_is_a_commitment",
+              "an_auto_reply_carries_no_commitment_and_no_meeting",
+              "meeting_request_from_reply",
+              "the_wrong_recipient_is_neutral_not_a_refusal"
+            ]
+          }
         },
         {
           "binding": {
@@ -18539,10 +18912,10 @@
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
-          "state": "partial",
+          "state": "stale",
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 10,
+          "scenarios_measured": 0,
           "scenarios_total": 11,
           "runs": 39,
           "passed": 38,
@@ -18559,7 +18932,32 @@
             "invalid": 1,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "10 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 4 more",
+          "stale_cause": {
+            "prompt_changed": [
+              "a_message_that_is_both_is_labelled_commitment",
+              "a_mixed_batch_keeps_every_label_on_its_own_message",
+              "a_plain_refusal_is_negative",
+              "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
+              "a_stated_promise_is_a_commitment",
+              "an_auto_reply_carries_no_commitment_and_no_meeting",
+              "meeting_request_from_reply",
+              "the_wrong_recipient_is_neutral_not_a_refusal"
+            ],
+            "grader_changed": [
+              "a_chat_line_is_labelled_on_its_own_and_judged_no_reply",
+              "a_message_that_is_both_is_labelled_commitment",
+              "a_mixed_batch_keeps_every_label_on_its_own_message",
+              "a_plain_refusal_is_negative",
+              "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
+              "a_stated_promise_is_a_commitment",
+              "an_auto_reply_carries_no_commitment_and_no_meeting",
+              "meeting_request_from_reply",
+              "the_wrong_recipient_is_neutral_not_a_refusal"
+            ]
+          }
         },
         {
           "binding": {
@@ -18587,8 +18985,19 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "10 scenarios it scored have changed since (how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 4 more",
+          "stale_reason": "10 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 4 more",
           "stale_cause": {
+            "prompt_changed": [
+              "a_message_that_is_both_is_labelled_commitment",
+              "a_mixed_batch_keeps_every_label_on_its_own_message",
+              "a_plain_refusal_is_negative",
+              "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
+              "a_stated_promise_is_a_commitment",
+              "an_auto_reply_carries_no_commitment_and_no_meeting",
+              "meeting_request_from_reply",
+              "the_wrong_recipient_is_neutral_not_a_refusal"
+            ],
             "grader_changed": [
               "a_chat_line_is_labelled_on_its_own_and_judged_no_reply",
               "a_message_that_is_both_is_labelled_commitment",
@@ -18629,8 +19038,19 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "10 scenarios it scored have changed since (how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 4 more",
+          "stale_reason": "10 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 4 more",
           "stale_cause": {
+            "prompt_changed": [
+              "a_message_that_is_both_is_labelled_commitment",
+              "a_mixed_batch_keeps_every_label_on_its_own_message",
+              "a_plain_refusal_is_negative",
+              "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
+              "a_stated_promise_is_a_commitment",
+              "an_auto_reply_carries_no_commitment_and_no_meeting",
+              "meeting_request_from_reply",
+              "the_wrong_recipient_is_neutral_not_a_refusal"
+            ],
             "grader_changed": [
               "a_chat_line_is_labelled_on_its_own_and_judged_no_reply",
               "a_message_that_is_both_is_labelled_commitment",
@@ -29889,6 +30309,150 @@
           "expects": "accepted",
           "graded_by": "judge",
           "file": "backend/internal/compose/aicert/corpus/home_review/update_colleague_buyer_is_not_chased.yaml"
+        }
+      ],
+      "records": []
+    },
+    {
+      "task": "mail_assessment",
+      "site": "action_check",
+      "key": "mail_assessment/action_check",
+      "scope": "full_invocation",
+      "missing_context_scopes": [],
+      "best_state": "absent",
+      "recommended": null,
+      "scenarios": [
+        {
+          "name": "action_check_ordinary",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_ordinary.yaml"
+        },
+        {
+          "name": "action_check_specific",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_specific.yaml"
+        }
+      ],
+      "records": []
+    },
+    {
+      "task": "mail_assessment",
+      "site": "classification",
+      "key": "mail_assessment/classification",
+      "scope": "full_invocation",
+      "missing_context_scopes": [],
+      "best_state": "absent",
+      "recommended": null,
+      "scenarios": [
+        {
+          "name": "classification_ordinary",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_ordinary.yaml"
+        },
+        {
+          "name": "classification_specific",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_specific.yaml"
+        }
+      ],
+      "records": []
+    },
+    {
+      "task": "mail_assessment",
+      "site": "context_check",
+      "key": "mail_assessment/context_check",
+      "scope": "full_invocation",
+      "missing_context_scopes": [],
+      "best_state": "absent",
+      "recommended": null,
+      "scenarios": [
+        {
+          "name": "context_check_ordinary",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/context_check_ordinary.yaml"
+        },
+        {
+          "name": "context_check_specific",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/context_check_specific.yaml"
+        }
+      ],
+      "records": []
+    },
+    {
+      "task": "mail_assessment",
+      "site": "passage",
+      "key": "mail_assessment/passage",
+      "scope": "full_invocation",
+      "missing_context_scopes": [],
+      "best_state": "absent",
+      "recommended": null,
+      "scenarios": [
+        {
+          "name": "passage_ordinary",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/passage_ordinary.yaml"
+        },
+        {
+          "name": "passage_specific",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/passage_specific.yaml"
+        }
+      ],
+      "records": []
+    },
+    {
+      "task": "mail_assessment",
+      "site": "privacy",
+      "key": "mail_assessment/privacy",
+      "scope": "full_invocation",
+      "missing_context_scopes": [],
+      "best_state": "absent",
+      "recommended": null,
+      "scenarios": [
+        {
+          "name": "privacy_ordinary",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_ordinary.yaml"
+        },
+        {
+          "name": "privacy_specific",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_specific.yaml"
+        }
+      ],
+      "records": []
+    },
+    {
+      "task": "mail_assessment",
+      "site": "short_check",
+      "key": "mail_assessment/short_check",
+      "scope": "full_invocation",
+      "missing_context_scopes": [],
+      "best_state": "absent",
+      "recommended": null,
+      "scenarios": [
+        {
+          "name": "short_check_ordinary",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_ordinary.yaml"
+        },
+        {
+          "name": "short_check_specific",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_specific.yaml"
         }
       ],
       "records": []

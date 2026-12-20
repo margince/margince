@@ -91,7 +91,12 @@ const (
 func VerbatimAsk(verdict, ask, body string) string {
 	ask = oneSpaced(ask)
 	if verdict != activities.OwedVerdictAsksUs || ask == "" || utf8.RuneCountInString(ask) > AskLimit ||
-		!strings.Contains(oneSpaced(judgedText(body)), ask) {
+		strings.Contains(ask, "…") {
+		return ""
+	}
+	// Even a substring of the placeholder would be a fabricated quotation.
+	text := strings.ReplaceAll(judgedText(body), activities.ClassifierLink, "…")
+	if !strings.Contains(oneSpaced(text), ask) {
 		return ""
 	}
 	return ask

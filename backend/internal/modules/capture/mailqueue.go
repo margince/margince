@@ -10,14 +10,26 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/config"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // QueueMail opts new imports into the local queue without scheduling older rows.
 var QueueMail = config.Define(config.Spec[bool]{
 	Key: "capture.queue_mail", Env: "MARGINCE_CAPTURE_QUEUE_MAIL", Roles: []config.Role{config.RoleAPI, config.RoleWorker}, Type: config.Bool, Default: config.Some(false),
-	Doc: "Check new email for each reader. Turn off to pause. Makes no model calls.",
+	Doc: "Check new email for each reader. Turn off to pause. Turn on the model check separately.",
 })
+
+// AssessMail is separate from queuing so an operator can keep local assessment during a rollback.
+var AssessMail = config.Define(config.Spec[bool]{
+	Key: "capture.assess_mail", Env: "MARGINCE_CAPTURE_ASSESS_MAIL", Roles: []config.Role{config.RoleWorker}, Type: config.Bool, Default: config.Some(false),
+	Doc: "Check queued mail for each reader with both models. Requires the mail queue and both model bindings.",
+})
+
+const mailDigestArg = "digest"
+
+// ModelAssessmentEnabled requires separate consent to use the model on queued mail.
+func ModelAssessmentEnabled(ctx context.Context) bool { return config.Enabled(ctx, AssessMail) }
 
 // MailQueueEnabled lets the worker pause without discarding checkpoints.
 func MailQueueEnabled(ctx context.Context) bool { return config.Enabled(ctx, QueueMail) }
@@ -54,5 +66,46 @@ func (l MailLease) Checkpoint(ctx context.Context, tx pgx.Tx, done bool) error {
 	_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_due_at=CASE WHEN NOT @finished THEN
  now()+greatest(interval '5 minutes',least(interval '24 hours',(now()-imported_at)/2)) END
  WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, "finished": done})
+	return err
+}
+
+// Settling the thread can change earlier evidence after an assessment finished.
+// Replace active leases too, so a late checkpoint cannot retire the fresh work.
+func refreshOwnerMailTx(ctx context.Context, tx pgx.Tx, thread string, reader ids.UUID) error {
+	_, err := tx.Exec(ctx, `UPDATE capture_import i SET mail_due_at=now()
+ FROM activity a
+ WHERE a.id=i.activity_id AND a.kind='email' AND a.thread_key=@mailThread AND i.user_id=@reader
+ AND a.archived_at IS NULL AND a.restricted_at IS NULL
+ AND (i.mail_due_at>now() OR (i.mail_due_at IS NULL AND EXISTS (
+     SELECT 1 FROM activity_mail_assessment m WHERE m.activity_id=a.id
+       AND m.reader_id=i.user_id AND m.work_origin='machine')))`,
+		pgx.StrictNamedArgs{"mailThread": thread, "reader": reader})
+	return err
+}
+
+// ReserveReview spends at most one model pass on a reader's revision, even
+// after a lost checkpoint. A replacement lease cannot use an old worker's slot.
+func (l MailLease) ReserveReview(ctx context.Context, tx pgx.Tx, digest string) (bool, error) {
+	tag, err := tx.Exec(ctx, `UPDATE capture_import SET mail_review_digest=@digest
+ WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease AND mail_due_at>now()
+ AND mail_review_digest IS DISTINCT FROM @digest`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, mailDigestArg: digest})
+	if err != nil || tag.RowsAffected() == 1 {
+		return err == nil, err
+	}
+	var spent bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM capture_import WHERE activity_id=@mailID AND user_id=@reader
+ AND mail_due_at=@lease AND mail_due_at>now() AND mail_review_digest=@digest)`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, mailDigestArg: digest}).Scan(&spent); err != nil {
+		return false, err
+	}
+	if !spent {
+		return false, apperrors.ErrConflict
+	}
+	return false, nil
+}
+
+// ReleaseReview is only for a refusal before the first provider call.
+func (l MailLease) ReleaseReview(ctx context.Context, tx pgx.Tx, digest string) error {
+	_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_review_digest=NULL
+ WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease AND mail_review_digest=@digest`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, mailDigestArg: digest})
 	return err
 }
