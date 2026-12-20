@@ -148,7 +148,9 @@ the models on other tasks alone. Use the `cloud_frontier` profile and a
 `mail_assessment`. A direct Gemini chat tier already selects the provider. To keep
 all shared tiers on other providers, name both `gemini` and `gemini_decision` in
 `providers` in the routing setting. An empty object for each uses the vendor endpoints.
-Set both hosts together if you use a gateway. A key alone cannot select a provider.
+Set both hosts together if you use a gateway. Saving custom Gemini hosts for
+embeddings and decisions can also create both provider entries. Check the two
+hosts before turning mail on. A key alone cannot select a provider.
 
 Check the preview for **Private mail assessment** before enabling the switches.
 It should show the decision model first and Hydrogen as the only review model.

@@ -7,14 +7,14 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 
 ## The setups side by side
 
-| Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Of the grades, awaiting re-check | Cost of one run of each feature | Against Gemini |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Google Gemini | closed | 32 | 5 | 1 | 2 | 13 | $0.0662 (38 of 40 features priced) | 1.0× |
-| Anthropic Claude | closed | 31 | 4 | 3 | 1 | 22 | $0.2566 (38 of 40 features priced) | 3.9× |
-| OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 1 | 22 | $0.0470 (38 of 40 features priced) | 0.7× |
-| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 21 | 9 | 8 | 1 | 15 | $0.0295 (38 of 40 features priced) | 0.4× |
-| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 29 | 6 | 3 | 1 | 12 | $0.0467 (38 of 40 features priced) | 0.7× |
-| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 20 | 2 | 21 | $0.0868 (37 of 40 features priced) | 1.4× |
+| Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Off | Of the grades, awaiting re-check | Cost of one run of each feature | Against Gemini |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Google Gemini | closed | 32 | 5 | 1 | 2 | 0 | 13 | $0.0662 (38 of 40 features priced) | 1.0× |
+| Anthropic Claude | closed | 31 | 4 | 3 | 1 | 1 | 22 | $0.2566 (38 of 40 features priced) | 3.9× |
+| OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 1 | 1 | 22 | $0.0470 (38 of 40 features priced) | 0.7× |
+| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 21 | 9 | 8 | 1 | 1 | 15 | $0.0295 (38 of 40 features priced) | 0.4× |
+| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 29 | 6 | 3 | 1 | 1 | 12 | $0.0467 (38 of 40 features priced) | 0.7× |
+| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 20 | 2 | 1 | 21 | $0.0868 (37 of 40 features priced) | 1.4× |
 
 Read the counts as a rough order. Each grade rests on one run, and an older record may be graded by another judge, so a gap of one or two features says little.
 
@@ -44,7 +44,7 @@ The standard is Google Gemini.
 | Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0007 | $0.0008 |
 | Company fit assessment | Ready (`gemini-3.8-flash`) | Not reliable yet (`google/gemma-4-31b-it`) | $0.0036 | $0.0009 |
 | Personal Home review | Not measured (`gemini-3.8-flash`) | Not measured (`google/gemma-4-31b-it`) | — | — |
-| Private mail assessment | Not measured (`gemini-4-hydrogen`) | Not measured (``) | — | — |
+| Private mail assessment | Not measured (`gemini-4-hydrogen`) | Off | — | — |
 | Natural-language search | Ready · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`google/gemma-4-31b-it`) | $0.0065 | $0.0016 |
 | Offer drafting | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0004 | $0.0007 |
 | Unanswered-message triage | Ready (`gemini-3.1-flash-lite`) | Ready · re-check pending (`google/gemma-4-26b-a4b-it`) | $0.0007 | $0.0004 |
@@ -112,7 +112,7 @@ The standard is Google Gemini.
 | Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0007 | $0.0020 |
 | Company fit assessment | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0036 | $0.0011 |
 | Personal Home review | Not measured (`gemini-3.8-flash`) | Not measured (`deepseek/deepseek-v4.1-flash`) | — | — |
-| Private mail assessment | Not measured (`gemini-4-hydrogen`) | Not measured (``) | — | — |
+| Private mail assessment | Not measured (`gemini-4-hydrogen`) | Off | — | — |
 | Natural-language search | Ready · re-check pending (`gemini-3.8-flash`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0065 | $0.0012 |
 | Offer drafting | Ready (`gemini-3.1-flash-lite`) | Usable with care (`deepseek/deepseek-v4.1-flash`) | $0.0004 | $0.0004 |
 | Unanswered-message triage | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0007 | $0.0004 |
@@ -172,7 +172,7 @@ The standard is Google Gemini.
 | Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0007 | $0.0003 |
 | Company fit assessment | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0036 | $0.0007 |
 | Personal Home review | Not measured (`gemini-3.8-flash`) | Not measured (`mistralai/mistral-small-2603`) | — | — |
-| Private mail assessment | Not measured (`gemini-4-hydrogen`) | Not measured (``) | — | — |
+| Private mail assessment | Not measured (`gemini-4-hydrogen`) | Off | — | — |
 | Natural-language search | Ready · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0065 | $0.0014 |
 | Offer drafting | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0004 | $0.0002 |
 | Unanswered-message triage | Ready (`gemini-3.1-flash-lite`) | Usable with care · re-check pending (`mistralai/mistral-small-2603`) | $0.0007 | $0.0003 |
@@ -231,6 +231,7 @@ Gemini is Ready on these features, and this setup has no measurement of them:
 ## How to read the comparison
 
 - The judge can differ from one result to the next. A second model scores answer quality, and [ai-certification.md](ai-certification.md) names the judge of each result. Trust "tries right" there most, because a mechanical check decides it.
+- Off means the setup has no model for the feature.
 - A feature with no price is left out of the total, and the table says how many.
 - "Not measured" means no test ran. It is not a failed test. A feature reads so until a record of it is committed for that setup. A model that cannot take a PDF file is tested on the PDF's text, which is what the product sends it.
 - A grade belongs to the setup that was tested: this model, served through the broker with its own routing. The same model on a host you run yourself needs its own measurement.

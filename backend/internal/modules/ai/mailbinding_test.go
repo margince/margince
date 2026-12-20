@@ -363,3 +363,19 @@ func TestHealthIncludesEmbeddingProviderWithoutAnExplicitModel(t *testing.T) {
 		t.Fatal("missing the embedding provider when its model defaults")
 	}
 }
+
+func TestSavedGeminiGatewaysKeepBothPrivateMailRequestsOnTheirOwnHosts(t *testing.T) {
+	cfg := FakeRoutingConfig()
+	cfg.Profile = ProfileCloudFrontier
+	cfg.Embeddings.ProviderConfig = ProviderConfig{Provider: providerGemini, Model: "embedding", BaseURL: "https://example.org/review"}
+	cfg.Decisions = &DecisionsConfig{Provider: providerGeminiDecision, Model: geminiDecisionModel}
+	if StoredShape(cfg).PlanFor(TaskMailAssessment).Decisions != nil {
+		t.Fatal("one gateway must not cause a request to a default host")
+	}
+	cfg.Decisions.BaseURL = "https://example.org/decisions"
+	saved := StoredShape(cfg)
+	plan := saved.PlanFor(TaskMailAssessment)
+	if plan.Decisions == nil || plan.Decisions.BaseURL != cfg.Decisions.BaseURL || plan.Tiers[TierPremium].BaseURL != cfg.Embeddings.BaseURL {
+		t.Fatal("persisting both provider entries lost a gateway")
+	}
+}
