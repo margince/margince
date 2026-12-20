@@ -180,7 +180,7 @@ func (r *Router) Complete(ctx context.Context, task Task, req model.Request) (mo
 	if err := r.refuseUnbound(); err != nil {
 		return model.Response{}, RouteInfo{}, beforeDispatchError(task, err)
 	}
-	ladder, ok := r.binding().ladder(task)
+	ladder, ok := r.bindingFor(task).ladder(task)
 	if !ok {
 		return model.Response{}, RouteInfo{}, fmt.Errorf("ai: unknown task %q", task)
 	}
@@ -212,7 +212,7 @@ func (r *Router) serveCompletion(ctx context.Context, task Task, ladder []Tier, 
 	// The binding is read here, at the start, as CompleteStructured does. A
 	// rebind during the call then files the trace under the binding the call
 	// started on, not the one current at flush.
-	defer r.flushDetached(ctx, r.binding(), lc)
+	defer r.flushDetached(ctx, r.bindingFor(task), lc)
 	resp, info, err := r.serveAttempt(ctx, lc, task, ladder, req, "")
 	if err != nil && !lc.dispatched {
 		err = beforeDispatchError(task, err)
@@ -229,7 +229,10 @@ func (r *Router) serveAttempt(ctx context.Context, lc *logicalCall, task Task, l
 	// One load per attempt. Every tier resolution, provider label and config hash
 	// below comes from THIS binding, so the call lands in the meter under the
 	// configuration that actually served it.
-	b := r.binding()
+	b := r.bindingFor(task)
+	if task == TaskMailAssessment && (req.Model != MailReviewModel || b.mail == nil) {
+		return model.Response{}, RouteInfo{}, errors.New("ai: private mail requires the dedicated review model")
+	}
 	wsID, err := r.meter.Workspace(ctx)
 	if err != nil {
 		// No live company ⇒ no trace row to write; fail before building the

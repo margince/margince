@@ -184,3 +184,23 @@ func (r *Review) recordedTask(d Decision, f Fact) Decision {
 	}
 	return d
 }
+
+// Home already names the deal owner. Only drop a complete ownership clause
+// that matches the record and leaves a separate explanation.
+func (d Decision) dealBrief(f Fact) string {
+	owner, colleague := strings.CutPrefix(f.Owner, "colleague ")
+	if !colleague || owner == "" || f.Kind != dealKind || d.Action != routineAction {
+		return d.Why
+	}
+	label, body, ok := strings.Cut(d.Why, "; ")
+	body = strings.TrimSpace(body)
+	if !ok || body == "" {
+		return d.Why
+	}
+	switch label {
+	case "Owned by " + owner, owner + " owns this deal", owner + " holds this deal":
+		first, size := utf8.DecodeRuneInString(body)
+		return string(unicode.ToUpper(first)) + body[size:]
+	}
+	return d.Why
+}

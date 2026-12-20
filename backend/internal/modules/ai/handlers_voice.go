@@ -58,7 +58,8 @@ type Handlers struct {
 	// boundModels is what each lane serves now, read on every health request
 	// so a rebind moves the rows with it. Nil on a role that resolved no model
 	// path, where every attempt stays on its tier.
-	boundModels func() map[Tier]ModelRef
+	boundModels    func() map[Tier][]ModelRef
+	boundProviders func() []string
 	// ladderOf is the order the router walks a task's rungs in now. Nil on a
 	// role that resolved no model path, which reads the contract's order.
 	ladderOf func(Task) []Tier

@@ -516,26 +516,14 @@
         {
           "task": "mail_assessment",
           "label": "Private mail assessment",
-          "tier": "cheap_cloud",
+          "tier": "premium",
           "model": {
             "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
+            "model": "gemini-4-hydrogen",
             "env": "cloud_frontier"
           },
           "band": "",
           "state": "",
-          "fallback": {
-            "tier": "premium",
-            "model": {
-              "provider": "gemini",
-              "model": "gemini-3.8-flash",
-              "env": "cloud_frontier",
-              "thinking_level": "low"
-            },
-            "same_model": false,
-            "band": "",
-            "state": ""
-          },
           "abandoned": 0,
           "runs": 0,
           "passed": 0,
@@ -1797,39 +1785,19 @@
         {
           "task": "mail_assessment",
           "label": "Private mail assessment",
-          "tier": "cheap_cloud",
+          "tier": "",
           "model": {
-            "provider": "gemini_vertex",
-            "model": "gemini-3.1-flash-lite",
-            "env": "eu_hosted"
+            "provider": "",
+            "model": "",
+            "env": ""
           },
           "band": "",
           "state": "",
-          "fallback": {
-            "tier": "premium",
-            "model": {
-              "provider": "gemini_vertex",
-              "model": "gemini-3.8-flash",
-              "env": "eu_hosted",
-              "thinking_level": "low"
-            },
-            "same_model": false,
-            "band": "",
-            "state": ""
-          },
           "abandoned": 0,
           "runs": 0,
           "passed": 0,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
-          "unmeasured_sites": [
-            "mail_assessment/action_check",
-            "mail_assessment/classification",
-            "mail_assessment/context_check",
-            "mail_assessment/passage",
-            "mail_assessment/privacy",
-            "mail_assessment/short_check"
-          ],
           "scope": "full_invocation"
         },
         {
@@ -2616,8 +2584,8 @@
         "not_supported": 1,
         "too_few_runs": 0
       },
-      "untested": 2,
-      "unbound": 0,
+      "untested": 1,
+      "unbound": 1,
       "unrecognised": 0
     },
     {
@@ -3133,38 +3101,19 @@
         {
           "task": "mail_assessment",
           "label": "Private mail assessment",
-          "tier": "cheap_cloud",
+          "tier": "",
           "model": {
-            "provider": "anthropic",
-            "model": "claude-haiku-5-5",
-            "env": "cloud_frontier"
+            "provider": "",
+            "model": "",
+            "env": ""
           },
           "band": "",
           "state": "",
-          "fallback": {
-            "tier": "premium",
-            "model": {
-              "provider": "anthropic",
-              "model": "claude-sonnet-5-5",
-              "env": "cloud_frontier"
-            },
-            "same_model": false,
-            "band": "",
-            "state": ""
-          },
           "abandoned": 0,
           "runs": 0,
           "passed": 0,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
-          "unmeasured_sites": [
-            "mail_assessment/action_check",
-            "mail_assessment/classification",
-            "mail_assessment/context_check",
-            "mail_assessment/passage",
-            "mail_assessment/privacy",
-            "mail_assessment/short_check"
-          ],
           "scope": "full_invocation"
         },
         {
@@ -3768,8 +3717,8 @@
         "not_supported": 3,
         "too_few_runs": 0
       },
-      "untested": 2,
-      "unbound": 0,
+      "untested": 1,
+      "unbound": 1,
       "unrecognised": 0
     },
     {
@@ -4285,38 +4234,19 @@
         {
           "task": "mail_assessment",
           "label": "Private mail assessment",
-          "tier": "cheap_cloud",
+          "tier": "",
           "model": {
-            "provider": "openai_compatible",
-            "model": "openai/gpt-6-luna",
-            "env": "cloud_frontier"
+            "provider": "",
+            "model": "",
+            "env": ""
           },
           "band": "",
           "state": "",
-          "fallback": {
-            "tier": "premium",
-            "model": {
-              "provider": "openai_compatible",
-              "model": "openai/gpt-5.4-mini",
-              "env": "cloud_frontier"
-            },
-            "same_model": false,
-            "band": "",
-            "state": ""
-          },
           "abandoned": 0,
           "runs": 0,
           "passed": 0,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
-          "unmeasured_sites": [
-            "mail_assessment/action_check",
-            "mail_assessment/classification",
-            "mail_assessment/context_check",
-            "mail_assessment/passage",
-            "mail_assessment/privacy",
-            "mail_assessment/short_check"
-          ],
           "scope": "full_invocation"
         },
         {
@@ -4920,8 +4850,8 @@
         "not_supported": 5,
         "too_few_runs": 0
       },
-      "untested": 2,
-      "unbound": 0,
+      "untested": 1,
+      "unbound": 1,
       "unrecognised": 0
     },
     {
@@ -5437,38 +5367,19 @@
         {
           "task": "mail_assessment",
           "label": "Private mail assessment",
-          "tier": "cheap_cloud",
+          "tier": "",
           "model": {
-            "provider": "openai_compatible",
-            "model": "google/gemma-4-31b-it",
-            "env": "cloud_frontier"
+            "provider": "",
+            "model": "",
+            "env": ""
           },
           "band": "",
           "state": "",
-          "fallback": {
-            "tier": "premium",
-            "model": {
-              "provider": "openai_compatible",
-              "model": "google/gemma-4-31b-it",
-              "env": "cloud_frontier"
-            },
-            "same_model": true,
-            "band": "",
-            "state": ""
-          },
           "abandoned": 0,
           "runs": 0,
           "passed": 0,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
-          "unmeasured_sites": [
-            "mail_assessment/action_check",
-            "mail_assessment/classification",
-            "mail_assessment/context_check",
-            "mail_assessment/passage",
-            "mail_assessment/privacy",
-            "mail_assessment/short_check"
-          ],
           "scope": "full_invocation"
         },
         {
@@ -6072,8 +5983,8 @@
         "not_supported": 8,
         "too_few_runs": 0
       },
-      "untested": 2,
-      "unbound": 0,
+      "untested": 1,
+      "unbound": 1,
       "unrecognised": 0
     },
     {
@@ -6589,38 +6500,19 @@
         {
           "task": "mail_assessment",
           "label": "Private mail assessment",
-          "tier": "cheap_cloud",
+          "tier": "",
           "model": {
-            "provider": "openai_compatible",
-            "model": "deepseek/deepseek-v4.1-flash",
-            "env": "cloud_frontier"
+            "provider": "",
+            "model": "",
+            "env": ""
           },
           "band": "",
           "state": "",
-          "fallback": {
-            "tier": "premium",
-            "model": {
-              "provider": "openai_compatible",
-              "model": "deepseek/deepseek-v4.1-flash",
-              "env": "cloud_frontier"
-            },
-            "same_model": true,
-            "band": "",
-            "state": ""
-          },
           "abandoned": 0,
           "runs": 0,
           "passed": 0,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
-          "unmeasured_sites": [
-            "mail_assessment/action_check",
-            "mail_assessment/classification",
-            "mail_assessment/context_check",
-            "mail_assessment/passage",
-            "mail_assessment/privacy",
-            "mail_assessment/short_check"
-          ],
           "scope": "full_invocation"
         },
         {
@@ -7224,8 +7116,8 @@
         "not_supported": 3,
         "too_few_runs": 0
       },
-      "untested": 2,
-      "unbound": 0,
+      "untested": 1,
+      "unbound": 1,
       "unrecognised": 0
     },
     {
@@ -7741,38 +7633,19 @@
         {
           "task": "mail_assessment",
           "label": "Private mail assessment",
-          "tier": "cheap_cloud",
+          "tier": "",
           "model": {
-            "provider": "openai_compatible",
-            "model": "mistralai/mistral-small-2603",
-            "env": "eu_hosted"
+            "provider": "",
+            "model": "",
+            "env": ""
           },
           "band": "",
           "state": "",
-          "fallback": {
-            "tier": "premium",
-            "model": {
-              "provider": "openai_compatible",
-              "model": "mistralai/mistral-large-4-0",
-              "env": "eu_hosted"
-            },
-            "same_model": false,
-            "band": "",
-            "state": ""
-          },
           "abandoned": 0,
           "runs": 0,
           "passed": 0,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
-          "unmeasured_sites": [
-            "mail_assessment/action_check",
-            "mail_assessment/classification",
-            "mail_assessment/context_check",
-            "mail_assessment/passage",
-            "mail_assessment/privacy",
-            "mail_assessment/short_check"
-          ],
           "scope": "full_invocation"
         },
         {
@@ -8378,8 +8251,8 @@
         "not_supported": 20,
         "too_few_runs": 0
       },
-      "untested": 3,
-      "unbound": 0,
+      "untested": 2,
+      "unbound": 1,
       "unrecognised": 0
     },
     {
@@ -8945,38 +8818,19 @@
         {
           "task": "mail_assessment",
           "label": "Private mail assessment",
-          "tier": "cheap_cloud",
+          "tier": "",
           "model": {
-            "provider": "ollama",
-            "model": "gemma4:12b",
-            "env": "sovereign"
+            "provider": "",
+            "model": "",
+            "env": ""
           },
           "band": "",
           "state": "",
-          "fallback": {
-            "tier": "premium",
-            "model": {
-              "provider": "ollama",
-              "model": "gemma4:12b",
-              "env": "sovereign"
-            },
-            "same_model": true,
-            "band": "",
-            "state": ""
-          },
           "abandoned": 0,
           "runs": 0,
           "passed": 0,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
-          "unmeasured_sites": [
-            "mail_assessment/action_check",
-            "mail_assessment/classification",
-            "mail_assessment/context_check",
-            "mail_assessment/passage",
-            "mail_assessment/privacy",
-            "mail_assessment/short_check"
-          ],
           "scope": "full_invocation"
         },
         {
@@ -9640,8 +9494,8 @@
         "not_supported": 0,
         "too_few_runs": 0
       },
-      "untested": 40,
-      "unbound": 0,
+      "untested": 39,
+      "unbound": 1,
       "unrecognised": 0
     }
   ],

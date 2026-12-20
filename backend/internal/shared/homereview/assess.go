@@ -113,8 +113,7 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	return r, nil
 }
 
-// keptLabels are the names this reader's earlier review gave today. Numbering
-// starts again each day, so a label stays short.
+// Reuse today's labels for this reader. Restart numbering daily to keep them short.
 func (in Input) keptLabels() Labels {
 	if p := in.Prior; p != nil && p.Reader == in.Reader && p.Day == in.Day {
 		return p.Labels
@@ -260,8 +259,7 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 		}
 		if !seen[f.ID] {
 			out.Unassessed = append(out.Unassessed, f.ID)
-			// A mail that asks for nothing leaves the review whole, so a
-			// later trigger may still reuse it.
+			// Mail that asks for nothing still allows reuse of the review.
 			out.Partial = out.Partial || !f.asksNothing()
 			if f.Obligation {
 				ref, _ := r.ids.RefOf(f.ID)
@@ -281,9 +279,7 @@ func (d Decision) missingDealBrief(f Fact, day string) bool {
 		(!d.hasAdvice() || d.Action == routineAction && strings.TrimSpace(d.Why) == "")
 }
 
-// longestReason is the most runes one reason keeps. The goal asks for 240.
-// Refusing a reason a little over it would refuse the whole day, and a second
-// full answer does not fit the output budget.
+// Allow some leeway over the requested length. The budget covers one full answer.
 const longestReason = 400
 
 func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDecision) (map[string]bool, error) {
@@ -306,7 +302,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 			seen[id] = false
 			continue
 		}
-		d.Why = textcut.RunesMarked(d.Why, longestReason, "…")
+		d.Why = textcut.RunesMarked(d.dealBrief(f), longestReason, "…")
 		// A later task the reader waits on is calm work that stays in sight.
 		if d.Action == waitAction && f.Obligation && f.WaitingUntil <= r.input.Day {
 			d.Action = routineAction

@@ -112,7 +112,7 @@ func preflight(ctx context.Context, cfg RunnerConfig, tasks []ai.Task, hooks *ce
 	for _, p := range preflightProbes(cfg, tasks, hooks) {
 		// A binding that cannot be set up is certifyTask's to report, per task,
 		// where it costs that task's record alone; the pre-flight only notes it.
-		routing, err := ladderForTask(p.role.name, p.binding, p.role.profileFor(cfg.recordProfile()), p.ladderTask)
+		routing, err := p.role.ladder(p.binding, cfg.recordProfile(), p.ladderTask, cfg.decisionLane(p.servedTask))
 		if err != nil {
 			log.DebugContext(ctx, "aicert: pre-flight skipped a binding it could not route", "role", p.role.name, "err", err)
 			continue
@@ -123,6 +123,7 @@ func preflight(ctx context.Context, cfg RunnerConfig, tasks []ai.Task, hooks *ce
 			continue
 		}
 		_, _, err = router.Complete(ctx, p.servedTask, model.Request{
+			Model:     p.binding.Model,
 			Messages:  []model.Message{{Role: roleUser, Content: preflightPrompt}},
 			MaxTokens: preflightMaxTokens,
 		})
@@ -182,11 +183,12 @@ func preflightProbes(cfg RunnerConfig, tasks []ai.Task, hooks *certifyHooks) []p
 
 // Preflight rejects an unusable decision endpoint before paid corpus calls begin.
 func preflightDecisions(ctx context.Context, cfg RunnerConfig, byTask map[ai.Task][]Scenario, hooks *certifyHooks, log *slog.Logger) error {
-	lane := cfg.decisionLane()
-	if lane == nil {
-		return nil
-	}
+	served := make(map[ai.DecisionsConfig]bool)
 	for _, task := range sortedTasks(byTask) {
+		lane := cfg.decisionLane(task)
+		if lane == nil || served[*lane] {
+			continue
+		}
 		candidate, _, bound := resolveBinding(*cfg.Routing, task)
 		if !bound || cfg.current[candidateKey(task, candidate)] {
 			continue // unbound: taskCandidates reports it; current: its decision leg will not run
@@ -203,10 +205,12 @@ func preflightDecisions(ctx context.Context, cfg RunnerConfig, byTask map[ai.Tas
 		}
 		if asked {
 			log.InfoContext(ctx, "aicert: pre-flight served", "role", "decision", "model", lane.Model)
-			return nil
+			served[*lane] = true
 		}
 	}
-	log.InfoContext(ctx, "aicert: no task this run certifies may ask the decisions lane anything; its pre-flight made no call")
+	if len(served) == 0 {
+		log.InfoContext(ctx, "aicert: no decisions lane needed a pre-flight call")
+	}
 	return nil
 }
 

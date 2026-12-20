@@ -137,6 +137,7 @@ func (d taskDriver) foldRun(ctx context.Context, sc Scenario, stamp string, run 
 // mirrors ai.assembleRouter: "the seam unit tests inject fakes through."
 type certifyHooks struct {
 	candidateOpts []ai.LocalOption
+	mailLane      *ai.DecisionsConfig
 	judgeOpts     []ai.LocalOption
 	// decisionOpts reach the decision leg's router alone — a scripted
 	// decision model via ai.WithFakeDecider.

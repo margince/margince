@@ -51,6 +51,7 @@ type boundRung struct {
 // boundLadder is task's ladder reduced to the rungs routing binds, in the order
 // the router walks them: the first answers, and a failed call falls to the next.
 func boundLadder(routing ai.RoutingConfig, task ai.Task) []boundRung {
+	routing = routing.PlanFor(task)
 	var rungs []boundRung
 	for _, tier := range routing.Ladder(task) {
 		binding, bound := routing.Tiers[tier]
@@ -148,8 +149,12 @@ func validateRoutedBindings(cfg RunnerConfig, tasks []ai.Task, log *slog.Logger)
 			"a record is filed under it, so a run states which one it measured", cfg.Routing.Profile)
 	}
 	warnUnboundDegradeTargets(cfg, log)
-	if err := refuseInvalidDecisionLane(cfg); err != nil {
-		return err
+	for _, task := range tasks {
+		if lane := cfg.decisionLane(task); lane != nil {
+			if err := ai.ValidateDecisionsLane(cfg.recordProfile(), *lane); err != nil {
+				return fmt.Errorf("the decisions lane for %s cannot be certified: %w", task, err)
+			}
+		}
 	}
 	return refuseSelfJudgedTasks(cfg, tasks)
 }
