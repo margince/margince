@@ -142,15 +142,48 @@ func reviewKey(row crmcontracts.HomeDealRow) string {
 // Order reserves the first rows for actionable decisions and preserves ties.
 func (p HomePriorities) Order(rows []crmcontracts.HomeDealRow) {
 	ranks := ReviewedRanks(&p.Review)
-	if len(ranks) == 0 {
-		return
+	if len(ranks) != 0 {
+		slices.SortStableFunc(rows, func(a, b crmcontracts.HomeDealRow) int {
+			return cmp.Compare(ranks[reviewKey(b)], ranks[reviewKey(a)])
+		})
+		for i := range rows {
+			rows[i].Rank = i
+		}
 	}
-	slices.SortStableFunc(rows, func(a, b crmcontracts.HomeDealRow) int {
-		return cmp.Compare(ranks[reviewKey(b)], ranks[reviewKey(a)])
-	})
+	p.omitRepeatedContext(rows)
+}
+
+// A repeated sentence with only the deal name changed adds nothing to a quiet
+// row at the same company. Keep the underlying decisions for coverage and later review.
+func (p HomePriorities) omitRepeatedContext(rows []crmcontracts.HomeDealRow) {
+	seen := make(map[string]bool)
 	for i := range rows {
-		rows[i].Rank = i
+		row := &rows[i]
+		if !p.quietColleagueNote(row) {
+			continue
+		}
+		text := row.Sentence.Text
+		if row.Name != "" {
+			text = strings.TrimPrefix(text, row.Name+": ")
+		}
+		key := row.Company.Id.String() + ":" + text
+		if seen[key] {
+			row.Sentence.Text = ""
+		}
+		seen[key] = true
 	}
+}
+
+func (p HomePriorities) quietColleagueNote(row *crmcontracts.HomeDealRow) bool {
+	if row.Company == nil || !colleagueContext(row) || row.Due != nil || row.CountsForToday || sellerOwesAction(row) {
+		return false
+	}
+	if row.Source.At != nil || row.Source.Ref != nil || row.Sentence.MadeBy != crmcontracts.HomeDealSentenceMadeByModel || row.Sentence.Text == "" {
+		return false
+	}
+	at, contextOnly := p.decisionPosition(row)
+	_, cited := p.evidence[reviewKey(*row)]
+	return !cited && at > 0 && !contextOnly && p.Review.Decisions[at-1].Action == crmcontracts.HomeDecisionActionRoutine
 }
 
 func sellerOwesAction(row *crmcontracts.HomeDealRow) bool {
