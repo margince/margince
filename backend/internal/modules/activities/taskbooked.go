@@ -95,7 +95,7 @@ func meetingMadeAfterSQL(meeting string) string {
 
 // meetingStandsSQL is a live meeting that is not called off.
 func meetingStandsSQL(booked string) string {
-	return booked + `.kind='meeting' AND ` + booked + `.archived_at IS NULL AND ` + relstrength.MeetingNotCalledOffSQL(booked)
+	return booked + `.kind='meeting' AND ` + booked + `.archived_at IS NULL AND ` + booked + `.restricted_at IS NULL AND ` + relstrength.MeetingNotCalledOffSQL(booked)
 }
 
 // leadGuestDeclinedSQL is true when the lead turned the meeting down. A lead
@@ -149,7 +149,7 @@ func (s *Store) CloseTaskAnsweredByMeetings(ctx context.Context, task ids.Activi
  JOIN activity_link tl ON tl.activity_id=task.id
  JOIN activity_link ml ON ml.contact_id=tl.contact_id OR ml.lead_id=tl.lead_id
  JOIN activity booked ON booked.id=ml.activity_id AND `+meetingStandsSQL("booked")+` AND task.created_at < `+meetingMadeAfterSQL("booked")+`
- WHERE task.id=$1 AND task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL ORDER BY booked.id`, task)
+ WHERE task.id=$1 AND task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.restricted_at IS NULL ORDER BY booked.id`, task)
 		if err != nil {
 			return err
 		}
@@ -235,7 +235,7 @@ func meetingAnswersTaskSQL(booked, task string) string {
 // close it. The close and the reopen then agree on what answers a task.
 func (s *Store) stillAnsweredTx(ctx context.Context, tx pgx.Tx, task ids.UUID) (bool, error) {
 	rows, err := tx.Query(ctx, `SELECT booked.id, task.assignee_id FROM activity task JOIN activity booked ON `+meetingAnswersTaskSQL("booked", "task")+`
- WHERE task.id=$1 ORDER BY booked.id`, task)
+ WHERE task.id=$1 AND task.restricted_at IS NULL ORDER BY booked.id`, task)
 	if err != nil {
 		return false, err
 	}
@@ -263,7 +263,7 @@ func (s *Store) stillAnsweredTx(ctx context.Context, tx pgx.Tx, task ids.UUID) (
 		}
 	}
 	var holder *ids.UUID
-	if err := tx.QueryRow(ctx, `SELECT assignee_id FROM activity WHERE id=@bookedTask`, pgx.NamedArgs{"bookedTask": task}).Scan(&holder); err != nil || holder == nil {
+	if err := tx.QueryRow(ctx, `SELECT assignee_id FROM activity WHERE id=@bookedTask AND restricted_at IS NULL`, pgx.NamedArgs{"bookedTask": task}).Scan(&holder); err != nil || holder == nil {
 		return false, err
 	}
 	_, found, err := newestAnswerTx(ctx, tx, task, holder.String(), &task)
@@ -276,12 +276,12 @@ func (s *Store) stillAnsweredTx(ctx context.Context, tx pgx.Tx, task ids.UUID) (
 // task. reopenTasksTx then asks whether another meeting still answers it.
 func answeredByLapsedMeetingSQL(args *schedulingArgs, meeting ids.ActivityID) string {
 	changed := args.add(meeting)
-	return answeredLastSQL(`said.kind='meeting' AND (said.id=` + changed + ` OR EXISTS (SELECT 1 FROM activity_link t JOIN activity_link filed ON filed.activity_id=` + changed + ` AND (filed.contact_id=t.contact_id OR filed.lead_id=t.lead_id)
+	return answeredLastSQL(`said.kind='meeting' AND said.restricted_at IS NULL AND (said.id=` + changed + ` OR EXISTS (SELECT 1 FROM activity_link t JOIN activity_link filed ON filed.activity_id=` + changed + ` AND (filed.contact_id=t.contact_id OR filed.lead_id=t.lead_id)
        WHERE t.activity_id=task.id))`)
 }
 
 func answeredLastSQL(condition string) string {
-	return `SELECT task.id FROM activity task WHERE task.kind='task' AND task.is_done AND task.archived_at IS NULL
+	return `SELECT task.id FROM activity task WHERE task.kind='task' AND task.is_done AND task.archived_at IS NULL AND task.restricted_at IS NULL
  AND EXISTS (SELECT 1 FROM audit_log closed JOIN activity said ON said.id=(closed.evidence->>'` + taskAnsweredBy + `')::uuid AND ` + condition + `
    WHERE closed.entity_type='activity' AND closed.entity_id=task.id
      AND NOT EXISTS (SELECT 1 FROM audit_log later WHERE later.entity_type='activity' AND later.entity_id=task.id
