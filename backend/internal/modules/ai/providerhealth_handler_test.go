@@ -90,12 +90,12 @@ func TestProviderHealthTellsNoProviderConfiguredFromEveryProviderAnswering(t *te
 		t.Errorf("no routing bound answered %+v, want an empty configured list beside an empty providers list", unconfigured)
 	}
 
-	bound := Handlers{providers: newProviderBook(newClock().now)}.WithBoundModels(func() map[Tier]ModelRef {
-		return map[Tier]ModelRef{
-			"cloud_large":  {Provider: "openai", Model: "gpt"},
-			"cloud_small":  {Provider: "anthropic", Model: "haiku"},
-			"local_small":  {Provider: "openai", Model: "mini"},
-			TierEmbedLane:  {Provider: "ollama", Model: "nomic"},
+	bound := Handlers{providers: newProviderBook(newClock().now)}.WithBoundModels(func() map[Tier][]ModelRef {
+		return map[Tier][]ModelRef{
+			"cloud_large":  {{Provider: "openai", Model: "gpt"}},
+			"cloud_small":  {{Provider: "anthropic", Model: "haiku"}},
+			"local_small":  {{Provider: "openai", Model: "mini"}},
+			TierEmbedLane:  {{Provider: "ollama", Model: "nomic"}},
 			TierDecideLane: {},
 		}
 	})

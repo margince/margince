@@ -45,7 +45,17 @@ func (cfg RoutingConfig) geminiChat() bool {
 // MailRoutingChanged lets the watcher see mail-only changes without
 // invalidating stored briefs whose models did not change.
 func (r *Router) MailRoutingChanged(cfg RoutingConfig) bool {
-	return r.binding().mailSnapshot.RoutingConfigHash != digestJSON(cfg.mailPlan())
+	current, plan := r.binding(), cfg.mailPlan()
+	if current.mailSnapshot.RoutingConfigHash != digestJSON(plan) {
+		return true
+	}
+	if current.mailErr == nil || plan.Decisions == nil {
+		return false
+	}
+	// A transient key read can recover without changing its sealed reference.
+	// Rebinding while it is still missing would flush every task's cache.
+	_, err := plan.bindMail(cfg.keys)
+	return err == nil
 }
 
 // The review and the decision are one choice. A custom gateway for just one

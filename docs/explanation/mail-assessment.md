@@ -164,8 +164,9 @@ specific passage before requesting a full review. A missing answer or missing us
 No result grants access or writes a task. The budget for a recorded sample does not
 limit spending on future mail. Compare costs on the same messages at the same rates.
 Keep the other tasks and their models fixed. Add every paid `mail_assessment`
-attempt, including retries. Check the usage report for unpriced calls, deferrals
-and missing answers before accepting a lower total.
+attempt, including retries. Check the usage report for unpriced calls.
+Check worker results and the queue for deferrals and missing answers. A request
+deferred before inference leaves no usage record.
 
 The worker reserves one model pass per reader and evidence revision before dispatch.
 A missing binding, budget deferral or processing restriction before the first call

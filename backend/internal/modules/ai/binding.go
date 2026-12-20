@@ -249,20 +249,28 @@ func (r *Router) RoutingVersion() string { return r.binding().configSnapshot.Rou
 
 // providers names every provider this binding's tiers are bound to.
 func (b *binding) providers() []string {
-	lanes := b.boundModels()
+	lanes := b.healthModels()
 	// An embedder can use the provider's default without a priceable model ID.
-	if b.embedProvider != "" {
-		lanes[TierEmbedLane] = ModelRef{Provider: b.embedProvider}
+	if b.embedProvider != "" && len(lanes[TierEmbedLane]) == 0 {
+		lanes[TierEmbedLane] = []ModelRef{{Provider: b.embedProvider}}
 	}
-	providers := laneProviders(lanes)
-	if b.mail == nil {
-		return providers
+	return laneProviders(lanes)
+}
+
+func (b *binding) healthModels() map[Tier][]ModelRef {
+	lanes := make(map[Tier][]ModelRef, len(b.routeMeta))
+	for tier, ref := range b.boundModels() {
+		lanes[tier] = []ModelRef{ref}
 	}
-	for _, meta := range b.mail.meta {
-		providers = append(providers, meta.provider)
+	if b.mail != nil {
+		for tier, meta := range b.mail.meta {
+			ref := ModelRef{Provider: meta.provider, Model: meta.model}
+			if !slices.Contains(lanes[tier], ref) {
+				lanes[tier] = append(lanes[tier], ref)
+			}
+		}
 	}
-	slices.Sort(providers)
-	return slices.Compact(providers)
+	return lanes
 }
 
 // boundModels maps each lane's tier to the (provider, model) it serves.
@@ -276,11 +284,13 @@ func (b *binding) boundModels() map[Tier]ModelRef {
 
 // laneProviders names each provider the lanes bind once, in name order, and
 // never nil. A lane bound to no provider names none.
-func laneProviders(lanes map[Tier]ModelRef) []string {
+func laneProviders(lanes map[Tier][]ModelRef) []string {
 	seen := map[string]bool{}
-	for _, ref := range lanes {
-		if ref.Provider != "" {
-			seen[ref.Provider] = true
+	for _, refs := range lanes {
+		for _, ref := range refs {
+			if ref.Provider != "" {
+				seen[ref.Provider] = true
+			}
 		}
 	}
 	out := make([]string, 0, len(seen))

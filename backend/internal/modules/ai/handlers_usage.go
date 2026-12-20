@@ -222,7 +222,7 @@ func (h Handlers) GetAiUsageSummary(
 // model lanes — what they cost, and whether they are answering — and both are
 // admitted through the same automation-config grant.
 func (h Handlers) GetAiHealth(w http.ResponseWriter, r *http.Request) {
-	var bound map[Tier]ModelRef
+	var bound map[Tier][]ModelRef
 	if h.boundModels != nil {
 		bound = h.boundModels()
 	}
@@ -243,14 +243,14 @@ func (h Handlers) GetAiHealth(w http.ResponseWriter, r *http.Request) {
 
 // WithBoundModels counts each lane's health against the model bound reads
 // it serves now.
-func (h Handlers) WithBoundModels(bound func() map[Tier]ModelRef) Handlers {
+func (h Handlers) WithBoundModels(bound func() map[Tier][]ModelRef) Handlers {
 	h.boundModels = bound
 	return h
 }
 
 // WithTaskRouter includes providers that share a tier name with another model.
 func (h Handlers) WithTaskRouter(router *Router) Handlers {
-	h = h.WithBoundModels(router.BoundModels)
+	h = h.WithBoundModels(func() map[Tier][]ModelRef { return router.binding().healthModels() })
 	h.boundProviders = func() []string { return router.binding().providers() }
 	h.ladderOf = router.TaskOrder
 	return h

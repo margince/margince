@@ -188,3 +188,30 @@ func TestAFailedMarkerSeedIsRetriedAndStillAdopts(t *testing.T) {
 			router.RoutingVersion(), next.RoutingVersion())
 	}
 }
+
+func TestMailRoutingRecoversAfterAKeyReadFailsWithoutARotation(t *testing.T) {
+	cfg := routingFixture(t, "steady")
+	cfg.Profile = ai.ProfileCloudFrontier
+	cfg.Providers = map[string]ai.ProviderSettings{"gemini": {}, "gemini_decision": {}}
+	var key string
+	cfg = cfg.WithKeys(func(name string) string {
+		if name == "GEMINI_API_KEY" {
+			return key
+		}
+		return ""
+	})
+	w, router := watcherServing(t, cfg)
+	if len(router.BoundLadder(ai.TaskMailAssessment)) != 0 || w.applyIfChanged(t.Context(), cfg) {
+		t.Fatal("a missing key must not churn shared clients")
+	}
+	key = "test"
+	if !w.applyIfChanged(t.Context(), cfg) {
+		t.Fatal("the watcher did not retry the key read")
+	}
+	if models := router.BoundLadder(ai.TaskMailAssessment); len(models) != 1 || models[0].Model != ai.MailReviewModel {
+		t.Fatal("mail is still unavailable after the key recovered")
+	}
+	if w.applyIfChanged(t.Context(), cfg) {
+		t.Fatal("the recovered route should stay bound")
+	}
+}
