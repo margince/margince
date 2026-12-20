@@ -73,7 +73,7 @@ func (r *Router) Decide(ctx context.Context, task Task, site string, dreq decisi
 	// One snapshot for the decision half and the flush, so a Rebind mid-call
 	// cannot split them across two routings. The ladder walk behind it loads
 	// its own binding per walk, exactly as CompleteStructured's walks do.
-	b := r.binding()
+	b := r.bindingFor(task)
 	lc := newLogicalCall()
 	defer r.flushDetached(ctx, b, lc)
 	try, err := r.decideFirst(ctx, lc, b, task, site, dreq, req, gate)
@@ -132,7 +132,7 @@ func (r *Router) decideFirst(ctx context.Context, lc *logicalCall, b *binding, t
 func (r *Router) DecideProbe(ctx context.Context, task Task, site string, dreq decision.Request,
 	gate DecisionGate,
 ) (DecisionProbe, error) {
-	return r.probeDecision(ctx, task, site, dreq, gate, r.binding())
+	return r.probeDecision(ctx, task, site, dreq, gate, r.bindingFor(task))
 }
 
 func (r *Router) probeDecision(ctx context.Context, task Task, site string, dreq decision.Request,

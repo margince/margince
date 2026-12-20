@@ -31,11 +31,13 @@ func TestMailDecisionsRequireBothBindingsAndMeterTheGroupOnce(t *testing.T) {
 		t.Fatal("allowed an unrelated decisions provider")
 	}
 	b := f.router.binding()
-	b.decisions.meta = routeMeta{provider: providerGeminiDecision, model: MailDecisionModel}
+	b.mailErr = nil
+	b.mail = &mailClients{decision: &decisionLane{client: client, meta: routeMeta{provider: providerGeminiDecision, model: MailDecisionModel}}}
 	if !errors.Is(ask(), ErrMailNotAttempted) || len(client.calls) != 0 {
 		t.Fatal("charged before a review model was available")
 	}
-	b.routeMeta[TierPremium] = routeMeta{provider: providerGemini, model: MailReviewModel}
+	b.mail.review = b.clients[TierPremium]
+	b.mail.meta = map[Tier]routeMeta{TierPremium: {provider: providerGemini, model: MailReviewModel}}
 	if err := ask(); err != nil {
 		t.Fatal(err)
 	}
@@ -59,11 +61,17 @@ func TestMailDecisionsRequireBothBindingsAndMeterTheGroupOnce(t *testing.T) {
 
 func TestMailDecisionRejectsIncompleteEvidence(t *testing.T) {
 	q := triageQuestion
+	q.Model = MailDecisionModel
 	reply := answered("parked", .95).resp
 	reply.ServedModel = MailDecisionModel
 	if MailVerdict(q, reply) != DecisionAccepted {
 		t.Fatal("valid decision refused")
 	}
+	reply.ServedModel = "different"
+	if MailVerdict(q, reply) == DecisionAccepted {
+		t.Fatal("accepted the wrong decision model")
+	}
+	reply.ServedModel = ""
 	reply.InputTokens = 0
 	if MailVerdict(q, reply) == DecisionAccepted {
 		t.Fatal("accepted missing usage")

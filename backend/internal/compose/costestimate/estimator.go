@@ -75,7 +75,7 @@ type (
 	// LadderResolver is ai.Router's pure binding resolvers.
 	LadderResolver interface {
 		BoundLadder(task ai.Task) []ai.ModelRef
-		CurrentModelForTier(tier ai.Tier) (ai.ModelRef, bool)
+		ModelForTaskTier(task ai.Task, tier ai.Tier) (ai.ModelRef, bool)
 	}
 	// LabeledCounter is activities.Store.LabeledCaptureCountSince — classify's
 	// exact observed-units denominator.
@@ -342,7 +342,7 @@ func pricingModels(ladder LadderResolver, task ai.Task, s ai.ServedTaskTotal) []
 		}
 		return []ai.ModelRef{{Provider: s.Provider, Model: s.AnsweredModel}, binding}
 	}
-	if m, ok := ladder.CurrentModelForTier(s.Tier); ok {
+	if m, ok := ladder.ModelForTaskTier(task, s.Tier); ok {
 		return []ai.ModelRef{m}
 	}
 	if len(bound) > 0 {

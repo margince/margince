@@ -5,6 +5,7 @@ package ai
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -27,7 +28,8 @@ func TestFeaturePolicyAgreesWithServingBudgetAndProfile(t *testing.T) {
 				if task == TaskEmbeddings {
 					continue
 				}
-				ladder, _, err := router.applyBudget(wsContext(t), task, cfg.Ladder(task))
+				b := router.bindingFor(task)
+				ladder, _, err := router.applyBudget(wsContext(t), task, router.TaskOrder(task))
 				if errors.Is(err, ErrBudgetDeferred) {
 					if row.Impact != "budget_blocked" {
 						t.Fatalf("%s: expected deferral", task)
@@ -37,8 +39,7 @@ func TestFeaturePolicyAgreesWithServingBudgetAndProfile(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				_, hasLarge := clients[TierLocalLarge]
-				ladder = profileLadder(profile, hasLarge, ladder)
+				ladder = slices.DeleteFunc(servableLadder(b, ladder), func(tier Tier) bool { return b.clients[tier] == nil })
 				if len(ladder) != len(row.EffectiveCandidates) {
 					t.Fatalf("%s/%s/%d: candidate count differs", task, profile, spent)
 				}

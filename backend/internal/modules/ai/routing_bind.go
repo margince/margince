@@ -6,7 +6,6 @@ package ai
 import (
 	"context"
 	"fmt"
-	"maps"
 	"slices"
 
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -50,7 +49,8 @@ func embedInclusiveMeta(cfg RoutingConfig) map[Tier]routeMeta {
 // call through — otherwise the same preview would quote different figures as
 // the month's spend drifted across budget bands.
 func (r *Router) BoundLadder(task Task) []ModelRef {
-	tiers, _ := r.binding().ladder(task)
+	b := r.bindingFor(task)
+	tiers, _ := b.ladder(task)
 	if task == TaskEmbeddings {
 		// Embeddings run the embed lane, which is not a completion tier and so
 		// is absent from taskLadders; its binding lives under TierEmbedLane.
@@ -58,7 +58,7 @@ func (r *Router) BoundLadder(task Task) []ModelRef {
 	}
 	ladder := make([]ModelRef, 0, len(tiers))
 	for _, tier := range tiers {
-		if ref, ok := r.CurrentModelForTier(tier); ok {
+		if ref, ok := b.modelForTier(tier); ok {
 			ladder = append(ladder, ref)
 		}
 	}
@@ -76,7 +76,9 @@ func (r *Router) BoundLadder(task Task) []ModelRef {
 // names premium alone while the degrade closure reaches cheap_cloud and
 // local_small — so read off the ladder, a caller is told a PDF is fine, the
 // month turns, and the document is refused on a rung it never asked about.
-func (r *Router) AttachmentMIMEs(task Task) []string { return r.carriageOver(ServableTiers(task)) }
+func (r *Router) AttachmentMIMEs(task Task) []string {
+	return r.bindingFor(task).carriageOver(ServableTiers(task))
+}
 
 // AttachmentMIMEsFor is AttachmentMIMEs for a call made under ctx. A call
 // pinned to one rung of the task's ladder is served from that rung and the
@@ -87,14 +89,14 @@ func (r *Router) AttachmentMIMEsFor(ctx context.Context, task Task) []string {
 	if pin == "" || !slices.Contains(taskLadders[task], pin) {
 		return r.AttachmentMIMEs(task)
 	}
-	return r.carriageOver(servableFrom([]Tier{pin}))
+	return r.bindingFor(task).carriageOver(servableFrom([]Tier{pin}))
 }
 
 // carriageOver is the intersection of what every bound tier of tiers declares
 // it carries. The budget guardrail can demote a call to a lower rung mid-month.
 // A caller that trusted the top rung would then fail on a call it judged safe.
 // An unbound tier is skipped, as in BoundLadder: nothing there can serve.
-func (r *Router) carriageOver(tiers []Tier) []string {
+func (b *binding) carriageOver(tiers []Tier) []string {
 	var carried []string
 	// An explicit flag, not "is carried still nil": a first rung that declares
 	// NOTHING is the case the nil test gets wrong. It leaves carried nil, the
@@ -102,7 +104,7 @@ func (r *Router) carriageOver(tiers []Tier) []string {
 	// an empty one, and the task advertises carriage its leading rung refuses.
 	var started bool
 	for _, tier := range tiers {
-		client, bound := r.binding().clients[tier]
+		client, bound := b.clients[tier]
 		if !bound {
 			continue
 		}
@@ -143,8 +145,9 @@ func (r *Router) carriageOver(tiers []Tier) []string {
 // serve.
 func (r *Router) PromptWindow(task Task) int {
 	smallest := 0
+	b := r.bindingFor(task)
 	for _, tier := range ServableTiers(task) {
-		client, bound := r.binding().clients[tier]
+		client, bound := b.clients[tier]
 		if !bound {
 			continue
 		}
@@ -161,10 +164,18 @@ func (r *Router) PromptWindow(task Task) int {
 
 // CurrentModelForTier returns the model currently bound to tier; ok=false when
 // that tier is unbound (no routeMeta entry, or an entry whose model is empty).
-// This is the reprice target for a served slice whose own model has since
-// departed the ladder — keyed on the slice's recorded ai_call.tier.
 func (r *Router) CurrentModelForTier(tier Tier) (ModelRef, bool) {
-	m, ok := r.binding().routeMeta[tier]
+	return r.binding().modelForTier(tier)
+}
+
+// ModelForTaskTier reprices a historical call under the route that would serve
+// the same task now. The tier alone cannot identify a private mail model.
+func (r *Router) ModelForTaskTier(task Task, tier Tier) (ModelRef, bool) {
+	return r.bindingFor(task).modelForTier(tier)
+}
+
+func (b *binding) modelForTier(tier Tier) (ModelRef, bool) {
+	m, ok := b.routeMeta[tier]
 	// An empty model id counts as unbound DELIBERATELY: the offline `fake` provider
 	// legitimately binds {provider: fake} with no model id, and there is no model
 	// rate to price such a lane against — so it degrades to the estimator's
@@ -181,7 +192,7 @@ func (r *Router) CurrentModelForTier(tier Tier) (ModelRef, bool) {
 // TaskOrder is the order this Router's binding walks task's rungs in now,
 // before any budget band bends a call.
 func (r *Router) TaskOrder(task Task) []Tier {
-	order, _ := r.binding().ladder(task)
+	order, _ := r.bindingFor(task).ladder(task)
 	return order
 }
 
@@ -213,17 +224,4 @@ func (cfg RoutingConfig) buildClients() (map[Tier]model.Client, model.Client, er
 		return nil, nil, fmt.Errorf("ai: embeddings lane: %w", err)
 	}
 	return clients, trackClient(embedder, cfg.Embeddings.Provider, sharedProviderHealth), nil
-}
-
-// providers names every provider this config binds: tiers, embeddings and the
-// decisions lane.
-func (cfg RoutingConfig) providers() []string {
-	seen := map[string]bool{cfg.Embeddings.Provider: true}
-	for _, binding := range cfg.Tiers {
-		seen[binding.Provider] = true
-	}
-	if cfg.Decisions != nil {
-		seen[cfg.Decisions.Provider] = true
-	}
-	return slices.Sorted(maps.Keys(seen))
 }
