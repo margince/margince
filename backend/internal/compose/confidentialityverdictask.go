@@ -237,3 +237,18 @@ func checkConfidentialityPayload(payload confidentialityPayload, row capture.Pen
 	}
 	return nil
 }
+
+// A runner can silently trim an oversized prompt. Its answer may still restrict
+// access. Budget one token per byte before trusting an opening answer.
+func (e *ConfidentialityVerdictEngine) fitsReviewWindow(row capture.PendingThread) bool {
+	lane, ok := e.brain.(interface{ PromptWindow() int })
+	if !ok || !row.HasMailRevision() {
+		return true
+	}
+	window := lane.PromptWindow()
+	if window <= 0 {
+		return true
+	}
+	req := confidentialityRequest(row)
+	return len(req.System)+len(req.Messages[0].Content)+len(req.ResponseSchema) <= window
+}

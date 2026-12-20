@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 374 |
-| Columns | 4593 |
+| Columns | 4595 |
 | Foreign keys | 662 |
 | Owning areas | 40 |
 
@@ -42,7 +42,7 @@ Ranked by how many foreign keys point at them.
 | Record | Lives in | Columns | Foreign keys pointing at it |
 |---|---|--:|--:|
 | [`app_user`](identity.md#app_user) | [identity](identity.md) | 53 | 159 |
-| [`activity`](activities.md#activity) | [activities](activities.md) | 99 | 55 |
+| [`activity`](activities.md#activity) | [activities](activities.md) | 100 | 55 |
 | [`company`](contacts.md#company) | [contacts](contacts.md) | 46 | 51 |
 | [`contact`](contacts.md#contact) | [contacts](contacts.md) | 50 | 51 |
 | [`deal`](deals.md#deal) | [deals](deals.md) | 62 | 33 |
@@ -142,7 +142,7 @@ erDiagram
 
 | Table | Area | Columns | Referenced by |
 |---|---|--:|--:|
-| [`activity`](activities.md#activity) | activities | 99 | 55 |
+| [`activity`](activities.md#activity) | activities | 100 | 55 |
 | [`activity_audience_member`](activities.md#activity_audience_member) | activities | 5 | 0 |
 | [`activity_calendar_method_backfill`](activities.md#activity_calendar_method_backfill) | activities | 5 | 0 |
 | [`activity_commitment_admission`](activities.md#activity_commitment_admission) | activities | 13 | 0 |
@@ -213,7 +213,7 @@ erDiagram
 | [`capture_counterparty_hold`](capture.md#capture_counterparty_hold) | capture | 6 | 0 |
 | [`capture_exclusion`](capture.md#capture_exclusion) | capture | 8 | 0 |
 | [`capture_freemail_domain`](capture.md#capture_freemail_domain) | capture | 4 | 0 |
-| [`capture_import`](capture.md#capture_import) | capture | 17 | 1 |
+| [`capture_import`](capture.md#capture_import) | capture | 18 | 1 |
 | [`capture_owner_identity`](capture.md#capture_owner_identity) | capture | 7 | 0 |
 | [`capture_owner_identity_withdrawn`](capture.md#capture_owner_identity_withdrawn) | capture | 10 | 0 |
 | [`capture_party_source`](capture.md#capture_party_source) | capture | 12 | 0 |

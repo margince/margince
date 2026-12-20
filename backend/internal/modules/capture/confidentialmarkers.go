@@ -20,6 +20,8 @@ package capture
 import (
 	"regexp"
 	"strings"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/credentialmask"
 )
 
 // confidentialMarkers are the whole-word subject markers that hold a message.
@@ -64,4 +66,24 @@ func ExplicitlyConfidential(subject string) bool {
 		return false
 	}
 	return confidentialMarkers.MatchString(subject)
+}
+
+func containsSigningLink(subject, body string) bool {
+	return credentialmask.ContainsSigningLink(subject) || credentialmask.ContainsSigningLink(body)
+}
+
+// HasSigningLink also protects older imports and links inside reviewed files.
+func (t PendingThread) HasSigningLink() bool {
+	if t.IsBurst() {
+		return false
+	}
+	if containsSigningLink(t.Subject, t.Body) {
+		return true
+	}
+	for _, doc := range t.Documents {
+		if credentialmask.ContainsSigningLink(doc.Excerpt) {
+			return true
+		}
+	}
+	return false
 }

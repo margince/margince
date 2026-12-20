@@ -44,6 +44,7 @@ func (CaptureClassifyArgs) FleetWide() {}
 type captureClassifyWorker struct {
 	pool       *pgxpool.Pool
 	classifier *CaptureClassifier
+	assessment completer
 }
 
 func (w *captureClassifyWorker) Work(ctx context.Context, _ *river.Job[CaptureClassifyArgs]) error {
@@ -60,8 +61,11 @@ func (w *captureClassifyWorker) classifyWorkspace(ctx context.Context, workspace
 	if err := w.classifier.RunWorkspace(wsCtx, 0); err != nil {
 		return err
 	}
-	// Model bindings need a separate owner-work certification before dispatch.
-	return drainOwnerMail(wsCtx, InstallationDB(w.pool), &mailRoute{}, mailPressure)
+	route := &mailRoute{}
+	if capture.MailQueueEnabled(wsCtx) && capture.ModelAssessmentEnabled(wsCtx) {
+		route.owner = w.assessment
+	}
+	return drainOwnerMail(wsCtx, InstallationDB(w.pool), route, mailPressure)
 }
 
 // CaptureEnrichArgs runs one signature-enrich pass (ADR-0063; §2.9).

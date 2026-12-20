@@ -26097,6 +26097,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiTask.name.agent_loop": "Agentensteuerung",
   "aiTask.name.brief_ranking": "Priorisierung der Morgenübersicht",
   "aiTask.name.capture_classify": "Nachrichtenklassifizierung",
+  "aiTask.name.mail_assessment": "Private E-Mail-Prüfung",
   "aiTask.name.capture_confidentiality_verdict":
     "Vertraulichkeitsprüfung des Gesprächs",
   "aiTask.name.capture_counterparty_verdict": "Erstkontaktprüfung",

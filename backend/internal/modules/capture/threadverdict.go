@@ -42,11 +42,8 @@ const threadVerdictLease = pendingLease
 // PendingThread is one thread awaiting a confidentiality answer, with the text
 // the classifier is allowed to see.
 //
-// Subject and body come from the thread's FIRST message and are capped at the
-// same lengths the sender verdict uses. The whole thread is not sent: a
-// classifier deciding whether a conversation is confidential does not need
-// every reply on it, and every extra message is more of somebody's mail leaving
-// the row it lives in.
+// Each mail claim covers one message. Revision checks require its full text
+// before an ordinary verdict can open it.
 type PendingThread struct {
 	mailRevision []byte
 	ID           ids.UUID
@@ -199,8 +196,8 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 			RETURNING v.id, v.thread_key, v.user_id, v.first_activity_id, v.attempts, `+claimRevisionSQL(ctx)+`,
 			          coalesce(left((SELECT a.subject FROM activity a
 			                          WHERE a.id = v.first_activity_id AND a.restricted_at IS NULL), `+p(MaxCapturedSubjectChars)+`), ''),
-			          coalesce(left((SELECT a.body FROM activity a
-			                          WHERE a.id = v.first_activity_id AND a.restricted_at IS NULL), `+p(MaxCapturedBodyChars)+`), ''),
+			          coalesce((SELECT `+reviewBodySQL(ctx)+`
+                               FROM activity a WHERE a.id=v.first_activity_id AND a.restricted_at IS NULL), ''),
 			          coalesce((SELECT array_agg(at.filename ORDER BY at.filename)
 			                      FROM attachment at
 			                     WHERE at.entity_type = 'activity' AND at.entity_id = v.first_activity_id
@@ -224,7 +221,7 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 			if activity != nil {
 				t.ActivityID = *activity
 			}
-			t.Documents, t.DocumentsOmitted = threadDocuments(files)
+			t.Documents, t.DocumentsOmitted = threadDocuments(files, t.HasMailRevision())
 			out = append(out, t)
 		}
 		return rows.Err()

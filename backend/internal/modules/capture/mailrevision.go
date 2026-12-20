@@ -5,7 +5,6 @@ package capture
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -26,15 +25,30 @@ var RequireMailRevision = config.Define(config.Spec[bool]{
 // CheckMailRevisions keeps import and confidentiality checks on the same policy.
 func CheckMailRevisions(ctx context.Context) bool { return config.Enabled(ctx, RequireMailRevision) }
 
+// The reader and the commit check must agree on the last character seen.
+const mailPrivacyBodyChars = 16000
+
+func reviewableMailSQL() string {
+	return "a.kind='email' AND a.restricted_at IS NULL AND a.archived_at IS NULL" +
+		" AND a.body_completeness='complete' AND length(trim(a.body))>0" +
+		" AND length(a.body)<=" + strconv.Itoa(mailPrivacyBodyChars) + " AND coalesce(length(a.subject),0)<=" + strconv.Itoa(MaxCapturedSubjectChars)
+}
+
+func reviewBodySQL(ctx context.Context) string {
+	preview := "left(a.body," + strconv.Itoa(MaxCapturedBodyChars) + ")"
+	if CheckMailRevisions(ctx) {
+		return "CASE WHEN " + reviewableMailSQL() + " THEN a.body ELSE " + preview + " END"
+	}
+	return preview
+}
+
 // A claim must still cover the complete message and every document at commit.
 func mailRevisionSQL(activity string) string {
 	return `(SELECT sha256(convert_to(jsonb_build_array(
  a.id,a.source_revision_seq,a.source_revision,a.subject,a.body,a.counterparty_email,
  ` + storekit.MailParticipantsSQL + `,` + storekit.MailDocumentsSQL + `
  )::text,'UTF8')) FROM activity a
- WHERE a.id=` + activity + ` AND a.kind='email' AND a.restricted_at IS NULL AND a.archived_at IS NULL
- AND a.body_completeness='complete' AND length(trim(a.body))>0
- AND length(a.body)<=` + strconv.Itoa(MaxCapturedBodyChars) + ` AND coalesce(length(a.subject),0)<=` + strconv.Itoa(MaxCapturedSubjectChars) + `)`
+ WHERE a.id=` + activity + ` AND ` + reviewableMailSQL() + `)`
 }
 
 // CheckedMailStatus vetoes clearance when the model saw a different revision.
@@ -42,17 +56,32 @@ func (t PendingThread) CheckedMailStatus(ctx context.Context, tx pgx.Tx, status 
 	if status != VerdictCleared || t.IsBurst() || !CheckMailRevisions(ctx) {
 		return status, nil
 	}
-	if len(t.mailRevision) == 0 || strings.TrimSpace(t.Body) == "" || ExplicitlyConfidential(t.Subject) {
+	if t.unreadRevision() || ExplicitlyConfidential(t.Subject) || t.HasSigningLink() {
 		return VerdictUnsure, nil
+	}
+	if err := storekit.LockMeetingAttendeeChecks(ctx, tx, t.ActivityID); err != nil {
+		return "", err
+	}
+	// A statement that waited for a writer can still see the old body in its subqueries.
+	// FOR UPDATE also holds off new files through their activity foreign key.
+	id := pgx.StrictNamedArgs{"id": t.ActivityID}
+	locked, err := tx.Exec(ctx, `SELECT id FROM activity WHERE id=@id AND restricted_at IS NULL AND archived_at IS NULL FOR UPDATE`, id)
+	if err != nil {
+		return "", fmt.Errorf("lock message for privacy review: %w", err)
+	}
+	if locked.RowsAffected() != 1 {
+		return VerdictUnsure, nil
+	}
+	if _, err = tx.Exec(ctx, `SELECT id FROM attachment WHERE entity_type='activity' AND entity_id=@id ORDER BY id FOR SHARE`, id); err != nil {
+		return "", fmt.Errorf("lock message files for privacy review: %w", err)
 	}
 	var same bool
-	err := tx.QueryRow(ctx, `SELECT coalesce(`+mailRevisionSQL("locked.id")+`=@revision,false)
- FROM activity locked WHERE locked.id=@id FOR UPDATE OF locked`, pgx.StrictNamedArgs{"id": t.ActivityID, "revision": t.mailRevision}).Scan(&same)
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && !same {
-		return VerdictUnsure, nil
-	}
+	err = tx.QueryRow(ctx, `SELECT coalesce(`+mailRevisionSQL("@id")+`=@revision,false)`, pgx.StrictNamedArgs{"id": t.ActivityID, "revision": t.mailRevision}).Scan(&same)
 	if err != nil {
 		return "", fmt.Errorf("recheck confidentiality evidence: %w", err)
+	}
+	if !same {
+		return VerdictUnsure, nil
 	}
 	return status, nil
 }
@@ -64,15 +93,17 @@ func claimRevisionSQL(ctx context.Context) string {
 	return "NULL::bytea"
 }
 
-// UnreadRevision prevents truncated or missing documents from supporting disclosure.
-func (t PendingThread) UnreadRevision(ctx context.Context) bool {
-	if t.IsBurst() || !CheckMailRevisions(ctx) {
-		return false
+// HasMailRevision excludes chat bursts and claims with only a body preview.
+func (t PendingThread) HasMailRevision() bool { return !t.IsBurst() && len(t.mailRevision) > 0 }
+
+func (t PendingThread) unreadRevision() bool {
+	if len(t.mailRevision) == 0 || strings.TrimSpace(t.Body) == "" || t.DocumentsOmitted != 0 || len(t.Attachments) != len(t.Documents) {
+		return true
 	}
 	for _, d := range t.Documents {
-		if d.Truncated {
+		if d.Truncated || d.Unreadable || strings.TrimSpace(d.Excerpt) == "" {
 			return true
 		}
 	}
-	return len(t.Attachments) > len(t.Documents)
+	return false
 }

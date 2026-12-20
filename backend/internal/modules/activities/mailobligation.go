@@ -4,8 +4,12 @@
 package activities
 
 import (
+	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 // MailAct is a claim about one clause. Separate clauses may leave different work open.
@@ -70,9 +74,91 @@ func CurrentMailSuggestions(e MailEvidence, proposals []MailAct, w MailWorkWindo
 	return result
 }
 
+// A substring can omit a condition or attribute reported speech to the reader.
+var (
+	qualifiedMailAct = regexp.MustCompile(`(?i)\b(unless|provided that|sofern|as long as|assuming|in case|vorausgesetzt|sobald|will not|won['’]t|cannot|never|nothing|no further|no more|nicht|nichts|kein(e|en|er|em|es)?|do not|don['’]t)\b|^(should you|falls)\b`)
+	conditionalAct   = regexp.MustCompile(`(?i)\b(if|wenn|once|falls)\b`)
+	reminder         = regexp.MustCompile(`(?i)\b(don[’']t forget to|nicht vergessen|at once|deadline falls on)\b`)
+	questionObject   = regexp.MustCompile(`(?i)\b(check|confirm|verify|see|know|determine) if\b`)
+	exceptionAfter   = regexp.MustCompile(`(?i)^(unless|provided that|assuming|sofern|vorausgesetzt|falls|if|wenn|once|sobald|as long as|in case)\b`)
+	reportedSpeech   = regexp.MustCompile(`(?i)\b(wrote|said|schrieb|sagte|quoted|zitat)\s*:\s*(?:[-*•]\s*)?$`)
+)
+
+// OriginalMailClause restores the sender's whitespace after a reviewer selected
+// a passage from a folded preview. The original still has to pass the clause check.
+func OriginalMailClause(authored, passage, kind string) string {
+	text, quote := values.CollapseSpace(authored), values.CollapseSpace(passage)
+	offset := strings.Index(text, quote)
+	if kind != mailRequest && kind != "promise" || quote == "" || offset < 0 || strings.LastIndex(text, quote) != offset {
+		return ""
+	}
+
+	start, end := -1, 0
+	for word := range strings.FieldsSeq(authored) {
+		pos := end + strings.Index(authored[end:], word)
+		if start < 0 && offset < len(word) {
+			start = pos + offset
+		}
+		if start >= 0 && offset+len(quote) <= len(word) {
+			clause := authored[start : pos+offset+len(quote)]
+			if completeMailClause(authored, clause, kind) {
+				return clause
+			}
+			return ""
+		}
+		end = pos + len(word)
+		offset -= len(word) + 1
+	}
+	return ""
+}
+
+func completeMailClause(body, clause, kind string) bool {
+	if clause == "" || clause != strings.TrimSpace(clause) {
+		return false
+	}
+	check := reminder.ReplaceAllString(clause, "")
+	if kind == mailRequest {
+		check = questionObject.ReplaceAllString(check, "")
+	}
+	if qualifiedMailAct.MatchString(check) || conditionalAct.MatchString(check) {
+		return false
+	}
+	before, after, found := strings.Cut(body, clause)
+	if !found || strings.Contains(after, clause) || reportedSpeech.MatchString(before) {
+		return false
+	}
+	return standaloneClause(before, clause, after)
+}
+
+func standaloneClause(before, clause, after string) bool {
+	before = strings.TrimRight(before, " \t")
+	start := strings.LastIndexByte(before, '\n') + 1
+	switch strings.TrimSpace(before[start:]) {
+	case "-", "*", "•":
+		before = before[:start]
+	}
+	// A soft line break can split a condition from the main clause.
+	prefix := strings.TrimRight(before, " \t\r\n")
+	if len(prefix) < len(before) {
+		lead := prefix[strings.LastIndexAny(prefix, ".!?。…")+1:]
+		if conditionalAct.MatchString(lead) || qualifiedMailAct.MatchString(lead) {
+			return false
+		}
+	}
+	after = strings.TrimLeft(after, " \t")
+	const stops = ".!?\r\n。…"
+	left, _ := utf8.DecodeLastRuneInString(before)
+	end, _ := utf8.DecodeLastRuneInString(clause)
+	right, _ := utf8.DecodeRuneInString(after)
+	if exceptionAfter.MatchString(strings.TrimLeft(after, stops+" \t")) {
+		return false
+	}
+	return (before == "" || strings.ContainsRune(stops, left)) && (after == "" || strings.ContainsRune(stops, end) || strings.ContainsRune(stops, right))
+}
+
 func (p MailAct) supportedBy(e MailEvidence) bool {
-	if p.Condition != "unconditional" || p.State != mailOpen || strings.TrimSpace(p.Clause) == "" ||
-		!strings.Contains(e.Authored, p.Clause) || e.Role.Since.IsZero() || e.Role.Since.After(e.At) {
+	if p.Condition != "unconditional" || p.State != mailOpen ||
+		!completeMailClause(e.Authored, p.Clause, p.Kind) || e.Role.Since.IsZero() || e.Role.Since.After(e.At) {
 		return false
 	}
 	switch p.Kind {
@@ -102,5 +188,5 @@ func (w MailWorkWindow) remaining(p MailAct, at time.Time) string {
 func (w MailWorkWindow) canReview(e MailEvidence) bool {
 	return w.OwnerVisible && w.LifecycleKnown && e.Digest != "" && e.Digest == w.Digest &&
 		w.Admission.OccurredAt.Equal(e.At) && w.Admission.ContextAssessed && AdmitAutomaticCommitment(w.Admission, w.AsOf, time.UTC, nil) == CommitmentCurrent &&
-		e.BodyState == mailComplete && !e.Forwarded && e.Origin == OriginHuman
+		e.BodyState == mailComplete && !e.PartialMail() && !e.Forwarded && e.Origin == OriginHuman
 }

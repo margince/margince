@@ -225,6 +225,9 @@ func (e *ConfidentialityVerdictEngine) judgeOne(
 	if isPersonnelWithoutAModel(read) {
 		return e.apply(ctx, row, capture.VerdictHeld, confidentialityPersonnel, 1)
 	}
+	if read.HasSigningLink() {
+		return e.apply(ctx, read, capture.VerdictHeld, confidentialityExplicitlyMar, 1)
+	}
 	results, err := e.ask(ctx, read)
 	if err != nil {
 		return err
@@ -246,7 +249,7 @@ func (e *ConfidentialityVerdictEngine) judgeOne(
 		}
 	}
 	kind := answer.Verdict
-	if status == capture.VerdictCleared && (!confidentialityOpens(answer, read) || read.UnreadRevision(ctx)) {
+	if status == capture.VerdictCleared && (!confidentialityOpens(answer, read) || !e.fitsReviewWindow(read)) {
 		// An opening answer the rule does not believe is discarded, and the
 		// thread holds: below the floor, or with a document nobody read.
 		// The kind is kept as the model gave it, because "the model thought
@@ -254,7 +257,7 @@ func (e *ConfidentialityVerdictEngine) judgeOne(
 		// backlog needs to see.
 		status = capture.VerdictUnsure
 	}
-	return e.apply(ctx, row, status, kind, float64(answer.Confidence))
+	return e.apply(ctx, read, status, kind, float64(answer.Confidence))
 }
 
 // apply writes the answer and recomputes what every affected row's audience
@@ -300,10 +303,8 @@ func (e *ConfidentialityVerdictEngine) apply(
 		if err := e.retractPrivateContactsTx(ctx, tx, row, kind); err != nil {
 			return err
 		}
-		// The judged message and each stamped sibling, re-derived over every
-		// seat's contribution so a colleague's mailbox still holding one keeps
-		// holding it — as ONE set, because the anchor is an activity row like
-		// the rest and taking it first was a lock order nothing else agreed to.
+		// Recompute every contribution in row order. A revision check already
+		// holds the message it read, so the transaction retries lock cycles.
 		return activities.RecomputeAudiencesTx(ctx, tx,
 			append(judgedMessageIDs(row), asActivityIDs(outcome.Touched())...))
 	})

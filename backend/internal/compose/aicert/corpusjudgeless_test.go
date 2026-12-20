@@ -152,10 +152,36 @@ func judgelessProofs() map[string]judgelessProof {
 	proofs := map[string]judgelessProof{}
 	for _, set := range []map[string]judgelessProof{
 		verdictProofs(), confidentialityProofs(), counterpartyProofs(), agentLoopProofs(), gradingProofs(),
-		extractionProofs(), emptyAnswerProofs(), blankPageProofs(), stageClaimProofs(), tagSuggestProofs(), settlementProofs(), classifyReplyProofs(),
+		extractionProofs(), emptyAnswerProofs(), blankPageProofs(), stageClaimProofs(), tagSuggestProofs(), settlementProofs(), classifyReplyProofs(), ownerMailProofs(),
 	} {
 		maps.Copy(proofs, set)
 	}
+	return proofs
+}
+
+func ownerMailProofs() map[string]judgelessProof {
+	proofs := make(map[string]judgelessProof)
+	add := func(site, yes, no string) {
+		proofs[site+"_specific"] = judgelessProof{correct: literal(yes), wrong: literal(no), wantWrong: aitasks.OutcomeWrongAnswer}
+		proofs[site+"_ordinary"] = judgelessProof{correct: literal(no), wrong: literal(yes), wantWrong: aitasks.OutcomeWrongAnswer}
+	}
+	const work = `{"work":"yes","protection":"no","action":"no","topic":"business","kind":"none","clause":""}`
+	const skip = `{"work":"no","protection":"no","action":"no","topic":"other","kind":"none","clause":""}`
+	for _, site := range []string{"classification", "short_check", "context_check"} {
+		add(site, work, skip)
+	}
+	for site, clause := range map[string]string{
+		"action_check": "Please approve the release plan by Friday.",
+		"passage":      "Could you send your feedback by Thursday?",
+	} {
+		request := func(text string) string {
+			return mustJSON(map[string]string{"work": "yes", "protection": "no", "action": "yes", "topic": "business", "kind": "request", "clause": text})
+		}
+		add(site, request(clause), skip)
+		// A model claiming an action on the negative fixture must cite that very message.
+		proofs[site+"_ordinary"] = judgelessProof{correct: literal(skip), wrong: literal(request("No reply needed.")), wantWrong: aitasks.OutcomeWrongAnswer}
+	}
+	add("privacy", "1", "0")
 	return proofs
 }
 

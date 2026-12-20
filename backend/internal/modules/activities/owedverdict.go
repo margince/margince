@@ -149,7 +149,7 @@ func scanCandidates(rows pgx.Rows, bodyLimit int) ([]OwedCandidate, error) {
 		if err != nil {
 			return nil, err
 		}
-		m.Body = ClassifyBody(m.Body, bodyLimit)
+		m.Body = ClassifyBody(m.Kind, m.Body, bodyLimit)
 		out = append(out, m)
 	}
 	return out, rows.Err()

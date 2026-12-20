@@ -137,6 +137,7 @@ func addCapturePipelineJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 		addDeclaredWorker[CaptureClassifyArgs](reg, &captureClassifyWorker{
 			pool:       pool,
 			classifier: NewCaptureClassifier(pool, cfg.ClassifyBrain, log),
+			assessment: cfg.MailAssessmentBrain,
 		})
 	}
 

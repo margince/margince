@@ -308,6 +308,7 @@ func newJobRunner(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, 
 		// The classify + enrich passes run only where a model is
 		// configured; without one both are absent by omission.
 		ClassifyBrain:        modelPath.CaptureClassify,
+		MailAssessmentBrain:  modelPath.MailAssessment,
 		OwedBrain:            modelPath.OwedVerdict,
 		SettlementBrain:      modelPath.RequestSettlement,
 		DealVerdictBrain:     modelPath.DealVerdict,

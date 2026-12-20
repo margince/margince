@@ -69,7 +69,7 @@ func stampCaptureParticipants(
 	activityID ids.ActivityID,
 	ownerUserID ids.UUID,
 	kind string,
-	direction string,
+	direction, ownerAddress string,
 	counterparty connector.Counterparty,
 	us workspaceParties,
 ) error {
@@ -85,7 +85,7 @@ func stampCaptureParticipants(
 	}
 
 	if ownerUserID != ids.Nil {
-		if err := insertParticipant(ctx, tx, activityID, ourRole, &ownerUserID, nil, "", ""); err != nil {
+		if err := insertParticipant(ctx, tx, activityID, ourRole, &ownerUserID, nil, ownerAddress, ""); err != nil {
 			return fmt.Errorf("capture: stamping the mailbox owner as a participant: %w", err)
 		}
 	}
@@ -351,11 +351,8 @@ func insertFurtherParticipants(ctx context.Context, tx pgx.Tx, kind string, part
 	return int(tag.RowsAffected()), nil
 }
 
-// insertParticipant writes one participant row, idempotently. Capture's sync
-// loop is at-least-once and its whole write path is keyed on the source
-// natural key, so a replay must add nothing — hence ON CONFLICT DO NOTHING
-// against the ACT-DDL-3 uniqueness index rather than a prior SELECT, which
-// would race with a concurrent replay of the same message.
+// The index distinguishes addresses. Under the activity lock, preserve the first
+// sender row even if another transport supplies different address evidence.
 func insertParticipant(
 	ctx context.Context,
 	tx pgx.Tx,
@@ -377,11 +374,16 @@ func insertParticipant(
 	}
 	_, err := tx.Exec(ctx, `
 		INSERT INTO activity_participant (activity_id, user_id, contact_id, address, channel_user_id, role, address_domain_folded)
-		SELECT $1, $2, $3, NULLIF($4, ''), NULLIF($6, ''), $5, $7
-		 WHERE $2::uuid IS NULL
-		    OR EXISTS (SELECT 1 FROM app_user u WHERE u.id = $2)
-		ON CONFLICT DO NOTHING`,
-		activityID, userID, contactID, address, role, channelUserID, owndomain.StoredOfAddress(address))
+		SELECT @activity, @seat, @participantContact, NULLIF(@address, ''), NULLIF(@channel, ''), @participantRole, @addressDomain
+		 WHERE @seat::uuid IS NULL
+		    OR (EXISTS (SELECT 1 FROM app_user u WHERE u.id = @seat)
+		        AND (@participantRole <> 'from' OR NOT EXISTS (
+		            SELECT 1 FROM activity_participant p
+		             WHERE p.activity_id=@activity AND p.role=@participantRole AND p.user_id=@seat)))
+		ON CONFLICT DO NOTHING`, pgx.StrictNamedArgs{
+		partyActivityArg: activityID, rosterSeatArg: userID, "participantContact": contactID, fieldAddress: address,
+		sqlArgChannel: channelUserID, "participantRole": role, "addressDomain": owndomain.StoredOfAddress(address),
+	})
 	return err
 }
 

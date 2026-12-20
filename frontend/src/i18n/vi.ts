@@ -25397,6 +25397,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiTask.name.agent_loop": "Điều phối tác nhân AI",
   "aiTask.name.brief_ranking": "Sắp xếp ưu tiên cho Bản tin sáng",
   "aiTask.name.capture_classify": "Phân loại tin nhắn",
+  "aiTask.name.mail_assessment": "Đánh giá thư riêng tư",
   "aiTask.name.capture_confidentiality_verdict":
     "Kiểm tra tính bảo mật của cuộc trao đổi",
   "aiTask.name.capture_counterparty_verdict": "Kiểm tra người gửi mới",

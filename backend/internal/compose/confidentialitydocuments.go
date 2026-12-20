@@ -30,6 +30,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/doctext"
 	"github.com/margince/margince/backend/internal/platform/pdftext"
@@ -46,8 +47,8 @@ const (
 	// same order as the body's.
 	confidentialityDocumentChars = 1500
 	// confidentialityCVChars is how much of a document the CV rule reads. A
-	// CV's headings often start past the prompt's share. The staff-cost rule
-	// reads only the excerpt: over more text, decks with a team page match it.
+	// CV's headings often start past the prompt's share. Revision checks also
+	// need the full text for the staff-cost rule.
 	confidentialityCVChars = 6000
 	// confidentialityDocumentTimeout bounds one file's parse. A file that
 	// needs longer is marked unreadable, because it would need longer again.
@@ -91,6 +92,7 @@ type attachmentOpener interface {
 type pdfEngine interface {
 	Start() error
 	Read(ctx context.Context, raw []byte, maxChars int) (string, error)
+	ReadWhole(ctx context.Context, raw []byte, maxChars int) (string, error)
 }
 
 // threadDocuments reads the documents of claimed threads for one engine.
@@ -179,7 +181,7 @@ func (d *threadDocuments) read(
 	}
 	docs := slices.Clone(row.Documents)
 	for i := range docs {
-		if err := d.readOne(ctx, &docs[i], pass); err != nil {
+		if err := d.readOne(ctx, &docs[i], pass, row.HasMailRevision()); err != nil {
 			return row, err
 		}
 	}
@@ -189,7 +191,7 @@ func (d *threadDocuments) read(
 
 // readOne fills one document's excerpt, or marks it unreadable. It answers an
 // error only for a cause the thread is not to blame for.
-func (d *threadDocuments) readOne(ctx context.Context, doc *capture.ThreadDocument, pass *documentPass) error {
+func (d *threadDocuments) readOne(ctx context.Context, doc *capture.ThreadDocument, pass *documentPass, whole bool) error {
 	if doc.ByteSize > confidentialityDocumentBytes || capture.IsThreadImage(doc.Filename, doc.ContentType) {
 		doc.Unreadable = true
 		return nil
@@ -216,7 +218,7 @@ func (d *threadDocuments) readOne(ctx context.Context, doc *capture.ThreadDocume
 		return fmt.Errorf("%w: %w", errDocumentsDeferred, err)
 	}
 	pass.bytesLeft -= int64(len(raw))
-	return d.excerpt(ctx, doc, raw, mediaType)
+	return d.excerpt(ctx, doc, raw, mediaType, whole)
 }
 
 // errDocumentTooLarge is a file whose bytes outgrew the size its row states.
@@ -250,9 +252,15 @@ func (d *threadDocuments) fetch(ctx context.Context, id ids.UUID) ([]byte, strin
 // the file's and marks it unreadable. The caller's own cancellation is not, and
 // defers the thread. The PDF engine compiles before the bound starts, because
 // on a busy host the compile alone can outlast it.
-func (d *threadDocuments) excerpt(ctx context.Context, doc *capture.ThreadDocument, raw []byte, mediaType string) error {
+func (d *threadDocuments) excerpt(ctx context.Context, doc *capture.ThreadDocument, raw []byte, mediaType string, whole bool) error {
 	if capture.IsThreadImage(doc.Filename, mediaType) {
 		doc.Unreadable = true
+		return nil
+	}
+	if whole && doc.CalendarFile() {
+		text, ok := mailmap.CalendarReviewText(raw, confidentialityCVChars)
+		doc.Excerpt, doc.Unreadable = text, !ok
+		doc.Personnel = ok && documentReadsAsPersonnel(text, text)
 		return nil
 	}
 	if isPDFDocument(raw, mediaType) {
@@ -263,7 +271,7 @@ func (d *threadDocuments) excerpt(ctx context.Context, doc *capture.ThreadDocume
 	}
 	fileCtx, cancel := context.WithTimeout(ctx, d.fileBudget)
 	defer cancel()
-	text, truncated, err := d.parse(fileCtx, raw, mediaType, confidentialityCVChars)
+	text, truncated, err := d.parse(fileCtx, raw, mediaType, confidentialityCVChars, whole)
 	if ctx.Err() != nil {
 		return fmt.Errorf("%w: %w", errDocumentsDeferred, ctx.Err())
 	}
@@ -271,12 +279,15 @@ func (d *threadDocuments) excerpt(ctx context.Context, doc *capture.ThreadDocume
 		doc.Unreadable = true
 		return nil
 	}
-	read := text
-	if utf8.RuneCountInString(text) > confidentialityDocumentChars {
-		text, truncated = textcut.Runes(text, confidentialityDocumentChars), true
+	preview := text
+	if !whole {
+		preview = textcut.Runes(text, confidentialityDocumentChars)
+	}
+	doc.Personnel = documentReadsAsPersonnel(text, preview)
+	if len(text) > len(preview) {
+		text, truncated = preview, true
 	}
 	doc.Excerpt, doc.Truncated = text, truncated
-	doc.Personnel = documentReadsAsPersonnel(read, text)
 	return nil
 }
 
@@ -291,8 +302,12 @@ func isPDFDocument(raw []byte, mediaType string) bool {
 }
 
 // parse dispatches a PDF to pdftext and everything else to doctext.
-func (d *threadDocuments) parse(ctx context.Context, raw []byte, mediaType string, maxChars int) (string, bool, error) {
+func (d *threadDocuments) parse(ctx context.Context, raw []byte, mediaType string, maxChars int, whole bool) (string, bool, error) {
 	if isPDFDocument(raw, mediaType) {
+		if whole {
+			text, err := d.pdf.ReadWhole(ctx, raw, maxChars)
+			return text, utf8.RuneCountInString(text) > maxChars, err
+		}
 		text, err := d.pdf.Read(ctx, raw, maxChars)
 		if err != nil {
 			return "", false, err

@@ -185,6 +185,7 @@ func (r *Router) attemptLadder(ctx context.Context, b *binding, lc *logicalCall,
 		}
 		// Each rung gets its own deadline, so one slow host spends at most its share.
 		callCtx, cancel := r.tryContext(ctx, r.tryTimeout(lc, task))
+		lc.dispatched = true
 		out, callErr := b.clients[t].Complete(callCtx, req)
 		cancel()
 		if callErr != nil {
