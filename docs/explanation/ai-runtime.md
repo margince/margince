@@ -314,8 +314,11 @@ with generated text. A task whose contract says `decision: true` (`site_triage` 
 verdict tasks) has a second form of each site. That form is a question and one test per label, built from the
 same inputs as its prompt (see [ai-prompts.md](../reference/ai-prompts.md)).
 
-The routing config may bind one `decisions:` lane beside `embeddings:`, with the same `provider` /
-`model` / `base_url` shape. When it is not bound, every call uses the ladder alone. When it is bound,
+[The private mail check](mail-assessment.md#how-the-worker-asks-for-a-review) uses its own
+pair of models. The shared decision lane and chat tiers keep serving other tasks.
+
+The routing config may bind one shared `decisions:` lane beside `embeddings:`, with the same `provider` /
+`model` / `base_url` shape. Without it, other tasks use their own ladders. When it is bound,
 `Router.Decide` asks the lane first, inside the same call and rail entry. It falls back to the task's own
 ladder and prompt unless every check passes, in this order:
 

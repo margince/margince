@@ -21,7 +21,7 @@ func decisionRoute(row *crmcontracts.AiFeatureRoute, cfg RoutingConfig, task Tas
 		return
 	}
 	// The lane reads its host from its provider, as every planned lane does.
-	cfg = cfg.canonical().resolveProviders()
+	cfg = cfg.planFor(task)
 	skip := decisionSkipFor(cfg.Decisions)
 	if lane := cfg.Decisions; lane != nil {
 		row.DecisionCandidate = &crmcontracts.AiRouteCandidate{
@@ -55,6 +55,9 @@ func decisionLeadChanged(before, proposed RoutingConfig, task Task, beforeBlocke
 	decisionRoute(&was, before, task, beforeBlocked)
 	if was.DecisionFirst != after.DecisionFirst {
 		return true
+	}
+	if task == TaskMailAssessment {
+		before, proposed = before.mailPlan(), proposed.mailPlan()
 	}
 	return after.DecisionFirst && !reflect.DeepEqual(before.Decisions, proposed.Decisions)
 }

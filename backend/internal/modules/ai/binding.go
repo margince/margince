@@ -59,7 +59,10 @@ type binding struct {
 	sent        *sentSnapshots
 	// decisions is the bound decisions lane, nil when the config binds none —
 	// the state in which Decide is exactly CompleteStructured.
-	decisions *decisionLane
+	decisions    *decisionLane
+	mailSnapshot ConfigSnapshot
+	mail         *mailClients
+	mailErr      error
 	// public is the anonymous profile of this binding's models and providers.
 	public PublicProfile
 	// ladders is the config's reordering of a task's rungs, nil for none.
@@ -106,6 +109,8 @@ func (r *Router) binding() *binding {
 // may stand a fake in for it; every site must still hand one over.
 func (b binding) withConfig(cfg RoutingConfig, decisions *decisionLane) binding {
 	b.decisions = decisions
+	plan := cfg.mailPlan()
+	b.mail, b.mailErr = plan.bindMail(cfg.keys)
 	b.ladders = cfg.TaskLadders
 	// ParseRouting defaults 0→defaultEmbedDimensions, but a programmatic
 	// RoutingConfig built without it (a hand-assembled test fixture) reaches
@@ -117,6 +122,7 @@ func (b binding) withConfig(cfg RoutingConfig, decisions *decisionLane) binding 
 	}
 	b.embedDims = embedDims
 	b.configSnapshot = newConfigSnapshot(cfg.sourceHash, embedDims)
+	b.mailSnapshot = newConfigSnapshot(digestJSON(plan), embedDims)
 	b.configHash = b.configSnapshot.Hash
 	b.tierRouting, b.sent = brokerRouting(cfg), &sentSnapshots{}
 	b.credentialVersion = cfg.credentialVersion
@@ -157,7 +163,7 @@ func (r *Router) Rebind(cfg RoutingConfig) error {
 	r.cache.clear()
 	// The providers being left count too: one removed from routing while
 	// blocked would otherwise stay reported until the process restarts.
-	for _, provider := range append(cfg.providers(), replaced...) {
+	for _, provider := range append(next.providers(), replaced...) {
 		sharedProviderHealth.forget(provider)
 	}
 	return nil
@@ -206,8 +212,8 @@ func (r *Router) Unbind() {
 // ServesOnlyFake reports whether every bound lane is the offline fake, the
 // dev binding a stored one never replaces by being absent.
 func (r *Router) ServesOnlyFake() bool {
-	for _, ref := range r.binding().boundModels() {
-		if ref.Provider != ProviderFake {
+	for _, provider := range r.binding().providers() {
+		if provider != ProviderFake {
 			return false
 		}
 	}
@@ -242,7 +248,15 @@ func (r *Router) RoutingVersion() string { return r.binding().configSnapshot.Rou
 
 // providers names every provider this binding's tiers are bound to.
 func (b *binding) providers() []string {
-	return laneProviders(b.boundModels())
+	providers := laneProviders(b.boundModels())
+	if b.mail == nil {
+		return providers
+	}
+	for _, meta := range b.mail.meta {
+		providers = append(providers, meta.provider)
+	}
+	slices.Sort(providers)
+	return slices.Compact(providers)
 }
 
 // boundModels maps each lane's tier to the (provider, model) it serves.

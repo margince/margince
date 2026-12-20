@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
+<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
 # How Margince assesses email for one reader
 
 A salary negotiation can deserve a reply and still belong to its participants. An invitation
@@ -141,13 +141,29 @@ contains a masked excerpt of the current message. A longer review can see quoted
 that same message. Earlier records and task text stay local. Both model calls declare the
 activity for the processing restriction check. The router records usage without the payload.
 
-Configure Gemini Decision 2 on the decision lane and Gemini Hydrogen on a tier available
-to `mail_assessment`. The [router](../../backend/internal/modules/ai/maildispatch.go) rejects
-a different model. The [selection rules](../../backend/internal/compose/maileval/route.go)
+The [mail route](../../backend/internal/modules/ai/mailbinding.go) uses Gemini Decision 2
+for questions and Gemini Hydrogen for reviews. It leaves the shared decisions lane and
+the models on other tasks alone. Use the `cloud_frontier` profile and a
+[Gemini key](../reference/model-binding.md). Keep the premium rung available to
+`mail_assessment`. A direct Gemini chat tier already selects the provider. To keep
+all shared tiers on other providers, name both `gemini` and `gemini_decision` in
+`providers` in the routing setting. An empty object for each uses the vendor endpoints.
+Set both hosts together if you use a gateway. A key alone cannot select a provider.
+
+Check the preview for **Private mail assessment** before enabling the switches.
+It should show the decision model first and Hydrogen as the only review model.
+A blocked reviewer or a reduced budget stops the worker before the first paid call.
+If Gemini omits the model name on a decision, the [router](../../backend/internal/modules/ai/maildispatch.go)
+uses the configured model and still rejects a different name.
+
+The [selection rules](../../backend/internal/compose/maileval/route.go)
 check work, sensitivity and possible obligations separately. The worker can ask for a
 specific passage before requesting a full review. A missing answer or missing usage cannot support a decision. A disputed direction cannot support an assignment.
 No result grants access or writes a task. The budget for a recorded sample does not
-limit spending on future mail. Use the router's budget and monitor the queue.
+limit spending on future mail. Compare costs on the same messages at the same rates.
+Keep the other tasks and their models fixed. Add every paid `mail_assessment`
+attempt, including retries. Check the usage report for unpriced calls, deferrals
+and missing answers before accepting a lower total.
 
 The worker reserves one model pass per reader and evidence revision before dispatch.
 A missing binding, budget deferral or processing restriction before the first call

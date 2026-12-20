@@ -51,14 +51,14 @@ type fakeLadder struct {
 func (f fakeLadder) BoundLadder(task ai.Task) []ai.ModelRef {
 	var out []ai.ModelRef
 	for _, tier := range f.ladders[task] {
-		if ref, ok := f.CurrentModelForTier(tier); ok {
+		if ref, ok := f.ModelForTaskTier(task, tier); ok {
 			out = append(out, ref)
 		}
 	}
 	return out
 }
 
-func (f fakeLadder) CurrentModelForTier(tier ai.Tier) (ai.ModelRef, bool) {
+func (f fakeLadder) ModelForTaskTier(_ ai.Task, tier ai.Tier) (ai.ModelRef, bool) {
 	ref, ok := f.tiers[tier]
 	return ref, ok
 }
@@ -685,5 +685,29 @@ func TestEstimateDeductsStoredInThePreviewedWindowNotTheRunsCaptured(t *testing.
 	}
 	if narrow.InputTokens == 0 {
 		t.Fatalf("40 unstored messages should price tokens, got %+v", narrow)
+	}
+}
+
+func TestMailSpendUsesItsDedicatedDecisionRate(t *testing.T) {
+	cfg := ai.FakeRoutingConfig()
+	cfg.Profile = ai.ProfileCloudFrontier
+	cfg.Tiers[ai.TierCheapCloud] = ai.ProviderConfig{Provider: "gemini", Model: "shared-chat"}
+	cfg.Decisions = &ai.DecisionsConfig{Provider: "gemini_decision", Model: "shared-decision"}
+	r, err := ai.NewLocalRouter(cfg.WithKeys(func(string) string { return "test" }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := ai.ServedTaskTotal{Tier: ai.TierDecideLane, Provider: "gemini_decision", ModelID: ai.MailDecisionModel}
+	for task, want := range map[ai.Task]string{ai.TaskMailAssessment: ai.MailDecisionModel, ai.TaskCaptureClassify: "shared-decision"} {
+		got := pricingModels(r, task, s)
+		if len(got) != 1 || got[0].Model != want || got[0].Provider != s.Provider {
+			t.Errorf("%s decision would be priced at %v, want %s", task, got, want)
+		}
+	}
+	if err := r.Rebind(ai.FakeRoutingConfig()); err != nil {
+		t.Fatal(err)
+	}
+	if got := pricingModels(r, ai.TaskMailAssessment, s); len(got) != 0 {
+		t.Fatalf("unbound mail would be priced at %v", got)
 	}
 }
