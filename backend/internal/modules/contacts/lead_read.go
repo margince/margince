@@ -65,7 +65,7 @@ func leadTaskWorkSQL(ctx context.Context, arg func(any) int) (string, error) {
 // every seat reads; the card names the next one its reader may open.
 func leadOpenTasksSQL(linked, owner, work, readable string) string {
 	return `(SELECT ` + owner + `a.id, a.created_at, ` + storekit.TaskDueOrderSQL("a") + ` AS due_order, ` + storekit.TaskDueSQL("a") + ` AS due,
-	        jsonb_build_object('subject', a.subject, 'system_text', a.system_text,
+	        jsonb_build_object('id', a.id, 'subject', a.subject, 'system_text', a.system_text,
 	          'due_has_time', a.due_has_time, 'due_intent', ` + storekit.IntentWireSQL("a", "due") + `) AS descriptor,
 	        (` + readable + `) AS readable
 	   FROM activity_link l JOIN activity a ON a.id = l.activity_id

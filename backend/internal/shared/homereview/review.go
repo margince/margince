@@ -100,6 +100,7 @@ type Result struct {
 	DealEvidence          map[string]string                `json:"deal_evidence,omitempty"`
 	WorkVersions          map[string]string                `json:"work_versions,omitempty"`
 	ActivitySources       map[string]bool                  `json:"activity_sources"`
+	LeadSources           bool                             `json:"lead_sources,omitempty"`
 	LeadEvidence          map[string]string                `json:"lead_evidence,omitempty"`
 	WinChance             map[string]winprobability.Chance `json:"win_chance,omitempty"`
 	WinProbability        map[string]int                   `json:"win_probability,omitempty"`
@@ -121,6 +122,29 @@ type Labels struct {
 	Facts   map[string]string `json:"facts,omitempty"`
 	Records map[string]string `json:"records,omitempty"`
 	Threads map[string]string `json:"threads,omitempty"`
+}
+
+// A review without a source index for quoted lead tasks must be rebuilt
+// before it can take part in targeted erasure.
+func (r Result) SourcesKnown() bool {
+	return r.LeadSources || len(r.LeadEvidence) == 0 && !slices.ContainsFunc(r.Decisions, func(d Decision) bool {
+		return strings.HasPrefix(d.ID, "lead:")
+	})
+}
+
+// A decision based on an earlier tool response needs its original proof.
+// Two different read sequences cannot be replayed as one set of aliases.
+func (r *Review) bindSources(out *Result) {
+	out.ActivitySources = r.activitySources()
+	out.LeadSources = r.leadEvidence != nil
+	out.Reads, out.UsedTools = r.Reads, len(r.Reads) > 0
+	if p := r.input.Prior; len(r.reused) > 0 && p != nil && (p.UsedTools || len(p.Reads) > 0) {
+		if len(r.Reads) == 0 {
+			out.Reads, out.UsedTools = p.Reads, p.UsedTools
+		} else if !p.UsedTools || !slices.Equal(p.Reads, r.Reads) {
+			out.Reads = nil
+		}
+	}
 }
 
 // A reused sentence can still depend on a message outside today's timeline.

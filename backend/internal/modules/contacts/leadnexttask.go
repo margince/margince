@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -15,6 +16,7 @@ import (
 // leadNextTask is the next open task's subject with the descriptor it was
 // written with, selected as one row so the two describe one task.
 type leadNextTask struct {
+	ID         *ids.UUID                `json:"id"`
 	Subject    *string                  `json:"subject"`
 	SystemText *systemtext.Message      `json:"system_text"`
 	DueHasTime bool                     `json:"due_has_time"`
@@ -33,7 +35,7 @@ func decodeNextTask(raw []byte, reader textlang.Lang) (*leadNextTask, *string, e
 		return nil, nil, fmt.Errorf("decode the next task: %w", err)
 	}
 	if task.Subject == nil {
-		return nil, nil, nil
+		return &task, nil, nil
 	}
 	return &task, new(task.SystemText.SubjectIn(*task.Subject, reader)), nil
 }

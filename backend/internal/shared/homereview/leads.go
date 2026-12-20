@@ -19,7 +19,11 @@ func (r *Review) NeedsModel() bool { return len(r.input.Facts) > len(r.reused) }
 
 func (in Input) leadAdvice(now time.Time) map[string]Decision {
 	p := in.Prior
-	if p == nil || p.Reader != in.Reader || p.At.After(now) || len(p.LeadEvidence) == 0 {
+	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.At.After(now) || len(p.LeadEvidence) == 0 {
+		return nil
+	}
+	// A record alias can point to a different subject after the day rolls over.
+	if p.Day != in.Day && (p.UsedTools || len(p.Reads) != 0) {
 		return nil
 	}
 	out := make(map[string]Decision, len(p.LeadEvidence))

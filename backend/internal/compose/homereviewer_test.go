@@ -133,3 +133,25 @@ func TestRefreshTellsHomeWhichLimitAndWhenItEnds(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeCarriesLeadReadProofThroughAnUnrelatedTaskUpdate(t *testing.T) {
+	now, in := reviewMorning()
+	in.Facts = append(in.Facts, homereview.Fact{ID: "scope", Kind: "lead", Summary: "Buyer needs scope by noon"})
+	read := `{"tool":"read_record","args":{"id":"r1","record_type":"deal"}}`
+	prior, err := runHome(t, now, in, read, leadReview)
+	if err != nil || len(prior.Reads) != 1 {
+		t.Fatalf("first review: %+v %v", prior, err)
+	}
+	in.Prior = &prior
+	in.Revision = "draft changed"
+	in.Facts[1].Summary = "Review revised draft"
+	updated, err := runHome(t, now.Add(time.Minute), in, orderReview)
+	if err != nil || !updated.UsedTools || !slices.Equal(prior.Reads, updated.Reads) || len(updated.Decisions) != 3 {
+		t.Fatalf("updated review: %+v %v", updated, err)
+	}
+	in.Prior = &updated
+	updated.Reads = nil
+	if in.Unchanged(now.Add(2*time.Minute), func([]homereview.ReadProof) bool { return true }) {
+		t.Fatal("a missing proof was accepted")
+	}
+}
