@@ -25,11 +25,14 @@ import (
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/aiactivity"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -755,4 +758,52 @@ func checkReviewTag(t *testing.T, home func(bool, string) string, stale string, 
 	if home(true, "") != stale {
 		t.Fatal("between slots the saved review should stay untouched")
 	}
+}
+
+func TestHomeQueueAttribution(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	seller := re.sessionUser(t)
+	if got := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); got != http.StatusOK {
+		t.Fatalf("grant: %d", got)
+	}
+	if got := re.Call(t, http.MethodPost, "/v1/home/review/refresh", nil, nil, nil); got != http.StatusAccepted {
+		t.Fatalf("refresh: %d", got)
+	}
+	actor := queuedActor(t, re, "home_review")
+	scope, user, err := aiactivity.ResolveActor(actor)
+	if err != nil || scope != aiactivity.ScopePersonal || user != seller.UUID || actor.Type != "human" || actor.OnBehalfOf != nil {
+		t.Fatalf("want the reader alone on their queued review, got %+v: %v", actor, err)
+	}
+}
+
+func TestScheduledQueueUsesThePassportHolderButAnotherReaderCannot(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	reader := re.asRep(re.sessionUser(t))
+	other := re.colleague(t, "seller@example.test")
+	passport := re.mintPassportForColleague(t, other)
+	now := time.Date(2026, 1, 9, 18, 33, 0, 0, time.UTC)
+	if err := re.store.EnqueueJob(reader, grantSpec, "manual", &passport, now); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("another reader's passport: %v", err)
+	}
+	if err := re.store.EnqueueJob(re.wsCtx, grantSpec, "scheduled", &passport, now); err != nil {
+		t.Fatal(err)
+	}
+	actor := queuedActor(t, re, "morning_brief")
+	scope, user, err := aiactivity.ResolveActor(actor)
+	if err != nil || scope != aiactivity.ScopePersonal || user != other.UUID || actor.Type != "system" {
+		t.Fatalf("want scheduled activity for the passport holder, got %+v: %v", actor, err)
+	}
+}
+
+func queuedActor(t *testing.T, re *runnerEnv, spec string) events.Actor {
+	t.Helper()
+	var actor events.Actor
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT envelope->'actor' FROM event_outbox
+ WHERE envelope->>'type'='ai_task.state_changed' AND envelope->'payload'->>'kind'=@spec
+ AND envelope->'payload'->>'state'='queued'`, pgx.NamedArgs{"spec": spec}).Scan(&actor); err != nil {
+		t.Fatal(err)
+	}
+	return actor
 }
