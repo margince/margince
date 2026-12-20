@@ -13801,7 +13801,7 @@ export const en = {
     "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
   "homeReview.unavailable": "No current priority review.",
   "homeReview.previous":
-    "Last reviewed {when}. New activity will be considered at the next review.",
+    "AI review from {when}. Worklist tasks update separately.",
   "homeReview.pending": "No priority selected yet.",
   "homeReview.access": "Review access",
   "homeReview.partial": "Some priorities could not be reviewed.",
@@ -27523,6 +27523,7 @@ export const en = {
   "daily.check.failed": "Select the text and copy it manually.",
   "daily.priority.open": "Open task",
   "daily.priority.nextAvailable": "Next available",
+  "daily.priority.openTasks": "Urgent tasks in your Worklist",
   "daily.priority.quiet": "No priorities right now.",
   "daily.priority.unassessed_one": "{count} deal is not assessed yet.",
   "daily.priority.unassessed_other": "{count} deals are not assessed yet.",

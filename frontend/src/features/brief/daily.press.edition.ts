@@ -8,7 +8,12 @@ import { amountOf, dealStateWord } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { itemTitle } from "../../lib/worklistcopy";
 import { byStart, started } from "./brief.schedule";
-import { type DailyAdvice, type DailyFront, quietWords } from "./daily.model";
+import {
+  type DailyAdvice,
+  type DailyFront,
+  nextRows,
+  quietWords,
+} from "./daily.model";
 import { conciseDealName } from "./daily.pipeline";
 import { foldedLeadText, leadsInHomeOrder } from "./homeleadrow";
 
@@ -129,7 +134,7 @@ export function pressEdition(
   const { t, plural, locale, zone, now } = words;
   const { advice } = front;
   const first = advice.state === "reviewed" ? advice.first : undefined;
-  const upNext = advice.state === "reviewed" ? advice.upNext : [];
+  const upNext = nextRows(front, t, locale);
   const stale = advice.state === "reviewed" && advice.stale;
   const meetings = byStart([...data.meetings]);
   const clock = (item: (typeof meetings)[number]) =>
@@ -172,8 +177,7 @@ export function pressEdition(
           amountText(first.deal, locale),
         )
       : (first?.lead?.name ?? ""),
-    headline:
-      first?.title ?? quietWords(t, plural, locale, data, advice, stale),
+    headline: first?.title ?? quietWords(t, plural, locale, data, front, stale),
     dek: [first?.more, reviewNote(advice, t)].filter(Boolean).join(" "),
     feature: next
       ? {
@@ -185,10 +189,12 @@ export function pressEdition(
     columns: [
       {
         title: t("daily.upNext"),
-        empty: quietWords(t, plural, locale, data, advice, stale),
+        empty: quietWords(t, plural, locale, data, front, stale),
         rows: upNext.map((rec) => [
           rec.title,
-          rec.deal?.name ?? rec.lead?.name ?? "",
+          rec.worklist
+            ? t("nav.worklist")
+            : (rec.deal?.name ?? rec.lead?.name ?? ""),
         ]),
       },
       {

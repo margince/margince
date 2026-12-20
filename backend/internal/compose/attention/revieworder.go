@@ -204,7 +204,15 @@ func dropDecisions(review *crmcontracts.HomeReview, prefix string, unseen map[st
 		id, matches := strings.CutPrefix(key, prefix)
 		return matches && unseen[id]
 	}
-	review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool { return stale(d.Obligation) })
+	review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool {
+		if !stale(d.Obligation) {
+			return false
+		}
+		if review.Revision != nil && actionable(d) {
+			slog.Debug("Home priority withheld", "revision", *review.Revision, "source", prefix, "reason", "supporting_row_unavailable")
+		}
+		return true
+	})
 	if review.First != nil && stale(*review.First) {
 		review.First = nil
 		for i := range review.Decisions {

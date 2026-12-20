@@ -13950,7 +13950,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
   "homeReview.previous":
-    "Zuletzt geprüft am {when}. Neue Aktivitäten fließen in die nächste Prüfung ein.",
+    "KI-Prüfung vom {when}. Aufgaben in der Worklist werden separat aktualisiert.",
   "homeReview.pending": "Noch keine Priorität ausgewählt.",
   "homeReview.access": "Zugriff prüfen",
   "homeReview.partial": "Einige Prioritäten konnten nicht geprüft werden.",
@@ -28075,6 +28075,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.check.failed": "Markiere den Text und kopiere ihn manuell.",
   "daily.priority.open": "Aufgabe öffnen",
   "daily.priority.nextAvailable": "Als Nächstes verfügbar",
+  "daily.priority.openTasks": "Dringende Aufgaben in deiner Worklist",
   "daily.priority.quiet": "Gerade keine Prioritäten.",
   "daily.priority.unassessed_one": "{count} Deal ist noch nicht bewertet.",
   "daily.priority.unassessed_other": "{count} Deals sind noch nicht bewertet.",

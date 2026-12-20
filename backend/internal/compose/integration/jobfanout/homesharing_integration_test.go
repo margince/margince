@@ -447,3 +447,21 @@ func TestHomeReviewOnlyRechecksAdviceThatUsesANarrowedNote(t *testing.T) {
 	write(narrow, used)
 	checkAdvice(t, re, now.Add(time.Minute), hiddenAdvice, 1)
 }
+
+func TestHomePublicationAuditsRankWithoutCustomerWords(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
+	var valid bool
+	err := re.Owner.QueryRow(re.wsCtx, `SELECT evidence->'priorities'->0->>'state'='check'
+ AND evidence->'priorities'->0->>'first'='true'
+ AND evidence->'priorities'->0->>'position'='1'
+ AND strpos(evidence::text,$1)=0 AND strpos(evidence::text,'Confirm the date')=0
+ FROM audit_log WHERE entity_type='home_review' ORDER BY occurred_at DESC LIMIT 1`, deal).Scan(&valid)
+	if err != nil || !valid {
+		t.Fatalf("missing or overbroad priority audit: %v", err)
+	}
+}
