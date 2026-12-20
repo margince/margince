@@ -40,7 +40,7 @@ func TestATaskLadderOrderMovesOnlyTheTaskItNames(t *testing.T) {
 		t.Errorf("agent_loop walks %v, want %v", got, want)
 	}
 	for _, task := range AllTasks() {
-		if task != TaskAgentLoop && !slices.Equal(cfg.Ladder(task), TaskLadder(task)) {
+		if task != TaskAgentLoop && task != TaskHomeReview && !slices.Equal(cfg.Ladder(task), TaskLadder(task)) {
 			t.Errorf("%s walks %v, want its contract order %v", task, cfg.Ladder(task), TaskLadder(task))
 		}
 	}
@@ -275,7 +275,7 @@ var taskLaddersBlock = regexp.MustCompile(`(?m)^ *task_ladders:\n(?: {6}\w+: \[[
 
 func TestExtractionAndHomeKeepSeparateTiersUntilTheBudgetQueuesBoth(t *testing.T) {
 	for task, tier := range map[Task]Tier{TaskSignalExtract: TierPremium, TaskHomeReview: TierFrontier} {
-		order := TaskLadder(task)
+		order := (RoutingConfig{}).Ladder(task)
 		for _, band := range []string{BandNormal, BandDegraded} {
 			got, degraded, err := budgetLadder(task, order, band, time.Time{})
 			if err != nil || degraded || !slices.Equal(got, []Tier{tier}) {
@@ -299,5 +299,64 @@ func TestMissingPremiumDoesNotSpendFrontierOnExtraction(t *testing.T) {
 	}
 	if plan, _ := boundPlan(cfg, TaskHomeReview, BandNormal); len(plan) != 1 || plan[0].tier != TierFrontier {
 		t.Errorf("Home routed to %v", plan)
+	}
+}
+
+func TestHomeReviewPreviewAndDispatchAgree(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		change func(RoutingConfig)
+		want   Tier
+	}{
+		{"matched models", func(RoutingConfig) {}, TierPremium},
+		{"operator pin", func(cfg RoutingConfig) { cfg.TaskLadders[TaskHomeReview] = []Tier{TierFrontier} }, TierFrontier},
+		{"custom provider host", func(cfg RoutingConfig) {
+			cfg.Providers[providerGemini] = ProviderSettings{BaseURL: "https://custom.example"}
+		}, TierFrontier},
+		{"high tier thinking", func(cfg RoutingConfig) {
+			cfg.Tiers[TierPremium] = ProviderConfig{Provider: providerGemini, Model: gemini38Flash, ThinkingLevel: "high"}
+		}, TierPremium},
+		{"model resource name", func(cfg RoutingConfig) {
+			cfg.Tiers[TierPremium] = ProviderConfig{Provider: providerGemini, Model: "models/" + gemini38Flash, ThinkingLevel: effortLow}
+		}, TierPremium},
+		{"different frontier", func(cfg RoutingConfig) {
+			cfg.Tiers[TierFrontier] = ProviderConfig{Provider: providerGemini, Model: "other"}
+		}, TierFrontier},
+		{"different premium", func(cfg RoutingConfig) {
+			cfg.Tiers[TierPremium] = ProviderConfig{Provider: providerGemini, Model: "other"}
+		}, TierFrontier},
+		{"different endpoint", func(cfg RoutingConfig) {
+			cfg.Tiers[TierFrontier] = ProviderConfig{Provider: providerGemini, Model: geminiHydrogen, BaseURL: "https://custom.example"}
+		}, TierFrontier},
+		{"different provider", func(cfg RoutingConfig) {
+			cfg.Tiers[TierPremium] = ProviderConfig{Provider: providerGeminiVertex, Model: gemini38Flash}
+		}, TierFrontier},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg, err := ParseRouting([]byte(reorderedRouting))
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg.Tiers[TierFrontier] = ProviderConfig{Provider: providerGemini, Model: geminiHydrogen}
+			cfg.Tiers[TierPremium] = ProviderConfig{Provider: providerGemini, Model: gemini38Flash}
+			cfg.Providers = make(map[string]ProviderSettings)
+			tc.change(cfg)
+			if leadingTierOf(cfg, TaskHomeReview) != tc.want || !slices.Contains(TaskLadder(TaskHomeReview), tc.want) {
+				t.Fatalf("invalid leading tier for %s", tc.name)
+			}
+			b := (binding{}).withConfig(cfg, nil)
+			order, ok := b.ladder(TaskHomeReview)
+			if !ok || !slices.Equal(order, []Tier{tc.want}) {
+				t.Fatalf("dispatch %v, want %s", order, tc.want)
+			}
+			for _, band := range []string{BandNormal, BandDegraded} {
+				if plan, blocked := boundPlan(cfg, TaskHomeReview, band); blocked || len(plan) != 1 || plan[0].tier != tc.want {
+					t.Fatalf("preview on %s: %v", band, plan)
+				}
+			}
+			if plan, blocked := boundPlan(cfg, TaskHomeReview, BandQueued); !blocked || len(plan) != 0 {
+				t.Fatal("queued review reached a model")
+			}
+		})
 	}
 }

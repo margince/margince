@@ -60,6 +60,8 @@ provider outside the installation. Generated from ` + "`" + `backend/api/ai-task
 
 The **Local-tier ladder** column names capability classes, not a guarantee
 about where text goes. The operator chooses the provider behind each tier.
+The table shows allowed tiers. A configured order can narrow the list.
+[Personal Home review](../explanation/ai-runtime.md) selects one tier by default.
 **Prompt not retained** means the task declares ` + "`" + `no_payload` + "`" + ` and its prompt is
 never written to ` + "`" + `ai_call_payload` + "`" + `.
 

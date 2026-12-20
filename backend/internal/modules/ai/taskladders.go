@@ -6,14 +6,25 @@ package ai
 import (
 	"fmt"
 	"maps"
+	"path"
 	"reflect"
 	"slices"
 )
 
-// Ladder uses the configured rungs when present and the contract otherwise.
+// An explicit order takes precedence over model-specific defaults.
 func (cfg RoutingConfig) Ladder(task Task) []Tier {
 	if order, reordered := cfg.TaskLadders[task]; reordered {
 		return slices.Clone(order)
+	}
+	if task == TaskHomeReview {
+		// Tier names alone do not guarantee equivalent review quality.
+		frontier, premium := cfg.Tiers[TierFrontier], cfg.Tiers[TierPremium]
+		if sameHost(providerGemini, cfg.Providers[providerGemini].BaseURL, "") &&
+			frontier.Provider == providerGemini && path.Base(frontier.Model) == geminiHydrogen && sameHost(providerGemini, frontier.BaseURL, "") &&
+			premium.Provider == providerGemini && path.Base(premium.Model) == gemini38Flash && sameHost(providerGemini, premium.BaseURL, "") {
+			return []Tier{TierPremium}
+		}
+		return []Tier{TierFrontier}
 	}
 	return TaskLadder(task)
 }
