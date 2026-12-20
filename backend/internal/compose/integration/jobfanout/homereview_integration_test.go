@@ -675,6 +675,13 @@ func TestHomeReviewRefreshReplacesOnlyAfterSuccess(t *testing.T) {
 	re.brain.Script(answer)
 	tick(service, now)
 	check(now)
+	change := func() {
+		t.Helper()
+		if _, err := re.Owner.Exec(re.wsCtx, "UPDATE deal SET name=name || ' revised' WHERE status='open'"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	change()
 	failed := now.Add(time.Hour)
 	if err := scheduler.Refresh(seller, failed); err != nil {
 		t.Fatal(err)
@@ -705,6 +712,9 @@ func TestHomeReviewRefreshReplacesOnlyAfterSuccess(t *testing.T) {
 	}
 	for i := 2; i <= 3; i++ {
 		at := now.Add(time.Duration(i) * time.Hour)
+		if i == 3 {
+			change()
+		}
 		if err := scheduler.Refresh(seller, at); err != nil {
 			t.Fatal(err)
 		}

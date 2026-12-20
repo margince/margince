@@ -696,7 +696,7 @@ func taskAnswer(why string) json.RawMessage {
 
 func TestAnUnsupportedTaskOwnerReplacesOnlyTheExplanation(t *testing.T) {
 	t.Parallel()
-	members := []string{"Sara Lindqvist", "Omar Haddad", "Will Smith", "Mark Jones", "Ana Silva", "Ana Costa"}
+	members := []string{"Sara Lindqvist", "Omar Haddad", "Will Smith", "Mark Jones", "Ana Silva", "Ana Costa", "May"}
 	task := Fact{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the confirmation"}
 	for why, replace := range map[string]bool{
 		"Sara Lindqvist owns this quote, so chase her.":  true,
@@ -707,6 +707,7 @@ func TestAnUnsupportedTaskOwnerReplacesOnlyTheExplanation(t *testing.T) {
 		"Sara needs it first.":                    false,
 		"Hope the slot holds; Ana will confirm.":  false,
 		"Sarah from the buyer side asked for it.": false,
+		"The buyer may need the order by Friday.": false,
 	} {
 		got, err := taskReview(t, Input{Members: members, Facts: []Fact{task}}).Accept(taskAnswer(why))
 		want := why
@@ -724,7 +725,7 @@ func TestAnUnsafeTaskTitleCannotReplaceADisputedReason(t *testing.T) {
 	task := Fact{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Call f1"}
 	review := taskReview(t, Input{Members: []string{"Sara Lindqvist"}, Facts: []Fact{task}})
 	got, err := review.Accept(taskAnswer("Ask Sara Lindqvist to call."))
-	if err != nil || len(got.Decisions) != 1 || got.Decisions[0].Why != "" {
+	if err != nil || len(got.Decisions) != 1 || !strings.Contains(got.Decisions[0].Why, "task assignment") {
 		t.Fatalf("expected no model label, got %+v, %v", got.Decisions, err)
 	}
 	if _, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"Sara Lindqvist owns this."}]}`)); err == nil {

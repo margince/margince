@@ -15,6 +15,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+func actionable(d crmcontracts.HomeDecision) bool {
+	return d.Action == crmcontracts.HomeDecisionActionAct || d.Action == crmcontracts.HomeDecisionActionCheck
+}
+
 type personalReviewSource interface {
 	PersonalReview(context.Context) (crmcontracts.HomeReview, error)
 }
@@ -26,7 +30,7 @@ func ReviewedRanks(review *crmcontracts.HomeReview) reviewRanks {
 	}
 	ranks := make(map[string]int, len(review.Decisions))
 	for i, decision := range review.Decisions {
-		if decision.Action == crmcontracts.HomeDecisionActionAct || decision.Action == crmcontracts.HomeDecisionActionCheck {
+		if actionable(decision) {
 			ranks[decision.Obligation] = len(review.Decisions) - i
 		}
 	}
@@ -158,6 +162,13 @@ func dropDecisions(review *crmcontracts.HomeReview, prefix string, unseen map[st
 	review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool { return stale(d.Obligation) })
 	if review.First != nil && stale(*review.First) {
 		review.First = nil
+		for i := range review.Decisions {
+			d := &review.Decisions[i]
+			if actionable(*d) && strings.TrimSpace(d.Why) != "" {
+				review.First = &d.Obligation
+				break
+			}
+		}
 	}
 	if review.Coverage != crmcontracts.HomeReviewCoveragePending {
 		review.Coverage = crmcontracts.HomeReviewCoveragePartial

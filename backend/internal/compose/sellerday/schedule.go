@@ -173,15 +173,27 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 		if err != nil {
 			return err
 		}
-		key := runner.HomeReviewSpec().TriggerRef(calendarDate(day.local), ids.From[ids.UserKind](stamp.reader))
-		return day.loadSlots(ctx, tx, key)
+		spec := runner.HomeReviewSpec()
+		user := ids.From[ids.UserKind](stamp.reader)
+		key := spec.TriggerRef(calendarDate(day.local), user)
+		if err := day.loadSlots(ctx, tx, key); err != nil || day.latest != "" {
+			return err
+		}
+		// A click just before midnight belongs to the same seller. Use today's
+		// evidence if no newer review has taken its place.
+		previous := reviewDay{local: day.local}
+		if err := previous.loadSlots(ctx, tx, spec.TriggerRef(calendarDate(day.local).AddDate(0, 0, -1), user)); err != nil {
+			return err
+		}
+		if previous.requestedRun(trigger) {
+			day = previous
+		}
+		return nil
 	})
 	if err != nil {
 		return err
 	}
-	if day.requestedRun(trigger) {
-		body = nil
-	} else if !day.admits(trigger, stamp) {
+	if !day.requestedRun(trigger) && !day.admits(trigger, stamp) {
 		return apperrors.ErrConflict
 	}
 	return s.assess(ctx, stamp, body, day.local)
@@ -338,6 +350,13 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	}
 	if !input.CanPublish(result) {
 		return errors.New("review did not cover the submitted work")
+	}
+	// The reviewer already checked every read on reuse. Confirm its cursor
+	// without replacing the original preparation time.
+	if input.Prior != nil && result.Revision == input.Prior.Revision && result.At.Equal(input.Prior.At) {
+		return s.DB.Tx(ctx, func(tx pgx.Tx) error {
+			return stamp.confirm(ctx, tx, result, local)
+		})
 	}
 	next := time.Date(local.Year(), local.Month(), local.Day()+1, 0, 0, 0, 0, local.Location())
 	if result.Next.After(local) && result.Next.Before(next) {

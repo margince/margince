@@ -11,6 +11,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -413,5 +414,25 @@ func TestRepeatedQuietDealTextKeepsSpecificAdviceAndTasks(t *testing.T) {
 	}
 	if p.Review.Coverage != crmcontracts.HomeReviewCoverageComplete || len(p.Review.Decisions) != len(rows) {
 		t.Fatal("lost review coverage")
+	}
+}
+
+func TestReviewRetiresClosedDealsAndManualTasksBetweenModelRuns(t *testing.T) {
+	t.Parallel()
+	task, deal, open := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	result := homereview.Result{At: signalsNow, First: "activity:" + task.String(), Decisions: []homereview.Decision{
+		{ID: "activity:" + task.String(), Action: "act", Why: "Send the offer."},
+		{ID: "deal:" + deal.String(), Action: "check", Why: "Confirm timing."},
+		{ID: "deal:" + open.String(), Action: "act", Why: "Verify scope."},
+	}}
+	p := PersonalPriorities(result, true)
+	if got := p.CheckSources(); len(got) != 1 || got[0] != task {
+		t.Fatalf("manual task not rechecked: %v", got)
+	}
+	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{task: {TaskDone: true}})
+	p.ReconcileDeals([]deals.HomeDeal{{ID: open}}, signalsNow)
+	ranks := ReviewedRanks(&p.Review)
+	if len(ranks) != 1 || ranks["deal:"+open.String()] == 0 {
+		t.Fatalf("expected only the open deal: %v", ranks)
 	}
 }
