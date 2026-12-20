@@ -248,7 +248,7 @@ func (h Handlers) WithBoundModels(bound func() map[Tier]ModelRef) Handlers {
 	return h
 }
 
-// Task-specific providers can share a tier name with a different model.
+// WithTaskRouter includes providers that share a tier name with another model.
 func (h Handlers) WithTaskRouter(router *Router) Handlers {
 	h = h.WithBoundModels(router.BoundModels)
 	h.boundProviders = func() []string { return router.binding().providers() }
