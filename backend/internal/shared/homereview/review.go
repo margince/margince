@@ -187,6 +187,15 @@ func untrackedProfile(reads []ReadProof) bool {
 	return false
 }
 
+func (d Decision) priority() bool { return d.Action == actNow || d.Action == checkFirst }
+
+func (d Decision) hasAdvice() bool { return d.Action != skipAction && d.Action != unknownAction }
+
+func (d Decision) missingDealBrief(f Fact, day string) bool {
+	return f.Kind == dealKind && !f.Obligation && f.WaitingUntil <= day &&
+		(!d.hasAdvice() || d.Action == routineAction && strings.TrimSpace(d.Why) == "")
+}
+
 // The same record may carry two promises. Only collapse the same action
 // title on linked records, never two tasks or a check and its buyer reply.
 func (r *Review) consolidate(out *Result) {

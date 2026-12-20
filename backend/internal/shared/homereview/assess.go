@@ -265,15 +265,6 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	return out, nil
 }
 
-func (d Decision) priority() bool { return d.Action == actNow || d.Action == checkFirst }
-
-func (d Decision) hasAdvice() bool { return d.Action != skipAction && d.Action != unknownAction }
-
-func (d Decision) missingDealBrief(f Fact, day string) bool {
-	return f.Kind == dealKind && !f.Obligation && f.WaitingUntil <= day &&
-		(!d.hasAdvice() || d.Action == routineAction && strings.TrimSpace(d.Why) == "")
-}
-
 // Allow some leeway over the requested length. The budget covers one full answer.
 const longestReason = 400
 
