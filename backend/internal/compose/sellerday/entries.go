@@ -85,7 +85,7 @@ func entryLabel(a crmcontracts.Activity) string {
 		case string(crmcontracts.ActivityDirectionInbound):
 			return entryReceived
 		case string(crmcontracts.ActivityDirectionOutbound):
-			return sentLabel(a)
+			return sentLabel(deliveryOf(a))
 		}
 		return "SENDER SIDE UNKNOWN"
 	case crmcontracts.ActivityKindCall, crmcontracts.ActivityKindMeeting:
@@ -98,27 +98,30 @@ func entryLabel(a crmcontracts.Activity) string {
 	return strings.ToUpper(string(a.Kind))
 }
 
-// sentLabel names a message of ours that never reached its reader, so its
-// silence is not read as no answer.
-func sentLabel(a crmcontracts.Activity) string {
-	delivery := a.MessageDelivery
+func deliveryOf(a crmcontracts.Activity) *crmcontracts.EmailDelivery {
 	if a.EmailSummary != nil && a.EmailSummary.Delivery != nil {
-		delivery = a.EmailSummary.Delivery
+		return a.EmailSummary.Delivery
 	}
-	if delivery != nil {
-		switch delivery.State {
-		case crmcontracts.EmailDeliveryStateBounced:
-			return "SENT, BOUNCED"
-		case crmcontracts.EmailDeliveryStateParked:
-			if derefString(delivery.ReasonCode) == deliveryreason.SentByHand {
-				return entryByHand
-			}
-			return "NOT SENT, STOPPED"
-		case crmcontracts.EmailDeliveryStatePending:
-			return "NOT SENT YET"
+	return a.MessageDelivery
+}
+
+// A failed send cannot start a wait for a reply or fulfil a promise.
+func sentLabel(delivery *crmcontracts.EmailDelivery) string {
+	if delivery == nil || delivery.State == crmcontracts.EmailDeliveryStateSent {
+		return entrySent
+	}
+	switch delivery.State {
+	case crmcontracts.EmailDeliveryStateBounced:
+		return "SENT, BOUNCED"
+	case crmcontracts.EmailDeliveryStateParked:
+		if derefString(delivery.ReasonCode) == deliveryreason.SentByHand {
+			return entryByHand
 		}
+		return "NOT SENT, STOPPED"
+	case crmcontracts.EmailDeliveryStatePending:
+		return "NOT SENT YET"
 	}
-	return entrySent
+	return "DELIVERY UNKNOWN"
 }
 
 // exchangeOf keeps the newest exchanges, and the newest entry of each label
@@ -151,25 +154,12 @@ func lastExchange(chosen []crmcontracts.Activity, loc *time.Location) string {
 	last := func(labels ...string) string {
 		for _, a := range chosen {
 			if slices.Contains(labels, entryLabel(a)) {
-				return entryTime(sentAt(a), loc)
+				return entryTime(a, loc)
 			}
 		}
 		return fmt.Sprintf("none in the last %d entries", historyDepth)
 	}
 	return "; last message received " + last(entryReceived) + ", sent " + last(entrySent, entryByHand)
-}
-
-// sentAt dates a mail its seller sent by hand at the send the delivery
-// confirmed, not at when it was staged.
-func sentAt(a crmcontracts.Activity) crmcontracts.Activity {
-	delivery := a.MessageDelivery
-	if a.EmailSummary != nil && a.EmailSummary.Delivery != nil {
-		delivery = a.EmailSummary.Delivery
-	}
-	if delivery != nil && delivery.SentByHandAt != nil {
-		a.OccurredAt = *delivery.SentByHandAt
-	}
-	return a
 }
 
 // touchEntry reads a mail through its preview, which drops the quoted earlier
@@ -277,6 +267,9 @@ func justHeld(a crmcontracts.Activity, now time.Time) bool {
 // entryTime states a timed touch on the reader's clock; a day entry names only
 // its date.
 func entryTime(a crmcontracts.Activity, loc *time.Location) string {
+	if delivery := deliveryOf(a); delivery != nil && delivery.SentByHandAt != nil {
+		a.OccurredAt = *delivery.SentByHandAt
+	}
 	if occurredday.IsDay(a.OccurredPrecision) {
 		return occurredday.When(occurredday.Moment{At: a.OccurredAt, DateOnly: true})
 	}

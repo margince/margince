@@ -39,10 +39,21 @@ func reviewedDeal(t *testing.T) (Input, time.Time) {
 func TestRoutineBriefSurvivesUnrelatedWorkWithOriginalSource(t *testing.T) {
 	in, now := reviewedDeal(t)
 	in.Subjects.Activities = append(in.Subjects.Activities, ids.NewV7())
-	in.Facts = append(in.Facts, Fact{ID: "activity:b", Kind: "task", Summary: "Send quote", Obligation: true})
+	in.Subjects.Deals = append(in.Subjects.Deals, ids.NewV7())
+	in.Facts = append(in.Facts, Fact{ID: "activity:b", Kind: "task", Record: in.Subjects.Deals[1].String(), Summary: "Send quote", Obligation: true})
 	r, err := Prepare(in, now)
 	if err != nil {
 		t.Fatal(err)
+	}
+	fresh := in
+	fresh.QuietDeals = nil
+	full, err := Prepare(fresh, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("full review %d evidence bytes, with reuse %d", len(full.Evidence), len(r.Evidence))
+	if len(r.Evidence) >= len(full.Evidence) || !strings.Contains(full.Evidence, "Inspection") {
+		t.Fatal("expected to omit only the quiet deal")
 	}
 	if !r.NeedsModel() || strings.Contains(r.Evidence, "Inspection") || !strings.Contains(r.Evidence, "Send quote") {
 		t.Fatal(r.Evidence)
@@ -56,6 +67,7 @@ func TestRoutineBriefSurvivesUnrelatedWorkWithOriginalSource(t *testing.T) {
 	}
 	in.Prior = &got
 	in.Facts = in.Facts[:1]
+	in.Subjects.Deals = in.Subjects.Deals[:1]
 	next, err := Prepare(in, now.Add(time.Hour))
 	if err != nil || next.NeedsModel() {
 		t.Fatalf("unchanged quiet deal still needs inference: %v", err)
@@ -68,6 +80,12 @@ func TestRoutineBriefSurvivesUnrelatedWorkWithOriginalSource(t *testing.T) {
 
 func TestChangedOrUnprovenDealReturnsToReview(t *testing.T) {
 	for name, change := range map[string]func(*Input){
+		"lost deal":       func(in *Input) { in.Subjects.Deals = nil },
+		"another filing":  func(in *Input) { in.Subjects.Deals = append(in.Subjects.Deals, in.Subjects.Deals[0]) },
+		"new roster":      func(in *Input) { in.Members = []string{"Alex"} },
+		"task":            func(in *Input) { in.Facts[0].Obligation = true },
+		"due":             func(in *Input) { in.Facts[0].Due = in.Day },
+		"prior gaps":      func(in *Input) { in.Prior.Unassessed = []string{"task"} },
 		"lost source":     func(in *Input) { in.Subjects.Activities = nil },
 		"missing proof":   func(in *Input) { in.Prior.ActivitySources = nil },
 		"old publication": func(in *Input) { in.Prior.DealEvidence = nil },
@@ -124,5 +142,23 @@ func TestQuietBriefKeepsTheBusinessFactAndDropsOnlyTheVerifiedOwnerLabel(t *test
 		if err != nil || len(out.Decisions) != 1 || out.Decisions[0].Why != tc.want {
 			t.Fatalf("%q: %+v, %v", tc.reason, out, err)
 		}
+	}
+}
+
+func TestShortenedDealCannotSeedAnotherReview(t *testing.T) {
+	in, now := reviewedDeal(t)
+	in.Facts[0].Entries[0].Text = strings.Repeat("Inspection postponed. ", 200)
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := r.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"Inspection postponed.","evidence":"r2"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Prior = &saved
+	next, err := Prepare(in, now.Add(time.Hour))
+	if err != nil || !next.NeedsModel() {
+		t.Fatalf("shortened evidence reused: %v", err)
 	}
 }

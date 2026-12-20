@@ -248,6 +248,8 @@ When a new sender has the same name as an existing contact, review the proposed 
 ### Where do I pick up a customer reply?
 The account's reader team sees one open reply task on **Home** and **Worklist** for each conversation awaiting an answer. Open **History** to read the conversation and use **Take it** to show who is replying. New customer messages update the same task. Press **Reply** on the task, reply in the provider's app, or complete the task in Margince. The next customer message opens a new task.
 
+An email to the same customer leaves the chat task open. If WhatsApp reports that a reply failed, check the conversation again. Margince can reopen the task when that reply closed it and no other reply answered the customer.
+
 A reader of the account can reopen a task completed by mistake, as long as no newer task is open for that conversation. Whoever holds the task can pass it to another reader of the account by changing its assignee.
 
 Earlier chats stay in History when reply tasks are introduced or the account is disconnected. Disconnecting the account closes its open reply tasks.

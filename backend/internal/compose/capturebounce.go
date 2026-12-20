@@ -36,8 +36,7 @@ type commsBounceSink struct {
 // consent owns what may be written to whom. Neither imports the other, so the
 // edge is injected here like every other cross-module edge.
 type consentBounceObserver struct {
-	store *consent.Store
-	blob  blobstore.Store
+	blob blobstore.Store
 }
 
 // A bounced website lead's notice deletes the lead instead of stopping the
@@ -79,9 +78,5 @@ func (b commsBounceSink) RecordBounce(ctx context.Context, report connector.Boun
 // The observer is wired here, not on every comms store. Only sinks built here
 // receive delivery reports, so only they ever reach RecordBounce.
 func newBounceSink(pool *pgxpool.Pool, blob blobstore.Store) commsBounceSink {
-	tasks := activities.NewStore(InstallationDB(pool))
-	return commsBounceSink{tasks: tasks, clock: time.Now, store: comms.NewStore(
-		InstallationDB(pool), time.Now, tasks, settleMailTasks(tasks),
-		comms.WithBounceObserver(consentBounceObserver{store: consent.NewStore(InstallationDB(pool)), blob: blob}),
-	)}
+	return deliverySink(pool, comms.WithBounceObserver(consentBounceObserver{blob: blob}))
 }

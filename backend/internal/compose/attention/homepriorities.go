@@ -65,14 +65,14 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 		}
 		decision := crmcontracts.HomeDecision{Obligation: d.ID, Action: action, Why: d.Why}
 		decision.LeadIntent, decision.SuggestDeal = LeadAdvice(d)
-		if action == crmcontracts.HomeDecisionActionAct || action == crmcontracts.HomeDecisionActionCheck {
+		if actionable(decision) {
 			decision.Headline = priorityHeadline(d.Why)
+			if d.ID == result.First {
+				p.Review.First = &result.First
+			}
 		}
 		p.Review.Decisions = append(p.Review.Decisions, decision)
 		p.position[d.ID] = len(p.Review.Decisions)
-		if d.ID == result.First && (action == crmcontracts.HomeDecisionActionAct || action == crmcontracts.HomeDecisionActionCheck) {
-			p.Review.First = &result.First
-		}
 	}
 	return p
 }

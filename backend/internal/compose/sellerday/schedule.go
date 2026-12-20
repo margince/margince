@@ -207,7 +207,7 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 	}
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		input, err = s.reviewInput(ctx, tx, stamp.reader, local, mail)
+		input, err = s.reviewInput(ctx, tx, stamp.reader, local)
 		return err
 	})
 	if err != nil {
