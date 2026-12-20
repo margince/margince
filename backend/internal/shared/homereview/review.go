@@ -132,17 +132,23 @@ func (r Result) SourcesKnown() bool {
 	})
 }
 
-// A decision based on an earlier tool response needs its original proof.
-// Two different read sequences cannot be replayed as one set of aliases.
+// Replay the original tool calls before new ones that may use their aliases.
 func (r *Review) bindSources(out *Result) {
 	out.ActivitySources = r.activitySources()
 	out.LeadSources = r.leadEvidence != nil
 	out.Reads, out.UsedTools = r.Reads, len(r.Reads) > 0
-	if p := r.input.Prior; len(r.reused) > 0 && p != nil && (p.UsedTools || len(p.Reads) > 0) {
-		if len(r.Reads) == 0 {
-			out.Reads, out.UsedTools = p.Reads, p.UsedTools
-		} else if !p.UsedTools || !slices.Equal(p.Reads, r.Reads) {
-			out.Reads = nil
+	p := r.input.Prior
+	if len(r.reused) == 0 || p == nil || (!p.UsedTools && len(p.Reads) == 0) {
+		return
+	}
+	out.UsedTools, out.Reads = true, nil
+	if !p.UsedTools || len(p.Reads) == 0 {
+		return
+	}
+	out.Reads = slices.Clone(p.Reads)
+	for _, read := range r.Reads {
+		if !slices.Contains(out.Reads, read) {
+			out.Reads = append(out.Reads, read)
 		}
 	}
 }

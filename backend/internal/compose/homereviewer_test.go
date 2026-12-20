@@ -145,13 +145,34 @@ func TestHomeCarriesLeadReadProofThroughAnUnrelatedTaskUpdate(t *testing.T) {
 	in.Prior = &prior
 	in.Revision = "draft changed"
 	in.Facts[1].Summary = "Review revised draft"
+	in.Facts[1].Record = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01"
 	updated, err := runHome(t, now.Add(time.Minute), in, orderReview)
 	if err != nil || !updated.UsedTools || !slices.Equal(prior.Reads, updated.Reads) || len(updated.Decisions) != 3 {
 		t.Fatalf("updated review: %+v %v", updated, err)
 	}
-	in.Prior = &updated
-	updated.Reads = nil
-	if in.Unchanged(now.Add(2*time.Minute), func([]homereview.ReadProof) bool { return true }) {
+	second := `{"tool":"read_record","args":{"id":"r2","record_type":"deal"}}`
+	mixed, err := runHome(t, now.Add(time.Minute), in, second, orderReview)
+	if err != nil || len(mixed.Reads) != 2 || mixed.Reads[0] != prior.Reads[0] || mixed.Reads[1].Ref != "r2" {
+		t.Fatalf("combined proofs: %+v %v", mixed, err)
+	}
+	in.Prior = &mixed
+	var proofs []homereview.ReadProof
+	if !in.CanDisplay(now.Add(2*time.Minute), func(reads []homereview.ReadProof) bool { proofs = reads; return true }) || !slices.Equal(proofs, mixed.Reads) {
+		t.Fatalf("incomplete verification: %+v", proofs)
+	}
+	confirmed, err := runHome(t, now.Add(2*time.Minute), in)
+	if err != nil || !confirmed.At.Equal(mixed.At) {
+		t.Fatalf("could not revalidate both sources: %+v %v", confirmed, err)
+	}
+	in.Revision = "third record"
+	in.Facts[1].Record = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d02"
+	third := `{"tool":"read_record","args":{"id":"r3","record_type":"deal"}}`
+	overflow, err := runHome(t, now.Add(3*time.Minute), in, third, orderReview)
+	if err != nil || !overflow.UsedTools || len(overflow.Reads) != 0 || overflow.ActivitySources != nil {
+		t.Fatalf("unbounded proof set: %+v %v", overflow, err)
+	}
+	in.Prior = &overflow
+	if in.Unchanged(now.Add(4*time.Minute), func([]homereview.ReadProof) bool { return true }) {
 		t.Fatal("a missing proof was accepted")
 	}
 }
