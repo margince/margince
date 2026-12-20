@@ -61,11 +61,11 @@ func (w *captureClassifyWorker) classifyWorkspace(ctx context.Context, workspace
 	if err := w.classifier.RunWorkspace(wsCtx, 0); err != nil {
 		return err
 	}
-	route := &mailRoute{}
+	var owner completer
 	if capture.MailQueueEnabled(wsCtx) && capture.ModelAssessmentEnabled(wsCtx) {
-		route.owner = w.assessment
+		owner = w.assessment
 	}
-	return drainOwnerMail(wsCtx, InstallationDB(w.pool), route, mailPressure)
+	return drainOwnerMail(wsCtx, InstallationDB(w.pool), owner, mailPressure)
 }
 
 // CaptureEnrichArgs runs one signature-enrich pass (ADR-0063; §2.9).

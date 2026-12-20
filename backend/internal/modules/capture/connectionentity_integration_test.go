@@ -7,6 +7,8 @@ package capture
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -15,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -210,9 +213,75 @@ func TestQueueOnlyNewMailboxReceipts(t *testing.T) {
 		f.ctx = config.WithBound(f.ctx, cfg)
 		scopedReceipt(t, f, connection, old, "old")
 		scopedReceipt(t, f, connection, fresh, "new")
-		leases, err := ClaimOwnerMail(f.ctx, f.tx)
+		leases, err := PendingOwnerMail(f.ctx, f.tx)
 		if err != nil || len(leases) != 1 || leases[0].Activity != fresh || leases[0].Reader != f.seat {
 			t.Fatalf("expected only the new delivery: %d %v", len(leases), err)
+		}
+	})
+}
+
+func TestMailQueueBacklogAndReplacement(t *testing.T) {
+	t.Parallel()
+	withMailboxScope(t, func(f mailboxScopeEnv) {
+		connection := entityMailbox(t, f, "reader@example.test")
+		var first, last ids.UUID
+		for i := range 135 {
+			id := mailboxThread(t, f)
+			scopedReceipt(t, f, connection, id, fmt.Sprint(i))
+			if i == 0 {
+				first = id
+			}
+			last = id
+		}
+		exec := func(query string, args pgx.StrictNamedArgs) {
+			t.Helper()
+			if _, err := f.tx.Exec(f.ctx, query, args); err != nil {
+				t.Fatal(err)
+			}
+		}
+		exec(`UPDATE capture_import SET mail_due_at=CASE activity_id WHEN @first THEN now()-interval '2 hours'
+ WHEN @last THEN now() ELSE now()-interval '1 hour' END,
+ provider_received_at=CASE WHEN activity_id=@last THEN imported_at ELSE imported_at-interval '2 years' END
+ WHERE user_id=@seat`, pgx.StrictNamedArgs{"seat": f.seat, "first": first, "last": last})
+		leases, err := PendingOwnerMail(f.ctx, f.tx)
+		if err != nil || len(leases) != 32 || leases[0].Activity != first || leases[1].Activity != last {
+			t.Fatalf("backlog lost its turn: %d %v", len(leases), err)
+		}
+		l := leases[0]
+		if err := l.Claim(f.ctx, f.tx); err != nil {
+			t.Fatal(err)
+		}
+		if err := leases[0].Claim(f.ctx, f.tx); !errors.Is(err, apperrors.ErrConflict) {
+			t.Fatalf("duplicate claim: %v", err)
+		}
+		const digest = "same"
+		if ok, err := l.ReserveReview(f.ctx, f.tx, digest); err != nil || !ok {
+			t.Fatalf("reservation: %t %v", ok, err)
+		}
+		replacement := l
+		replacement.Until = l.Until.Add(time.Minute)
+		exec(`UPDATE capture_import SET mail_due_at=@replacement WHERE activity_id=@id`, pgx.StrictNamedArgs{"id": first, "replacement": replacement.Until})
+		if ok, err := replacement.ReserveReview(f.ctx, f.tx, digest); err != nil || ok {
+			t.Fatalf("duplicate reservation: %t %v", ok, err)
+		}
+		if err := l.ReleaseReview(f.ctx, f.tx, digest); err != nil {
+			t.Fatal(err)
+		}
+		if err := replacement.Checkpoint(f.ctx, f.tx, FinishMail); err != nil {
+			t.Fatal(err)
+		}
+		exec(`UPDATE activity SET archived_at=now() WHERE id<>@last AND id<>@first AND kind='email'`, pgx.StrictNamedArgs{"first": first, "last": last})
+		leases, err = PendingOwnerMail(f.ctx, f.tx)
+		if err != nil || len(leases) != 2 {
+			t.Fatalf("pending after release: %d %v", len(leases), err)
+		}
+		for _, next := range leases {
+			if err := next.Claim(f.ctx, f.tx); err != nil {
+				t.Fatal(err)
+			}
+			if ok, err := next.ReserveReview(f.ctx, f.tx, digest); err != nil || !ok {
+				t.Fatalf("unused reservation lost: %t %v", ok, err)
+			}
 		}
 	})
 }

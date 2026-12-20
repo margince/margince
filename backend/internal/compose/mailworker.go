@@ -19,6 +19,8 @@ import (
 )
 
 const (
+	mailWaiting    = "waiting_for_body"
+	mailIncomplete = "incomplete"
 	mailSpent      = "already_attempted"
 	mailIneligible = "ineligible"
 )
@@ -30,56 +32,82 @@ func mailPressure(db *database.DB) bool {
 	return s.AcquiredConns()*5 >= s.MaxConns()*4
 }
 
-func drainOwnerMail(ctx context.Context, db *database.DB, route *mailRoute, pressure func(*database.DB) bool) error {
+func drainOwnerMail(ctx context.Context, db *database.DB, owner completer, pressure func(*database.DB) bool) error {
 	if !capture.MailQueueEnabled(ctx) || pressure(db) {
 		return nil
 	}
 	var leases []capture.MailLease
 	if err := db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		leases, err = capture.ClaimOwnerMail(ctx, tx)
+		leases, err = capture.PendingOwnerMail(ctx, tx)
 		return err
 	}); err != nil {
 		return err
 	}
 	store := activities.NewStore(db)
 
+	users := identityServiceFor(db)
 	for _, l := range leases {
-		if pressure(db) {
+		if pressure(db) || ctx.Err() != nil {
 			break
 		}
 		start := time.Now()
-		stop, err := assessOwnerMail(ctx, db, store, route, l, start)
+		var reader context.Context
+		var authErr error
+		err := db.Tx(ctx, func(tx pgx.Tx) error {
+			reader, authErr = agentForTx(users, l.Reader, "agent:mail_assessment")(ctx, tx)
+			if authErr != nil && !errors.Is(authErr, apperrors.ErrNotFound) && !errors.Is(authErr, apperrors.ErrPermissionDenied) {
+				return authErr
+			}
+			return l.Claim(ctx, tx)
+		})
+		if errors.Is(err, apperrors.ErrConflict) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		stop, err := mailBlocked, authErr
+		if err == nil {
+			stop, err = assessOwnerMail(reader, db, store, owner, l, start)
+		}
+		level := slog.LevelInfo
+		disposition := capture.RetryMail
 		switch {
-		case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied):
+		case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, ai.ErrMailNotAttempted):
 			stop = mailBlocked
 		case errors.Is(err, apperrors.ErrConflict):
 			stop = "stale"
 		case err != nil:
 			stop = mailFailed
+			// Only this message needs a retry, not the entire scheduled pass.
+			level = slog.LevelError
+		case stop == mailWaiting:
+			disposition = capture.WaitForMail
+		case stop == mailAccepted || stop == "reuse" || stop == mailLocal || stop == mailSpent || stop == mailIneligible:
+			disposition = capture.FinishMail
 		}
-		done := err == nil && (stop == mailAccepted || stop == "reuse" || stop == mailLocal || stop == mailSpent || stop == mailIneligible)
-		if err := db.Tx(ctx, func(tx pgx.Tx) error { return l.Checkpoint(ctx, tx, done) }); err != nil {
-			stop = "checkpoint_failed"
+		if err := db.Tx(ctx, func(tx pgx.Tx) error { return l.Checkpoint(ctx, tx, disposition) }); err != nil {
+			return err
 		}
-		slog.InfoContext(ctx, "mail assessment", "result", stop, "queue_seconds", start.Sub(l.Imported).Seconds(), "latency_ms", time.Since(start).Milliseconds())
+		slog.Log(ctx, level, "mail assessment", "result", stop, "queue_seconds", start.Sub(l.Imported).Seconds(), "latency_ms", time.Since(start).Milliseconds())
 	}
 	return ctx.Err()
 }
 
-func assessOwnerMail(ctx context.Context, db *database.DB, store *activities.Store, route *mailRoute, l capture.MailLease, now time.Time) (string, error) {
-	work, err := agentFor(ctx, identityServiceFor(db), l.Reader, "agent:mail_assessment")
-	if err != nil {
-		return mailBlocked, err
-	}
-	ctx = work
+func assessOwnerMail(ctx context.Context, db *database.DB, store *activities.Store, owner completer, l capture.MailLease, now time.Time) (string, error) {
 	s, err := store.MailSnapshot(ctx, l.Activity)
 	if err != nil {
 		return mailBlocked, err
 	}
-	decision := route.assess(ctx, s, now)
-	if decision.Stop == "disabled" && route.owner != nil {
-		return reviewOwnerMail(ctx, db, store, route.owner, l, s, now)
+	decision := localMail(s, now)
+	// Only these facts depend entirely on the columns watched by
+	// reschedule_pending_mail. Missing document or role evidence can change independently.
+	if decision.Stop == mailIncomplete && (s.Evidence.Forwarded || s.Evidence.BodyState != "complete" && !s.Evidence.Excerpt) {
+		return mailWaiting, nil
+	}
+	if decision.Stop == mailDisabled && owner != nil {
+		return reviewOwnerMail(ctx, db, store, owner, l, s, now)
 	}
 	return saveOwnerResult(ctx, store, l, s, decision)
 }
@@ -131,7 +159,10 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 			cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 			defer stop()
 			release := db.Tx(cleanup, func(tx pgx.Tx) error { return l.ReleaseReview(cleanup, tx, digest) })
-			return mailBlocked, errors.Join(err, release)
+			if release != nil {
+				return mailFailed, release
+			}
+			return mailBlocked, err
 		}
 		return mailFailed, err
 	}

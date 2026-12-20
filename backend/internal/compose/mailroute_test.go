@@ -4,40 +4,27 @@
 package compose
 
 import (
-	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
+	"github.com/margince/margince/backend/internal/compose/maileval"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 type mailProvider struct {
-	limits           []int
-	choice, action   string
-	confidence       float64
-	asked, escalated int
-	first            string
-	timeout          bool
+	choice, action string
+	confidence     float64
+	first          string
 }
 
-func (p *mailProvider) Decide(_ context.Context, q decision.Request) (decision.Response, error) {
-	p.asked++
-	if p.timeout {
-		return decision.Response{}, context.DeadlineExceeded
-	}
-	if p.first == "protected_context" && !strings.Contains(string(q.State), "Earlier /#/book/proposal-") {
-		return decision.Response{}, context.Canceled
-	}
-	if len(q.Questions) != 2 || strings.Contains(string(q.State), "never-export") {
-		return decision.Response{}, context.Canceled
-	}
+func (p mailProvider) recordedAnswer() decision.Response {
 	answers := map[string]decision.Answer{decisionQuestionKey: {Choice: p.choice, Confidence: p.confidence}, mailActionKey: {Choice: p.action, Confidence: p.confidence}}
 	if p.first == "missing_action" {
 		delete(answers, mailActionKey)
@@ -56,39 +43,32 @@ func (p *mailProvider) Decide(_ context.Context, q decision.Request) (decision.R
 	if p.first == "missing_usage" {
 		tokens = 0
 	}
-	return decision.Response{InputTokens: tokens, Answers: answers}, nil
+	return decision.Response{InputTokens: tokens, Answers: answers}
 }
 
-func (p *mailProvider) Complete(_ context.Context, q model.Request) (model.Response, error) {
-	p.escalated++
-	p.limits = append(p.limits, q.MaxTokens)
-	if _, ok := promptfence.MarkerIn(q.System); !ok || len(q.Messages) != 1 || q.SecretStripper == nil || q.ThinkingLevel != "low" || strings.Contains(q.Messages[0].Content, "never-export") {
-		return model.Response{}, context.Canceled
-	}
+func (p mailProvider) review() model.Response {
 	r := recordedRequest()
-	if p.escalated == 1 {
-		switch p.first {
-		case "missed_request":
-			r.Text = strings.Replace(r.Text, "Please review.", "Please review the order.", 1)
-		case "gemini_stop":
-			r.FinishReason = "STOP"
-		case "filtered":
-			r.FinishReason = "SAFETY"
-		case "wrong_model":
-			r.ServedModel = "another-model"
-		case "weak_work":
-			r.Text = `{"choice":"work","confidence":0.4,"acts":[]}`
-		case "weak_spam":
-			r.Text = `{"choice":"spam","confidence":0.4,"acts":[]}`
-		case "unclear_actor":
-			r.Text = `{"choice":"uncertain","confidence":0.4,"acts":[]}`
-		case "length":
-			r.FinishReason = "length"
-		case "malformed":
-			r.Text = "{}"
-		}
+	switch p.first {
+	case "missed_request":
+		r.Text = strings.Replace(r.Text, "Please review.", "Please review the order.", 1)
+	case "gemini_stop":
+		r.FinishReason = "STOP"
+	case "filtered":
+		r.FinishReason = "SAFETY"
+	case "wrong_model":
+		r.ServedModel = "another-model"
+	case "weak_work":
+		r.Text = `{"choice":"work","confidence":0.4,"acts":[]}`
+	case "weak_spam":
+		r.Text = `{"choice":"spam","confidence":0.4,"acts":[]}`
+	case "unclear_actor":
+		r.Text = `{"choice":"uncertain","confidence":0.4,"acts":[]}`
+	case "length":
+		r.FinishReason = "length"
+	case "malformed":
+		r.Text = "{}"
 	}
-	return r, nil
+	return r
 }
 
 func TestMailRoute(t *testing.T) {
@@ -123,7 +103,7 @@ func TestMailRoute(t *testing.T) {
 		{"excerpt", "work", "accepted", 1, 0},
 		{"excerpt_noise", "noise", "incomplete", 1, 0},
 		{"off_enum", "invalid", "malformed", 2, 0},
-		{"timeout", "work", "timeout", 1, 0},
+
 		{"blocked", "work", "blocked", 0, 0},
 		{"wrong_key", "work", "malformed", 2, 0},
 		{"unpriced", "work", "deferred", 0, 0},
@@ -131,13 +111,13 @@ func TestMailRoute(t *testing.T) {
 		{"attached_notice", "automation", "incomplete", 1, 0},
 		{"attached_request", "request", "accepted", 1, 0},
 		{"unavailable", "work", "incomplete", 0, 0},
-		{"no_strong", "uncertain", "blocked", 1, 0},
+		{"no_strong", "uncertain", "transport", 1, 1},
 		{"notice", "automation", "deterministic", 0, 0},
 		{"reuse", "work", "reuse", 0, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := source
-			p := &mailProvider{action: mailActionNo, choice: tc.choice, first: tc.name, confidence: 0.99, timeout: tc.name == "timeout"}
+			p := &mailProvider{action: mailActionNo, choice: tc.choice, first: tc.name, confidence: 0.99}
 			if tc.choice == mailRequest || tc.choice == mailPromise {
 				p.choice = "work"
 				p.action = mailActionYes
@@ -172,20 +152,17 @@ func TestMailRoute(t *testing.T) {
 				s.Version = 1
 				s.Decision = activities.MailAssessment{Work: "work", Origin: "machine", Fresh: true}
 			}
-			r := mailRoute{
-				run: ai.NewMailRun(100000, now, sheet), cheap: mailStage{"gemini_decision", "gemini-decision-2"}, strong: mailStage{"gemini", "gemini-4-hydrogen"},
-				decide: p, complete: p, floor: 0.95, permit: func(_ context.Context, _ mailStage, stage, _ string) bool {
-					return tc.name != "blocked" && (tc.name != "no_strong" || stage != "strong")
-				},
+			r := mailReplay{run: ai.NewMailRun(100000, now, sheet), cheap: mailStage{"gemini_decision", ai.MailDecisionModel}, floor: .95, answer: p.recordedAnswer(), reviews: []model.Response{p.review(), recordedRequest()}}
+			if tc.name == "blocked" {
+				r.cheap.Provider = "unsupported"
 			}
-			got := r.assess(t.Context(), s, now)
-			for _, limit := range p.limits {
-				if limit != 2048 {
-					t.Fatalf("strong mail must allow for reasoning on every attempt, got %d tokens", limit)
-				}
+			if tc.name == "no_strong" {
+				r.reviews = nil
 			}
-			if got.Stop != tc.stop || p.asked != tc.cheap || p.escalated != tc.strong || r.run.Spend().Calls != tc.cheap+tc.strong {
-				t.Fatalf("result %+v, spend %+v", got, r.run.Spend())
+			got := r.assess(s, now)
+			spend := r.run.Spend()
+			if got.Stop != tc.stop || spend.Calls != tc.cheap+tc.strong || len(r.reviews) != 2-tc.strong && tc.name != "no_strong" {
+				t.Fatalf("result %+v, spend %+v", got, spend)
 			}
 			if s.Evidence.PartialMail() || tc.name == "unclear_actor" || tc.name == "weak_work" {
 				if got.Assessment.Suggestions.Requests+got.Assessment.Suggestions.Promises != 0 || (tc.stop == mailAccepted && (got.Assessment.Work != "work" || got.Assessment.Suggestions.Unresolved != 1)) {
@@ -194,12 +171,12 @@ func TestMailRoute(t *testing.T) {
 			} else if tc.stop == mailAccepted && tc.strong > 0 && got.Assessment.Suggestions.Requests != 1 {
 				t.Fatal("explicit request lost")
 			}
-			if tc.name == "timeout" && r.run.Spend().Unknown != 1 {
+			if (tc.name == "missing_usage" || tc.name == "no_strong") && spend.Unknown != 1 {
 				t.Fatal("unknown billed as zero")
 			}
 			if tc.cheap > 0 {
-				r.assess(t.Context(), s, now)
-				if p.asked != tc.cheap {
+				r.assess(s, now)
+				if r.run.Spend().Calls != spend.Calls {
 					t.Fatal("duplicate dispatch")
 				}
 			}
@@ -241,28 +218,18 @@ func recordedRequest() model.Response {
 	}
 }
 
-func TestMailStateKeepsLateRequestWithinEncodedBudget(t *testing.T) {
-	e := activities.MailEvidence{Subject: "Contract", Authored: strings.Repeat("<", 2390) + "Sign?", Prior: []activities.MailTurn{{Text: strings.Repeat(">", 512)}}, Tasks: []activities.MailTaskFact{{Subject: "Call buyer"}}}
-	state, err := mailState(t.Context(), &e)
-	if err != nil || len(state) > mailStateBytes || !e.Excerpt || !strings.Contains(string(state), "Sign?") || !strings.Contains(string(state), "ContextCut") {
-		t.Fatalf("budget %d %v", len(state), err)
+func TestOwnerMailBoundsOnlyTheCurrentMessage(t *testing.T) {
+	e := activities.MailEvidence{Subject: "Contract", Authored: "Please review.", Prior: []activities.MailTurn{{Text: "never-export"}}, Tasks: []activities.MailTaskFact{{Subject: "never-export"}}, Quoted: "Earlier https://example.test/#/book/manage-never-export and more context."}
+	input := ownerEvidence(e)
+	for _, stage := range []maileval.OwnerStage{maileval.DecisionStage, maileval.ContextStage} {
+		state, err := input.state(t.Context(), stage)
+		if err != nil || strings.Contains(string(state), "never-export") || !strings.Contains(string(state), "Please review.") {
+			t.Fatalf("unsafe evidence for %s: %v", stage, err)
+		}
 	}
-	e = activities.MailEvidence{Authored: "Thanks.", Prior: []activities.MailTurn{{Text: "Noted."}}, Tasks: []activities.MailTaskFact{{Subject: "Send proposal"}}}
-	state, err = mailState(t.Context(), &e)
-	if err != nil || !strings.Contains(string(state), "Send proposal") || !strings.Contains(string(state), "Noted.") || e.Excerpt {
-		t.Fatal("older open work displaced by recent reply")
-	}
-}
-
-func TestMailStateDropsOldestTurnsBeforeRecentContext(t *testing.T) {
-	e := activities.MailEvidence{Authored: "Yes.", Prior: []activities.MailTurn{{Text: "Latest", Direction: "inbound"}}}
-	for range 8 {
-		e.Prior = append(e.Prior, activities.MailTurn{Text: strings.Repeat("<", 512)})
-	}
-	e.Prior = append(e.Prior, activities.MailTurn{Text: "Oldest"})
-	state, err := mailState(t.Context(), &e)
-	if err != nil || len(state) > mailStateBytes || !strings.Contains(string(state), "Latest") || strings.Contains(string(state), "Oldest") || !strings.Contains(string(state), "ContextCut") || e.Excerpt || len(e.Prior) != 10 {
-		t.Fatalf("history budget %d %v", len(state), err)
+	e.Authored = strings.Repeat("<", 2390) + "Sign?"
+	if _, err := ownerEvidence(e).state(t.Context(), maileval.DecisionStage); !errors.Is(err, errUnsafeMail) {
+		t.Fatal("oversize encoded evidence escaped")
 	}
 }
 
@@ -274,13 +241,13 @@ func TestMailRouteKeepsOfflineWorkOpenForActionReview(t *testing.T) {
 			Role: storekit.MailRoleProof{Role: "direct", Since: now}, Subject: "Order contract", Authored: "Please review the order.",
 		},
 	}
-	got := (&mailRoute{}).assess(t.Context(), source, now)
+	got := localMail(source, now)
 	if got.Stop != "disabled" || got.Assessment.Work != "work" || got.Assessment.Suggestions != (activities.MailSuggestions{Unresolved: 1}) {
 		t.Fatalf("offline decision finalized an action: %+v", got)
 	}
 	source.Version = 1
 	source.Decision = activities.MailAssessment{Work: "personal", Origin: "human", Fresh: true}
-	if got := (&mailRoute{}).assess(t.Context(), source, now); !got.Reused || got.Assessment.Work != "personal" {
+	if got := localMail(source, now); !got.Reused || got.Assessment.Work != "personal" {
 		t.Fatal("local evidence replaced a correction")
 	}
 }

@@ -21,10 +21,10 @@ import (
 )
 
 type ownerFixture struct {
-	refuse     context.CancelFunc
-	id         ids.UUID
-	calls      int
-	incomplete bool
+	refuse                   context.CancelFunc
+	id                       ids.UUID
+	calls                    int
+	incomplete, missingUsage bool
 }
 
 func (f *ownerFixture) DecideMail(_ context.Context, site string, q decision.Request, s *model.Subjects) (decision.Response, error) {
@@ -38,6 +38,9 @@ func (f *ownerFixture) DecideMail(_ context.Context, site string, q decision.Req
 	f.calls++
 	choices := map[string]string{"work": "yes", "action": "yes", "protection": "no", "private": "none", "restricted": "none", "clause": "s01"}
 	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 100, ServedModel: ai.MailDecisionModel}
+	if f.missingUsage {
+		out.InputTokens = 0
+	}
 	for k := range q.Questions {
 		if f.incomplete && k == "action" {
 			continue
