@@ -67,7 +67,8 @@ type binding struct {
 	// public is the anonymous profile of this binding's models and providers.
 	public PublicProfile
 	// Resolve model-specific defaults once per binding.
-	ladders map[Task][]Tier
+	ladders      map[Task][]Tier
+	homeThinking string
 	// generation identifies THIS binding among the ones this Router has
 	// served, and it is what the result cache scopes its entries to. It is
 	// deliberately not derived from the config: rebinding to an identical
@@ -119,6 +120,8 @@ func (b binding) withConfig(cfg RoutingConfig, decisions *decisionLane) binding 
 	for task := range taskLadders {
 		b.ladders[task] = cfg.Ladder(task)
 	}
+	home, _ := boundPlan(cfg, TaskHomeReview, BandNormal)
+	b.homeThinking = TaskDefaults(TaskHomeReview, plannedModels(home)).Thinking
 	// ParseRouting defaults 0→defaultEmbedDimensions, but a programmatic
 	// RoutingConfig built without it (a hand-assembled test fixture) reaches
 	// construction with Dimensions still 0 — default here too so a bound embed

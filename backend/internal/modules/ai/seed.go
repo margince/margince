@@ -39,7 +39,16 @@ func SeedWorkspaceDefaultsTx(ctx context.Context, tx pgx.Tx, now time.Time) erro
 	if err := tx.QueryRow(ctx, `SELECT `+occurredday.TodaySQL("$1::timestamptz"), now).Scan(&day); err != nil {
 		return fmt.Errorf("ai: reading the installation's day for the seed rates: %w", err)
 	}
-	for _, r := range SeedModelRates(day) {
+	rates := SeedModelRates(day)
+	if day.Before(flashStandardDay) {
+		rates = append(rates, geminiStandardRate(flashStandardDay, gemini38Flash))
+	}
+	if day.Before(geminiWriteDay) {
+		for _, id := range []string{geminiHelium, geminiHydrogen} {
+			rates = append(rates, geminiStandardRate(geminiWriteDay, id))
+		}
+	}
+	for _, r := range rates {
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO ai_model_rate (
 				provider, model_id,

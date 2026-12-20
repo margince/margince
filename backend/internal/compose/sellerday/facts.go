@@ -178,6 +178,9 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *t
 		WorkVersion: activities.ReviewVersion(t.FollowUpMove), ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
 		Summary: t.Subject, Due: taskDue(t.DueAt, t.DueHasTime, t.DueIntent, record, now.Location()), Obligation: true,
 	}
+	if t.DueAt != nil && !t.DueHasTime {
+		f.Summary += "; due at end of day"
+	}
 	if t.SourceSystem != "" {
 		f.Summary += "; source " + t.SourceSystem
 	}

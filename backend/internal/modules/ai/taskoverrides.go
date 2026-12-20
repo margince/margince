@@ -132,6 +132,14 @@ func TaskDefaults(task Task, rungs []boundModel) EffectiveTask {
 	// Home pays for reasoning and its whole portfolio from one allowance.
 	if task == TaskHomeReview {
 		out.Thinking = effortLow
+		if len(rungs) == 1 {
+			lead := rungs[0]
+			if lead.thinking != "" {
+				out.Thinking = lead.thinking
+			} else if lead.provider == providerAnthropic && lead.model == claudeSonnet55 {
+				out.Thinking = effortHigh
+			}
+		}
 	}
 	if limit, ok := interactiveLimit(task, rungs); ok {
 		out.AttemptTimeout, out.WalkTimeout = limit, walkBound(limit)

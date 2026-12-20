@@ -277,7 +277,7 @@ func DegradesOnOutage(task Task) bool { return taskDegradesOnOutage[task] }
 func plannedModels(plan []plannedBinding) []boundModel {
 	out := make([]boundModel, 0, len(plan))
 	for _, rung := range plan {
-		out = append(out, boundModel{provider: rung.config.Provider, model: rung.config.Model})
+		out = append(out, boundModel{provider: rung.config.Provider, model: rung.config.Model, thinking: rung.config.ThinkingLevel})
 	}
 	return out
 }
