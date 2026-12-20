@@ -43,7 +43,8 @@ type MailLease struct {
 
 // PendingOwnerMail samples both ends of the due index. The oldest row
 // gets a turn even under continuous live traffic. Park pre-existing archives
-// outside the batch so they consume neither a lease nor a reader lookup.
+// outside the batch. Lock the activity too so a concurrent restore
+// cannot be overwritten with an archive decision from an old snapshot.
 func PendingOwnerMail(ctx context.Context, tx pgx.Tx) ([]MailLease, error) {
 	rows, err := tx.Query(ctx, `
 WITH page AS (
@@ -59,6 +60,7 @@ WITH page AS (
 ), eligible AS (
  SELECT p.*,a.archived_at IS NULL AND a.restricted_at IS NULL AS active
  FROM page p JOIN activity a ON a.id=p.activity_id
+ FOR SHARE OF a SKIP LOCKED
 ), park AS (
  UPDATE capture_import i SET mail_due_at=NULL,mail_waiting=true
  FROM eligible e WHERE i.id=e.id AND NOT e.active

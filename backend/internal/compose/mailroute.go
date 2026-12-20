@@ -27,6 +27,7 @@ const (
 	ownerWorkLabel    = "work"
 	ownerNoneLabel    = "none"
 	mailLowThinking   = "low"
+	mailSpam          = "spam"
 	mailNoise         = "noise"
 	mailBusinessTopic = "business"
 	mailActOpen       = "open"
@@ -71,9 +72,9 @@ type mailReplay struct {
 
 var recordedQuestions = map[string]decision.Question{
 	decisionQuestionKey: choiceQuestion("Category", map[string]string{
-		ownerWorkLabel: "work", mailAutomation: "automation", "marketing": "marketing", "spam": "spam", "personal": "personal", mailNoise: "noise", mailUncertain: "uncertain",
+		ownerWorkLabel: "work", mailAutomation: "automation", ownerMarketingTopic: ownerMarketingTopic, mailSpam: mailSpam, confidentialityPersonal: confidentialityPersonal, mailNoise: "noise", mailUncertain: "uncertain",
 	}),
-	mailActionKey: choiceQuestion("Action", map[string]string{mailActionYes: "yes", mailActionNo: "no"}),
+	mailActionKey: choiceQuestion("Action", map[string]string{mailActionYes: mailActionYes, mailActionNo: mailActionNo}),
 }
 
 type mailResult struct {
@@ -108,73 +109,87 @@ func localMail(s activities.MailSnapshot, now time.Time) mailResult {
 // Bound each offline reservation by the recorded input. An absent token
 // count must still pass through Finish so the run records an unknown bill.
 func (r *mailReplay) assess(s activities.MailSnapshot, now time.Time) mailResult {
-	if local := localMail(s, now); local.Stop != mailDisabled || !(r.floor > 0 && r.floor <= 1) {
-		if local.Stop == mailWaiting {
-			local.Stop = mailIncomplete
-		}
+	local := localMail(s, now)
+	if local.Stop == mailWaiting {
+		return uncertainMail(mailIncomplete)
+	}
+	if local.Stop != mailDisabled || !(r.floor > 0 && r.floor <= 1) {
 		return local
 	}
 	e := s.Evidence
-	strong, retried := false, false
-	retryStage := ""
+	name, retryStage := mailDecisionStage, ""
 	var work mailVote
 	for {
-		stage, name, output := r.cheap, mailDecisionStage, 0
-		inputLimit := r.answer.InputTokens
-		if strong {
-			stage, name, output = mailStage{"gemini", ai.MailReviewModel}, mailStrongStage, mailResponseLimit
-			inputLimit = 0
-			if len(r.reviews) > 0 {
-				inputLimit = r.reviews[0].InputTokens
-			}
-		}
-		if !ai.MailStageSupported(stage.Provider, stage.Model, name) {
-			return uncertainMail(mailBlocked)
-		}
-		key := ai.MailAttemptKey{Digest: e.Digest, Stage: name}
-		if retryStage == name {
-			key.Number = 1
-		}
-		// Missing usage holds the recorded format's full allowance
-		// of two tokens per evidence byte plus the instruction budget.
-		if inputLimit <= 0 {
-			inputLimit = 2*12000 + 2048
-		}
-		hold, ok := r.run.Reserve(key, stage.Provider, stage.Model, inputLimit, output)
-		if !ok {
-			return uncertainMail("deferred")
-		}
-		vote, usage, reason := r.vote(name, e.PartialMail())
-		if reason == mailAccepted && (contradictsMail(e, vote) || !strong && !e.PartialMail() && e.NeedsActReview()) {
-			reason = mailUncertain
-		}
-		known := hold.Finish(reason, usage)
+		vote, reason, known := r.attempt(e, name, retryStage)
 		if !known {
-			if reason == mailAccepted {
-				reason = mailFailed
-			}
 			return uncertainMail(reason)
 		}
 		if reason == mailAccepted {
 			return decideMailWork(s, vote, now)
 		}
-		if reason == mailUncertain && strong && work.Choice == ownerWorkLabel && (vote.Choice == mailUncertain || vote.Choice == ownerWorkLabel) {
-			// An inconclusive actor check cannot erase independently established work.
-			result := decideMailWork(s, work, now)
-			result.Assessment.Suggestions.Unresolved = 1
-			return result
-		}
-		if reason == mailUncertain && !strong {
-			work = vote
-			strong = true
+		if reason == mailUncertain {
+			if name == mailStrongStage {
+				return unresolvedReview(s, work, vote, now)
+			}
+			work, name = vote, mailStrongStage
 			continue
 		}
-		if retried || !retryableMail(reason) {
+		if retryStage != "" || reason == mailRefused {
 			return uncertainMail(reason)
 		}
-		retried = true
 		retryStage = name
 	}
+}
+
+// An inconclusive actor check cannot erase independently established work.
+func unresolvedReview(s activities.MailSnapshot, work, vote mailVote, now time.Time) mailResult {
+	if work.Choice != ownerWorkLabel || vote.Choice != mailUncertain && vote.Choice != ownerWorkLabel {
+		return uncertainMail(mailUncertain)
+	}
+	result := decideMailWork(s, work, now)
+	result.Assessment.Suggestions.Unresolved = 1
+	return result
+}
+
+func (r *mailReplay) attempt(e activities.MailEvidence, name, retryStage string) (mailVote, string, bool) {
+	hold, stop := r.reserve(ai.MailAttemptKey{Digest: e.Digest, Stage: name}, retryStage)
+	if stop != "" {
+		return mailVote{}, stop, false
+	}
+	vote, usage, reason := r.vote(name, e.PartialMail())
+	if reason == mailAccepted && (contradictsMail(e, vote) || name == mailDecisionStage && !e.PartialMail() && e.NeedsActReview()) {
+		reason = mailUncertain
+	}
+	known := hold.Finish(reason, usage)
+	if !known && reason == mailAccepted {
+		reason = mailFailed
+	}
+	return vote, reason, known
+}
+
+func (r *mailReplay) reserve(key ai.MailAttemptKey, retryStage string) (ai.MailReservation, string) {
+	stage, input, output := r.cheap, r.answer.InputTokens, 0
+	if key.Stage == mailStrongStage {
+		stage, input, output = mailStage{"gemini", ai.MailReviewModel}, 0, mailResponseLimit
+		if len(r.reviews) > 0 {
+			input = r.reviews[0].InputTokens
+		}
+	}
+	if !ai.MailStageSupported(stage.Provider, stage.Model, key.Stage) {
+		return ai.MailReservation{}, mailBlocked
+	}
+	if retryStage == key.Stage {
+		key.Number = 1
+	}
+	// Missing usage holds two tokens per evidence byte plus the instruction budget.
+	if input <= 0 {
+		input = 2*12000 + 2048
+	}
+	hold, ok := r.run.Reserve(key, stage.Provider, stage.Model, input, output)
+	if !ok {
+		return hold, "deferred"
+	}
+	return hold, ""
 }
 
 func uncertainMail(stop string) mailResult {
@@ -187,7 +202,7 @@ func contradictsMail(e activities.MailEvidence, v mailVote) bool {
 		return e.Role.Role != "direct" || len(v.Acts) == 0
 	case mailPromise:
 		return e.Role.Role != "author" || len(v.Acts) == 0
-	case mailAutomation, mailNoise, "spam", "marketing", "personal":
+	case mailAutomation, mailNoise, mailSpam, ownerMarketingTopic, confidentialityPersonal:
 		return len(v.Acts) > 0 || e.Wrapper != "" && e.Authored != ""
 	}
 	return false
@@ -247,6 +262,10 @@ func (r *mailReplay) vote(stage string, partial bool) (mailVote, ai.Usage, strin
 	return accepted, u, mailAccepted
 }
 
+func (v mailVote) knownChoice() bool {
+	return v.Choice == mailRequest || v.Choice == mailPromise || recordedQuestions[decisionQuestionKey].Criteria[v.Choice] != ""
+}
+
 func readStrongMail(resp model.Response, floor float64) (mailVote, ai.Usage, string) {
 	u := ai.Usage{TokensIn: resp.InputTokens, TokensOut: resp.OutputTokens, ReasoningTokens: resp.ReasoningTokens, CachedTokens: resp.CachedTokens, CacheWriteTokens: resp.CacheWriteTokens}
 	if resp.FinishReason == model.FinishReasonLength {
@@ -263,7 +282,7 @@ func readStrongMail(resp model.Response, floor float64) (mailVote, ai.Usage, str
 	}
 	d := json.NewDecoder(bytes.NewBufferString(body))
 	d.DisallowUnknownFields()
-	if d.Decode(&v) != nil || !errors.Is(d.Decode(&struct{}{}), io.EOF) || (v.Choice != mailRequest && v.Choice != mailPromise && recordedQuestions[decisionQuestionKey].Criteria[v.Choice] == "") || len(v.Acts) > 16 || v.Confidence < 0 || v.Confidence > 1 {
+	if d.Decode(&v) != nil || !errors.Is(d.Decode(&struct{}{}), io.EOF) || !v.knownChoice() || len(v.Acts) > 16 || v.Confidence < 0 || v.Confidence > 1 {
 		return mailVote{}, u, mailMalformed
 	}
 	if v.Choice == mailUncertain || v.Confidence < floor {
@@ -281,5 +300,3 @@ func mailReply(text string) string {
 	}
 	return text
 }
-
-func retryableMail(reason string) bool { return reason != mailUncertain && reason != mailRefused }

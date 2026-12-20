@@ -132,6 +132,16 @@ also applies with the queue off. If you [roll back the migration in development]
 stop writers until you restore the new functions. The old functions can count a member's mail
 against a contact again, and a completed data task will not run again on upgrade.
 
+The queue downgrade returns up to 128 waiting imports to the old worker. It refuses
+larger sets so the schema change cannot rewrite an entire mailbox. To prepare a larger
+downgrade, stop capture writers and repeat this statement in separate transactions until
+it changes no rows. Keep the workers stopped until the downgrade finishes.
+
+```sql
+UPDATE public.capture_import SET mail_waiting = false, mail_due_at = now()
+WHERE id IN (SELECT id FROM public.capture_import WHERE mail_waiting LIMIT 128);
+```
+
 ### How the worker asks for a review
 
 The [worker](../../backend/internal/compose/ownerassessment.go) checks the reader's access

@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
@@ -52,11 +54,11 @@ func drainOwnerMail(ctx context.Context, db *database.DB, owner completer, press
 			break
 		}
 		start := time.Now()
-		var reader context.Context
+		reader := ctx
 		var authErr error
 		err := db.Tx(ctx, func(tx pgx.Tx) error {
 			reader, authErr = agentForTx(users, l.Reader, "agent:mail_assessment")(ctx, tx)
-			if authErr != nil && !errors.Is(authErr, apperrors.ErrNotFound) && !errors.Is(authErr, apperrors.ErrPermissionDenied) {
+			if authErr != nil && !mailAccessDenied(authErr) {
 				return authErr
 			}
 			return l.Claim(ctx, tx)
@@ -71,28 +73,43 @@ func drainOwnerMail(ctx context.Context, db *database.DB, owner completer, press
 		if err == nil {
 			stop, err = assessOwnerMail(reader, db, store, owner, l, start)
 		}
-		level := slog.LevelInfo
-		disposition := capture.RetryMail
-		switch {
-		case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, ai.ErrMailNotAttempted):
-			stop = mailBlocked
-		case errors.Is(err, apperrors.ErrConflict):
-			stop = "stale"
-		case err != nil:
-			stop = mailFailed
-			// Only this message needs a retry, not the entire scheduled pass.
-			level = slog.LevelError
-		case stop == mailWaiting:
-			disposition = capture.WaitForMail
-		case stop == mailAccepted || stop == "reuse" || stop == mailLocal || stop == mailSpent || stop == mailIneligible:
-			disposition = capture.FinishMail
-		}
+		stop, disposition := mailOutcome(stop, err)
 		if err := db.Tx(ctx, func(tx pgx.Tx) error { return l.Checkpoint(ctx, tx, disposition) }); err != nil {
 			return err
 		}
-		slog.Log(ctx, level, "mail assessment", "result", stop, "queue_seconds", start.Sub(l.Imported).Seconds(), "latency_ms", time.Since(start).Milliseconds())
+		level, cause := slog.LevelInfo, ""
+		if stop == mailFailed {
+			// Provider errors can quote private content. Only log a vetted category.
+			level, cause = slog.LevelError, jobs.ClassFor(err)
+			if cause == "" {
+				cause = fmt.Sprintf("%T", err)
+			}
+		}
+		slog.Log(ctx, level, "mail assessment", "cause", cause, "result", stop, "queue_seconds", start.Sub(l.Imported).Seconds(), "latency_ms", time.Since(start).Milliseconds())
 	}
 	return ctx.Err()
+}
+
+func mailAccessDenied(err error) bool {
+	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied)
+}
+
+func mailOutcome(stop string, err error) (string, capture.MailDisposition) {
+	switch {
+	case mailAccessDenied(err), errors.Is(err, ai.ErrMailNotAttempted):
+		return mailBlocked, capture.RetryMail
+	case errors.Is(err, apperrors.ErrConflict):
+		return "stale", capture.RetryMail
+	case err != nil:
+		return mailFailed, capture.RetryMail
+	}
+	switch stop {
+	case mailWaiting:
+		return stop, capture.WaitForMail
+	case mailAccepted, "reuse", mailLocal, mailSpent, mailIneligible:
+		return stop, capture.FinishMail
+	}
+	return stop, capture.RetryMail
 }
 
 func assessOwnerMail(ctx context.Context, db *database.DB, store *activities.Store, owner completer, l capture.MailLease, now time.Time) (string, error) {
@@ -155,7 +172,7 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 			defer stop()
 			release := db.Tx(cleanup, func(tx pgx.Tx) error { return l.ReleaseReview(cleanup, tx, digest) })
 			if release != nil {
-				return mailFailed, release
+				return mailFailed, fmt.Errorf("return unused mail review after %v: %w", err, release)
 			}
 			return mailBlocked, err
 		}

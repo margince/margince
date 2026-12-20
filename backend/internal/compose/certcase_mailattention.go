@@ -41,10 +41,12 @@ func GradeRecordedMail(in RecordedMailCase) (MailGrade, error) {
 	if in.PriceDate.IsZero() || in.At.IsZero() || !ai.MailStageSupported(in.Provider, in.Model, mailDecisionStage) {
 		return MailGrade{}, errors.New("choose a known decision model, message cutoff and price date")
 	}
-	route := mailReplay{run: ai.NewMailRun(100000, in.PriceDate, ai.SeedModelRates(in.PriceDate)), cheap: mailStage{in.Provider, in.Model}, floor: in.Floor, reviews: in.Strong,
+	route := mailReplay{
+		run: ai.NewMailRun(100000, in.PriceDate, ai.SeedModelRates(in.PriceDate)), cheap: mailStage{in.Provider, in.Model}, floor: in.Floor, reviews: in.Strong,
 		answer: decision.Response{InputTokens: in.InputTokens, Answers: map[string]decision.Answer{
 			mailActionKey: {Choice: in.Action, Confidence: in.ActionConfidence}, decisionQuestionKey: {Choice: in.Choice, Confidence: in.Confidence},
-		}}}
+		}},
+	}
 	outcome := route.assess(in.Snapshot, in.At)
 	d := outcome.Assessment
 	grade := aitasks.OutcomeAccepted

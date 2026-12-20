@@ -271,6 +271,12 @@ func TestMailQueueBacklogAndReplacement(t *testing.T) {
 			t.Fatal(err)
 		}
 		exec(`UPDATE activity SET archived_at=now() WHERE id<>@last AND id<>@first AND kind='email'`, pgx.StrictNamedArgs{"first": first, "last": last})
+		// An archive predating the trigger can still be due.
+		var archived ids.UUID
+		if err := f.tx.QueryRow(f.ctx, `UPDATE capture_import SET mail_due_at=now(),mail_waiting=false
+ WHERE id=(SELECT id FROM capture_import WHERE user_id=@seat AND mail_waiting LIMIT 1) RETURNING activity_id`, pgx.StrictNamedArgs{"seat": f.seat}).Scan(&archived); err != nil {
+			t.Fatal(err)
+		}
 		leases, err = PendingOwnerMail(f.ctx, f.tx)
 		if err != nil || len(leases) != 2 {
 			t.Fatalf("pending after release: %d %v", len(leases), err)
@@ -282,6 +288,14 @@ func TestMailQueueBacklogAndReplacement(t *testing.T) {
 			if ok, err := next.ReserveReview(f.ctx, f.tx, digest); err != nil || !ok {
 				t.Fatalf("unused reservation lost: %t %v", ok, err)
 			}
+		}
+		var parked bool
+		if err := f.tx.QueryRow(f.ctx, `SELECT mail_waiting AND mail_due_at IS NULL FROM capture_import WHERE activity_id=@id`, pgx.StrictNamedArgs{"id": archived}).Scan(&parked); err != nil || !parked {
+			t.Fatalf("archive still due: %t %v", parked, err)
+		}
+		exec(`UPDATE activity SET archived_at=NULL WHERE id=@id`, pgx.StrictNamedArgs{"id": archived})
+		if restored, err := PendingOwnerMail(f.ctx, f.tx); err != nil || len(restored) != 1 || restored[0].Activity != archived {
+			t.Fatalf("lost restoration: %d %v", len(restored), err)
 		}
 	})
 }
