@@ -229,7 +229,7 @@ func vendorSheetRates(day time.Time) []ModelRate {
 		rateOn(day, providerAnthropic, "claude-haiku-4-5-20251001", 1_000_000, 5_000_000, 100_000, 1_250_000),
 		// The 5.5 family, per Anthropic's pricing page: Haiku bills a prompt over 100k at the upper band.
 		rateOn(day, providerAnthropic, "claude-opus-5-5", 4_000_000, 20_000_000, 200_000, 5_000_000),
-		rateOn(day, providerAnthropic, "claude-sonnet-5-5", 2_000_000, 10_000_000, 100_000, 2_500_000),
+		rateOn(day, providerAnthropic, claudeSonnet55, 2_000_000, 10_000_000, 100_000, 2_500_000),
 		withLongContext(rateOn(day, providerAnthropic, "claude-haiku-5-5", 100_000, 500_000, 10_000, 125_000),
 			100_000, 500_000, 2_500_000, 50_000, 625_000),
 
@@ -246,9 +246,7 @@ func vendorSheetRates(day time.Time) []ModelRate {
 		// 3.6-flash is priced at half the 3.5 rate through 2026-12-31 and at the 3.5
 		// rate from 2027-01-01; the step is an effective-dated row an operator adds.
 		rateOn(day, providerGemini, "gemini-3.6-flash", 750_000, 3_750_000, 75_000, 0),
-		// 3.8-flash follows the same step: half rate through 2026-12-31, then
-		// $1.50/$7.50 with a $0.15 cache read; the step is an operator's row too.
-		rateOn(day, providerGemini, gemini38Flash, 750_000, 3_750_000, 75_000, 0),
+		geminiStandardRate(day, gemini38Flash),
 		rateOn(day, providerGemini, "gemini-3.1-flash-lite", 250_000, 1_500_000, 25_000, 0),
 		rateOn(day, providerGemini, "gemini-3.5-flash-lite", 300_000, 2_500_000, 30_000, 0),
 		// gemini-3.1-pro-preview is the example file's frontier binding. It is
@@ -301,9 +299,31 @@ func vendorSheetRates(day time.Time) []ModelRate {
 		decideOn(day, providerGeminiDecision, geminiDecisionModel, 100_000),
 		// Google standard tier, read 2026-12-18, https://aistudio.google.com/docs/pricing. Output includes thinking.
 		decideOn(day, providerGeminiDecision, geminiDecisionTwo, 100_000),
-		rateOn(day, providerGemini, geminiHydrogen, 1_500_000, 7_500_000, 75_000, 0),
+		geminiStandardRate(day, geminiHydrogen),
+		geminiStandardRate(day, geminiHelium),
 	}
 }
+
+// Google standard pricing applies on the effective day. Keep future rates
+// out of as-of lookups, including evaluation runs on historical inputs.
+func geminiStandardRate(day time.Time, id string) ModelRate {
+	if id == gemini38Flash {
+		if day.Before(flashStandardDay) {
+			return rateOn(day, providerGemini, id, 750_000, 3_750_000, 75_000, 0)
+		}
+		return rateOn(day, providerGemini, id, 1_500_000, 7_500_000, 150_000, 0)
+	}
+	var write int64
+	if !day.Before(geminiWriteDay) {
+		write = 1_875_000
+	}
+	return rateOn(day, providerGemini, id, 1_500_000, 7_500_000, 75_000, write)
+}
+
+var (
+	flashStandardDay = time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	geminiWriteDay   = time.Date(2027, 1, 12, 0, 0, 0, 0, time.UTC)
+)
 
 // brokerSheetRates price the models reached through the generic
 // openai_compatible adapter (config/ai-routing.openrouter.example.yaml).

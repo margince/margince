@@ -32,6 +32,7 @@ const (
 
 // boundModel is the provider and model one ladder rung reaches.
 type boundModel struct {
+	thinking string
 	provider string
 	model    string
 }

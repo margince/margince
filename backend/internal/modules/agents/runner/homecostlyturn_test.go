@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package runner
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
+)
+
+// opusAdmittedRoom is what ai.ReviewOutputRoom admits for the claude-opus-5-5
+// sheet rate ($4 in, $5 cache write, $20 out) on HomeBilledInput(2).
+const opusAdmittedRoom = 25_424
+
+// costlyBrain answers each request with the next scripted reply and keeps
+// every request it was sent.
+type costlyBrain struct {
+	flooredWindow
+	replies  []model.Response
+	requests []model.Request
+}
+
+func (b *costlyBrain) Complete(_ context.Context, req model.Request) (model.Response, Meta, error) {
+	b.requests = append(b.requests, req)
+	reply := b.replies[0]
+	if len(b.replies) > 1 {
+		b.replies = b.replies[1:]
+	}
+	if reply.OutputTokens == 0 {
+		reply.OutputTokens = req.MaxTokens
+	}
+	return reply, Meta{}, nil
+}
+
+func costlyReview(t *testing.T) *homereview.Review {
+	t.Helper()
+	now := time.Date(2026, 6, 17, 8, 0, 0, 0, time.UTC)
+	review, err := homereview.Prepare(homereview.Input{
+		Reader: "seller", Day: now.Format(time.DateOnly), Revision: "day", Check: func(context.Context) error { return nil },
+		Facts: []homereview.Fact{{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the quote", Record: "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00"}},
+	}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return review
+}
+
+func runCostly(t *testing.T, b *costlyBrain) Result {
+	t.Helper()
+	spec := HomeReviewSpec()
+	spec.Budget.MaxSteps, spec.Budget.MaxOutputTokens = 2, opusAdmittedRoom
+	res, err := New(&fakeSurface{}, b).Run(t.Context(), Job{Goal: spec.Goal, Tools: []string{"read_record"}, Home: costlyReview(t), Budget: spec.Budget})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res
+}
+
+const costlyFinal = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send the quote.","review":""}]}}`
+
+func TestACostlyReviewerIsOfferedARecordReadOnItsFirstTurn(t *testing.T) {
+	t.Parallel()
+	b := &costlyBrain{replies: []model.Response{{Text: costlyFinal, OutputTokens: 500, FinishReason: "stop"}}}
+	runCostly(t, b)
+	first := b.requests[0]
+	if !strings.Contains(string(first.ResponseSchema), "read_record") {
+		t.Errorf("turn 1 schema offers no read_record; max tokens %d", first.MaxTokens)
+	}
+	if strings.Contains(lastMessage(first), "Return final now") {
+		t.Errorf("turn 1 is final-only: %q", lastMessage(first))
+	}
+}
+
+func TestACostlyReviewerCutOffOnItsFirstAnswerIsRetried(t *testing.T) {
+	t.Parallel()
+	b := &costlyBrain{replies: []model.Response{
+		{Text: `{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send`, FinishReason: model.FinishReasonLength},
+		{Text: costlyFinal, OutputTokens: 500, FinishReason: "stop"},
+	}}
+	res := runCostly(t, b)
+	if res.Outcome != OutcomeCompleted || len(b.requests) != 2 {
+		t.Errorf("a first answer cut at %d tokens ended the run: outcome %q (%s) after %d requests",
+			b.requests[0].MaxTokens, res.Outcome, res.DegradeReason, len(b.requests))
+	}
+}
+
+func TestACostlyReviewerRefusedOnValidationKeepsAFinalAnswersRoom(t *testing.T) {
+	t.Parallel()
+	b := &costlyBrain{replies: []model.Response{
+		{Text: `{"final":{"first":"","decisions":[]}}`, OutputTokens: 12_000, FinishReason: "stop"},
+		{Text: costlyFinal, OutputTokens: 500, FinishReason: "stop"},
+	}}
+	runCostly(t, b)
+	if len(b.requests) < 2 {
+		t.Fatalf("the refused answer was not retried: %d requests", len(b.requests))
+	}
+	if retry := b.requests[1].MaxTokens; retry < HomeOutputFloor {
+		t.Errorf("the validation retry may write %d tokens, under the %d a final answer is reserved", retry, HomeOutputFloor)
+	}
+}

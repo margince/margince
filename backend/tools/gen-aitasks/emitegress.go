@@ -28,7 +28,7 @@ func emitEgressDoc(c contract) []byte {
 		def := c.Tasks[name]
 		fmt.Fprintf(&b, "| `%s` | %s | %s | %s | %s | %s |\n",
 			name,
-			ladderCell(def.Ladder),
+			ladderCell(name, def.Ladder),
 			yesNo(staysLocal(def.Ladder)),
 			yesNo(def.NoPayload),
 			decisionCell(def),
@@ -170,7 +170,10 @@ func staysLocal(ladder []string) bool {
 	return true
 }
 
-func ladderCell(ladder []string) string {
+func ladderCell(name string, ladder []string) string {
+	if name == "home_review" {
+		return "[`frontier`](../explanation/ai-runtime.md) by default"
+	}
 	if len(ladder) == 0 {
 		return "none"
 	}
