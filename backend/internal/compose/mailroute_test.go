@@ -86,7 +86,6 @@ func TestMailRoute(t *testing.T) {
 	}{
 		{"direct", "work", "accepted", 1, 0},
 		{"missing_usage", "work", mailFailed, 1, 0},
-		{"protected_context", "request", "accepted", 1, 1},
 		{"escalate", "request", "accepted", 1, 1},
 		{"missed_request", "work", mailAccepted, 1, 1},
 		{"gemini_stop", "request", mailAccepted, 1, 1},
@@ -103,7 +102,6 @@ func TestMailRoute(t *testing.T) {
 		{"excerpt", "work", "accepted", 1, 0},
 		{"excerpt_noise", "noise", "incomplete", 1, 0},
 		{"off_enum", "invalid", "malformed", 2, 0},
-
 		{"blocked", "work", "blocked", 0, 0},
 		{"wrong_key", "work", "malformed", 2, 0},
 		{"unpriced", "work", "deferred", 0, 0},
@@ -130,14 +128,6 @@ func TestMailRoute(t *testing.T) {
 			case "excerpt", "excerpt_noise":
 				s.Evidence.BodyState = "incomplete"
 				s.Evidence.Excerpt = true
-			case "protected_context":
-				s.Evidence.Subject = "Review /#/book/manage-never-export"
-				s.Evidence.Authored += "\nhttps://example.test/#/book/manage-never-export"
-				s.Evidence.Prior = []activities.MailTurn{{Text: "Earlier /#/book/proposal-never-export"}}
-				s.Evidence.Tasks = []activities.MailTaskFact{{Subject: "Open https://app.hellosign.com/t/never-export"}}
-			case "blocked":
-				s.Evidence.Subject = "Re: Contract"
-				s.Evidence.Prior = []activities.MailTurn{{Text: "Proposal"}}
 			case "unpriced":
 				sheet = nil
 			case "attached", "attached_notice", "attached_request":
@@ -219,7 +209,7 @@ func recordedRequest() model.Response {
 }
 
 func TestOwnerMailBoundsOnlyTheCurrentMessage(t *testing.T) {
-	e := activities.MailEvidence{Subject: "Contract", Authored: "Please review.", Prior: []activities.MailTurn{{Text: "never-export"}}, Tasks: []activities.MailTaskFact{{Subject: "never-export"}}, Quoted: "Earlier https://example.test/#/book/manage-never-export and more context."}
+	e := activities.MailEvidence{Subject: "Review /#/book/manage-never-export", Authored: "Please review.\nhttps://example.test/#/book/manage-never-export", Prior: []activities.MailTurn{{Text: "never-export"}}, Tasks: []activities.MailTaskFact{{Subject: "never-export"}}, Quoted: "Earlier https://example.test/#/book/manage-never-export and more context."}
 	input := ownerEvidence(e)
 	for _, stage := range []maileval.OwnerStage{maileval.DecisionStage, maileval.ContextStage} {
 		state, err := input.state(t.Context(), stage)
@@ -247,7 +237,7 @@ func TestMailRouteKeepsOfflineWorkOpenForActionReview(t *testing.T) {
 	}
 	source.Version = 1
 	source.Decision = activities.MailAssessment{Work: "personal", Origin: "human", Fresh: true}
-	if got := localMail(source, now); !got.Reused || got.Assessment.Work != "personal" {
+	if got := localMail(source, now); got.Stop != "reuse" || got.Assessment.Work != "personal" {
 		t.Fatal("local evidence replaced a correction")
 	}
 }

@@ -79,7 +79,6 @@ var recordedQuestions = map[string]decision.Question{
 type mailResult struct {
 	Assessment activities.MailAssessment
 	Stop       string
-	Reused     bool
 }
 type mailVote struct {
 	Choice     string               `json:"choice"`
@@ -90,13 +89,17 @@ type mailVote struct {
 func localMail(s activities.MailSnapshot, now time.Time) mailResult {
 	e := s.Evidence
 	if s.Version > 0 && (s.Decision.Fresh || s.Decision.Origin != mailMachine) {
-		return mailResult{Assessment: s.Decision, Stop: "reuse", Reused: true}
+		return mailResult{Assessment: s.Decision, Stop: "reuse"}
 	}
 	local := s.LocalAssessment(now)
 	if local.Work != mailUnresolved && local.Suggestions.Unresolved == 0 {
 		return mailResult{Assessment: local, Stop: mailLocal}
 	}
-	if e.Digest == "" || (e.BodyState != "complete" && !e.Excerpt) || (e.DocumentState != mailNoFiles && e.DocumentState != "unread") || e.Authored == "" || e.Forwarded {
+	// Only subject and body facts have a guaranteed wake-up on edit.
+	if e.Forwarded || e.BodyState != "complete" && !e.Excerpt {
+		return uncertainMail(mailWaiting)
+	}
+	if e.Digest == "" || (e.DocumentState != mailNoFiles && e.DocumentState != "unread") || e.Authored == "" {
 		return uncertainMail(mailIncomplete)
 	}
 	return mailResult{Assessment: local, Stop: mailDisabled}
@@ -106,6 +109,9 @@ func localMail(s activities.MailSnapshot, now time.Time) mailResult {
 // count must still pass through Finish so the run records an unknown bill.
 func (r *mailReplay) assess(s activities.MailSnapshot, now time.Time) mailResult {
 	if local := localMail(s, now); local.Stop != mailDisabled || !(r.floor > 0 && r.floor <= 1) {
+		if local.Stop == mailWaiting {
+			local.Stop = mailIncomplete
+		}
 		return local
 	}
 	e := s.Evidence

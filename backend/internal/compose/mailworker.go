@@ -101,11 +101,6 @@ func assessOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 		return mailBlocked, err
 	}
 	decision := localMail(s, now)
-	// Only these facts depend entirely on the columns watched by
-	// reschedule_pending_mail. Missing document or role evidence can change independently.
-	if decision.Stop == mailIncomplete && (s.Evidence.Forwarded || s.Evidence.BodyState != "complete" && !s.Evidence.Excerpt) {
-		return mailWaiting, nil
-	}
 	if decision.Stop == mailDisabled && owner != nil {
 		return reviewOwnerMail(ctx, db, store, owner, l, s, now)
 	}

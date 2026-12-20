@@ -395,7 +395,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_import
 
-18 columns · primary key `(id)` · referenced by 1 foreign key
+20 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -409,6 +409,8 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `legal_entity_id` | `uuid` |  | Points at `legal_entity.id`. |
 | `mail_due_at` | `timestamp with time zone` |  |  |
 | `mail_review_digest` | `text` |  |  |
+| `mail_review_lease` | `timestamp with time zone` |  |  |
+| `mail_waiting` | `boolean`, default `false` | yes |  |
 | `posture_at_import` | `text` |  | One of `shared`, `classified`, `held`. |
 | `provider_message_ids` | `text[]`, default `'{}'::text[]` | yes |  |
 | `provider_received_at` | `timestamp with time zone` |  |  |
