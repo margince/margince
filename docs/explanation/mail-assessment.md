@@ -165,6 +165,9 @@ No result grants access or writes a task. The budget for a recorded sample does 
 limit spending on future mail. Compare costs on the same messages at the same rates.
 Keep the other tasks and their models fixed. Add every paid `mail_assessment`
 attempt, including retries. Check the usage report for unpriced calls.
+If a decision comes back without token counts, the router rejects the answer
+and records zero tokens. The provider may still charge for the call. Compare
+these attempts with the provider bill before you count any savings.
 Check worker results and the queue for deferrals and missing answers. A request
 deferred before inference leaves no usage record.
 

@@ -73,10 +73,11 @@ tasks:
   `local_small` to a hosted cloud model. Only the presets for an own server keep it local.
 - `cheap_cloud` is fast and cheap and hosted. `premium` is strong hosted reasoning.
   `frontier` is the strongest a deployment will pay for.
-  `home_review` uses `frontier` by default. When the standard Gemini endpoint serves
-  Gemini 4 Hydrogen on `frontier` and Gemini 3.8 Flash on `premium`, Home uses Flash. Home requests low
-  thinking unless the operator sets a task override. Set `task_ladders.home_review` to `[frontier]` to keep Hydrogen.
-  `signal_extract` uses `premium`. Both tasks keep their tier when the budget is low
+- `home_review` uses `frontier` by default. On the standard Gemini endpoint, if
+  `frontier` serves `gemini-4-hydrogen` and `premium` serves `gemini-3.8-flash`, Home
+  uses `premium`. Set `task_ladders.home_review` to `[frontier]` to keep the default.
+  Home requests low thinking unless the operator sets a task override.
+- `signal_extract` uses `premium`. Both tasks keep their tier when the budget is low
   and wait when it runs out.
 - For a custom setup, bind `premium` to a provider approved to read threads.
   A saved `signal_extract: [frontier]` entry no longer selects a model. If `premium` is absent,
