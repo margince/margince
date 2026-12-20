@@ -155,7 +155,7 @@ var openTaskReadersElsewhere = map[string]string{
 	"modules/activities/taskcompletion.go:openAnswerTaskSQL":              "Evidence can resolve an existing task even after it leaves the queue. This query lists no work.",
 	"modules/activities/taskansweredbatch.go:CompleteAnsweredTasksTx":     "Pages the same rule over open contact tasks once, to close those stored mail already answered. It creates and surfaces no open work.",
 	"modules/activities/taskansweredbatch.go:CountAnsweredTaskCandidates": "Counts the open contact tasks the one-time batch will inspect, for its progress estimate. It surfaces no open work.",
-	"modules/activities/taskbooked.go:answeredByLapsedMeetingSQL":         "Reopens only the tasks a meeting closed itself and no longer answers, found by their completion evidence. It surfaces no list.",
+	"modules/activities/taskbooked.go:answeredLastSQL":                    "Reopens only tasks a meeting or outbound message closed and no longer answers, found by their completion evidence. It surfaces no list.",
 	"modules/activities/taskbooked.go:CloseTaskAnsweredByMeetings":        "Finds the meetings on one new task's own contact or lead, then runs the answer rule for that task alone. It surfaces no list of tasks.",
 	"modules/activities/taskanswered.go:RecentTaskCompletions":            "Reads the tasks a mail, booking or chat completed, and the open tasks a chat moved, from audit evidence for Done for you. It assigns and lists no open work.",
 	"modules/activities/memberhandover.go:ConsolidateMemberTasksTx":       "moves every open task during an admitted identity merge, including tasks no longer current, so none can be left on a hidden account",

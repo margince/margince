@@ -42,6 +42,19 @@ func (s *Store) CompleteContactTasksAnsweredByTx(ctx context.Context, tx pgx.Tx,
 	if err := auth.RequireSystem(ctx); err != nil {
 		return 0, err
 	}
+	// Serialize a receipt with its bounce. A later report reverses only
+	// completions still attributed to this exact delivery.
+	var bounced bool
+	err := tx.QueryRow(ctx, `SELECT coalesce(bool_or(bounced_at IS NOT NULL),false)
+ FROM (SELECT bounced_at FROM comms_outbound WHERE activity_id=@outboundActivity ORDER BY id FOR UPDATE) deliveries`, pgx.NamedArgs{"outboundActivity": email}).Scan(&bounced)
+	if err != nil {
+		return 0, err
+	}
+	if bounced {
+		return s.reopenTasksTx(ctx, tx, email, func(args *schedulingArgs, mail ids.ActivityID) string {
+			return answeredLastSQL("said.id=" + args.add(mail) + " AND said.kind='email'")
+		})
+	}
 	var human string
 	var guard *crmcontracts.FollowUpGuard
 	args := schedulingArgs{}
@@ -80,7 +93,7 @@ func (s *Store) completeGuardedReviewTx(ctx context.Context, tx pgx.Tx, email id
  WHERE task.id=@review AND task.version=@revision AND task.assignee_id::text=@reviewOwner
  AND task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.restricted_at IS NULL
  AND EXISTS (SELECT 1 FROM comms_outbound receipt WHERE receipt.activity_id=@sentActivity
-   AND receipt.user_id=task.assignee_id AND receipt.status='sent' AND receipt.answers_activity_id IS NOT NULL)
+   AND receipt.user_id=task.assignee_id AND receipt.status='sent' AND receipt.bounced_at IS NULL AND receipt.answers_activity_id IS NOT NULL)
  AND `+overnightReviewSQL("task")+` FOR UPDATE`, pgx.NamedArgs{"sentActivity": email, "review": guard.TaskId, "revision": guard.TaskVersion, "reviewOwner": human}).Scan(&task)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
@@ -129,8 +142,8 @@ func answersDealReviewSQL(task, sent string) string {
 
 // A direct send stores its primary address on the mail. Capture can instead
 // supply raw header addresses, or a contact alongside the header.
-func reachesReviewBuyersSQL(task, sent string) string {
-	return `(SELECT bool_and(CASE WHEN nullif(trim(buyer.address),'') IS NULL THEN
+func reviewBuyersSQL(task, sent, aggregate string) string {
+	return `(SELECT ` + aggregate + `(CASE WHEN nullif(trim(buyer.address),'') IS NULL THEN
    buyer.contact_id IS NOT NULL AND coalesce(` + recipientAddressedSQL(sent, "buyer.contact_id", "'to'") + `,false)
  ELSE coalesce(` + sent + `.counterparty_email=lower(trim(buyer.address)) AND NOT EXISTS
    (SELECT 1 FROM activity_participant hidden WHERE hidden.activity_id=` + sent + `.id AND hidden.role IN ('cc','bcc')
@@ -162,9 +175,15 @@ func reopenedAfterAnswerSQL(task string) string {
 func mailAnswerTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, recheck *ids.UUID) (ids.UUID, error) {
 	args := schedulingArgs{}
 	query := `JOIN activity sent ON sent.id=` + args.add(email) + mailAnswersTaskSQL("task", "sent", args.add(human))
-	// Keep a partial or edited offer reply from falling through to another
-	// contact task. A review on a different thread cannot veto this mail.
-	veto := `offer.matches AND (task.version<>1 OR NOT ` + reachesReviewBuyersSQL("task", "sent") + `)`
+	// A colleague-only reply can settle its own task. Protect partial buyer
+	// replies and edited reviews from falling through to another task.
+	edited := "task.version<>1"
+	if recheck != nil {
+		// The reopen path already verified that no user edited this task.
+		edited += " AND task.id<>" + args.add(*recheck)
+	}
+	query += ` AND (NOT offer.matches OR ` + edited + ` OR ` + reviewBuyersSQL("task", "sent", "bool_or") + `)`
+	veto := `offer.matches AND (` + edited + ` OR NOT ` + reviewBuyersSQL("task", "sent", "bool_and") + `)`
 	return uniqueAnswerTx(ctx, tx, "sent", query, veto, args, recheck)
 }
 

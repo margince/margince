@@ -419,3 +419,54 @@ func TestABookingThroughThePageSettlesNoRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestARestrictedBookingCannotSettleAnOpenTaskOnReplay(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	task := f.handTask(t, "Call the guest", "contact", ids.UUID(f.request.ContactId))
+	f.restrictForReplay(t, task)
+	meeting := f.bookThroughThePage(t, invitationIntent{})
+	if f.taskIsDone(t, task) {
+		t.Fatal("the booking closed a restricted task")
+	}
+	f.restrictForReplay(t, ids.UUID(meeting.Id))
+	task = f.handTask(t, "Call the guest again", "contact", ids.UUID(f.request.ContactId))
+	if _, err := f.env.owner.Exec(f.ctx, `UPDATE activity SET created_at=created_at - interval '1 day' WHERE id=$1`, task); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := f.store.CloseTaskAnsweredByMeetings(f.systemCtx(), ids.From[ids.ActivityKind](task)); err != nil || n != 0 || f.taskIsDone(t, task) {
+		t.Fatalf("a restricted booking closed %d tasks on replay: %v", n, err)
+	}
+}
+
+func (f *invitationFixture) restrictForReplay(t *testing.T, id ids.UUID) {
+	t.Helper()
+	if _, err := f.env.owner.Exec(f.ctx, `INSERT INTO activity_retention_evidence (activity_id, basis, qualified_at, decided_by_name, reason)
+ VALUES ($1, 'controller_pin', now(), 'Controller', 'Statutory hold')`, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.env.owner.Exec(f.ctx, `UPDATE activity SET retention_class='commercial_correspondence', retention_class_at=now(), archived_at=now(),
+ restricted_at=now(), restricted_reason='statutory retention', restricted_until=now()+interval '6 years' WHERE id=$1`, id); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCancelingABookingCannotUndoRestrictedWork(t *testing.T) {
+	t.Parallel()
+	for _, holdTask := range []bool{false, true} {
+		f := newInvitationFixture(t)
+		task := f.handTask(t, "Call the guest", "contact", ids.UUID(f.request.ContactId))
+		meeting := f.bookThroughThePage(t, invitationIntent{})
+		held := ids.UUID(meeting.Id)
+		if holdTask {
+			held = task
+		}
+		if _, err := f.env.owner.Exec(f.ctx, `UPDATE activity SET meeting_status='canceled' WHERE id=$1`, ids.UUID(meeting.Id)); err != nil {
+			t.Fatal(err)
+		}
+		f.restrictForReplay(t, held)
+		if n, err := f.store.ReopenTasksAnsweredByMeeting(f.systemCtx(), ids.From[ids.ActivityKind](ids.UUID(meeting.Id))); err != nil || n != 0 || !f.taskIsDone(t, task) {
+			t.Fatalf("restricted task=%v, reopened=%d: %v", holdTask, n, err)
+		}
+	}
+}

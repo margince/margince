@@ -186,7 +186,7 @@ func loadBusinessChatTasks(ctx context.Context, tx pgx.Tx, msg businessChatMessa
 // even with the receipt lost. One captured from elsewhere has no delivery.
 func replyWentSQL(response string) string {
 	return `NOT EXISTS (SELECT 1 FROM comms_outbound delivery WHERE delivery.activity_id = ` + response + `.id
-		AND delivery.status <> 'sent' AND delivery.provider_message_id IS NULL)`
+		AND (delivery.bounced_at IS NOT NULL OR (delivery.status <> 'sent' AND delivery.provider_message_id IS NULL)))`
 }
 
 func businessChatAnswered(ctx context.Context, tx pgx.Tx, msg businessChatMessage) (bool, error) {

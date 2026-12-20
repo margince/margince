@@ -47,11 +47,15 @@ func reviewDayTx(ctx context.Context, tx pgx.Tx, user ids.UserID, now time.Time)
 	return reviewDay{local: local, onShift: active}, nil
 }
 
-func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error {
+func (d *reviewDay) keys(key string) {
 	d.triggers = dayTriggers(key)
 	d.manualHours = dayTriggers(key + "/manual")
 	d.extras = []string{key + "/refresh/1", key + "/refresh/2", key + "/refresh/3"}
 	d.recovery = []string{key + "/recover/1", key + "/recover/2"}
+}
+
+func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error {
+	d.keys(key)
 	extra := slices.Concat(d.extras, d.recovery)
 	return tx.QueryRow(ctx, `SELECT coalesce(max(coalesce(array_position(@regular::text[],trigger_ref),array_position(@manual::text[],trigger_ref))),0),
  max(due_at) FILTER (WHERE NOT trigger_ref=ANY(@extra::text[])),
@@ -98,10 +102,9 @@ func (d reviewDay) extra() (string, error) {
 	return d.extras[d.requested], nil
 }
 
-// During working hours a hidden publication has another scheduled check.
-// Keep the extra attempts for a missing row or time outside working hours.
+// Once the last hourly slot is spent, a hidden review cannot wait for another shift.
 func (d reviewDay) canRecover(stamp reviewStamp) bool {
-	return stamp.revision.IsZero() || (!d.onShift && !stamp.authorized())
+	return stamp.revision.IsZero() || ((!d.onShift || d.used >= len(d.triggers)) && !stamp.authorized())
 }
 
 func (d reviewDay) checkCleanup(stamp reviewStamp) bool {
@@ -212,9 +215,44 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 		} else if stamp.valid || stamp.passport != actor.PassportID || trigger != day.automatic(stamp) {
 			return nil
 		}
+		wait, err := day.rollingWait(ctx, tx, ref)
+		if err != nil {
+			return err
+		}
+		if wait > 0 {
+			if automatic != "" {
+				return nil
+			}
+			return &RefreshLimit{RetryAfter: wait}
+		}
 		passport := ids.From[ids.PassportKind](stamp.passport)
 		return runner.EnqueueJobTx(ctx, tx, spec.Name, trigger, &passport, now)
 	})
+}
+
+// A change of zone must not refill the budget. Enumerate indexed keys only
+// when reserving a run. UTC-12 through UTC+14 can span three calendar dates.
+func (d reviewDay) rollingWait(ctx context.Context, tx pgx.Tx, ref func(time.Time) string) (time.Duration, error) {
+	var keys []string
+	for delta := -3; delta <= 2; delta++ {
+		var day reviewDay
+		day.keys(ref(calendarDate(d.local).AddDate(0, 0, delta)))
+		keys = append(keys, day.triggers...)
+		keys = append(keys, day.manualHours...)
+		keys = append(keys, day.extras...)
+		keys = append(keys, day.recovery...)
+	}
+	var oldest *time.Time
+	err := tx.QueryRow(ctx, `SELECT CASE WHEN count(*)=@budget THEN min(due_at) END FROM (
+		SELECT due_at FROM runner_job WHERE agent_spec=@reviewSpec AND trigger_ref=ANY(@keys)
+		AND due_at>@since ORDER BY due_at DESC LIMIT @budget
+	) latest`, pgx.NamedArgs{
+		"reviewSpec": runner.HomeReviewSpec().Name, "keys": keys, "since": d.local.Add(-24 * time.Hour), "budget": len(d.triggers) + len(d.extras),
+	}).Scan(&oldest)
+	if err != nil || oldest == nil {
+		return 0, err
+	}
+	return oldest.Add(24 * time.Hour).Sub(d.local), nil
 }
 
 // TriggerRef normalizes to UTC. Keep the seller's calendar date.
@@ -237,8 +275,7 @@ func (d reviewDay) nextIndex() int {
 	return d.used
 }
 
-// Revalidation can restore advice between a click and the worker claim.
-// A reader still asked for a new assessment.
+// A manual request can still verify the evidence after a background restore.
 func (d reviewDay) requestedRun(trigger string) bool {
 	return d.latest == trigger && (slices.Contains(d.extras, trigger) || slices.Contains(d.manualHours, trigger))
 }

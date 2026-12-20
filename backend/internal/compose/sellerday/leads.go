@@ -112,7 +112,9 @@ func addLeadEntries(f *homereview.Fact, lead contacts.HomeLead, touches map[ids.
 			continue
 		}
 		role := touchText
-		if slices.Contains(lead.InboundIDs, id) {
+		// The first buyer excerpt must be current. Older mail cannot
+		// establish a refusal if the latest arrived without readable text.
+		if slices.Contains(lead.InboundIDs, id) && (id == lead.InboundIDs[0] || len(f.BuyerEvidence) > 0) {
 			role = touchBuyer
 		}
 		booking := lead.UpcomingMeeting != nil && id == *lead.UpcomingMeeting

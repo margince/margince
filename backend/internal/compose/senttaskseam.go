@@ -19,8 +19,12 @@ import (
 func sentPartySettlement(pool *pgxpool.Pool) func(context.Context, ids.UUID) error {
 	db := InstallationDB(pool)
 	tasks := activities.NewStore(db)
-	return comms.NewStore(db, time.Now, tasks, comms.WithPartySettlement(func(ctx context.Context, tx pgx.Tx, email ids.ActivityID) error {
+	return comms.NewStore(db, time.Now, tasks, settleMailTasks(tasks)).SettlePartyAdmission
+}
+
+func settleMailTasks(tasks *activities.Store) comms.StoreOption {
+	return comms.WithPartySettlement(func(ctx context.Context, tx pgx.Tx, email ids.ActivityID) error {
 		_, err := tasks.CompleteContactTasksAnsweredByTx(principal.SystemActing(ctx, "system:task-completion"), tx, email)
 		return err
-	})).SettlePartyAdmission
+	})
 }

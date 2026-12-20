@@ -14,7 +14,6 @@ package capture
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -154,28 +153,12 @@ func writesTo(sent []outboundMail) bool {
 	case 0:
 		return false
 	case 1:
-		return !isDecliningReply(sent[0].words)
+		return !correspondence.Declines(sent[0].words)
 	default:
 		// Two or more outbound messages are a correspondence whatever any one of
 		// them says; nobody declines twice and keeps writing.
 		return true
 	}
-}
-
-// isDecliningReply reports whether an outbound message is a refusal rather than
-// engagement. It reads the message's own words; the LLM verdict that follows
-// reads the whole thread and has the final say.
-func isDecliningReply(text string) bool {
-	// Whitespace is collapsed before matching: a mail client wraps lines where
-	// it likes, so "not\ninterested" is the same sentence as "not interested"
-	// and a matcher that missed it would be defeated by the window width.
-	lowered := strings.Join(strings.Fields(strings.ToLower(text)), " ")
-	for _, phrase := range declinePhrases {
-		if strings.Contains(lowered, phrase) {
-			return true
-		}
-	}
-	return false
 }
 
 // CorrespondsWith reports whether this workspace has provably written to an
