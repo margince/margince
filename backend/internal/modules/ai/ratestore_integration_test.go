@@ -712,3 +712,38 @@ func TestCostReportUsesLocalRatesOnTheMeterUTCDate(t *testing.T) {
 		t.Fatalf("want both calls on the sixth at their respective rates, got %+v", report)
 	}
 }
+
+func TestGooglePriceChangesApplyOnTheAnnouncedDays(t *testing.T) {
+	t.Parallel()
+	e := setupRateStore(t)
+	ws, ctx := e.seedWorkspace(t.Context(), t)
+	store := e.storeFor(ws)
+	tx, err := e.owner.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := flashStandardDay.AddDate(0, 0, -10)
+	if err := SeedWorkspaceDefaultsTx(ctx, tx, start); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		model                string
+		day                  time.Time
+		in, out, read, write int64
+	}{
+		{gemini38Flash, flashStandardDay.Add(-12 * time.Hour), 750000, 3750000, 75000, 0},
+		{gemini38Flash, flashStandardDay.Add(12 * time.Hour), 1500000, 7500000, 150000, 0},
+		{geminiHelium, geminiWriteDay.Add(-12 * time.Hour), 1500000, 7500000, 75000, 0},
+		{geminiHelium, geminiWriteDay.Add(12 * time.Hour), 1500000, 7500000, 75000, 1875000},
+		{geminiHydrogen, geminiWriteDay.Add(12 * time.Hour), 1500000, 7500000, 75000, 1875000},
+	} {
+		got, err := store.RateFor(ctx, providerGemini, tc.model, tc.day)
+		if err != nil || got == nil || got.InputPerMTokMicroUSD != tc.in || got.OutputPerMTokMicroUSD != tc.out ||
+			got.CacheReadPerMTokMicroUSD != tc.read || got.CacheWritePerMTokMicroUSD != tc.write {
+			t.Errorf("%s on %v: %+v (%v)", tc.model, tc.day, got, err)
+		}
+	}
+}

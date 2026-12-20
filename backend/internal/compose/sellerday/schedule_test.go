@@ -353,6 +353,9 @@ func TestReviewKeepsTaskDateAcrossTimeZones(t *testing.T) {
 	reader := ids.NewV7()
 	now := due.In(time.FixedZone("viewer", 7*3600))
 	task := activities.OpenTask{DueAt: &due}
+	if text := reviewTask(task, reader, now, record).Summary; !strings.Contains(text, "due at end of day") {
+		t.Fatalf("date-only task lost its timing: %s", text)
+	}
 	if got := reviewTask(task, reader, now, record).Due; got != "2026-01-05" {
 		t.Fatalf("record date %s", got)
 	}
