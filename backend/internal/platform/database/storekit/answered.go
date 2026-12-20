@@ -177,6 +177,13 @@ func deliveredSQL(row string) string {
 	       AND (undelivered.status <> 'sent' OR undelivered.bounced_at IS NOT NULL))`
 }
 
+// ThreadAnswerIDsSQL lets a reader require a shared deal link on the
+// delivered reply instead of accepting a reply from any record.
+func ThreadAnswerIDsSQL(inbound, until string) string {
+	arm := threadAnswerArm(inbound, until)
+	return "SELECT " + arm.id + " " + arm.from
+}
+
 // ThreadAnsweredAtSQL is when our earliest same-thread reply that reached the
 // inbound row's sender happened, or NULL when none did. It is the thread arm of
 // AnsweredSQL at any instant, so a time it names answers the row from then on.

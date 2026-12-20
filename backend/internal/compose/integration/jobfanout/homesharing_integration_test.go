@@ -449,6 +449,7 @@ func TestHomeReviewOnlyRechecksAdviceThatUsesANarrowedNote(t *testing.T) {
 }
 
 func TestHomePublicationAuditsRankWithoutCustomerWords(t *testing.T) {
+	t.Parallel()
 	re, now, deal := reviewFixture(t)
 	if err := re.svc.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)

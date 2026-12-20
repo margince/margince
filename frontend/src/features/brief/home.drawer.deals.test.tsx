@@ -577,7 +577,9 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
   expect(mine.getByText(why)).toBeTruthy();
   expect(mine.getByText(`Company ${id}`)).toBeTruthy();
   expect(screen.getAllByText(why)).toHaveLength(2);
-  expect(screen.getByText(/Last reviewed/)).toBeTruthy();
+  expect(
+    screen.getByText(/AI review from .*Worklist tasks update separately/),
+  ).toBeTruthy();
   fireEvent.click(
     screen.getByRole("button", { name: en["task.next.reviewDeal"] }),
   );
