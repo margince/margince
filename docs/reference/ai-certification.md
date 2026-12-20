@@ -62,13 +62,13 @@ are waiting to be re-checked; each is marked below.
 | Model setup | Where your data goes | ✅ Ready | ⚠️ Usable with care | ❌ Not reliable yet | ❔ Not measured | Bottom line |
 |---|---|---:|---:|---:|---:|---|
 | [Google Gemini](#google-gemini) | global cloud | 32 | 5 | 1 | 2 | 32 of 40 features ready (13 re-checks pending) |
-| [Google Gemini in the EU, through Vertex AI](#google-gemini-in-the-eu-through-vertex-ai) | EU-hosted cloud | 32 | 5 | 1 | 2 | 32 of 40 features ready (13 re-checks pending) |
-| [Anthropic Claude](#anthropic-claude) | global cloud | 31 | 4 | 3 | 2 | 31 of 40 features ready (22 re-checks pending) |
-| [OpenAI models, through OpenRouter](#openai-models-through-openrouter) | global cloud | 24 | 9 | 5 | 2 | 24 of 40 features ready (22 re-checks pending) |
-| [Gemma 4 you could run yourself, through OpenRouter](#gemma-4-you-could-run-yourself-through-openrouter) | global cloud | 21 | 9 | 8 | 2 | 21 of 40 features ready (15 re-checks pending) |
-| [DeepSeek V4.1 Flash, through OpenRouter](#deepseek-v41-flash-through-openrouter) | global cloud | 29 | 6 | 3 | 2 | 29 of 40 features ready (12 re-checks pending) |
-| [Mistral models in the EU, through OpenRouter](#mistral-models-in-the-eu-through-openrouter) | EU-hosted cloud | 8 | 9 | 20 | 3 | 8 of 40 features ready (21 re-checks pending) |
-| [Gemma 4 on your own server, through Ollama](#gemma-4-on-your-own-server-through-ollama) | your own servers | 0 | 0 | 0 | 40 | 0 of 40 features ready |
+| [Google Gemini in the EU, through Vertex AI](#google-gemini-in-the-eu-through-vertex-ai) | EU-hosted cloud | 32 | 5 | 1 | 1 | 32 of 40 features ready (13 re-checks pending), 1 switched off |
+| [Anthropic Claude](#anthropic-claude) | global cloud | 31 | 4 | 3 | 1 | 31 of 40 features ready (22 re-checks pending), 1 switched off |
+| [OpenAI models, through OpenRouter](#openai-models-through-openrouter) | global cloud | 24 | 9 | 5 | 1 | 24 of 40 features ready (22 re-checks pending), 1 switched off |
+| [Gemma 4 you could run yourself, through OpenRouter](#gemma-4-you-could-run-yourself-through-openrouter) | global cloud | 21 | 9 | 8 | 1 | 21 of 40 features ready (15 re-checks pending), 1 switched off |
+| [DeepSeek V4.1 Flash, through OpenRouter](#deepseek-v41-flash-through-openrouter) | global cloud | 29 | 6 | 3 | 1 | 29 of 40 features ready (12 re-checks pending), 1 switched off |
+| [Mistral models in the EU, through OpenRouter](#mistral-models-in-the-eu-through-openrouter) | EU-hosted cloud | 8 | 9 | 20 | 2 | 8 of 40 features ready (21 re-checks pending), 1 switched off |
+| [Gemma 4 on your own server, through Ollama](#gemma-4-on-your-own-server-through-ollama) | your own servers | 0 | 0 | 0 | 39 | 0 of 40 features ready, 1 switched off |
 
 **These grades were scored by 2 different judges** (`claude-sonnet-5-5`, `gemini-3.8-flash`). A judge is the second model that
 scores how good an answer is, and two judges do not score on one scale: each feature below names its own.
@@ -81,6 +81,7 @@ scores how good an answer is, and two judges do not score on one scale: each fea
 | ⚠️ Usable with care | Right in at least two thirds of tries, and acceptable answers. | Turn it on, and have someone look over what it produces. |
 | ❌ Not reliable yet | Wrong too often, or answers below the quality bar. | Leave it off, or check every answer by hand. |
 | ❔ Not measured | This model setup has a model for the feature, but nobody has tested it yet. | Ask for a test before relying on it. |
+| ➖ Off | This model setup has no model for the feature. | Nothing: the feature is switched off. |
 
 The small line under a grade names the model that answers the feature and its tier,
 then the model a failed call falls back to and that model's own grade on the feature.
@@ -126,7 +127,7 @@ Your data goes to: global cloud. 32 of 40 features ready (13 re-checks pending).
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right in 54 of 57 tries (at least 89%); tested on one model call of it; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemini-3.8-flash · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemini-4-hydrogen · premium</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (30 of 30, at least 94%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium</sub> | Right every time (108 of 108, at least 98%); scored by `claude-sonnet-5-5` |
@@ -179,7 +180,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `enrich` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current |
 | `growth_fit` | `premium` | `gemini-3.8-flash` | ✅ Ready | current |
 | `home_review` | `frontier` | `gemini-3.8-flash` | ❔ Not measured | not measured |
-| `mail_assessment` | `cheap_cloud` | `gemini-3.1-flash-lite` | ❔ Not measured | not measured |
+| `mail_assessment` | `premium` | `gemini-4-hydrogen` | ❔ Not measured | not measured |
 | `nl_search` | `premium` | `gemini-3.8-flash` | ✅ Ready | re-check pending |
 | `offer_draft` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current |
 | `owed_verdict` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current |
@@ -206,7 +207,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 
 ### Google Gemini in the EU, through Vertex AI
 
-Your data goes to: EU-hosted cloud. 32 of 40 features ready (13 re-checks pending). Preset file: [`gemini_vertex_eu.yaml`](../../config/presets/gemini_vertex_eu.yaml).
+Your data goes to: EU-hosted cloud. 32 of 40 features ready (13 re-checks pending), 1 switched off. Preset file: [`gemini_vertex_eu.yaml`](../../config/presets/gemini_vertex_eu.yaml).
 
 | Feature | Can I use it? | In plain words |
 |---|---|---|
@@ -231,7 +232,7 @@ Your data goes to: EU-hosted cloud. 32 of 40 features ready (13 re-checks pendin
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right in 54 of 57 tries (at least 89%); tested on one model call of it; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemini-3.8-flash · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ➖ Off | Off: this preset has no model for it |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (30 of 30, at least 94%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium, measured on `gemini`</sub> | Right every time (108 of 108, at least 98%); scored by `claude-sonnet-5-5` |
@@ -284,7 +285,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `enrich` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current; measured on `gemini` |
 | `growth_fit` | `premium` | `gemini-3.8-flash` | ✅ Ready | current; measured on `gemini` |
 | `home_review` | `frontier` | `gemini-3.8-flash` | ❔ Not measured | not measured |
-| `mail_assessment` | `cheap_cloud` | `gemini-3.1-flash-lite` | ❔ Not measured | not measured |
+| `mail_assessment` | - | - | ➖ Off | off |
 | `nl_search` | `premium` | `gemini-3.8-flash` | ✅ Ready | re-check pending; measured on `gemini` |
 | `offer_draft` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current; measured on `gemini` |
 | `owed_verdict` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current; measured on `gemini` |
@@ -311,7 +312,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 
 ### Anthropic Claude
 
-Your data goes to: global cloud. 31 of 40 features ready (22 re-checks pending). Preset file: [`anthropic_cloud.yaml`](../../config/presets/anthropic_cloud.yaml).
+Your data goes to: global cloud. 31 of 40 features ready (22 re-checks pending), 1 switched off. Preset file: [`anthropic_cloud.yaml`](../../config/presets/anthropic_cloud.yaml).
 
 | Feature | Can I use it? | In plain words |
 |---|---|---|
@@ -336,7 +337,7 @@ Your data goes to: global cloud. 31 of 40 features ready (22 re-checks pending).
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ✅ Ready</sub> | Right every time (15 of 15, at least 90%); scored by `gemini-3.8-flash` |
 | Onboarding read <sub>`cold_start`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ⚠️ Usable with care</sub> | Right in 35 of 36 tries (at least 91%); tested on one model call of it; scored by `gemini-3.8-flash` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>claude-sonnet-5-5 · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ➖ Off | Off: this preset has no model for it |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ✅ Ready</sub> | Right in 22 of 27 tries (at least 70%); answer quality below the bar in one test case; scored by `gemini-3.8-flash` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ✅ Ready · re-check pending</sub> | Right every time (18 of 18, at least 91%); scored by `gemini-3.8-flash` · re-check pending |
 | Record summary <sub>`summarize`</sub> | ❌ Not reliable yet<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ⚠️ Usable with care · re-check pending</sub> | Right in 99 of 108 tries (at least 87%); one test case wrong too often; answer quality below the bar in one test case; scored by `gemini-3.8-flash` · re-check pending |
@@ -389,7 +390,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `enrich` | `local_small` | `claude-haiku-5-5` | ✅ Ready | current |
 | `growth_fit` | `cheap_cloud` | `claude-haiku-5-5` | ✅ Ready | re-check pending |
 | `home_review` | `frontier` | `claude-sonnet-5-5` | ❔ Not measured | not measured |
-| `mail_assessment` | `cheap_cloud` | `claude-haiku-5-5` | ❔ Not measured | not measured |
+| `mail_assessment` | - | - | ➖ Off | off |
 | `nl_search` | `premium` | `claude-sonnet-5-5` | ✅ Ready | re-check pending |
 | `offer_draft` | `cheap_cloud` | `claude-haiku-5-5` | ✅ Ready | current |
 | `owed_verdict` | `local_small` | `claude-haiku-5-5` | ✅ Ready | re-check pending |
@@ -416,7 +417,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 
 ### OpenAI models, through OpenRouter
 
-Your data goes to: global cloud. 24 of 40 features ready (22 re-checks pending). Preset file: [`openrouter_openai.yaml`](../../config/presets/openrouter_openai.yaml).
+Your data goes to: global cloud. 24 of 40 features ready (22 re-checks pending), 1 switched off. Preset file: [`openrouter_openai.yaml`](../../config/presets/openrouter_openai.yaml).
 
 | Feature | Can I use it? | In plain words |
 |---|---|---|
@@ -441,7 +442,7 @@ Your data goes to: global cloud. 24 of 40 features ready (22 re-checks pending).
 | Offer drafting <sub>`offer_draft`</sub> | ⚠️ Usable with care<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ❌ Not reliable yet</sub> | Right in 23 of 24 tries (at least 87%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ⚠️ Usable with care<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ✅ Ready</sub> | Right in 42 of 45 tries (at least 86%); tested on one model call of it; answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gpt-5.4-mini · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ➖ Off | Off: this preset has no model for it |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ⚠️ Usable with care</sub> | Right in 22 of 27 tries (at least 70%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ✅ Ready · re-check pending</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` · re-check pending |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ⚠️ Usable with care · re-check pending</sub> | Right every time (96 of 96, at least 98%); scored by `claude-sonnet-5-5` · re-check pending |
@@ -494,7 +495,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `enrich` | `local_small` | `openai/gpt-6-luna` | ✅ Ready | current |
 | `growth_fit` | `cheap_cloud` | `openai/gpt-6-luna` | ✅ Ready | re-check pending |
 | `home_review` | `frontier` | `openai/gpt-5.4-mini` | ❔ Not measured | not measured |
-| `mail_assessment` | `cheap_cloud` | `openai/gpt-6-luna` | ❔ Not measured | not measured |
+| `mail_assessment` | - | - | ➖ Off | off |
 | `nl_search` | `cheap_cloud` | `openai/gpt-6-luna` | ✅ Ready | re-check pending |
 | `offer_draft` | `cheap_cloud` | `openai/gpt-6-luna` | ⚠️ Usable with care | current |
 | `owed_verdict` | `local_small` | `openai/gpt-6-luna` | ✅ Ready | re-check pending |
@@ -521,7 +522,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 
 ### Gemma 4 you could run yourself, through OpenRouter
 
-Your data goes to: global cloud. 21 of 40 features ready (15 re-checks pending). Preset file: [`openrouter_gemma4.yaml`](../../config/presets/openrouter_gemma4.yaml).
+Your data goes to: global cloud. 21 of 40 features ready (15 re-checks pending), 1 switched off. Preset file: [`openrouter_gemma4.yaml`](../../config/presets/openrouter_gemma4.yaml).
 
 | Feature | Can I use it? | In plain words |
 |---|---|---|
@@ -546,7 +547,7 @@ Your data goes to: global cloud. 21 of 40 features ready (15 re-checks pending).
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right every time (39 of 39, at least 95%); tested on one model call of it; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemma-4-31b-it · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ➖ Off | Off: this preset has no model for it |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right in 20 of 21 tries (at least 85%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ❌ Not reliable yet<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right in 108 of 129 tries (at least 79%); answer quality below the bar in 4 test cases; scored by `claude-sonnet-5-5` |
@@ -599,7 +600,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `enrich` | `local_small` | `google/gemma-4-26b-a4b-it` | ✅ Ready | current |
 | `growth_fit` | `cheap_cloud` | `google/gemma-4-31b-it` | ❌ Not reliable yet | current |
 | `home_review` | `frontier` | `google/gemma-4-31b-it` | ❔ Not measured | not measured |
-| `mail_assessment` | `cheap_cloud` | `google/gemma-4-31b-it` | ❔ Not measured | not measured |
+| `mail_assessment` | - | - | ➖ Off | off |
 | `nl_search` | `cheap_cloud` | `google/gemma-4-31b-it` | ❌ Not reliable yet | re-check pending |
 | `offer_draft` | `cheap_cloud` | `google/gemma-4-31b-it` | ✅ Ready | current |
 | `owed_verdict` | `local_small` | `google/gemma-4-26b-a4b-it` | ✅ Ready | re-check pending |
@@ -626,7 +627,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 
 ### DeepSeek V4.1 Flash, through OpenRouter
 
-Your data goes to: global cloud. 29 of 40 features ready (12 re-checks pending). Preset file: [`openrouter_deepseek.yaml`](../../config/presets/openrouter_deepseek.yaml).
+Your data goes to: global cloud. 29 of 40 features ready (12 re-checks pending), 1 switched off. Preset file: [`openrouter_deepseek.yaml`](../../config/presets/openrouter_deepseek.yaml).
 
 | Feature | Can I use it? | In plain words |
 |---|---|---|
@@ -651,7 +652,7 @@ Your data goes to: global cloud. 29 of 40 features ready (12 re-checks pending).
 | Offer drafting <sub>`offer_draft`</sub> | ⚠️ Usable with care<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right in 37 of 39 tries (at least 88%); answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (36 of 36, at least 95%); tested on one model call of it; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>deepseek-v4.1-flash · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ➖ Off | Off: this preset has no model for it |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right in 27 of 33 tries (at least 71%); scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (102 of 102, at least 98%); scored by `claude-sonnet-5-5` |
@@ -704,7 +705,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `enrich` | `local_small` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | current |
 | `growth_fit` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | current |
 | `home_review` | `frontier` | `deepseek/deepseek-v4.1-flash` | ❔ Not measured | not measured |
-| `mail_assessment` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ❔ Not measured | not measured |
+| `mail_assessment` | - | - | ➖ Off | off |
 | `nl_search` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | re-check pending |
 | `offer_draft` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ⚠️ Usable with care | current |
 | `owed_verdict` | `local_small` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | current |
@@ -731,7 +732,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 
 ### Mistral models in the EU, through OpenRouter
 
-Your data goes to: EU-hosted cloud. 8 of 40 features ready (21 re-checks pending). Preset file: [`openrouter_mistral_eu.yaml`](../../config/presets/openrouter_mistral_eu.yaml).
+Your data goes to: EU-hosted cloud. 8 of 40 features ready (21 re-checks pending), 1 switched off. Preset file: [`openrouter_mistral_eu.yaml`](../../config/presets/openrouter_mistral_eu.yaml).
 
 | Feature | Can I use it? | In plain words |
 |---|---|---|
@@ -756,7 +757,7 @@ Your data goes to: EU-hosted cloud. 8 of 40 features ready (21 re-checks pending
 | Offer drafting <sub>`offer_draft`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready</sub> | Right in 56 of 60 tries (at least 87%); answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready</sub> | Right in 45 of 48 tries (at least 87%); tested on one model call of it; one test case wrong too often; answer quality below the bar in 3 test cases; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>mistral-small-2603 · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, not measured on this feature</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ➖ Off | Off: this preset has no model for it |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ❌ Not reliable yet</sub> | Right in 16 of 30 tries (at least 41%); 2 test cases wrong too often; answer quality below the bar in 3 test cases; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ⚠️ Usable with care<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready · re-check pending</sub> | Right in 20 of 21 tries (at least 85%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` · re-check pending |
 | Record summary <sub>`summarize`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ❌ Not reliable yet · re-check pending</sub> | Right in 160 of 204 tries (at least 74%); 2 test cases wrong too often; answer quality below the bar in 14 test cases; scored by `claude-sonnet-5-5` · re-check pending |
@@ -809,7 +810,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `enrich` | `local_small` | `mistralai/mistral-small-2603` | ❌ Not reliable yet | current |
 | `growth_fit` | `cheap_cloud` | `mistralai/mistral-small-2603` | ❌ Not reliable yet | re-check pending |
 | `home_review` | `frontier` | `mistralai/mistral-small-2603` | ❔ Not measured | not measured |
-| `mail_assessment` | `cheap_cloud` | `mistralai/mistral-small-2603` | ❔ Not measured | not measured |
+| `mail_assessment` | - | - | ➖ Off | off |
 | `nl_search` | `cheap_cloud` | `mistralai/mistral-small-2603` | ❌ Not reliable yet | re-check pending |
 | `offer_draft` | `cheap_cloud` | `mistralai/mistral-small-2603` | ❌ Not reliable yet | current |
 | `owed_verdict` | `local_small` | `mistralai/mistral-small-2603` | ⚠️ Usable with care | re-check pending |
@@ -836,7 +837,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 
 ### Gemma 4 on your own server, through Ollama
 
-Your data goes to: your own servers. 0 of 40 features ready. Preset file: [`gemma4_local_ollama.yaml`](../../config/presets/gemma4_local_ollama.yaml).
+Your data goes to: your own servers. 0 of 40 features ready, 1 switched off. Preset file: [`gemma4_local_ollama.yaml`](../../config/presets/gemma4_local_ollama.yaml).
 
 | Feature | Can I use it? | In plain words |
 |---|---|---|
@@ -861,7 +862,7 @@ Your data goes to: your own servers. 0 of 40 features ready. Preset file: [`gemm
 | Offer drafting <sub>`offer_draft`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `offer_draft/draft` on this model |
 | Onboarding read <sub>`cold_start`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `cold_start/acts`, `cold_start/company_message`, `cold_start/field_extract`, `cold_start/sitereadmessage` on this model |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemma4:12b · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ➖ Off | Off: this preset has no model for it |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `report_setup/custom_report_setup`, `report_setup/initiative_setup`, `report_setup/sales_goal_months` on this model |
 | Reading what a company needs <sub>`account_scan`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `account_scan/company_scan` on this model |
 | Record summary <sub>`summarize`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `summarize/company_ask`, `summarize/contact_brief`, `summarize/deal_room_brief`, `summarize/company_dossier`, `summarize/meeting_brief`, `summarize/meeting_plan`, `summarize/company_brief`, `summarize/standing_line`, `summarize/task_explanation` on this model |
@@ -914,7 +915,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `enrich` | `local_small` | `gemma4:12b` | ❔ Not measured | not measured |
 | `growth_fit` | `cheap_cloud` | `gemma4:12b` | ❔ Not measured | not measured |
 | `home_review` | `frontier` | `gemma4:12b` | ❔ Not measured | not measured |
-| `mail_assessment` | `cheap_cloud` | `gemma4:12b` | ❔ Not measured | not measured |
+| `mail_assessment` | - | - | ➖ Off | off |
 | `nl_search` | `cheap_cloud` | `gemma4:12b` | ❔ Not measured | not measured |
 | `offer_draft` | `cheap_cloud` | `gemma4:12b` | ❔ Not measured | not measured |
 | `owed_verdict` | `local_small` | `gemma4:12b` | ❔ Not measured | not measured |

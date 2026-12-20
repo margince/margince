@@ -44,7 +44,8 @@ type binding struct {
 	// embedDims is the configured embeddings width. Zero on a Router assembled
 	// without a RoutingConfig: Embed then leaves a caller-unset Dimensions at
 	// 0 and each adapter's own provider default still applies.
-	embedDims int
+	embedDims     int
+	embedProvider string
 	// credentialVersion is a digest of the provider credentials this Router's
 	// clients were built WITH, and it is separate from configSnapshot on
 	// purpose: rotating a key must rebind the clients but must NOT move
@@ -59,7 +60,10 @@ type binding struct {
 	sent        *sentSnapshots
 	// decisions is the bound decisions lane, nil when the config binds none —
 	// the state in which Decide is exactly CompleteStructured.
-	decisions *decisionLane
+	decisions    *decisionLane
+	mailSnapshot ConfigSnapshot
+	mail         *mailClients
+	mailErr      error
 	// public is the anonymous profile of this binding's models and providers.
 	public PublicProfile
 	// Resolve model-specific defaults once per binding.
@@ -106,6 +110,11 @@ func (r *Router) binding() *binding {
 // may stand a fake in for it; every site must still hand one over.
 func (b binding) withConfig(cfg RoutingConfig, decisions *decisionLane) binding {
 	b.decisions = decisions
+	plan := cfg.mailPlan()
+	b.mail, b.mailErr = plan.bindMail(cfg.keys)
+	if b.mail != nil {
+		b.mail.review = trackClient(b.mail.review, plan.Tiers[TierPremium].Provider, sharedProviderHealth)
+	}
 	b.ladders = make(map[Task][]Tier, len(taskLadders))
 	for task := range taskLadders {
 		b.ladders[task] = cfg.Ladder(task)
@@ -118,8 +127,9 @@ func (b binding) withConfig(cfg RoutingConfig, decisions *decisionLane) binding 
 	if embedDims == 0 {
 		embedDims = defaultEmbedDimensions
 	}
-	b.embedDims = embedDims
+	b.embedDims, b.embedProvider = embedDims, cfg.Embeddings.Provider
 	b.configSnapshot = newConfigSnapshot(cfg.sourceHash, embedDims)
+	b.mailSnapshot = newConfigSnapshot(digestJSON(plan), embedDims)
 	b.configHash = b.configSnapshot.Hash
 	b.tierRouting, b.sent = brokerRouting(cfg), &sentSnapshots{}
 	b.credentialVersion = cfg.credentialVersion
@@ -160,7 +170,7 @@ func (r *Router) Rebind(cfg RoutingConfig) error {
 	r.cache.clear()
 	// The providers being left count too: one removed from routing while
 	// blocked would otherwise stay reported until the process restarts.
-	for _, provider := range append(cfg.providers(), replaced...) {
+	for _, provider := range append(next.providers(), replaced...) {
 		sharedProviderHealth.forget(provider)
 	}
 	return nil
@@ -209,8 +219,8 @@ func (r *Router) Unbind() {
 // ServesOnlyFake reports whether every bound lane is the offline fake, the
 // dev binding a stored one never replaces by being absent.
 func (r *Router) ServesOnlyFake() bool {
-	for _, ref := range r.binding().boundModels() {
-		if ref.Provider != ProviderFake {
+	for _, provider := range r.binding().providers() {
+		if provider != ProviderFake {
 			return false
 		}
 	}
@@ -245,7 +255,28 @@ func (r *Router) RoutingVersion() string { return r.binding().configSnapshot.Rou
 
 // providers names every provider this binding's tiers are bound to.
 func (b *binding) providers() []string {
-	return laneProviders(b.boundModels())
+	lanes := b.healthModels()
+	// An embedder can use the provider's default without a priceable model ID.
+	if b.embedProvider != "" && len(lanes[TierEmbedLane]) == 0 {
+		lanes[TierEmbedLane] = []ModelRef{{Provider: b.embedProvider}}
+	}
+	return laneProviders(lanes)
+}
+
+func (b *binding) healthModels() map[Tier][]ModelRef {
+	lanes := make(map[Tier][]ModelRef, len(b.routeMeta))
+	for tier, ref := range b.boundModels() {
+		lanes[tier] = []ModelRef{ref}
+	}
+	if b.mail != nil {
+		for tier, meta := range b.mail.meta {
+			ref := ModelRef{Provider: meta.provider, Model: meta.model}
+			if !slices.Contains(lanes[tier], ref) {
+				lanes[tier] = append(lanes[tier], ref)
+			}
+		}
+	}
+	return lanes
 }
 
 // boundModels maps each lane's tier to the (provider, model) it serves.
@@ -259,11 +290,13 @@ func (b *binding) boundModels() map[Tier]ModelRef {
 
 // laneProviders names each provider the lanes bind once, in name order, and
 // never nil. A lane bound to no provider names none.
-func laneProviders(lanes map[Tier]ModelRef) []string {
+func laneProviders(lanes map[Tier][]ModelRef) []string {
 	seen := map[string]bool{}
-	for _, ref := range lanes {
-		if ref.Provider != "" {
-			seen[ref.Provider] = true
+	for _, refs := range lanes {
+		for _, ref := range refs {
+			if ref.Provider != "" {
+				seen[ref.Provider] = true
+			}
 		}
 	}
 	out := make([]string, 0, len(seen))

@@ -31,7 +31,9 @@ const (
 // MailVerdict accepts a group atomically. The classifier uses the individual
 // scores to choose the next question, including low-confidence answers.
 func MailVerdict(q decision.Request, resp decision.Response) DecisionVerdict {
-	if len(q.Questions) == 0 || resp.InputTokens <= 0 || resp.ServedModel != MailDecisionModel {
+	// Gemini can omit the model. Use the same configured identity as the trace.
+	served, _ := servedIdentity(providerGeminiDecision, q.Model, resp.ServedModel)
+	if len(q.Questions) == 0 || resp.InputTokens <= 0 || q.Model != MailDecisionModel || served != MailDecisionModel {
 		return DecisionOffEnum
 	}
 	for name := range q.Questions {
@@ -61,10 +63,18 @@ func (r *Router) DecideMail(ctx context.Context, task Task, site string, q decis
 	if err := r.admitSubjects(ctx, task, model.Request{Subjects: subjects}); err != nil {
 		return decision.Response{}, beforeDispatchError(task, err)
 	}
-	b := r.binding()
+	b := r.bindingFor(task)
+	if b.mailErr != nil {
+		return decision.Response{}, beforeDispatchError(task, b.mailErr)
+	}
 	order, _ := b.ladder(task)
-	if b.decisions == nil || b.decisions.meta.provider != providerGeminiDecision || b.decisions.meta.model != MailDecisionModel || len(b.mailReviewLadder(order)) == 0 {
+	review := b.mailReviewLadder(order)
+	if b.decisions == nil || b.decisions.meta.provider != providerGeminiDecision || b.decisions.meta.model != MailDecisionModel || len(review) == 0 {
 		return decision.Response{}, beforeDispatchError(task, errors.New("ai: bind both mail models before assessment"))
+	}
+	// Once a decision goes out the worker cannot spend again on this revision.
+	if down := blockedProvider(b, review, r.now()); down != nil {
+		return decision.Response{}, beforeDispatchError(task, down)
 	}
 	result, err := r.probeDecision(ctx, task, site, q, nil, b)
 	if !result.Asked {

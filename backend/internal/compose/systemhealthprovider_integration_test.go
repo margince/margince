@@ -40,8 +40,8 @@ func TestProviderSummaryRequiresBlockedCallsBeforeAskingAnAdministratorToAct(t *
 		"openai": {Health: model.HealthDegraded, Since: blockedAt.Add(-time.Hour)},
 	}
 	ai.ShareProviderHealth(ctx, store)
-	server := Server{voiceHandlers: ai.NewHandlers(e.DB(), nil).WithBoundModels(func() map[ai.Tier]ai.ModelRef {
-		return map[ai.Tier]ai.ModelRef{"fast": {Provider: "openai", Model: "fast-model"}, "reasoning": {Provider: "anthropic", Model: "reasoning-model"}}
+	server := Server{voiceHandlers: ai.NewHandlers(e.DB(), nil).WithBoundModels(func() map[ai.Tier][]ai.ModelRef {
+		return map[ai.Tier][]ai.ModelRef{"fast": {{Provider: "openai", Model: "fast-model"}}, "reasoning": {{Provider: "anthropic", Model: "reasoning-model"}}}
 	})}
 	source, findings, err := server.providersSummary(e.Admin())
 	if err != nil || len(findings) != 0 || source.Code != "providers_unobserved" {

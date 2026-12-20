@@ -73,11 +73,11 @@ tasks:
   `local_small` to a hosted cloud model. Only the presets for an own server keep it local.
 - `cheap_cloud` is fast and cheap and hosted. `premium` is strong hosted reasoning.
   `frontier` is the strongest a deployment will pay for.
-- `home_review` uses `frontier` by default.
-  The standard Gemini endpoint serves its strongest model on `frontier` and a faster one on `premium`.
-  On that endpoint Home uses the faster model and requests low thinking, unless the operator sets a task override.
-  Set `task_ladders.home_review` to `[frontier]` to keep the strongest model.
-  `signal_extract` uses `premium`. Both tasks keep their tier when the budget is low
+- `home_review` uses `frontier` by default. On the standard Gemini endpoint, if
+  `frontier` serves `gemini-4-hydrogen` and `premium` serves `gemini-3.8-flash`, Home
+  uses `premium`. Set `task_ladders.home_review` to `[frontier]` to keep the default.
+  Home requests low thinking unless the operator sets a task override.
+- `signal_extract` uses `premium`. Both tasks keep their tier when the budget is low
   and wait when it runs out.
 - For a custom setup, bind `premium` to a provider approved to read threads.
   A saved `signal_extract: [frontier]` entry no longer selects a model. If `premium` is absent,
@@ -318,8 +318,11 @@ with generated text. A task whose contract says `decision: true` (`site_triage` 
 verdict tasks) has a second form of each site. That form is a question and one test per label, built from the
 same inputs as its prompt (see [ai-prompts.md](../reference/ai-prompts.md)).
 
-The routing config may bind one `decisions:` lane beside `embeddings:`, with the same `provider` /
-`model` / `base_url` shape. When it is not bound, every call uses the ladder alone. When it is bound,
+[The private mail check](mail-assessment.md#how-the-worker-asks-for-a-review) uses its own
+pair of models. The shared decision lane and chat tiers keep serving other tasks.
+
+The routing config may bind one shared `decisions:` lane beside `embeddings:`, with the same `provider` /
+`model` / `base_url` shape. Without it, other tasks use their own ladders. When it is bound,
 `Router.Decide` asks the lane first, inside the same call and rail entry. It falls back to the task's own
 ladder and prompt unless every check passes, in this order:
 

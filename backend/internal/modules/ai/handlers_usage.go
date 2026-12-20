@@ -222,7 +222,7 @@ func (h Handlers) GetAiUsageSummary(
 // model lanes — what they cost, and whether they are answering — and both are
 // admitted through the same automation-config grant.
 func (h Handlers) GetAiHealth(w http.ResponseWriter, r *http.Request) {
-	var bound map[Tier]ModelRef
+	var bound map[Tier][]ModelRef
 	if h.boundModels != nil {
 		bound = h.boundModels()
 	}
@@ -243,14 +243,16 @@ func (h Handlers) GetAiHealth(w http.ResponseWriter, r *http.Request) {
 
 // WithBoundModels counts each lane's health against the model bound reads
 // it serves now.
-func (h Handlers) WithBoundModels(bound func() map[Tier]ModelRef) Handlers {
+func (h Handlers) WithBoundModels(bound func() map[Tier][]ModelRef) Handlers {
 	h.boundModels = bound
 	return h
 }
 
-// WithTaskOrder reads a task's rung order from the router's own binding.
-func (h Handlers) WithTaskOrder(order func(Task) []Tier) Handlers {
-	h.ladderOf = order
+// WithTaskRouter includes providers that share a tier name with another model.
+func (h Handlers) WithTaskRouter(router *Router) Handlers {
+	h = h.WithBoundModels(func() map[Tier][]ModelRef { return router.binding().healthModels() })
+	h.boundProviders = func() []string { return router.binding().providers() }
+	h.ladderOf = router.TaskOrder
 	return h
 }
 
@@ -331,6 +333,9 @@ func (h Handlers) PassIfAnswered(ctx context.Context, source *crmcontracts.Healt
 // configuredProviders names every provider the lanes bind now. Read from the
 // same bindings as the lane health, so a rebind moves both answers together.
 func (h Handlers) configuredProviders() []string {
+	if h.boundProviders != nil {
+		return h.boundProviders()
+	}
 	if h.boundModels == nil {
 		return []string{}
 	}

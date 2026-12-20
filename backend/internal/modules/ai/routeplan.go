@@ -31,6 +31,10 @@ func budgetLadder(task Task, ladder []Tier, band string, now time.Time) ([]Tier,
 		}
 		return []Tier{TierLocalSmall}, true, nil
 	case BandDegraded:
+		// A cheaper review would change both the verdict and its evidence.
+		if task == TaskMailAssessment {
+			return nil, false, ErrBudgetDeferred
+		}
 		if holdsLadderWhenDegraded[task] {
 			return ladder, false, nil
 		}
@@ -76,8 +80,7 @@ type plannedBinding struct {
 // from its providers. A serving role can lag it until its next rebind;
 // in-flight calls retain their original installed snapshot.
 func boundPlan(cfg RoutingConfig, task Task, band string) ([]plannedBinding, bool) {
-	cfg = cfg.canonical().resolveProviders()
-	cfg.applyUpstreamDefaults()
+	cfg = cfg.PlanFor(task)
 	if cfg.Embeddings.Dimensions == 0 {
 		cfg.Embeddings.Dimensions = defaultEmbedDimensions
 	}
@@ -188,6 +191,9 @@ func switchedCertification(cfg RoutingConfig, task Task, tier Tier, served strin
 // leadingTierOf is the rung task is first sent to under cfg, read through the
 // ladder the router walks.
 func leadingTierOf(cfg RoutingConfig, task Task) Tier {
+	if task == TaskMailAssessment {
+		return TierPremium
+	}
 	if ladder := cfg.Ladder(task); len(ladder) > 0 {
 		return ladder[0]
 	}
@@ -245,6 +251,9 @@ func unusedTiers(cfg RoutingConfig) []string {
 	used := map[string]bool{}
 	for _, band := range []string{BandNormal, BandDegraded, BandQueued} {
 		for _, row := range FeatureRoutes(cfg, cfg, band) {
+			if Task(row.Task) == TaskMailAssessment {
+				continue
+			}
 			for _, ref := range row.EffectiveCandidates {
 				used[ref.Tier] = true
 			}

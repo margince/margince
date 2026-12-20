@@ -208,8 +208,8 @@ func renderOpenVsClosed(setups map[string]map[string]openVsClosedRow, titles map
 	base := setups[openVsClosedBase]
 
 	p.WriteString("## The setups side by side\n\n")
-	p.WriteString("| Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Of the grades, awaiting re-check | Cost of one run of each feature | Against Gemini |\n")
-	p.WriteString("|---|---|---:|---:|---:|---:|---:|---:|---:|\n")
+	p.WriteString("| Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Off | Of the grades, awaiting re-check | Cost of one run of each feature | Against Gemini |\n")
+	p.WriteString("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n")
 	for _, s := range openVsClosedSetups {
 		t := titles[s.file]
 		total, costed, all := costedTotal(setups[s.file])
@@ -217,8 +217,8 @@ func renderOpenVsClosed(setups map[string]map[string]openVsClosedRow, titles map
 		if costed < all {
 			cost += fmt.Sprintf(" (%d of %d features priced)", costed, all)
 		}
-		fmt.Fprintf(&p, "| %s | %s | %d | %d | %d | %d | %d | %s | %s |\n", t.Title, s.weights,
-			t.Bands.Ready, t.Bands.UsableWithCare, t.Bands.NotReliableYet, t.NotMeasured,
+		fmt.Fprintf(&p, "| %s | %s | %d | %d | %d | %d | %d | %d | %s | %s |\n", t.Title, s.weights,
+			t.Bands.Ready, t.Bands.UsableWithCare, t.Bands.NotReliableYet, t.NotMeasured, t.Unbound,
 			waitingForRecheck(setups[s.file]), cost, againstBase(setups[s.file], base))
 	}
 	p.WriteString("\nRead the counts as a rough order. Each grade rests on one run, and an older record may be graded by " +
@@ -239,6 +239,7 @@ func renderOpenVsClosed(setups map[string]map[string]openVsClosedRow, titles map
 	p.WriteString("- The judge can differ from one result to the next. A second model scores answer quality, and " +
 		"[ai-certification.md](ai-certification.md) names the judge of each result. Trust \"tries right\" there " +
 		"most, because a mechanical check decides it.\n")
+	p.WriteString("- Off means the setup has no model for the feature.\n")
 	p.WriteString("- A feature with no price is left out of the total, and the table says how many.\n")
 	p.WriteString("- \"Not measured\" means no test ran. It is not a failed test. A feature reads so until a record " +
 		"of it is committed for that setup. A model that cannot take a PDF file is tested on the PDF's text, " +
@@ -253,10 +254,10 @@ func writeOpenVsClosedFeatures(p *strings.Builder, open whichAISetup, rows, base
 	p.WriteString("| Feature | Gemini | Open setup | Cost of one run: Gemini | Cost of one run: open |\n|---|---|---|---:|---:|\n")
 	var behind, behindOld, untested []string
 	for _, t := range std.Tasks {
-		b, o := rowOrNotMeasured(base, t.Task), rowOrNotMeasured(rows, t.Task)
-		fmt.Fprintf(p, "| %s | %s (`%s`) | %s (`%s`) | %s | %s |\n", t.Label,
-			gradeCell(b), b.model, gradeCell(o), o.model, costCell(b), costCell(o))
-		if b.grade == "Ready" && o.grade != "Ready" {
+		b, o := base[t.Task], rows[t.Task]
+		fmt.Fprintf(p, "| %s | %s | %s | %s | %s |\n", t.Label,
+			gradeCell(b), gradeCell(o), costCell(b), costCell(o))
+		if b.grade == "Ready" && o.model != "" && o.grade != "Ready" {
 			switch {
 			case o.grade == notMeasured:
 				untested = append(untested, t.Label)
@@ -283,22 +284,14 @@ func writeGapList(p *strings.Builder, lead string, labels []string) {
 	p.WriteString("\n")
 }
 
-// rowOrNotMeasured reads a feature a setup does not bind as "Not measured".
-// A zero row would print an empty cell instead.
-func rowOrNotMeasured(rows map[string]openVsClosedRow, task string) openVsClosedRow {
-	if r, ok := rows[task]; ok {
-		return r
-	}
-	return openVsClosedRow{grade: notMeasured, model: "no model bound"}
-}
-
-// gradeCell keeps the re-check marker the certification page shows, so an old
-// measurement does not read as a current one.
 func gradeCell(r openVsClosedRow) string {
-	if r.stale {
-		return r.grade + " · re-check pending"
+	if r.model == "" {
+		return "Off"
 	}
-	return r.grade
+	if r.stale {
+		r.grade += " · re-check pending"
+	}
+	return fmt.Sprintf("%s (`%s`)", r.grade, r.model)
 }
 
 func costCell(r openVsClosedRow) string {

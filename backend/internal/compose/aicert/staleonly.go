@@ -116,7 +116,7 @@ func readinessOf(ctx context.Context, census *aitasks.Registry, task ai.Task, sc
 // decisionsCurrent reports whether every decision site task's scenarios reach
 // has a current record from the run's decisions lane; true when none is bound.
 func decisionsCurrent(cfg RunnerConfig, task ai.Task, scenarios []Scenario, records []Record) (bool, error) {
-	lane := cfg.decisionLane()
+	lane := cfg.decisionLane(task)
 	if lane == nil {
 		return true, nil
 	}

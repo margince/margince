@@ -74,6 +74,21 @@ func ladderForTask(role string, binding ai.ProviderConfig, profile ai.Profile, t
 	return cfg, nil
 }
 
+// A mail review needs its paired decision host even when the run only asks
+// the chat model. Refuse a different MODEL before paying for the pinned one.
+func (r bindingRole) ladder(binding ai.ProviderConfig, profile ai.Profile, task ai.Task, lane *ai.DecisionsConfig) (ai.RoutingConfig, error) {
+	cfg, err := ladderForTask(r.name, binding, r.profileFor(profile), task)
+	if err != nil || r != candidateRole || task != ai.TaskMailAssessment {
+		return cfg, err
+	}
+	cfg.Decisions = lane
+	bound, _, ok := resolveBinding(cfg, task)
+	if !ok || !sameModel(bound, binding) {
+		return ai.RoutingConfig{}, fmt.Errorf("aicert: use the configured private mail route for %s", task)
+	}
+	return cfg, nil
+}
+
 // ladderDocument is the routing a run certifies, written like the shipped
 // presets. The host and pins sit once in the providers block, and no lane
 // repeats them.

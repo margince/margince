@@ -3,10 +3,6 @@
 
 package compose
 
-// What the watcher DECIDES, judged against a real Router and without a
-// database. The read it decides on is covered against a real database in
-// compose/integration.
-
 import (
 	"context"
 	"errors"
@@ -20,9 +16,6 @@ import (
 
 func routingFixture(t *testing.T, model string) ai.RoutingConfig {
 	t.Helper()
-	// The fake provider throughout: these tests judge the watcher's decision,
-	// and a real vendor would add a credential and a network to a question that
-	// has neither.
 	cfg, err := ai.ParseRouting([]byte(`profile: eu_hosted
 tiers:
   local_small: {provider: fake, model: ` + model + `}
@@ -37,26 +30,19 @@ embeddings: {provider: fake, model: ` + model + `-embed, dimensions: 8}
 	return cfg
 }
 
-// watcherServing builds a watcher over a REAL Router bound to cfg — not a
-// stand-in, so what these tests exercise is the rebind production performs.
 func watcherServing(t *testing.T, cfg ai.RoutingConfig) (*RoutingWatcher, *ai.Router) {
 	t.Helper()
 	r, err := ai.NewRouter(cfg, nil, ai.DefaultMonthlyTokens, nil, false, nil)
 	if err != nil {
 		t.Fatalf("NewRouter: %v", err)
 	}
-	// A seeder that plants nothing: these tests judge the rebind decision, and
-	// the marker needs a database. The retry test below injects one that
-	// fails.
 	return &RoutingWatcher{
 		target: r, log: slog.New(slog.DiscardHandler),
 		seedMarker: func(context.Context) error { return nil },
 	}, r
 }
 
-// A tick that finds the same binding must do nothing. A rebind drops every
-// cached completion, so rebinding unconditionally would empty the cache every
-// thirty seconds on an installation nobody has touched.
+// A needless rebind drops every cached completion.
 func TestAnUnchangedBindingIsNotRebound(t *testing.T) {
 	same := routingFixture(t, "steady")
 	w, _ := watcherServing(t, same)
@@ -80,8 +66,6 @@ func TestAChangedBindingIsAdopted(t *testing.T) {
 	}
 }
 
-// The stored binding was removed. The role stops calling the provider it named
-// and refuses calls, so every surface reads the one state.
 func TestAVanishedBindingUnbindsTheRunningLanes(t *testing.T) {
 	cfg, err := ai.ParseRouting([]byte("profile: eu_hosted\ntiers:\n  premium: {provider: ollama, model: m}\nembeddings: {provider: fake}\n"))
 	if err != nil {
@@ -97,19 +81,10 @@ func TestAVanishedBindingUnbindsTheRunningLanes(t *testing.T) {
 	}
 }
 
-// A role with nothing to keep current gets a nil watcher, and a nil watcher is
-// inert. This is the ORDINARY boot of a fresh installation, not an edge: one
-// that has bound no models resolves no path, every role still starts a watcher,
-// and ModelPath.Router takes a value receiver — so reaching through the nil
-// path dereferences it. That panicked the api on boot until the nil handling
-// moved in here, which is why it is asserted rather than assumed.
+// A fresh installation may have no model path.
 func TestAWatcherWithNothingToRebindIsInert(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
-	// A non-nil pool, so the PATH guard is what each case exercises. Passing nil
-	// here would return on the pool check and leave the guard under test
-	// unreached — the test would pass for the wrong reason, which is how it
-	// read before a mutation showed it surviving the guard's removal. The pool
-	// is only stored, never dialled, so a zero value is enough.
+	// Pass a pool so the test reaches the path guard.
 	pool := &pgxpool.Pool{}
 	for name, path := range map[string]*ModelPath{
 		"an installation that resolved no path": nil,
@@ -127,8 +102,6 @@ func TestAWatcherWithNothingToRebindIsInert(t *testing.T) {
 	nothing.Run(context.Background())
 }
 
-// The overrides ride the same tick as the binding, so the same rule holds: an
-// unchanged revision publishes nothing, and a changed one reaches the Router.
 func TestTaskOverridesAreAdoptedOnlyWhenTheyChange(t *testing.T) {
 	w, router := watcherServing(t, routingFixture(t, "steady"))
 	if w.adoptTaskOverrides(context.Background(), ai.TaskOverrides{}) {
@@ -147,11 +120,7 @@ func TestTaskOverridesAreAdoptedOnlyWhenTheyChange(t *testing.T) {
 	}
 }
 
-// A marker that cannot be planted is retried, and the binding serves meanwhile.
-//
-// The adoption that owes the marker happens once. A failure that cleared the
-// debt would leave the drift sweep unable to heal until the next binding
-// change or a restart.
+// A failed marker must survive unchanged ticks until the drift sweep can use it.
 func TestAFailedMarkerSeedIsRetriedAndStillAdopts(t *testing.T) {
 	w, router := watcherServing(t, routingFixture(t, "before"))
 	attempts := 0
@@ -168,7 +137,6 @@ func TestAFailedMarkerSeedIsRetriedAndStillAdopts(t *testing.T) {
 		t.Fatal("a changed binding was not adopted")
 	}
 	w.markerOwed = true
-	// Three ticks: the first two fail and the third lands.
 	for range 3 {
 		w.seedTheEmbedMarker(context.Background())
 	}
@@ -186,5 +154,32 @@ func TestAFailedMarkerSeedIsRetriedAndStillAdopts(t *testing.T) {
 	if router.RoutingVersion() != next.RoutingVersion() {
 		t.Errorf("serving %q after a failed marker seed, want %q",
 			router.RoutingVersion(), next.RoutingVersion())
+	}
+}
+
+func TestMailRoutingRecoversAfterAKeyReadFailsWithoutARotation(t *testing.T) {
+	cfg := routingFixture(t, "steady")
+	cfg.Profile = ai.ProfileCloudFrontier
+	cfg.Providers = map[string]ai.ProviderSettings{"gemini": {}, "gemini_decision": {}}
+	var key string
+	cfg = cfg.WithKeys(func(name string) string {
+		if name == "GEMINI_API_KEY" {
+			return key
+		}
+		return ""
+	})
+	w, router := watcherServing(t, cfg)
+	if len(router.BoundLadder(ai.TaskMailAssessment)) != 0 || w.applyIfChanged(t.Context(), cfg) {
+		t.Fatal("a missing key must not churn shared clients")
+	}
+	key = "test"
+	if !w.applyIfChanged(t.Context(), cfg) {
+		t.Fatal("the watcher did not retry the key read")
+	}
+	if models := router.BoundLadder(ai.TaskMailAssessment); len(models) != 1 || models[0].Model != ai.MailReviewModel {
+		t.Fatal("mail is still unavailable after the key recovered")
+	}
+	if w.applyIfChanged(t.Context(), cfg) {
+		t.Fatal("the recovered route should stay bound")
 	}
 }
