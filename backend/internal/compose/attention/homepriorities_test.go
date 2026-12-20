@@ -363,3 +363,55 @@ func TestAReviewExplainsOnlyTheWorkAndMessageItRead(t *testing.T) {
 	move.Blocker = new("no_longer_waiting")
 	check(false)
 }
+
+func TestRepeatedQuietDealTextKeepsSpecificAdviceAndTasks(t *testing.T) {
+	t.Parallel()
+	const phrase = "No decision recorded."
+	results := homereview.Result{At: signalsNow}
+	rows := make([]crmcontracts.HomeDealRow, 11)
+	for i := range rows {
+		rows[i].Id = openapi_types.UUID{byte(i + 1)}
+		rows[i].Company = &struct {
+			Id   openapi_types.UUID `json:"id"` //nolint:staticcheck // the generated contract type spells it Id
+			Name string             `json:"name"`
+		}{Id: openapi_types.UUID{42}}
+		rows[i].ReaderRole = crmcontracts.HomeDealRowReaderRoleAccountOwner
+		results.Decisions = append(results.Decisions, homereview.Decision{ID: reviewKey(rows[i]), Action: "routine", Why: phrase})
+	}
+	rows[0].Name, rows[1].Name = "Oak", "Birch"
+	for i := range 2 {
+		results.Decisions[i].Why = rows[i].Name + ": " + phrase
+	}
+	rows[2].ReaderRole = crmcontracts.HomeDealRowReaderRoleDealOwner
+	rows[3].Source.Kind = crmcontracts.HomeDealSourceKindTask
+	results.Decisions[4].Evidence = ids.NewV7().String()
+	results.Decisions[5].Why = "Customs clearance is needed before signing."
+	results.Decisions[6].Action = "check"
+	rows[7].Name, rows[8].Name = "Oak", "Birch"
+	results.Decisions[7].Why = "Oakland approved a trial."
+	results.Decisions[8].Why = "Birchland approved a trial."
+	rows[9].Company.Id = openapi_types.UUID{43}
+	rows[10].Company = nil
+	results.Decisions[0], results.Decisions[1] = results.Decisions[1], results.Decisions[0]
+	p := PersonalPriorities(results, true)
+	for i := range rows {
+		p.Describe(&rows[i], time.Time{})
+	}
+	p.Order(rows)
+	for i := range rows {
+		index := int(rows[i].Id[0]) - 1
+		want := results.Decisions[index].Why
+		if index == 0 {
+			want = "Oak: " + phrase
+		}
+		if index == 1 {
+			want = ""
+		}
+		if rows[i].Sentence.Text != want {
+			t.Errorf("row %d got %q, want %q", i, rows[i].Sentence.Text, want)
+		}
+	}
+	if p.Review.Coverage != crmcontracts.HomeReviewCoverageComplete || len(p.Review.Decisions) != len(rows) {
+		t.Fatal("lost review coverage")
+	}
+}

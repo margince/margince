@@ -303,7 +303,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 			seen[id] = false
 			continue
 		}
-		d.Why = textcut.RunesMarked(d.Why, longestReason, "…")
+		d.Why = textcut.RunesMarked(d.dealBrief(f), longestReason, "…")
 		// A later task the reader waits on is calm work that stays in sight.
 		if d.Action == waitAction && f.Obligation && f.WaitingUntil <= r.input.Day {
 			d.Action = routineAction

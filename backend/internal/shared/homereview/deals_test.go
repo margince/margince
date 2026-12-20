@@ -103,3 +103,26 @@ func TestChangedOrUnprovenDealReturnsToReview(t *testing.T) {
 		})
 	}
 }
+
+func TestQuietBriefKeepsTheBusinessFactAndDropsOnlyTheVerifiedOwnerLabel(t *testing.T) {
+	now := time.Date(2026, 6, 15, 9, 0, 0, 0, time.UTC)
+	r, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-15", Facts: []Fact{
+		{ID: "deal:one", Kind: "deal", Owner: "colleague Kim", ReaderRole: "account_owner", Summary: "Samples"},
+	}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ reason, want string }{
+		{"Owned by Kim; on 3 May Pat requested samples.", "On 3 May Pat requested samples."},
+		{"Kim holds this deal; approval depends on testing.", "Approval depends on testing."},
+		{"Kim owns this deal; Éric asked for samples.", "Éric asked for samples."},
+		{"Owned by Kim Lee; on 3 May Pat requested samples.", "Owned by Kim Lee; on 3 May Pat requested samples."},
+		{"Kim sent the quote; Pat requested samples.", "Kim sent the quote; Pat requested samples."},
+		{"Owned by Kim; ", "Owned by Kim; "},
+	} {
+		out, err := r.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"` + tc.reason + `"}]}`))
+		if err != nil || len(out.Decisions) != 1 || out.Decisions[0].Why != tc.want {
+			t.Fatalf("%q: %+v, %v", tc.reason, out, err)
+		}
+	}
+}
