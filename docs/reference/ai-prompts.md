@@ -5643,7 +5643,9 @@ Available tools:
                       "spam",
                       "prospect",
                       "non_sales",
-                      "unclear"
+                      "unclear",
+                      "opt_out",
+                      "declined"
                     ],
                     "type": "string"
                   },

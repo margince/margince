@@ -170,3 +170,40 @@ func TestInitialLeadBatchKeepsObligationsAndOnlySendsTheRemainderNextTime(t *tes
 		t.Fatalf("unexpected next batch: %+v", rows)
 	}
 }
+
+func TestOnlyACitedLeadRefusalCanReleaseItsOwnReply(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		kind, intent, quote string
+		ok                  bool
+	}{
+		{"lead", "opt_out", "no more email", true},
+		{"lead", "declined", "chose another supplier", true},
+		{"lead", "non_sales", "no more email", false},
+		{"lead", "opt_out", "no more", false},
+		{"lead", "opt_out", "send a quote for 40 seats", false},
+		{"lead", "opt_out", "Not interested", false},
+		{"lead", "opt_out", "do not email me", true},
+		{"lead", "declined", "obsolete request", false},
+		{"task", "declined", "chose another supplier", false},
+	} {
+		in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "today", Facts: []Fact{{Kind: tc.kind, ID: "subject", Summary: "Overdue", Obligation: true, BuyerEvidence: []string{"We chose another supplier, no more email.", "obsolete request"}}}}
+		switch tc.quote {
+		case "do not email me":
+			in.Facts[0].BuyerEvidence = []string{"Please do not email me again."}
+		case "Not interested":
+			in.Facts[0].BuyerEvidence = []string{"Not interested in the basic plan. Please send a quote for 40 seats."}
+		case "send a quote for 40 seats":
+			in.Facts[0].BuyerEvidence = []string{"Please send a quote for 40 seats"}
+		}
+		r, err := Prepare(in, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := r.Accept(json.RawMessage(fmt.Sprintf(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"Declined.","review":"","lead_intent":%q,"deal_quote":%q}]}`, tc.intent, tc.quote)))
+		if (err == nil) != tc.ok || tc.ok && (len(got.Decisions) != 1 || got.Decisions[0].LeadIntent != "non_sales" || got.Decisions[0].SuggestDeal) {
+			t.Errorf("%+v: %+v, %v", tc, got, err)
+		}
+	}
+}

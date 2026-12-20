@@ -290,7 +290,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 			return nil, errors.New("use each visible fact label at most once")
 		}
 		f := r.facts[id]
-		d := answer.grounded(f)
+		d := answer.grounded(&f)
 		// A record elsewhere in the portfolio cannot support this deal.
 		record, known := r.Record(d.Evidence)
 		d.Evidence = ""

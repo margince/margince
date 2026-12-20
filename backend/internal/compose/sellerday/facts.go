@@ -49,7 +49,7 @@ const (
 )
 
 // reviewInput reads the reader's tasks, leads and deals as facts.
-func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
+func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, mail personalMail) (homereview.Input, error) {
 	in := homereview.Input{Reader: reader.String(), Day: now.Format(time.DateOnly), Language: string(identity.ReaderLanguageForRecord(ctx, tx))}
 	record, err := dayrule.Zone(ctx, tx, occurredday.Combined, ids.Nil)
 	if err != nil {
@@ -77,6 +77,7 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 			}
 		}
 		fact := reviewTask(task, reader, now, record)
+		mail.linkDelivery(&fact, task, now.Location())
 		in.TaskTitles[fact.ID] = task.Subject
 		in.Facts = append(in.Facts, fact)
 		openTasks[task.ID.String()] = true
@@ -277,6 +278,7 @@ func derefString(s *string) string {
 
 // personalMail is the reader's direct and sent mail as facts.
 type personalMail struct {
+	sent       map[ids.UUID][]attention.AwaitedReply
 	facts      []homereview.Fact
 	activities []ids.UUID
 	contacts   []ids.UUID
@@ -288,12 +290,23 @@ type personalMail struct {
 func (m personalMail) include(in *homereview.Input) {
 	in.Partial = in.Partial || m.partial
 	reminders := make(map[string][]int)
+	held := make(map[string]bool)
 	for i, fact := range in.Facts {
-		if fact.SourceActivity != "" {
+		if fact.SourceActivity != "" && fact.Kind == dealKind {
+			held[fact.SourceActivity] = true
+		} else if fact.SourceActivity != "" {
 			reminders[fact.SourceActivity] = append(reminders[fact.SourceActivity], i)
 		}
 	}
+	for source := range held {
+		for _, i := range reminders[source] {
+			in.Facts[i].Summary += "; reader dismissed the suggested follow-up on this source; keep separate promises"
+		}
+	}
 	for _, f := range m.facts {
+		if f.Kind == "sent" && held[f.Record] {
+			continue
+		}
 		includeMail(in, reminders, f)
 	}
 	in.Subjects.Activities = append(in.Subjects.Activities, m.activities...)
@@ -342,6 +355,26 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 	return m, nil
 }
 
+// Contact overlap identifies a candidate, never proof of fulfillment.
+// Link the mail excerpt once so the reviewer can check the actual item.
+func (m personalMail) linkDelivery(f *homereview.Fact, task activities.OpenTask, loc *time.Location) {
+	if task.CreatedAt.IsZero() {
+		return
+	}
+	for _, about := range task.About {
+		if about.EntityType != "contact" {
+			continue
+		}
+		for _, sent := range m.sent[about.EntityID] {
+			if !sent.SentAt.After(task.CreatedAt) || (!sent.DealID.IsZero() && f.Record != "" && sent.DealID.String() != f.Record) {
+				continue
+			}
+			f.Entries = append(f.Entries, homereview.Entry{Record: sent.ActivityID.String(), Head: "Sent to task contact on " + sent.SentAt.In(loc).Format(time.DateOnly) + "; verify whether it carries the promised item"})
+			return
+		}
+	}
+}
+
 // addSent adds our mails that wait for an answer.
 func (m *personalMail) addSent(sent []attention.AwaitedReply, now time.Time) {
 	// Sent follow-ups are optional. Keep room for incoming requests and tasks
@@ -350,10 +383,14 @@ func (m *personalMail) addSent(sent []attention.AwaitedReply, now time.Time) {
 		m.partial = true
 		sent = sent[:attention.ReviewFollowUpLimit]
 	}
+	m.sent = make(map[ids.UUID][]attention.AwaitedReply)
 	for _, row := range sent {
 		mail := row.EmailSummary
 		if mail == nil || mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
 			continue
+		}
+		if !row.ContactID.IsZero() && mail.Preview != nil && sentLabel(crmcontracts.Activity{EmailSummary: mail}) == entrySent {
+			m.sent[row.ContactID] = append(m.sent[row.ContactID], row)
 		}
 		id := row.ActivityID.String()
 		m.facts = append(m.facts, homereview.Fact{

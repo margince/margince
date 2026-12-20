@@ -181,9 +181,9 @@ const homeHoldersPart = "holders"
 // right, only while the row still gives that advice. The personal review then
 // keeps a "Not right" as long as the list does. It reads the whole row: the
 // colleague's newest touch can change the advice, and with it the match.
-func homeNotRight(pool *pgxpool.Pool) func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]string, error) {
-	return func(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, dealIDs []ids.UUID) (map[ids.UUID]string, error) {
-		out := map[ids.UUID]string{}
+func homeNotRight(pool *pgxpool.Pool) func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]sellerday.Dismissal, error) {
+	return func(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, dealIDs []ids.UUID) (map[ids.UUID]sellerday.Dismissal, error) {
+		out := map[ids.UUID]sellerday.Dismissal{}
 		if len(dealIDs) == 0 {
 			return out, nil
 		}
@@ -196,7 +196,12 @@ func homeNotRight(pool *pgxpool.Pool) func(context.Context, pgx.Tx, ids.UUID, ti
 		}
 		for _, d := range f.deals {
 			if row := homeRowOf(f, d); row.NotRight != nil {
-				out[d.ID] = string(row.NotRight.Reason)
+				original, _, _ := homeStanding(f, d, false)
+				mark := sellerday.Dismissal{Reason: string(row.NotRight.Reason)}
+				if _, visible := f.sources[original.Source.ActivityID]; visible {
+					mark.Source = original.Source.ActivityID
+				}
+				out[d.ID] = mark
 			}
 		}
 		return out, nil

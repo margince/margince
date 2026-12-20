@@ -46,7 +46,7 @@ type Scheduler struct {
 	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error)
 	// NotRight answers, by deal, the reason the reader called its advice not
 	// right, while the row still gives that advice.
-	NotRight func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]string, error)
+	NotRight func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]Dismissal, error)
 }
 
 // Seed schedules ordinary updates during working hours and restores missing reviews even on days off.
@@ -195,7 +195,7 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 	}
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		input, err = s.reviewInput(ctx, tx, stamp.reader, local)
+		input, err = s.reviewInput(ctx, tx, stamp.reader, local, mail)
 		return err
 	})
 	if err != nil {

@@ -160,6 +160,11 @@ func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, m
 		if err := auditBounceTx(ctx, tx, activityID, report.MessageID, report.Kind, reason); err != nil {
 			return err
 		}
+		if s.partySettlement != nil {
+			if err := s.partySettlement(ctx, tx, activityID); err != nil {
+				return err
+			}
+		}
 		// ONLY A HARD BOUNCE stops the address. A soft one is a full mailbox or
 		// a greylisting server, and the next message may well arrive — stopping
 		// on one would silence a live address because its owner went on holiday

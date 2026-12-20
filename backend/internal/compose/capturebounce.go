@@ -81,7 +81,7 @@ func (b commsBounceSink) RecordBounce(ctx context.Context, report connector.Boun
 func newBounceSink(pool *pgxpool.Pool, blob blobstore.Store) commsBounceSink {
 	tasks := activities.NewStore(InstallationDB(pool))
 	return commsBounceSink{tasks: tasks, clock: time.Now, store: comms.NewStore(
-		InstallationDB(pool), time.Now, tasks,
+		InstallationDB(pool), time.Now, tasks, settleMailTasks(tasks),
 		comms.WithBounceObserver(consentBounceObserver{store: consent.NewStore(InstallationDB(pool)), blob: blob}),
 	)}
 }
