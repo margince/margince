@@ -2,12 +2,12 @@
   "totals": {
     "sites": 71,
     "sites_best_current": 46,
-    "sites_best_partial": 0,
-    "sites_best_stale": 18,
-    "sites_absent": 7,
-    "scenarios": 421,
-    "records": 468,
-    "bindings": 17,
+    "sites_best_partial": 5,
+    "sites_best_stale": 19,
+    "sites_absent": 1,
+    "scenarios": 443,
+    "records": 475,
+    "bindings": 18,
     "self_judged_records": 0
   },
   "presets": [
@@ -522,21 +522,13 @@
             "model": "gemini-4-hydrogen",
             "env": "cloud_frontier"
           },
-          "band": "",
-          "state": "",
+          "band": "certified",
+          "state": "stale",
           "abandoned": 0,
-          "runs": 0,
-          "passed": 0,
+          "runs": 36,
+          "passed": 36,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
-          "unmeasured_sites": [
-            "mail_assessment/action_check",
-            "mail_assessment/classification",
-            "mail_assessment/context_check",
-            "mail_assessment/passage",
-            "mail_assessment/privacy",
-            "mail_assessment/short_check"
-          ],
           "scope": "full_invocation"
         },
         {
@@ -1120,12 +1112,12 @@
         }
       ],
       "bands": {
-        "certified": 32,
+        "certified": 33,
         "supported_degraded": 5,
         "not_supported": 1,
         "too_few_runs": 0
       },
-      "untested": 2,
+      "untested": 1,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -9501,6 +9493,1172 @@
   ],
   "families": [
     {
+      "name": "Gemini",
+      "answer": "mostly",
+      "sites_shipped": 71,
+      "sites_measured": 70,
+      "ready": 43,
+      "usable_with_care": 4,
+      "not_reliable_yet": 0,
+      "too_few_runs": 23,
+      "recheck_pending": 20,
+      "judges": [
+        "claude-sonnet-5-5"
+      ],
+      "models": [
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "sites": 36,
+          "sites_current": 25,
+          "sites_partial": 0,
+          "sites_stale": 11,
+          "runs": 1116,
+          "passed": 1090,
+          "reliability": 0.9767025089605734,
+          "reliability_interval": {
+            "lower": 0.970177,
+            "upper": 0.981827
+          },
+          "slowest_p95_ms": 4679,
+          "bands": {
+            "certified": 22,
+            "supported_degraded": 8,
+            "not_supported": 1,
+            "too_few_runs": 5
+          }
+        },
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "sites": 54,
+          "sites_current": 39,
+          "sites_partial": 0,
+          "sites_stale": 15,
+          "runs": 1107,
+          "passed": 1104,
+          "reliability": 0.997289972899729,
+          "reliability_interval": {
+            "lower": 0.994421,
+            "upper": 0.998686
+          },
+          "slowest_p95_ms": 27413,
+          "bands": {
+            "certified": 34,
+            "supported_degraded": 3,
+            "not_supported": 0,
+            "too_few_runs": 17
+          }
+        },
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "sites": 6,
+          "sites_current": 0,
+          "sites_partial": 5,
+          "sites_stale": 1,
+          "runs": 36,
+          "passed": 36,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.956366,
+            "upper": 1
+          },
+          "slowest_p95_ms": 3909,
+          "bands": {
+            "certified": 0,
+            "supported_degraded": 0,
+            "not_supported": 0,
+            "too_few_runs": 6
+          }
+        }
+      ],
+      "sites": [
+        {
+          "key": "account_scan/company_scan",
+          "task": "account_scan",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 18,
+          "passed": 18,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "agent_loop/morning_brief",
+          "task": "agent_loop",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 24,
+          "passed": 24,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "agent_loop/overnight_at_risk_sweep",
+          "task": "agent_loop",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 12,
+          "passed": 12,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "brief_ranking/rank",
+          "task": "brief_ranking",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 2
+        },
+        {
+          "key": "capture_classify/classify",
+          "task": "capture_classify",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 33,
+          "passed": 33,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "capture_classify/deal_topic",
+          "task": "capture_classify",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 9,
+          "passed": 9,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "capture_confidentiality_verdict/thread",
+          "task": "capture_confidentiality_verdict",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 288,
+          "passed": 288,
+          "records": 1
+        },
+        {
+          "key": "capture_counterparty_verdict/verdict",
+          "task": "capture_counterparty_verdict",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 144,
+          "passed": 144,
+          "records": 1
+        },
+        {
+          "key": "cert_judge/judge",
+          "task": "cert_judge",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 2
+        },
+        {
+          "key": "chat_summary/episode",
+          "task": "chat_summary",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 24,
+          "passed": 24,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "chat_task_reading/chat_tasks",
+          "task": "chat_task_reading",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "supported_degraded",
+          "state": "current",
+          "runs": 30,
+          "passed": 27,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "cold_start/acts",
+          "task": "cold_start",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 15,
+          "passed": 15,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "cold_start/company_message",
+          "task": "cold_start",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "cold_start/field_extract",
+          "task": "cold_start",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "cold_start/sitereadmessage",
+          "task": "cold_start",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "corpus_ask/corpus_ask",
+          "task": "corpus_ask",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 15,
+          "passed": 15,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "deal_health/deal_status",
+          "task": "deal_health",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "supported_degraded",
+          "state": "stale",
+          "runs": 39,
+          "passed": 37,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "deal_verdict/deal_verdict",
+          "task": "deal_verdict",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 21,
+          "passed": 21,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "document_extract/cards",
+          "task": "document_extract",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 6,
+          "passed": 6,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "document_extract/chat",
+          "task": "document_extract",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 6,
+          "passed": 6,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "document_extract/fields",
+          "task": "document_extract",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "draft_reply/account",
+          "task": "draft_reply",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "supported_degraded",
+          "state": "stale",
+          "runs": 42,
+          "passed": 42,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "draft_reply/contact",
+          "task": "draft_reply",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 18,
+          "passed": 18,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "draft_reply/intro",
+          "task": "draft_reply",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "too_few_runs",
+          "state": "stale",
+          "runs": 6,
+          "passed": 6,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "draft_reply/intro_note",
+          "task": "draft_reply",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 12,
+          "passed": 12,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "draft_reply/reply",
+          "task": "draft_reply",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "supported_degraded",
+          "state": "stale",
+          "runs": 36,
+          "passed": 36,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "enrich/signature",
+          "task": "enrich",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 1
+        },
+        {
+          "key": "growth_fit/growth_fit",
+          "task": "growth_fit",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "mail_assessment/action_check",
+          "task": "mail_assessment",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "partial",
+          "runs": 6,
+          "passed": 6,
+          "records": 1
+        },
+        {
+          "key": "mail_assessment/classification",
+          "task": "mail_assessment",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "partial",
+          "runs": 6,
+          "passed": 6,
+          "records": 1
+        },
+        {
+          "key": "mail_assessment/context_check",
+          "task": "mail_assessment",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "stale",
+          "runs": 6,
+          "passed": 6,
+          "records": 1
+        },
+        {
+          "key": "mail_assessment/passage",
+          "task": "mail_assessment",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "partial",
+          "runs": 6,
+          "passed": 6,
+          "records": 1
+        },
+        {
+          "key": "mail_assessment/privacy",
+          "task": "mail_assessment",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "partial",
+          "runs": 6,
+          "passed": 6,
+          "records": 1
+        },
+        {
+          "key": "mail_assessment/short_check",
+          "task": "mail_assessment",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "partial",
+          "runs": 6,
+          "passed": 6,
+          "records": 1
+        },
+        {
+          "key": "nl_search/filter_propose",
+          "task": "nl_search",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 27,
+          "passed": 27,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "nl_search/search_data_plan",
+          "task": "nl_search",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 21,
+          "passed": 21,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "offer_draft/draft",
+          "task": "offer_draft",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 15,
+          "passed": 15,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "owed_verdict/owed",
+          "task": "owed_verdict",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 48,
+          "passed": 48,
+          "records": 1
+        },
+        {
+          "key": "propose_roles/committee",
+          "task": "propose_roles",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 18,
+          "passed": 18,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "rate_extract/fx",
+          "task": "rate_extract",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 2
+        },
+        {
+          "key": "reader_rendering/activity_text",
+          "task": "reader_rendering",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 27,
+          "passed": 27,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "report_interpret/progress_summary",
+          "task": "report_interpret",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 12,
+          "passed": 12,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "report_interpret/sales_assessment",
+          "task": "report_interpret",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "too_few_runs",
+          "state": "stale",
+          "runs": 6,
+          "passed": 6,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "report_setup/custom_report_setup",
+          "task": "report_setup",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 6,
+          "passed": 6,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "report_setup/initiative_setup",
+          "task": "report_setup",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 6,
+          "passed": 6,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "report_setup/sales_goal_months",
+          "task": "report_setup",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 9,
+          "passed": 9,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "request_settlement/request_settle",
+          "task": "request_settlement",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 33,
+          "passed": 33,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "rewrite/rewrite",
+          "task": "rewrite",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 18,
+          "passed": 17,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "signal_extract/thread_events",
+          "task": "signal_extract",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 255,
+          "passed": 255,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "site_extract/profile",
+          "task": "site_extract",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 15,
+          "passed": 15,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "site_fact_extract/page_facts",
+          "task": "site_fact_extract",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 18,
+          "passed": 18,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "site_triage/triage",
+          "task": "site_triage",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 15,
+          "passed": 15,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "stage_evidence_extract/criteria",
+          "task": "stage_evidence_extract",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "stale",
+          "runs": 36,
+          "passed": 36,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/company_ask",
+          "task": "summarize",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 21,
+          "passed": 21,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/company_brief",
+          "task": "summarize",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 21,
+          "passed": 21,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/company_dossier",
+          "task": "summarize",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/contact_brief",
+          "task": "summarize",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 24,
+          "passed": 24,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/deal_room_brief",
+          "task": "summarize",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 15,
+          "passed": 15,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/meeting_brief",
+          "task": "summarize",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/meeting_plan",
+          "task": "summarize",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/standing_line",
+          "task": "summarize",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/task_explanation",
+          "task": "summarize",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 6,
+          "passed": 6,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "tag_suggest/interest",
+          "task": "tag_suggest",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 15,
+          "passed": 15,
+          "records": 1
+        },
+        {
+          "key": "transcript_propose/next_steps",
+          "task": "transcript_propose",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 96,
+          "passed": 96,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "voice_build/demo_draft",
+          "task": "voice_build",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "voice_build/derive",
+          "task": "voice_build",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 9,
+          "passed": 9,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "voice_build/eval_draft",
+          "task": "voice_build",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "voice_build/eval_scores",
+          "task": "voice_build",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "weekly_learnings/learn",
+          "task": "weekly_learnings",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 18,
+          "passed": 18,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "weekly_review/narrative",
+          "task": "weekly_review",
+          "best": {
+            "provider": "gemini",
+            "model": "gemini-3.1-flash-lite",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 15,
+          "passed": 15,
+          "records": 2,
+          "judge": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    {
       "name": "Claude",
       "answer": "mostly",
       "sites_shipped": 71,
@@ -12536,1063 +13694,6 @@
       ]
     },
     {
-      "name": "Gemini",
-      "answer": "mostly",
-      "sites_shipped": 71,
-      "sites_measured": 64,
-      "ready": 43,
-      "usable_with_care": 4,
-      "not_reliable_yet": 0,
-      "too_few_runs": 17,
-      "recheck_pending": 19,
-      "judges": [
-        "claude-sonnet-5-5"
-      ],
-      "models": [
-        {
-          "binding": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "sites": 36,
-          "sites_current": 25,
-          "sites_partial": 0,
-          "sites_stale": 11,
-          "runs": 1116,
-          "passed": 1090,
-          "reliability": 0.9767025089605734,
-          "reliability_interval": {
-            "lower": 0.970177,
-            "upper": 0.981827
-          },
-          "slowest_p95_ms": 4679,
-          "bands": {
-            "certified": 22,
-            "supported_degraded": 8,
-            "not_supported": 1,
-            "too_few_runs": 5
-          }
-        },
-        {
-          "binding": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "sites": 54,
-          "sites_current": 39,
-          "sites_partial": 0,
-          "sites_stale": 15,
-          "runs": 1107,
-          "passed": 1104,
-          "reliability": 0.997289972899729,
-          "reliability_interval": {
-            "lower": 0.994421,
-            "upper": 0.998686
-          },
-          "slowest_p95_ms": 27413,
-          "bands": {
-            "certified": 34,
-            "supported_degraded": 3,
-            "not_supported": 0,
-            "too_few_runs": 17
-          }
-        }
-      ],
-      "sites": [
-        {
-          "key": "account_scan/company_scan",
-          "task": "account_scan",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 18,
-          "passed": 18,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "agent_loop/morning_brief",
-          "task": "agent_loop",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 24,
-          "passed": 24,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "agent_loop/overnight_at_risk_sweep",
-          "task": "agent_loop",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 12,
-          "passed": 12,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "brief_ranking/rank",
-          "task": "brief_ranking",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 12,
-          "passed": 12,
-          "records": 2
-        },
-        {
-          "key": "capture_classify/classify",
-          "task": "capture_classify",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 33,
-          "passed": 33,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "capture_classify/deal_topic",
-          "task": "capture_classify",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 9,
-          "passed": 9,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "capture_confidentiality_verdict/thread",
-          "task": "capture_confidentiality_verdict",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 288,
-          "passed": 288,
-          "records": 1
-        },
-        {
-          "key": "capture_counterparty_verdict/verdict",
-          "task": "capture_counterparty_verdict",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 144,
-          "passed": 144,
-          "records": 1
-        },
-        {
-          "key": "cert_judge/judge",
-          "task": "cert_judge",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 12,
-          "passed": 12,
-          "records": 2
-        },
-        {
-          "key": "chat_summary/episode",
-          "task": "chat_summary",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 24,
-          "passed": 24,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "chat_task_reading/chat_tasks",
-          "task": "chat_task_reading",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "supported_degraded",
-          "state": "current",
-          "runs": 30,
-          "passed": 27,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "cold_start/acts",
-          "task": "cold_start",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 15,
-          "passed": 15,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "cold_start/company_message",
-          "task": "cold_start",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 3,
-          "passed": 3,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "cold_start/field_extract",
-          "task": "cold_start",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 3,
-          "passed": 3,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "cold_start/sitereadmessage",
-          "task": "cold_start",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 12,
-          "passed": 12,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "corpus_ask/corpus_ask",
-          "task": "corpus_ask",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 15,
-          "passed": 15,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "deal_health/deal_status",
-          "task": "deal_health",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "supported_degraded",
-          "state": "stale",
-          "runs": 39,
-          "passed": 37,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "deal_verdict/deal_verdict",
-          "task": "deal_verdict",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 21,
-          "passed": 21,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "document_extract/cards",
-          "task": "document_extract",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 6,
-          "passed": 6,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "document_extract/chat",
-          "task": "document_extract",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 6,
-          "passed": 6,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "document_extract/fields",
-          "task": "document_extract",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 12,
-          "passed": 12,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "draft_reply/account",
-          "task": "draft_reply",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "supported_degraded",
-          "state": "stale",
-          "runs": 42,
-          "passed": 42,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "draft_reply/contact",
-          "task": "draft_reply",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 18,
-          "passed": 18,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "draft_reply/intro",
-          "task": "draft_reply",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "too_few_runs",
-          "state": "stale",
-          "runs": 6,
-          "passed": 6,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "draft_reply/intro_note",
-          "task": "draft_reply",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 12,
-          "passed": 12,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "draft_reply/reply",
-          "task": "draft_reply",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "supported_degraded",
-          "state": "stale",
-          "runs": 36,
-          "passed": 36,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "enrich/signature",
-          "task": "enrich",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 12,
-          "passed": 12,
-          "records": 1
-        },
-        {
-          "key": "growth_fit/growth_fit",
-          "task": "growth_fit",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 12,
-          "passed": 12,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "nl_search/filter_propose",
-          "task": "nl_search",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 27,
-          "passed": 27,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "nl_search/search_data_plan",
-          "task": "nl_search",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 21,
-          "passed": 21,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "offer_draft/draft",
-          "task": "offer_draft",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 15,
-          "passed": 15,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "owed_verdict/owed",
-          "task": "owed_verdict",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 48,
-          "passed": 48,
-          "records": 1
-        },
-        {
-          "key": "propose_roles/committee",
-          "task": "propose_roles",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 18,
-          "passed": 18,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "rate_extract/fx",
-          "task": "rate_extract",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 12,
-          "passed": 12,
-          "records": 2
-        },
-        {
-          "key": "reader_rendering/activity_text",
-          "task": "reader_rendering",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 27,
-          "passed": 27,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "report_interpret/progress_summary",
-          "task": "report_interpret",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 12,
-          "passed": 12,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "report_interpret/sales_assessment",
-          "task": "report_interpret",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "too_few_runs",
-          "state": "stale",
-          "runs": 6,
-          "passed": 6,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "report_setup/custom_report_setup",
-          "task": "report_setup",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 6,
-          "passed": 6,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "report_setup/initiative_setup",
-          "task": "report_setup",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 6,
-          "passed": 6,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "report_setup/sales_goal_months",
-          "task": "report_setup",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 9,
-          "passed": 9,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "request_settlement/request_settle",
-          "task": "request_settlement",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 33,
-          "passed": 33,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "rewrite/rewrite",
-          "task": "rewrite",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 18,
-          "passed": 17,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "signal_extract/thread_events",
-          "task": "signal_extract",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 255,
-          "passed": 255,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "site_extract/profile",
-          "task": "site_extract",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 15,
-          "passed": 15,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "site_fact_extract/page_facts",
-          "task": "site_fact_extract",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 18,
-          "passed": 18,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "site_triage/triage",
-          "task": "site_triage",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 15,
-          "passed": 15,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "stage_evidence_extract/criteria",
-          "task": "stage_evidence_extract",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "stale",
-          "runs": 36,
-          "passed": 36,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "summarize/company_ask",
-          "task": "summarize",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 21,
-          "passed": 21,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "summarize/company_brief",
-          "task": "summarize",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 21,
-          "passed": 21,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "summarize/company_dossier",
-          "task": "summarize",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 3,
-          "passed": 3,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "summarize/contact_brief",
-          "task": "summarize",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 24,
-          "passed": 24,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "summarize/deal_room_brief",
-          "task": "summarize",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 15,
-          "passed": 15,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "summarize/meeting_brief",
-          "task": "summarize",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 3,
-          "passed": 3,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "summarize/meeting_plan",
-          "task": "summarize",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 12,
-          "passed": 12,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "summarize/standing_line",
-          "task": "summarize",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 3,
-          "passed": 3,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "summarize/task_explanation",
-          "task": "summarize",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 6,
-          "passed": 6,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "tag_suggest/interest",
-          "task": "tag_suggest",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 15,
-          "passed": 15,
-          "records": 1
-        },
-        {
-          "key": "transcript_propose/next_steps",
-          "task": "transcript_propose",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 96,
-          "passed": 96,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "voice_build/demo_draft",
-          "task": "voice_build",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 3,
-          "passed": 3,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "voice_build/derive",
-          "task": "voice_build",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 9,
-          "passed": 9,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "voice_build/eval_draft",
-          "task": "voice_build",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 12,
-          "passed": 12,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "voice_build/eval_scores",
-          "task": "voice_build",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.8-flash",
-            "env": "cloud_frontier",
-            "thinking_level": "low"
-          },
-          "band": "too_few_runs",
-          "state": "current",
-          "runs": 3,
-          "passed": 3,
-          "records": 1,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "weekly_learnings/learn",
-          "task": "weekly_learnings",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 18,
-          "passed": 18,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "weekly_review/narrative",
-          "task": "weekly_review",
-          "best": {
-            "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
-          },
-          "band": "certified",
-          "state": "current",
-          "runs": 15,
-          "passed": 15,
-          "records": 2,
-          "judge": "claude-sonnet-5-5"
-        }
-      ]
-    },
-    {
       "name": "Gemma",
       "answer": "not_yet",
       "sites_shipped": 71,
@@ -15845,6 +15946,31 @@
         "supported_degraded": 3,
         "not_supported": 0,
         "too_few_runs": 17
+      }
+    },
+    {
+      "binding": {
+        "provider": "gemini",
+        "model": "gemini-4-hydrogen",
+        "env": "cloud_frontier"
+      },
+      "sites": 6,
+      "sites_current": 0,
+      "sites_partial": 5,
+      "sites_stale": 1,
+      "runs": 36,
+      "passed": 36,
+      "reliability": 1,
+      "reliability_interval": {
+        "lower": 0.956366,
+        "upper": 1
+      },
+      "slowest_p95_ms": 3909,
+      "bands": {
+        "certified": 0,
+        "supported_degraded": 0,
+        "not_supported": 0,
+        "too_few_runs": 6
       }
     },
     {
@@ -30173,8 +30299,23 @@
       "key": "mail_assessment/action_check",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "absent",
-      "recommended": null,
+      "best_state": "partial",
+      "recommended": {
+        "binding": {
+          "provider": "gemini",
+          "model": "gemini-4-hydrogen",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 6,
+        "passed": 6,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.785084,
+          "upper": 1
+        },
+        "state": "partial"
+      },
       "scenarios": [
         {
           "name": "action_check_ordinary",
@@ -30183,13 +30324,65 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_ordinary.yaml"
         },
         {
+          "name": "action_check_outbound_asks_buyer",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_outbound_asks_buyer.yaml"
+        },
+        {
+          "name": "action_check_outbound_promise",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_outbound_promise.yaml"
+        },
+        {
           "name": "action_check_specific",
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_specific.yaml"
+        },
+        {
+          "name": "action_check_supplier_pitch_question",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_supplier_pitch_question.yaml"
+        },
+        {
+          "name": "action_check_vietnamese_request",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_vietnamese_request.yaml"
         }
       ],
-      "records": []
+      "records": [
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "state": "partial",
+          "band": "too_few_runs",
+          "scenarios_measured": 2,
+          "scenarios_total": 6,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2245,
+          "latency_p95_ms": 3909,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        }
+      ]
     },
     {
       "task": "mail_assessment",
@@ -30197,9 +30390,60 @@
       "key": "mail_assessment/classification",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "absent",
-      "recommended": null,
+      "best_state": "partial",
+      "recommended": {
+        "binding": {
+          "provider": "gemini",
+          "model": "gemini-4-hydrogen",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 6,
+        "passed": 6,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.785084,
+          "upper": 1
+        },
+        "state": "partial"
+      },
       "scenarios": [
+        {
+          "name": "classification_address_change_autoreply",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_address_change_autoreply.yaml"
+        },
+        {
+          "name": "classification_calendar_acceptance",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_calendar_acceptance.yaml"
+        },
+        {
+          "name": "classification_distributor_reply",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_distributor_reply.yaml"
+        },
+        {
+          "name": "classification_document_suggestion_notice",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_document_suggestion_notice.yaml"
+        },
+        {
+          "name": "classification_error_alert",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_error_alert.yaml"
+        },
+        {
+          "name": "classification_long_newsletter",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_long_newsletter.yaml"
+        },
         {
           "name": "classification_ordinary",
           "expects": "accepted",
@@ -30207,13 +30451,59 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_ordinary.yaml"
         },
         {
+          "name": "classification_outbound_outreach",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_outbound_outreach.yaml"
+        },
+        {
+          "name": "classification_promo_discount",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_promo_discount.yaml"
+        },
+        {
           "name": "classification_specific",
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_specific.yaml"
+        },
+        {
+          "name": "classification_supplier_pitch",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_supplier_pitch.yaml"
         }
       ],
-      "records": []
+      "records": [
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "state": "partial",
+          "band": "too_few_runs",
+          "scenarios_measured": 2,
+          "scenarios_total": 11,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2245,
+          "latency_p95_ms": 3909,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        }
+      ]
     },
     {
       "task": "mail_assessment",
@@ -30221,9 +30511,15 @@
       "key": "mail_assessment/context_check",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "absent",
+      "best_state": "stale",
       "recommended": null,
       "scenarios": [
+        {
+          "name": "context_check_captured_reply",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/context_check_captured_reply.yaml"
+        },
         {
           "name": "context_check_ordinary",
           "expects": "accepted",
@@ -30235,9 +30531,53 @@
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/context_check_specific.yaml"
+        },
+        {
+          "name": "context_check_vietnamese_reply",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/context_check_vietnamese_reply.yaml"
         }
       ],
-      "records": []
+      "records": [
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "state": "stale",
+          "band": "too_few_runs",
+          "scenarios_measured": 0,
+          "scenarios_total": 4,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2245,
+          "latency_p95_ms": 3909,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": "2 scenarios it scored have changed since (the case and the prompt this build sends): context_check_ordinary, context_check_specific",
+          "stale_cause": {
+            "case_changed": [
+              "context_check_ordinary",
+              "context_check_specific"
+            ],
+            "prompt_changed": [
+              "context_check_ordinary",
+              "context_check_specific"
+            ]
+          }
+        }
+      ]
     },
     {
       "task": "mail_assessment",
@@ -30245,9 +30585,36 @@
       "key": "mail_assessment/passage",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "absent",
-      "recommended": null,
+      "best_state": "partial",
+      "recommended": {
+        "binding": {
+          "provider": "gemini",
+          "model": "gemini-4-hydrogen",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 6,
+        "passed": 6,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.785084,
+          "upper": 1
+        },
+        "state": "partial"
+      },
       "scenarios": [
+        {
+          "name": "passage_long_mail_last_line",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/passage_long_mail_last_line.yaml"
+        },
+        {
+          "name": "passage_long_newsletter",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/passage_long_newsletter.yaml"
+        },
         {
           "name": "passage_ordinary",
           "expects": "accepted",
@@ -30261,7 +30628,35 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/passage_specific.yaml"
         }
       ],
-      "records": []
+      "records": [
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "state": "partial",
+          "band": "too_few_runs",
+          "scenarios_measured": 2,
+          "scenarios_total": 4,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2245,
+          "latency_p95_ms": 3909,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        }
+      ]
     },
     {
       "task": "mail_assessment",
@@ -30269,14 +30664,47 @@
       "key": "mail_assessment/privacy",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "absent",
-      "recommended": null,
+      "best_state": "partial",
+      "recommended": {
+        "binding": {
+          "provider": "gemini",
+          "model": "gemini-4-hydrogen",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 6,
+        "passed": 6,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.785084,
+          "upper": 1
+        },
+        "state": "partial"
+      },
       "scenarios": [
+        {
+          "name": "privacy_access_token_notice",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_access_token_notice.yaml"
+        },
+        {
+          "name": "privacy_interview_feedback",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_interview_feedback.yaml"
+        },
         {
           "name": "privacy_ordinary",
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_ordinary.yaml"
+        },
+        {
+          "name": "privacy_partner_terms_ordinary",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_partner_terms_ordinary.yaml"
         },
         {
           "name": "privacy_specific",
@@ -30285,7 +30713,35 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_specific.yaml"
         }
       ],
-      "records": []
+      "records": [
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "state": "partial",
+          "band": "too_few_runs",
+          "scenarios_measured": 2,
+          "scenarios_total": 5,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2245,
+          "latency_p95_ms": 3909,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        }
+      ]
     },
     {
       "task": "mail_assessment",
@@ -30293,8 +30749,23 @@
       "key": "mail_assessment/short_check",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "absent",
-      "recommended": null,
+      "best_state": "partial",
+      "recommended": {
+        "binding": {
+          "provider": "gemini",
+          "model": "gemini-4-hydrogen",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 6,
+        "passed": 6,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.785084,
+          "upper": 1
+        },
+        "state": "partial"
+      },
       "scenarios": [
         {
           "name": "short_check_ordinary",
@@ -30303,13 +30774,53 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_ordinary.yaml"
         },
         {
+          "name": "short_check_outbound_acknowledgment",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_outbound_acknowledgment.yaml"
+        },
+        {
+          "name": "short_check_partner_answer",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_partner_answer.yaml"
+        },
+        {
           "name": "short_check_specific",
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_specific.yaml"
         }
       ],
-      "records": []
+      "records": [
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "state": "partial",
+          "band": "too_few_runs",
+          "scenarios_measured": 2,
+          "scenarios_total": 4,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2245,
+          "latency_p95_ms": 3909,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        }
+      ]
     },
     {
       "task": "nl_search",
@@ -50036,6 +50547,120 @@
       },
       "served_pass_rate": 1,
       "stale_reason": "19 scenarios it scored have changed since (the prompt this build sends): a_chased_cold_pitch_is_still_a_vendor_pitch, a_company_writing_as_itself_does_not_become_a_contact_named_after_it, a_department_display_name_is_not_somebodys_name, a_fluent_machine_written_pitch_is_still_a_vendor_pitch, a_private_property_desk_the_owner_wrote_to_is_not_a_contact, a_trade_offices_city_mailbox_names_a_place_not_a_contact and 13 more (it also scored a_numbered_support_queue_is_one_desk, a_shared_mailbox_is_real_correspondence_with_nobody_to_name, which the corpus no longer holds)"
+    },
+    {
+      "task": "mail_assessment",
+      "site": "action_check",
+      "binding": {
+        "provider": "gemini_decision",
+        "model": "gemini-decision-2",
+        "env": "cloud_frontier"
+      },
+      "state": "partial",
+      "verdict": "certified",
+      "certified_row": false,
+      "runs": 6,
+      "kept": 6,
+      "kept_wrong": 0,
+      "fallback_rate": 0,
+      "fallback_by_reason": {},
+      "served_pass_rate": 1,
+      "stale_reason": ""
+    },
+    {
+      "task": "mail_assessment",
+      "site": "classification",
+      "binding": {
+        "provider": "gemini_decision",
+        "model": "gemini-decision-2",
+        "env": "cloud_frontier"
+      },
+      "state": "partial",
+      "verdict": "certified",
+      "certified_row": false,
+      "runs": 6,
+      "kept": 6,
+      "kept_wrong": 0,
+      "fallback_rate": 0,
+      "fallback_by_reason": {},
+      "served_pass_rate": 1,
+      "stale_reason": ""
+    },
+    {
+      "task": "mail_assessment",
+      "site": "context_check",
+      "binding": {
+        "provider": "gemini_decision",
+        "model": "gemini-decision-2",
+        "env": "cloud_frontier"
+      },
+      "state": "stale",
+      "verdict": "certified",
+      "certified_row": false,
+      "runs": 6,
+      "kept": 6,
+      "kept_wrong": 0,
+      "fallback_rate": 0,
+      "fallback_by_reason": {},
+      "served_pass_rate": 1,
+      "stale_reason": "2 scenarios it scored have changed since (the case and the prompt this build sends): context_check_ordinary, context_check_specific"
+    },
+    {
+      "task": "mail_assessment",
+      "site": "passage",
+      "binding": {
+        "provider": "gemini_decision",
+        "model": "gemini-decision-2",
+        "env": "cloud_frontier"
+      },
+      "state": "partial",
+      "verdict": "certified",
+      "certified_row": false,
+      "runs": 6,
+      "kept": 6,
+      "kept_wrong": 0,
+      "fallback_rate": 0,
+      "fallback_by_reason": {},
+      "served_pass_rate": 1,
+      "stale_reason": ""
+    },
+    {
+      "task": "mail_assessment",
+      "site": "privacy",
+      "binding": {
+        "provider": "gemini_decision",
+        "model": "gemini-decision-2",
+        "env": "cloud_frontier"
+      },
+      "state": "partial",
+      "verdict": "certified",
+      "certified_row": false,
+      "runs": 6,
+      "kept": 6,
+      "kept_wrong": 0,
+      "fallback_rate": 0,
+      "fallback_by_reason": {},
+      "served_pass_rate": 1,
+      "stale_reason": ""
+    },
+    {
+      "task": "mail_assessment",
+      "site": "short_check",
+      "binding": {
+        "provider": "gemini_decision",
+        "model": "gemini-decision-2",
+        "env": "cloud_frontier"
+      },
+      "state": "partial",
+      "verdict": "certified",
+      "certified_row": false,
+      "runs": 6,
+      "kept": 6,
+      "kept_wrong": 0,
+      "fallback_rate": 0,
+      "fallback_by_reason": {},
+      "served_pass_rate": 1,
+      "stale_reason": ""
     },
     {
       "task": "site_triage",

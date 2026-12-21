@@ -1,0 +1,23 @@
+name: short_check_partner_answer
+task: mail_assessment
+site: short_check
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+fixture:
+  subject: "Re: Fwd: Shop recommendations"
+  body: |-
+    Hi Khoa,
+
+    Let me give you an answer to this quickly: thanks for checking both accounts. I'd suggest two changes to how the shop builds its recommendations. First, match items by size before style, because most returns come from size. Second, hide items that are out of stock in the customer's region.
+
+    If that works for you, we can test it on the women's collection first.
+
+    Best,
+    Clara
+expect:
+  outcome: accepted
+  answer: "yes"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.
