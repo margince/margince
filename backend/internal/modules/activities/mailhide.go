@@ -12,7 +12,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"log/slog"
 	"slices"
 	"strings"
@@ -466,26 +465,18 @@ func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in L
 	}
 	// A hide by this seat carries over, and so does a hide of mail through this
 	// seat's mailbox. Another colleague's hide of a shared key stays theirs.
-	// A fault here must not lose the logged message, so it runs in a savepoint.
-	sp, err := tx.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	tag, err := sp.Exec(ctx, `UPDATE activity n SET hidden_at = h.hidden_at, hidden_by = NULL
+	// A fault fails the log and rolls it back: the reply is never left visible.
+	tag, err := tx.Exec(ctx, `UPDATE activity n SET hidden_at = h.hidden_at, hidden_by = NULL
 	  FROM (SELECT hidden_at FROM activity s
 	         WHERE s.thread_key = $2 AND s.kind = 'email' AND s.hidden_at IS NOT NULL
 	           AND (s.hidden_by = $3 OR `+mailOwnerSQL("s", "$3")+`)
 	         ORDER BY s.hidden_at LIMIT 1) h
 	 WHERE n.id = $1 AND n.archived_at IS NULL`, id, in.ThreadKey, actor.UserID)
-	if err == nil {
-		if tag.RowsAffected() > 0 {
-			slog.DebugContext(ctx, "activities: a reply joined a hidden thread and is hidden", "thread", in.ThreadKey)
-		}
-		return sp.Commit(ctx)
+	if err != nil {
+		return err
 	}
-	if rbErr := sp.Rollback(ctx); rbErr != nil || storekit.IsLockCycle(err) {
-		return errors.Join(err, rbErr)
+	if tag.RowsAffected() > 0 {
+		slog.DebugContext(ctx, "activities: a reply joined a hidden thread and is hidden", "thread", in.ThreadKey)
 	}
-	slog.WarnContext(ctx, "activities: a reply on a hidden thread stayed visible", "err", err)
 	return nil
 }
