@@ -24,10 +24,9 @@ span.voice {
   place-items: center;
   inline-size: var(--voiceAvatar);
   block-size: var(--voiceAvatar);
-  border: 1px solid var(--borderSubtle);
   border-radius: var(--r-full);
-  background: var(--bgElevated);
-  color: var(--textPrimary);
+  background: var(--accentLight);
+  color: var(--accentText);
 }
 .voice-avatar > svg {
   inline-size: 55%;
@@ -40,18 +39,15 @@ span.voice {
 .voice-bubble {
   order: 2;
   min-inline-size: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--borderSubtle);
-  border-radius: var(--r-bubble);
-  border-end-start-radius: var(--r-xs);
-  background: var(--bgElevated);
-  box-shadow: var(--shadow-rest);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-sm);
+  background: var(--accentLight);
+  color: var(--accentText);
   font: var(--fontVoice);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
   /* Not anywhere: it lets an auto-width table column shrink to one letter. */
   overflow-wrap: break-word;
-}
-.voice[data-continues] > .voice-bubble {
-  border-end-start-radius: var(--r-bubble);
 }
 
 /* The tail is a flex item, not a pseudo on the bubble: a positioned bubble paints
@@ -60,19 +56,18 @@ span.voice {
   content: "";
   order: 1;
   flex: none;
-  inline-size: var(--voiceTail);
+  inline-size: calc(var(--voiceTail) / 2);
   block-size: var(--voiceTail);
   margin-block-end: calc(var(--voiceAvatar) / 2 - var(--voiceTail) / 2);
-  margin-inline: calc(var(--space-2) - var(--voiceTail) / 2)
-    calc(var(--voiceTail) / -2);
-  border-block-end: 1px solid var(--borderSubtle);
-  border-inline-start: 1px solid var(--borderSubtle);
-  background: var(--bgElevated);
-  transform: rotate(45deg);
+  margin-inline-start: var(--space-1);
+  background: var(--accentLight);
+  /* A triangle beside the bubble, never under it: the dark ground is see-through,
+     so an overlap would ink twice. */
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
   pointer-events: none;
 }
 .voice:dir(rtl)::after {
-  transform: rotate(-45deg);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .voice[data-continues]::after {
   visibility: hidden;

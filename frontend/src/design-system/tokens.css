@@ -380,8 +380,6 @@
   --r-control: var(--r-sm);
   --r-md: var(--r-sm);
   --r-lg: var(--r-sm);
-  /* A speech bubble rounds well past the box it sits in, so it reads as said. */
-  --r-bubble: 20px;
   --r-full: 9999px;
 
   /* The geometry of an interactive control, in ONE size. A button, a text
@@ -697,7 +695,8 @@
   --fontLead: var(--fontWeightRegular) 1.3125rem / 2.5rem var(--fontFamilyBody);
 
   /* The voice: every sentence Margince wrote, in the serif at weight 400. */
-  --fontVoice: var(--fontWeightRegular) 1rem / 1.5rem var(--fontFamilySerif);
+  --fontVoice:
+    var(--fontWeightRegular) 0.875rem / 1.25rem var(--fontFamilySerif);
 
   /* The Daily's printed furniture: section titles, the section tabs at three
      widths, and the dateline. Type the paper sets, not Margince speaking. */
