@@ -76,7 +76,8 @@ type routeScenarioRuns struct {
 }
 
 // certifyRouteFor runs task's route leg when the run binds a lane. It writes
-// each site's record beside the LLM record llm and matches its run counts.
+// each site's record beside the LLM record llm and matches its run counts. A
+// failed write returns the records written before it.
 func certifyRouteFor(ctx context.Context, cfg RunnerConfig, task ai.Task, scenarios []Scenario, candidate ai.ProviderConfig,
 	llm Record, hooks *certifyHooks, log *slog.Logger,
 ) ([]Record, error) {
@@ -92,9 +93,9 @@ func certifyRouteFor(ctx context.Context, cfg RunnerConfig, task ai.Task, scenar
 	if err != nil {
 		return nil, err
 	}
-	for _, rec := range records {
+	for i, rec := range records {
 		if err := WriteRecord(cfg.RecordDir, rec); err != nil {
-			return nil, fmt.Errorf("task %s: writing the route record for site %s: %w", task, rec.Site, err)
+			return records[:i], fmt.Errorf("task %s: writing the route record for site %s: %w", task, rec.Site, err)
 		}
 		log.InfoContext(ctx, "aicert: route record", "task", string(task), "site", rec.Site,
 			"verdict", rec.Verdict, "reliability", rec.Reliability, "fallback_rate", rec.Route.FallbackRate)
@@ -109,6 +110,7 @@ func (leg decisionLeg) certifyRoute(ctx context.Context, log *slog.Logger) ([]Re
 	if err != nil || len(stamps) == 0 {
 		return nil, err
 	}
+	//nolint:contextcheck // a router outlives this call; the health writes it may queue run on the drain goroutine, which owns its own deadline by design
 	client, rec, err := leg.routeClient()
 	if err != nil {
 		return nil, err
@@ -132,11 +134,7 @@ func (leg decisionLeg) certifyRoute(ctx context.Context, log *slog.Logger) ([]Re
 	}
 	records := make([]Record, 0, len(sites))
 	for _, site := range sites {
-		built, err := leg.buildRouteRecord(site, bySite[site])
-		if err != nil {
-			return nil, fmt.Errorf("aicert: task %s site %s: route leg: %w", leg.task, site, err)
-		}
-		records = append(records, built)
+		records = append(records, leg.buildRouteRecord(site, bySite[site]))
 	}
 	return records, nil
 }
@@ -229,13 +227,14 @@ func finishRouteStats(s *RouteStats, runs int) {
 
 // buildRouteRecord folds one site's chain runs into its route record, graded
 // by the rule a completion record is: Verdict over every scenario's runs.
-func (leg decisionLeg) buildRouteRecord(site string, sets []routeScenarioRuns) (Record, error) {
+func (leg decisionLeg) buildRouteRecord(site string, sets []routeScenarioRuns) Record {
 	var total RouteStats
 	var calls []ai.Call
 	verdictSets := make([]ScenarioRuns, 0, len(sets))
 	rows := make([]ScenarioRecord, 0, len(sets))
 	stamps := make(map[string]string, len(sets))
 	runs, passed := 0, 0
+	var reported [4]int
 	for _, set := range sets {
 		stats, results := foldRouteRuns(set.scenario, set.runs)
 		addRouteStats(&total, stats)
@@ -249,31 +248,31 @@ func (leg decisionLeg) buildRouteRecord(site string, sets []routeScenarioRuns) (
 		stamps[set.scenario.Name] = set.stamp
 		runs += len(results)
 		passed += row.Passed
+		reported[0], reported[1] = reported[0]+row.ReportedAccepted, reported[1]+row.ReportedWrongAnswer
+		reported[2], reported[3] = reported[2]+row.ReportedInvalid, reported[3]+row.ReportedAbstained
 		calls = append(calls, set.calls...)
 	}
 	finishRouteStats(&total, runs)
-	rec, err := routeUsage(calls, runs)
-	if err != nil {
-		return Record{}, err
-	}
+	rec := routeUsage(calls, runs)
 	total.ReviewProvider, total.ReviewModel = leg.candidate.Provider, leg.candidate.Model
 	rec.Task, rec.Kind, rec.Site = string(leg.task), KindRoute, site
 	rec.Provider, rec.Model, rec.EnvClass = leg.lane.Provider, leg.lane.Model, string(leg.profile)
 	rec.PromptVersion, rec.CorpusVersion = FoldScenarioStamps(stamps), corpusVersionV1
 	rec.Verdict, rec.Reliability = Verdict(verdictSets...)
 	rec.Runs, rec.Passed = runs, passed
+	rec.ReportedAccepted, rec.ReportedWrongAnswer, rec.ReportedInvalid, rec.ReportedAbstained = reported[0], reported[1], reported[2], reported[3]
 	rec.CertifiedScope = aitasks.ScopeFullInvocation
 	rec.ContextScopes = []string{}
 	rec.Route, rec.Scenarios = &total, rows
-	return rec, nil
+	return rec
 }
 
 // routeUsage is a record holding the chain's per-call latency and its tokens
 // per run: a run's tokens are every call it made, both models together.
-func routeUsage(calls []ai.Call, runs int) (Record, error) {
+func routeUsage(calls []ai.Call, runs int) Record {
 	rec := Record{RanAt: nowFunc().UTC().Format(time.RFC3339)}
 	if len(calls) == 0 || runs == 0 {
-		return rec, nil
+		return rec
 	}
 	latencies := make([]int64, 0, len(calls))
 	tokensIn, tokensOut := 0, 0
@@ -286,5 +285,5 @@ func routeUsage(calls []ai.Call, runs int) (Record, error) {
 	rec.LatencyP50, rec.LatencyP95 = percentile(latencies, 0.50), percentile(latencies, 0.95)
 	rec.MeanTokensIn, rec.MeanTokensOut = tokensIn/runs, tokensOut/runs
 	rec.MeanTokens = rec.MeanTokensIn + rec.MeanTokensOut
-	return rec, nil
+	return rec
 }

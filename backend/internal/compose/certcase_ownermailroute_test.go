@@ -73,12 +73,18 @@ func TestTheMailRouteGradesWhatTheReaderIsShown(t *testing.T) {
 		want   aitasks.RouteRun
 	}{
 		"settled by the decisions": {scriptedMail{choices: settled}, aitasks.RouteRun{Outcome: aitasks.Outcome{Result: aitasks.OutcomeAccepted}, DecisionCalls: 2}},
-		"handed to the review model": {scriptedMail{choices: open, review: review},
-			aitasks.RouteRun{Outcome: aitasks.Outcome{Result: aitasks.OutcomeAccepted}, DecisionCalls: 2, ReviewCalls: 1, Reviewed: true}},
-		"a decision the chain cannot read": {scriptedMail{choices: map[string]string{"work": "perhaps"}},
-			aitasks.RouteRun{Outcome: aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: "expected yes, got abstain"}, DecisionCalls: 1, Undecided: true}},
-		"no usable decision": {scriptedMail{undecided: true},
-			aitasks.RouteRun{Outcome: aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: "expected yes, got abstain"}, DecisionCalls: 1, Undecided: true}},
+		"handed to the review model": {
+			scriptedMail{choices: open, review: review},
+			aitasks.RouteRun{Outcome: aitasks.Outcome{Result: aitasks.OutcomeAccepted}, DecisionCalls: 2, ReviewCalls: 1, Reviewed: true},
+		},
+		"a decision the chain cannot read": {
+			scriptedMail{choices: map[string]string{"work": "perhaps"}},
+			aitasks.RouteRun{Outcome: aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: "expected yes, got abstain"}, DecisionCalls: 1, Undecided: true},
+		},
+		"no usable decision": {
+			scriptedMail{undecided: true},
+			aitasks.RouteRun{Outcome: aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: "expected yes, got abstain"}, DecisionCalls: 1, Undecided: true},
+		},
 	} {
 		run, err := c.RunRoute(t.Context(), tc.client)
 		if err != nil || run != tc.want {

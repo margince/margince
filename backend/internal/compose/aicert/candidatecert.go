@@ -66,24 +66,25 @@ func certifyCandidate(ctx context.Context, cfg RunnerConfig, task ai.Task, scena
 	if c.Rung != 0 {
 		return []Record{rec}, nil
 	}
-	// A decision record is graded over the task's whole corpus and carries no
-	// rows to merge, so a filtered run leaves it as committed.
+	// A decision or route record is graded over the task's whole corpus, so a
+	// filtered run leaves it as committed.
 	if scenarios.subset {
-		log.InfoContext(ctx, "aicert: decision leg skipped — SITE= / SCENARIO= measured part of the task", "task", string(task))
+		log.InfoContext(ctx, "aicert: decision and route legs skipped — SITE= / SCENARIO= measured part of the task", "task", string(task))
 		return []Record{rec}, nil
 	}
 	decisions, err := certifyDecisionsFor(ctx, cfg, task, scenarios.measured, c.Binding, rec, hooks, log)
-	if err != nil {
-		log.ErrorContext(ctx, "aicert: decision leg failed — no decision record written", "task", string(task), "err", err)
-		return []Record{rec}, fmt.Errorf("task %s: %w", task, err)
-	}
 	written := append([]Record{rec}, decisions...)
-	routes, err := certifyRouteFor(ctx, cfg, task, scenarios.measured, c.Binding, rec, hooks, log)
 	if err != nil {
-		log.ErrorContext(ctx, "aicert: route leg failed — no route record written", "task", string(task), "err", err)
+		log.ErrorContext(ctx, "aicert: decision leg failed", "task", string(task), "written", len(decisions), "err", err)
 		return written, fmt.Errorf("task %s: %w", task, err)
 	}
-	return append(written, routes...), nil
+	routes, err := certifyRouteFor(ctx, cfg, task, scenarios.measured, c.Binding, rec, hooks, log)
+	written = append(written, routes...)
+	if err != nil {
+		log.ErrorContext(ctx, "aicert: route leg failed", "task", string(task), "written", len(routes), "err", err)
+		return written, fmt.Errorf("task %s: %w", task, err)
+	}
+	return written, nil
 }
 
 // taskScenarios is what one task's certification measures, and the task's

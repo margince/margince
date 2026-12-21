@@ -28,8 +28,10 @@ func TestTheRouteReportNamesBothModelsAndWhereRunsEnded(t *testing.T) {
 		}},
 	})
 	fields := strings.Fields(strings.Split(out, "\n")[4])
-	want := []string{"mail_assessment/classification", aicert.StatusCurrent, aicert.VerdictCertified, "decider", "·", "decide-1",
-		"reviewer", "·", "review-1", "cloud_frontier", "4", "4", "3", "0", "1", "0", "0", "0.25"}
+	want := []string{
+		"mail_assessment/classification", aicert.StatusCurrent, aicert.VerdictCertified, "decider", "·", "decide-1",
+		"reviewer", "·", "review-1", "cloud_frontier", "4", "4", "3", "0", "1", "0", "0", "0.25",
+	}
 	if strings.Join(fields, " ") != strings.Join(want, " ") {
 		t.Errorf("route row = %q, want %q", fields, want)
 	}

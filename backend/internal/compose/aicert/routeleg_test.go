@@ -91,9 +91,9 @@ func (s *scriptedChain) Complete(context.Context, model.Request) (model.Response
 	return model.Response{Text: labelWidget}, nil
 }
 
-func chainedCensus(t *testing.T, task ai.Task, form widgetForm) *aitasks.Registry {
+func chainedCensus(t *testing.T, form widgetForm) *aitasks.Registry {
 	t.Helper()
-	site := aitasks.Site{Task: task, Variant: widgetVariant, Kind: ai.SiteKindOneShot}
+	site := aitasks.Site{Task: ai.TaskSiteTriage, Variant: widgetVariant, Kind: ai.SiteKindOneShot}
 	r := aitasks.NewRegistry()
 	r.Register(site)
 	r.BindCase(site, chainedWidgetCases{decidingWidgetCases{site: site, form: form}})
@@ -107,7 +107,7 @@ func TestTheRouteLegCountsWhereEachRunEnded(t *testing.T) {
 	task := ai.TaskSiteTriage
 	sc := decidingScenario("basic", task)
 	cfg := RunnerConfig{
-		Census: chainedCensus(t, task, defaultWidgetForm()), RecordDir: t.TempDir(),
+		Census: chainedCensus(t, defaultWidgetForm()), RecordDir: t.TempDir(),
 		Routing: &ai.RoutingConfig{Profile: ai.ProfileCloudFrontier, Decisions: &jevLane},
 	}
 	llm := Record{Scenarios: []ScenarioRecord{{Scenario: sc.Name, Runs: 4}}}
@@ -129,6 +129,10 @@ func TestTheRouteLegCountsWhereEachRunEnded(t *testing.T) {
 	}
 	if rec.Kind != KindRoute || rec.Site != widgetVariant || rec.Model != jevLane.Model || rec.Runs != 4 || rec.Passed != 2 {
 		t.Errorf("record = %s/%s %s runs %d passed %d", rec.Kind, rec.Site, rec.Model, rec.Runs, rec.Passed)
+	}
+	if rec.ReportedAccepted != 2 || rec.ReportedWrongAnswer != 2 || rec.ReportedInvalid != 0 || rec.ReportedAbstained != 0 {
+		t.Errorf("reported = %d accepted, %d wrong, %d invalid, %d abstained; want the four runs as 2 accepted and 2 wrong",
+			rec.ReportedAccepted, rec.ReportedWrongAnswer, rec.ReportedInvalid, rec.ReportedAbstained)
 	}
 	if rec.Verdict != VerdictNotSupported {
 		t.Errorf("verdict = %s, want %s: half the runs stored a wrong answer", rec.Verdict, VerdictNotSupported)
@@ -158,11 +162,11 @@ func TestTheRouteStampFollowsBothHalvesOfTheChain(t *testing.T) {
 		}
 		return stamps[sc.Name]
 	}
-	base := stamp(chainedCensus(t, task, defaultWidgetForm()))
+	base := stamp(chainedCensus(t, defaultWidgetForm()))
 	criterion, system := defaultWidgetForm(), defaultWidgetForm()
 	criterion.criterion = "the subject is any widget"
 	system.system = "Name the subject."
-	if base == "" || stamp(chainedCensus(t, task, criterion)) == base || stamp(chainedCensus(t, task, system)) == base {
+	if base == "" || stamp(chainedCensus(t, criterion)) == base || stamp(chainedCensus(t, system)) == base {
 		t.Error("the route stamp did not follow a change to one half of the chain")
 	}
 	if got := stamp(decidingCensus(t, task, defaultWidgetForm())); got != "" {
@@ -175,7 +179,7 @@ func TestTheRouteStampFollowsBothHalvesOfTheChain(t *testing.T) {
 func TestARouteRecordGoesStaleWhenItsChainMoves(t *testing.T) {
 	task := ai.TaskSiteTriage
 	sc := decidingScenario("basic", task)
-	census := chainedCensus(t, task, defaultWidgetForm())
+	census := chainedCensus(t, defaultWidgetForm())
 	cfg := RunnerConfig{Census: census, RecordDir: t.TempDir(), Routing: &ai.RoutingConfig{Profile: ai.ProfileCloudFrontier, Decisions: &jevLane}}
 	llm := Record{Scenarios: []ScenarioRecord{{Scenario: sc.Name, Runs: 1}}}
 	hooks := &certifyHooks{routeClient: &scriptedChain{choices: []string{labelWidget}}}
@@ -200,7 +204,7 @@ func TestARouteRecordGoesStaleWhenItsChainMoves(t *testing.T) {
 	if got := statusUnder(census); got != StatusCurrent {
 		t.Errorf("status under the chain it measured = %s, want %s", got, StatusCurrent)
 	}
-	if got := statusUnder(chainedCensus(t, task, moved)); got != StatusStale {
+	if got := statusUnder(chainedCensus(t, moved)); got != StatusStale {
 		t.Errorf("status after the question moved = %s, want %s", got, StatusStale)
 	}
 }

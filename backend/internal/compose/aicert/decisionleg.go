@@ -161,7 +161,8 @@ func (leg decisionLeg) askScenario(ctx context.Context, router *ai.Router, rec *
 
 // certifyDecisionsFor runs task's decision leg when the run binds a lane, and
 // writes each site's record beside the LLM record llm. The LLM record is
-// already written: a decision leg that fails costs its own records only.
+// already written: a decision leg that fails costs its own records only. A
+// failed write returns the records written before it.
 func certifyDecisionsFor(ctx context.Context, cfg RunnerConfig, task ai.Task, scenarios []Scenario, candidate ai.ProviderConfig,
 	llm Record, hooks *certifyHooks, log *slog.Logger,
 ) ([]Record, error) {
@@ -183,9 +184,9 @@ func certifyDecisionsFor(ctx context.Context, cfg RunnerConfig, task ai.Task, sc
 	if err != nil {
 		return nil, err
 	}
-	for _, rec := range records {
+	for i, rec := range records {
 		if err := WriteRecord(cfg.RecordDir, rec); err != nil {
-			return nil, fmt.Errorf("task %s: writing the decision record for site %s: %w", task, rec.Site, err)
+			return records[:i], fmt.Errorf("task %s: writing the decision record for site %s: %w", task, rec.Site, err)
 		}
 		log.InfoContext(ctx, "aicert: decision record", "task", string(task), "site", rec.Site,
 			"verdict", rec.Verdict, "kept_wrong", rec.Decision.KeptWrong, "fallback_rate", rec.Decision.FallbackRate)

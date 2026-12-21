@@ -61,7 +61,8 @@ func (s *stampMail) DecideMail(_ context.Context, site string, q decision.Reques
 		return decision.Response{}, err
 	}
 	s.requests = append(s.requests, "decision "+site+" "+digest)
-	out := decision.Response{Answers: map[string]decision.Answer{}}
+	// The chain refuses an answer that read no input, as it refuses a failed call.
+	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 1}
 	for key, question := range q.Questions {
 		if labels := slices.Sorted(maps.Keys(question.Criteria)); len(labels) > 0 {
 			out.Answers[key] = decision.Answer{Choice: s.choose(labels), Confidence: 1}

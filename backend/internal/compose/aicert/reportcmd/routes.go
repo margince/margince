@@ -19,7 +19,7 @@ import (
 )
 
 var routeColumns = []string{
-	"SITE", "STATUS", "VERDICT", "DECISION_MODEL", "REVIEW_MODEL", "ENV", "RUNS", "PASSED",
+	siteColumn, statusColumn, "VERDICT", "DECISION_MODEL", "REVIEW_MODEL", envColumn, runsColumn, "PASSED",
 	"SETTLED", "SETTLED_WRONG", "REVIEWED", "REVIEWED_WRONG", "UNDECIDED", "FALLBACK_RATE",
 }
 

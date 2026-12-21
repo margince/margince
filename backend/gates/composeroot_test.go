@@ -554,8 +554,8 @@ const (
 	// Raised by 123 for the narrowed classification review cases.
 	// Raised by 13 for the signature phone link test.
 	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher.
-	// It also carries the upgrade that copies the Default decision model to Premium. Raised by 88 for the tests of the mail certification route.
-	composeRootTestLines = 381_694
+	// It also carries the upgrade that copies the Default decision model to Premium. Raised by 94 for the tests of the mail certification route.
+	composeRootTestLines = 381_700
 )
 
 // A read under these floors stopped early or read the wrong place, and would
