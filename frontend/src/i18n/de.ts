@@ -28101,6 +28101,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.check.failed": "Markiere den Text und kopiere ihn manuell.",
   "daily.priority.open": "Aufgabe öffnen",
   "daily.priority.nextAvailable": "Als Nächstes verfügbar",
+  "daily.priority.suggestedByAi": "Von der Margince-KI vorgeschlagen",
   "daily.priority.openTasks": "Dringende Aufgaben in deiner Worklist",
   "daily.priority.quiet": "Gerade keine Prioritäten.",
   "daily.priority.unassessed_one": "{count} Deal ist noch nicht bewertet.",

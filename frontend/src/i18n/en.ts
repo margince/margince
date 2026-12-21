@@ -27548,6 +27548,7 @@ export const en = {
   "daily.check.failed": "Select the text and copy it manually.",
   "daily.priority.open": "Open task",
   "daily.priority.nextAvailable": "Next available",
+  "daily.priority.suggestedByAi": "Suggested by Margince AI",
   "daily.priority.openTasks": "Urgent tasks in your Worklist",
   "daily.priority.quiet": "No priorities right now.",
   "daily.priority.unassessed_one": "{count} deal is not assessed yet.",

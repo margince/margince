@@ -183,3 +183,15 @@ func TestQualificationOnlyTravelsWithVisibleLeads(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryGoalThatWritesAboutRecordsCarriesTheStoredNameRule(t *testing.T) {
+	specs := append(Catalog(), HomeReviewSpec())
+	for _, spec := range specs {
+		if !strings.Contains(spec.Goal, storedNameRule) {
+			t.Errorf("%s: goal lost the stored-name rule", spec.Name)
+		}
+	}
+	if !strings.Contains(storedNameRule, "only by the name in its fact") {
+		t.Error("the stored-name rule no longer says to use the stored name")
+	}
+}

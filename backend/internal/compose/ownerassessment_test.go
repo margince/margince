@@ -136,8 +136,8 @@ func TestOwnerMailUsesTopicCuesWithoutSendingFileNames(t *testing.T) {
 	}
 	e.Authored = "Unsubscribe here. Verification\ncode: never-export"
 	input = ownerEvidence(e)
-	if !input.Local.Flags["marketing"] || strings.Contains(input.Short.Current, "never-export") {
-		t.Fatal("missed promotion or split access code")
+	if input.Local.Flags["marketing"] || strings.Contains(input.Short.Current, "never-export") {
+		t.Fatal("wording established a list or exposed a split access code")
 	}
 }
 

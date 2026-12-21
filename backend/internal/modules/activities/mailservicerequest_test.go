@@ -125,3 +125,50 @@ func TestSigningReceiptRequiresCorroboration(t *testing.T) {
 		t.Fatal("unauthenticated receipt")
 	}
 }
+
+func TestServiceNoteRequiresIndependentDeliveryProof(t *testing.T) {
+	at := time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC)
+	const body = "Jörg Müller shared a document with you.\r\n\r\nhttps://docs.google.com/document/d/demo\r\n"
+	const ask = "Can you check the amounts?"
+	for _, tc := range []struct {
+		name   string
+		change func(*MailSource, *mailSenderFacts, *storekit.MailEnvelope)
+		want   bool
+	}{
+		{"direct", nil, true},
+		{"foreign link", func(s *MailSource, _ *mailSenderFacts, _ *storekit.MailEnvelope) {
+			s.Body = "Alex shared a document with you. https://docs.google.com.example/item " + ask
+		}, false},
+		{"second link", func(s *MailSource, _ *mailSenderFacts, _ *storekit.MailEnvelope) {
+			s.Body += " https://docs.google.com/second"
+		}, false},
+		{"unknown service", func(_ *MailSource, f *mailSenderFacts, m *storekit.MailEnvelope) {
+			f.address = "no-reply@docs.google.com.example"
+			m.From = []string{f.address}
+		}, false},
+		{"unverified", func(_ *MailSource, f *mailSenderFacts, _ *storekit.MailEnvelope) { f.authenticated = false }, false},
+		{"copy", func(s *MailSource, _ *mailSenderFacts, _ *storekit.MailEnvelope) { s.Role.Role = "copy" }, false},
+		{"second recipient", func(_ *MailSource, _ *mailSenderFacts, m *storekit.MailEnvelope) {
+			m.To = append(m.To, "two@example.test")
+		}, false},
+		{"edited", func(_ *MailSource, f *mailSenderFacts, _ *storekit.MailEnvelope) { f.intact = false }, false},
+		{"forward", func(s *MailSource, _ *mailSenderFacts, _ *storekit.MailEnvelope) { s.Subject = "Fwd: file" }, false},
+		{"reply", func(s *MailSource, _ *mailSenderFacts, _ *storekit.MailEnvelope) { s.Subject = "Re: file" }, false},
+		{"quoted", func(s *MailSource, _ *mailSenderFacts, _ *storekit.MailEnvelope) { s.Body = body + "> " + ask }, false},
+		{"file", func(s *MailSource, _ *mailSenderFacts, _ *storekit.MailEnvelope) { s.DocumentState = mailUnread }, false},
+		{"list", func(_ *MailSource, _ *mailSenderFacts, m *storekit.MailEnvelope) { m.List = true }, false},
+	} {
+		s := MailSource{Activity: "a", Seat: "reader", SourceRevision: "1", OwnerRevision: "1", ParticipantRevision: "1", Origin: mailMachine, Body: body + ask, BodyState: mailComplete, DocumentState: mailNoFiles, At: at, Role: storekit.MailRoleProof{Role: mailDirect, Since: at}}
+		f := mailSenderFacts{address: "noreply@docs.google.com", intact: true, machine: true, authenticated: true}
+		m := storekit.MailEnvelope{From: []string{f.address}, To: []string{"one@example.test"}}
+		if tc.change != nil {
+			tc.change(&s, &f, &m)
+		}
+		s.serviceEvent = f.serviceEvent(s, m)
+		s.Delivery.Authenticated, s.Delivery.Original = f.authenticated, f.intact
+		e, err := ProjectMail(s)
+		if err != nil || e.CanCiteRequest() != tc.want || tc.want && e.Authored != ask {
+			t.Errorf("%s: eligible %v, context %v, err %v", tc.name, e.CanCiteRequest(), e.HasContext, err)
+		}
+	}
+}
