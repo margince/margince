@@ -160,6 +160,9 @@ The [mail route](../../backend/internal/modules/ai/mailbinding.go) asks the mode
 Premium decision tier, or the tier set for `mail_assessment` under **AI tasks**. It writes
 its review on the first tier of the `mail_assessment` ladder that answers at the same
 host, so the private text reaches one vendor. Mail does not fall back to a second tier.
+The ladder is `frontier`, then `premium`, then `cheap_cloud`. So mail reviews on the
+strongest tier at that host, unless a `task_ladders` entry for `mail_assessment` sets
+another order.
 With no model on that decision tier, or no ladder tier at its host, mail assessment does
 not run. The Gemini preset puts `mail_assessment` on `premium` and holds Google's decision
 model as a commented `premium_decisions` line; take the `#` off it to turn mail on.
