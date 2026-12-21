@@ -487,3 +487,61 @@
 .scheduledsends-loading .scheduledsends-rail::after {
   border-color: var(--borderSubtle);
 }
+
+/* A tab whose rows take a box gives every day's panel the box's column, at the
+   box's width, so the times of all its days keep one edge. */
+.scheduledsends-view-picks .scheduledsends-list {
+  grid-template-columns:
+    auto var(--space-6) var(--scheduledsendsTimeTrack) minmax(0, 1fr)
+    auto minmax(var(--controlHeight), auto);
+}
+
+.scheduledsends-view-picks .scheduledsends-send {
+  grid-template-areas:
+    "rail pick time head verbs verbs"
+    "rail . . caption verbs verbs"
+    "rail . . notes verbs verbs";
+}
+
+/* The 16px box in its own 24px column clears WCAG 2.5.8 by spacing, as the
+   list table's box does. */
+.scheduledsends-pickcell {
+  grid-area: pick;
+  display: flex;
+  align-items: center;
+  inline-size: var(--space-6);
+  block-size: 1lh;
+}
+
+/* Inset: the day's panel clips what is drawn outside its rows. */
+.scheduledsends-list > li[data-send]:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: calc(var(--space-1) / -2);
+}
+
+/* Up through the scroller's top gap, so no row shows above the stuck bar. */
+.scheduledsends-bulk {
+  position: sticky;
+  inset-block-start: calc(var(--pageGapTop) * -1);
+  z-index: 1;
+}
+
+.scheduledsends-bulkzone {
+  margin: 0 0 var(--space-2);
+  text-wrap: pretty;
+}
+
+@container (max-width: 40rem) {
+  .scheduledsends-view-picks .scheduledsends-list {
+    grid-template-columns: auto var(--space-6) auto minmax(0, 1fr);
+  }
+
+  .scheduledsends-view-picks .scheduledsends-send {
+    grid-template-areas:
+      "rail pick time badge"
+      "rail . subject subject"
+      "rail . caption caption"
+      "rail . notes notes"
+      "rail . verbs verbs";
+  }
+}

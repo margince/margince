@@ -77,7 +77,7 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
       await waitFor(() =>
         expect(
           urls.some((url) =>
-            url.includes("lead_flow=" + direction.toLowerCase()),
+            url.includes(`lead_flow=${direction.toLowerCase()}`),
           ),
         ).toBe(true),
       );
