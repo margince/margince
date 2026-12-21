@@ -93,7 +93,7 @@ func NewOwedClassifier(pool *pgxpool.Pool, brain completer, now func() time.Time
 	db := InstallationDB(pool)
 	return &OwedClassifier{
 		pool: pool,
-		store: activities.NewStore(db).WithOwnDomains(
+		store: activities.NewStore(db.Bounded(activities.OwedReadBudget)).WithOwnDomains(
 			ownDomainReader{store: capture.NewOwnDomainStore(db)}).WithRecordZone(installationZoneTx).WithWorkingHours(workingHoursResolver(pool)),
 		caps:  capture.NewPassCaps(db),
 		brain: brain,

@@ -196,7 +196,11 @@ func (s *Store) OwedBacklog(ctx context.Context, ruleset string, asOf time.Time,
 	// message, to a model. OwedRestale composes no row-scope clause of its own,
 	// so without this any principal holding activity:read that ever reached it
 	// would read every judged message in the installation.
-	if err := requireSystemReader(ctx); err != nil {
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.Type != principal.PrincipalSystem {
+		return nil, time.Time{}, apperrors.ErrPermissionDenied
+	}
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, time.Time{}, err
 	}
 	if ruleset == "" {
@@ -204,7 +208,7 @@ func (s *Store) OwedBacklog(ctx context.Context, ruleset string, asOf time.Time,
 	}
 	var out []OwedCandidate
 	var readAt time.Time
-	err := s.owedReadTx(ctx, func(tx pgx.Tx) error {
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		// The DATABASE's clock, which is the one owed_verdict_at is stamped
 		// with. SetOwedVerdict compares the two, so taking this from the
 		// caller's clock would compare two unsynchronised sources.
@@ -301,7 +305,11 @@ func (s *Store) OwedRestale(ctx context.Context, ruleset string, limit, bodyLimi
 	// message, to a model. OwedRestale composes no row-scope clause of its own,
 	// so without this any principal holding activity:read that ever reached it
 	// would read every judged message in the installation.
-	if err := requireSystemReader(ctx); err != nil {
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.Type != principal.PrincipalSystem {
+		return nil, time.Time{}, apperrors.ErrPermissionDenied
+	}
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, time.Time{}, err
 	}
 	if ruleset == "" {
@@ -309,7 +317,7 @@ func (s *Store) OwedRestale(ctx context.Context, ruleset string, limit, bodyLimi
 	}
 	var out []OwedCandidate
 	var readAt time.Time
-	err := s.owedReadTx(ctx, func(tx pgx.Tx) error {
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		// The database's clock, for SetOwedVerdict's comparison. See OwedBacklog.
 		if err := tx.QueryRow(ctx, `SELECT now()`).Scan(&readAt); err != nil {
 			return err
