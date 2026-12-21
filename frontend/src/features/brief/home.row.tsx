@@ -84,7 +84,7 @@ function RowTitle({
   "title" | "titleHref" | "onTitle" | "selected" | "titleVoice"
 >) {
   const current = selected ? ({ "aria-current": "true" } as const) : {};
-  const title = titleVoice ? <Voice as="span">{words}</Voice> : words;
+  const title = titleVoice ? <Voice inline>{words}</Voice> : words;
   return titleHref ? (
     <AppLink className="home-row-title" href={titleHref} {...current}>
       {title}

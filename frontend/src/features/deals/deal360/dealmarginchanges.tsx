@@ -72,9 +72,7 @@ export function DealMarginceChangesCard({
           <OverviewRow
             key={change.id}
             title={
-              <Voice as="span">
-                {receiptSummary(change, t, locale, zone)}
-              </Voice>
+              <Voice inline>{receiptSummary(change, t, locale, zone)}</Voice>
             }
             sub={
               <>

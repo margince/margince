@@ -163,7 +163,7 @@ export function HandledForYouPanel() {
                     render: (row: Receipt) => (
                       <>
                         {row.subject?.type === "deal" ? (
-                          <Voice as="span">
+                          <Voice inline>
                             {receiptSummary(row, t, locale, readerZone)}
                           </Voice>
                         ) : (

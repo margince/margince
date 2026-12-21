@@ -70,6 +70,94 @@ export const InASentence: Story = {
   },
 };
 
+// In a line of other words, the mark leads them and the line keeps its look.
+export const Inline: Story = {
+  render: () => (
+    <p
+      data-testid="line"
+      style={{ inlineSize: "14rem", color: "var(--textSecondary)" }}
+    >
+      Listen for <Voice inline>a concrete deliverable and a start window</Voice>{" "}
+      before you name a price.
+    </p>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the inline voice wears no bubble and takes the line's colour and size
+    const line = await within(canvasElement).findByTestId("line");
+    const voice = line.querySelector(".voice");
+    const said = line.querySelector(".voice-words");
+    if (!(voice instanceof HTMLElement) || !(said instanceof HTMLElement))
+      throw new Error("no inline voice drawn");
+    const mark = getComputedStyle(voice, "::before");
+    await expect(getComputedStyle(voice).display).toBe("inline");
+    await expect(mark.maskImage).not.toBe("none");
+    await expect(mark.paddingInlineStart).toBe("14px");
+    await expect(line.querySelector(".voice-bubble, .voice-name")).toBeNull();
+    await expect(getComputedStyle(said).color).toBe(
+      getComputedStyle(line).color,
+    );
+    await expect(getComputedStyle(said).fontSize).toBe(
+      getComputedStyle(line).fontSize,
+    );
+    await expect(getComputedStyle(said).fontFamily).toMatch(/Serif/);
+    await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+  },
+};
+
+// A row title that is a link: the words stay the link's, and the mark never
+// ends a line its words start the next.
+export const InlineInALink: Story = {
+  render: () => (
+    <a
+      href="#deal"
+      data-testid="link"
+      style={{ display: "block", inlineSize: "9rem" }}
+    >
+      <Voice inline>Ask Northwind for the signed scope</Voice>
+    </a>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the mark sits on the first line of a title that wraps
+    const link = await within(canvasElement).findByTestId("link");
+    const voice = link.querySelector(".voice");
+    const said = link.querySelector(".voice-words");
+    const first = said?.firstChild;
+    if (!(voice instanceof HTMLElement) || !(said instanceof HTMLElement))
+      throw new Error("no inline voice drawn");
+    if (!first) throw new Error("the voice has no words");
+    await expect(said.getClientRects().length).toBeGreaterThan(1);
+    const firstWord = document.createRange();
+    firstWord.setStart(first, 0);
+    firstWord.setEnd(first, 1);
+    await expect(firstWord.getBoundingClientRect().top).toBeCloseTo(
+      voice.getClientRects()[0].top,
+      0,
+    );
+    await expect(getComputedStyle(said).color).toBe(
+      getComputedStyle(link).color,
+    );
+  },
+};
+
+// The bubble where its place already says who speaks.
+export const Quiet: Story = {
+  args: { quiet: true },
+  play: async ({ canvasElement }) => {
+    // browser: layout, a quiet bubble draws its words with no speaker line
+    const voice = canvasElement.querySelector(".voice");
+    if (!(voice instanceof HTMLElement)) throw new Error("no voice drawn");
+    await expect(voice.querySelector(".voice-name")).toBeNull();
+    await expect(voice.getAttribute("role")).toBe("note");
+    const bubble = voice.querySelector(".voice-bubble");
+    const said = voice.querySelector(".voice-words");
+    if (!(bubble instanceof HTMLElement) || !(said instanceof HTMLElement))
+      throw new Error("no bubble drawn");
+    const box = bubble.getBoundingClientRect();
+    const words = said.getBoundingClientRect();
+    await expect(words.top - box.top).toBeLessThan(8);
+  },
+};
+
 export const NarrowColumn: Story = {
   render: () => (
     <div data-testid="column" style={{ inlineSize: "12rem" }}>
@@ -123,6 +211,10 @@ export const InATableCell: Story = {
 export const SentenceDark: Story = { globals: { theme: "dark" } };
 
 export const RunDark: Story = { ...Run, globals: { theme: "dark" } };
+
+export const InlineDark: Story = { ...Inline, globals: { theme: "dark" } };
+
+export const QuietDark: Story = { ...Quiet, globals: { theme: "dark" } };
 
 export const SentencePhone: Story = {
   globals: { viewport: { value: "phone" } },

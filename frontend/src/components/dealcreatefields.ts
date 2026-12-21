@@ -82,7 +82,7 @@ export function useDealCreateFields(
             percent,
           })
         : t("deals.createChance", { stage: stage.name, percent });
-    return createElement(Voice, { as: "span" }, line);
+    return createElement(Voice, { inline: true }, line);
   };
 
   // A quarter ends in month 3, 6, 9 or 12: the next one is the end after this.

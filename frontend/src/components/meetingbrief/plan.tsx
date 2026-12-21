@@ -90,7 +90,7 @@ export function Headline({
           />
         </div>
         <p className="mb-sub">
-          <Voice as="span">{objective.caveat}</Voice>
+          <Voice inline>{objective.caveat}</Voice>
         </p>
       </section>
     );
@@ -229,7 +229,7 @@ export function PlanRun({
               />
               <p className="mb-sub">
                 <em>{t("contact.meeting.question.listenFor")}</em>{" "}
-                <Voice as="span">{question.listen_for}</Voice>
+                <Voice inline>{question.listen_for}</Voice>
               </p>
             </div>
           </li>
@@ -318,7 +318,7 @@ export function LikelyAsks({
               onOpenEmail={onOpenEmail}
             />
             <p className="mb-sub">
-              <Voice as="span">{ask.prepare}</Voice>
+              <Voice inline>{ask.prepare}</Voice>
             </p>
           </li>
         ))}

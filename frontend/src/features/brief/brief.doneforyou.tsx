@@ -182,7 +182,7 @@ function OtherDealChanges({
             aria-current={(linked === "selected" && index === 0) || undefined}
             href={href}
           >
-            <Voice as="span">{receipt.subject?.label}</Voice>
+            <Voice inline>{receipt.subject?.label}</Voice>
           </AppLink>
         ) : (
           <Voice>

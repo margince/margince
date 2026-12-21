@@ -113,7 +113,7 @@ export function ContactCommitmentsCard({
                         onClick={() => setOpenTask(task)}
                       >
                         {subjectByMargince(task) ? (
-                          <Voice as="span">
+                          <Voice inline>
                             {displayedSubject(task) ?? t("task.untitled")}
                           </Voice>
                         ) : (

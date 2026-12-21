@@ -38,15 +38,40 @@ span.voice {
   font: var(--fontAttribution);
   user-select: none;
 }
-.voice-name > svg {
+.voice-mark {
   flex: none;
   inline-size: calc(var(--space-5) / 2);
   block-size: calc(var(--space-5) / 2);
   fill: var(--accent);
 }
 
+/* Without the speaker line the words sit alone, so the top inset meets the bottom. */
+.voice[data-quiet] > .voice-bubble {
+  padding-block-start: var(--space-1);
+}
+
+/* In a line of other words the voice keeps its face and mark only: the line
+   keeps its size, colour and box. */
+.voice[data-inline] {
+  display: inline;
+}
+/* Masked text, not an svg: a line may break after an svg whatever follows it,
+   and never after a word joiner. Its empty alt keeps it out of the name. */
+.voice[data-inline]::before {
+  content: "\2060" / "";
+  padding-inline-start: calc(var(--space-5) / 2 + var(--space-1));
+  background-color: var(--accent);
+  mask: url("./sparks.svg") left center / calc(var(--space-5) / 2) no-repeat;
+}
+.voice[data-inline] > .voice-words {
+  font: var(--fontVoice);
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: -0.0075em;
+}
+
 /* A name, a link, a control or a source inside the voice is not Margince's
    prose: it keeps the face of the screen around it. */
-.voice-bubble :is(a, button, .entity-link, .co-brief-cites) {
+.voice-words :is(a, button, .entity-link, .co-brief-cites) {
   font-family: var(--fontFamilyBody);
 }

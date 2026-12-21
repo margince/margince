@@ -263,7 +263,7 @@ face made an amount or a date look like machine text. In a full row, it pulled t
 
 The fourth is `Geist Serif`: **Margince speaks in serif**, on every screen. It sets what Margince wrote itself, by a model or by a fixed rule: a full sentence, and the title of a task Margince filed. Names, numbers, labels, buttons, chips, empty states, system notices and the buyer's own words stay in the sans face. So does text that has become the user's: a draft once it is in the composer, a task the user typed or renamed. A short line of computed facts ("Best route Alice, of 3 contacts") is a label, not a sentence. A reader sees at once which words are Margince's and which are the buyer's or their own.
 
-A screen sets these words with the `Voice` component (`frontend/src/design-system/voice.tsx`): the serif in a bubble headed by Margince's name, at one size everywhere. A name, a link or a citation chip inside such a sentence keeps the sans. A task title is Margince's when the server sends its subject in `system_display` (`subjectByMargince`), which it stops doing once someone edits the subject.
+A screen sets these words with the `Voice` component (`frontend/src/design-system/voice.tsx`): the serif in a bubble headed by Margince's name, at one size everywhere. Inside a line of other words, such as a row title or a link, `inline` drops the bubble: a small mark leads the serif words, which take the line's size and colour. A name, a link or a citation chip inside such a sentence keeps the sans. A task title is Margince's when the server sends its subject in `system_display` (`subjectByMargince`), which it stops doing once someone edits the subject.
 
 `Geist Serif` ships weight 400 only, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. The few letters it has no glyph for come from Newsreader, which the browser fetches only for a text that holds one. Its tokens all set weight 400. `fonts.css` declares its bold as the same file, so a bold request draws the regular letters.
 
@@ -305,7 +305,7 @@ target for that new build. The shipped sheet may not match it.
 | Display figure | **Outfit**, tabular | The one figure a report view leads with, such as Sales won, at `--fontDisplayFigure`. It sits beside the line of how it was reached. It stays smaller than the greeting, so the readings and the first action fit the first screen. |
 | Body and UI | **Geist** | Everything else, prose included. |
 | Figures | **Geist**, tabular (`.t-num`) | Every amount, count, share in %, length of time and date in a row or a cell. An id is plain body type. |
-| Margince's words | **Geist Serif**, weight 400 | What Margince wrote, on every screen: its sentences and the titles of tasks it filed, through the `Voice` component at 14 on a line of 1.25. Never a name, a number, a label, a button, the buyer's words or the user's own. |
+| Margince's words | **Geist Serif**, weight 400 | What Margince wrote, on every screen: its sentences and the titles of tasks it filed, through the `Voice` component: at 14 on a line of 1.25 in a bubble, or at the line's size inline. Never a name, a number, a label, a button, the buyer's words or the user's own. |
 | Code | **Geist** `Mono` | `<pre>`, `<code>` and `<samp>` through one rule in `base.css`, and the `.code-block` surface; nothing else. A `<kbd>` is body type. |
 
 ## 5. Space, shape, depth

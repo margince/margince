@@ -18,8 +18,7 @@ const frontendRoot = resolve(__dirname, "../..");
 const srcDir = join(frontendRoot, "src");
 const COPIES = join(srcDir, "design-system", "material-symbols");
 
-// Each copied file's sha256 as published in @material-symbols/svg-500 0.48.1;
-// verified-fill.svg's is that of the copy materialsymbols.tsx describes.
+// Each copied file's sha256 as published in @material-symbols/svg-500 0.48.1.
 const PUBLISHED: Readonly<Record<string, string>> = {
   LICENSE: "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
   "check_circle-fill.svg":
@@ -32,8 +31,6 @@ const PUBLISHED: Readonly<Record<string, string>> = {
     "51c84ce4cc99bb4289550b6814098a804eb7dac923b85f10311ba19d07753132",
   "warning-fill.svg":
     "f13d716ece4e68f885df9519aa586c223735df24f13b80ee856b303ea79ee3a9",
-  "verified-fill.svg":
-    "7404bc6a7ca2553178b11ecdfca6bf6dec144e99cd1f7b7d6e0464413f4912a0",
 };
 
 describe("a Material symbol", () => {

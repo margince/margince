@@ -30,7 +30,7 @@ export function RowName({
   const said = (subject: string, rest: string) =>
     voiced ? (
       <>
-        <Voice as="span">{subject}</Voice>
+        <Voice inline>{subject}</Voice>
         {rest}
       </>
     ) : (

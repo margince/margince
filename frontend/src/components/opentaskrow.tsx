@@ -132,7 +132,7 @@ export function OpenTaskRow({
       }
       title={
         title ??
-        (task.voice ? <Voice as="span">{task.subject}</Voice> : task.subject)
+        (task.voice ? <Voice inline>{task.subject}</Voice> : task.subject)
       }
       sub={
         note ? (

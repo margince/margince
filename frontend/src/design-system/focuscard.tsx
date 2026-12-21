@@ -217,7 +217,7 @@ function StatusLine({
                 ·
               </span>
               <span className="focus-card-driver">
-                <Voice as="span">{status.driver}</Voice>
+                <Voice inline>{status.driver}</Voice>
               </span>
             </>
           ) : null}

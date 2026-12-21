@@ -88,7 +88,7 @@ export function DealCard({
                 }
               />
             )}
-            <Voice as="span">
+            <Voice inline>
               <EntityRef kind="deal" id={deal.deal_id} name={deal.deal_name} />
             </Voice>
           </span>

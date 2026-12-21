@@ -33,7 +33,7 @@ export function HomeWorkNext({
             {deal.company && (
               <span className="home-row-context">{deal.company}</span>
             )}
-            <Voice as="span">{deal.reason}</Voice>
+            <Voice inline>{deal.reason}</Voice>
           </li>
         ))}
       </ul>

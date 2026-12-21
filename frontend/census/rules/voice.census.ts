@@ -30,7 +30,7 @@ const SERIF_READ = /var\(\s*--(fontFamilySerif)\s*[,)]/g;
 const SERIF_NAME = /Geist Serif|Newsreader/g;
 const ROLE_CLASS = /(?<![\w-])t-voice(?:-[a-z]+)*(?![\w-])/g;
 const COMPONENT_SELECTOR =
-  /\.voice(?:-bubble|-name|-words)?(?![\w-])|\[data-(?:voice|follows)(?![\w-])/g;
+  /\.voice(?:-bubble|-name|-words|-mark)?(?![\w-])|\[data-(?:voice|follows|quiet|inline)(?![\w-])/g;
 
 /** Comments blanked, keeping every line, so prose about the voice is not a read. */
 const withoutComments = (text: string, file: string) =>
@@ -130,5 +130,5 @@ export const rule: CensusRule = {
     ...roleClassNames(file.rel, file.text),
   ],
   advice:
-    "Set Margince's own words with <Voice as follows> (design-system/voice.tsx); never a t-voice class, a --fontVoice* read, or a selector on the Voice's classes outside voice.css.",
+    "Set Margince's own words with <Voice as follows quiet inline> (design-system/voice.tsx); never a t-voice class, a --fontVoice* read, or a selector on the Voice's classes outside voice.css.",
 };
