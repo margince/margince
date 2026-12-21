@@ -1,0 +1,51 @@
+name: passage_long_newsletter
+task: mail_assessment
+site: passage
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+fixture:
+  subject: "Daily Digest: robots, power and the year ahead"
+  sender: machine
+  bulk: true
+  body: |-
+    Daily Digest
+    View this email in your browser.
+
+    Robots raise another round
+    A warehouse robotics startup closed a large round this week and plans to expand into three new markets next year, according to people familiar with the deal. Read more on our site.
+
+    Data centres book power early
+    Operators are reserving grid capacity years ahead, and some regions now ask for proof of demand before they connect new sites to the network. Read more on our site.
+
+    Payments in the region
+    Cross-border wallets kept growing in the last quarter, while card schemes cut fees for small merchants to keep their share of online checkout. Read more on our site.
+
+    Hiring outlook
+    Recruiters expect a slow first quarter for engineering roles, with more demand for security and data platform skills than for general web development. Read more on our site.
+
+    Policy watch
+    Two governments published draft rules on model transparency; comments are open until the end of next month and industry groups plan joint responses. Read more on our site.
+
+    Startup of the week
+    A logistics marketplace that matches half-empty trucks with small shippers says it now covers most major routes in the south of the country. Read more on our site.
+
+    Events
+    Our year-end meetup moves online. Members get the recording and slides by email; no registration is needed for the live stream. Read more on our site.
+
+    From the archive
+    Five lessons from founders who sold their companies this year, from pricing early to keeping the first ten customers close to the roadmap. Read more on our site.
+
+    Reader poll
+    Most readers said they plan to cut software spending next year, but nearly half still expect to add at least one AI tool to their team. Read more on our site.
+
+    Before you go
+    Thanks for reading this year. We take a short break and return in the second week of January with a longer issue on the year ahead. Read more on our site.
+
+    You are receiving this because you subscribed to the Daily Digest. Unsubscribe or manage your preferences at any time.
+expect:
+  outcome: accepted
+  answer: "no"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

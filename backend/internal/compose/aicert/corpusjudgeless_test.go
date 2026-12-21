@@ -176,6 +176,7 @@ func ownerMailProofs(t *testing.T, scenarios map[string]aicert.Scenario) map[str
 		"action_check_vietnamese_request":      "Anh gửi giúp em báo giá gói triển khai trước thứ Sáu nhé.",
 		"passage_specific":                     "Could you send your feedback by Thursday?",
 		"passage_ordinary":                     "No reply needed.",
+		"passage_long_newsletter":              "A warehouse robotics startup closed a large round this week and plans to expand into three new markets next year, according to people familiar with the deal.",
 		"passage_long_mail_last_line":          "One question before the steering meeting: could you confirm whether your technician can be on site on 14 January for the go-live?",
 	}
 	proofs := make(map[string]judgelessProof)
