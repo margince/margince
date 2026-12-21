@@ -56,40 +56,26 @@
   margin-block: var(--space-5) var(--space-4);
 }
 
-/* The one filled verb stands taller; every other verb is a quiet word. */
+/* One filled verb, then the quiet ones beside it. */
 .task-home-verbs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--gapActions);
+}
+
+.task-home-links + .task-home-verbs {
+  margin-block-start: var(--space-4);
 }
 
 .task-home-verbs .btn-primary,
 .task-home-verbs .btn-ai {
-  --controlHeight: var(--space-12);
   --btnFill: var(--accent);
   --btnInk: var(--textOnAccentControl);
 }
 
-.task-home-verbs .btn-ghost {
-  min-inline-size: 0;
-  padding-inline: 0;
-  border-color: transparent;
-  background: none;
-  box-shadow: none;
-  color: var(--textSecondary);
-}
-
-.task-home-verbs .btn-ghost:hover:not(:disabled, [aria-disabled="true"]) {
-  color: var(--textPrimary);
-}
-
 .task-home-verbs .task-detail-own {
   display: contents;
-}
-
-.task-home-verbs > .overflow-menu:last-child {
-  margin-inline-start: auto;
 }
 
 .task-home-verbs > .task-next-reason {
@@ -156,31 +142,11 @@
   border-block-start: 0;
 }
 
-@media (max-width: 700px) {
-  .task-home-verbs {
-    justify-content: space-between;
-  }
-
-  .task-home-verbs > .btn-primary,
-  .task-home-verbs > .btn-ai,
-  .task-home-verbs > :first-child:is(.btn-primary, .btn-ai) {
-    flex-basis: 100%;
-  }
-
-  .task-home-verbs > .overflow-menu:last-child {
-    margin-inline-start: 0;
-  }
-}
-
-/* A thumb's reach on a phone: every verb, chip and fold row. */
-@media (max-width: 700px) {
-  .task-detail-head.task-home,
-  .task-home-folds {
-    --controlHeight: calc(var(--space-10) + var(--space-1));
-  }
-
-  .task-home-links .chip {
-    min-block-size: var(--controlHeight);
+/* Under a thumb a chip and a fold row take the 44px floor base.css gives every .btn. */
+@media (pointer: coarse) {
+  .task-home-links .chip,
+  .task-home-folds .disclosure-summary {
+    min-block-size: max(var(--controlHeight), 44px);
   }
 }
 

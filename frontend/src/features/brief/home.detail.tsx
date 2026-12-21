@@ -99,11 +99,19 @@ export function DealTasks({
       : tasks.data.length === 0);
   return (
     <>
-      {tasks.data.map((task) => (
-        <Button key={task.id} onClick={() => open(task.id)}>
-          {t("deal360.openTask")} · {task.subject}
-        </Button>
-      ))}
+      {tasks.data.map((task) => {
+        const label = `${t("deal360.openTask")} · ${task.subject}`;
+        return (
+          <Button
+            key={task.id}
+            className="home-task-open"
+            title={label}
+            onClick={() => open(task.id)}
+          >
+            <span>{label}</span>
+          </Button>
+        );
+      })}
       {canPlan && check && (
         <small>{t("activity.audience.workspaceHint")}</small>
       )}
@@ -165,7 +173,7 @@ export function HomeDealDetail({
       )}
       <HomeForecast row={row} />
       {refused && <p className="home-held-note">{refused}</p>}
-      <div className="form-actions">
+      <div className="home-verbs">
         <AppLink className="btn btn-primary" href={dealHref(row)}>
           {t("compose.why.openDeal")}
         </AppLink>

@@ -154,6 +154,10 @@
   margin: var(--space-2) 0 0;
 }
 
+.home-focus-body > .worklist-why-plain {
+  margin-block: var(--space-4);
+}
+
 .home-focus-source {
   margin: var(--space-4) 0 0;
 }
@@ -171,11 +175,6 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
-}
-
-/* The one main action of the panel stands taller than the rest. */
-.home-focus-go .home-main {
-  --controlHeight: var(--space-10);
 }
 
 .home-drawer-foot {
@@ -274,11 +273,28 @@
   margin: 0;
 }
 .home-draft-go,
+.home-verbs,
 .home-drawer-skip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--gapActions);
+}
+.home-verbs {
+  justify-self: stretch;
+  min-inline-size: 0;
+}
+.home-verbs:empty {
+  display: none;
+}
+.home-verbs > small {
+  flex-basis: 100%;
+}
+/* A task's subject is data of any length. */
+.home-task-open > span {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .home-drawer-skip {
   justify-content: space-between;

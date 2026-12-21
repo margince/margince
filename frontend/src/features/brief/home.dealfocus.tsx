@@ -118,7 +118,11 @@ function DealStep({
     );
   }
   if (deal.action?.kind === "create_task" && readersOwn(deal))
-    return <DealTasks key={deal.id} row={deal} open={onOpenTask} />;
+    return (
+      <div className="home-verbs">
+        <DealTasks key={deal.id} row={deal} open={onOpenTask} />
+      </div>
+    );
 
   const draftStart =
     onStartDraft && mayAct(deal, "email", t) ? onStartDraft : undefined;

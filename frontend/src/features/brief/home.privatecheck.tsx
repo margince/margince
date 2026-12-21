@@ -63,7 +63,9 @@ function Questions({
         onChange={(e) => setText(e.currentTarget.value)}
       />
       <CopyCheck text={text.trim()} label={t("daily.check.copy")} />
-      <DealTasks row={row} open={open} check question={text.trim()} />
+      <div className="home-verbs">
+        <DealTasks row={row} open={open} check question={text.trim()} />
+      </div>
       {related && second && (
         <div>
           <AppLink href={dealHref(related)}>{related.name}</AppLink>
@@ -111,9 +113,11 @@ export function PrivateCheck({
   const second = other && who ? question(other, who.name, t) : undefined;
   return (
     <>
-      <div className="form-actions">
-        {!draft && <DealTasks key={row.id} row={row} open={onOpenTask} check />}
-      </div>
+      {!draft && (
+        <div className="home-verbs">
+          <DealTasks key={row.id} row={row} open={onOpenTask} check />
+        </div>
+      )}
       {draft && (
         <Questions
           key={JSON.stringify([row.id, draft, other?.id, second])}
