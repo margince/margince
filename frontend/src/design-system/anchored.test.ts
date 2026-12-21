@@ -223,3 +223,46 @@ it.each([
     expect(result.current.left).toBe(expected);
   },
 );
+
+// A phone caps a wide panel near the screen's width, so an edge always pushes
+// it off its anchor; split evenly, its margins match.
+it.each([
+  { align: "start" as const, triggerLeft: 117 },
+  { align: "end" as const, triggerLeft: 280 },
+])(
+  "centres a phone-wide $align panel an edge pushed off its trigger",
+  ({ align, triggerLeft }) => {
+    vi.stubGlobal("innerHeight", 800);
+    vi.stubGlobal("innerWidth", 390);
+    const trigger = document.createElement("button");
+    trigger.getBoundingClientRect = () =>
+      new DOMRect(triggerLeft, 100, 76, 30);
+    document.body.appendChild(trigger);
+    const anchor = { current: trigger };
+    const panel = panelOf(200, 200);
+    Object.defineProperty(panel.current, "offsetWidth", { value: 366 });
+
+    const { result } = renderHook(() =>
+      useAnchoredToTrigger(true, anchor, panel, align),
+    );
+
+    expect(result.current.left).toBe(12);
+  },
+);
+
+it("keeps a pushed panel at the edge when centring would leave its trigger", () => {
+  vi.stubGlobal("innerHeight", 800);
+  vi.stubGlobal("innerWidth", 768);
+  const trigger = document.createElement("button");
+  trigger.getBoundingClientRect = () => new DOMRect(20, 100, 100, 30);
+  document.body.appendChild(trigger);
+  const anchor = { current: trigger };
+  const panel = panelOf(200, 200);
+  Object.defineProperty(panel.current, "offsetWidth", { value: 400 });
+
+  const { result } = renderHook(() =>
+    useAnchoredToTrigger(true, anchor, panel, "end"),
+  );
+
+  expect(result.current.left).toBe(4);
+});
