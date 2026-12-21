@@ -60,6 +60,11 @@ func TestATaskIsExplainedFromTheMailItCameFrom(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
+		Kind: "email", Subject: new("Parking on Friday"), Body: new("Park behind building B."), Direction: &direction, OccurredAt: new(now.Add(time.Minute)), Source: "manual", Links: link,
+	}); err != nil {
+		t.Fatal(err)
+	}
 	title, due, source := "Follow up on the acceptance", now.Add(48*time.Hour), ids.UUID(mail.Id)
 	task, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "task", Subject: &title, DueAt: &due, Source: "manual", SourceActivityID: &source, Links: link,
@@ -86,6 +91,9 @@ func TestATaskIsExplainedFromTheMailItCameFrom(t *testing.T) {
 	}
 	if lane.calls != 1 {
 		t.Errorf("the model was asked %d times about one unchanged task, want once", lane.calls)
+	}
+	if strings.Contains(lane.saw, "Parking on Friday") || strings.Contains(lane.saw, "building B") {
+		t.Fatal("a newer unrelated email reached the task explanation")
 	}
 	if !strings.Contains(lane.saw, "rota export") {
 		t.Errorf("the request never showed the source mail's words: %s", lane.saw)

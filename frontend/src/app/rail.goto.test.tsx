@@ -53,6 +53,14 @@ describe("the destinations' go-to keys", () => {
     },
   );
 
+  it("dismisses a keyboard tip after a pointer click", async () => {
+    render(<WorkspaceRail route={{ screen: "home" }} />);
+    const link = screen.getByRole("link", { name: "Contacts" });
+    act(() => link.focus());
+    await screen.findByRole("tooltip");
+    await userEvent.setup().click(link);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
   it("add the label before the keys on a collapsed row's tip", async () => {
     render(<WorkspaceRail route={{ screen: "home" }} collapsed />);
     act(() => screen.getByRole("link", { name: "Contacts" }).focus());

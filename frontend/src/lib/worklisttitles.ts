@@ -54,7 +54,7 @@ export function ownTitle(
   item: WorklistItem,
   t: Translator,
 ): string | undefined {
-  return framedTitle(item, t) ?? item.title;
+  return framedTitle(item, t) ?? displayedTitle(item) ?? undefined;
 }
 
 function framedTitle(item: WorklistItem, t: Translator): string | undefined {
@@ -85,7 +85,7 @@ export function briefSubjectLabel(item: WorklistItem): string | undefined {
 
 export function briefContextTitle(item: WorklistItem): string | undefined {
   const subject = briefSubjectLabel(item);
-  const title = item.title?.trim();
+  const title = displayedTitle(item)?.trim();
   return subject &&
     title &&
     title !== subject &&

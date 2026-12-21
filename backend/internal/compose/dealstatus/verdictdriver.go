@@ -154,6 +154,7 @@ func agreedStep(f facts) (call, bool) {
 		}, true
 	}
 	task := f.openTasks[0]
+	task.Subject = task.TitleIn(f.lang)
 	return call{
 		driver:  driverOf(crmcontracts.DealVerdictDriverKindNextStepOpen, nil, nil),
 		because: said.cited(fmt.Sprintf(said.Say(statusWords.TaskAgreed), task.Subject), taskAsActivity(task)),

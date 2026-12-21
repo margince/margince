@@ -75,7 +75,7 @@ it("answers an empty Meetings page with a band back to the front page", async ()
   const band = title.closest<HTMLElement>(".daily-strip");
   if (!band) throw new Error("the band is not drawn");
   expect(
-    within(band).getByRole("button", { name: en["daily.page.front"] }),
+    within(band).getByRole("button", { name: en["daily.page.back"] }),
   ).toBeTruthy();
 });
 

@@ -70,6 +70,8 @@ export const en = {
   "history.field.named_customer": "Named customers",
   "history.field.quantified_outcome": "Measured outcome",
   "history.field.served_industry": "Industries served",
+  "systemJob.colleague_work": "Clearing test lead tasks",
+  "systemJob.deal_requests": "Updating reminders when a deal closes or reopens",
   "systemJob.website_lead_owner": "Telling the website lead owner",
   "history.field.close_date_provisional": "Provisional close date",
   "history.field.commercial_mode": "Commercial model",
@@ -5161,6 +5163,8 @@ export const en = {
   "deals.closeThisMonth": "End of this month",
   "deals.closeNextMonth": "End of next month",
   "deals.closeNextQuarter": "End of next quarter",
+  "deals.proposedBilling":
+    "Check the suggested terms from {name} before saving.",
   "deals.workStarts": "Work starts on",
   "deals.winBillingMissingTotal":
     "Enter the total and currency on the deal before choosing billing.",
@@ -6902,6 +6906,8 @@ export const en = {
   "lead.qualify.confirm": "Qualify",
   "lead.qualify.confirmWithDeal": "Qualify and open deal",
   "lead.qualify.done": "{name} is now a contact:",
+  "lead.spam": "Spam",
+  "lead.spamDone": "Lead marked as spam.",
   "lead.disqualify.title": "Disqualify {name}?",
   "lead.disqualify.reason": "Reason",
   "lead.disqualify.pickReason": "Choose reason",
@@ -8811,6 +8817,8 @@ export const en = {
   // The staged-document-reading panel (RD-AC-N-2/-3). Three states that must
   // stay apart in the words as well as in the data: not answered yet, answered
   // and states none of them, could not be read at all.
+  "extraction.confirmBilling":
+    "Confirm start and billing on the deal when prompted. A month without a day starts on the first.",
   "extraction.neverRead": "This file has not been read for deal fields yet.",
   "extraction.readIt": "Read this file",
   "extraction.readAgain": "Read again",
@@ -23552,6 +23560,8 @@ export const en = {
   "task.followUp.sent": "You emailed on {when}",
   "task.followUp.received": "You received an email on {when}",
   "task.followUp.email": "Email from {when}",
+  "worklist.ask.task_partial":
+    "This summary uses only the start of the email. Margince could not check the reply.",
   "worklist.ask.task_unchecked":
     "Email unavailable. Check whether you replied.",
   "worklist.ask.task_unchecked_reply": "Latest reply sent: {date}",
@@ -27507,6 +27517,8 @@ export const en = {
   "daily.edition": "{name}'s edition",
   "daily.editionYours": "Your edition",
   "daily.sections": "Sections",
+  "daily.page.back": "Back to front page",
+  "home.action.replyLead": "Reply to {name}",
   "daily.page.front": "Front page",
   "daily.page.deals": "Deals",
   "daily.page.leads": "Leads",

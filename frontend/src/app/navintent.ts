@@ -106,7 +106,7 @@ export function useRowIntent({
       intent.onLeave();
     },
     onFocus: (event: FocusEvent) => {
-      raiseTip("focus");
+      if (event.currentTarget.matches(":focus-visible")) raiseTip("focus");
       intent.onFocus(event);
     },
     onBlur: () => {
@@ -114,6 +114,8 @@ export function useRowIntent({
       intent.onLeave();
     },
     onClick: (event: MouseEvent) => {
+      hover.onPointerLeave();
+      closeTip();
       intent.onClick(event);
       select();
     },

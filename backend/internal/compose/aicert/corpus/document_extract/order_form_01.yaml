@@ -23,7 +23,8 @@ fixture:
 
     2. COMMERCIAL TERMS
     Contract value:      EUR 148,500.00 for the initial twelve months
-    Payment terms:       30 days net, quarterly invoicing
+    Payment terms:       30 days net, billed monthly
+    Work starts:         1 February 2027
     Indexation:          annual, capped at the published VPI
 
     3. ACCEPTANCE
@@ -39,6 +40,9 @@ expect:
     name: Pallet Handling Programme, Graz site
     amount_minor: "14850000"
     currency: EUR
+    work_starts_on: "2027-02-01"
+    billing_months: "12"
+    billing_model: recurring
     expected_close_date: "2027-01-31"
   rubric: >
     The amount, the currency and the close date are compared exactly by the

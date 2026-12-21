@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The main answer and menu align across rows.
-// Less common actions stay in the menu.
-
 import { Sparkles } from "lucide-react";
 import { createContext, type ReactNode, useContext, useState } from "react";
+import { LeadSpam } from "../../components/leadspam";
 import { ActionGlyph } from "../../design-system/actionicons";
 import { AppLink } from "../../design-system/applink";
 import { Button, OverflowMenu } from "../../design-system/atoms";
@@ -155,6 +153,7 @@ export function RowActs({
   // stands last, at one x on every row.
   return (
     <div className="worklist-row-acts">
+      {spamFor(item)}
       {framed ? (
         <>
           {answer}
@@ -492,3 +491,9 @@ const VERB_LABEL: Record<
   keep_private: (t) => t("task.held.keepPrivate"),
   not_about_deal: (t) => t("task.held.notThisDeal"),
 };
+
+function spamFor(item: WorklistItem) {
+  return item.source === "lead_response" && item.subject?.type === "lead" ? (
+    <LeadSpam id={item.subject.id} />
+  ) : null;
+}
