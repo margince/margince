@@ -25,9 +25,9 @@ import (
 type Record struct {
 	Recovery *RecoveryTally `json:"recovery,omitempty"`
 	Task     string         `json:"task"`
-	// Kind is empty on a completion record and KindDecision on a decision
-	// record. Kind, Site, Model and Decision are all omitted when empty, so a
-	// completion record is written exactly as it was before they existed.
+	// Kind is empty on a completion record, KindDecision on a decision record
+	// and KindRoute on a route record. Kind, Site, Model, Decision and Route are
+	// omitted when empty, so a completion record is written as before them.
 	Kind string `json:"kind,omitempty"`
 	// Site is the one site a decision record certifies. A completion record
 	// covers every site its scenarios ran on and names them per scenario.
@@ -158,6 +158,8 @@ type Record struct {
 	RanAt        string            `json:"ran_at"`
 	// Decision is what the decision lane did across a decision record's runs.
 	Decision *DecisionStats `json:"decision,omitempty"`
+	// Route is what the whole chain did across a route record's runs.
+	Route *RouteStats `json:"route,omitempty"`
 	// Scenarios is every scenario this record pooled, with its own verdict and
 	// its own counts. A record is written per TASK and a task is not one
 	// scenario or even one site — cold_start ships four sites — so the pooled
@@ -228,6 +230,8 @@ type ScenarioRecord struct {
 	Abandoned int `json:"abandoned,omitempty"`
 	// Decision is this scenario's own share of a decision record.
 	Decision *DecisionStats `json:"decision,omitempty"`
+	// Route is this scenario's own share of a route record.
+	Route *RouteStats `json:"route,omitempty"`
 	// CommitmentBand is the scenario's own commitment_band, copied so a reader of
 	// the record need not open the corpus; AnswerConfidenceMin/Max are the least
 	// and greatest confidence over this scenario's kept runs, absent when none
@@ -240,6 +244,31 @@ type ScenarioRecord struct {
 // KindDecision marks a record of the decision lane: one site, one configured
 // lane model, graded by the site's own gate and nothing else.
 const KindDecision = "decision"
+
+// KindRoute marks a record of a chain: one site, run as production runs it,
+// decisions first and the review model where they leave the answer open.
+const KindRoute = "route"
+
+// completion says the record measured one model's completions, the only kind
+// the completion tables, grades and re-stamps read.
+func (r Record) completion() bool { return r.Kind == "" }
+
+// RouteStats is what the chain did across a set of runs. A run is SETTLED when
+// the decisions alone decided it, REVIEWED when it reached the review model,
+// and UNDECIDED when a decision gave no usable answer and the mail stayed open.
+type RouteStats struct {
+	ReviewProvider string `json:"review_provider"`
+	ReviewModel    string `json:"review_model"`
+	Settled        int    `json:"settled"`
+	SettledWrong   int    `json:"settled_wrong"`
+	Reviewed       int    `json:"reviewed"`
+	ReviewedWrong  int    `json:"reviewed_wrong"`
+	Undecided      int    `json:"undecided"`
+	// FallbackRate is Reviewed over runs: how often the review model was paid.
+	FallbackRate      float64 `json:"fallback_rate"`
+	MeanDecisionCalls float64 `json:"mean_decision_calls"`
+	MeanReviewCalls   float64 `json:"mean_review_calls"`
+}
 
 // DecisionStats is what the decision lane did across a set of runs. A run is
 // KEPT when the site's own gate accepted the answer, and it FELL BACK
@@ -389,15 +418,20 @@ func sanitizeForPath(s string) string {
 }
 
 // recordPath returns the file WriteRecord/LoadRecords use for r under dir:
-// records/<task>/<provider>_<model>_<env>.json, and for a decision record
+// records/<task>/<provider>_<model>_<env>.json, for a decision record
 // records/<task>/decision_<site>_<provider>_<model>_<env>.json under the
-// configured model, which is the one its certification row is keyed by.
+// configured model, which is the one its certification row is keyed by, and
+// for a route record records/<task>/route_<site>_<decision>_<review>_<env>.json.
 func recordPath(dir string, r Record) string {
 	filename := fmt.Sprintf("%s_%s_%s.json",
 		sanitizeForPath(r.Provider), sanitizeForPath(r.ServedModel), sanitizeForPath(r.EnvClass))
-	if r.Kind == KindDecision {
+	switch r.Kind {
+	case KindDecision:
 		filename = fmt.Sprintf("decision_%s_%s_%s_%s.json", sanitizeForPath(r.Site),
 			sanitizeForPath(r.Provider), sanitizeForPath(r.Model), sanitizeForPath(r.EnvClass))
+	case KindRoute:
+		filename = fmt.Sprintf("route_%s_%s_%s_%s.json", sanitizeForPath(r.Site),
+			sanitizeForPath(r.Model), sanitizeForPath(r.Route.ReviewModel), sanitizeForPath(r.EnvClass))
 	}
 	return filepath.Join(dir, sanitizeForPath(r.Task), filename)
 }

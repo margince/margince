@@ -70,7 +70,20 @@ func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailS
 	if !ok {
 		return uncertainMail(mailBlocked), errors.New("mail decision client unavailable")
 	}
-	pass := ownerPass{input: ownerEvidence(s.Evidence), authored: s.Evidence.Authored}
+	pass, rank, err := rankOwnerMail(ctx, client, s, id, now, check)
+	if errors.Is(err, errUnsafeMail) {
+		return uncertainMail(mailAccepted), nil
+	}
+	if err != nil {
+		return uncertainMail(mailFailed), err
+	}
+	return pass.assessment(s, rank, now), nil
+}
+
+// rankOwnerMail runs the stage chain: decisions first, the review model only
+// where the decisions leave the mail open. Certification grades the same chain.
+func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error) (*ownerPass, maileval.Ranking, error) {
+	pass := &ownerPass{input: ownerEvidence(s.Evidence), authored: s.Evidence.Authored}
 	pass.input.Local.LocalWork = s.LocalAssessment(now).Work == ownerWorkLabel
 	subjects := &model.Subjects{Activities: []ids.UUID{id}}
 	rank, err := pass.run(func(stage, purpose maileval.OwnerStage) (maileval.OwnerVote, error) {
@@ -101,13 +114,7 @@ func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailS
 			return pass.readReview(stage, response)
 		}
 	})
-	if errors.Is(err, errUnsafeMail) {
-		return uncertainMail(mailAccepted), nil
-	}
-	if err != nil {
-		return uncertainMail(mailFailed), err
-	}
-	return pass.assessment(s, rank, now), nil
+	return pass, rank, err
 }
 
 func (p *ownerPass) kind() string {

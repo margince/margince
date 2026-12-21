@@ -279,9 +279,9 @@ func (r ReadinessRow) SiteKey() string { return string(r.Site.Task) + "/" + r.Si
 func Readiness(census Census, taskStamps map[string]string, perScenario map[string]map[string]string, records []Record) (rows []ReadinessRow, unclaimed []Record) {
 	byTask := map[string][]Record{}
 	for _, rec := range records {
-		// A decision record measured the decision lane, never the site's LLM
-		// prompt: DecisionReadiness judges it, and it is nobody's unclaimed row.
-		if rec.Kind == KindDecision {
+		// A decision or route record measured something other than the site's
+		// LLM prompt: its own readiness judges it, and it is nobody's unclaimed row.
+		if !rec.completion() {
 			continue
 		}
 		byTask[rec.Task] = append(byTask[rec.Task], rec)
@@ -321,7 +321,7 @@ func Readiness(census Census, taskStamps map[string]string, perScenario map[stri
 	}
 
 	for _, rec := range records {
-		if rec.Kind != KindDecision && !claimed[RecordKey(rec)] {
+		if rec.completion() && !claimed[RecordKey(rec)] {
 			unclaimed = append(unclaimed, rec)
 		}
 	}

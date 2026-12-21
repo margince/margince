@@ -40,9 +40,9 @@ func certifyAndWrite(ctx context.Context, cfg RunnerConfig, task ai.Task, scenar
 
 // certifyCandidate certifies one task on one candidate and writes its records:
 // the LLM record, then — on the rung that answers, when the run binds a
-// decisions lane — each decision site's beside it. It returns what it wrote even
-// when a later step failed, so a decision leg that fails never costs the task
-// the LLM record already on disk.
+// decisions lane — each decision site's and each chain site's beside it. It
+// returns what it wrote even when a later step failed, so a decision or route
+// leg that fails never costs the task the records already on disk.
 func certifyCandidate(ctx context.Context, cfg RunnerConfig, task ai.Task, scenarios taskScenarios, repeats int,
 	trace *payloadTrace, journal *runJournal, c candidate, log *slog.Logger,
 ) ([]Record, error) {
@@ -77,7 +77,13 @@ func certifyCandidate(ctx context.Context, cfg RunnerConfig, task ai.Task, scena
 		log.ErrorContext(ctx, "aicert: decision leg failed — no decision record written", "task", string(task), "err", err)
 		return []Record{rec}, fmt.Errorf("task %s: %w", task, err)
 	}
-	return append([]Record{rec}, decisions...), nil
+	written := append([]Record{rec}, decisions...)
+	routes, err := certifyRouteFor(ctx, cfg, task, scenarios.measured, c.Binding, rec, hooks, log)
+	if err != nil {
+		log.ErrorContext(ctx, "aicert: route leg failed — no route record written", "task", string(task), "err", err)
+		return written, fmt.Errorf("task %s: %w", task, err)
+	}
+	return append(written, routes...), nil
 }
 
 // taskScenarios is what one task's certification measures, and the task's

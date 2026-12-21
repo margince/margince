@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package aicert
+
+// The route leg over a stand-in chain: the widget decision first, the review
+// model only when the decision leaves the subject open.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/margince/margince/backend/internal/compose/aitasks"
+	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/ports/decision"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
+)
+
+// errNoDecision is the scripted client's answer when a decision is unusable.
+var errNoDecision = errors.New("no usable decision")
+
+// chainedWidgetCases binds the stand-in chain to a site.
+type chainedWidgetCases struct{ decidingWidgetCases }
+
+func (c chainedWidgetCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCase, error) {
+	prepared, err := c.decidingWidgetCases.Prepare(fixture, expected)
+	if err != nil {
+		return nil, err
+	}
+	deciding, ok := prepared.(decidingWidgetCase)
+	if !ok {
+		return nil, errNotAWidget
+	}
+	return chainedWidgetCase{deciding}, nil
+}
+
+// chainedWidgetCase asks the widget decision and, when it answers "unknown",
+// the review model, whose reply names the subject.
+type chainedWidgetCase struct{ decidingWidgetCase }
+
+// DecisionRequest offers the open reading the chain defers on.
+func (c chainedWidgetCase) DecisionRequest() decision.Request {
+	q := c.decidingWidgetCase.DecisionRequest()
+	q.Questions["kind"].Criteria[unknownLabel] = "the subject cannot be told"
+	return q
+}
+
+func (c chainedWidgetCase) RunRoute(ctx context.Context, client aitasks.MailClient) (aitasks.RouteRun, error) {
+	answer, err := client.DecideMail(ctx, c.variant, c.DecisionRequest(), nil)
+	if errors.Is(err, errNoDecision) {
+		return aitasks.RouteRun{Outcome: c.EvaluateDecision(decision.Answer{}), DecisionCalls: 1, Undecided: true}, nil
+	}
+	if err != nil {
+		return aitasks.RouteRun{}, err
+	}
+	if got := answer.Answers["kind"]; got.Choice != unknownLabel {
+		return aitasks.RouteRun{Outcome: c.EvaluateDecision(got), DecisionCalls: 1}, nil
+	}
+	resp, err := client.Complete(ctx, model.Request{System: c.form.system, Messages: []model.Message{{Role: "user", Content: c.subject}}})
+	if err != nil {
+		return aitasks.RouteRun{}, err
+	}
+	return aitasks.RouteRun{Outcome: c.EvaluateDecision(decision.Answer{Choice: resp.Text}), DecisionCalls: 1, ReviewCalls: 1, Reviewed: true}, nil
+}
+
+// scriptedChain answers each run's decision with the next scripted choice; an
+// empty choice is an unusable decision. The review model always names a widget.
+type scriptedChain struct {
+	mu      sync.Mutex
+	choices []string
+}
+
+func (s *scriptedChain) DecideMail(context.Context, string, decision.Request, *model.Subjects) (decision.Response, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	choice := s.choices[0]
+	s.choices = s.choices[1:]
+	if choice == "" {
+		return decision.Response{}, errNoDecision
+	}
+	return decision.Response{Answers: map[string]decision.Answer{"kind": {Choice: choice, Confidence: 0.9}}}, nil
+}
+
+func (s *scriptedChain) Complete(context.Context, model.Request) (model.Response, error) {
+	return model.Response{Text: labelWidget}, nil
+}
+
+func chainedCensus(t *testing.T, task ai.Task, form widgetForm) *aitasks.Registry {
+	t.Helper()
+	site := aitasks.Site{Task: task, Variant: widgetVariant, Kind: ai.SiteKindOneShot}
+	r := aitasks.NewRegistry()
+	r.Register(site)
+	r.BindCase(site, chainedWidgetCases{decidingWidgetCases{site: site, form: form}})
+	return r
+}
+
+// A settled right run, a settled wrong one, one the review model answered and
+// one left open: each is counted where it ended, the wrong one fails the site,
+// and the record is written under its own name beside the LLM record.
+func TestTheRouteLegCountsWhereEachRunEnded(t *testing.T) {
+	task := ai.TaskSiteTriage
+	sc := decidingScenario("basic", task)
+	cfg := RunnerConfig{
+		Census: chainedCensus(t, task, defaultWidgetForm()), RecordDir: t.TempDir(),
+		Routing: &ai.RoutingConfig{Profile: ai.ProfileCloudFrontier, Decisions: &jevLane},
+	}
+	llm := Record{Scenarios: []ScenarioRecord{{Scenario: sc.Name, Runs: 4}}}
+	hooks := &certifyHooks{routeClient: &scriptedChain{choices: []string{labelWidget, labelGadget, unknownLabel, ""}}}
+	candidate := ai.ProviderConfig{Provider: ai.ProviderFake, Model: "candidate"}
+
+	records, err := certifyRouteFor(t.Context(), cfg, task, []Scenario{sc}, candidate, llm, hooks, quietLogger())
+	if err != nil || len(records) != 1 {
+		t.Fatalf("certifyRouteFor: %d records, %v; want one", len(records), err)
+	}
+	rec := records[0]
+	want := RouteStats{
+		ReviewProvider: candidate.Provider, ReviewModel: candidate.Model,
+		Settled: 2, SettledWrong: 1, Reviewed: 1, Undecided: 1,
+		FallbackRate: 0.25, MeanDecisionCalls: 1, MeanReviewCalls: 0.25,
+	}
+	if !reflect.DeepEqual(*rec.Route, want) {
+		t.Errorf("route stats = %+v, want %+v", *rec.Route, want)
+	}
+	if rec.Kind != KindRoute || rec.Site != widgetVariant || rec.Model != jevLane.Model || rec.Runs != 4 || rec.Passed != 2 {
+		t.Errorf("record = %s/%s %s runs %d passed %d", rec.Kind, rec.Site, rec.Model, rec.Runs, rec.Passed)
+	}
+	if rec.Verdict != VerdictNotSupported {
+		t.Errorf("verdict = %s, want %s: half the runs stored a wrong answer", rec.Verdict, VerdictNotSupported)
+	}
+	if len(rec.Scenarios) != 1 || rec.Scenarios[0].Route == nil || rec.Scenarios[0].Stamp == "" {
+		t.Errorf("scenario rows = %+v, want one stamped row with its own stats", rec.Scenarios)
+	}
+	loaded, err := LoadRecords(cfg.RecordDir)
+	if err != nil || len(loaded) != 1 || !strings.HasPrefix(filepath.Base(recordPath(cfg.RecordDir, loaded[0])), "route_") {
+		t.Fatalf("written records = %+v, %v; want the route record under its own name", loaded, err)
+	}
+	if report, changed := (RestampBasis{}).RestampAll(loaded); len(report) != 0 || len(changed) != 0 {
+		t.Errorf("a re-stamp read the route record as a completion: %v", report)
+	}
+}
+
+// The stamp follows every request the chain sends: the decision's question and
+// the review model's prompt. A case without a chain gets none.
+func TestTheRouteStampFollowsBothHalvesOfTheChain(t *testing.T) {
+	task := ai.TaskSiteTriage
+	sc := decidingScenario("basic", task)
+	stamp := func(census *aitasks.Registry) string {
+		t.Helper()
+		stamps, err := RouteScenarioStamps(t.Context(), []Scenario{sc}, census)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return stamps[sc.Name]
+	}
+	base := stamp(chainedCensus(t, task, defaultWidgetForm()))
+	criterion, system := defaultWidgetForm(), defaultWidgetForm()
+	criterion.criterion = "the subject is any widget"
+	system.system = "Name the subject."
+	if base == "" || stamp(chainedCensus(t, task, criterion)) == base || stamp(chainedCensus(t, task, system)) == base {
+		t.Error("the route stamp did not follow a change to one half of the chain")
+	}
+	if got := stamp(decidingCensus(t, task, defaultWidgetForm())); got != "" {
+		t.Errorf("a case without a chain was stamped %q", got)
+	}
+}

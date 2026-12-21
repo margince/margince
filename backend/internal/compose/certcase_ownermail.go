@@ -30,6 +30,7 @@ func (f ownerMailCases) Site() aitasks.Site {
 type ownerMailCase struct {
 	ownerMailCases
 	pass     ownerPass
+	snapshot activities.MailSnapshot
 	request  decision.Request
 	parts    []string
 	expected string
@@ -72,7 +73,7 @@ func (m ownerMailFixture) source() (activities.MailSource, error) {
 	if outbound {
 		s.Delivery.Direction, s.Delivery.Sent = ownerOutbound, true
 	}
-	s.Role.Role = role
+	s.Role.Role, s.Role.Since = role, s.At
 	return s, nil
 }
 
@@ -104,7 +105,7 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	if err != nil {
 		return nil, err
 	}
-	return &ownerMailCase{ownerMailCases: f, pass: pass, request: req, parts: parts, expected: want}, nil
+	return &ownerMailCase{ownerMailCases: f, pass: pass, snapshot: activities.MailSnapshot{Evidence: e, Admission: activities.CommitmentAdmissionEvidence{OccurredAt: e.At, ContextAssessed: true}}, request: req, parts: parts, expected: want}, nil
 }
 
 func (c *ownerMailCase) Run(ctx context.Context, client aitasks.Completer) (aitasks.Trace, error) {
@@ -163,6 +164,10 @@ func (c *ownerMailCase) grade(v maileval.OwnerVote, err error, clause string) ai
 	case ownerPrivacy:
 		got = v.Protection
 	}
+	return c.compare(got)
+}
+
+func (c *ownerMailCase) compare(got string) aitasks.Outcome {
 	if got != c.expected {
 		return aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: "expected " + c.expected + ", got " + got, Leak: c.site == ownerPrivacy && c.expected == mailActionYes}
 	}

@@ -41,7 +41,7 @@ func MeasuredAs(binding ai.ProviderConfig, profile ai.Profile) (ai.ProviderConfi
 // measuresExactly compares the record's certification key with the binding's,
 // which the runtime grade lookup (ai.CertificationFor) builds the same way.
 func measuresExactly(rec Record, binding ai.ProviderConfig, profile ai.Profile, task ai.Task) bool {
-	return rec.Kind != KindDecision && recordCertKey(rec) == ai.CertKeyFor(task, binding, profile)
+	return rec.completion() && recordCertKey(rec) == ai.CertKeyFor(task, binding, profile)
 }
 
 // recordCertKey is the key of the binding rec measured.
