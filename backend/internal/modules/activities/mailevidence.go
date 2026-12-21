@@ -191,7 +191,7 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 // blank lines and the capture preamble, so the cut is found on the body itself.
 func quotedHistory(body, subject string) string {
 	_, own := mailquote.Preamble(body)
-	lines := strings.Split(strings.ReplaceAll(own, "\r\n", "\n"), "\n")
+	lines := strings.Split(strings.ReplaceAll(strings.ReplaceAll(own, "\r\n", "\n"), "\r", "\n"), "\n")
 	// authoredMail drops an indented quote marker too, so the cut must find it.
 	marked := make([]string, len(lines))
 	for i, line := range lines {
