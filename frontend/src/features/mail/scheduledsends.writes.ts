@@ -68,7 +68,7 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
   // The undo is a second write, so it carries the version the move returned.
   // That keeps it from overwriting a move another surface made in between.
   const undo = (moved: ScheduledSend, from: ScheduledSend) => {
-    if (!undoable(from, Date.now())) {
+    if (!undoable(from)) {
       toast.show(
         plural("sched.bulkNotMovedBack", 1, { count: formatNumber(1, locale) }),
         {
@@ -92,7 +92,7 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
     toast.show(
       t("sched.moved", { when: readerMoment(moved, readerZone, locale, t) }),
       {
-        action: undoable(from, Date.now())
+        action: undoable(from)
           ? undoAction(t("sched.undo"), () => undo(moved, from))
           : undefined,
       },
