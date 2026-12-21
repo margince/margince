@@ -62036,6 +62036,9 @@ type Lead struct {
 	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. Absent when that is null.
 	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
 
+	// LeadFlow How the lead started. Separate from whether it needs a reply today.
+	LeadFlow *string `json:"lead_flow,omitempty"`
+
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent *LeadIntent `json:"lead_intent,omitempty"`
 
@@ -62108,6 +62111,9 @@ type Lead struct {
 	// QualifiedDealId The deal joined or opened by the qualify call that promoted this lead, when one was asked for.
 	QualifiedDealId *openapi_types.UUID     `json:"qualified_deal_id,omitempty"`
 	Raw             *map[string]interface{} `json:"raw,omitempty"`
+
+	// ReplyDue An open inquiry or a new message after outreach needs a reply, even without a response target.
+	ReplyDue *bool `json:"reply_due,omitempty"`
 
 	// RoutedAt When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.
 	RoutedAt *time.Time `json:"routed_at,omitempty"`
@@ -89486,6 +89492,9 @@ type ListLeadsParams struct {
 	// Source Filter by the channel the lead arrived by. Not the origin; use `origin` to filter by where the lead came from.
 	Source *string `form:"source,omitempty" json:"source,omitempty"`
 
+	// LeadFlow Filter by how the relationship started. An outbound prospect can still need a reply.
+	LeadFlow *string `form:"lead_flow,omitempty" json:"lead_flow,omitempty"`
+
 	// Origin Filter by origin, an exact key from `/lead-origins`. Matched literally; `unset` names the leads with no origin.
 	Origin *string `form:"origin,omitempty" json:"origin,omitempty"`
 
@@ -104502,6 +104511,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "last_activity_precision")
 	}
 
+	if raw, found := object["lead_flow"]; found {
+		err = json.Unmarshal(raw, &a.LeadFlow)
+		if err != nil {
+			return fmt.Errorf("error reading 'lead_flow': %w", err)
+		}
+		delete(object, "lead_flow")
+	}
+
 	if raw, found := object["lead_intent"]; found {
 		err = json.Unmarshal(raw, &a.LeadIntent)
 		if err != nil {
@@ -104692,6 +104709,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'raw': %w", err)
 		}
 		delete(object, "raw")
+	}
+
+	if raw, found := object["reply_due"]; found {
+		err = json.Unmarshal(raw, &a.ReplyDue)
+		if err != nil {
+			return fmt.Errorf("error reading 'reply_due': %w", err)
+		}
+		delete(object, "reply_due")
 	}
 
 	if raw, found := object["routed_at"]; found {
@@ -105042,6 +105067,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.LeadFlow != nil {
+		object["lead_flow"], err = json.Marshal(a.LeadFlow)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'lead_flow': %w", err)
+		}
+	}
+
 	if a.LeadIntent != nil {
 		object["lead_intent"], err = json.Marshal(a.LeadIntent)
 		if err != nil {
@@ -105207,6 +105239,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["raw"], err = json.Marshal(a.Raw)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'raw': %w", err)
+		}
+	}
+
+	if a.ReplyDue != nil {
+		object["reply_due"], err = json.Marshal(a.ReplyDue)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'reply_due': %w", err)
 		}
 	}
 
@@ -154812,6 +154851,19 @@ func (siw *ServerInterfaceWrapper) ListLeads(w http.ResponseWriter, r *http.Requ
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "source"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "lead_flow" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lead_flow", r.URL.Query(), &params.LeadFlow, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lead_flow"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lead_flow", Err: err})
 		}
 		return
 	}

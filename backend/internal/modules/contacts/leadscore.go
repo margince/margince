@@ -22,7 +22,7 @@ const (
 	leadScoreMax              = 100 // LEADSCORE_MAX
 	behavioralHalflifeDays    = 14  // LEADSCORE_BEHAVIORAL_HALFLIFE_DAYS
 	fitDecisionMakerPoints    = 15
-	fitHighIntentSourcePoints = 8
+	fitHighIntentSourcePoints = 20
 	fitLowIntentSourcePenalty = -5
 	behavioralReplyPoints     = 25
 	behavioralMeetingHeld     = 30

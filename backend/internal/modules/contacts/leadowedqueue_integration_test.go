@@ -22,6 +22,7 @@ package contacts
 
 import (
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -77,5 +78,79 @@ func TestTheOwedDialKeepsAnsweredLeadsOutOfTheBoundedPage(t *testing.T) {
 	if ids.UUID(rows[0].Id) != ids.UUID(owedLead.Id) {
 		t.Errorf("the bounded page returned %q, want the unanswered lead — an answered one "+
 			"filled the cut", *rows[0].FullName)
+	}
+}
+
+func TestARealInquiryOutranksFitWithoutChangingAcquisition(t *testing.T) {
+	t.Parallel()
+	for _, target := range []bool{false, true} {
+		t.Run(map[bool]string{true: "with target", false: "without target"}[target], func(t *testing.T) {
+			e := setupPromoteConsent(t)
+			if target {
+				e.enableFirstResponseSLA(t)
+			}
+			cold := newLead(t, e, CreateLeadInput{Source: "import", Title: new("CEO"), Origin: new("linkedin")})
+			unknown := newLead(t, e, CreateLeadInput{Source: "manual"})
+			buyer := newLead(t, e, CreateLeadInput{Source: "manual"})
+			e.seedLeadTouch(t, ids.From[ids.LeadKind](ids.UUID(buyer.Id)), "email", "inbound", "human:x", "manual", buyer.CreatedAt)
+			ctx := e.assessmentReader(t, buyer.CreatedAt)
+			first, page, err := e.store.ListLeads(ctx, ListLeadsInput{Limit: new(1)})
+			if err != nil || len(first) != 1 || first[0].Id != buyer.Id || first[0].ReplyDue == nil || !*first[0].ReplyDue || first[0].Score >= cold.Score || !page.HasMore {
+				t.Fatalf("first page = %+v, %v", first, err)
+			}
+			next, _, err := e.store.ListLeads(ctx, ListLeadsInput{Cursor: &page.NextCursor, Limit: new(1)})
+			if err != nil || len(next) != 1 || next[0].Id != cold.Id || *next[0].ReplyDue {
+				t.Fatalf("next page = %+v, %v", next, err)
+			}
+			for flow, id := range map[string]ids.UUID{"inbound": ids.UUID(buyer.Id), "outbound": ids.UUID(cold.Id), "unclassified": ids.UUID(unknown.Id)} {
+				rows, _, err := e.store.ListLeads(ctx, ListLeadsInput{LeadFlow: &flow})
+				if err != nil || len(rows) != 1 || ids.UUID(rows[0].Id) != id || rows[0].LeadFlow == nil || *rows[0].LeadFlow != flow {
+					t.Fatalf("%s = %+v, %v", flow, rows, err)
+				}
+			}
+		})
+	}
+}
+
+func TestAnOutboundProspectCanOweAReplyWithoutChangingFlow(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	e.enableFirstResponseSLA(t)
+	prospect := newLead(t, e, CreateLeadInput{Source: "manual"})
+	id := ids.From[ids.LeadKind](ids.UUID(prospect.Id))
+	sent := prospect.CreatedAt.Add(time.Minute)
+	e.seedLeadTouch(t, id, "email", "outbound", "human:x", "manual", sent)
+	if set, err := e.store.RecordLeadFirstResponse(e.ctx, id, sent); err != nil || !set {
+		t.Fatalf("first contact: %v, %v", set, err)
+	}
+	e.seedLeadTouch(t, id, "email", "inbound", "human:x", "manual", sent.Add(time.Minute))
+	ctx := e.assessmentReader(t, sent.Add(2*time.Minute))
+	ask := ListLeadsInput{LeadFlow: new("outbound"), OwedAReply: new(true)}
+	rows, _, err := e.store.ListLeads(ctx, ask)
+	if err != nil || len(rows) != 1 || rows[0].Id != prospect.Id || rows[0].ReplyDue == nil || !*rows[0].ReplyDue {
+		t.Fatalf("outbound inquiry = %+v, %v", rows, err)
+	}
+	newLead(t, e, CreateLeadInput{Title: new("CEO"), Source: "import"})
+	first, _, err := e.store.ListLeads(ctx, ListLeadsInput{Limit: new(1)})
+	if err != nil || len(first) != 1 || first[0].Id != prospect.Id || first[0].FirstResponseAt == nil || !first[0].FirstResponseAt.Equal(sent) {
+		t.Fatalf("rank or first contact changed: %+v, %v", first, err)
+	}
+	e.seedLeadTouch(t, id, "email", "outbound", "human:x", "manual", sent.Add(3*time.Minute))
+	ctx = e.assessmentReader(t, sent.Add(4*time.Minute))
+	if rows, _, err = e.store.ListLeads(ctx, ask); err != nil || len(rows) != 0 {
+		t.Fatalf("answered lead remains due: %+v, %v", rows, err)
+	}
+	e.seedLeadTouch(t, id, "email", "inbound", "human:x", "manual", sent.Add(5*time.Minute))
+	ctx = e.assessmentReader(t, sent.Add(6*time.Minute))
+	closed, err := e.store.DisqualifyLead(e.ctx, id, DisqualifyLeadInput{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if closed.ReplyDue == nil || *closed.ReplyDue {
+		t.Fatal("closed lead still requires a first response")
+	}
+	ask.IncludeArchived = true
+	if rows, _, err = e.store.ListLeads(ctx, ask); err != nil || len(rows) != 0 {
+		t.Fatalf("closed leads in response queue = %+v, %v", rows, err)
 	}
 }

@@ -32,7 +32,17 @@ func LeadReplyEvidenceDataTask(now func() time.Time) datatask.Task {
 	}
 }
 
-// RescoreOpenLeadsStep reapplies the score after correcting lead origins.
+// LeadPotentialDataTask applies the source weights to existing open leads.
+func LeadPotentialDataTask(now func() time.Time) datatask.Task {
+	return datatask.Task{
+		ID: "core/1797809652_lead_potential", Version: 1,
+		Title:    systemtext.Literal("datatask.title.core.1797809652_lead_potential"),
+		Requires: []string{"core/1792840940"},
+		Steps:    []datatask.Step{RescoreOpenLeadsStep(now)},
+	}
+}
+
+// RescoreOpenLeadsStep keeps upgrades on the scorer used by activity edits.
 func RescoreOpenLeadsStep(now func() time.Time) datatask.Step {
 	return openLeadStep("rescore_open_leads", now, contacts.RescoreOpenLeadsTx)
 }

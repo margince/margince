@@ -169,7 +169,7 @@ func leadColumns(ctx context.Context, arg func(any) int) (string, error) {
 	                    THEN (factor.value->>'points')::numeric END) DESC,
 	           factor.position
 	  LIMIT 1),
-	legal_hold, ` + leadHasInboundSQL + `, company_id, ` + leadIndustryField + `, ` + leadCompanyFactsSQL(ctx) + `,
+	legal_hold, ` + leadFlowSQL(ctx) + `, ` + leadHasInboundSQL + `, ` + leadWroteAgainSQL(ctx, arg) + `, company_id, ` + leadIndustryField + `, ` + leadCompanyFactsSQL(ctx) + `,
 	partner_company_id, partner_accepted_at, partner_accepted_by, ` + leadAssessmentSQL(ctx, false, arg), nil
 }
 
@@ -288,7 +288,7 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	var version int64
 	var openTasks int
 	var lastActivityPrecision *string
-	var hasInbound bool
+	var hasInbound, wroteAgain bool
 	var authorName, authorSeatName *string
 	var authorID, markedBy *ids.UUID
 	var companyFacts, nextTask []byte
@@ -303,7 +303,7 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 		&statusSetBy, &refs.qualifiedDeal, &evidence,
 		&l.LastActivityAt, &lastActivityPrecision,
 		pgtype.CompositeFields{&openTasks, &nextTask, &l.NextTaskDueAt},
-		&l.ScoreReason, &l.LegalHold, &hasInbound, &refs.company,
+		&l.ScoreReason, &l.LegalHold, &l.LeadFlow, &hasInbound, &wroteAgain, &refs.company,
 		&l.Industry, &companyFacts, &refs.partner, &l.PartnerAcceptedAt, &l.PartnerAcceptedBy, assessment.scan(),
 	}
 	cf := storekit.ScanDests(active)
@@ -347,6 +347,7 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	if lastActivityPrecision != nil {
 		l.LastActivityPrecision = new(crmcontracts.OccurredPrecision(*lastActivityPrecision))
 	}
+	l.ReplyDue = new(wroteAgain || hasInbound && l.ArchivedAt == nil && refs.mergedInto == nil && LeadStatus(status).Open() && l.FirstResponseAt == nil)
 	if !hasInbound {
 		policy.enabled = false
 	}

@@ -130,8 +130,9 @@ To see why a lead has its score in Margince, open the lead and look at its **Sco
 Also called: lead score explained, why is this lead hot.
 
 ### Scoring
+In **Leads**, choose `Inbound` for forms and referrals or `Outbound` for leads you wrote to first and for imports. **Lead type** also has `Unclassified`. A first reply comes before cold prospects. In Worklist, a form with no task opens the lead.
 
-Leads carry a score from 0 to 100. You can override it by hand, but a reason is required. The override stops the score being updated until you clear it.
+**Potential** shows the score from 0 to 100. You can override it by hand, but a reason is required. The override stops the score being updated until you clear it.
 
 The score falls over time: under the score the panel says "activity points halve every 14
 days".
@@ -139,8 +140,7 @@ days".
 An optional first-response target, **off by default**, runs 15 minutes to 7 days. When
 on, a lead that wrote to you by email or a website form shows as **On time**, **Due
 soon** or **Overdue**. That includes a lead you typed in, once such a message is linked to
-it. A lead without one, or one from a data import, gets no deadline. Mail from a data import
-does not count.
+it. A lead without one, or one from a data import, gets no deadline. Mail from a data import does not count.
 
 ## Deals
 

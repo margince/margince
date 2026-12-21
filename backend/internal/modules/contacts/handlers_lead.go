@@ -30,6 +30,7 @@ func (h Handlers) ListLeads(w http.ResponseWriter, r *http.Request, params crmco
 		ColleagueTest:   params.ColleagueTest,
 		Source:          params.Source,
 		Origin:          params.Origin,
+		LeadFlow:        params.LeadFlow,
 		SLAState:        params.SlaState,
 		Sort:            params.Sort,
 		TagIDs:          uuidArgs(params.TagId),

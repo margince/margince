@@ -2261,6 +2261,8 @@
   "company.factCategory.market": "Markt",
   "company.factCategory.signal": "Signale",
   "lead.nextTask": "Nächster Schritt",
+  "lead.replyDue": "Antwort offen",
+  "lead.replyDueWhy": "Die letzte Nachricht wartet auf eine Antwort.",
   "leadOrigins.builtin.event": "Veranstaltung",
   "leadOrigins.builtin.linkedin": "LinkedIn",
   "leadOrigins.builtin.referral": "Empfehlung",

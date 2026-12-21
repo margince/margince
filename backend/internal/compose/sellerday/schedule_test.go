@@ -151,7 +151,7 @@ func TestANewEnquiryOwedAReplyIsReviewedAheadOfOldQuietLeads(t *testing.T) {
 	leads = append(leads, enquiry)
 	in := homereview.Input{Reader: "rep", Revision: "1", Day: "2026-01-06", Subjects: &model.Subjects{}}
 	includeLeads(&in, leads, reader, now, time.UTC)
-	if len(in.Facts) <= 25 || slices.ContainsFunc(in.Facts, func(f homereview.Fact) bool { return f.Obligation }) {
+	if len(in.Facts) <= 25 || in.Facts[0].Record != enquiry.ID.String() || slices.ContainsFunc(in.Facts, func(f homereview.Fact) bool { return f.Obligation }) {
 		t.Fatalf("%d leads are visible, some may be obligations, so the review's lead room is never reached", len(in.Facts))
 	}
 	review, err := homereview.Prepare(in, now)

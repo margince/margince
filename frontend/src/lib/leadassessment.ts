@@ -9,7 +9,7 @@ import { valueFor } from "./labelfor";
 type Status = components["schemas"]["LeadAssessmentStatus"];
 type Assessed = Pick<
   components["schemas"]["Lead"],
-  "assessment_status" | "assessment_reason" | "lead_intent"
+  "assessment_status" | "assessment_reason" | "lead_intent" | "reply_due"
 >;
 
 const intentLabels = {
@@ -72,6 +72,13 @@ const copy = {
 } as const satisfies Record<Status, readonly [MessageKey, MessageKey]>;
 
 export function leadAssessment(lead: Assessed, t: Translator) {
+  if (lead.reply_due && allowsReplyClock(lead)) {
+    return {
+      word: t("lead.replyDue"),
+      driver: lead.assessment_reason?.trim() || t("lead.replyDueWhy"),
+      tone: "neutral" as const,
+    };
+  }
   const intent =
     !isLeadNotice(lead) &&
     lead.lead_intent &&
