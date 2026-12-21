@@ -199,13 +199,21 @@ describe("the lead table's columns", () => {
     renderCell("name");
     const cell = screen.getByTestId("cell");
     expect(cell.querySelector(".avatar")).toHaveTextContent("AE");
-    expect(cell).toHaveTextContent(/^AEAnna Example$/);
+    expect(cell.querySelector(".avatar-row")).toHaveTextContent(
+      /^AEAnna Example$/,
+    );
+    expect(screen.getByRole("time")).toHaveAttribute(
+      "datetime",
+      lead.created_at,
+    );
   });
 
   it("draw no letters for a lead with neither name nor address", () => {
     renderCell("name", { ...lead, full_name: null, email: null });
     const cell = screen.getByTestId("cell");
-    expect(cell).toHaveTextContent(/^Unnamed lead$/);
+    expect(cell.querySelector(".avatar-row")).toHaveTextContent(
+      /^Unnamed lead$/,
+    );
     expect(cell.querySelector(".avatar")).toBeEmptyDOMElement();
   });
 
