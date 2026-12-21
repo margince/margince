@@ -19,23 +19,23 @@ import { patchMove } from "./scheduledsends.writes";
 // selection neither queues behind one request nor floods the server.
 const IN_FLIGHT = 4;
 
-type Outcome = Readonly<
-  { ok: true; send: ScheduledSend } | { ok: false; error: unknown }
+type Outcome<Written = ScheduledSend> = Readonly<
+  { ok: true; send: Written } | { ok: false; error: unknown }
 >;
 
 /** Runs `write` over every item, at most `IN_FLIGHT` at once, keeping their order. */
-export async function settleEach<Item>(
+export async function settleEach<Item, Written>(
   items: readonly Item[],
-  write: (item: Item) => Promise<ScheduledSend>,
-): Promise<Outcome[]> {
-  const outcomes: Outcome[] = [];
+  write: (item: Item) => Promise<Written>,
+): Promise<Outcome<Written>[]> {
+  const outcomes: Outcome<Written>[] = [];
   const waiting = [...items.entries()];
   const worker = async () => {
     for (let next = waiting.shift(); next; next = waiting.shift()) {
       const [index, item] = next;
       outcomes[index] = await write(item).then(
-        (send): Outcome => ({ ok: true, send }),
-        (error: unknown): Outcome => ({ ok: false, error }),
+        (send): Outcome<Written> => ({ ok: true, send }),
+        (error: unknown): Outcome<Written> => ({ ok: false, error }),
       );
     }
   };
@@ -154,10 +154,7 @@ export function useBulkMove(
     onSuccess: (outcomes, done) => {
       if (done.kind === "move") saidMoved(done.sends, outcomes);
       else
-        saidBack(
-          done.moved,
-          outcomes.filter((outcome) => outcome.ok).length,
-        );
+        saidBack(done.moved, outcomes.filter((outcome) => outcome.ok).length);
     },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] }),

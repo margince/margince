@@ -2,13 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  CalendarClock,
-  CircleCheck,
-  Clock,
-  History as HistoryGlyph,
-  type LucideIcon,
-} from "lucide-react";
+import { CalendarClock, Clock } from "lucide-react";
 import { useRef, useState } from "react";
 import { PageHeadAction } from "../../components/pageheadaction";
 import { AppLink } from "../../design-system/applink";
@@ -46,38 +40,21 @@ import {
   sendTitle,
   useScheduledSends,
 } from "./scheduledqueue";
-import {
-  pickFor,
-  QueueBulkBar,
-  useQueueKeys,
-  useQueueSelection,
-} from "./scheduledsends.bulk";
-import { DaySurface, TimelineDays } from "./scheduledsends.days";
+import { useQueueSelection } from "./scheduledsends.bulk";
+import { DaySurface } from "./scheduledsends.days";
 import { EditComposer } from "./scheduledsends.edit";
 import { QueueSkewNotice } from "./scheduledsends.notices";
 import { isParkedRelease } from "./scheduledsends.parked";
-import { recipientLine, SendRow } from "./scheduledsends.row";
+import { recipientLine } from "./scheduledsends.row";
+import { QueueView } from "./scheduledsends.view";
 import { useQueueWrites } from "./scheduledsends.writes";
-import {
-  groupingOf,
-  nearMoment,
-  readQueue,
-  timelineGroups,
-} from "./scheduledtimeline";
+import { nearMoment, readQueue, timelineGroups } from "./scheduledtimeline";
 
 const VIEWS = [
   "upcoming",
   "attention",
   "history",
 ] as const satisfies readonly QueueTab[];
-
-const EMPTY_TAB: Readonly<
-  Record<QueueTab, { words: MessageKey; glyph: LucideIcon }>
-> = {
-  upcoming: { words: "sched.empty.upcoming", glyph: CalendarClock },
-  attention: { words: "sched.empty.attention", glyph: CircleCheck },
-  history: { words: "sched.empty.history", glyph: HistoryGlyph },
-};
 
 const MINUTE_MS = 60_000;
 
@@ -302,16 +279,8 @@ export function ScheduledSendsScreen() {
   const query = useScheduledSends();
   const queryClient = useQueryClient();
 
-  const {
-    move,
-    remove,
-    moveWithUndo,
-    skew,
-    failedMove,
-    writeError,
-    arrivedId,
-    forget,
-  } = useQueueWrites(readerZone, () => setDeleting(null));
+  const writes = useQueueWrites(readerZone, () => setDeleting(null));
+  const { remove, skew, failedMove, writeError, forget } = writes;
   const tabsRef = useRef<HTMLDivElement>(null);
 
   const queue = readQueue(query.data ?? []);
@@ -319,10 +288,6 @@ export function ScheduledSendsScreen() {
   const shown = rows[view];
   const days = timelineGroups(shown, readerZone, view, weekStart(locale));
   const picks = useQueueSelection(shown, view, readerZone);
-  const keys = useQueueKeys(
-    days.flatMap((day) => day.sends),
-    picks,
-  );
   // A failed move, an arrival and the ticks belong to the rows in view; another tab drops them.
   const showView = (next: QueueTab) => {
     forget();
@@ -332,27 +297,6 @@ export function ScheduledSendsScreen() {
   const failedInView =
     failedMove !== undefined && shown.some((send) => send.id === failedMove.id);
 
-  const row = (send: ScheduledSend) => (
-    <SendRow
-      key={send.id}
-      send={send}
-      readerZone={readerZone}
-      now={now}
-      tab={view}
-      isNext={send.id === queue.next?.id}
-      movePending={move.isPending || picks.bulk.pending}
-      arrived={send.id === arrivedId}
-      error={send.id === failedMove?.id ? failedMove.error : null}
-      onMove={(input) => moveWithUndo(input, send)}
-      onEdit={setEditing}
-      onDelete={setDeleting}
-      pick={pickFor(send, picks)}
-      focus={keys.focusFor(send)}
-      onMoveClose={(moved) => keys.onMoveClose(send, moved)}
-    />
-  );
-
-  const empty = EMPTY_TAB[view];
   return (
     // No h1 of its own: the shell's PageTitle names this page and prints its
     // subtitle, and a second h1 would leave two page titles.
@@ -418,31 +362,17 @@ export function ScheduledSendsScreen() {
                   <NextSend send={queue.next} zone={readerZone} />
                 )}
               </div>
-              <section
-                className={
-                  picks.offered
-                    ? "scheduledsends-view scheduledsends-view-picks"
-                    : "scheduledsends-view"
-                }
-                aria-label={t(`sched.view.${view}`)}
-              >
-                <QueueBulkBar
-                  selection={picks}
-                  now={now}
-                  readerZone={readerZone}
-                />
-                {days.length === 0 ? (
-                  <EmptyState glyph={empty.glyph}>{t(empty.words)}</EmptyState>
-                ) : (
-                  <TimelineDays
-                    days={days}
-                    by={groupingOf(view)}
-                    now={now}
-                    zone={readerZone}
-                    renderRow={row}
-                  />
-                )}
-              </section>
+              <QueueView
+                view={view}
+                days={days}
+                next={queue.next}
+                now={now}
+                readerZone={readerZone}
+                picks={picks}
+                writes={writes}
+                onEdit={setEditing}
+                onDelete={setDeleting}
+              />
             </div>
           )}
         </QueryStates>

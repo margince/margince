@@ -101,9 +101,10 @@ export function useQueueKeys(
     rows,
     rowKey: sendKey,
     onOpen: (send) => {
-      const trigger = rowOf(send.id)?.querySelector<HTMLButtonElement>(
-        ".scheduledsends-move",
-      );
+      // Popover takes no attributes for its trigger, so its label carries the mark.
+      const trigger = rowOf(send.id)
+        ?.querySelector("[data-reschedule-label]")
+        ?.closest("button");
       if (!trigger || trigger.disabled) return;
       keyOpened.current = send.id;
       trigger.click();

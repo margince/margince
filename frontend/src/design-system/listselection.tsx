@@ -316,11 +316,8 @@ export function ListBulkBar<Row>({
   );
 }
 
-/**
- * Escape clears a selection only while the reader is inside `within`, or
- * nowhere at all. An open control matching `openControl`, or a dialog, takes
- * its own Escape first.
- */
+/** Escape clears while focus is inside the `within` region or nowhere, unless an
+ *  `openControl` match or a dialog there takes the key first. */
 export function useClearOnEscape(
   bar: RefObject<HTMLElement | null>,
   clear: () => void,
@@ -350,9 +347,7 @@ export function useClearOnEscape(
 
 function focusIsIn(region: Element): boolean {
   const active = document.activeElement;
-  return (
-    active === null || active === document.body || region.contains(active)
-  );
+  return active === null || active === document.body || region.contains(active);
 }
 
 export function holdsTicks<Row>(

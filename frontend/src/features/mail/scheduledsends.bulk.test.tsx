@@ -231,10 +231,15 @@ it("reports a move still running when an Undo of an earlier move lands", async (
   const [first, second, third, fourth] = [1, 2, 3, 4].map((index) =>
     waiting(index),
   );
-  mountQueue([first, second, third, fourth].filter((send) => !!send), undefined, [], {
-    [`PATCH /scheduled-sends/${third?.id}`]: heldWrite(waiting(3)),
-    [`PATCH /scheduled-sends/${fourth?.id}`]: heldWrite(waiting(4)),
-  });
+  mountQueue(
+    [first, second, third, fourth].filter((send) => !!send),
+    undefined,
+    [],
+    {
+      [`PATCH /scheduled-sends/${third?.id}`]: heldWrite(waiting(3)),
+      [`PATCH /scheduled-sends/${fourth?.id}`]: heldWrite(waiting(4)),
+    },
+  );
   await user.click(await screen.findByRole("checkbox", { name: /Quote 1/ }));
   await user.click(box("Quote 2"));
   await moveTomorrow(user, 2);

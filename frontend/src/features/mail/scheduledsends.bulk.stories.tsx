@@ -16,7 +16,7 @@ import { QueueBulkBar } from "./scheduledsends.bulk";
 
 // Ticking rows on the queue and moving them all to one moment.
 const meta: Meta = {
-  title: "Records/Scheduled messages/Bulk move",
+  title: "Records/Scheduled messages bulk move",
   component: QueueBulkBar,
   parameters: { layout: "padded" },
 };

@@ -17,8 +17,8 @@ import {
   scheduleFields,
 } from "./composeschedule";
 import {
-  MomentFields,
   type MomentChoice,
+  MomentFields,
   MomentPicker,
   messageZone,
   useMomentChoice,
@@ -54,7 +54,6 @@ export function RescheduleMenu({
   now: Date;
   pending: boolean;
   onMove: (move: Move) => void;
-  /** The picker closed without a move: Escape, a press outside, or its trigger. */
   /** The picker closed, `moved` when a save closed it. */
   onClose?: (moved: boolean) => void;
 }>) {
@@ -113,14 +112,15 @@ export function RescheduleMenu({
         }
         setOpen(next);
       }}
-      className="scheduledsends-move"
       width="wide"
       align="end"
       label={
-        <Named
-          word={t("sched.move")}
-          name={t("sched.moveFor", { subject: send.subject })}
-        />
+        <span data-reschedule-label>
+          <Named
+            word={t("sched.move")}
+            name={t("sched.moveFor", { subject: send.subject })}
+          />
+        </span>
       }
     >
       <MomentPanel

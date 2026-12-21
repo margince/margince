@@ -235,8 +235,7 @@ it.each([
     vi.stubGlobal("innerHeight", 800);
     vi.stubGlobal("innerWidth", 390);
     const trigger = document.createElement("button");
-    trigger.getBoundingClientRect = () =>
-      new DOMRect(triggerLeft, 100, 76, 30);
+    trigger.getBoundingClientRect = () => new DOMRect(triggerLeft, 100, 76, 30);
     document.body.appendChild(trigger);
     const anchor = { current: trigger };
     const panel = panelOf(200, 200);
@@ -250,7 +249,7 @@ it.each([
   },
 );
 
-it("keeps a pushed panel at the edge when centring would leave its trigger", () => {
+it("keeps a pushed panel at the edge while it could hang from its trigger's other edge", () => {
   vi.stubGlobal("innerHeight", 800);
   vi.stubGlobal("innerWidth", 768);
   const trigger = document.createElement("button");

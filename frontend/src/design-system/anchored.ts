@@ -138,8 +138,8 @@ export function verticalPlacement(
   };
 }
 
-// An edge-pushed panel centres while it still covers its trigger. Otherwise a
-// phone-wide panel hugs one edge and leaves a gap at the other.
+// A panel too wide to hang from either edge of its trigger spans the screen, so
+// it centres while it covers the trigger. A narrower one, a calendar, stays by its field.
 function horizontalPlacement(
   anchor: DOMRect,
   width: number,
@@ -148,8 +148,13 @@ function horizontalPlacement(
   ceiling: number,
 ): number {
   const pushed = Math.max(floor, Math.min(wanted, ceiling - width));
-  if (pushed === wanted) {
-    return wanted;
+  const fitsFrom = (left: number) => left >= floor && left + width <= ceiling;
+  if (
+    fitsFrom(wanted) ||
+    fitsFrom(anchor.left) ||
+    fitsFrom(anchor.right - width)
+  ) {
+    return pushed;
   }
   const even = Math.max(floor, floor + (ceiling - floor - width) / 2);
   const middle = anchor.left + anchor.width / 2;
