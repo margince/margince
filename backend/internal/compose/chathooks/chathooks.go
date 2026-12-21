@@ -66,6 +66,7 @@ func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatC
 			continue
 		}
 		base.Reason, base.Result = out.Reason, capture.HookChanged
+		base.Effect = effectOf(who, out)
 		base.Declared = slices.Contains(unit.ChatHooks.Reasons, out.Reason)
 		if !base.Declared {
 			base.Result = capture.HookIgnored
@@ -79,4 +80,15 @@ func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatC
 		}
 	}
 	return who, changes
+}
+
+// effectOf names what one unit's answer asked for, against what it was given.
+func effectOf(before capture.ChatCounterparty, out extension.ChatCounterparty) string {
+	switch {
+	case out.Hold && !before.Hold:
+		return capture.EffectHeld
+	case out.LinkOnly && !before.LinkOnly:
+		return capture.EffectLinkOnly
+	}
+	return capture.EffectRenamed
 }
