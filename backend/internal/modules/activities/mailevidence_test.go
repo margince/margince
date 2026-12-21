@@ -72,9 +72,9 @@ func TestMailAttentionAndTaskLifecycleAreIndependent(t *testing.T) {
 func TestMailSelectionKeepsTheReasonForAttentionSeparateFromSharing(t *testing.T) {
 	for _, row := range []struct{ body, origin, wrapper, prior, owed, hold, want string }{
 		{"", "machine", "automation", "", "", "", "automation"},
-		{"Can you check the amounts?", "machine", "automation", "", "", "", "work"},
+		{"Can you check the amounts?", "machine", "automation", "", "", "", "unresolved"},
 		{"Please review my salary offer.", "human", "", "", OwedVerdictAsksUs, ReasonManual, "work"},
-		{"Approved.", "human", "", "Proposal", "", "", "work"},
+		{"Approved.", "human", "", "Proposal", "", "", "unresolved"},
 		{"Dentist at three.", "human", "", "", "", "", "unresolved"},
 		{"", "machine", "marketing", "", "", "", "marketing"},
 	} {
@@ -198,7 +198,7 @@ func TestAbsenceOfVisibleMailDoesNotProveNoise(t *testing.T) {
 	}
 }
 
-func TestMailApprovalNeedsUncutTaskContext(t *testing.T) {
+func TestMailApprovalKeepsTaskCutInEvidenceWithoutGuessingIntent(t *testing.T) {
 	at := time.Date(2026, 1, 4, 0, 0, 0, 0, time.UTC)
 	source := MailSource{
 		Activity: "message", Seat: "reader", At: at, SourceRevision: "one", OwnerRevision: "one", ParticipantRevision: "one", BodyState: mailComplete, DocumentState: mailNoFiles, Origin: OriginHuman, Body: "Approved",
@@ -215,7 +215,7 @@ func TestMailApprovalNeedsUncutTaskContext(t *testing.T) {
 			t.Fatalf("task projection: cut %t count %d error %v", e.ContextCut, len(e.Tasks), err)
 		}
 		d := (MailSnapshot{Evidence: e}).LocalAssessment(at)
-		if (d.Work == mailWork) == cut {
+		if d.Work != mailUnresolved {
 			t.Fatalf("cut %t classified as %s", cut, d.Work)
 		}
 		return e.Digest
@@ -251,7 +251,7 @@ func TestBusinessCorrespondenceDoesNotEstablishAnObligation(t *testing.T) {
 			t.Fatalf("wanted %s without an assignment, got %+v", want, got)
 		}
 	}
-	check(e, mailWork)
+	check(e, mailUnresolved)
 	for _, change := range []func(*MailEvidence){
 		func(m *MailEvidence) { m.Role.Role = "copy" },
 		func(m *MailEvidence) { m.Origin = mailUnknown },
@@ -269,6 +269,9 @@ func TestBusinessCorrespondenceDoesNotEstablishAnObligation(t *testing.T) {
 	e.Subject, e.Authored, e.DocumentState = "Báo giá", "Xin chào", "unread"
 	check(e, mailUnresolved)
 	e.businessFile = true
+	check(e, mailUnresolved)
+	e.Role.Role, e.Delivery.Original, e.Delivery.Sent = mailAuthor, true, true
+	e.Subject = "Re: " + e.Subject
 	check(e, mailWork)
 }
 

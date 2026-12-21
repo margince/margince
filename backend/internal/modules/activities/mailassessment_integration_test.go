@@ -127,6 +127,26 @@ func TestMailAssessmentReviewAndRollback(t *testing.T) {
 		}
 	}
 	hidden(false)
+	const share = "Nguyễn Văn O'Brien shared a document with you.\r\n\r\nhttps://docs.google.com/document/d/demo"
+	setBody := func(text string) {
+		t.Helper()
+		e.exec(t, `UPDATE activity SET body=@body,sender_is_machine=true,body_completeness='complete' WHERE id=@id`, pgx.NamedArgs{"id": id, "body": text})
+	}
+	setBody(share)
+	notice, err := store.MailSnapshot(writer, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	choice := notice.LocalAssessment(clocktest.Now(t))
+	if choice.Work != "automation" {
+		t.Fatalf("notice: %+v", choice)
+	}
+	if err := store.SaveMailPrediction(writer, id, MailDecisionKey{Digest: notice.Evidence.Digest, Version: notice.Version}, choice); err != nil {
+		t.Fatal(err)
+	}
+	hidden(true)
+	setBody(share + "\r\nCan you check the amounts?")
+	hidden(false)
 	correct(new("automation"))
 	hidden(true)
 	if holds(hiddenRows(t, e, HiddenRuleSetAside), id) {

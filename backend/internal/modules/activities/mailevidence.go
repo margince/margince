@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -23,7 +24,7 @@ import (
 )
 
 // MailProjectionVersion invalidates reuse when the evidence format changes.
-const MailProjectionVersion = "email-v4"
+const MailProjectionVersion = "email-v5"
 
 // MailDelivery carries observed facts for private classification. A guessed
 // direction never establishes authorship.
@@ -166,12 +167,12 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		lines := strings.Split(plain, "\n")
 		if blocks := mailquote.ForwardedBlocks(lines, s.Subject); len(blocks) > 0 && blocks[0].Header > 0 {
 			body = strings.Join(lines[:blocks[0].Header], "\n")
-			e.Forwarded = false
+			e.Forwarded = strings.TrimSpace(body) == ""
 			e.Subject = ""
 		}
 	}
 	authored := authoredMail(body)
-	e.HasContext = e.Forwarded || strings.TrimSpace(plain) != authored
+	e.HasContext = e.Forwarded || !slices.Equal(strings.Fields(plain), strings.Fields(authored))
 	if s.Origin == mailMachine {
 		e.Wrapper, authored = splitMailWrapper(authored)
 	}
@@ -209,19 +210,32 @@ func authoredMail(body string) string {
 	return credentialmask.MaskText(textlang.NewTextOnly(textlang.SenderText(body)))
 }
 
+// Share templates describe the entire service envelope. Keep the pattern
+// common to Go and PostgreSQL so an edit restores the waiting row immediately.
+const (
+	mailAutomation = "automation"
+	shareName      = `[^[:space:][:punct:][:digit:][:cntrl:]](?:[^[:space:][:punct:][:digit:][:cntrl:]]|[.\x27-]){0,39}`
+	shareHeader    = `(?:a file was shared with you|eine datei wurde für sie freigegeben|` + shareName + `(?: ` + shareName + `){0,4} shared a (?:file|document) with you)[.]?`
+	shareURL       = `https://(?:docs|drive)[.]google[.]com/[^[:space:]<>]+`
+	shareNotice    = `(?i)^` + shareHeader + `(?:[[:space:]]+` + shareURL + `)?$`
+)
+
 var (
-	notices   = []string{"a file was shared with you.", "eine datei wurde für sie freigegeben.", "calendar invitation updated.", "this is an automatic reply."}
-	campaigns = []string{"you are subscribed to this newsletter.", "sie erhalten diesen newsletter."}
+	pureShare  = regexp.MustCompile(shareNotice)
+	shareStart = regexp.MustCompile(`(?i)^` + shareHeader + `(?:[[:space:]]+` + shareURL + `)?[[:space:]]+`)
+	shareEnd   = regexp.MustCompile(`(?i)[[:space:]]+` + shareURL + `$`)
 )
 
 func splitMailWrapper(text string) (string, string) {
-	first, rest, _ := strings.Cut(text, "\n")
-	line := strings.ToLower(strings.TrimSpace(first))
-	if slices.Contains(notices, line) {
-		return "automation", strings.TrimSpace(rest)
+	if pureShare.MatchString(text) {
+		return mailAutomation, ""
 	}
-	if slices.Contains(campaigns, line) {
-		return "marketing", strings.TrimSpace(rest)
+	if prefix := shareStart.FindString(text); prefix != "" {
+		note := text[len(prefix):]
+		if !strings.Contains(strings.ToLower(prefix), "https://") {
+			note = shareEnd.ReplaceAllString(note, "")
+		}
+		return mailAutomation, strings.TrimSpace(note)
 	}
 	return "", text
 }
@@ -229,7 +243,7 @@ func splitMailWrapper(text string) (string, string) {
 // A deterministic exit changes owner attention only. Privacy still sees the entire source.
 func (e MailEvidence) deterministicWork() string {
 	if e.ProviderNotice {
-		return "automation"
+		return mailAutomation
 	}
 	if e.BodyState != mailComplete || e.DocumentState != mailNoFiles || e.Forwarded || e.HasContext {
 		return ""
