@@ -2261,6 +2261,8 @@
   "company.factCategory.market": "Thị trường",
   "company.factCategory.signal": "Tín hiệu",
   "lead.nextTask": "Bước tiếp theo",
+  "lead.replyDue": "Cần trả lời",
+  "lead.replyDueWhy": "Tin nhắn mới nhất đang chờ phản hồi.",
   "leadOrigins.builtin.event": "Sự kiện",
   "leadOrigins.builtin.linkedin": "LinkedIn",
   "leadOrigins.builtin.referral": "Giới thiệu",

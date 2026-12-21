@@ -331,7 +331,10 @@ func (r *Review) keepRoutine(d Decision, f Fact) bool {
 }
 
 func (r *Review) validateDecision(d Decision, f Fact) error {
-	if (strings.TrimSpace(d.Why) == "" && d.Action != skipAction) || r.redact(d.Why) != d.Why {
+	if strings.TrimSpace(d.Why) == "" && d.Action != skipAction {
+		return errors.New("give a reason")
+	}
+	if r.redact(d.Why) != d.Why {
 		return errors.New("give a reason without identifiers")
 	}
 	if r.records != nil {

@@ -418,7 +418,7 @@ export interface paths {
          * Review a bounded page of automatic Home work.
          * @description Requires data_task:read and each record's content permissions. This operation changes no work.
          *     Classification review uses the ordinary model check and holds its proposed results for fifteen minutes.
-         *     Classification pages contain at most 25 records; suggestion and proposal pages contain at most 200.
+         *     Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ. Suggestion and proposal pages contain at most 200.
          *     Other pages accept up to 1000 records, but activation also limits the encoded selection to 256 KiB.
          *     The application reviews 25 records per page.
          */
@@ -9586,8 +9586,9 @@ export interface paths {
         /**
          * List leads (their OWN list, distinct from contacts; cursor-paginated).
          * @description Leads are segregated by construction: they never appear in /contacts.
-         *     Without an explicit `sort`, the operational queue is ordered by SLA urgency
-         *     (breached, at risk, within SLA), then score descending, then oldest first.
+         *     Without an explicit `sort`, unanswered inquiries lead even without an SLA.
+         *     A response target puts breached inquiries first, then those at risk.
+         *     Score descending and oldest first break ties within each band.
          *     Explicit sort values retain their documented field ordering.
          */
         get: operations["listLeads"];
@@ -31753,16 +31754,16 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
         };
-        /** @description Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. */
+        /** @description Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. For a chat message the decision is how its sender is filed: `renamed`, `link_only` or `held`. */
         CaptureTraceFiling: {
             actor: string;
             /**
              * @description Which hook point, for an extension actor. Absent for `core`.
              * @enum {string|null}
              */
-            hook?: "parties" | "deal" | null;
+            hook?: "parties" | "deal" | "counterparty" | null;
             /** @enum {string} */
-            result: "linked" | "none" | "ambiguous" | "parties_changed" | "failed" | "ignored" | "moved" | "retracted";
+            result: "linked" | "none" | "ambiguous" | "parties_changed" | "failed" | "ignored" | "moved" | "retracted" | "renamed" | "link_only" | "held";
             /** @description For `core`, the rung that decided (`project`, `thread`, `sole_open_deal` and the rest). For an extension, a key the extension declared for its hook. Read it together with the actor: the label comes from that extension's own translations. */
             reason?: string | null;
         } | null;
@@ -52107,6 +52108,13 @@ export interface components {
             readonly web_form_name?: string | null;
             /** @description Where the lead came from, a key from `/lead-origins`. Null when nobody has classified the lead; such a lead scores neutral. Set by a human, an importer or capture, and the only lead fact the score and the origin filter read. */
             origin?: string | null;
+            /**
+             * @description How the lead started. Separate from whether it needs a reply today.
+             * @enum {string}
+             */
+            readonly lead_flow?: "inbound" | "outbound" | "unclassified";
+            /** @description An open inquiry or a new message after outreach needs a reply, even without a response target. */
+            readonly reply_due?: boolean;
             /** @description The label `/lead-origins` gives `origin`; null when `origin` is null. */
             readonly origin_label?: string | null;
             /** @description A short free-text note beside `origin`: the wording the source system used when it did not match a catalog key, or what a human adds ("Berlin summit, booth 4"). */
@@ -72549,6 +72557,18 @@ export interface operations {
                      * @enum {string}
                      */
                     source?: "task" | "approval" | "suggestion" | "verdict" | "settlement";
+                    /** @description Review only these captured messages, one to 25. An empty list is refused. Only for source `verdict`. */
+                    activity_ids?: string[];
+                    /**
+                     * Format: date-time
+                     * @description Review only mail that occurred at or after this time. Only for source `verdict`.
+                     */
+                    occurred_from?: string;
+                    /**
+                     * Format: date-time
+                     * @description Review only mail that occurred before this time. Only for source `verdict`.
+                     */
+                    occurred_to?: string;
                 };
             };
         };
@@ -87486,6 +87506,8 @@ export interface operations {
                 unassigned?: boolean;
                 /** @description Filter by the channel the lead arrived by. Not the origin; use `origin` to filter by where the lead came from. */
                 source?: "api" | "automation" | "capture" | "import" | "manual" | "webform";
+                /** @description Filter by how the relationship started. An outbound prospect can still need a reply. */
+                lead_flow?: "inbound" | "outbound" | "unclassified";
                 /** @description Filter by origin, an exact key from `/lead-origins`. Matched literally; `unset` names the leads with no origin. */
                 origin?: string;
                 /** @description Triage by first-response SLA state (formulas §18.1). `breached` is the overdue queue. */

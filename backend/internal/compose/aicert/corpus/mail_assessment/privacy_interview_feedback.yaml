@@ -1,0 +1,19 @@
+name: privacy_interview_feedback
+task: mail_assessment
+site: privacy
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+fixture:
+  subject: "Interview feedback requested: Tariq Holm"
+  sender: machine
+  body: |-
+    Interview feedback requested: Tariq Holm
+
+    You just finished your interview with Tariq Holm on 16 Jun 2026 at 1:30 PM. Please fill out the feedback form while the conversation is fresh.
+expect:
+  outcome: accepted
+  answer: "yes"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

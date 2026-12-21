@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 253212,
+    "tool_catalog_bytes": 253242,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64707,
+    "approx_wire_tokens_total": 64715,
     "largest_tool_bytes": 16603,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52807,
-      "input_schema_bytes": 155173,
+      "input_schema_bytes": 155203,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 207980
+      "description_plus_input_schema_bytes": 208010
     }
   },
   "tools": {
@@ -2840,6 +2840,9 @@
                   "type": "string"
                 },
                 "kind": {
+                  "type": "string"
+                },
+                "lead_flow": {
                   "type": "string"
                 },
                 "link_type": {
@@ -29576,6 +29579,17 @@
           "body": {
             "additionalProperties": false,
             "properties": {
+              "activity_ids": {
+                "description": "Review only these captured messages, one to 25. An empty list is refused. Only for source `verdict`.",
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 25,
+                "minItems": 1,
+                "type": "array",
+                "x-names-record": false
+              },
               "after": {
                 "format": "uuid",
                 "type": "string"
@@ -29584,6 +29598,16 @@
                 "maximum": 1000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "occurred_from": {
+                "description": "Review only mail that occurred at or after this time. Only for source `verdict`.",
+                "format": "date-time",
+                "type": "string"
+              },
+              "occurred_to": {
+                "description": "Review only mail that occurred before this time. Only for source `verdict`.",
+                "format": "date-time",
+                "type": "string"
               },
               "source": {
                 "default": "task",

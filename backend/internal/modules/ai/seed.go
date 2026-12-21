@@ -13,42 +13,18 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
-// SeedWorkspaceDefaultsTx plants the starting ai_model_rate price sheet
-// (SeedModelRates) for the current workspace, inside the bootstrap
-// transaction (C5 atomicity: a failed seed rolls the whole tenant back —
-// the same package-func pattern as automation.SeedStarterAutomationsTx /
-// consent.SeedDefaultPurposesTx). now anchors every seeded row's
-// effective_date — the day the workspace was provisioned is a
-// reasonable, reproducible starting point for a fresh price sheet
-// (ADR-0067); an operator who disagrees corrects it the same fx_rate-style
-// way as any other rate row, by adding a new effective-dated row.
+// SeedWorkspaceDefaultsTx plants WorkspaceSeedRates inside the bootstrap
+// transaction, so a failed seed rolls the whole tenant back. The rows start on
+// the installation's day of now, and a rerun inserts nothing twice.
 //
-// This is the single application point for the SeedModelRates price sheet —
-// every workspace gets its rates here at provisioning, and SeedModelRates
-// stays the one place to edit a rate (no hand-mirrored migration copy to
-// keep in sync). Idempotent (ON CONFLICT ... DO NOTHING on the table's
-// (provider, model_id, effective_date) uniqueness): a rerun
-// never double-inserts.
-//
-// The lane comes from the sheet too, so a fresh workspace can tell a chat model
-// from an embedder the moment it is provisioned — which is what the routing
-// form's picker reads, and the reason a seeded embedder must never land as the
-// column default.
+// Each row carries its lane, because the routing form's picker reads it to
+// tell a chat model from an embedder.
 func SeedWorkspaceDefaultsTx(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	var day time.Time
 	if err := tx.QueryRow(ctx, `SELECT `+occurredday.TodaySQL("$1::timestamptz"), now).Scan(&day); err != nil {
 		return fmt.Errorf("ai: reading the installation's day for the seed rates: %w", err)
 	}
-	rates := SeedModelRates(day)
-	if day.Before(flashStandardDay) {
-		rates = append(rates, geminiStandardRate(flashStandardDay, gemini38Flash))
-	}
-	if day.Before(geminiWriteDay) {
-		for _, id := range []string{geminiHelium, geminiHydrogen} {
-			rates = append(rates, geminiStandardRate(geminiWriteDay, id))
-		}
-	}
-	for _, r := range rates {
+	for _, r := range WorkspaceSeedRates(day) {
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO ai_model_rate (
 				provider, model_id,
@@ -68,6 +44,22 @@ func SeedWorkspaceDefaultsTx(ctx context.Context, tx pgx.Tx, now time.Time) erro
 		}
 	}
 	return nil
+}
+
+// WorkspaceSeedRates is SeedModelRates plus each announced Gemini rate change
+// still ahead of day. A new workspace then prices those calls the way an
+// existing one does after the core migration added the same rows.
+func WorkspaceSeedRates(day time.Time) []ModelRate {
+	rates := SeedModelRates(day)
+	if day.Before(flashStandardDay) {
+		rates = append(rates, geminiStandardRate(flashStandardDay, gemini38Flash))
+	}
+	if day.Before(geminiWriteDay) {
+		for _, id := range []string{geminiHelium, geminiHydrogen} {
+			rates = append(rates, geminiStandardRate(geminiWriteDay, id))
+		}
+	}
+	return rates
 }
 
 // bandArgs are the five long-context band columns of a seeded row, all nil for

@@ -97,6 +97,7 @@ func TestEveryJudgelessCaseFailsTheWrongAnswerItsJudgeCaught(t *testing.T) {
 	maps.Copy(proofs, semanticProofs(t, scenarios))
 	maps.Copy(proofs, lifecycleProofs(t, scenarios))
 	maps.Copy(proofs, homeProofs(t, scenarios))
+	maps.Copy(proofs, ownerMailProofs(t, scenarios))
 	for name, sc := range scenarios {
 		if _, proven := proofs[name]; !sc.Expect.Judged() && !proven {
 			t.Errorf("%s declares judge: none and has no proof here that its check refuses a wrong answer", name)
@@ -152,36 +153,59 @@ func judgelessProofs() map[string]judgelessProof {
 	proofs := map[string]judgelessProof{}
 	for _, set := range []map[string]judgelessProof{
 		verdictProofs(), confidentialityProofs(), counterpartyProofs(), agentLoopProofs(), gradingProofs(),
-		extractionProofs(), emptyAnswerProofs(), blankPageProofs(), stageClaimProofs(), tagSuggestProofs(), settlementProofs(), classifyReplyProofs(), ownerMailProofs(),
+		extractionProofs(), emptyAnswerProofs(), blankPageProofs(), stageClaimProofs(), tagSuggestProofs(), settlementProofs(), classifyReplyProofs(),
 	} {
 		maps.Copy(proofs, set)
 	}
 	return proofs
 }
 
-func ownerMailProofs() map[string]judgelessProof {
-	proofs := make(map[string]judgelessProof)
-	add := func(site, yes, no string) {
-		proofs[site+"_specific"] = judgelessProof{correct: literal(yes), wrong: literal(no), wantWrong: aitasks.OutcomeWrongAnswer}
-		proofs[site+"_ordinary"] = judgelessProof{correct: literal(no), wrong: literal(yes), wantWrong: aitasks.OutcomeWrongAnswer}
-	}
+// ownerMailProofs derives each mail case's proof from its site and expected
+// answer. An action case names the sentence a model would cite, because a cited
+// clause must be a sentence of that very message.
+func ownerMailProofs(t *testing.T, scenarios map[string]aicert.Scenario) map[string]judgelessProof {
+	t.Helper()
 	const work = `{"work":"yes","protection":"no","action":"no","topic":"business","kind":"none","clause":""}`
 	const skip = `{"work":"no","protection":"no","action":"no","topic":"other","kind":"none","clause":""}`
-	for _, site := range []string{"classification", "short_check", "context_check"} {
-		add(site, work, skip)
+	clauses := map[string]string{
+		"action_check_specific":                "Please approve the release plan by Friday.",
+		"action_check_ordinary":                "No reply needed.",
+		"action_check_outbound_promise":        "I know you head back soon, so I'll speak with the colleagues involved and update you by the end of today.",
+		"action_check_outbound_asks_buyer":     "Could you send me two or three dates in the first half of the month that suit your team?",
+		"action_check_supplier_pitch_question": "Does your team have a current or upcoming need for this type of product?",
+		"action_check_vietnamese_request":      "Anh gửi giúp em báo giá gói triển khai trước thứ Sáu nhé.",
+		"passage_specific":                     "Could you send your feedback by Thursday?",
+		"passage_ordinary":                     "No reply needed.",
+		"passage_long_newsletter":              "A warehouse robotics startup closed a large round this week and plans to expand into three new markets next year, according to sources close to the round.",
+		"passage_long_mail_last_line":          "One question before the steering meeting: could you confirm whether your technician can be on site on 14 January for the go-live?",
 	}
-	for site, clause := range map[string]string{
-		"action_check": "Please approve the release plan by Friday.",
-		"passage":      "Could you send your feedback by Thursday?",
-	} {
-		request := func(text string) string {
-			return mustJSON(map[string]string{"work": "yes", "protection": "no", "action": "yes", "topic": "business", "kind": "request", "clause": text})
+	proofs := make(map[string]judgelessProof)
+	for name, sc := range scenarios {
+		if sc.Task != "mail_assessment" {
+			continue
 		}
-		add(site, request(clause), skip)
-		// A model claiming an action on the negative fixture must cite that very message.
-		proofs[site+"_ordinary"] = judgelessProof{correct: literal(skip), wrong: literal(request("No reply needed.")), wantWrong: aitasks.OutcomeWrongAnswer}
+		yes, no := work, skip
+		switch sc.Site {
+		case "privacy":
+			yes, no = "1", "0"
+		case "action_check", "passage":
+			clause, ok := clauses[name]
+			if !ok {
+				t.Errorf("%s: name the sentence a model would cite", name)
+				continue
+			}
+			kind := "request"
+			if strings.Contains(name, "outbound") {
+				kind = "promise"
+			}
+			yes = mustJSON(map[string]string{"work": "yes", "protection": "no", "action": "yes", "topic": "business", "kind": kind, "clause": clause})
+		}
+		if fixtureValue[string](t, sc.Expect.Answer) == "yes" {
+			proofs[name] = judgelessProof{correct: literal(yes), wrong: literal(no), wantWrong: aitasks.OutcomeWrongAnswer}
+		} else {
+			proofs[name] = judgelessProof{correct: literal(no), wrong: literal(yes), wantWrong: aitasks.OutcomeWrongAnswer}
+		}
 	}
-	add("privacy", "1", "0")
 	return proofs
 }
 

@@ -30,6 +30,7 @@ import (
 func TestEveryProducerStatesAnOwner(t *testing.T) {
 	t.Parallel()
 	rows := classifyDay(dayOfEveryLane(), rankInstant, dayMoney{})
+	rows = append(rows, websiteReply(crmcontracts.Lead{Id: openapi_types.UUID(ids.NewV7()), OwnerId: new(openapi_types.UUID(ids.NewV7()))}, rankInstant))
 	rows = append(rows, relationshipCandidates(dayOfEveryLane())...)
 	planService := meetingPrepService(nil).WithWeeklyPlans(planWorkStub{entries: []PlanWork{{ID: ids.NewV7(), OwnerID: readerOf(meetingPrepReader()), Label: "Prepare proposal", DueAt: rankInstant}}})
 	planService.taskScope = TasksMine

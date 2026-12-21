@@ -17,7 +17,7 @@ input and output schema in folds below it. What a tool may do and whether a huma
 | Resources | 14 |
 | Tool catalog | 247.3 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64707 |
+| Approx. wire tokens | 64715 |
 | Largest tool | `read_details` (16.2 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -34,7 +34,7 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.6 KB | 20% | Yes, every step |
-| Input schemas | 151.5 KB | 61% | Yes, every step |
+| Input schemas | 151.6 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
 | **Description + input schema** | **203.1 KB** | **82%** | **the recurring cost** |
 
@@ -87,7 +87,7 @@ descriptions and input schemas are what each step pays for.
 | [`decide_approvals`](#decide_approvals) | Approve or reject staged actions |  |  | 486 |
 | [`draft_outbound`](#draft_outbound) | Draft an email or follow-ups |  |  | 523 |
 | [`enrich`](#enrich) | Enrich a company from its website |  |  | 445 |
-| [`find_records`](#find_records) | Find records | yes |  | 2153 |
+| [`find_records`](#find_records) | Find records | yes |  | 2160 |
 | [`list_approvals`](#list_approvals) | List what is waiting for a decision | yes | [`ui://margince/approval-queue.html`](#approval_queue_view) | 475 |
 | [`list_documents`](#list_documents) | List a record's documents or read one | yes |  | 351 |
 | [`preview_import`](#preview_import) | Preview an import |  |  | 1017 |
@@ -3461,6 +3461,9 @@ next_cursor to read on.
           "type": "string"
         },
         "kind": {
+          "type": "string"
+        },
+        "lead_flow": {
           "type": "string"
         },
         "link_type": {

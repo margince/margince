@@ -267,8 +267,8 @@ func TestMailQueueBacklogAndReplacement(t *testing.T) {
 		if err := l.ReleaseReview(f.ctx, f.tx, digest); err != nil {
 			t.Fatal(err)
 		}
-		if err := replacement.Checkpoint(f.ctx, f.tx, FinishMail); err != nil {
-			t.Fatal(err)
+		if err := replacement.Checkpoint(f.ctx, f.tx, FinishMail); !errors.Is(err, apperrors.ErrConflict) {
+			t.Fatalf("expected checkpoint conflict, got %v", err)
 		}
 		exec(`UPDATE activity SET archived_at=now() WHERE id<>@last AND id<>@first AND kind='email'`, pgx.StrictNamedArgs{"first": first, "last": last})
 		// An archive predating the trigger can still be due.

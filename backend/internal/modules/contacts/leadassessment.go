@@ -13,6 +13,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -61,6 +62,44 @@ const (
 
 var assessmentActivities = ` FROM activity_link l JOIN activity a ON a.id=l.activity_id
    WHERE l.lead_id=lead.id AND a.archived_at IS NULL AND a.restricted_at IS NULL` + auth.AudienceWorkspaceOnly("a")
+
+// Only human mail and form receipts establish who wrote first or last.
+var leadExchanges = assessmentActivities + ` AND NOT starts_with(coalesce(a.source_system,''),'` + provenance.ReservedSourceSystemPrefix + `')
+ AND (` + auth.WebFormInquirySQL("a") + ` OR (a.kind='email' AND ` + relstrength.WrittenByHumanSQL("a") + `
+ AND NOT ` + relstrength.AutomaticReplySQL("a") + ` AND NOT ` + relstrength.DeliveryFailureSQL("a") + `
+ AND (` + auth.UnattributedMailSQL("a") + ` OR CASE WHEN ` + relstrength.WeWroteSQL("a") + ` THEN ` + leadAddressedSQL("lead.id") + `
+ ELSE ` + correspondence.LeadPartySQL("lead", "a") + ` END)))
+`
+
+// Explicit acquisition wins. A reply to our outreach never changes its direction.
+func leadFlowSQL(ctx context.Context) string {
+	const unknown = "'unclassified'"
+	first := unknown
+	if auth.ReadGranted(ctx, "activity") {
+		first = `COALESCE((SELECT CASE WHEN ` + relstrength.WeWroteSQL("a") + ` THEN 'outbound' ELSE 'inbound' END` + leadExchanges + `
+ ORDER BY a.occurred_at, a.id LIMIT 1),` + unknown + `)`
+	}
+	return `CASE
+ WHEN lead.colleague_test_at IS NOT NULL THEN ` + unknown + `
+ WHEN lead.source='webform' OR lead.origin IN ('website','referral','partner') THEN 'inbound'
+ WHEN lead.origin IN ('cold_outreach','linkedin') OR ` + importedLead + ` THEN 'outbound'
+ ELSE ` + first + ` END`
+}
+
+// Our outreach can already have stopped the first-response clock. A later
+// buyer message needs attention without reopening that deadline. A message
+// logged by date alone counts only from the next date on. Its date cannot show
+// that it followed a response on that same day.
+func leadWroteAgainSQL(ctx context.Context, arg func(any) int) string {
+	if !auth.ReadGranted(ctx, "activity") {
+		return scopeNoRows
+	}
+	begun := occurredday.BegunSQL("a", storekit.SQLf("$%d::timestamptz", arg(slaNow(ctx))))
+	return `(CASE WHEN ` + workableLead + ` AND first_response_at IS NOT NULL AND colleague_test_at IS NULL
+ THEN COALESCE((SELECT NOT ` + relstrength.WeWroteSQL("a") + ` OR ` + auth.WebFormInquirySQL("a") + leadExchanges + `
+ AND ` + occurredday.FromSQL("a", "lead.first_response_at") + ` AND ` + begun + `
+ ORDER BY a.occurred_at DESC,a.id DESC LIMIT 1),FALSE) ELSE FALSE END)`
+}
 
 const dormantAge = 60 * 24 * time.Hour
 

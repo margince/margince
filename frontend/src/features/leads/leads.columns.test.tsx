@@ -402,7 +402,7 @@ describe("the lead table's default columns", () => {
     ).toEqual([
       "Name",
       "Company",
-      "Score",
+      "Potential",
       "Status",
       "Assessment",
       "Signal",
@@ -530,6 +530,29 @@ describe("a lead's row on a phone", () => {
 });
 
 describe("the lead's assessment", () => {
+  it("keeps an outbound prospect in its list when a first reply is due", () => {
+    renderCell("assessment", {
+      ...lead,
+      lead_flow: "outbound",
+      reply_due: true,
+      assessment_status: "review",
+    });
+    expect(screen.getByTestId("cell")).toHaveTextContent(
+      englishCopy["lead.replyDue"],
+    );
+  });
+
+  it("keeps delivery failures visible despite a reply flag", () => {
+    renderCell("assessment", {
+      ...lead,
+      reply_due: true,
+      assessment_status: "delivery_failed",
+    });
+    expect(screen.getByTestId("cell")).toHaveTextContent(
+      englishCopy["lead.assessment.failed"],
+    );
+  });
+
   it("has a column of its own, apart from the stage and the reason", () => {
     const row: Lead = {
       ...lead,

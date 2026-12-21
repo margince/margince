@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
@@ -195,14 +196,16 @@ type ListLeadsInput struct {
 	// OwedAReply keeps only the leads nobody has answered. The page is bounded,
 	// so a caller cutting answered rows off it would lose the unanswered leads
 	// behind them.
-	OwedAReply *bool
+	OwedAReply            *bool
+	UnplannedWebsiteReply bool
 	// ColleagueTest narrows to the leads a colleague's form test made (true) or
 	// leaves them out (false).
 	ColleagueTest *bool
 	// Source narrows to the channel the lead arrived by.
 	Source *string
 	// Origin narrows to one origin key, or `unset` for the unclassified.
-	Origin *string
+	Origin   *string
+	LeadFlow *string
 	// TagIDs narrows to the leads carrying these tags, combined by TagMode.
 	TagIDs  []ids.UUID
 	TagMode storekit.TagMode
@@ -277,8 +280,15 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 	} else if in.Status != nil {
 		where = append(where, storekit.SQLf(leadStatusColumn+" = $%d", arg(*in.Status)))
 	}
-	if in.OwedAReply != nil && *in.OwedAReply {
-		where = append(where, leadOwesAReplySQL)
+	if in.UnplannedWebsiteReply {
+		work, err := leadTaskWorkSQL(ctx, arg)
+		if err != nil {
+			return nil, err
+		}
+		escalation := leadTasksSQL(work + " AND a.source_system='" + provenance.LeadSLATaskSource + "'")
+		where = append(where, openUnansweredLead, auth.UnplannedWebsiteInquiryClause("lead"), "NOT EXISTS (SELECT 1 FROM "+escalation+" WHERE readable)")
+	} else if in.OwedAReply != nil && *in.OwedAReply {
+		where = append(where, "("+leadOwesAReplySQL+" OR "+leadWroteAgainSQL(ctx, arg)+")")
 	}
 	if in.ColleagueTest != nil {
 		clause := leadEntity + ".colleague_test_at IS NULL"
@@ -295,6 +305,9 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 	}
 	if clause := salutationListClause(leadEntity, in.Salutation, arg); clause != "" {
 		where = append(where, clause)
+	}
+	if in.LeadFlow != nil {
+		where = append(where, storekit.SQLf(leadFlowSQL(ctx)+" = $%d", arg(*in.LeadFlow)))
 	}
 	if in.Origin != nil {
 		where = append(where, leadOriginClause(*in.Origin, arg))

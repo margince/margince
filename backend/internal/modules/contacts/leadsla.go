@@ -90,7 +90,12 @@ var leadHasInboundSQL = auth.LiveLeadInquiryClause("lead")
 
 const liveUnansweredLead = "archived_at IS NULL AND first_response_at IS NULL"
 
-var leadOwesAReplySQL = liveUnansweredLead + " AND " + leadHasInboundSQL
+var (
+	activeLeadStatusSQL = "merged_into_id IS NULL AND " + LeadStatusRungSQL("lead.status", false) + " >= 0"
+	workableLead        = "archived_at IS NULL AND " + activeLeadStatusSQL
+	openUnansweredLead  = liveUnansweredLead + " AND " + activeLeadStatusSQL
+	leadOwesAReplySQL   = openUnansweredLead + " AND " + leadHasInboundSQL
+)
 
 // firstResponseAtSQL is the stamp a response at `at` earns on the lead under
 // alias, firstResponseStamp in SQL: a predicate over many leads cannot call Go.

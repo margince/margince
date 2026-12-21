@@ -146,8 +146,9 @@ WHERE id IN (SELECT id FROM public.capture_import WHERE mail_waiting LIMIT 128);
 
 The [worker](../../backend/internal/compose/ownerassessment.go) checks the reader's access
 and the revision again before each question. The [request](../../backend/internal/compose/ownerprompts.go)
-contains a masked excerpt of the current message. A longer review can see quoted text from
-that same message. Earlier records and task text stay local. Both model calls declare the
+contains a masked excerpt of the current message and at most 640 characters of the masked
+history quoted below it, so the first decision can already see earlier mail. A longer review
+sees all the quoted history the evidence keeps. Earlier records and task text stay local. Both model calls declare the
 activity for the processing restriction check. The router records usage without the payload.
 
 The [mail route](../../backend/internal/modules/ai/mailbinding.go) uses Gemini Decision 2
@@ -189,8 +190,11 @@ stays unresolved. File names contribute topic cues locally and stay out of promp
 
 The [queue](../../backend/internal/modules/capture/mailqueue.go) reads up to 64 imports from each end
 of the due index and picks up to 32. The oldest eligible import goes first. Within that page
-recent mail takes priority, with turns across readers. The worker starts each five-minute
-lease just before processing that message. It pauses when pool use reaches four fifths.
+recent mail takes priority, with turns across readers. The label pass runs first because
+the label is part of the evidence digest. A local decision and its checkpoint
+commit together. Rescheduling the import rolls both back. Only a model review
+takes a five-minute lease. The worker releases its connection before inference.
+It pauses when pool use reaches four fifths.
 Temporary failures wait five minutes to a day. Archived and restricted mail waits for
 restoration. Incomplete bodies and unseparated forwards wait for a message edit. Other missing evidence keeps a timed retry. A refusal before dispatch
 returns the reservation even if a thread refresh has replaced the lease.

@@ -66,6 +66,7 @@ type Clock func() time.Time
 // Service assembles the feed. Every dependency is an interface a compose seam
 // binds to the owning module, so this package imports no module directly.
 type Service struct {
+	websiteLeads    WebsiteLeads
 	handledReceipts Receipts
 	approvals       Approvals
 	duplicates      Duplicates
