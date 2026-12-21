@@ -99,16 +99,16 @@ func TestBookingTimesAndApprovalAreClearInEveryLanguage(t *testing.T) {
 	for _, kind := range []string{notices.KindBookingMade, notices.KindBookingMoved, notices.KindBookingCanceled} {
 		line := Line(kind, change, start)
 		for lang, words := range map[textlang.Lang][]string{
-			textlang.English:    {"rescheduled", "No approval needed", "No action needed"},
-			textlang.German:     {"verschoben", "nichts bestätigen", "nichts tun"},
-			textlang.Vietnamese: {"đổi lịch", "không cần xác nhận", "không cần làm gì"},
+			textlang.English:    {"rescheduled", "No approval needed", "No action needed", "your time"},
+			textlang.German:     {"verschoben", "nichts bestätigen", "nichts tun", "deine Zeitzone"},
+			textlang.Vietnamese: {"đổi lịch", "không cần xác nhận", "không cần làm gì", "theo giờ của bạn"},
 		} {
 			notice := notices.Notice{Subject: line.Subject, Body: line.Body, SystemText: systemtext.ForWrite(t.Context(), line.SystemText, line.Subject, line.Body)}.InLanguage(lang)
 			action := words[1]
 			if kind == notices.KindBookingCanceled {
 				action = words[2]
 			}
-			if !strings.Contains(notice.Body, action) || !strings.Contains(notice.Body, "2027-01-15 16:00–16:30 +07:00") {
+			if !strings.Contains(notice.Body, words[3]) || !strings.Contains(notice.Body, action) || !strings.Contains(notice.Body, "2027-01-15 16:00–16:30 +07:00") {
 				t.Errorf("%s %s: %q", lang, kind, notice.Body)
 			}
 			previous := "2027-01-14 23:00 +07:00 – 2027-01-15 00:30 +07:00"
