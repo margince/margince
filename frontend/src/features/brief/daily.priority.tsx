@@ -6,9 +6,8 @@ import { useId } from "react";
 import { dealConversation } from "../../components/homedealaction";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
-import { Button, PendingBody } from "../../design-system/atoms";
+import { Badge, Button, PendingBody } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
-import { ProvenanceTag } from "../../design-system/provenance";
 import { formatNumber } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
 import { useNow } from "../../format/now";
@@ -189,7 +188,9 @@ function LeadStory({
               </span>
             )}
             <Kicker rec={rec} />
-            <ProvenanceTag provenance={{ kind: "agent" }} />
+            <Badge job="category" tone="ai">
+              {t("daily.priority.suggestedByAi")}
+            </Badge>
           </div>
           {amount?.kind === "amount" && (
             <span className="daily-lead-amount t-num">{amount.text}</span>

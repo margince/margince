@@ -79,21 +79,6 @@ func TestMailLocalSelection(t *testing.T) {
 	}
 }
 
-func TestMailPromiseEscalation(t *testing.T) {
-	e := MailEvidence{Origin: OriginHuman, Role: storekit.MailRoleProof{Role: "author"}}
-	for text, want := range map[string]bool{"I'll send the draft.": true, "I will not send the draft.": false, "I'll be out.": false, "I will send nothing.": true, "Ich schicke das Angebot.": true} {
-		e.Authored = text
-		if e.NeedsActReview() != want {
-			t.Errorf("review %q", text)
-		}
-	}
-	e.Role.Role = "copy"
-	e.Authored = "I will deliver the report."
-	if e.NeedsActReview() {
-		t.Fatal("assigned a copied promise")
-	}
-}
-
 func TestMailActCannotDropAConditionOrQuotation(t *testing.T) {
 	const negated = "Do not send the draft."
 	if completeMailClause(negated, negated, mailRequest) {
@@ -139,24 +124,18 @@ func TestMailActCannotDropAConditionOrQuotation(t *testing.T) {
 	}
 }
 
-func TestMailDirectRequestEscalation(t *testing.T) {
-	e := MailEvidence{Origin: OriginHuman, Role: storekit.MailRoleProof{Role: "direct"}}
-	for _, request := range []string{"Please confirm the date.", "Could you please send the contract?", "Können Sie bitte den Entwurf prüfen?", "Bitte bestätigen Sie den Termin."} {
-		e.Authored = request
-		if !e.NeedsActReview() {
-			t.Errorf("missed request %q", request)
+func TestMailReviewDependsOnTheReaderAndNotTheLanguage(t *testing.T) {
+	for _, text := range []string{"Please review the terms.", "Bitte prüfen Sie den Vertrag.", "Vui lòng kiểm tra hợp đồng.", "Veuillez vérifier les montants.", "Revisa el contrato.", "Verifique os valores.", "Controlla gli importi.", "Proszę sprawdzić kwoty.", "金額を確認してください。", "กรุณาตรวจสอบยอดเงิน"} {
+		e := MailEvidence{Origin: OriginHuman, Authored: text, Subject: "Contract", BodyState: mailComplete, DocumentState: mailNoFiles, Digest: "one"}
+		for _, role := range []string{"direct", "author", "copy", "list", "shared", "unknown"} {
+			e.Role.Role = role
+			if e.NeedsActReview() != (role == mailDirect || role == mailAuthor) {
+				t.Errorf("review %s %q", role, text)
+			}
+			if got := (MailSnapshot{Evidence: e}).LocalAssessment(time.Time{}); got.Work != mailUnresolved || got.Suggestions != (MailSuggestions{}) {
+				t.Errorf("decided %q as %+v", text, got)
+			}
 		}
-	}
-	for _, role := range []string{"copy", "list", "shared", "unknown", "author"} {
-		e.Role.Role = role
-		if e.NeedsActReview() {
-			t.Errorf("treated %s as an assignment", role)
-		}
-	}
-	e.Role.Role = "direct"
-	e.Origin = mailUnknown
-	if e.NeedsActReview() {
-		t.Fatal("unverified sender caused escalation")
 	}
 }
 

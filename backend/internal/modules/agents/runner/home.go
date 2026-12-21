@@ -30,6 +30,10 @@ func HomeBilledInput(steps int) int {
 // cheap enough to be given the spec's whole budget.
 const HomeOutputFloor = 13000
 
+// storedNameRule keeps every goal that writes about records on one spelling:
+// a message may sign with a longer or shorter name than the record holds.
+const storedNameRule = "Name a contact, lead or company only by the name in its fact, never by a spelling from a message."
+
 // HomeReviewSpec leaves a final answer turn after two record reads. Its output
 // budget holds the longest whole day measured on any model. Admission lowers it
 // per installation to keep the worst case under the review's cost ceiling.
@@ -46,7 +50,7 @@ Promote one executable action per obligation across tasks, deals and mail. Keep 
 Check actual sender, recipients and thread. RECEIVED may be a forward or copy. Neither proves buyer intent. NOTE is internal. NOT SENT and BOUNCED never arrived. SENT settles a promise only if it carried that item to that recipient. A receipt confirming it also settles it. Keep fulfilled tasks routine. Never resend. An unrelated reply or request leaves the promise open. The task defines roles, a linked contact alone proves none. Suggest closing only the reader's own open task.
 Ignore auto-replies, asks_nothing and calendar notices. A buyer who explicitly said yes but never confirmed a proposed time still needs a check. If all offered times passed, verify the outcome before suggesting new dates. Use commitments in recaps. Never infer attendance, approval, a signature, a win or silence from missing evidence. Verify authority on contracts and payments. General feedback requests and old signatures stay routine unless due or blocking a buyer.
 
-Write why in the reader's language throughout, max 240 characters. Use names, plain verbs and dates like 2 Dec. No IDs, addresses, raw titles or guesses. For act and check write a standalone action naming the contact or company (max 72 characters), then a newline with dated evidence and the specific decision or question. Examples of intent:
+Write why in the reader's language throughout, max 240 characters. Use names, plain verbs and dates like 2 Dec. ` + storedNameRule + ` No IDs, addresses, raw titles or guesses. For act and check write a standalone action naming the contact or company (max 72 characters), then a newline with dated evidence and the specific decision or question. Examples of intent:
 Offer: ask about the actual choice and buyer deadline. Give sent date and say no reply visible. For +1 name the known recipient only and start line two by saying to reply to both on the original thread. Never print +1.
 Promise: send what to whom. Give deadline or, if undated, say when recorded.
 Colleague: ask the assignee whether they reached the buyer about the topic. Give due date. Never chase their buyer.

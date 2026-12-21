@@ -52,6 +52,7 @@ const storedClock = "stored clock without a precision column, issue #8910"
 // place, each with the reason. Keyed "<spec> <schema path>.<property>" as the
 // census prints it.
 var precisionlessTimes = gatekit.Waive(map[string]string{
+	"api/crm.yaml HomeLeadRow.arrived_at":                                 "the lead row's own creation stamp, a server instant and not an activity time",
 	"api/crm.yaml HomeDealRow.pause_ends_at":                              "the instant the deal pause expires, set on the deal independently of any activity time",
 	"api/crm.yaml HomeMilestone.occurred_at":                              "the server instant when a stage change or lead qualification was recorded, independent of any activity date",
 	"api/crm.yaml HomeSystemIssue.occurred_at":                            "when a health condition began to fail or last failed, a server instant and not an activity time",
