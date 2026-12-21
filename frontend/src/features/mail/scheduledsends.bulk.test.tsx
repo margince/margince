@@ -55,7 +55,7 @@ function refusal(status: 409 | 422) {
         type: "about:blank",
         title: status === 409 ? "Conflict" : "Unprocessable",
         status,
-        code: status === 409 ? "version_skew" : "consent_recheck",
+        code: status === 409 ? "version_skew" : "mailbox_not_connected",
       },
       { status, headers: { "Content-Type": "application/problem+json" } },
     );
