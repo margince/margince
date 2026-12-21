@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/capturelabel"
 	"github.com/margince/margince/backend/internal/compose/lifecyclereview"
 	"github.com/margince/margince/backend/internal/compose/owedverdict"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -24,13 +25,14 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-var homeRepairVersion = "3:" + activities.SettlementRepairVersion + ":" + activities.CommitmentAdmissionVersion + ":" + deals.SuggestionRepairVersion + ":" + lifecyclereview.RuleVersion + ":" + owedverdict.Ruleset
+var homeRepairVersion = "3:" + activities.SettlementRepairVersion + ":" + activities.CommitmentAdmissionVersion + ":" + deals.SuggestionRepairVersion + ":" + lifecyclereview.RuleVersion + ":" + owedverdict.Ruleset + ":" + capturelabel.Ruleset
 
 const (
 	repairSourceTask       = "task"
 	repairSourceApproval   = "approval"
 	repairSourceSuggestion = "suggestion"
 	repairSourceVerdict    = "verdict"
+	repairSourceReply      = "reply"
 	repairSourceSettlement = "settlement"
 	repairCurrentWork      = "current_work"
 	repairRecordID         = "record_id"
@@ -157,9 +159,12 @@ func validateHomeRepairTx(ctx context.Context, tx pgx.Tx, review datatask.Review
 }
 
 func validateHomeRepairItemTx(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef, review datatask.ReviewRequest) error {
-	if expected.Source == repairSourceVerdict {
+	if expected.Source == repairSourceVerdict || expected.Source == repairSourceReply {
 		if !review.Trusted {
 			return apperrors.ErrPermissionDenied
+		}
+		if expected.Source == repairSourceReply {
+			return validateHomeRepairReplyTx(ctx, tx, expected)
 		}
 		return validateHomeRepairVerdictTx(ctx, tx, expected)
 	}

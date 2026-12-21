@@ -19,12 +19,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-// digestQuoteCap bounds the lines one message carries.
-//
-// A morning's queue is not capped at any length a reader chose, and a message
-// that lists twenty notices is a page — which is what the link is for. Five is
-// what a reader takes in before deciding to open the app, and it is the brief's
-// own cap for the same reason.
 const digestQuoteCap = 5
 
 // Digest totals include only the notices whose content remains visible.
@@ -51,17 +45,15 @@ func (lines digestLines) without(excluded map[ids.UUID]bool) digestLines {
 }
 
 type digestItem struct {
-	text     string
-	target   notices.Target
-	decision bool
+	text        string
+	target      notices.Target
+	destination notices.Target
+	booking     bool
+	decision    bool
 }
 
 // readDigestLines reads this colleague's batched notices and decides which of
 // them the message may quote.
-//
-// The read runs under seatCtx — the recipient's own authority — and so does the
-// re-scope, in a transaction of its own. They are two statements against one
-// unchanged fact: which rows this seat may open now.
 func (w *notificationDigestWorker) readDigestLines(
 	seatCtx context.Context, seat ids.UserID, window notices.Window,
 ) (digestLines, error) {
@@ -111,7 +103,7 @@ func (w *notificationDigestWorker) readDigestLines(
 			if notice.Body != "" {
 				line += " — " + mailcopy.Snippet(notice.Body, 280)
 			}
-			lines.quotable = append(lines.quotable, digestItem{text: line, target: notice.Target, decision: notice.Kind == notices.KindApprovalPending})
+			lines.quotable = append(lines.quotable, digestItem{text: line, target: notice.Target, destination: notice.ReaderTarget(), booking: notices.IsBooking(notice.Kind), decision: notice.Kind == notices.KindApprovalPending})
 		}
 	}
 	return lines, nil
@@ -174,7 +166,11 @@ func digestContent(lines digestLines, base string, words mailcopy.Copy) emailvie
 			group = heading
 		}
 		body.Item(emailview.Item{Title: line.text})
-		if fragment := mailcopy.RecordFragment(line.target.Type, line.target.ID.String()); fragment != "" {
+		if line.booking {
+			if line.destination.Named() {
+				body.ItemAction(words.MeetingOpen, mailcopy.Destination(base, mailcopy.MeetingFragment(line.destination.ID.String())))
+			}
+		} else if fragment := mailcopy.RecordFragment(line.target.Type, line.target.ID.String()); fragment != "" {
 			body.ItemAction(words.MailReview, mailcopy.Destination(base, fragment))
 		}
 	}

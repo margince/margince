@@ -26,6 +26,11 @@ const (
 
 const repairReclassifyMessage homeRepairAction = "reclassify_message"
 
+const (
+	reasonClassificationUncertain = "classification_uncertain"
+	reasonClassificationDeclined  = "classification_declined"
+)
+
 func (c *OwedClassifier) previewHomeRepairVerdicts(ctx context.Context, after ids.UUID, scope activities.OwedReviewScope, limit int, asOf time.Time) (datatask.ReviewRequest, error) {
 	if limit < 1 || limit > 1000 {
 		return datatask.ReviewRequest{}, apperrors.ErrInvalidArgument
@@ -101,7 +106,7 @@ func (c *OwedClassifier) reviewedVerdictPredictions(ctx context.Context, candida
 }
 
 func homeRepairVerdictRef(candidate activities.OwedReviewCandidate, predicted string) homeRepairTaskRef {
-	item := homeRepairTaskRef{Source: repairSourceVerdict, ID: candidate.Candidate.ID, Version: candidate.Version, Snapshot: candidate.Snapshot, BeforeVerdict: candidate.Verdict, Action: repairHumanReview, Reason: "classification_uncertain"}
+	item := homeRepairTaskRef{Source: repairSourceVerdict, ID: candidate.Candidate.ID, Version: candidate.Version, Snapshot: candidate.Snapshot, BeforeVerdict: candidate.Verdict, Action: repairHumanReview, Reason: reasonClassificationUncertain}
 	if !candidate.Pristine {
 		item.Reason = "human_changed_or_provenance_missing"
 		return item
@@ -119,7 +124,7 @@ func homeRepairVerdictRef(candidate activities.OwedReviewCandidate, predicted st
 		return item
 	}
 	if predicted == reviewPredictionDeclined {
-		item.Reason = "classification_declined"
+		item.Reason = reasonClassificationDeclined
 		return item
 	}
 	if predicted == reviewPredictionUncertain {
@@ -148,10 +153,10 @@ func validateHomeRepairVerdictTx(ctx context.Context, tx pgx.Tx, expected homeRe
 		return apperrors.ErrInvalidArgument
 	}
 	prediction := expected.AfterVerdict
-	if prediction == "" && expected.Reason == "classification_uncertain" {
+	if prediction == "" && expected.Reason == reasonClassificationUncertain {
 		prediction = reviewPredictionUncertain
 	}
-	if prediction == "" && expected.Reason == "classification_declined" {
+	if prediction == "" && expected.Reason == reasonClassificationDeclined {
 		prediction = reviewPredictionDeclined
 	}
 	if actual := homeRepairVerdictRef(candidate, prediction); actual != expected {

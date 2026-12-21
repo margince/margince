@@ -226,15 +226,15 @@ paths:
               properties:
                 limit: {type: integer, minimum: 1, maximum: 1000}
                 after: {type: string, format: uuid}
-                source: {type: string, enum: [task, approval, suggestion, verdict, settlement], default: task}
+                source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement], default: task}
                 activity_ids:
                   type: array
                   minItems: 1
                   maxItems: 25
-                  description: Review only these captured messages, one to 25. An empty list is refused. Only for source `verdict`.
+                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
                   items: {type: string, format: uuid}
-                occurred_from: {type: string, format: date-time, description: Review only mail that occurred at or after this time. Only for source `verdict`.}
-                occurred_to: {type: string, format: date-time, description: Review only mail that occurred before this time. Only for source `verdict`.}
+                occurred_from: {type: string, format: date-time, description: Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.}
+                occurred_to: {type: string, format: date-time, description: Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.}
       responses:
         '200':
           description: Exact reviewed identities, dispositions and rule version. Use the last identity to read the next page.
@@ -53110,9 +53110,11 @@ components:
       required: [id, version, action, reason]
       properties:
         id: {type: string, format: uuid}
-        source: {type: string, enum: [task, approval, suggestion, verdict, settlement]}
+        source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement]}
         before_verdict: {type: string, enum: [asks_us, informs_us]}
+        before_reply: {type: string, description: The reply result stored before review. Set only for source `reply`.}
         after_verdict: {type: string, enum: [asks_us, informs_us]}
+        after_reply: {type: string, description: The reply result the review would store. Set only for source `reply`.}
         snapshot: {type: string, minLength: 64, maxLength: 64}
         version: {type: integer, format: int64}
         action:
