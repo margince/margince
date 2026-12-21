@@ -113,3 +113,26 @@ func TestHiddenMailStaysReachableByARetentionGate(t *testing.T) {
 		t.Error("a hidden message is outside the availability retention and erasure use")
 	}
 }
+
+// A restricted message on a hidden thread is out of reach of its owner: its
+// thread cannot be restored through it and its subject is never listed.
+func TestARestrictedMessageOnAHiddenThreadIsNeitherListedNorRestored(t *testing.T) {
+	t.Parallel()
+	e := setupFacts(t)
+	ctx := e.hider()
+	id := e.seed(t, capturedRow{kind: "email"})
+	e.exec(t, `INSERT INTO activity_retention_evidence (activity_id, basis, qualified_at, decided_by_name, reason)
+		VALUES ($1, 'controller_pin', now(), 'Controller', 'statutory retention under test')`, id)
+	e.exec(t, `UPDATE activity SET thread_key = 'hide-t4', subject = 'held for retention', hidden_at = now(), hidden_by = $2,
+		       archived_at = now(), restricted_at = now(), restricted_reason = 'statutory retention',
+		       restricted_until = now() + interval '1 year', retention_class = 'commercial_correspondence', retention_class_at = now()
+		 WHERE id = $1`, id, e.user)
+	e.ownedBy(t, id, e.user)
+
+	if threads, err := e.store.ListHiddenMail(ctx, "", 10); err != nil || len(threads) != 0 {
+		t.Fatalf("hidden list = %v, %v, want nothing", threads, err)
+	}
+	if _, err := e.store.RestoreMailThread(ctx, "hide-t4"); err == nil {
+		t.Fatal("the owner restored a restricted message")
+	}
+}

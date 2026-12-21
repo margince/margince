@@ -57,3 +57,14 @@ func activityRetentionDiscoverClause(ctx context.Context, alias string, arg func
 func retentionDiscoverGateFor(p principal.Principal, alias string, arg func(any) int) string {
 	return ActivityAvailableClause(alias) + " AND " + businessChatWorkGate(p, alias, arg) + " AND " + discoverReach(p, alias, arg, assignedCommitmentArm)
 }
+
+// ActivityHiddenContentClause is ActivityContentClause with the hidden term
+// ignored: the caller may discover and read the activity if it were not hidden.
+// A reader of hidden mail composes it before showing anything of the mail.
+func ActivityHiddenContentClause(ctx context.Context, alias string, arg func(any) int) (string, error) {
+	p, err := rbacActor(ctx)
+	if err != nil {
+		return "", err
+	}
+	return retentionDiscoverGateFor(p, alias, arg) + " AND " + contentPastDiscover(p, alias, arg), nil
+}

@@ -162,10 +162,11 @@ func mailState(ctx context.Context, restore bool, arg func(any) int) (string, er
 	operator := auth.Allows(ctx, "data_task", principal.ActionUpdate)
 	seat := "$" + itoa(arg(actor.UserID))
 	if restore {
+		base := `a.hidden_at IS NOT NULL AND ` + auth.ActivityAvailableClause("a")
 		if operator {
-			return `a.hidden_at IS NOT NULL`, nil
+			return base, nil
 		}
-		return `a.hidden_at IS NOT NULL AND (a.hidden_by = ` + seat + ` OR ` + mailOwnerSQL("a", seat) + `)`, nil
+		return base + ` AND (a.hidden_by = ` + seat + ` OR ` + mailOwnerSQL("a", seat) + `)`, nil
 	}
 	content, err := auth.ActivityContentClause(ctx, "a", arg)
 	if err != nil {
@@ -206,7 +207,11 @@ func hideCandidateThreads(ctx context.Context, tx pgx.Tx, restore bool, sel Mail
 	if restore {
 		actor, _ := principal.Actor(ctx)
 		seat := "$" + itoa(arg(actor.UserID))
-		subject = `(a.hidden_by = ` + seat + ` OR ` + mailOwnerSQL("a", seat) + `)`
+		readable, err := auth.ActivityHiddenContentClause(ctx, "a", arg)
+		if err != nil {
+			return nil, err
+		}
+		subject = `(` + readable + ` AND (a.hidden_by = ` + seat + ` OR ` + mailOwnerSQL("a", seat) + `))`
 	}
 	query := `SELECT a.thread_key, count(*)::int, max(a.occurred_at),
 	  (array_agg(a.subject ORDER BY a.occurred_at DESC) FILTER (WHERE ` + subject + `))[1],
