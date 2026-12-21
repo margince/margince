@@ -65,23 +65,6 @@ const ENTRIES: TraceEntry[] = [
     counterparty: null,
     subject: null,
   },
-  {
-    ...ENTRY,
-    id: "01930000-0000-7000-8000-00000000d005",
-    connector: "telegram",
-    filing: {
-      actor: "vip-rules",
-      hook: "counterparty",
-      result: "held",
-      reason: "vip",
-    },
-  },
-  {
-    ...ENTRY,
-    id: "01930000-0000-7000-8000-00000000d006",
-    connector: "telegram",
-    filing: { actor: "vip-rules", hook: "counterparty", result: "failed" },
-  },
 ];
 
 function story(payloads: boolean) {
