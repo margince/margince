@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -31,25 +32,8 @@ import (
 
 func TestMailHistoryUsesOriginalDeliveryOrder(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	at := time.Date(2021, 1, 4, 9, 0, 0, 0, time.UTC)
-	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
-	ctx := principal.WithActor(reader, principal.Principal{Type: principal.PrincipalConnector, ID: "connector:gmail", UserID: e.Rep1, OnBehalfOf: e.Rep1, Permissions: integration.AdminPerms})
-	exec := func(query string, args pgx.StrictNamedArgs) {
-		t.Helper()
-		if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-			tag, err := tx.Exec(ctx, query, args)
-			if err == nil && tag.RowsAffected() != 1 {
-				return fmt.Errorf("fixture affected %d rows", tag.RowsAffected())
-			}
-			return err
-		}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	const address = "rep@ourco.test"
-	exec(`INSERT INTO capture_connection (user_id,provider,status,mail_posture,credential_ref,account_label,account_bound_at)
- VALUES (@seat,'gmail','connected','shared','vault:test',@address,@bound)`, pgx.StrictNamedArgs{"seat": e.Rep1, "address": address, "bound": at.Add(-time.Hour)})
+	e, reader, ctx, address, at := serviceMailbox(t)
+	exec := func(query string, args pgx.StrictNamedArgs) { t.Helper(); e.WsExec(t, query, args) }
 	ingest := func(name string, sent, received time.Time) ids.UUID {
 		t.Helper()
 		raw := []byte(fmt.Sprintf("Message-ID: <%s@customer.test>\r\nReferences: <root@customer.test>\r\nDate: %s\r\nFrom: buyer@customer.test\r\nTo: %s\r\nSubject: Review\r\n\r\n%s", name, sent.Format(time.RFC1123Z), address, name))
@@ -130,40 +114,23 @@ func serviceMailbox(t *testing.T) (*integration.Env, context.Context, context.Co
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
 	ctx := principal.WithActor(reader, principal.Principal{Type: principal.PrincipalConnector, ID: "connector:gmail", UserID: e.Rep1, OnBehalfOf: e.Rep1, Permissions: integration.AdminPerms})
 	const address = "rep@ourco.test"
-	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(e.Admin(), `INSERT INTO capture_connection (user_id,provider,status,mail_posture,credential_ref,account_label,account_bound_at)
+	e.WsExec(t, `INSERT INTO capture_connection (user_id,provider,status,mail_posture,credential_ref,account_label,account_bound_at)
  VALUES (@seat,'gmail','connected','shared','vault:test',@address,@bound)`, pgx.StrictNamedArgs{"seat": e.Rep1, "address": address, "bound": at.Add(-time.Hour)})
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
 	return e, reader, ctx, address, at
 }
 
 func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T) {
 	t.Parallel()
-	e, reader, ctx, address, at := serviceMailbox(t)
-	raw := []byte("Message-ID: <sign@example.test>\r\nFrom: noreply@docusign.net\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) + "\r\nSubject: Complete with Docusign: Order\r\n\r\nHello Reader,\r\nCustomer has sent you a new Docusign document to view and sign. Please review.\r\nReview Document\r\nhttps://na1.docusign.net/Signing/EmailStart.aspx?example")
-	msg, err := mailmap.Parse(raw, address)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rec := msg.ToRecord("gmail", raw)
-	rec.ProviderReceivedAt = at
-	rec.SenderAuthentication = connector.SenderAuthentication{Server: connector.GmailAuthServer, DMARCPassDomain: "docusign.net"}
-	ref, err := capture.NewSink(e.DB()).Upsert(ctx, rec)
-	if err != nil {
-		t.Fatal(err)
-	}
+	e, reader, id, at := importedReview(t, "noreply@docusign.net", "Complete with Docusign: Order", "Hello Reader,\r\nCustomer has sent you a new Docusign document to view and sign. Please review.\r\nReview Document\r\nhttps://na1.docusign.net/Signing/EmailStart.aspx?example")
 	read := func() activities.MailSnapshot {
 		t.Helper()
-		snap, err := e.Activities.MailSnapshot(reader, ref.ID)
+		snap, err := e.Activities.MailSnapshot(reader, id)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return snap
 	}
-	if activityAudience(t, e, ref.ID) != "participants" {
+	if activityAudience(t, e, id) != "participants" {
 		t.Fatal("shared a signing invitation")
 	}
 
@@ -173,7 +140,7 @@ func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T)
 		t.Fatalf("assignment: stop %s role %s origin %s suggestions %+v", result.Stop, snap.Evidence.Role.Role, snap.Evidence.Origin, result.Assessment.Suggestions)
 	}
 	key := activities.MailDecisionKey{Digest: snap.Evidence.Digest, Version: snap.Version}
-	if err := e.Activities.SaveMailPrediction(reader, ref.ID, key, result.Assessment); err != nil {
+	if err := e.Activities.SaveMailPrediction(reader, id, key, result.Assessment); err != nil {
 		t.Fatal(err)
 	}
 	saved := read()
@@ -181,7 +148,7 @@ func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T)
 		t.Fatal("lost the request or created a task")
 	}
 	key.Version = saved.Version
-	if err := e.Activities.CorrectMailWork(reader, ref.ID, key, new("automation")); err != nil {
+	if err := e.Activities.CorrectMailWork(reader, id, key, new("automation")); err != nil {
 		t.Fatal(err)
 	}
 	corrected := localMail(read(), at)
@@ -221,35 +188,57 @@ func TestMailReceiptKeepsOriginalProofOnlyThroughInitialFileStorage(t *testing.T
 		}
 	}
 	check("work")
-	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(e.Admin(), `UPDATE activity SET raw_capture_id=NULL WHERE id=@id AND raw_capture_id IS NOT NULL`, pgx.StrictNamedArgs{"id": ref.ID})
-		if err == nil && tag.RowsAffected() != 1 {
-			return errors.New("missing original link")
-		}
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
+	e.WsExec(t, `UPDATE activity SET raw_capture_id=NULL WHERE id=@id`, pgx.StrictNamedArgs{"id": ref.ID})
 	check("unresolved")
 }
 
 func queuedReview(t *testing.T) (*integration.Env, context.Context, ids.UUID, time.Time) {
 	t.Helper()
+	return importedReview(t, "editor@example.test", "Scheduling", "Please approve the revised schedule.")
+}
+
+func importedReview(t *testing.T, from, subject, body string) (*integration.Env, context.Context, ids.UUID, time.Time) {
+	t.Helper()
 	e, reader, ctx, address, at := serviceMailbox(t)
 	e.GrantRole(t, e.Rep1, "rep")
-	raw := []byte("Message-ID: <review@example.test>\r\nFrom: editor@example.test\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) + "\r\nSubject: Scheduling\r\n\r\nPlease approve the revised schedule.")
+	_, domain, _ := strings.Cut(from, "@")
+	raw := []byte(fmt.Sprintf("Message-ID: <review@example.test>\r\nFrom: %s\r\nTo: %s\r\nDate: %s\r\nSubject: %s\r\n\r\n%s", from, address, at.Format(time.RFC1123Z), subject, body))
 	msg, err := mailmap.Parse(raw, address)
 	if err != nil {
 		t.Fatal(err)
 	}
 	rec := msg.ToRecord("gmail", raw)
 	rec.ProviderReceivedAt = at
-	rec.SenderAuthentication = connector.SenderAuthentication{Server: connector.GmailAuthServer, DMARCPassDomain: "example.test"}
+	rec.SenderAuthentication = connector.SenderAuthentication{Server: connector.GmailAuthServer, DMARCPassDomain: domain}
 	ref, err := capture.NewSink(e.DB()).Upsert(ctx, rec)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return e, reader, ref.ID, at
+}
+
+func TestMailShareSeparatesTheNote(t *testing.T) {
+	t.Parallel()
+	const share = "J. Smith shared a document with you.\r\n\r\nhttps://docs.google.com/document/d/1aB2cd34EFghIJ5klMNopq6RS7TuVwxYZ_8aB9DE0123/edit?usp=sharing"
+	for _, note := range []string{"", "Can you check the amounts?"} {
+		e, reader, id, at := importedReview(t, "noreply@docs.google.com", "Shared document", share+"\r\n"+note)
+		s, err := e.Activities.MailSnapshot(reader, id)
+		if err != nil || s.Evidence.Authored != note {
+			t.Fatalf("note %q, err %v", s.Evidence.Authored, err)
+		}
+		r := localMail(s, at)
+		if note == "" {
+			if r.Stop != mailLocal || r.Assessment.Work != mailAutomation {
+				t.Fatalf("notice %+v, context=%t", r, s.Evidence.HasContext)
+			}
+			continue
+		}
+		provider := &ownerFixture{id: id}
+		r, err = runOwnerAssessment(reader, provider, s, id, at, func() error { return nil })
+		if err != nil || r.Assessment.Suggestions.Requests != 1 || provider.calls != 2 {
+			t.Fatalf("note %+v calls=%d err=%v role=%s origin=%s eligible=%t", r, provider.calls, err, s.Evidence.Role.Role, s.Evidence.Origin, s.Evidence.CanCiteRequest())
+		}
+	}
 }
 
 func idleMailPool(*database.DB) bool { return false }

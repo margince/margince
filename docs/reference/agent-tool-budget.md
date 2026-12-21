@@ -35,8 +35,9 @@ with one concise narrative and a grounded finding for every item in that same ca
 what changed and the next move. An item with a previous_rank was already on this queue on the run's
 previous_local_day: say what has changed since then rather than reporting it as new. An item without
 one may simply not have ranked that day, so do not call it new either. Use each returned item_id
-unchanged, never its deal_id, and cite only that item's evidence_ids. Keep the existing order. If
-there are no items, finish without inventing a brief. A tool refusal means the findings were not
+unchanged, never its deal_id, and cite only that item's evidence_ids. Name a contact, lead or
+company only by the name in its fact, never by a spelling from a message. Keep the existing order.
+If there are no items, finish without inventing a brief. A tool refusal means the findings were not
 saved: correct it before claiming completion.
 ```
 
@@ -62,7 +63,8 @@ log on it before that list. Then read each listed deal, call catch_me_up_on on i
 each recent touch it lists, and log ONE note activity per at-risk deal, linked to that deal (links:
 [{entity_type: deal, entity_id: <its deal_id>}]). Its subject names the risk in a few words; its
 body states the finding and the evidence (cite the records you read). A note without a body is
-refused. Do not advance stages, send anything, or archive anything.
+refused. Name a contact, lead or company only by the name in its fact, never by a spelling from a
+message. Do not advance stages, send anything, or archive anything.
 ```
 
 Attaches 7 tools and pays 6620 tokens on every step (3266 listing, 2622 step schema), leaving

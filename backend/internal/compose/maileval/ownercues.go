@@ -14,8 +14,6 @@ import (
 
 var (
 	linkText         = regexp.MustCompile(`(?i)(?:https?://|www\.)\S+`)
-	sharingText      = cueWords(`shared|freigegeben|geteilt|chia sẻ`)
-	discussionText   = cueWords(`mentioned|commented|comment|replied|assigned|erwähnt|kommentar|bình luận|nhắc đến`)
 	accountAccess    = cueWords(`sign[- ]in|log[- ]in|access key|credentials?|private key|kennwort|password|passcode|đăng nhập`)
 	agreementSubject = cueWords(`contracts?|confidentiality|agreement|vertrag|nda|legal|employment|hợp đồng`)
 	confidentialText = cueWords(`secret|confidential|vertraulich|geheim|privileged|bảo mật`)
@@ -47,14 +45,6 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 
 func (e OwnerEvidence) addMessageCues(subject, current string) {
 	f := e.Flags
-	if f["auto"] && f["service"] && f["authenticated"] {
-		if sharingText.MatchString(subject) && sharingText.MatchString(current) {
-			f["shareNotice"] = true
-		}
-		if discussionText.MatchString(current) {
-			f["discussion"] = true
-		}
-	}
 	if f["reply"] && !f["auto"] {
 		if f["sent"] && e.Role == roleAuthor && accountAccess.MatchString(current) {
 			f["security"] = true

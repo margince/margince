@@ -59083,6 +59083,9 @@ type HomeLeadReplyState string
 type HomeLeadRow struct {
 	Action HomeLeadAction `json:"action"`
 
+	// ArrivedAt When the lead was created.
+	ArrivedAt time.Time `json:"arrived_at"`
+
 	// AssessmentReason The current reader’s review of this lead, when available.
 	AssessmentReason *string `json:"assessment_reason,omitempty"`
 

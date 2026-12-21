@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -116,15 +115,7 @@ func (e MailEvidence) localAssessment() MailAssessment {
 }
 
 // Recheck the complete body at read time so even an edit before the worker runs restores the row.
-var pureMailNoticeSQL = func() string {
-	var literals []string
-	for _, lines := range [][]string{notices, campaigns} {
-		for _, line := range lines {
-			literals = append(literals, "'"+strings.ReplaceAll(line, "'", "''")+"'")
-		}
-	}
-	return "lower(trim(a.body)) IN (" + strings.Join(literals, ",") + ")"
-}()
+const pureMailNoticeSQL = `btrim(a.body,E' \t\n\r') ~ '` + shareNotice + `'`
 
 // Private categories can narrow only this reader's queue. An accepted request stays visible.
 func mailAttentionScope(ctx context.Context, scope string, reader int) string {
