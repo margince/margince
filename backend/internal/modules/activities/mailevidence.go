@@ -180,8 +180,12 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		e.BodyState = "incomplete"
 	}
 	e.Authored = bounded
-	if rest, ok := strings.CutPrefix(credentialmask.MaskText(body), authored); ok && authored != "" && !e.Excerpt {
-		e.Quoted = textcut.HeadTail(strings.TrimSpace(rest), 1850)
+	// Authored text drops blank lines and the capture preamble, so the history
+	// is cut where the sender's own lines end, never after the authored text.
+	_, own := mailquote.Preamble(body)
+	lines := strings.Split(strings.ReplaceAll(own, "\r\n", "\n"), "\n")
+	if end := mailquote.OwnTextEnd(lines, s.Subject); authored != "" && !e.Excerpt && end < len(lines) {
+		e.Quoted = textcut.HeadTail(strings.TrimSpace(credentialmask.MaskText(strings.Join(lines[end:], "\n"))), 1850)
 	}
 	return e, nil
 }
