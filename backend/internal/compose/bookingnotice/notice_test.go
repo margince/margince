@@ -58,11 +58,11 @@ func TestEachVersionOfAMeetingIsItsOwnNotice(t *testing.T) {
 func TestEveryGuestChangeIsAMailedKind(t *testing.T) {
 	t.Parallel()
 	for _, change := range []string{activities.GuestBooked, activities.GuestMoved, activities.GuestCanceled} {
-		if !Mailed(kindOf[change]) {
+		if !notices.IsBooking(kindOf[change]) {
 			t.Errorf("the %s notice is not sent alone, so its mail would ask for a decision", change)
 		}
 	}
-	if Mailed(notices.KindWebsiteLead) {
+	if notices.IsBooking(notices.KindWebsiteLead) {
 		t.Error("a website lead is not a booking notice")
 	}
 }

@@ -49,6 +49,8 @@ const (
 	ProjectRecordFragment   = "/#/projects/"
 )
 
+func MeetingFragment(id string) string { return "/#/book/meeting-" + id }
+
 // RecordFragment is shared by item and digest links to authorized record pages.
 func RecordFragment(kind, id string) string {
 	switch kind {

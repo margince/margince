@@ -49,7 +49,6 @@ const maxMailErrorRunes = 500
 // one. The sender needs the seat in order to resolve an address for it, which
 // is a different question from anything the centre displays.
 type EmailAttempt struct {
-	noticeKey string
 	// WebsiteActivityID is the accepted form note this notice describes.
 	WebsiteActivityID *ids.ActivityID
 	ApprovalID        *ids.ApprovalID
@@ -141,7 +140,9 @@ func scanClaimedNotice(row pgx.Row) (EmailAttempt, time.Time, error) {
 	if targetType != nil && targetID != nil {
 		attempt.Notice.Target = Target{Type: *targetType, ID: *targetID}
 	}
-	attempt.noticeKey = noticeKey
+	if IsBooking(attempt.Notice.Kind) {
+		attempt.Notice.resolveTarget(noticeKey)
+	}
 	return attempt, claimedAt, nil
 }
 
@@ -251,9 +252,4 @@ func scanReleases(rows pgx.Rows) ([]release, error) {
 		released = append(released, r)
 	}
 	return released, rows.Err()
-}
-
-// ReaderTarget resolves the destination only after the job binds the recipient.
-func (a EmailAttempt) ReaderTarget(ctx context.Context) Target {
-	return a.Notice.readerTarget(ctx, a.noticeKey)
 }

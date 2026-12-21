@@ -242,16 +242,15 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 		return nil
 	}
 	words := recipientMailCopy(seatCtx, w.pool)
-	if attempt.Notice.Kind == notices.KindWebsiteLead || bookingnotice.Mailed(attempt.Notice.Kind) {
-		if !w.singleNoticeStands(ctx, seatCtx, attempt) {
+	if attempt.Notice.Kind == notices.KindWebsiteLead || notices.IsBooking(attempt.Notice.Kind) {
+		if !w.singleNoticeStands(ctx, seatCtx, &attempt) {
 			return nil
 		}
 		notice := attempt.Notice.InLanguage(textlang.Lang(words.Language))
 		var body emailview.Content
-		body.Heading(mailcopy.OneLine(notice.Subject))
 		body.Paragraph(mailcopy.Snippet(notice.Body, 600))
-		if meeting := attempt.ReaderTarget(seatCtx); meeting.Type == "activity" && bookingnotice.Mailed(notice.Kind) {
-			body.Action(words.MeetingOpen, mailcopy.Destination(w.mail.PublicBaseURL, "/#/book/meeting-"+meeting.ID.String()))
+		if meeting := notice.ReaderTarget(); meeting.Type == "activity" && notices.IsBooking(notice.Kind) {
+			body.Action(words.MeetingOpen, mailcopy.Destination(w.mail.PublicBaseURL, mailcopy.MeetingFragment(meeting.ID.String())))
 		} else if notice.Kind == notices.KindWebsiteLead {
 			body.Action(words.WebsiteLeadOpen, mailcopy.Destination(w.mail.PublicBaseURL, noticeMailFragment(notice)))
 		}
@@ -287,11 +286,15 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 
 // singleNoticeStands says the record a notice mailed on its own names is still
 // one its reader may open. A failed read is recorded on the notice.
-func (w *notificationMailWorker) singleNoticeStands(ctx, seatCtx context.Context, attempt notices.EmailAttempt) bool {
-	if bookingnotice.Mailed(attempt.Notice.Kind) {
+func (w *notificationMailWorker) singleNoticeStands(ctx, seatCtx context.Context, attempt *notices.EmailAttempt) bool {
+	if notices.IsBooking(attempt.Notice.Kind) {
 		readable, err := bookingnotice.GuestReadable(seatCtx, w.db, attempt.Notice.Target)
+		if err == nil && readable {
+			err = w.notices.BindBookingLink(seatCtx, &attempt.Notice)
+		}
 		if err != nil {
-			w.recordMailFailure(ctx, attempt.Notice.ID, "the guest could not be read")
+			w.recordMailFailure(ctx, attempt.Notice.ID, "the booking could not be read")
+			return false
 		}
 		return readable
 	}
@@ -317,10 +320,6 @@ func (w *notificationMailWorker) singleNoticeStands(ctx, seatCtx context.Context
 }
 
 // recipient answers where this notice goes, and whether it should go at all.
-//
-// ONE transaction for both questions, because they are one snapshot of the same
-// seat: the preference they hold now, and the address they hold now. Asked
-// separately, a seat could answer the first and be gone by the second.
 //
 // THE PREFERENCE IS RE-READ, and the answer is only ever narrowing. The gate
 // that matters ran where the notice was written — only a seat whose class is on

@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/noticekeys"
@@ -28,30 +30,79 @@ const (
 // mailedAsTheyLand is the classes a seat may have mailed one notice at a time.
 var mailedAsTheyLand = []string{ClassApprovalPending, ClassWebsiteLead, ClassMeetingBooking}
 
+func IsBooking(kind string) bool {
+	class, ok := classOf(kind)
+	return ok && class == ClassMeetingBooking
+}
+
 // BookingKey holds the invitation activity across moves. Its version distinguishes retries from new changes.
 func BookingKey(kind string, meeting ids.UUID, version int64) string {
 	return kind + ":" + meeting.String() + ":" + strconv.FormatInt(version, 10)
 }
 
-// Keep the guest as the stored target for erasure and mail authorization.
-// An unnamed notice must never reveal a meeting through its key.
-func (n Notice) readerTarget(ctx context.Context, key string) Target {
-	class, ok := classOf(n.Kind)
-	if !ok || class != ClassMeetingBooking {
-		return resolvedNoticeTarget(n.Target, n.Kind, n.SystemText)
+// Keep the guest for erasure and mail authorization. Only a live meeting
+// the reader may open can replace the guest as a destination.
+func (n *Notice) resolveTarget(key string) {
+	n.Target = resolvedNoticeTarget(n.Target, n.Kind, n.SystemText)
+	if !IsBooking(n.Kind) {
+		return
 	}
-	if !auth.ReadGranted(ctx, "activity") || !n.Target.Named() || (n.Target.Type != "contact" && n.Target.Type != "lead") {
-		return Target{}
+	if !n.Target.Named() || (n.Target.Type != "contact" && n.Target.Type != "lead") {
+		return
 	}
 	_, rest, _ := strings.Cut(key, ":")
 	raw, v, _ := strings.Cut(rest, ":")
 	id, err := ids.Parse(raw)
 	if err != nil || id.IsZero() {
-		return Target{}
+		return
 	}
 	version, err := strconv.ParseInt(v, 10, 64)
 	if err != nil || version < 1 || key != BookingKey(n.Kind, id, version) {
+		return
+	}
+	n.booking = id
+}
+
+type bookingLinks []*Notice
+
+func (b *bookingLinks) add(n *Notice) {
+	if !n.booking.IsZero() {
+		*b = append(*b, n)
+	}
+}
+
+func (b bookingLinks) bind(ctx context.Context, tx pgx.Tx) error {
+	if len(b) == 0 || !auth.ReadGranted(ctx, "activity") {
+		return nil
+	}
+	meetings := make([]ids.UUID, len(b))
+	for i, n := range b {
+		meetings[i] = n.booking
+	}
+	visible, err := auth.ActivityContentSubset(ctx, tx, meetings, true)
+	if err != nil {
+		return err
+	}
+	for _, n := range b {
+		n.canOpenBooking = visible[n.booking]
+	}
+	return nil
+}
+
+func (n Notice) ReaderTarget() Target {
+	if !IsBooking(n.Kind) {
+		return n.Target
+	}
+	if !n.canOpenBooking {
 		return Target{}
 	}
-	return Target{Type: "activity", ID: id}
+	return Target{Type: "activity", ID: n.booking}
+}
+
+func (s *Store) BindBookingLink(ctx context.Context, n *Notice) error {
+	n.canOpenBooking = false
+	if n.booking.IsZero() || !auth.ReadGranted(ctx, "activity") {
+		return nil
+	}
+	return s.db.Tx(ctx, func(tx pgx.Tx) error { return bookingLinks{n}.bind(ctx, tx) })
 }

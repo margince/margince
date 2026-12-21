@@ -5,18 +5,8 @@
 
 package compose
 
-// The immediate email leg's one guarantee: at most one message per notice,
-// ever.
-//
-// It drives the production worker rather than the claim underneath it, for the
-// reason the weekly's suite gives: a test calling ClaimEmailAttempt directly
-// would prove the UPDATE is conditional and prove nothing about the lane — the
-// lane is where a second message would actually come from, because it is the
-// thing River hands a redelivered job to.
-//
-// Every notice here is written by a real producer — the approval fan-out, or
-// the store's own Create under the system principal — so nothing below asserts
-// against a row the product would never write.
+// Drive the worker through the relay. A successful claim alone cannot prove
+// that redelivery sends only one message.
 
 import (
 	"context"
@@ -576,6 +566,7 @@ func TestAGuestBookingNoticeMailsTheHostOnlyWhileTheGuestStaysOpen(t *testing.T)
 			ctx := principal.WithCorrelationID(principal.WithActor(t.Context(), principal.Principal{
 				Type: principal.PrincipalSystem, ID: "system:booking-page",
 			}), ids.NewV7())
+			e.e.WsExec(t, `INSERT INTO activity (id,kind,subject,meeting_status,occurred_at,source,captured_by) VALUES ($1,'meeting','Intro','booked',$2,'gcal:seed','connector:gcal')`, change.Meeting, change.Start)
 			writer := bookingnotice.Notice{StageMail: func(context.Context, pgx.Tx, ids.UUID) error { return nil }}
 			if err := database.WithTx(ctx, e.e.Pool, func(tx pgx.Tx) error { return writer.GuestBookingTx(ctx, tx, change) }); err != nil {
 				t.Fatal(err)

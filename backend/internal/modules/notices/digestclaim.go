@@ -335,7 +335,14 @@ func (s *Store) DigestBody(ctx context.Context, user ids.UserID, w Window) ([]No
 			return txErr
 		}
 		batched, txErr = onlyBatched(ctx, tx, user, held)
-		return txErr
+		if txErr != nil {
+			return txErr
+		}
+		var links bookingLinks
+		for i := range batched {
+			links.add(&batched[i])
+		}
+		return links.bind(ctx, tx)
 	}); err != nil {
 		return nil, fmt.Errorf("notices: reading the morning digest: %w", err)
 	}
@@ -416,7 +423,7 @@ func unreadInWindow(ctx context.Context, tx pgx.Tx, user ids.UserID, w Window) (
 			typed := ids.From[ids.ApprovalKind](approval)
 			n.ApprovalID = &typed
 		}
-		n.Target = resolvedNoticeTarget(n.Target, n.Kind, n.SystemText)
+		n.resolveTarget(noticeKey)
 		held = append(held, n)
 	}
 	return held, rows.Err()

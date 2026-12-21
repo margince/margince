@@ -45,17 +45,6 @@ var kindOf = map[string]string{
 	activities.GuestCanceled: notices.KindBookingCanceled,
 }
 
-// Mailed says the notice kind is one this package writes, and so one the mail
-// worker sends on its own.
-func Mailed(kind string) bool {
-	for _, mine := range kindOf {
-		if mine == kind {
-			return true
-		}
-	}
-	return false
-}
-
 // GuestBookingTx tells the host and each team colleague, one notice each.
 func (n Notice) GuestBookingTx(ctx context.Context, tx pgx.Tx, change activities.GuestBookingChange) error {
 	kind, known := kindOf[change.Change]
