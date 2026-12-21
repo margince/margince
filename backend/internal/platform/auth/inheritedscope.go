@@ -26,7 +26,7 @@ import (
 
 // ActivityAvailableClause is the predicate under which an activity is in the
 // readable world at all: not held under a statutory retention obligation
-// (A165/ADR-0114 §2). A restricted row is unavailable to every principal.
+// (ADR-0114). A restricted row is unavailable to every principal.
 // Hidden mail stays available here, so retention, archive review and erasure
 // still reach it. ActivityReadableClause is the one that leaves it out.
 // alias names the activity table in the outer query.

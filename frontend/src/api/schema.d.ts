@@ -98616,7 +98616,7 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
-                    /** @description Why the thread is not relevant */
+                    /** @description Why the thread is not relevant, kept in the audit trail. */
                     reason?: string;
                 };
             };

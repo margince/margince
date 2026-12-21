@@ -23,7 +23,7 @@ func TestMailHideSelectorNamesOneScope(t *testing.T) {
 		}
 	}
 	sql, err := MailHideSelect{Domain: "@Acme.example"}.selector("a", arg)
-	if err != nil || !strings.Contains(sql, "split_part") {
+	if err != nil || !strings.Contains(sql, "address_domain_folded") {
 		t.Errorf("domain selector = %q, %v", sql, err)
 	}
 }

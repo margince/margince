@@ -92,7 +92,7 @@ func (sel MailHideSelect) Scope() string {
 // domain pull in their whole thread, because the thread is what is hidden.
 func (sel MailHideSelect) selector(alias string, arg func(any) int) (string, error) {
 	if sel.Any {
-		return "true", nil
+		return sqlAll, nil
 	}
 	named := 0
 	for _, set := range []bool{len(sel.ThreadKeys) > 0, sel.Sender != "", sel.Domain != ""} {
@@ -127,6 +127,9 @@ func (sel MailHideSelect) selector(alias string, arg func(any) int) (string, err
 	return alias + `.thread_key = ANY($` + itoa(arg(sel.ThreadKeys)) + `)`, nil
 }
 
+// sqlAll is the selector that names every thread.
+const sqlAll = "true"
+
 func itoa(n int) string { return storekit.SQLf("%d", n) }
 
 // mailDoor is the way in: one thread from its open email, or a bulk page.
@@ -148,7 +151,7 @@ const (
 // mailHideGate admits a change or a read. A bulk call is an operator act on
 // data tasks; the single-thread door asks for the activity grant.
 func mailHideGate(ctx context.Context, door mailDoor, write bool) error {
-	action, object := principal.ActionRead, "activity"
+	action, object := principal.ActionRead, linkEntityActivity
 	bulk := door == doorBulk
 	if bulk {
 		object = "data_task"
@@ -392,12 +395,20 @@ func setMailHidden(ctx context.Context, tx pgx.Tx, restore bool, threads []MailT
 	if len(keys) == 0 {
 		return out, nil
 	}
+	if err := applyMailHidden(ctx, tx, restore, keys, protect, reason); err != nil {
+		return MailHideOutcome{}, err
+	}
+	return out, nil
+}
+
+// applyMailHidden runs the change for the named threads and audits each one.
+func applyMailHidden(ctx context.Context, tx pgx.Tx, restore bool, keys []string, protect mailProtect, reason string) error {
 	actor, _ := principal.Actor(ctx)
 	args := []any{}
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	state, err := mailState(ctx, restore, arg)
 	if err != nil {
-		return MailHideOutcome{}, err
+		return err
 	}
 	set, verb := `hidden_at = now(), hidden_by = $`+itoa(arg(actor.UserID)), auditUpdate
 	if restore {
@@ -412,35 +423,15 @@ func setMailHidden(ctx context.Context, tx pgx.Tx, restore bool, threads []MailT
 	update := `UPDATE activity a SET ` + set + `
 	  WHERE a.kind = 'email' AND a.archived_at IS NULL AND a.thread_key = ANY($` + itoa(arg(keys)) + `) AND (` + state + `)` + unprotected + `
 	  RETURNING a.thread_key, a.id`
-	rows, err := tx.Query(ctx, update, args...)
+	first, count, changed, err := scanChanged(ctx, tx, update, args)
 	if err != nil {
-		return MailHideOutcome{}, err
-	}
-	first := map[string]ids.UUID{}
-	count := map[string]int{}
-	var changed []string
-	for rows.Next() {
-		var key string
-		var id ids.UUID
-		if err := rows.Scan(&key, &id); err != nil {
-			rows.Close()
-			return MailHideOutcome{}, err
-		}
-		count[key]++
-		changed = append(changed, id.String())
-		if cur, ok := first[key]; !ok || strings.Compare(id.String(), cur.String()) < 0 {
-			first[key] = id
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return MailHideOutcome{}, err
+		return err
 	}
 	if restore {
 		// Brings a queued import back on the clock, as the privacy trigger does for a restricted mail.
 		if _, err := tx.Exec(ctx, `UPDATE capture_import SET mail_waiting = false, mail_due_at = now()
 		  WHERE activity_id = ANY($1) AND (mail_waiting OR mail_due_at IS NOT NULL)`, changed); err != nil {
-			return MailHideOutcome{}, err
+			return err
 		}
 	}
 	for key, id := range first {
@@ -449,10 +440,36 @@ func setMailHidden(ctx context.Context, tx pgx.Tx, restore bool, threads []MailT
 			evidence["reason"] = reason
 		}
 		if _, err := storekit.AuditEventWithEvidence(ctx, tx, verb, linkEntityActivity, id, map[string]any{"hidden": !restore}, evidence); err != nil {
-			return MailHideOutcome{}, err
+			return err
 		}
 	}
-	return out, nil
+	return nil
+}
+
+// scanChanged runs the UPDATE and returns each thread's first message, its
+// message count and every changed id.
+func scanChanged(ctx context.Context, tx pgx.Tx, update string, args []any) (map[string]ids.UUID, map[string]int, []string, error) {
+	rows, err := tx.Query(ctx, update, args...)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	defer rows.Close()
+	first := map[string]ids.UUID{}
+	count := map[string]int{}
+	var changed []string
+	for rows.Next() {
+		var key string
+		var id ids.UUID
+		if err := rows.Scan(&key, &id); err != nil {
+			return nil, nil, nil, err
+		}
+		count[key]++
+		changed = append(changed, id.String())
+		if cur, ok := first[key]; !ok || strings.Compare(id.String(), cur.String()) < 0 {
+			first[key] = id
+		}
+	}
+	return first, count, changed, rows.Err()
 }
 
 // inheritHiddenThread hides a message that arrives on a hidden thread. A reply
@@ -460,7 +477,7 @@ func setMailHidden(ctx context.Context, tx pgx.Tx, restore bool, threads []MailT
 // It copies no hider: that colleague may not be able to read the new message.
 func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in LogActivityInput) error {
 	actor, ok := principal.Actor(ctx)
-	if in.Kind != "email" || in.ThreadKey == "" || !ok || actor.UserID == ids.Nil {
+	if in.Kind != kindEmail || in.ThreadKey == "" || !ok || actor.UserID == ids.Nil {
 		return nil
 	}
 	// A hide by this seat carries over, and so does a hide of mail through this

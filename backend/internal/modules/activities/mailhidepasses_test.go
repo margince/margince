@@ -62,7 +62,7 @@ var restrictedTest = regexp.MustCompile(`(\w+)\.restricted_at IS NULL`)
 // variable shows as "`.restricted_at" and is counted as one group.
 func unpairedHiddenTests(src string) []string {
 	var defects []string
-	for _, fn := range strings.Split(src, "\nfunc ") {
+	for fn := range strings.SplitSeq(src, "\nfunc ") {
 		name, _, _ := strings.Cut(fn, "\n")
 		// Retiring a question reads no mail text, and keeps a hidden one pending.
 		if strings.Contains(name, "RetireExhausted") {
