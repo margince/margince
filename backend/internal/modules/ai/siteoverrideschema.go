@@ -22,11 +22,6 @@ type (
 	value = any
 )
 
-const (
-	kwEnum     = "enum"
-	kwRequired = "required"
-)
-
 //go:embed siteschemas/*.json
 var coreSiteSchemas embed.FS
 

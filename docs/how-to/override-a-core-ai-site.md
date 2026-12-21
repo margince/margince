@@ -1,7 +1,7 @@
 <!-- prose:plain -->
 # Change a core AI site's prompt and answer
 
-Use this page to change how a core AI task asks its model, for your domain, without forking core. A unit states
+Use this page to change how a core AI task asks its model, for your domain, without a copy of core. A unit states
 the change as data in `extensions/<name>/api/ai-task-overrides.yaml`. The unit writes no code that runs
 inside a model call. For the AI tasks a unit adds itself, read
 [what an extension can use from the core](../reference/extension-capabilities.md).
@@ -41,7 +41,7 @@ A schema patch may narrow an enum, never grow one. It may not change a type or r
 
 ## Read the build errors
 
-`make composition` checks each entry. It stops with the unit, the entry and the rule it broke:
+`make composition` checks each entry. It stops with the unit, the entry and the rule it failed:
 
 | Error | Fix |
 |---|---|
