@@ -44,8 +44,13 @@ passage. Neither a gap nor a link marker can appear in that quote.
    keeps the proof when both rows were created in the same transaction. Removing or
    changing that link invalidates the proof. Existing rows gain no new proof.
    Subsequent mail can withdraw a suggestion and cannot explain an earlier choice.
-3. An exact file notice from a machine becomes automation. Add “Can you check the amounts?”
-   and the reader sees work. A service can also deliver a real assignment. The
+3. A machine message that matches a complete file share template becomes automation
+   without a model call. The waiting list checks the body again on read. Add “Can you
+   check the amounts?” and the row returns immediately. Only the separate note can support
+   a private suggestion. It needs an exact citation and verified delivery by Google Docs
+   or Drive to one direct recipient. Quoted text, changed originals and extra links fail
+   that check. Unrecognized machine mail with a positive work vote normally goes to review.
+   A service can also deliver a real assignment. The
    [service check](../../backend/internal/modules/activities/mailservicerequest.go)
    requires an authenticated sender, a verified direct recipient and an intact original.
    It matches an explicit assignment or signature request in the service's own wording.
@@ -151,19 +156,22 @@ history quoted below it, so the first decision can already see earlier mail. A l
 sees all the quoted history the evidence keeps. Earlier records and task text stay local. Both model calls declare the
 activity for the processing restriction check. The router records usage without the payload.
 
-The [mail route](../../backend/internal/modules/ai/mailbinding.go) uses Gemini Decision 2
-for questions and Gemini Hydrogen for reviews. It leaves the shared decisions lane and
-the models on other tasks alone. Use the `cloud_frontier` profile and a
-[Gemini key](../reference/model-binding.md). Keep the premium rung available to
-`mail_assessment`. A direct Gemini chat tier already selects the provider. To keep
-all shared tiers on other providers, name both `gemini` and `gemini_decision` in
-`providers` in the routing setting. An empty object for each uses the vendor endpoints.
-Set both hosts together if you use a gateway. Saving custom Gemini hosts for
-embeddings and decisions can also create both provider entries. Check the two
-hosts before turning mail on. A key alone cannot select a provider.
+The [mail route](../../backend/internal/modules/ai/mailbinding.go) asks the model on the
+Premium decision tier, or the tier set for `mail_assessment` under **AI tasks**. It writes
+its review on the first tier of the `mail_assessment` ladder that answers at the same
+host, so the private text reaches one vendor. Mail does not fall back to a second tier.
+With no model on that decision tier, or no ladder tier at its host, mail assessment does
+not run. The Gemini preset puts `mail_assessment` on `premium` and holds Google's decision
+model as a commented `premium_decisions` line; take the `#` off it to turn mail on.
+
+An upgrade copies the Default decision model onto the Premium tier once, where a stored
+binding has a Default one and no Premium one. So mail then asks that model, and an admin
+may change it under **Model tiers**. A binding read from a config file gets no copy.
+Use a gateway for both models or for neither, and check the two hosts before turning
+mail on. A key alone cannot select a provider.
 
 Check the preview for **Private mail assessment** before enabling the switches.
-It should show the decision model first and Hydrogen as the only review model.
+It should show the decision model first and one review tier at its host.
 A blocked reviewer or a reduced budget stops the worker before the first paid call.
 If Gemini omits the model name on a decision, the [router](../../backend/internal/modules/ai/maildispatch.go)
 uses the configured model and still rejects a different name.
@@ -234,14 +242,14 @@ which provider understands a message better.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Independent gold | 3 | 1 | 1 | 0 | 1 | — | — |
 | Margince | 2/3 | 1/1 | 1/1 | 1 | 1/1 | — | Unknown |
-| Decision 2 at 0.75 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006521 |
-| Decision 2 at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006521 |
-| Decision 2 at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 8 | 0.008628 |
-| Jev at 0.75 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006405 |
-| Jev at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006405 |
-| Jev at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 8 | 0.008512 |
+| Decision 2 at 0.75 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 9 | 0.008678 |
+| Decision 2 at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 9 | 0.008678 |
+| Decision 2 at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 10 | 0.010785 |
+| Jev at 0.75 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 9 | 0.008533 |
+| Jev at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 9 | 0.008533 |
+| Jev at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 10 | 0.010640 |
 
-Four decision calls use 500 input tokens each. The remaining calls simulate Hydrogen with
+Five decision calls use 500 input tokens each. The remaining calls simulate Hydrogen with
 1,000 input tokens, 100 cached and 100 output including 30 reasoning tokens. For the incumbent, a commitment or a request counts as work. Other labels supply no
 owner category and count as abstentions. This proxy cannot measure actual inbox ranking.
 The reference
@@ -305,8 +313,10 @@ attempts in `Calls`, including failed requests and retries.
 The [router](../../backend/internal/compose/maileval/route.go) skips unreadable mail.
 Before archiving a readable message, call
 [`WithCurrentText`](../../backend/internal/compose/maileval/ownercues.go) on its local evidence
-with the parsed subject and body. Keep only the returned flags. They distinguish a shared
-file notice from a discussion and can flag a sensitive reply.
+with the parsed subject and body. Keep only the returned flags. They can flag a sensitive
+reply. Delivery evidence identifies lists and verified service notes. A phrase in the
+subject or body cannot prove either. Request and promise cues help select excerpts from
+long messages. The reader's role and a cited clause govern suggestions.
 
 If the first model recorded confidence, include the scores for work, protection and action
 together in the decision vote's `Confidence` field. Omit the field if the scores are missing.

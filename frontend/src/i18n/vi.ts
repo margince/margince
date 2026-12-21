@@ -2330,6 +2330,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiAdmin.model": "Mô hình theo chính sách",
   "aiAdmin.decisionSkip.unbound":
     "Không dùng mô hình quyết định: chưa gán mô hình nào.",
+  "aiAdmin.decisionSkip.mailUnbound":
+    "Đánh giá thư chỉ chạy khi cấp quyết định của nó có mô hình quyết định và một cấp của nó trả lời ở máy chủ của mô hình đó. Mọi tác vụ khác chạy trên các cấp của chúng.",
+  "aiAdmin.decisionSkip.split_mail_hosts":
+    "Đánh giá thư không chạy: không cấp nào của nó trả lời ở máy chủ của mô hình quyết định.",
+  "aiAdmin.decisionSkip.mail_outside_eu":
+    "Đánh giá thư không chạy: đang bật lưu trữ tại EU, và mô hình quyết định không được lưu trữ tại EU.",
   "aiAdmin.certification.certified":
     "{model} đã được chứng nhận cho tác vụ này.",
   "aiAdmin.certification.degraded":
@@ -18356,12 +18362,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiusage.sub":
     "Số ước tính cho tháng đã chọn, tách biệt với hạn mức token và với hóa đơn của nhà cung cấp.",
   "aiusage.col.task": "Tác vụ",
-  "aiTier.decide": "Mô hình quyết định",
+  "aiTier.decide": "Mô hình quyết định mặc định",
   "aiTier.local_small": "Mô hình nhỏ (Local)",
   "aiTier.cheap_cloud": "Cloud tiêu chuẩn",
   "aiTier.premium": "Cloud cao cấp",
   "aiTier.frontier": "Tiên phong",
   "aiTier.local_large": "Mô hình lớn (Local)",
+  "aiTier.decidePremium": "Mô hình quyết định cao cấp",
   "aiTier.embeddings": "Mô hình embedding",
   "aiusage.col.calls": "Lượt gọi",
   "aiusage.col.cached": "Đã cache",
@@ -19481,13 +19488,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Cấp cục bộ cao hơn; kiểm tra endpoint đã cấu hình",
   "aiRouting.lane.embeddings": "Tìm kiếm và truy xuất trên các hồ sơ",
   "aiRouting.lane.decisions": "Câu hỏi có kiểu, hỏi trước các cấp",
+  "aiRouting.lane.premium_decisions":
+    "Câu hỏi có kiểu cho tác vụ đặt ở mức cao cấp",
+  "aiRouting.decisions.addPremium": "Thêm mô hình quyết định cao cấp",
+  "aiRouting.decisions.absentPremium":
+    "Chưa có mô hình quyết định cao cấp. Tác vụ đặt ở mức cao cấp dùng các cấp, và đánh giá thư riêng không chạy.",
   "aiRouting.decisions.add": "Thêm mô hình quyết định",
   "aiRouting.decisions.remove": "Gỡ mô hình quyết định",
   "aiRouting.decisions.preset.openrouter": "Cấu hình sẵn: OpenRouter",
   "aiRouting.decisions.preset.openrouterKey":
     "Điền sẵn máy chủ và mô hình. Khóa nằm trong JEV_COMPATIBLE_API_KEY.",
   "aiRouting.decisions.absent":
-    "Chưa có mô hình quyết định. Mọi tác vụ dùng các cấp.",
+    "Chưa có mô hình quyết định mặc định. Tác vụ đặt ở mức mặc định dùng các cấp.",
   "aiRouting.provider.label": "Nhà cung cấp",
   "aiProviderKeys.title": "Nhà cung cấp",
   "aiProviderKeys.keyless": "Không cần khóa",
@@ -25171,6 +25183,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiTaskSheet.readFailed": "Không thể đọc cài đặt đã lưu",
   "aiTaskSheet.unsaved": "Thay đổi chưa lưu",
   "aiTaskSheet.applies": "Áp dụng cho toàn bộ bản cài đặt trong vòng một phút.",
+  "aiTaskSheet.decisionTier": "Mô hình quyết định",
+  "aiTaskSheet.decisionTier.default": "Mặc định",
+  "aiTaskSheet.decisionTier.premium": "Cao cấp",
+  "aiTaskSheet.decisionTierHelp":
+    "Mô hình quyết định mà tác vụ này hỏi trước. Nếu mức đó chưa có mô hình, tác vụ dùng các cấp. Khi đó đánh giá thư riêng không chạy.",
   "aiTaskSheet.save": "Lưu cài đặt",
   "aiTaskSheet.viewCalls": "Xem các lượt gọi này →",
   "aiTaskSheet.hostsUnder":
@@ -27330,6 +27347,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.check.failed": "Chọn văn bản và sao chép thủ công.",
   "daily.priority.open": "Mở việc",
   "daily.priority.nextAvailable": "Việc tiếp theo hiện có",
+  "daily.priority.suggestedByAi": "Do Margince AI đề xuất",
   "daily.priority.openTasks": "Công việc khẩn cấp trong Danh sách công việc",
   "daily.priority.quiet": "Hiện không có ưu tiên nào.",
   "daily.priority.unassessed_one": "{count} deal chưa được đánh giá.",

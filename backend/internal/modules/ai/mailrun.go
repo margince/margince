@@ -167,11 +167,15 @@ func MailVote(request decision.Request, response decision.Response, name string,
 	})
 }
 
+// GeminiMailReviewModel is the review model the offline mail grader replays
+// saved answers of. Live mail reviews on its task's own tier.
+const GeminiMailReviewModel = geminiHydrogen
+
 // MailStageSupported limits replay to the exact provider and model under evaluation.
 func MailStageSupported(provider, modelID, stage string) bool {
 	switch stage {
 	case "strong":
-		return provider == providerGemini && modelID == geminiHydrogen
+		return provider == providerGemini && modelID == GeminiMailReviewModel
 	case callKindDecision:
 		return (provider == providerGeminiDecision && modelID == geminiDecisionTwo) || provider == providerJev && modelID == "jev-1.13.0" || provider == providerJevCompatible && modelID == "typesafe/jev-1.13"
 	}

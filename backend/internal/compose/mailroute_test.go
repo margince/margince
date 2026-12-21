@@ -84,7 +84,7 @@ func TestMailRoute(t *testing.T) {
 		name, choice, stop string
 		cheap, strong      int
 	}{
-		{"direct", "work", "accepted", 1, 0},
+		{"direct", "work", "accepted", 1, 1},
 		{"missing_usage", "work", mailFailed, 1, 0},
 		{"escalate", "request", "accepted", 1, 1},
 		{"missed_request", "work", mailAccepted, 1, 1},
@@ -142,7 +142,7 @@ func TestMailRoute(t *testing.T) {
 				s.Version = 1
 				s.Decision = activities.MailAssessment{Work: "work", Origin: "machine", Fresh: true}
 			}
-			r := mailReplay{run: ai.NewMailRun(100000, now, sheet), cheap: mailStage{"gemini_decision", ai.MailDecisionModel}, floor: .95, answer: p.recordedAnswer(), reviews: []model.Response{p.review(), recordedRequest()}}
+			r := mailReplay{run: ai.NewMailRun(100000, now, sheet), cheap: mailStage{"gemini_decision", "gemini-decision-2"}, floor: .95, answer: p.recordedAnswer(), reviews: []model.Response{p.review(), recordedRequest()}}
 			if tc.name == "blocked" {
 				r.cheap.Provider = "unsupported"
 			}
@@ -232,7 +232,7 @@ func TestMailRouteKeepsOfflineWorkOpenForActionReview(t *testing.T) {
 		},
 	}
 	got := localMail(source, now)
-	if got.Stop != "disabled" || got.Assessment.Work != "work" || got.Assessment.Suggestions != (activities.MailSuggestions{Unresolved: 1}) {
+	if got.Stop != mailDisabled || got.Assessment.Work != mailUnresolved || got.Assessment.Suggestions != (activities.MailSuggestions{}) {
 		t.Fatalf("offline decision finalized an action: %+v", got)
 	}
 	source.Version = 1

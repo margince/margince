@@ -24,10 +24,7 @@ func (e OwnerEvidence) resolveFirst(first Ranking) (Ranking, bool) {
 		first.Work = labelYes
 		return first, true
 	}
-	if e.confidentSkip(first) {
-		return first, true
-	}
-	return e.serviceNotice(first)
+	return first, e.confidentSkip(first) || e.confirmedComment()
 }
 
 // A weak request guess cannot overrule strong non-work evidence for
@@ -48,20 +45,12 @@ func (e OwnerEvidence) confidentSkip(first Ranking) bool {
 		(c.Work >= .9 || e.Role == labelUnknown && c.Work >= .7)
 }
 
-func (e OwnerEvidence) serviceNotice(first Ranking) (Ranking, bool) {
+// Older replay archives can carry a conflicting shareNotice flag.
+func (e OwnerEvidence) confirmedComment() bool {
 	d, f := e.Decision, e.Flags
-	c := d.Confidence
-	if e.Role == roleDirect && d.Work == labelYes && f["auto"] && f["service"] && f["authenticated"] &&
-		!e.LocalWork && !f.has("signature", "document") {
-		switch {
-		case f["discussion"] && !f["shareNotice"] && c.Work >= .7:
-			return first, true
-		case f["shareNotice"] && !f["discussion"] && c.Action >= .9 && c.Work < .7:
-			first.Work = "no"
-			return first, true
-		}
-	}
-	return first, false
+	return e.Role == roleDirect && d.Work == labelYes && d.Confidence.Work >= .7 &&
+		f["auto"] && f["service"] && f["authenticated"] && f["discussion"] && !e.LocalWork &&
+		!f.has("signature", "document", "shareNotice")
 }
 
 func (e OwnerEvidence) protectedBusiness(first Ranking) bool {

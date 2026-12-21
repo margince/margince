@@ -52,6 +52,8 @@ export function laneGloss(name: string, t: Translator): string | null {
       return t("aiRouting.lane.embeddings");
     case "decisions":
       return t("aiRouting.lane.decisions");
+    case "premium_decisions":
+      return t("aiRouting.lane.premium_decisions");
     default:
       return null;
   }

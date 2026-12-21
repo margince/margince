@@ -126,7 +126,7 @@ func (e OwnerEvidence) followup(first Ranking) OwnerStage {
 			return ContextStage
 		}
 		return ""
-	case f["auto"] && f["service"] && d.Work == labelYes:
+	case f["auto"] && d.Work == labelYes:
 		return ReviewStage
 	}
 	return e.checkWork(first)

@@ -32574,6 +32574,19 @@ export interface components {
             embeddings: components["schemas"]["AiEmbeddingsBinding"];
             decisions?: components["schemas"]["AiDecisionsBinding"];
             /**
+             * @description The Premium decision model, asked by the tasks `task_decisions` (or the task contract)
+             *     puts on the Premium tier. Absent, those tasks go to their ladders. Each decision model
+             *     answers only its own tasks, never in place of the other.
+             */
+            premium_decisions?: components["schemas"]["AiDecisionsBinding"];
+            /**
+             * @description A task name to the decision tier that answers it. Only a task that declares a decision
+             *     form may be named. A task left out keeps the tier its contract declares.
+             */
+            task_decisions?: {
+                [key: string]: "default" | "premium";
+            };
+            /**
              * @description A task name to the rungs walked under this binding, in order. Name at least one
              *     of the task's own rungs, without repeats. A task left out keeps its contract ladder.
              */
@@ -36194,10 +36207,15 @@ export interface components {
             /** @description The configured decision lane answers this feature before its LLM ladder. A bound lane needs no certification record; each site validates the answer against its own floor. */
             decision_first: boolean;
             /**
-             * @description Why a feature that declares a decision form is not answered by the decision lane; absent when it is, and for a feature with no decision form.
+             * @description Why a feature that declares a decision form is not answered by its decision model; absent when it is, and for a feature with no decision form. unbound: no model sits on its decision tier. split_mail_hosts and mail_outside_eu are mail assessment's: no tier of its ladder answers at its decision model's host, or eu_hosted meets a decision vendor with no EU region.
              * @enum {string}
              */
-            decision_skip_reason?: "unbound";
+            decision_skip_reason?: "unbound" | "split_mail_hosts" | "mail_outside_eu";
+            /**
+             * @description The decision tier that answers this feature; present on every feature that declares a decision form.
+             * @enum {string}
+             */
+            decision_tier?: "default" | "premium";
             decision_candidate?: components["schemas"]["AiRouteCandidate"];
             /** @description The task declares a decision form, so a decision model may answer it first and its decision timeout applies. */
             decides?: boolean;
@@ -36352,7 +36370,7 @@ export interface components {
         };
         /** @description One saved binding whose vendor needs a key that is not held. */
         AiLaneNeedingAKey: {
-            /** @description The lane the binding sits on, named as the router names it: a tier name, `embed` or `decide`. */
+            /** @description The lane the binding sits on, named as the router names it: a tier name, `embed`, `decide` or `decide_premium`. */
             lane: string;
             provider: string;
             model?: string;
@@ -68431,6 +68449,11 @@ export interface components {
             /** @description True for an unassigned lead whose first reply is overdue. The reader may take it. */
             unassigned: boolean;
             new_since_brief: boolean;
+            /**
+             * Format: date-time
+             * @description When the lead was created.
+             */
+            arrived_at: string;
             /** @description The lead score. The screen reads the band from it. */
             score: number;
             source: {
