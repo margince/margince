@@ -97,7 +97,7 @@ export function AnswerView({
           : t("corpusAsk.byPassages")}
       </Badge>
       {showSummary ? (
-        <Voice>
+        <Voice kind="summary">
           <Summary
             summary={summary}
             claims={claims}

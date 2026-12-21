@@ -146,12 +146,12 @@ export function DealCard({
           </Disclosure>
         </div>
         {!open && newest && (
-          <Voice>
+          <Voice kind="update">
             <ChangeWhat receipt={newest} />
           </Voice>
         )}
         {deal.receipts.length === 0 && deal.unloaded > 0 && (
-          <Voice>{bundleKinds(deal.kinds, t)}</Voice>
+          <Voice kind="update">{bundleKinds(deal.kinds, t)}</Voice>
         )}
       </Card>
     </li>

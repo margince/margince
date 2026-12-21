@@ -371,6 +371,7 @@ function Section({
         </p>
       ) : null}
       <SentenceList
+        kind="summary"
         sentences={section.sentences}
         onOpenRecord={onOpenRecord}
         onOpenEmail={onOpenEmail}

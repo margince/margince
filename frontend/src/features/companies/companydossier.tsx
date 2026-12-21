@@ -158,6 +158,7 @@ export function DossierPanel({
             // once under all of it. The block's own read opens it as a
             // sentence, not as a heading.
             <SentenceList
+              kind="summary"
               nameOf={nameOf}
               sentences={readable.sections.flatMap(
                 (section) => section.sentences,

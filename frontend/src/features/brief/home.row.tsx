@@ -5,7 +5,7 @@ import { Lock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { AppLink } from "../../design-system/applink";
 import { PanelRow } from "../../design-system/panel";
-import { Voice } from "../../design-system/voice";
+import { Voice, type VoiceKind } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import type {
   HomeMark,
@@ -31,6 +31,8 @@ export type HomeRowProps = Readonly<{
   owner?: string;
   /** The sentence Margince wrote: set in the serif. */
   sentence?: string;
+  /** What the sentence is to the reader; a reading unless the caller says. */
+  sentenceKind?: VoiceKind;
   /** The one source line: who wrote it and when. */
   source?: string;
   notes?: readonly HomeRowNote[];
@@ -122,6 +124,7 @@ export function HomeRow({
   forecast,
   owner,
   sentence,
+  sentenceKind = "insight",
   source,
   notes,
   due,
@@ -164,12 +167,14 @@ export function HomeRow({
           {owner && <span className="home-row-owner">{owner}</span>}
           {sentence && quiet && (
             <span className="home-row-say-inline">
-              <Voice as="span">{sentence}</Voice>
+              <Voice as="span" kind={sentenceKind}>
+                {sentence}
+              </Voice>
             </span>
           )}
           <RowFlags stateLabel={stateLabel} fresh={fresh} flag={flag} />
         </div>
-        {sentence && !quiet && <Voice>{sentence}</Voice>}
+        {sentence && !quiet && <Voice kind={sentenceKind}>{sentence}</Voice>}
         {source && <p className="home-row-source">{source}</p>}
         {notes?.map((note) => (
           <p key={note.text} className="home-row-note" data-tone={note.tone}>

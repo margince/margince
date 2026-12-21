@@ -185,7 +185,7 @@ function OtherDealChanges({
             <Voice inline>{receipt.subject?.label}</Voice>
           </AppLink>
         ) : (
-          <Voice>
+          <Voice kind="update">
             {receipt.subject?.label || t("worklist.handled.hiddenRecord")}
           </Voice>
         )}

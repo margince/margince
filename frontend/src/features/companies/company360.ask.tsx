@@ -150,6 +150,7 @@ export function AskSection({
             <p className="surfacestate-empty">{t("co.ask.nothing")}</p>
           ) : (
             <SentenceList
+              kind="summary"
               sentences={readable.sentences}
               onOpenRecord={onOpenRecord}
               onOpenReceipt={onOpenReceipt}

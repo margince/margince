@@ -38,7 +38,9 @@ export function BoardHomeRow({ row }: Readonly<{ row: HomeDealRow }>) {
     <span className="deal-home" data-state={displayState(row)}>
       {dealSentence(row, t) && (
         <span className="deal-home-say">
-          <Voice as="span">{dealSentence(row, t)}</Voice>
+          <Voice as="span" kind="insight">
+            {dealSentence(row, t)}
+          </Voice>
         </span>
       )}
       {/* The state leads the small print, so a column scans by it. */}

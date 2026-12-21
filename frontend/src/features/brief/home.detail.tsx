@@ -169,7 +169,9 @@ export function HomeDealDetail({
           {row.name}
         </Heading>
       </div>
-      {dealSentence(row, t) && <Voice>{dealSentence(row, t)}</Voice>}
+      {dealSentence(row, t) && (
+        <Voice kind="insight">{dealSentence(row, t)}</Voice>
+      )}
       <HomeForecast row={row} />
       {refused && <p className="home-held-note">{refused}</p>}
       <div className="home-verbs">

@@ -24,7 +24,13 @@ export function Voiced({
 }>) {
   return (
     <Tag className={className}>
-      {said.voice ? <Voice as="span">{said.text}</Voice> : said.text}
+      {said.voice ? (
+        <Voice as="span" kind="suggestion">
+          {said.text}
+        </Voice>
+      ) : (
+        said.text
+      )}
     </Tag>
   );
 }

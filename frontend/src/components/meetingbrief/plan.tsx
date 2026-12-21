@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { Badge } from "../../design-system/atoms";
 import { Heading, type HeadingElement } from "../../design-system/heading";
-import { Voice } from "../../design-system/voice";
+import { Voice, type VoiceKind } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { firstCitations, SentenceList } from "../citations";
@@ -30,12 +30,14 @@ type Opens = Readonly<{ onOpenRecord: OpenRecord; onOpenEmail?: OpenEmail }>;
 // One cited claim, with its receipts. The brief's own renderer rather than a
 // second spelling of a citation.
 function Claim({
+  kind,
   sentence,
   onOpenRecord,
   onOpenEmail,
-}: Opens & Readonly<{ sentence: BriefSentence }>) {
+}: Opens & Readonly<{ kind: VoiceKind; sentence: BriefSentence }>) {
   return (
     <SentenceList
+      kind={kind}
       sentences={[sentence]}
       onOpenRecord={onOpenRecord}
       onOpenEmail={onOpenEmail}
@@ -84,6 +86,7 @@ export function Headline({
         </Mark>
         <div className="mb-headline-text">
           <Claim
+            kind="suggestion"
             sentence={objective.sentence}
             onOpenRecord={onOpenRecord}
             onOpenEmail={onOpenEmail}
@@ -106,6 +109,7 @@ export function Headline({
       </Mark>
       <div className="mb-headline-text">
         <SentenceList
+          kind="suggestion"
           natures={false}
           sourcesOnce
           sentences={goal.sentences}
@@ -140,6 +144,7 @@ export function About({ brief }: Readonly<{ brief: MeetingBrief }>) {
       {plan?.intent && (
         <div className="mb-statement">
           <SentenceList
+            kind="summary"
             sentences={[plan.intent.sentence]}
             natures={false}
             citations="none"
@@ -204,6 +209,7 @@ export function PlanRun({
                 {t("contact.meeting.openWith")}
               </Mark>
               <Claim
+                kind="suggestion"
                 sentence={{ ...plan.opening, evidence: openingCites ?? [] }}
                 {...opens}
               />
@@ -221,6 +227,7 @@ export function PlanRun({
               )}
               <p className="mb-q">{question.ask}</p>
               <Claim
+                kind="insight"
                 sentence={{
                   text: question.why,
                   evidence: questionCites[index] ?? [],
@@ -243,7 +250,7 @@ export function PlanRun({
               <Mark tone={tone ?? "warning"} as="h4">
                 {t("contact.meeting.beReady")}
               </Mark>
-              <Claim sentence={plan.top_risk.text} {...opens} />
+              <Claim kind="insight" sentence={plan.top_risk.text} {...opens} />
               <SayShowAvoid response={plan.top_risk.response_plan} />
             </div>
           </li>
@@ -313,6 +320,7 @@ export function LikelyAsks({
               </Badge>
             </div>
             <Claim
+              kind="insight"
               sentence={{ ...ask.basis, evidence: cites[index] ?? [] }}
               onOpenRecord={onOpenRecord}
               onOpenEmail={onOpenEmail}
@@ -358,6 +366,7 @@ export function CompanyArc({
             <time dateTime={moment.from}>{formatDay(moment.from)}</time>
             {moment.title && <strong>{moment.title}</strong>}
             <Claim
+              kind="summary"
               sentence={moment.summary}
               onOpenRecord={onOpenRecord}
               onOpenEmail={onOpenEmail}

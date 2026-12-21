@@ -87,7 +87,11 @@ export function TaskExplanationSections({
   const parts = explanationParts(explanation.data?.sentences ?? []);
   const said = (sentences: BriefSentence[]) => (
     <AiReveal text={sentences.map((s) => s.text).join(" ")}>
-      <SentenceList sentences={sentences} onOpenEmail={onOpenEmail} />
+      <SentenceList
+        kind="insight"
+        sentences={sentences}
+        onOpenEmail={onOpenEmail}
+      />
     </AiReveal>
   );
   return (
@@ -150,7 +154,7 @@ export function TaskStory({
   return (
     <AiReveal text={text}>
       <div className="task-home-story">
-        <Voice>{text}</Voice>
+        <Voice kind="insight">{text}</Voice>
       </div>
     </AiReveal>
   );

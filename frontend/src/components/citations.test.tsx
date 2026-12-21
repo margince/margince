@@ -295,7 +295,7 @@ describe("SentenceList leading claim", () => {
   function renderList(sentences: BriefSentence[]) {
     render(
       <LocaleProvider initial="en">
-        <SentenceList sentences={sentences} leadWithJudgement />
+        <SentenceList kind="summary" sentences={sentences} leadWithJudgement />
       </LocaleProvider>,
     );
   }
@@ -347,6 +347,7 @@ describe("SentenceList sources", () => {
     render(
       <LocaleProvider initial="en">
         <SentenceList
+          kind="summary"
           sentences={[
             line("Kickoff in 1 hour.", [meeting]),
             line("You last met today.", [meeting]),
@@ -368,6 +369,7 @@ describe("SentenceList sources", () => {
     render(
       <LocaleProvider initial="en">
         <SentenceList
+          kind="summary"
           sentences={[
             line("Kickoff in 1 hour.", [meeting]),
             line("Fleet is open.", [deal]),
@@ -383,6 +385,7 @@ describe("SentenceList sources", () => {
     render(
       <LocaleProvider initial="en">
         <SentenceList
+          kind="summary"
           sentences={[
             line("Kickoff in 1 hour.", [meeting]),
             line("Fleet is in Qualified.", [meeting, deal]),
@@ -400,6 +403,7 @@ describe("SentenceList sources", () => {
     render(
       <LocaleProvider initial="en">
         <SentenceList
+          kind="summary"
           leadWithJudgement
           sentences={[
             {
@@ -582,6 +586,7 @@ describe("SentenceList voice", () => {
     render(
       <LocaleProvider initial="en">
         <SentenceList
+          kind="summary"
           sentences={[line("Win the pilot."), line("Bring the CFO.")]}
         />
       </LocaleProvider>,
@@ -596,6 +601,7 @@ describe("SentenceList voice", () => {
     render(
       <LocaleProvider initial="en">
         <SentenceList
+          kind="summary"
           sentences={[line("Win the pilot."), line("Bring the CFO.")]}
         />
       </LocaleProvider>,

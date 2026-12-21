@@ -3,13 +3,15 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
-import { Voice } from "./voice";
+import { Card } from "./atoms";
+import { Voice, type VoiceKind, type VoiceTone } from "./voice";
 
 const meta: Meta<typeof Voice> = {
   title: "Components/AI and provenance/Voice",
   component: Voice,
   parameters: { layout: "padded" },
   args: {
+    kind: "suggestion",
     children:
       "Anna asked for the depot plan twice. Send it before you talk price.",
   },
@@ -27,11 +29,13 @@ export const Run: Story = {
       data-testid="run"
       style={{ display: "grid", gap: "var(--space-2)", padding: 0 }}
     >
-      <Voice as="li">The pilot runs in two depots from September.</Voice>
-      <Voice as="li" follows>
+      <Voice as="li" kind="summary">
+        The pilot runs in two depots from September.
+      </Voice>
+      <Voice as="li" kind="summary" follows>
         Procurement wants the survey before a price.
       </Voice>
-      <Voice as="li" follows>
+      <Voice as="li" kind="summary" follows>
         Bring the CFO to the next call.
       </Voice>
     </ul>
@@ -54,7 +58,9 @@ export const InASentence: Story = {
   render: () => (
     <p data-testid="line" style={{ inlineSize: "16rem" }}>
       Listen for{" "}
-      <Voice as="span">a concrete deliverable and a start window</Voice>
+      <Voice as="span" kind="suggestion">
+        a concrete deliverable and a start window
+      </Voice>
     </p>
   ),
   play: async ({ canvasElement }) => {
@@ -158,10 +164,107 @@ export const Quiet: Story = {
   },
 };
 
+// Every kind, as its speaker line names it.
+export const Kinds: Story = {
+  render: () => (
+    <div data-testid="kinds" style={{ display: "grid", gap: "var(--space-2)" }}>
+      {(["suggestion", "summary", "insight", "update"] as VoiceKind[]).map(
+        (kind) => (
+          <Voice key={kind} kind={kind}>
+            Anna asked for the depot plan twice.
+          </Voice>
+        ),
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, four bubbles, each headed by its own kind
+    const kinds = await within(canvasElement).findByTestId("kinds");
+    const names = [...kinds.querySelectorAll(".voice-name")].map(
+      (name) => name.textContent,
+    );
+    await expect(names).toEqual(["Suggested", "Summary", "Insight", "Update"]);
+  },
+};
+
+function ToneColumn({ tone }: Readonly<{ tone: VoiceTone }>) {
+  return (
+    <div
+      data-testid={tone}
+      style={{ display: "grid", gap: "var(--space-4)", alignContent: "start" }}
+    >
+      <Voice kind="suggestion" tone={tone}>
+        Anna asked for the depot plan twice. Send it before you talk price.
+      </Voice>
+      <Voice kind="insight" tone={tone} quiet>
+        Mara has not answered the proposal you sent last week.
+      </Voice>
+      <p style={{ margin: 0 }}>
+        Listen for{" "}
+        <Voice inline tone={tone}>
+          a concrete deliverable and a start window
+        </Voice>{" "}
+        before you name a price.
+      </p>
+      <ul style={{ display: "grid", gap: "var(--space-2)", padding: 0 }}>
+        <Voice as="li" kind="summary" tone={tone}>
+          The pilot runs in two depots from September.
+        </Voice>
+        <Voice as="li" kind="summary" tone={tone} follows>
+          Procurement wants the survey before a price.
+        </Voice>
+      </ul>
+      <Card title="Data platform review">
+        <Voice kind="insight" tone={tone}>
+          Check with Tomas before following up with Ines.
+        </Voice>
+      </Card>
+    </div>
+  );
+}
+
+// The accent beside the AI family's colours, for the same five uses.
+export const ToneSideBySide: Story = {
+  render: () => (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(18rem, 1fr))",
+        gap: "var(--space-8)",
+      }}
+    >
+      <ToneColumn tone="accent" />
+      <ToneColumn tone="ai" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the two columns differ only in the bubble's colours
+    const canvas = within(canvasElement);
+    const bubbleIn = async (tone: VoiceTone) => {
+      const bubble = (await canvas.findByTestId(tone)).querySelector(
+        ".voice-bubble",
+      );
+      if (!(bubble instanceof HTMLElement)) throw new Error("no bubble drawn");
+      return getComputedStyle(bubble);
+    };
+    const accent = await bubbleIn("accent");
+    const ai = await bubbleIn("ai");
+    await expect(ai.borderTopColor).not.toBe(accent.borderTopColor);
+    await expect(ai.backgroundColor).not.toBe(accent.backgroundColor);
+    await expect(ai.color).toBe(accent.color);
+    await expect(ai.fontSize).toBe(accent.fontSize);
+  },
+};
+
+export const ToneSideBySideDark: Story = {
+  ...ToneSideBySide,
+  globals: { theme: "dark" },
+};
+
 export const NarrowColumn: Story = {
   render: () => (
     <div data-testid="column" style={{ inlineSize: "12rem" }}>
-      <Voice>
+      <Voice kind="insight">
         Vertriebsinfrastrukturmodernisierungsprojekt needs a signed scope.
       </Voice>
     </div>
@@ -188,7 +291,9 @@ export const InATableCell: Story = {
           <td style={{ whiteSpace: "nowrap" }}>21 Dec, 14:00</td>
           <td style={{ whiteSpace: "nowrap" }}>Close date moved</td>
           <td>
-            <Voice>Moved the close from 30 January to 27 February</Voice>
+            <Voice kind="update">
+              Moved the close from 30 January to 27 February
+            </Voice>
           </td>
         </tr>
       </tbody>

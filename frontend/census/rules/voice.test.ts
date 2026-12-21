@@ -43,6 +43,7 @@ describe("Margince speaks in one voice", () => {
     expect(refused(".row .voice-mark { fill: red; }")).toHaveLength(1);
     expect(refused("[data-inline] .voice-words { }")).toHaveLength(2);
     expect(refused(".voice[data-quiet] { }")).toHaveLength(2);
+    expect(refused('.row [data-tone="ai"] { }')).toHaveLength(1);
     expect(
       refused(".voicekind, .ob-voice-speaker, .voice-knowledge { }"),
     ).toEqual([]);

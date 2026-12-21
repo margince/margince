@@ -42,7 +42,7 @@ export function HomePinnedFocus({
         </Heading>
       </div>
       <div className="home-focus-say">
-        <Voice>{pinned.said}</Voice>
+        <Voice kind="insight">{pinned.said}</Voice>
       </div>
       <div className="home-focus-go" role="status">
         <p className="home-row-held">

@@ -354,7 +354,9 @@ function StepBody({
       <div className="focus-card-move-text">
         <p className={lead ? "focus-card-move" : "focus-card-row-title"}>
           {step.voice?.title ? (
-            <Voice as="span">{step.title}</Voice>
+            <Voice as="span" kind="suggestion">
+              {step.title}
+            </Voice>
           ) : (
             <span>{step.title}</span>
           )}
@@ -375,7 +377,9 @@ function StepBody({
         {(step.sub || step.insight) && (
           <span className="focus-card-sub">
             {lead && step.voice?.sub ? (
-              <Voice as="span">{step.sub}</Voice>
+              <Voice as="span" kind="insight">
+                {step.sub}
+              </Voice>
             ) : (
               step.sub
             )}

@@ -30,7 +30,9 @@ export function TaskDetailTitle({
     </GeneratedText>
   );
   return subjectByMargince(task) ? (
-    <Voice as="span">{subject}</Voice>
+    <Voice as="span" kind="suggestion">
+      {subject}
+    </Voice>
   ) : (
     <span>{subject}</span>
   );

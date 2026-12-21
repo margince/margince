@@ -192,6 +192,7 @@ export function TaskWhyFolded({
       )}
       {rest.length > 0 && (
         <SentenceList
+          kind="insight"
           sentences={rest}
           natures={false}
           onOpenEmail={(id) => openerFor({ id, kind: "email" })?.()}

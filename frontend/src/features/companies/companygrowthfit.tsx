@@ -394,6 +394,7 @@ function GrowthFitReasons({
             <div key={group.key} className="co-worth-column">
               <Eyebrow as="h3">{t(group.key)}</Eyebrow>
               <SentenceList
+                kind="insight"
                 sentences={group.sentences ?? []}
                 onOpenRecord={onOpenRecord}
                 onOpenReceipt={onOpenReceipt}
@@ -409,6 +410,7 @@ function GrowthFitReasons({
           group.sentences.length > 0 && (
             <GrowthFitRow key={group.key} label={group.key}>
               <SentenceList
+                kind="insight"
                 sentences={group.sentences}
                 onOpenRecord={onOpenRecord}
                 onOpenReceipt={onOpenReceipt}

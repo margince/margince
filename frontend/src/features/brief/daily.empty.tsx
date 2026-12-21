@@ -52,7 +52,7 @@ export function DailyStrip({
         >
           {title}
         </Heading>
-        {note && <Voice>{note}</Voice>}
+        {note && <Voice kind="update">{note}</Voice>}
       </div>
       {action}
     </Card>
@@ -66,7 +66,7 @@ export function DailyEmptyLine({
 }: Readonly<{ text: string; action?: ReactNode }>) {
   return (
     <div className="daily-empty-line">
-      <Voice>{text}</Voice>
+      <Voice kind="update">{text}</Voice>
       {action}
     </div>
   );
@@ -125,7 +125,7 @@ export function DailyClearDay({
             {t("daily.clear.title")}
           </Heading>
           <div className="daily-clear-note">
-            <Voice>
+            <Voice kind="update">
               {t("daily.clear.note")}
               {clear && ` ${t("daily.clear.calendar")}`}
             </Voice>

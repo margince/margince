@@ -1,7 +1,7 @@
 import { Badge, Button } from "../design-system/atoms";
 import { EmailReference } from "../design-system/emailreference";
 import { Popover } from "../design-system/popover";
-import { Voice } from "../design-system/voice";
+import { Voice, type VoiceKind } from "../design-system/voice";
 import { formatActivityWhen } from "../format/activitywhen";
 import { formatDate } from "../format/format";
 import { useLocale, useT } from "../i18n";
@@ -209,6 +209,7 @@ const NATURE_LABELS: Record<
  * kind and is prose elsewhere, never a control that does nothing.
  */
 export function SentenceList({
+  kind,
   sentences,
   onOpenRecord,
   onOpenReceipt,
@@ -219,6 +220,8 @@ export function SentenceList({
   natures = true,
   sourcesOnce = false,
 }: Readonly<{
+  // What the block is to the reader, named once on its first bubble.
+  kind: VoiceKind;
   sentences: BriefSentence[];
   onOpenRecord?: (entityType: string, entityId: string) => void;
   onOpenReceipt?: OpenReceipt;
@@ -279,7 +282,12 @@ export function SentenceList({
       {lines.map((sentence, index) => (
         // Indexed: two sentences may read the same, and a text key merges them.
         // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced wholesale on every read, never reordered in place
-        <Voice key={index} as="li" follows={Boolean(lead) || index > 0}>
+        <Voice
+          key={index}
+          as="li"
+          kind={kind}
+          follows={Boolean(lead) || index > 0}
+        >
           {natures && <NatureBadge sentence={sentence} />}
           {sentence.text}
           {citations === "per-sentence" && citationsFor(shown[index] ?? [])}
@@ -298,7 +306,7 @@ export function SentenceList({
       <div className="co-brief-lead">
         {/* No nature word: being set apart is the lead's mark; the lines
             under it need theirs to tell a suggestion from a fact. */}
-        <Voice as="div">
+        <Voice as="div" kind={kind}>
           {lead.text}
           {citations === "per-sentence" && citationsFor(leadShown ?? [])}
         </Voice>

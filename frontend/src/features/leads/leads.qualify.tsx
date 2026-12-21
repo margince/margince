@@ -405,7 +405,7 @@ function QualificationForm({
         </Heading>
         {reviewDeal && (
           <>
-            <Voice>{lead.assessment_reason}</Voice>
+            <Voice kind="insight">{lead.assessment_reason}</Voice>
             <p>{t("lead.intent.dealOptions")}</p>
           </>
         )}

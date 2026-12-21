@@ -7,11 +7,11 @@ afterEach(cleanup);
 
 describe("Voice", () => {
   it("says its words in a paragraph note that names Margince aloud", () => {
-    render(<Voice>Send the plan first.</Voice>);
+    render(<Voice kind="suggestion">Send the plan first.</Voice>);
     const voice = screen.getByRole("note");
     expect(voice.tagName).toBe("P");
     const speaker = voice.querySelector(".voice-name");
-    expect(speaker?.textContent).toBe("Margince");
+    expect(speaker?.textContent).toBe("Suggested");
     expect(speaker?.hasAttribute("aria-hidden")).toBe(false);
     expect(voice.querySelector(".voice-words")?.textContent).toBe(
       "Send the plan first.",
@@ -21,7 +21,9 @@ describe("Voice", () => {
   it("gives a list item, a heading or a span no role and hides its speaker", () => {
     render(
       <ul>
-        <Voice as="li">The pilot runs in two depots.</Voice>
+        <Voice as="li" kind="insight">
+          The pilot runs in two depots.
+        </Voice>
       </ul>,
     );
     const item = screen.getByRole("listitem");
@@ -34,7 +36,7 @@ describe("Voice", () => {
 
   it("keeps a heading a heading, named by its words alone", () => {
     render(
-      <Voice as="h2" id="task-title">
+      <Voice as="h2" kind="suggestion" id="task-title">
         Call Anna about the depot plan
       </Voice>,
     );
@@ -49,7 +51,10 @@ describe("Voice", () => {
   it("sits inside a sentence as a span", () => {
     render(
       <p>
-        Listen for <Voice as="span">a start window</Voice>
+        Listen for{" "}
+        <Voice as="span" kind="suggestion">
+          a start window
+        </Voice>
       </p>,
     );
     const voice = screen.getByText("a start window").closest("[data-voice]");
@@ -64,7 +69,12 @@ describe("Voice", () => {
 
   it("names no speaker on a bubble that follows, and passes semantics through", () => {
     render(
-      <Voice follows aria-label="Margince's reading" data-testid="reading">
+      <Voice
+        kind="summary"
+        follows
+        aria-label="Margince's reading"
+        data-testid="reading"
+      >
         The pilot runs in two depots.
       </Voice>,
     );
@@ -94,10 +104,47 @@ describe("Voice", () => {
   });
 
   it("draws a quiet bubble without its speaker line, the speaker still read", () => {
-    render(<Voice quiet>Send the plan first.</Voice>);
+    render(
+      <Voice kind="suggestion" quiet>
+        Send the plan first.
+      </Voice>,
+    );
     const voice = screen.getByRole("note");
     expect(voice.hasAttribute("data-quiet")).toBe(true);
     expect(voice.querySelector(".voice-name")).toBeNull();
-    expect(voice.querySelector(".sr-only")?.textContent).toBe("Margince");
+    expect(voice.querySelector(".sr-only")?.textContent).toBe("Suggested");
+  });
+
+  it.each([
+    ["suggestion", "Suggested"],
+    ["summary", "Summary"],
+    ["insight", "Insight"],
+    ["update", "Update"],
+  ] as const)("names a %s on its speaker line as %s", (kind, label) => {
+    render(<Voice kind={kind}>The pilot runs in two depots.</Voice>);
+    expect(
+      screen.getByRole("note").querySelector(".voice-name")?.textContent,
+    ).toBe(label);
+  });
+
+  it("wears the accent unless asked for the AI tone", () => {
+    render(
+      <>
+        <Voice kind="insight" data-testid="accent">
+          One
+        </Voice>
+        <Voice kind="insight" tone="ai" data-testid="ai">
+          Two
+        </Voice>
+        <Voice inline tone="ai" data-testid="inline">
+          Three
+        </Voice>
+      </>,
+    );
+    expect(screen.getByTestId("accent").getAttribute("data-tone")).toBe(
+      "accent",
+    );
+    expect(screen.getByTestId("ai").getAttribute("data-tone")).toBe("ai");
+    expect(screen.getByTestId("inline").getAttribute("data-tone")).toBe("ai");
   });
 });

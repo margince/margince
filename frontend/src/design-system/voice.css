@@ -2,12 +2,21 @@
    classes in any other sheet, so a Voice changes only through its props. */
 
 .voice {
+  --voice-wash: color-mix(in srgb, var(--accentLight) 60%, transparent);
+  --voice-edge: var(--accentMed);
+  --voice-mark: var(--accent);
   display: flex;
   min-inline-size: 0;
   max-inline-size: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* The AI family's colours, on trial beside the accent. */
+.voice[data-tone="ai"] {
+  --voice-wash: var(--aiLight);
+  --voice-edge: var(--aiMed);
+  --voice-mark: var(--ai);
 }
 /* Inline, so a voice stays valid and in the line inside a <p>, <button> or <a>. */
 span.voice {
@@ -18,9 +27,9 @@ span.voice {
 .voice-bubble {
   min-inline-size: 0;
   padding: calc(var(--space-3) / 2) var(--space-2) calc(var(--space-1) - 1px);
-  border: 1px solid var(--accentMed);
+  border: 1px solid var(--voice-edge);
   border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--accentLight) 60%, transparent);
+  background: var(--voice-wash);
   color: var(--textPrimary);
   font: var(--fontVoice);
   letter-spacing: -0.0075em;
@@ -42,7 +51,7 @@ span.voice {
   flex: none;
   inline-size: calc(var(--space-5) / 2);
   block-size: calc(var(--space-5) / 2);
-  fill: var(--accent);
+  fill: var(--voice-mark);
 }
 
 /* Without the speaker line the words sit alone, so the top inset meets the bottom. */
@@ -60,7 +69,7 @@ span.voice {
 .voice[data-inline]::before {
   content: "\2060" / "";
   padding-inline-start: calc(var(--space-5) / 2 + var(--space-1));
-  background-color: var(--accent);
+  background-color: var(--voice-mark);
   mask: url("./sparks.svg") left center / calc(var(--space-5) / 2) no-repeat;
 }
 .voice[data-inline] > .voice-words {

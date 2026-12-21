@@ -203,11 +203,13 @@ function LeadStory({
           className="daily-lead-title"
           elementtiming={HOME_DAY_TIMING}
         >
-          <Voice as="span">{rec.title}</Voice>
+          <Voice as="span" kind="suggestion">
+            {rec.title}
+          </Voice>
         </Heading>
         {rec.more && (
           <div className="daily-lead-dek">
-            <Voice>{rec.more}</Voice>
+            <Voice kind="insight">{rec.more}</Voice>
           </div>
         )}
         <div className="daily-lead-go">
