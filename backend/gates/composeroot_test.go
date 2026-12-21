@@ -555,7 +555,7 @@ const (
 	// Raised by 123 for the narrowed classification review cases.
 	// Raised by 13 for the signature phone link test.
 	// Raised by 327 for the reviewed reply verdict cases.
-	composeRootTestLines = 381_828
+	composeRootTestLines = 381_849
 )
 
 // A read under these floors stopped early or read the wrong place, and would

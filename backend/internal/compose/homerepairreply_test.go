@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -201,5 +202,25 @@ func TestReplyReviewVerdictsTravelInTheirOwnWireFields(t *testing.T) {
 		if err := json.Unmarshal(back.Scope, &scoped); err != nil || scoped.Tasks[0] != task {
 			t.Fatalf("round trip changed the task: %+v %v", scoped, err)
 		}
+	}
+}
+
+func TestReplyReviewRefusesBeforeTouchingTheDatabase(t *testing.T) {
+	ctx := context.Background()
+	ref := homeRepairTaskRef{Source: repairSourceReply}
+	if _, err := previewHomeRepairReplies(ctx, nil, nil, ids.Nil, activities.OwedReviewScope{}, 0, time.Time{}, nil); !errors.Is(err, apperrors.ErrInvalidArgument) {
+		t.Fatalf("limit 0 = %v", err)
+	}
+	if _, err := activities.ReplyReviewPageTx(ctx, nil, ids.Nil, activities.OwedReviewScope{}, 1, 10); err == nil {
+		t.Fatal("a caller without a grant must not read")
+	}
+	if _, err := activities.ReplyReviewTx(ctx, nil, ids.Nil, 10); err == nil {
+		t.Fatal("a caller without a grant must not reread")
+	}
+	if err := validateHomeRepairReplyTx(ctx, nil, ref); err == nil {
+		t.Fatal("a caller without a grant must not validate")
+	}
+	if _, err := activities.ApplyReviewedReplyVerdictTx(ctx, nil, replyCandidate(), "asks_us", "r", ids.Nil, 10); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("no actor = %v", err)
 	}
 }
