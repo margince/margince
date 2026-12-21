@@ -5,8 +5,18 @@ package compose
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"regexp"
+	"strings"
 	"testing"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/platform/datatask"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -91,5 +101,106 @@ func TestReplyReviewSkipsWhatChangedSinceTheReview(t *testing.T) {
 	}
 	if replySkippable(errors.New("boom")) {
 		t.Fatal("an unknown error must fail the run")
+	}
+}
+
+// echoBrain answers every ref the request's schema names, so each batch gets
+// exactly the ids it asked about.
+type echoBrain struct{ answer string }
+
+func (b echoBrain) Complete(_ context.Context, req model.Request) (model.Response, error) {
+	seen := map[string]bool{}
+	var results []string
+	for _, ref := range regexp.MustCompile(`"m\d+"`).FindAllString(string(req.ResponseSchema), -1) {
+		if !seen[ref] {
+			seen[ref] = true
+			results = append(results, fmt.Sprintf(`{"id":%s,%s}`, ref, b.answer))
+		}
+	}
+	return model.Response{Text: `{"results":[` + strings.Join(results, ",") + `]}`, ServedModel: "test"}, nil
+}
+
+func TestReplyReviewPredictionsReadLargePagesInBatchesOfTen(t *testing.T) {
+	candidates := make([]activities.ReplyReviewCandidate, 12)
+	for i := range candidates {
+		candidates[i] = replyCandidate()
+	}
+	got, err := reviewedReplyPredictions(context.Background(), echoBrain{`"label":"other","confidence":0.9,"reply":"negative"`}, candidates)
+	if err != nil || len(got) != 12 {
+		t.Fatalf("predictions=%v err=%v", got, err)
+	}
+	for _, candidate := range candidates {
+		if got[candidate.Message.ID] != activities.ReplyVerdictNegative {
+			t.Fatalf("a message of the second batch was not read: %v", got)
+		}
+	}
+}
+
+func TestReplyReviewPredictionsStopOrDegradeOnModelErrors(t *testing.T) {
+	candidates := []activities.ReplyReviewCandidate{replyCandidate()}
+	id := candidates[0].Message.ID
+	got, err := reviewedReplyPredictions(context.Background(), replyReviewBrain{err: ai.ErrUnconfiguredModel}, candidates)
+	if err != nil || got[id] != "" {
+		t.Fatalf("an unbound lane must leave the message unattempted: %v %v", got, err)
+	}
+	got, err = reviewedReplyPredictions(context.Background(), replyReviewBrain{err: errors.New("provider fault")}, candidates)
+	if err != nil || got[id] != reviewPredictionDeclined {
+		t.Fatalf("a failed call must mark the message declined: %v %v", got, err)
+	}
+	// A reply naming a message that was not asked about is refused, not trusted.
+	_, err = reviewedReplyPredictions(context.Background(), replyReviewBrain{text: `{"results":[{"id":"m1","label":"other","confidence":0.9,"reply":"positive"},{"id":"m9","label":"other","confidence":0.9}]}`}, candidates)
+	if err == nil {
+		t.Fatal("an answer with an extra id was accepted")
+	}
+	_, err = reviewedReplyPredictions(context.Background(), replyReviewBrain{text: "not json"}, candidates)
+	if err == nil {
+		t.Fatal("an unreadable answer was accepted")
+	}
+}
+
+func TestReplyReviewScopeRefusesAnEmptyOrOversizedIdList(t *testing.T) {
+	empty := []openapi_types.UUID{}
+	if _, err := previewReviewScope(crmcontracts.PreviewHomeRepairJSONBody{ActivityIds: &empty}); !errors.Is(err, apperrors.ErrInvalidArgument) {
+		t.Fatalf("empty list: %v", err)
+	}
+	many := make([]openapi_types.UUID, maxPreviewActivityIDs+1)
+	if _, err := previewReviewScope(crmcontracts.PreviewHomeRepairJSONBody{ActivityIds: &many}); !errors.Is(err, apperrors.ErrInvalidArgument) {
+		t.Fatalf("oversized list: %v", err)
+	}
+	one := []openapi_types.UUID{openapi_types.UUID(ids.NewV7())}
+	scope, err := previewReviewScope(crmcontracts.PreviewHomeRepairJSONBody{ActivityIds: &one})
+	if err != nil || len(scope.IDs) != 1 || !scope.Narrowed() {
+		t.Fatalf("one id: %+v %v", scope, err)
+	}
+	if scope, err = previewReviewScope(crmcontracts.PreviewHomeRepairJSONBody{}); err != nil || scope.Narrowed() {
+		t.Fatalf("no scope: %+v %v", scope, err)
+	}
+}
+
+func TestReplyReviewVerdictsTravelInTheirOwnWireFields(t *testing.T) {
+	id := ids.NewV7()
+	reply := homeRepairTaskRef{ID: id, Source: repairSourceReply, BeforeVerdict: "neutral", AfterVerdict: "positive", Action: repairReclassifyMessage, Reason: "classification_changed"}
+	owed := homeRepairTaskRef{ID: id, Source: repairSourceVerdict, BeforeVerdict: "asks_us", AfterVerdict: "informs_us", Action: repairReclassifyMessage, Reason: "classification_changed"}
+	for _, task := range []homeRepairTaskRef{reply, owed} {
+		scope, err := json.Marshal(homeRepairScope{Tasks: []homeRepairTaskRef{task}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		wire, err := homeRepairReviewWire(datatask.ReviewRequest{Scope: scope, Limit: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		item := wire.Tasks[0]
+		if (task.Source == repairSourceReply) != (item.BeforeReply != nil && item.AfterReply != nil && item.BeforeVerdict == nil && item.AfterVerdict == nil) {
+			t.Fatalf("%s verdicts are in the wrong wire fields: %+v", task.Source, item)
+		}
+		back, err := homeRepairReviewInput(wire)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var scoped homeRepairScope
+		if err := json.Unmarshal(back.Scope, &scoped); err != nil || scoped.Tasks[0] != task {
+			t.Fatalf("round trip changed the task: %+v %v", scoped, err)
+		}
 	}
 }
