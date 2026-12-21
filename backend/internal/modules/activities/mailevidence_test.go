@@ -271,3 +271,26 @@ func TestBusinessCorrespondenceDoesNotEstablishAnObligation(t *testing.T) {
 	e.businessFile = true
 	check(e, mailWork)
 }
+
+// Captured mail keeps its From/To preamble and the sender's blank lines; the
+// owner models must still see the history quoted below the reply.
+func TestCapturedMailKeepsTheHistoryQuotedBelowTheReply(t *testing.T) {
+	history := "On Mon, 5 Jan 2026, Ada wrote:\n> Could you send the offer by Friday?"
+	for name, body := range map[string]string{
+		"bare reply":           "Thanks!\n\n" + history,
+		"capture preamble":     "From: ada@acre.test\nTo: rep@ourco.test\n\nThanks!\n\n" + history,
+		"two paragraphs":       "Thanks!\n\nSee you soon.\n\n" + history,
+		"preamble, CRLF lines": "From: ada@acre.test\nTo: rep@ourco.test\n\nThanks!\r\n\r\nSee you soon.\r\n\r\n" + strings.ReplaceAll(history, "\n", "\r\n"),
+	} {
+		e, err := ProjectMail(MailSource{
+			Seat: "one", Activity: "a", At: time.Date(2026, 1, 6, 0, 0, 0, 0, time.UTC), SourceRevision: "1", ParticipantRevision: "1", OwnerRevision: "1",
+			BodyState: "complete", DocumentState: "none", Origin: "human", Subject: "Re: Offer", Body: body,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e.Quoted != history || strings.Contains(e.Authored, "Could you send") {
+			t.Errorf("%s: authored %q, quoted %q", name, e.Authored, e.Quoted)
+		}
+	}
+}
