@@ -38,7 +38,7 @@ export function BoardHomeRow({ row }: Readonly<{ row: HomeDealRow }>) {
     <span className="deal-home" data-state={displayState(row)}>
       {dealSentence(row, t) && (
         <span className="deal-home-say">
-          <Voice as="span" kind="insight">
+          <Voice as="span" kind="insight" wide>
             {dealSentence(row, t)}
           </Voice>
         </span>

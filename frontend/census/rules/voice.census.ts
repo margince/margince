@@ -30,7 +30,7 @@ const SERIF_READ = /var\(\s*--(fontFamilySerif)\s*[,)]/g;
 const SERIF_NAME = /Geist Serif|Newsreader/g;
 const ROLE_CLASS = /(?<![\w-])t-voice(?:-[a-z]+)*(?![\w-])/g;
 const COMPONENT_SELECTOR =
-  /\.voice(?:-bubble|-name|-words|-mark)?(?![\w-])|\[data-(?:voice|follows|quiet|inline|tone)(?![\w-])/g;
+  /\.voice(?:-bubble|-name|-words|-mark)?(?![\w-])|\[data-(?:voice|follows|quiet|inline|tone|wide)(?![\w-])/g;
 
 /** Comments blanked, keeping every line, so prose about the voice is not a read. */
 const withoutComments = (text: string, file: string) =>

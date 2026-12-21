@@ -147,4 +147,19 @@ describe("Voice", () => {
     expect(screen.getByTestId("ai").getAttribute("data-tone")).toBe("ai");
     expect(screen.getByTestId("inline").getAttribute("data-tone")).toBe("ai");
   });
+
+  it("marks a wide bubble, and only when asked", () => {
+    render(
+      <>
+        <Voice kind="insight" wide data-testid="wide">
+          One
+        </Voice>
+        <Voice kind="insight" data-testid="fit">
+          Two
+        </Voice>
+      </>,
+    );
+    expect(screen.getByTestId("wide").hasAttribute("data-wide")).toBe(true);
+    expect(screen.getByTestId("fit").hasAttribute("data-wide")).toBe(false);
+  });
 });

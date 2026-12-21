@@ -261,6 +261,27 @@ export const ToneSideBySideDark: Story = {
   globals: { theme: "dark" },
 };
 
+// A bubble that fills its holder, as on a pipeline card, even for a short line.
+export const Wide: Story = {
+  render: () => (
+    <div data-testid="holder" style={{ inlineSize: "16rem" }}>
+      <Voice kind="insight" wide>
+        No next step recorded.
+      </Voice>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the wide bubble spans its holder's whole inline size
+    const holder = await within(canvasElement).findByTestId("holder");
+    const bubble = holder.querySelector(".voice-bubble");
+    if (!(bubble instanceof HTMLElement)) throw new Error("no bubble drawn");
+    await expect(bubble.getBoundingClientRect().width).toBeCloseTo(
+      holder.getBoundingClientRect().width,
+      0,
+    );
+  },
+};
+
 export const NarrowColumn: Story = {
   render: () => (
     <div data-testid="column" style={{ inlineSize: "12rem" }}>

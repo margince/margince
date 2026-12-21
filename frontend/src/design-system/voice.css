@@ -41,17 +41,26 @@ span.voice {
 .voice-name {
   display: flex;
   align-items: center;
-  gap: calc(var(--space-1) / 2);
-  margin-block-end: calc(var(--space-1) / 2);
+  gap: calc(var(--space-1) - 1px);
+  margin-block-end: 1px;
   color: var(--textSecondary);
-  font: var(--fontAttribution);
+  font: var(--fontBodySmall);
   user-select: none;
 }
 .voice-mark {
   flex: none;
-  inline-size: calc(var(--space-5) / 2);
-  block-size: calc(var(--space-5) / 2);
+  inline-size: calc(var(--space-3) * 3 / 4);
+  block-size: calc(var(--space-3) * 3 / 4);
+  transform: translateY(-1px);
   fill: var(--voice-mark);
+}
+
+.voice[data-wide] {
+  display: flex;
+  inline-size: 100%;
+}
+.voice[data-wide] > .voice-bubble {
+  flex: 1;
 }
 
 /* Without the speaker line the words sit alone, so the top inset meets the bottom. */
