@@ -34,6 +34,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  focusManager.setFocused(undefined);
 });
 
 function waiting(index: number, overrides: Partial<Send> = {}): Send {
@@ -417,6 +418,7 @@ it("closes the bulk picker when a row is unticked from outside it", async () => 
   await user.keyboard(" ");
 
   expect(box("Quote 2")).not.toBeChecked();
+  expect(box("Quote 2")).toHaveFocus();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(
     screen.getByRole("button", { name: "Reschedule 2 messages" }),
