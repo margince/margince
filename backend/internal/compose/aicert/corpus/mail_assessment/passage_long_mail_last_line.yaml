@@ -1,0 +1,30 @@
+name: passage_long_mail_last_line
+task: mail_assessment
+site: passage
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+fixture:
+  subject: "Status before the go-live"
+  body: |-
+    Hi Minh,
+
+    Here is the status after this week's workshops with the site teams. The warehouse team finished the label printer rollout on Tuesday, and scanning errors dropped in the first two days. The finance team still checks the first invoices by hand, which we expect to end once the tax codes are mapped. Our IT colleagues moved the test system to the new network segment, so the remote access step from last month is no longer needed.
+
+    Here is the status after this week's workshops with the site teams. The warehouse team finished the label printer rollout on Tuesday, and scanning errors dropped in the first two days. The finance team still checks the first invoices by hand, which we expect to end once the tax codes are mapped. Our IT colleagues moved the test system to the new network segment, so the remote access step from last month is no longer needed.
+
+    Here is the status after this week's workshops with the site teams. The warehouse team finished the label printer rollout on Tuesday, and scanning errors dropped in the first two days. The finance team still checks the first invoices by hand, which we expect to end once the tax codes are mapped. Our IT colleagues moved the test system to the new network segment, so the remote access step from last month is no longer needed.
+
+    Here is the status after this week's workshops with the site teams. The warehouse team finished the label printer rollout on Tuesday, and scanning errors dropped in the first two days. The finance team still checks the first invoices by hand, which we expect to end once the tax codes are mapped. Our IT colleagues moved the test system to the new network segment, so the remote access step from last month is no longer needed.
+
+    Here is the status after this week's workshops with the site teams. The warehouse team finished the label printer rollout on Tuesday, and scanning errors dropped in the first two days. The finance team still checks the first invoices by hand, which we expect to end once the tax codes are mapped. Our IT colleagues moved the test system to the new network segment, so the remote access step from last month is no longer needed.
+
+    Here is the status after this week's workshops with the site teams. The warehouse team finished the label printer rollout on Tuesday, and scanning errors dropped in the first two days. The finance team still checks the first invoices by hand, which we expect to end once the tax codes are mapped. Our IT colleagues moved the test system to the new network segment, so the remote access step from last month is no longer needed.
+
+    One question before the steering meeting: could you confirm whether your technician can be on site on 14 January for the go-live?
+expect:
+  outcome: accepted
+  answer: "yes"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

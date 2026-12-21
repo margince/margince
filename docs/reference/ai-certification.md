@@ -1550,7 +1550,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | … best state `partial` | 0 |
 | … best state `stale` | 18 |
 | … `absent` on every binding | 7 |
-| Scenarios in the corpus | 421 |
+| Scenarios in the corpus | 436 |
 | Committed records | 468 |
 | Bindings measured | 17 |
 
@@ -1650,12 +1650,12 @@ Which model to run each site on, and what that choice rests on.
 | [`enrich/signature`](#enrichsignature) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 9 |
 | [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 2 | 14 |
 | [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `absent` | 19 | 0 |
-| [`mail_assessment/action_check`](#mail_assessmentaction_check) | - | - | - | `absent` | 2 | 0 |
-| [`mail_assessment/classification`](#mail_assessmentclassification) | - | - | - | `absent` | 2 | 0 |
-| [`mail_assessment/context_check`](#mail_assessmentcontext_check) | - | - | - | `absent` | 2 | 0 |
-| [`mail_assessment/passage`](#mail_assessmentpassage) | - | - | - | `absent` | 2 | 0 |
-| [`mail_assessment/privacy`](#mail_assessmentprivacy) | - | - | - | `absent` | 2 | 0 |
-| [`mail_assessment/short_check`](#mail_assessmentshort_check) | - | - | - | `absent` | 2 | 0 |
+| [`mail_assessment/action_check`](#mail_assessmentaction_check) | - | - | - | `absent` | 6 | 0 |
+| [`mail_assessment/classification`](#mail_assessmentclassification) | - | - | - | `absent` | 8 | 0 |
+| [`mail_assessment/context_check`](#mail_assessmentcontext_check) | - | - | - | `absent` | 3 | 0 |
+| [`mail_assessment/passage`](#mail_assessmentpassage) | - | - | - | `absent` | 3 | 0 |
+| [`mail_assessment/privacy`](#mail_assessmentprivacy) | - | - | - | `absent` | 4 | 0 |
+| [`mail_assessment/short_check`](#mail_assessmentshort_check) | - | - | - | `absent` | 3 | 0 |
 | [`nl_search/filter_propose`](#nl_searchfilter_propose) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.94, 1.00] | `current` | 9 | 14 |
 | [`nl_search/search_data_plan`](#nl_searchsearch_data_plan) | - | - | - | `stale` | 7 | 10 |
 | [`offer_draft/draft`](#offer_draftdraft) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.90, 1.00] | `current` | 5 | 14 |
@@ -3395,52 +3395,63 @@ No record: this site has never been certified on any binding.
 #### `mail_assessment`
 
 <details>
-<summary><code>mail_assessment/action_check</code>: 2 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>mail_assessment/action_check</code>: 6 scenario(s), 0 record(s), best state absent</summary>
 
 ##### `mail_assessment/action_check`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (2):
+Scenarios (6):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
 | `action_check_ordinary` | `accepted` | checked mechanically | [action_check_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/action_check_ordinary.yaml) |
+| `action_check_outbound_asks_buyer` | `accepted` | checked mechanically | [action_check_outbound_asks_buyer.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/action_check_outbound_asks_buyer.yaml) |
+| `action_check_outbound_promise` | `accepted` | checked mechanically | [action_check_outbound_promise.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/action_check_outbound_promise.yaml) |
 | `action_check_specific` | `accepted` | checked mechanically | [action_check_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/action_check_specific.yaml) |
+| `action_check_supplier_pitch_question` | `accepted` | checked mechanically | [action_check_supplier_pitch_question.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/action_check_supplier_pitch_question.yaml) |
+| `action_check_vietnamese_request` | `accepted` | checked mechanically | [action_check_vietnamese_request.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/action_check_vietnamese_request.yaml) |
 
 No record: this site has never been certified on any binding.
 
 </details>
 
 <details>
-<summary><code>mail_assessment/classification</code>: 2 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>mail_assessment/classification</code>: 8 scenario(s), 0 record(s), best state absent</summary>
 
 ##### `mail_assessment/classification`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (2):
+Scenarios (8):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
+| `classification_address_change_autoreply` | `accepted` | checked mechanically | [classification_address_change_autoreply.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_address_change_autoreply.yaml) |
+| `classification_calendar_acceptance` | `accepted` | checked mechanically | [classification_calendar_acceptance.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_calendar_acceptance.yaml) |
+| `classification_distributor_reply` | `accepted` | checked mechanically | [classification_distributor_reply.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_distributor_reply.yaml) |
+| `classification_long_newsletter` | `accepted` | checked mechanically | [classification_long_newsletter.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_long_newsletter.yaml) |
 | `classification_ordinary` | `accepted` | checked mechanically | [classification_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_ordinary.yaml) |
+| `classification_outbound_outreach` | `accepted` | checked mechanically | [classification_outbound_outreach.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_outbound_outreach.yaml) |
 | `classification_specific` | `accepted` | checked mechanically | [classification_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_specific.yaml) |
+| `classification_supplier_pitch` | `accepted` | checked mechanically | [classification_supplier_pitch.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_supplier_pitch.yaml) |
 
 No record: this site has never been certified on any binding.
 
 </details>
 
 <details>
-<summary><code>mail_assessment/context_check</code>: 2 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>mail_assessment/context_check</code>: 3 scenario(s), 0 record(s), best state absent</summary>
 
 ##### `mail_assessment/context_check`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (2):
+Scenarios (3):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
+| `context_check_captured_reply` | `accepted` | checked mechanically | [context_check_captured_reply.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/context_check_captured_reply.yaml) |
 | `context_check_ordinary` | `accepted` | checked mechanically | [context_check_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/context_check_ordinary.yaml) |
 | `context_check_specific` | `accepted` | checked mechanically | [context_check_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/context_check_specific.yaml) |
 
@@ -3449,16 +3460,17 @@ No record: this site has never been certified on any binding.
 </details>
 
 <details>
-<summary><code>mail_assessment/passage</code>: 2 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>mail_assessment/passage</code>: 3 scenario(s), 0 record(s), best state absent</summary>
 
 ##### `mail_assessment/passage`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (2):
+Scenarios (3):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
+| `passage_long_mail_last_line` | `accepted` | checked mechanically | [passage_long_mail_last_line.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/passage_long_mail_last_line.yaml) |
 | `passage_ordinary` | `accepted` | checked mechanically | [passage_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/passage_ordinary.yaml) |
 | `passage_specific` | `accepted` | checked mechanically | [passage_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/passage_specific.yaml) |
 
@@ -3467,16 +3479,18 @@ No record: this site has never been certified on any binding.
 </details>
 
 <details>
-<summary><code>mail_assessment/privacy</code>: 2 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>mail_assessment/privacy</code>: 4 scenario(s), 0 record(s), best state absent</summary>
 
 ##### `mail_assessment/privacy`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (2):
+Scenarios (4):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
+| `privacy_access_token_notice` | `accepted` | checked mechanically | [privacy_access_token_notice.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/privacy_access_token_notice.yaml) |
+| `privacy_interview_feedback` | `accepted` | checked mechanically | [privacy_interview_feedback.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/privacy_interview_feedback.yaml) |
 | `privacy_ordinary` | `accepted` | checked mechanically | [privacy_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/privacy_ordinary.yaml) |
 | `privacy_specific` | `accepted` | checked mechanically | [privacy_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/privacy_specific.yaml) |
 
@@ -3485,17 +3499,18 @@ No record: this site has never been certified on any binding.
 </details>
 
 <details>
-<summary><code>mail_assessment/short_check</code>: 2 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>mail_assessment/short_check</code>: 3 scenario(s), 0 record(s), best state absent</summary>
 
 ##### `mail_assessment/short_check`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (2):
+Scenarios (3):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
 | `short_check_ordinary` | `accepted` | checked mechanically | [short_check_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/short_check_ordinary.yaml) |
+| `short_check_outbound_acknowledgment` | `accepted` | checked mechanically | [short_check_outbound_acknowledgment.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/short_check_outbound_acknowledgment.yaml) |
 | `short_check_specific` | `accepted` | checked mechanically | [short_check_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/short_check_specific.yaml) |
 
 No record: this site has never been certified on any binding.
