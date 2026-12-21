@@ -96,14 +96,18 @@ func TestReviewedReplyVerdictIsNarrowedAndProtected(t *testing.T) {
 		e.WsCount(t, "SELECT count(*) FROM activity_reply_verdict_history WHERE activity_id=@id AND verdict='positive' AND NOT is_human", pgx.NamedArgs{"id": mail[1]}) != 1 {
 		t.Fatal("the rewrite left no verdict or history row")
 	}
-	if _, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"activity_ids":[%q]}`, mail[1])); len(tasks) != 1 || tasks[0].Action != crmcontracts.HomeRepairTaskActionHumanReview {
+	if _, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"activity_ids":[%q]}`, mail[1])); len(tasks) != 1 || tasks[0].Action != crmcontracts.HomeRepairTaskActionHumanReview || tasks[0].Reason != "human_changed_or_provenance_missing" {
 		t.Fatalf("a rewritten verdict is not protected: %+v", tasks)
 	}
 	e.WsExec(t, "UPDATE activity SET reply_verdict_by='unrecorded' WHERE id=@id", pgx.NamedArgs{"id": mail[0]})
-	if _, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"activity_ids":[%q]}`, mail[0])); len(tasks) != 1 || tasks[0].Action != crmcontracts.HomeRepairTaskActionHumanReview {
+	if _, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"activity_ids":[%q]}`, mail[0])); len(tasks) != 1 || tasks[0].Action != crmcontracts.HomeRepairTaskActionHumanReview || tasks[0].Reason != "human_changed_or_provenance_missing" {
 		t.Fatalf("a verdict without matching machine history is not protected: %+v", tasks)
 	}
 	e.WsExec(t, "UPDATE activity SET reply_verdict_by='old-model' WHERE id=@id", pgx.NamedArgs{"id": mail[0]})
+	e.WsExec(t, "INSERT INTO activity_reply_verdict_history (activity_id, verdict, decided_by, is_human) SELECT id, reply_verdict, reply_verdict_by, false FROM activity WHERE id=@id", pgx.NamedArgs{"id": mail[0]})
+	if _, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"activity_ids":[%q]}`, mail[0])); len(tasks) != 1 || tasks[0].Action != crmcontracts.HomeRepairTaskActionHumanReview || tasks[0].Reason != "human_changed_or_provenance_missing" {
+		t.Fatalf("a verdict whose history is not its own latest write is not protected: %+v", tasks)
+	}
 	if err := store.CorrectReplyVerdict(operator, mail[0], new(activities.ReplyVerdictNegative)); err != nil {
 		t.Fatal(err)
 	}
