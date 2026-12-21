@@ -30,23 +30,20 @@ func TestOwedReadsRunUnderTheirOwnStatementBudget(t *testing.T) {
 	e := setupLoad(t)
 	s := storeKnowing(e)
 	ctx := asClassifier(e)
-	var inside, after time.Duration
-	if err := s.owedReadTx(ctx, func(tx pgx.Tx) error {
-		inside = timeoutOf(ctx, t, tx)
-		return nil
-	}); err != nil {
-		t.Fatal(err)
+	budgetOf := func(run func(context.Context, func(pgx.Tx) error) error) time.Duration {
+		var got time.Duration
+		if err := run(ctx, func(tx pgx.Tx) error {
+			got = timeoutOf(ctx, t, tx)
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return got
 	}
-	if inside != owedReadBudget {
-		t.Fatalf("a read ran under %s, want %s", inside, owedReadBudget)
+	if got := budgetOf(s.owedReadTx); got != owedReadBudget {
+		t.Fatalf("a read ran under %s, want %s", got, owedReadBudget)
 	}
-	if err := s.tx(ctx, func(tx pgx.Tx) error {
-		after = timeoutOf(ctx, t, tx)
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if after == owedReadBudget {
-		t.Fatalf("the budget leaked past its transaction: %s", after)
+	if got := budgetOf(s.tx); got == owedReadBudget {
+		t.Fatalf("the budget leaked past its transaction: %s", got)
 	}
 }

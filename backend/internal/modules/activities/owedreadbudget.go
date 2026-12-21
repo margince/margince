@@ -24,9 +24,10 @@ const owedReadBudget = 2 * time.Minute
 // the transaction alone and ends with it.
 func (s *Store) owedReadTx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
-		if err := database.BoundStatement(ctx, tx, owedReadBudget); err != nil {
-			return err
+		err := database.BoundStatement(ctx, tx, owedReadBudget)
+		if err == nil {
+			err = fn(tx)
 		}
-		return fn(tx)
+		return err
 	})
 }
