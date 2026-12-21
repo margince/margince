@@ -355,12 +355,12 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	return l, nil
 }
 
-func (assessment leadAssessment) apply(l *crmcontracts.Lead, merged bool, now time.Time) {
-	l.LastInboundAt, l.LastInboundPrecision = assessment.inbound, assessment.inboundPrecision
-	if len(assessment.inboundIDs) > 0 {
-		l.LastInboundId = new(openapi_types.UUID(assessment.inboundIDs[0]))
+func (v leadAssessment) apply(l *crmcontracts.Lead, merged bool, now time.Time) {
+	l.LastInboundAt, l.LastInboundPrecision = v.inbound, v.inboundPrecision
+	if len(v.inboundIDs) > 0 {
+		l.LastInboundId = new(openapi_types.UUID(v.inboundIDs[0]))
 	}
-	if state := assessment.status(l.CreatedAt, now); state != "" && l.ArchivedAt == nil && !merged && LeadStatus(l.Status).Open() {
+	if state := v.status(l.CreatedAt, now); state != "" && l.ArchivedAt == nil && !merged && LeadStatus(l.Status).Open() {
 		l.AssessmentStatus = &state
 	}
 }

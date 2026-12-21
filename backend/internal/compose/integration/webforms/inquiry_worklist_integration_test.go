@@ -162,8 +162,10 @@ func TestRepeatInquiryReturnsToFrontOfInbound(t *testing.T) {
 	if latest.Id != original.Id || !latest.CreatedAt.Equal(original.CreatedAt) || latest.LastInboundAt == nil || other.LastInboundAt == nil || !latest.LastInboundAt.After(*other.LastInboundAt) || latest.LastInboundId == nil || original.LastInboundId == nil || *latest.LastInboundId == *original.LastInboundId {
 		t.Fatalf("missing repeat inquiry: %+v", latest)
 	}
-	note := integration.AnyMap{"kind": "note", "body": "Internal review", "source": "manual", "occurred_at": latest.LastInboundAt,
-		"links": []integration.AnyMap{{"entity_type": "lead", "entity_id": other.Id}}}
+	note := integration.AnyMap{
+		"kind": "note", "body": "Internal review", "source": "manual", "occurred_at": latest.LastInboundAt,
+		"links": []integration.AnyMap{{"entity_type": "lead", "entity_id": other.Id}},
+	}
 	if status := e.Call(t, "POST", "/v1/activities", note, nil, nil); status != http.StatusCreated {
 		t.Fatalf("internal note: %d", status)
 	}

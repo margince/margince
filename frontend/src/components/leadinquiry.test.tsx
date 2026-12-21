@@ -10,7 +10,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { ViewerZoneProvider } from "../lib/viewerzone";
-import { meFixture } from "../testing/mefixture";
+import { FIXTURE_TIMEZONE, meFixture } from "../testing/mefixture";
 import { LeadArrival, LeadInquiry } from "./leadinquiry";
 
 afterEach(() => {
@@ -22,7 +22,7 @@ const at = "2026-06-05T03:38:00Z";
 it("shows the latest inquiry on the viewer's clock and adds no hour to date-only records", () => {
   render(
     <LocaleProvider initial="en">
-      <ViewerZoneProvider zone="Asia/Ho_Chi_Minh">
+      <ViewerZoneProvider zone={FIXTURE_TIMEZONE}>
         <LeadArrival
           lead={{ created_at: "2025-01-01T00:00:00Z", last_inbound_at: at }}
         />
@@ -34,10 +34,10 @@ it("shows the latest inquiry on the viewer's clock and adds no hour to date-only
     </LocaleProvider>,
   );
   const [latest, day, added] = screen.getAllByRole("time");
-  expect(latest?.textContent).toMatch(/Latest inquiry.*10:38/);
+  expect(latest?.textContent).toMatch(/Latest inquiry.*05:38/);
   expect(day?.getAttribute("datetime")).toBe("2026-06-05");
   expect(day?.textContent).not.toContain(":");
-  expect(added?.textContent).toMatch(/Added.*10:38/);
+  expect(added?.textContent).toMatch(/Added.*05:38/);
 });
 
 it("opens and translates the exact receipt on demand, keeping the original available", async () => {
