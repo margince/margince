@@ -219,7 +219,7 @@ func importedReview(t *testing.T, from, subject, body string) (*integration.Env,
 
 func TestMailShareSeparatesTheNote(t *testing.T) {
 	t.Parallel()
-	const share = "J. Smith shared a document with you.\r\n\r\nhttps://docs.google.com/document/d/demo"
+	const share = "J. Smith shared a document with you.\r\n\r\nhttps://docs.google.com/document/d/1aB2cd34EFghIJ5klMNopq6RS7TuVwxYZ_8aB9DE0123/edit?usp=sharing"
 	for _, note := range []string{"", "Can you check the amounts?"} {
 		e, reader, id, at := importedReview(t, "noreply@docs.google.com", "Shared document", share+"\r\n"+note)
 		s, err := e.Activities.MailSnapshot(reader, id)

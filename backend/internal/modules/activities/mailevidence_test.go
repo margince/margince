@@ -45,6 +45,12 @@ func TestMailEvidence(t *testing.T) {
 	if e := project(source); e.deterministicWork() != "" || e.Authored != "Bitte freigeben!" {
 		t.Fatalf("lost request: %+v", e)
 	}
+	for _, note := range []string{"Don't approve the amounts.", "Stop"} {
+		source.Body = "Alex shared a document with you. https://docs.google.com/document/d/demo" + "\u00a0" + note
+		if e := project(source); e.Authored != note || e.deterministicWork() != "" {
+			t.Fatalf("changed note: %q", e.Authored)
+		}
+	}
 	source.Body = "Approved.\n\n> A file was shared with you."
 	if e := project(source); !e.HasContext || e.Authored != "Approved." || e.deterministicWork() != "" {
 		t.Fatalf("lost decision: %+v", e)

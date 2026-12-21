@@ -214,15 +214,15 @@ func authoredMail(body string) string {
 // common to Go and PostgreSQL so an edit restores the waiting row immediately.
 const (
 	mailAutomation = "automation"
-	shareName      = `[^[:space:][:punct:][:digit:][:cntrl:]](?:[^[:space:][:punct:][:digit:][:cntrl:]]|[.\x27-]){0,39}`
+	shareName      = `[^[:space:][:punct:][:digit:][:cntrl:]](?:[^[:space:][:punct:][:digit:][:cntrl:]]|[.\x27’-]){0,39}`
 	shareHeader    = `(?:a file was shared with you|eine datei wurde für sie freigegeben|` + shareName + `(?: ` + shareName + `){0,4} shared a (?:file|document) with you)[.]?`
-	shareURL       = `https://(?:docs|drive)[.]google[.]com/[^[:space:]<>]+`
+	shareURL       = `https://(?:docs|drive)[.]google[.]com/[a-z0-9_./?=&%+#~-]+`
 	shareNotice    = `(?i)^` + shareHeader + `(?:[[:space:]]+` + shareURL + `)?$`
 )
 
 var (
 	pureShare  = regexp.MustCompile(shareNotice)
-	shareStart = regexp.MustCompile(`(?i)^` + shareHeader + `(?:[[:space:]]+` + shareURL + `)?[[:space:]]+`)
+	shareStart = regexp.MustCompile(`(?i)^` + shareHeader + `(?:[[:space:]]+` + shareURL + `)?[[:space:]\p{Z}]+`)
 	shareEnd   = regexp.MustCompile(`(?i)[[:space:]]+` + shareURL + `$`)
 )
 

@@ -127,7 +127,7 @@ func TestMailAssessmentReviewAndRollback(t *testing.T) {
 		}
 	}
 	hidden(false)
-	const share = "Nguyễn Văn O'Brien shared a document with you.\r\n\r\nhttps://docs.google.com/document/d/demo"
+	const share = "Nguyễn O’Neil O'Brien shared a document with you.\r\n\r\nhttps://docs.google.com/document/d/demo"
 	setBody := func(text string) {
 		t.Helper()
 		e.exec(t, `UPDATE activity SET body=@body,sender_is_machine=true,body_completeness='complete' WHERE id=@id`, pgx.NamedArgs{"id": id, "body": text})
