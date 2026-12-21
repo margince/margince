@@ -556,7 +556,7 @@ const (
 	// Raised by 225 for the demo Home writer and its reader, version and correction checks.
 	// Raised by 123 for the narrowed classification review cases.
 	// Raised by 13 for the signature phone link test.
-	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher, and the Default to Premium model upgrade.
+	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher. It also carries the Default to Premium model upgrade.
 	// Raised by 353 for the reply re-classification of reviewed mail.
 	composeRootTestLines = 381_959
 )
