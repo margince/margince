@@ -22,6 +22,18 @@ export const STILL_MOVABLE: ReadonlySet<Status> = new Set<Status>([
   "held",
 ]);
 
+export function offersReschedule(send: ScheduledSend): boolean {
+  return STILL_MOVABLE.has(send.status) && !send.channel_provider;
+}
+
+/**
+ * Whether an Undo can put a moved message back at `now`. A move released a held
+ * one for good, and the server refuses a moment already past.
+ */
+export function undoable(before: ScheduledSend, now = Date.now()): boolean {
+  return before.status !== "held" && Date.parse(before.scheduled_at) > now;
+}
+
 /** What the row is called: the subject, or a channel reply's own name. */
 export function sendTitle(send: ScheduledSend, t: Translator): string {
   return send.channel_provider ? t("sched.channelReply") : send.subject;

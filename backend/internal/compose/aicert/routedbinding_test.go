@@ -245,7 +245,7 @@ func TestRoutedMailCertifiesOnlyTheConfiguredPair(t *testing.T) {
 		t.Fatal(err)
 	}
 	plan := candidate.PlanFor(task)
-	if plan.Decisions == nil || *plan.Decisions != *lane || plan.Tiers[ai.TierCheapCloud].BaseURL != routing.Providers["gemini"].BaseURL {
+	if plan.Decisions == nil || *plan.Decisions != *lane || plan.Tiers[plan.Ladder(task)[0]].BaseURL != routing.Providers["gemini"].BaseURL {
 		t.Fatal("certification lost a mail gateway")
 	}
 	if got := cfg.decisionLane(ai.TaskSummarize); got == nil || got.Model != shared.Model {

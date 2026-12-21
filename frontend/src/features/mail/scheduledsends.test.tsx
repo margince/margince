@@ -374,7 +374,9 @@ it.each([
     await user.click(
       await screen.findByRole("button", { name: en["directSend.open"] }),
     );
-    await user.click(await screen.findByRole("checkbox"));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("checkbox"),
+    );
     await user.type(screen.getByLabelText(/^explanation$/i), "They asked.");
     await user.click(screen.getByRole("button", { name: /send email/i }));
     expect(await screen.findByText(said)).toBeTruthy();
