@@ -134,8 +134,9 @@ To add a decision model, set up its provider first, then tie it under **Model
 tiers** with **Add decision model**. There are two decision tiers, **Default**
 and **Premium**, and each has its own model. A task asks the tier set under
 **Decision model** on its sheet in **AI tasks**. If that tier has no model, the
-task uses its tiers, as it does with no decision model at all. Private mail
-assessment asks the Premium tier and does not run while it has no model.
+task uses its tiers, as it does with no decision model at all.
+**Private mail assessment** asks **Premium** and does not run while it has no
+model.
 - **TypeSafe Jev**: add the TypeSafe key. **Service** stays on **TypeSafe
   (default)**.
 - **Jev-compatible**, served somewhere else: under **Service** choose

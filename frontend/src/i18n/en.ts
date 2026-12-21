@@ -2298,7 +2298,7 @@ export const en = {
   "aiAdmin.model": "Model selected by policy",
   "aiAdmin.decisionSkip.unbound": "Decision model not used: none is bound.",
   "aiAdmin.decisionSkip.split_mail_hosts":
-    "Mail assessment does not run: none of its tiers answers at its decision model's host.",
+    "Mail assessment does not run: none of its tiers answers at its decision model’s host.",
   "aiAdmin.decisionSkip.mail_outside_eu":
     "Mail assessment does not run: EU hosting is on, and the decision model is not hosted in the EU.",
   "aiAdmin.certification.certified": "{model} is certified for this task.",

@@ -319,11 +319,13 @@ with generated text. A task whose contract says `decision: true` (`site_triage` 
 verdict tasks) has a second form of each site. That form is a question and one test per label, built from the
 same inputs as its prompt (see [ai-prompts.md](../reference/ai-prompts.md)).
 
-The routing config may bind two decision lanes beside `embeddings:`, each with the same `provider` /
-`model` / `base_url` shape: `decisions:` is the Default tier and `premium_decisions:` the Premium one.
-A task asks the tier its contract names (`decision_tier` in `ai-tasks.yaml`), or the one
-`task_decisions` sets for it. Without a model on that tier, the task uses its own ladder; an empty
-Premium tier never borrows the Default model. When the tier is bound, `Router.Decide` asks it first, inside the same call and rail entry. It falls back to the task's own
+The routing config may bind two decision lanes beside `embeddings:`, `decisions:` and
+`premium_decisions:`. Each has the same `provider` / `model` / `base_url` shape. A task asks the lane
+its contract names (`decision_tier` in `ai-tasks.yaml`), or the one `task_decisions` sets for it.
+Without a model on that lane, the task uses its own ladder. An empty `premium_decisions:` never takes
+the model of `decisions:`.
+
+When the lane is bound, `Router.Decide` asks it first, inside the same call and rail entry. It falls back to the task's own
 ladder and prompt unless every check passes, in this order:
 
 1. **The answer stands.** The state has its secrets stripped and is capped at 48,000 bytes. The call
