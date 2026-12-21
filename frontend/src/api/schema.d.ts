@@ -58519,11 +58519,15 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            source?: "task" | "approval" | "suggestion" | "verdict" | "settlement";
+            source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "settlement";
             /** @enum {string} */
             before_verdict?: "asks_us" | "informs_us";
+            /** @description The reply result stored before review. Set only for source `reply`. */
+            before_reply?: string;
             /** @enum {string} */
             after_verdict?: "asks_us" | "informs_us";
+            /** @description The reply result the review would store. Set only for source `reply`. */
+            after_reply?: string;
             snapshot?: string;
             /** Format: int64 */
             version: number;
@@ -72574,17 +72578,17 @@ export interface operations {
                      * @default task
                      * @enum {string}
                      */
-                    source?: "task" | "approval" | "suggestion" | "verdict" | "settlement";
-                    /** @description Review only these captured messages, one to 25. An empty list is refused. Only for source `verdict`. */
+                    source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "settlement";
+                    /** @description Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`. */
                     activity_ids?: string[];
                     /**
                      * Format: date-time
-                     * @description Review only mail that occurred at or after this time. Only for source `verdict`.
+                     * @description Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.
                      */
                     occurred_from?: string;
                     /**
                      * Format: date-time
-                     * @description Review only mail that occurred before this time. Only for source `verdict`.
+                     * @description Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.
                      */
                     occurred_to?: string;
                 };
