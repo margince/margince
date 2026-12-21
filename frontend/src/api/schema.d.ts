@@ -58504,11 +58504,11 @@ export interface components {
             source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "settlement";
             /** @enum {string} */
             before_verdict?: "asks_us" | "informs_us";
-            /** @description The reply verdict stored before review. Set only for source `reply`. */
+            /** @description The reply result stored before review. Set only for source `reply`. */
             before_reply?: string;
             /** @enum {string} */
             after_verdict?: "asks_us" | "informs_us";
-            /** @description The reply verdict the review would store. Set only for source `reply`. */
+            /** @description The reply result the review would store. Set only for source `reply`. */
             after_reply?: string;
             snapshot?: string;
             /** Format: int64 */

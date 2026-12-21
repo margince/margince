@@ -19433,7 +19433,7 @@
                           "x-extensible-enum": true
                         },
                         "after_reply": {
-                          "description": "The reply verdict the review would store. Set only for source `reply`.",
+                          "description": "The reply result the review would store. Set only for source `reply`.",
                           "type": "string"
                         },
                         "after_verdict": {
@@ -19445,7 +19445,7 @@
                           "x-extensible-enum": true
                         },
                         "before_reply": {
-                          "description": "The reply verdict stored before review. Set only for source `reply`.",
+                          "description": "The reply result stored before review. Set only for source `reply`.",
                           "type": "string"
                         },
                         "before_verdict": {

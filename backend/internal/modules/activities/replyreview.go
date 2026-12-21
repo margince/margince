@@ -109,7 +109,7 @@ func ApplyReviewedReplyVerdictTx(ctx context.Context, tx pgx.Tx, expected ReplyR
 	if err != nil || current.Verdict == verdict {
 		return false, err
 	}
-	tag, err := tx.Exec(ctx, `UPDATE activity SET reply_verdict=@verdict, reply_verdict_at=now(), reply_verdict_by=@by WHERE id=@id`,
+	tag, err := tx.Exec(ctx, `UPDATE activity SET reply_verdict=@verdict, reply_verdict_at=now(), reply_verdict_by=@by WHERE id=@id AND archived_at IS NULL`,
 		pgx.NamedArgs{"id": id, "verdict": verdict, "by": ReviewedReplyClassifier})
 	if err != nil {
 		return false, err

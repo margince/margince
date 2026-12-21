@@ -59278,11 +59278,11 @@ type HomeRepairReview struct {
 type HomeRepairTask struct {
 	Action HomeRepairTaskAction `json:"action"`
 
-	// AfterReply The reply verdict the review would store. Set only for source `reply`.
+	// AfterReply The reply result the review would store. Set only for source `reply`.
 	AfterReply   *string                     `json:"after_reply,omitempty"`
 	AfterVerdict *HomeRepairTaskAfterVerdict `json:"after_verdict,omitempty"`
 
-	// BeforeReply The reply verdict stored before review. Set only for source `reply`.
+	// BeforeReply The reply result stored before review. Set only for source `reply`.
 	BeforeReply   *string                      `json:"before_reply,omitempty"`
 	BeforeVerdict *HomeRepairTaskBeforeVerdict `json:"before_verdict,omitempty"`
 	Id            openapi_types.UUID           `json:"id"`

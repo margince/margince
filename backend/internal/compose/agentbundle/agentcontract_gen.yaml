@@ -53093,8 +53093,10 @@ components:
       properties:
         id: {type: string, format: uuid}
         source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement]}
-        before_verdict: {type: string, enum: [asks_us, informs_us, positive, negative, neutral]}
-        after_verdict: {type: string, enum: [asks_us, informs_us, positive, negative, neutral]}
+        before_verdict: {type: string, enum: [asks_us, informs_us]}
+        before_reply: {type: string, description: The reply result stored before review. Set only for source `reply`.}
+        after_verdict: {type: string, enum: [asks_us, informs_us]}
+        after_reply: {type: string, description: The reply result the review would store. Set only for source `reply`.}
         snapshot: {type: string, minLength: 64, maxLength: 64}
         version: {type: integer, format: int64}
         action:
