@@ -316,7 +316,10 @@ test("the sidebar toggle at the rail's foot meets AA in both states", async ({
   await collapse.click();
   const expand = rail.getByRole("button", { name: de["shell.expand"] });
   await expect(expand).toHaveAttribute("aria-expanded", "false");
-  await expand.focus();
+  await expect(rail.getByRole("tooltip")).toHaveCount(0);
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(expand).toBeFocused();
   await expect(rail.getByRole("tooltip")).toBeVisible();
   await settleAnimations(page);
   await expectNoAaViolations(page, "home: rail collapsed, its toggle's tip");

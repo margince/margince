@@ -4,6 +4,7 @@
 import { ArrowRight } from "lucide-react";
 import { useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
+import { LeadSpam } from "../../components/leadspam";
 import { AppLink } from "../../design-system/applink";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { activityDay } from "../../format/activitywhen";
@@ -45,16 +46,13 @@ type SectionRead = Parameters<typeof useSectionView>[2];
 /** How many lead cards the front page shows. */
 const LEADS_ON_FRONT = 3;
 
-function CardScore({
-  score,
-  label,
-}: Readonly<{ score: number; label?: string }>) {
+function CardScore({ score }: Readonly<{ score: number }>) {
   const t = useT();
   const { locale } = useLocale();
   return (
     <span className="daily-lead-score">
       <LeadScoreMark score={score} />
-      {label ?? t("daily.leads.score")}{" "}
+      {t("daily.leads.score")}{" "}
       <span className="daily-score t-num">{formatNumber(score, locale)}</span>
     </span>
   );
@@ -89,7 +87,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
           {isLeadNotice(row) || nonBuyer(row) ? (
             <span className="daily-lead-state">{assessment?.word}</span>
           ) : (
-            <CardScore score={row.score} label={assessment?.word} />
+            <CardScore score={row.score} />
           )}
           {due && (
             <span
@@ -124,6 +122,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
           </span>
         </span>
       </button>
+      <LeadSpam id={row.id} />
       {row.suggest_deal && (
         <LeadDealReview lead={row} className="link-button" />
       )}

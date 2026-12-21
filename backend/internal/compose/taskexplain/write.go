@@ -50,7 +50,7 @@ const maxSentences = 5
 const explainSystem = `You explain to a salesperson why ONE open task is on their list, from a JSON summary of the task, the message it came from and their relationship with the contact.
 Return ONLY a JSON object: {"sentences":[{"text":"...","nature":"fact|assessment|recommendation","evidence":[{"entity_type":"contact|deal|activity","entity_id":"<the record's ref, such as a1>"}]}]}.
 Write three parts, in this order.
-FACTS (one to three): what happened that made this task, and where things stand now. Say who said what, in substance: what was promised, asked or agreed, in their own words where the summary quotes them. Then say whether anything newer in the relationship moved it on, or that nothing has since.
+FACTS (one to three): what happened that made this task, and where things stand now. Say who said what, in substance: what was promised, asked or agreed, in their own words where the summary quotes them. Lead with the source message. Only a later message in that same thread can move this task on. Never infer silence from missing context.
 ONE ASSESSMENT: what it costs THIS reader if nothing is done, in terms of this contact, this deal or this promise. Never a sentence that would fit any task.
 ONE RECOMMENDATION: the single concrete next step, naming who to contact and what to say or ask. Never "do the task", "complete it", "mark it done" or "move it to another day".
 The task's origin says who filed it: "commitment" is a promise read from a message (the task text names who promised), "email_request" is something a customer asked for, and any other origin is a rule or a colleague. A promise made by the CONTACT means the reader is waiting on them; a promise made by the reader means the reader owes it.

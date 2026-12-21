@@ -16492,6 +16492,7 @@ func (e HomeRepairTaskBeforeVerdict) Valid() bool {
 // Defines values for HomeRepairTaskSource.
 const (
 	HomeRepairTaskSourceApproval   HomeRepairTaskSource = "approval"
+	HomeRepairTaskSourceReply      HomeRepairTaskSource = "reply"
 	HomeRepairTaskSourceSettlement HomeRepairTaskSource = "settlement"
 	HomeRepairTaskSourceSuggestion HomeRepairTaskSource = "suggestion"
 	HomeRepairTaskSourceTask       HomeRepairTaskSource = "task"
@@ -16502,6 +16503,8 @@ const (
 func (e HomeRepairTaskSource) Valid() bool {
 	switch e {
 	case HomeRepairTaskSourceApproval:
+		return true
+	case HomeRepairTaskSourceReply:
 		return true
 	case HomeRepairTaskSourceSettlement:
 		return true
@@ -32911,6 +32914,7 @@ func (e RelinkActivityJSONBodyEntityType) Valid() bool {
 // Defines values for PreviewHomeRepairJSONBodySource.
 const (
 	PreviewHomeRepairJSONBodySourceApproval   PreviewHomeRepairJSONBodySource = "approval"
+	PreviewHomeRepairJSONBodySourceReply      PreviewHomeRepairJSONBodySource = "reply"
 	PreviewHomeRepairJSONBodySourceSettlement PreviewHomeRepairJSONBodySource = "settlement"
 	PreviewHomeRepairJSONBodySourceSuggestion PreviewHomeRepairJSONBodySource = "suggestion"
 	PreviewHomeRepairJSONBodySourceTask       PreviewHomeRepairJSONBodySource = "task"
@@ -32921,6 +32925,8 @@ const (
 func (e PreviewHomeRepairJSONBodySource) Valid() bool {
 	switch e {
 	case PreviewHomeRepairJSONBodySourceApproval:
+		return true
+	case PreviewHomeRepairJSONBodySourceReply:
 		return true
 	case PreviewHomeRepairJSONBodySourceSettlement:
 		return true
@@ -38683,8 +38689,11 @@ type AiFeatureRoute struct {
 	// DecisionFirst The configured decision lane answers this feature before its LLM ladder. A bound lane needs no certification record; each site validates the answer against its own floor.
 	DecisionFirst bool `json:"decision_first"`
 
-	// DecisionSkipReason Why a feature that declares a decision form is not answered by the decision lane; absent when it is, and for a feature with no decision form.
+	// DecisionSkipReason Why a feature that declares a decision form is not answered by its decision model; absent when it is, and for a feature with no decision form. unbound: no model sits on its decision tier. split_mail_hosts and mail_outside_eu are mail assessment's: no tier of its ladder answers at its decision model's host, or eu_hosted meets a decision vendor with no EU region.
 	DecisionSkipReason *string `json:"decision_skip_reason,omitempty"`
+
+	// DecisionTier The decision tier that answers this feature; present on every feature that declares a decision form.
+	DecisionTier *string `json:"decision_tier,omitempty"`
 
 	// Defaults What a task's calls are sent with.
 	Defaults *AiTaskSettings `json:"defaults,omitempty"`
@@ -38759,7 +38768,7 @@ type AiLaneNeedingAKey struct {
 	// KeyEnv The environment variable that would supply the key, named so an operator can act without looking it up.
 	KeyEnv string `json:"key_env"`
 
-	// Lane The lane the binding sits on, named as the router names it: a tier name, `embed` or `decide`.
+	// Lane The lane the binding sits on, named as the router names it: a tier name, `embed`, `decide` or `decide_premium`.
 	Lane     string  `json:"lane"`
 	Model    *string `json:"model,omitempty"`
 	Provider string  `json:"provider"`
@@ -39269,6 +39278,13 @@ type AiRouting struct {
 	// shows each as read-only. Empty when nothing is locked. A write ignores it.
 	Locks *SettingLocks `json:"locks,omitempty"`
 
+	// PremiumDecisions The decision-model lane: a model that answers a typed question with calibrated
+	// probabilities, asked before a decision site's ladder. Absent means no task uses
+	// one. Bound, it answers every task that declares a decision form, with or without
+	// a certification record; each site keeps an answer only at its own floor and
+	// otherwise falls back to its ladder.
+	PremiumDecisions *AiDecisionsBinding `json:"premium_decisions,omitempty"`
+
 	// Profile The location ladder (§4). `sovereign` means zero egress by construction: a cloud
 	// provider on any tier is refused, and so is a local provider pointed at another host.
 	// `cloud_frontier` refuses no binding on residency grounds. `eu_hosted` refuses an
@@ -39282,6 +39298,10 @@ type AiRouting struct {
 	// here. A client that omits the field keeps the stored entries; one that sends it owns
 	// the map, so an entry it leaves out is removed.
 	Providers *map[string]AiProviderSettings `json:"providers,omitempty"`
+
+	// TaskDecisions A task name to the decision tier that answers it. Only a task that declares a decision
+	// form may be named. A task left out keeps the tier its contract declares.
+	TaskDecisions *map[string]string `json:"task_decisions,omitempty"`
 
 	// TaskLadders A task name to the rungs walked under this binding, in order. Name at least one
 	// of the task's own rungs, without repeats. A task left out keeps its contract ladder.
@@ -59348,8 +59368,14 @@ type HomeRepairReview struct {
 
 // HomeRepairTask defines model for HomeRepairTask.
 type HomeRepairTask struct {
-	Action        HomeRepairTaskAction         `json:"action"`
-	AfterVerdict  *HomeRepairTaskAfterVerdict  `json:"after_verdict,omitempty"`
+	Action HomeRepairTaskAction `json:"action"`
+
+	// AfterReply The reply result the review would store. Set only for source `reply`.
+	AfterReply   *string                     `json:"after_reply,omitempty"`
+	AfterVerdict *HomeRepairTaskAfterVerdict `json:"after_verdict,omitempty"`
+
+	// BeforeReply The reply result stored before review. Set only for source `reply`.
+	BeforeReply   *string                      `json:"before_reply,omitempty"`
 	BeforeVerdict *HomeRepairTaskBeforeVerdict `json:"before_verdict,omitempty"`
 	Id            openapi_types.UUID           `json:"id"`
 	Reason        string                       `json:"reason"`
@@ -84269,15 +84295,15 @@ type ActivateHomeRepairJSONBody struct {
 
 // PreviewHomeRepairJSONBody defines parameters for PreviewHomeRepair.
 type PreviewHomeRepairJSONBody struct {
-	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for source `verdict`.
+	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
 	ActivityIds *[]openapi_types.UUID `json:"activity_ids,omitempty"`
 	After       *openapi_types.UUID   `json:"after,omitempty"`
 	Limit       int                   `json:"limit" maximum:"1000" minimum:"1"`
 
-	// OccurredFrom Review only mail that occurred at or after this time. Only for source `verdict`.
+	// OccurredFrom Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.
 	OccurredFrom *time.Time `json:"occurred_from,omitempty"`
 
-	// OccurredTo Review only mail that occurred before this time. Only for source `verdict`.
+	// OccurredTo Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.
 	OccurredTo *time.Time                       `json:"occurred_to,omitempty"`
 	Source     *PreviewHomeRepairJSONBodySource `json:"source,omitempty"`
 }

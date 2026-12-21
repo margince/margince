@@ -113,7 +113,9 @@ func TestEveryFloorTemplateIsSpecific(t *testing.T) {
 }
 
 func TestTheFloorQuotesTheSourceAndTheNewerMessage(t *testing.T) {
-	got := Floor(promiseInput(), string(textlang.English))
+	in := promiseInput()
+	in.replies = map[string]bool{parkingID: true}
+	got := Floor(in, string(textlang.English))
 	if len(got) != 2 {
 		t.Fatalf("floor = %v, want the source and the newer message", got)
 	}
@@ -188,5 +190,21 @@ func TestAFailedOrEmptyAnswerFallsBackToTheFloor(t *testing.T) {
 	if got, by, failed := Write(context.Background(), nil, in, string(textlang.English)); failed ||
 		by != crmcontracts.WrittenByDeterministic || len(got) != len(floor) {
 		t.Errorf("without a lane Write = %v by %s (failed %v), want the floor, not a failure", got, by, failed)
+	}
+}
+
+func TestAnotherThreadCannotExplainTheTask(t *testing.T) {
+	in := promiseInput()
+	for _, line := range Floor(in, string(textlang.English)) {
+		if citesSource(line, parkingID) {
+			t.Fatal("unrelated mail reached the floor")
+		}
+	}
+	offered := promiseInput()
+	offered.replies = map[string]bool{parkingID: true}
+	raw := reply(t, offered, sentence(natureFact, "Jonas Keller said to park behind building B.", parkingID))
+	got, err := ParseExplanation(raw, in)
+	if err == nil && len(got) > 0 {
+		t.Fatalf("unrelated mail survived parsing: %v", got)
 	}
 }

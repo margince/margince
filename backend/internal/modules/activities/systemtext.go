@@ -67,3 +67,18 @@ func outboundMessageText(original string, html bool) *systemtext.Message {
 	}
 	return &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, ""), Body: body}
 }
+
+// ReaderWords is the task's title and text as its reader sees them:
+// Margince's own words in the reader's language, else what the author wrote.
+func ReaderWords(task crmcontracts.Activity) (string, string) {
+	title, text := deref(task.Subject), deref(task.Body)
+	if display := task.SystemDisplay; display != nil {
+		if display.Subject != nil {
+			title = *display.Subject
+		}
+		if display.Body != nil {
+			text = *display.Body
+		}
+	}
+	return title, text
+}

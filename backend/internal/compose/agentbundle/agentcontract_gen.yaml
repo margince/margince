@@ -226,15 +226,15 @@ paths:
               properties:
                 limit: {type: integer, minimum: 1, maximum: 1000}
                 after: {type: string, format: uuid}
-                source: {type: string, enum: [task, approval, suggestion, verdict, settlement], default: task}
+                source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement], default: task}
                 activity_ids:
                   type: array
                   minItems: 1
                   maxItems: 25
-                  description: Review only these captured messages, one to 25. An empty list is refused. Only for source `verdict`.
+                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
                   items: {type: string, format: uuid}
-                occurred_from: {type: string, format: date-time, description: Review only mail that occurred at or after this time. Only for source `verdict`.}
-                occurred_to: {type: string, format: date-time, description: Review only mail that occurred before this time. Only for source `verdict`.}
+                occurred_from: {type: string, format: date-time, description: Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.}
+                occurred_to: {type: string, format: date-time, description: Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.}
       responses:
         '200':
           description: Exact reviewed identities, dispositions and rule version. Use the last identity to read the next page.
@@ -29408,6 +29408,20 @@ components:
           $ref: '#/components/schemas/AiEmbeddingsBinding'
         decisions:
           $ref: '#/components/schemas/AiDecisionsBinding'
+        premium_decisions:
+          $ref: '#/components/schemas/AiDecisionsBinding'
+          description: |-
+            The Premium decision model, asked by the tasks `task_decisions` (or the task contract)
+            puts on the Premium tier. Absent, those tasks go to their ladders. Each decision model
+            answers only its own tasks, never in place of the other.
+        task_decisions:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [default, premium]
+          description: |-
+            A task name to the decision tier that answers it. Only a task that declares a decision
+            form may be named. A task left out keeps the tier its contract declares.
         task_ladders:
           type: object
           additionalProperties:
@@ -32115,8 +32129,12 @@ components:
         decision_first: {type: boolean, description: 'The configured decision lane answers this feature before its LLM ladder. A bound lane needs no certification record; each site validates the answer against its own floor.'}
         decision_skip_reason:
           type: string
-          enum: [unbound]
-          description: 'Why a feature that declares a decision form is not answered by the decision lane; absent when it is, and for a feature with no decision form.'
+          enum: [unbound, split_mail_hosts, mail_outside_eu]
+          description: 'Why a feature that declares a decision form is not answered by its decision model; absent when it is, and for a feature with no decision form. unbound: no model sits on its decision tier. split_mail_hosts and mail_outside_eu are mail assessment''s: no tier of its ladder answers at its decision model''s host, or eu_hosted meets a decision vendor with no EU region.'
+        decision_tier:
+          type: string
+          enum: [default, premium]
+          description: 'The decision tier that answers this feature; present on every feature that declares a decision form.'
         decision_candidate:
           $ref: '#/components/schemas/AiRouteCandidate'
         decides: {type: boolean, description: 'The task declares a decision form, so a decision model may answer it first and its decision timeout applies.'}
@@ -32232,7 +32250,7 @@ components:
       properties:
         lane:
           type: string
-          description: 'The lane the binding sits on, named as the router names it: a tier name, `embed` or `decide`.'
+          description: 'The lane the binding sits on, named as the router names it: a tier name, `embed`, `decide` or `decide_premium`.'
         provider: {type: string}
         model: {type: string}
         key_env:
@@ -53092,9 +53110,11 @@ components:
       required: [id, version, action, reason]
       properties:
         id: {type: string, format: uuid}
-        source: {type: string, enum: [task, approval, suggestion, verdict, settlement]}
+        source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement]}
         before_verdict: {type: string, enum: [asks_us, informs_us]}
+        before_reply: {type: string, description: The reply result stored before review. Set only for source `reply`.}
         after_verdict: {type: string, enum: [asks_us, informs_us]}
+        after_reply: {type: string, description: The reply result the review would store. Set only for source `reply`.}
         snapshot: {type: string, minLength: 64, maxLength: 64}
         version: {type: integer, format: int64}
         action:

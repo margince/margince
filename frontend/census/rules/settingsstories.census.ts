@@ -55,7 +55,7 @@ const ACROSS_PAGE_STORIES = new Set([
 // of the corpus, and only an exact count notices it go. A move rewrites the
 // line directly below this one (pinned-count.ts says why).
 // Moved by the hidden mail story, which renders the threads hidden as not relevant and their restore.
-export const SETTINGS_STORY_COUNT = 331;
+export const SETTINGS_STORY_COUNT = 332;
 
 // Read off Storybook's own globs, so a new kind of story file joins the corpus.
 const mainPath = join(frontendRoot, ".storybook", "main.ts");

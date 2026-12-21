@@ -35,10 +35,10 @@ func answerTrace(answer decision.Answer) *DecisionAnswer {
 
 // newDecisionTrace opens the row for one decision attempt, joined on the same
 // ambient ids a completion attempt of the call carries.
-func (r *Router) newDecisionTrace(ctx context.Context, task Task, lane routeMeta) Call {
+func (r *Router) newDecisionTrace(ctx context.Context, task Task, lane *decisionLane) Call {
 	trace := Call{
-		Task: task, Kind: callKindDecision, Tier: TierDecideLane,
-		Provider: lane.provider, ModelID: lane.model,
+		Task: task, Kind: callKindDecision, Tier: lane.tier,
+		Provider: lane.meta.provider, ModelID: lane.meta.model,
 	}
 	withAmbientIdentity(ctx, &trace)
 	return trace

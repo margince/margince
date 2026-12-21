@@ -10,6 +10,7 @@ package aicert
 
 import (
 	"log/slog"
+	"maps"
 	"strings"
 	"testing"
 
@@ -223,16 +224,19 @@ func TestRoutedMailCertifiesOnlyTheConfiguredPair(t *testing.T) {
 	cfg := RunnerConfig{Routing: &routing}
 	task := ai.TaskMailAssessment
 	if rungs := boundLadder(routing, task); len(rungs) != 0 || cfg.decisionLane(task) != nil {
-		t.Fatal("the report graded a mail route from the shared tiers")
+		t.Fatal("the report graded a mail route with no Premium decision model")
 	}
+	routing.PremiumDecisions = &ai.DecisionsConfig{Provider: "gemini_decision", Model: "gemini-decision-2"}
+	routing.Tiers = maps.Clone(routing.Tiers)
+	routing.Tiers[ai.TierCheapCloud] = ai.ProviderConfig{Provider: "gemini", Model: "gemini-3.8-flash"}
 	routing.Providers = map[string]ai.ProviderSettings{
 		"gemini":          {BaseURL: "https://example.org/review"},
 		"gemini_decision": {BaseURL: "https://example.org/decision"},
 	}
 	rungs := boundLadder(routing, task)
 	lane := cfg.decisionLane(task)
-	if len(rungs) != 1 || rungs[0].Tier != ai.TierPremium || rungs[0].Binding.Model != ai.MailReviewModel ||
-		lane == nil || lane.Model != ai.MailDecisionModel || lane.BaseURL != routing.Providers["gemini_decision"].BaseURL {
+	if len(rungs) != 1 || rungs[0].Tier != ai.TierCheapCloud || rungs[0].Binding.Model != "gemini-3.8-flash" ||
+		lane == nil || lane.Model != "gemini-decision-2" || lane.BaseURL != routing.Providers["gemini_decision"].BaseURL {
 		t.Fatal("the report needs the dedicated mail models")
 	}
 	review := rungs[0].Binding
@@ -241,14 +245,14 @@ func TestRoutedMailCertifiesOnlyTheConfiguredPair(t *testing.T) {
 		t.Fatal(err)
 	}
 	plan := candidate.PlanFor(task)
-	if plan.Decisions == nil || *plan.Decisions != *lane || plan.Tiers[ai.TierPremium].BaseURL != routing.Providers["gemini"].BaseURL {
+	if plan.Decisions == nil || *plan.Decisions != *lane || plan.Tiers[plan.Ladder(task)[0]].BaseURL != routing.Providers["gemini"].BaseURL {
 		t.Fatal("certification lost a mail gateway")
 	}
 	if got := cfg.decisionLane(ai.TaskSummarize); got == nil || got.Model != shared.Model {
 		t.Fatal("shared decision model changed")
 	}
-	review.Model = "another-model"
+	review.BaseURL = ""
 	if _, err := candidateRole.ladder(review, routing.Profile, task, lane); err == nil {
-		t.Fatal("the record could name a different model than the one asked")
+		t.Fatal("certified a pair that sends one message to two hosts")
 	}
 }

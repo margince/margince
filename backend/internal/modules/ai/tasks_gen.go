@@ -217,7 +217,7 @@ const (
 // TaskContractHash is the sha256 of api/ai-tasks.yaml at generation
 // time: a build fingerprint the cert runner can compare against a
 // freshly hashed contract file to catch a stale generated table.
-const TaskContractHash = "f4421112f96d6adc0b4e40d3497e42b545b6fa5e7c34a6b7930f23bbfd4e06bc"
+const TaskContractHash = "5ca766a624469217a29f2ed3e22af333dc91a244fdcf12bff16a38b4c7ba2ad1"
 
 // AllTasks returns every contract task, sorted — the completeness
 // check a certification run walks to prove it covers every routed
@@ -289,7 +289,7 @@ var taskLadders = map[Task][]Tier{
 	TaskEnrich:                        {TierLocalSmall, TierCheapCloud},
 	TaskGrowthFit:                     {TierCheapCloud, TierPremium},
 	TaskHomeReview:                    {TierFrontier, TierPremium},
-	TaskMailAssessment:                {TierCheapCloud, TierPremium},
+	TaskMailAssessment:                {TierFrontier, TierPremium, TierCheapCloud},
 	TaskNlSearch:                      {TierCheapCloud, TierPremium},
 	TaskOfferDraft:                    {TierCheapCloud, TierPremium},
 	TaskOwedVerdict:                   {TierLocalSmall, TierCheapCloud},
@@ -764,6 +764,12 @@ var decisionTaskList = []Task{
 
 // DecisionTasks returns the decision tasks in sorted name order.
 func DecisionTasks() []Task { return decisionTaskList }
+
+// taskDecisionTiers are the decision tasks that start on another decision
+// tier than the default one.
+var taskDecisionTiers = map[Task]DecisionTier{
+	TaskMailAssessment: "premium",
+}
 
 // CompanyContextPolicy is the ADR-0065 anchor-company policy: which
 // scopes ride the prompt, under what character budget, and whether the

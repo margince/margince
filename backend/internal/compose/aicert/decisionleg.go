@@ -45,14 +45,14 @@ type decisionLeg struct {
 }
 
 // decisionRouter is the router the leg asks: the candidate's config with the
-// lane bound, which answers every decision site as production's does.
+// lane bound on the task's decision tier, as production asks it.
 func (leg decisionLeg) decisionRouter() (*ai.Router, *traceRecorder, error) {
 	cfg, err := candidateRole.ladder(leg.candidate, leg.profile, leg.task, &leg.lane)
 	if err != nil {
 		return nil, nil, err
 	}
 	lane := leg.lane
-	cfg.Decisions = &lane
+	cfg = cfg.WithDecisionsOn(cfg.DecisionTierOf(leg.task), &lane)
 	rec := newTraceRecorder()
 	opts := []ai.LocalOption{ai.WithoutResultCache(), ai.WithCallStore(rec)}
 	if leg.hooks != nil {

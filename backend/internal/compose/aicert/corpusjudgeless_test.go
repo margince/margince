@@ -625,7 +625,7 @@ func documentReading(fields []string, stated map[string]string) func([]string) s
 // blankPageProofs covers the readings of a page that holds nothing asked for,
 // each against the most plausible thing to invent from it.
 func blankPageProofs() map[string]judgelessProof {
-	dealFacts := []string{"name", "amount", "currency", "expected_close_date"}
+	dealFacts := []string{"name", "amount", "currency", "expected_close_date", "work_starts_on", "billing_months", "billing_model"}
 	chat := []string{"chat_text", "counterparty_name", "counterparty_phone"}
 	return map[string]judgelessProof{
 		"attached_document_states_none_of_them": {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { LeadSpam } from "../../components/leadspam";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
@@ -77,6 +78,7 @@ export function LeadFocus({
           otherwise={
             <>
               <LeadAction row={lead} className="home-main" />
+              <LeadSpam id={lead.id} />
               {calls && <HomeNumber phone={lead.channels.phone} />}
             </>
           }

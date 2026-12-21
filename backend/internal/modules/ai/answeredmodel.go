@@ -6,6 +6,7 @@ package ai
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -30,12 +31,26 @@ func gradedServedModel(servedModel, servedIdentitySource string) string {
 	return servedModel
 }
 
-// switchedModelSQL is whether the provider named another model than the binding
-// as the one that answered the ai_call row aliased alias. A binding that names
-// no model, such as the test provider's, has nothing to switch away from.
+// datedVersion is a release date a provider appends to the model it was asked
+// for (model-1.13-20260917, model-2026-09-17). Go and Postgres both read it, so
+// the screen, the price sync and a stage's own check agree on a switch.
+const datedVersion = `[-@]20[0-9]{2}-?[0-9]{2}-?[0-9]{2}$`
+
+var datedVersionPattern = regexp.MustCompile(datedVersion)
+
+// SameServedModel is whether served names the bound model or a dated version of
+// it. Only another model is a switch.
+func SameServedModel(bound, served string) bool {
+	return served == bound || datedVersionPattern.ReplaceAllString(served, "") == bound
+}
+
+// switchedModelSQL is SameServedModel's negation for the ai_call row aliased
+// alias, graded like answeredModelSQL. A binding that names no model, such as
+// the test provider's, has nothing to switch away from.
 func switchedModelSQL(alias string) string {
-	return fmt.Sprintf(`(%[1]s.served_identity_source = '%[2]s' AND %[1]s.model_id <> '' AND %[1]s.served_model <> '' AND %[1]s.served_model <> %[1]s.model_id)`,
-		alias, servedIdentitySourceResponse)
+	return fmt.Sprintf(`(%[1]s.served_identity_source = '%[2]s' AND %[1]s.model_id <> '' AND %[1]s.served_model <> ''
+	        AND %[1]s.served_model <> %[1]s.model_id AND regexp_replace(%[1]s.served_model, '%[3]s', '') <> %[1]s.model_id)`,
+		alias, servedIdentitySourceResponse, datedVersion)
 }
 
 // answeredModelSQL is the model that answered the ai_call row aliased alias:

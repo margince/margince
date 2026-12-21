@@ -76,6 +76,7 @@ seeds:
       growth_fit: [premium, cheap_cloud]
       draft_reply: [premium]
       summarize: [premium]
+      mail_assessment: [premium]
     # The embed lane rides the SAME provider as the tiers above, so a dev
     # stack needs one credential (GEMINI_API_KEY) rather than two.
     #
@@ -86,3 +87,7 @@ seeds:
       provider: gemini
       model: gemini-embedding-001
       dimensions: 1536
+    # Private mail assessment, opt-in: it asks the Premium decision model, then
+    # writes its review on premium, its first tier above. With none bound it
+    # does not run. Uncomment to bind Google's decision model there:
+    # premium_decisions: { provider: gemini_decision, model: gemini-decision-2 }

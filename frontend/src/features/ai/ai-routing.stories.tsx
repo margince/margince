@@ -433,3 +433,41 @@ export const DecisionModel: Story = {
     })),
   }),
 };
+
+// Both decision tiers bound: the Default lane counts the tasks that ask it
+// first, the Premium lane the rest.
+export const DecisionTiers: Story = {
+  render: story(
+    {
+      ...BOUND,
+      decisions: DECISION,
+      premium_decisions: {
+        provider: "gemini_decision",
+        model: "gemini-decision-1",
+      },
+      task_decisions: { [status.features[0]?.task ?? ""]: "premium" },
+    },
+    MANAGER,
+    VENDOR_LIST,
+    {
+      ...status,
+      features: status.features.map((feature, index) => ({
+        ...feature,
+        decides: true,
+        decision_first: true,
+        decision_tier: index === 0 ? "premium" : "default",
+      })),
+    },
+  ),
+};
+
+// Only the Default model bound: the Premium tier is a row to add, saying what
+// runs while it is absent.
+export const PremiumToAdd: Story = {
+  render: story({ ...BOUND, decisions: DECISION }, MANAGER, VENDOR_LIST),
+};
+
+export const DecisionTiersDark: Story = {
+  ...DecisionTiers,
+  globals: { theme: "dark" },
+};

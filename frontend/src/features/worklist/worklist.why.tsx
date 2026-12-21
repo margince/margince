@@ -8,7 +8,8 @@
 // ranks against the rest of the queue.
 
 import type { ReactNode } from "react";
-import { SentenceList } from "../../components/citations";
+import { openCitation } from "../../components/citationroute";
+import { type BriefSentence, SentenceList } from "../../components/citations";
 import { useCanAddSuggestedContacts } from "../../components/conversationsuggestions";
 import { WhyFrame } from "../../components/whyframe";
 import { Button } from "../../design-system/atoms";
@@ -129,6 +130,17 @@ function BatchWhy({
 }
 
 // A task is explained from its own records, so no template speaks for it.
+function taskRequest(
+  item: WorklistItem,
+  t: Translator,
+  sentences: readonly BriefSentence[] | undefined,
+) {
+  if (!item.request_check) return null;
+  return sentences?.length && item.request_check.state === "text_not_checked"
+    ? t("worklist.ask.task_partial")
+    : todoLine(item, t, false);
+}
+
 function TaskWhy({
   item,
   answer,
@@ -140,7 +152,8 @@ function TaskWhy({
   const reasons = whyReasons(item, false, t, clock.locale, clock.zone);
   const open = saysOpen(item);
   const subLevel = plain ? "h4" : "h3";
-  const request = item.request_check ? todoLine(item, t, false) : null;
+  const explanation = useTaskExplanation(item.id);
+  const request = taskRequest(item, t, explanation.data?.sentences);
   return (
     <WhyFrame plain={plain}>
       <div className="worklist-why">
@@ -184,7 +197,7 @@ export function TaskWhyFolded({
   const openerFor = useSourceOpener();
   const { rest } = storyParts(explanation.data?.sentences ?? [], factsOnly);
   const reasons = whyReasons(item, false, t, clock.locale, clock.zone);
-  const request = item.request_check ? todoLine(item, t, false) : null;
+  const request = taskRequest(item, t, explanation.data?.sentences);
   return (
     <div className="worklist-why">
       {item.website_inquiry && (
@@ -193,6 +206,7 @@ export function TaskWhyFolded({
       {rest.length > 0 && (
         <SentenceList
           sentences={rest}
+          onOpenRecord={openCitation}
           natures={false}
           onOpenEmail={(id) => openerFor({ id, kind: "email" })?.()}
         />

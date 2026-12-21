@@ -14,12 +14,12 @@ import (
 
 func TestMailDecisionsRequireBothBindingsAndMeterTheGroupOnce(t *testing.T) {
 	reply := answered("parked", .95)
-	reply.resp.ServedModel = MailDecisionModel
+	reply.resp.ServedModel = geminiDecisionTwo
 	reply.resp.ServedProvider = providerGeminiDecision
 	reply.resp.Answers["other"] = decision.Answer{Choice: "parked", Confidence: .8}
 	client := &scriptedDecider{replies: []decisionReply{reply}}
 	f := newDecideFixture(t, client, 0)
-	q := decision.Request{Model: MailDecisionModel, State: triageQuestion.State, Questions: map[string]decision.Question{
+	q := decision.Request{Model: geminiDecisionTwo, State: triageQuestion.State, Questions: map[string]decision.Question{
 		"kind": triageQuestion.Questions["kind"], "other": triageQuestion.Questions["kind"],
 	}}
 	subjects := &model.Subjects{Activities: []ids.UUID{ids.NewV7()}}
@@ -32,12 +32,12 @@ func TestMailDecisionsRequireBothBindingsAndMeterTheGroupOnce(t *testing.T) {
 	}
 	b := f.router.binding()
 	b.mailErr = nil
-	b.mail = &mailClients{decision: &decisionLane{client: client, meta: routeMeta{provider: providerGeminiDecision, model: MailDecisionModel}}}
+	b.mail = &mailClients{decision: &decisionLane{client: client, meta: routeMeta{provider: providerGeminiDecision, model: geminiDecisionTwo}}}
 	if !errors.Is(ask(), ErrMailNotAttempted) || len(client.calls) != 0 {
 		t.Fatal("charged before a review model was available")
 	}
 	b.mail.review = b.clients[TierPremium]
-	b.mail.meta = map[Tier]routeMeta{TierPremium: {provider: providerGemini, model: MailReviewModel}}
+	b.mail.meta = map[Tier]routeMeta{TierCheapCloud: {provider: providerGemini, model: gemini38Flash}}
 	if err := ask(); err != nil {
 		t.Fatal(err)
 	}
@@ -61,14 +61,21 @@ func TestMailDecisionsRequireBothBindingsAndMeterTheGroupOnce(t *testing.T) {
 
 func TestMailDecisionRejectsIncompleteEvidence(t *testing.T) {
 	q := triageQuestion
-	q.Model = MailDecisionModel
+	q.Model = geminiDecisionTwo
 	reply := answered("parked", .95).resp
-	reply.ServedModel = MailDecisionModel
+	reply.ServedModel = geminiDecisionTwo
 	if MailVerdict(q, reply) != DecisionAccepted {
 		t.Fatal("valid decision refused")
 	}
+	if mailDecisionVerdict(providerGeminiDecision, q, reply) != DecisionAccepted {
+		t.Fatal("refused the bound decision model")
+	}
+	reply.ServedModel = geminiDecisionTwo + "-20261101"
+	if mailDecisionVerdict(providerGeminiDecision, q, reply) != DecisionAccepted {
+		t.Fatal("refused a dated version of the bound decision model")
+	}
 	reply.ServedModel = "different"
-	if MailVerdict(q, reply) == DecisionAccepted {
+	if mailDecisionVerdict(providerGeminiDecision, q, reply) == DecisionAccepted {
 		t.Fatal("accepted the wrong decision model")
 	}
 	reply.ServedModel = ""

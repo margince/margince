@@ -73,6 +73,9 @@ type aiCertPreset struct {
 	// taskLadders is the preset's reordering of a task's rungs, which the
 	// router walks in place of the contract's order.
 	taskLadders map[ai.Task][]ai.Tier
+	// decisions is the preset's decision lanes, which decide whether a task
+	// that needs one, mail assessment among them, runs at all.
+	decisions ai.RoutingConfig
 }
 
 type aiCertPresetTier struct {
@@ -173,6 +176,7 @@ func loadAICertPresets(t *testing.T) []aiCertPreset {
 		preset := aiCertPreset{
 			File: entry.Name(), Title: string(title[1]), Profile: string(cfg.Profile), Tiers: tiersOfPreset(cfg),
 			taskLadders: cfg.TaskLadders,
+			decisions:   ai.RoutingConfig{Decisions: cfg.Decisions, PremiumDecisions: cfg.PremiumDecisions, TaskDecisions: cfg.TaskDecisions},
 		}
 		preset.WhereDataGoes = aiCertWhereDataGoes(preset)
 		presets = append(presets, preset)
@@ -386,9 +390,13 @@ func presetBindingRef(binding ai.ProviderConfig, profile string) aiCertBindingRe
 	}
 }
 
-// routing is the preset as the router reads it: its profile and its rungs.
+// routing is the preset as the router reads it: its profile, its rungs and its
+// decision lanes.
 func (p aiCertPreset) routing() ai.RoutingConfig {
-	cfg := ai.RoutingConfig{Profile: ai.Profile(p.Profile), Tiers: map[ai.Tier]ai.ProviderConfig{}, TaskLadders: p.taskLadders}
+	cfg := ai.RoutingConfig{
+		Profile: ai.Profile(p.Profile), Tiers: map[ai.Tier]ai.ProviderConfig{}, TaskLadders: p.taskLadders,
+		Decisions: p.decisions.Decisions, PremiumDecisions: p.decisions.PremiumDecisions, TaskDecisions: p.decisions.TaskDecisions,
+	}
 	for _, tier := range p.Tiers {
 		cfg.Tiers[ai.Tier(tier.Tier)] = tier.binding
 	}
