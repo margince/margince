@@ -155,8 +155,7 @@ const (
 	// Raised by 2 for delivery and refusal regression tests.
 	// Raised by 1 for the demo Home writer and its reader, version and correction checks.
 	// Raised by 1 for the narrowed classification review cases.
-	// Raised by 1 for the owed pass statement budget test.
-	composeRootTestFiles = 2_009
+	composeRootTestFiles = 2_008
 	// Earlier raises below give production and test lines for private compose code.
 	// Shared figure floor (+107) and attention zone lookup import (+1).
 	// Two capture certification paths (+249, +62), health footer (+58 tests).
@@ -552,8 +551,7 @@ const (
 	// Raised by 225 for the demo Home writer and its reader, version and correction checks.
 	// Raised by 123 for the narrowed classification review cases.
 	// Raised by 13 for the signature phone link test.
-	// Raised by 26 for the owed pass statement budget test.
-	composeRootTestLines = 381_527
+	composeRootTestLines = 381_501
 )
 
 // A read under these floors stopped early or read the wrong place, and would

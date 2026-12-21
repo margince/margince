@@ -7,11 +7,15 @@ package activities
 
 import "time"
 
-// OwedReadBudget is how long one statement of the owed-verdict pass may run.
-// On a large mailbox its reads can pass the general StatementCeiling and
+// OwedReadBudget is how long one statement of the owed-verdict pass's reads
+// may run. On a large mailbox they can pass the general StatementCeiling and
 // still make progress. A cut read fails the hour's whole run.
 const OwedReadBudget = 2 * time.Minute
 
-// StatementBudget is the per-statement ceiling this store's handle was bounded
-// to, or zero when nobody bounded it.
-func (s *Store) StatementBudget() time.Duration { return s.db.Budget() }
+// ForOwedReads is this store with its handle bounded to OwedReadBudget. Use it
+// for the pass's reads only: the verdict writes keep the pool ceiling.
+func (s *Store) ForOwedReads() *Store {
+	reads := *s
+	reads.db = s.db.Bounded(OwedReadBudget)
+	return &reads
+}
