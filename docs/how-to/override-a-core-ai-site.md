@@ -53,7 +53,7 @@ A schema patch may narrow an enum, never grow one. It may not change a type or r
 ## Check the audit
 
 - The unit's `manifest.generated.json` lists each entry under `ai_task_overrides`: task, site, mode,
-  reason and the hash of the text in force.
+  reason and the hash of the text sent.
 - Each call to a changed site logs the unit, the hash and the reason.
 - If the router cannot apply an entry, the call uses the core prompt and logs a warning.
 

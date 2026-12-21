@@ -110,7 +110,7 @@ func readAITaskOverrides(unit string, raw []byte) ([]extension.AITaskOverride, e
 }
 
 // aiOverrideDecl is the manifest block for a unit's overrides: the task, the
-// site, the mode, the reason, and the hash of the text in force.
+// site, the mode, the reason, and the hash of the text sent.
 type aiOverrideDecl struct {
 	AITaskOverrides []declaredAIOverride `json:"ai_task_overrides,omitempty"`
 }
