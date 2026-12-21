@@ -267,3 +267,45 @@ func TestARouteExpectationNeedsAReasonAndARoute(t *testing.T) {
 		})
 	}
 }
+
+// A route run's tokens are every call it made, both models together, and its
+// latency is read per call. A leg with no runs reports no usage.
+func TestRouteUsageCountsEveryCallOfARun(t *testing.T) {
+	calls := []ai.Call{{LatencyMS: 300, TokensIn: 10, TokensOut: 1}, {LatencyMS: 100, TokensIn: 20, TokensOut: 2}, {LatencyMS: 200, TokensIn: 30, TokensOut: 3}}
+	rec := routeUsage(calls, 2)
+	if rec.LatencyP50 != 200 || rec.LatencyP95 != 300 || rec.MeanTokensIn != 30 || rec.MeanTokensOut != 3 || rec.MeanTokens != 33 {
+		t.Errorf("usage = p50 %d p95 %d tokens %d+%d=%d; want 200, 300 and 30+3=33 per run",
+			rec.LatencyP50, rec.LatencyP95, rec.MeanTokensIn, rec.MeanTokensOut, rec.MeanTokens)
+	}
+	if empty := routeUsage(calls, 0); empty.MeanTokens != 0 || empty.LatencyP50 != 0 || empty.RanAt == "" {
+		t.Errorf("a leg with no runs = %+v, want a dated record with no usage", empty)
+	}
+}
+
+// Without a test hook, the chain's decision half goes through the leg's own
+// router. The guards production holds apply: it asks no model for a non-mail task.
+func TestTheRouteClientSendsDecisionsThroughTheLegRouter(t *testing.T) {
+	task := ai.TaskSiteTriage
+	census := chainedCensus(t, defaultWidgetForm())
+	decider := &scriptedDecider{replies: []decision.Response{answer(labelGadget, 0.97, "jev")}}
+	leg := decisionLeg{
+		task: task, census: census, candidate: ai.ProviderConfig{Provider: ai.ProviderFake, Model: "candidate"},
+		lane: jevLane, profile: ai.ProfileCloudFrontier,
+		hooks: &certifyHooks{decisionOpts: []ai.LocalOption{ai.WithFakeDecider(decider)}},
+	}
+	client, rec, err := leg.routeClient()
+	if err != nil || rec == nil {
+		t.Fatalf("routeClient: %v (recorder %v)", err, rec)
+	}
+	if _, routed := client.(routeClient); !routed {
+		t.Fatalf("client = %T, want the leg's router", client)
+	}
+	rc, ok, err := routeCaseFor(decidingScenario("basic", task), census)
+	if err != nil || !ok {
+		t.Fatalf("routeCaseFor: %v %v", ok, err)
+	}
+	_, err = rc.RunRoute(t.Context(), client)
+	if err == nil || !strings.Contains(err.Error(), "invalid mail decision") || decider.called() != 0 {
+		t.Errorf("err = %v, lane asked %d times; want the router to refuse a non-mail task before any call", err, decider.called())
+	}
+}

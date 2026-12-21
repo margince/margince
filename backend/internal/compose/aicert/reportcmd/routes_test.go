@@ -39,3 +39,18 @@ func TestTheRouteReportNamesBothModelsAndWhereRunsEnded(t *testing.T) {
 		t.Errorf("the stale route row gives no reason:\n%s", out)
 	}
 }
+
+// A route record with no stats fills every chain column as unmeasured. The
+// table keeps its shape, and no cell shifts under the wrong header.
+func TestARouteRowWithNoStatsReadsUnmeasured(t *testing.T) {
+	rec := aicert.Record{Task: "mail_assessment", Kind: aicert.KindRoute, Site: "privacy", Provider: "decider", Model: "decide-1"}
+	cells := routeCells(aicert.RouteRow{Site: "mail_assessment/privacy", Record: rec})
+	if len(cells) != len(routeColumns) {
+		t.Fatalf("cells = %d, want one per column (%d)", len(cells), len(routeColumns))
+	}
+	for i, cell := range cells[4:] {
+		if cell != aicert.Unmeasured {
+			t.Errorf("column %s = %q, want %q", routeColumns[i+4], cell, aicert.Unmeasured)
+		}
+	}
+}
