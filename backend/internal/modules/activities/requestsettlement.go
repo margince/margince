@@ -171,11 +171,7 @@ func newestAnswer(column, join string, private bool) string {
 // text to a model, and the audience clause is what decides that a conversation
 // the confidentiality engine narrowed never leaves the building.
 func (s *Store) RepliedRequests(ctx context.Context, asOf time.Time, limit int) ([]RepliedRequest, error) {
-	actor, ok := principal.Actor(ctx)
-	if !ok || actor.Type != principal.PrincipalSystem {
-		return nil, apperrors.ErrPermissionDenied
-	}
-	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+	if err := requireSystemReader(ctx); err != nil {
 		return nil, err
 	}
 	var out []RepliedRequest

@@ -196,11 +196,7 @@ func (s *Store) OwedBacklog(ctx context.Context, ruleset string, asOf time.Time,
 	// message, to a model. OwedRestale composes no row-scope clause of its own,
 	// so without this any principal holding activity:read that ever reached it
 	// would read every judged message in the installation.
-	actor, ok := principal.Actor(ctx)
-	if !ok || actor.Type != principal.PrincipalSystem {
-		return nil, time.Time{}, apperrors.ErrPermissionDenied
-	}
-	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+	if err := requireSystemReader(ctx); err != nil {
 		return nil, time.Time{}, err
 	}
 	if ruleset == "" {
@@ -305,11 +301,7 @@ func (s *Store) OwedRestale(ctx context.Context, ruleset string, limit, bodyLimi
 	// message, to a model. OwedRestale composes no row-scope clause of its own,
 	// so without this any principal holding activity:read that ever reached it
 	// would read every judged message in the installation.
-	actor, ok := principal.Actor(ctx)
-	if !ok || actor.Type != principal.PrincipalSystem {
-		return nil, time.Time{}, apperrors.ErrPermissionDenied
-	}
-	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+	if err := requireSystemReader(ctx); err != nil {
 		return nil, time.Time{}, err
 	}
 	if ruleset == "" {

@@ -11,7 +11,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // owedReadBudget is how long one of the pass's reads may run before Postgres
@@ -30,4 +33,13 @@ func (s *Store) owedReadTx(ctx context.Context, fn func(pgx.Tx) error) error {
 		}
 		return err
 	})
+}
+
+// requireSystemReader admits only the system principal. These reads hand a
+// customer's mail to a model, so no other principal may reach them.
+func requireSystemReader(ctx context.Context) error {
+	if actor, ok := principal.Actor(ctx); !ok || actor.Type != principal.PrincipalSystem {
+		return apperrors.ErrPermissionDenied
+	}
+	return auth.Require(ctx, "activity", principal.ActionRead)
 }
