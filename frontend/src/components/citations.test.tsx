@@ -592,7 +592,7 @@ describe("SentenceList voice", () => {
     expect(voiceOf("Bring the CFO.")?.tagName).toBe("LI");
   });
 
-  it("says a list as one run of bubbles with the mark on the last", () => {
+  it("names the speaker once, on the first bubble of a list", () => {
     render(
       <LocaleProvider initial="en">
         <SentenceList
@@ -602,11 +602,9 @@ describe("SentenceList voice", () => {
     );
     const voiceOf = (text: string) =>
       screen.getByText(text).closest("[data-voice]");
-    expect(voiceOf("Win the pilot.")?.hasAttribute("data-continues")).toBe(
-      true,
-    );
-    expect(voiceOf("Bring the CFO.")?.hasAttribute("data-continues")).toBe(
-      false,
-    );
+    expect(
+      voiceOf("Win the pilot.")?.querySelector(".voice-name"),
+    ).not.toBeNull();
+    expect(voiceOf("Bring the CFO.")?.querySelector(".voice-name")).toBeNull();
   });
 });

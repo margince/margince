@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { AriaAttributes, ReactNode } from "react";
-import { Logomark } from "./logomark";
+import { useT } from "../i18n";
 import "./voice.css";
 
 export type VoiceElement = "p" | "span" | "div" | "li" | "h2" | "h3" | "h4";
@@ -11,35 +11,42 @@ export type VoiceProps = Readonly<
   AriaAttributes & {
     children?: ReactNode;
     as?: VoiceElement;
-    // Another bubble of the same message follows: the mark and the tail go to
-    // the last one, and this one keeps the mark's room so the run lines up.
-    continues?: boolean;
+    // The bubble carries on a message an earlier bubble began, so the speaker
+    // is named once, on the first.
+    follows?: boolean;
     id?: string;
     "data-testid"?: string;
   }
 >;
 
 /**
- * Words Margince wrote, or worked over with the connected AI, said by its mark
- * in a bubble. The look changes through these props only.
+ * Words Margince wrote, or worked over with the connected AI, in a bubble that
+ * names Margince as their speaker. The look changes through these props only.
  */
 export function Voice({
   children,
   as: Element = "p",
-  continues = false,
+  follows = false,
   ...semantics
 }: VoiceProps) {
+  const t = useT();
   return (
     <Element
       className="voice"
       data-voice=""
-      data-continues={continues || undefined}
+      data-follows={follows || undefined}
       {...semantics}
     >
-      <span className="voice-avatar" aria-hidden="true">
-        <Logomark />
+      <span className="voice-bubble">
+        {/* Hidden from the accessible name, so a heading or a link that holds a
+            voice is still named by its words alone. */}
+        {!follows && (
+          <span className="voice-name" aria-hidden="true">
+            {t("ob.ai.speakerName")}
+          </span>
+        )}
+        <span className="voice-words">{children}</span>
       </span>
-      <span className="voice-bubble">{children}</span>
     </Element>
   );
 }

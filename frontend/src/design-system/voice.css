@@ -2,10 +2,7 @@
    classes in any other sheet, so a Voice changes only through its props. */
 
 .voice {
-  --voiceAvatar: var(--space-8);
-  --voiceTail: var(--space-2);
   display: flex;
-  align-items: flex-end;
   min-inline-size: 0;
   max-inline-size: 100%;
   margin: 0;
@@ -18,59 +15,35 @@ span.voice {
   vertical-align: middle;
 }
 
-.voice-avatar {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: var(--voiceAvatar);
-  block-size: var(--voiceAvatar);
-  border-radius: var(--r-full);
-  background: var(--accentLight);
-  color: var(--accentText);
-}
-.voice-avatar > svg {
-  inline-size: 55%;
-  block-size: auto;
-}
-.voice[data-continues] > .voice-avatar {
-  visibility: hidden;
-}
-
 .voice-bubble {
-  order: 2;
   min-inline-size: 0;
-  padding: var(--space-1) var(--space-2);
+  padding: calc(var(--space-3) / 2) calc(var(--space-5) / 2);
+  border: 1px solid var(--accentLight);
   border-radius: var(--r-sm);
-  background: var(--accentLight);
+  background: var(--pane);
   color: var(--accentText);
   font: var(--fontVoice);
   letter-spacing: -0.01em;
-  text-wrap: balance;
+  text-wrap: pretty;
   /* Not anywhere: it lets an auto-width table column shrink to one letter. */
   overflow-wrap: break-word;
 }
 
-/* The tail is a flex item, not a pseudo on the bubble: a positioned bubble paints
-   over a card's stretched link and swallows a click on the words. */
-.voice::after {
+.voice-name {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-3) / 2);
+  margin-block-end: calc(var(--space-1) / 2);
+  color: color-mix(in srgb, var(--textPrimary) 50%, transparent);
+  font: var(--fontBodySmall);
+}
+.voice-name::before {
   content: "";
-  order: 1;
   flex: none;
-  inline-size: calc(var(--voiceTail) / 2);
-  block-size: var(--voiceTail);
-  margin-block-end: calc(var(--voiceAvatar) / 2 - var(--voiceTail) / 2);
-  margin-inline-start: var(--space-1);
-  background: var(--accentLight);
-  /* A triangle beside the bubble, never under it: the dark ground is see-through,
-     so an overlap would ink twice. */
-  clip-path: polygon(100% 0, 0 50%, 100% 100%);
-  pointer-events: none;
-}
-.voice:dir(rtl)::after {
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-.voice[data-continues]::after {
-  visibility: hidden;
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  border-radius: calc(var(--r-xs) - 1px);
+  background: var(--accentText);
 }
 
 /* A name, a link, a control or a source inside the voice is not Margince's

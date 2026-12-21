@@ -37,9 +37,9 @@ describe("Margince speaks in one voice", () => {
       voiceViolations(file, text);
     expect(refused(".row .voice { margin: 0; }")).toHaveLength(1);
     expect(refused(".row .voice-bubble { padding: 0; }")).toHaveLength(1);
-    expect(refused(".row > .voice-avatar { display: none; }")).toHaveLength(1);
+    expect(refused(".row .voice-name { display: none; }")).toHaveLength(1);
     expect(refused("[data-voice] { color: red; }")).toHaveLength(1);
-    expect(refused(".voice[data-continues] { gap: 0; }")).toHaveLength(2);
+    expect(refused(".voice[data-follows] { gap: 0; }")).toHaveLength(2);
     expect(
       refused(".voicekind, .ob-voice-speaker, .voice-knowledge { }"),
     ).toEqual([]);

@@ -20,32 +20,33 @@ type Story = StoryObj<typeof Voice>;
 
 export const Sentence: Story = {};
 
-// A run of one message: the mark and the tail sit on its last bubble.
+// A run of one message: the speaker is named on its first bubble only.
 export const Run: Story = {
   render: () => (
     <ul
       data-testid="run"
       style={{ display: "grid", gap: "var(--space-2)", padding: 0 }}
     >
-      <Voice as="li" continues>
-        The pilot runs in two depots from September.
-      </Voice>
-      <Voice as="li" continues>
+      <Voice as="li">The pilot runs in two depots from September.</Voice>
+      <Voice as="li" follows>
         Procurement wants the survey before a price.
       </Voice>
-      <Voice as="li">Bring the CFO to the next call.</Voice>
+      <Voice as="li" follows>
+        Bring the CFO to the next call.
+      </Voice>
     </ul>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, every bubble of a run starts at one edge
+    // browser: layout, the speaker line sits above the words, on the first bubble only
     const run = await within(canvasElement).findByTestId("run");
-    const starts = [...run.querySelectorAll(".voice-bubble")].map(
-      (bubble) => bubble.getBoundingClientRect().left,
+    const names = run.querySelectorAll(".voice-name");
+    await expect(names).toHaveLength(1);
+    const words = run.querySelector(".voice-words");
+    if (!(names[0] instanceof HTMLElement) || !(words instanceof HTMLElement))
+      throw new Error("the first bubble drew without its speaker or words");
+    await expect(names[0].getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      words.getBoundingClientRect().top + 0.5,
     );
-    await expect(starts).toHaveLength(3);
-    for (const start of starts) {
-      await expect(start).toBeCloseTo(starts[0] ?? Number.NaN, 0);
-    }
   },
 };
 
@@ -78,21 +79,13 @@ export const NarrowColumn: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, a long word wraps in the bubble and the mark keeps its size
+    // browser: layout, a long word wraps inside the bubble
     const column = await within(canvasElement).findByTestId("column");
     const bubble = column.querySelector(".voice-bubble");
-    const avatar = column.querySelector(".voice-avatar");
-    if (!(bubble instanceof HTMLElement) || !(avatar instanceof HTMLElement))
-      throw new Error("the voice drew without its bubble or mark");
+    if (!(bubble instanceof HTMLElement)) throw new Error("no bubble drawn");
     await expect(column.scrollWidth).toBeLessThanOrEqual(column.clientWidth);
     await expect(bubble.getBoundingClientRect().right).toBeLessThanOrEqual(
       column.getBoundingClientRect().right + 0.5,
-    );
-    const mark = avatar.getBoundingClientRect();
-    await expect(mark.width).toBe(mark.height);
-    await expect(mark.bottom).toBeCloseTo(
-      bubble.getBoundingClientRect().bottom,
-      0,
     );
   },
 };
@@ -117,14 +110,11 @@ export const InATableCell: Story = {
     // browser: layout, the voice keeps whole words in an auto-width column
     const table = await within(canvasElement).findByTestId("table");
     const bubble = table.querySelector(".voice-bubble");
-    if (!(bubble instanceof HTMLElement)) throw new Error("no bubble drawn");
-    const style = getComputedStyle(bubble);
-    const text =
-      bubble.clientHeight -
-      Number.parseFloat(style.paddingBlockStart) -
-      Number.parseFloat(style.paddingBlockEnd);
-    const lines = Math.round(text / Number.parseFloat(style.lineHeight));
-    const words = (bubble.textContent ?? "").trim().split(/\s+/).length;
+    const said = table.querySelector(".voice-words");
+    if (!(bubble instanceof HTMLElement) || !(said instanceof HTMLElement))
+      throw new Error("no bubble drawn");
+    const lines = said.getClientRects().length;
+    const words = (said.textContent ?? "").trim().split(/\s+/).length;
     await expect(lines).toBeLessThanOrEqual(words);
     await expect(bubble.scrollWidth).toBeLessThanOrEqual(bubble.clientWidth);
   },

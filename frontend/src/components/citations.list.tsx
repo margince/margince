@@ -279,7 +279,7 @@ export function SentenceList({
       {lines.map((sentence, index) => (
         // Indexed: two sentences may read the same, and a text key merges them.
         // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced wholesale on every read, never reordered in place
-        <Voice key={index} as="li" continues={index < lines.length - 1}>
+        <Voice key={index} as="li" follows={Boolean(lead) || index > 0}>
           {natures && <NatureBadge sentence={sentence} />}
           {sentence.text}
           {citations === "per-sentence" && citationsFor(shown[index] ?? [])}
