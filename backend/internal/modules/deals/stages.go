@@ -168,7 +168,7 @@ func (s *Store) CreateStage(ctx context.Context, in CreateStageInput) (crmcontra
 		return crmcontracts.Stage{}, err
 	}
 	in.Name = name
-	translations, err := labeltranslation.Normalize(stageNameTranslationsField, in.NameTranslations)
+	translations, err := labeltranslation.Normalize(stageNameTranslationsField, closingNames(in.Name, in.NameTranslations))
 	if err != nil {
 		return crmcontracts.Stage{}, err
 	}

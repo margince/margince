@@ -51,3 +51,13 @@ func retireStep(name string, repair activities.LeadTaskRepair, now func() time.T
 		},
 	}
 }
+
+// RetireInapplicableWork repairs tasks filed before their lead or deal stopped needing attention.
+func RetireInapplicableWork(now func() time.Time) datatask.Task {
+	return datatask.Task{
+		ID: "core/1797840002_retire_inapplicable_work", Version: 1,
+		Title:    systemtext.Literal("datatask.title.core.1797840002_retire_inapplicable_work"),
+		Requires: []string{"core/1797673571"},
+		Steps:    []datatask.Step{retireStep("retire_colleague_work", activities.ColleagueWork, now), retireStep("retire_closed_requests", activities.ClosedDealWork, now)},
+	}
+}

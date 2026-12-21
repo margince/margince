@@ -136,6 +136,39 @@ afterEach(() => {
 });
 
 describe("the cadence", () => {
+  it("resolves an unnamed task in the reader locale and preserves the mail subject", async () => {
+    const task: AiActivityItem = {
+      ...A_RUN,
+      kind: "summarize",
+      subject_type: "activity",
+      subject_id: "task",
+    };
+    const mail = {
+      ...task,
+      subject_id: "mail",
+      subject_label: "Original mail",
+    };
+    let first = true;
+    const { result, reads, unmount } = mount(() => {
+      const feed = first;
+      first = false;
+      return feed
+        ? jsonResponse(activity([task, mail]))
+        : jsonResponse({
+            kind: "task",
+            subject: "raw",
+            system_display: { locale: "en", subject: "Review lead" },
+          });
+    });
+    await advance(100);
+    await advance(100);
+    expect(result.current.running.map((item) => item.subject_label)).toEqual([
+      "Review lead",
+      "Original mail",
+    ]);
+    expect(reads).toHaveLength(2);
+    unmount();
+  });
   it("polls fast while a run is live", async () => {
     const { result, reads } = mount(() => jsonResponse(activity([A_RUN])));
 

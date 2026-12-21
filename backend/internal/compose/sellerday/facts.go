@@ -79,6 +79,7 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 				return in, err
 			}
 		}
+		task.Subject = task.TitleIn(in.Language)
 		fact := reviewTask(task, reader, now, record)
 		in.TaskTitles[fact.ID] = task.Subject
 		in.Facts = append(in.Facts, fact)

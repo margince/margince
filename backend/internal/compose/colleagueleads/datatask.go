@@ -8,6 +8,7 @@ package colleagueleads
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -48,6 +49,10 @@ func batch(rule contacts.ColleagueRule) func(context.Context, pgx.Tx, datatask.B
 		if err != nil {
 			return datatask.BatchOut{}, err
 		}
+		var now time.Time
+		if err := tx.QueryRow(ctx, "SELECT now()").Scan(&now); err != nil {
+			return datatask.BatchOut{}, err
+		}
 		changed := 0
 		for _, lead := range leads {
 			marked, err := contacts.MarkColleagueTestTx(ctx, tx, lead, rule)
@@ -56,6 +61,9 @@ func batch(rule contacts.ColleagueRule) func(context.Context, pgx.Tx, datatask.B
 			}
 			if !marked {
 				continue
+			}
+			if err := activities.RetireColleagueWorkTx(ctx, tx, lead, now); err != nil {
+				return datatask.BatchOut{}, err
 			}
 			if _, err := activities.RetractColleagueLeadFilingsTx(ctx, tx, lead); err != nil {
 				return datatask.BatchOut{}, err

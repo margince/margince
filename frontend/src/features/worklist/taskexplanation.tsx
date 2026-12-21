@@ -86,7 +86,11 @@ export function TaskExplanationSections({
   const parts = explanationParts(explanation.data?.sentences ?? []);
   const said = (sentences: BriefSentence[]) => (
     <AiReveal text={sentences.map((s) => s.text).join(" ")}>
-      <SentenceList sentences={sentences} onOpenEmail={onOpenEmail} />
+      <SentenceList
+        sentences={sentences}
+        onOpenRecord={openCitation}
+        onOpenEmail={onOpenEmail}
+      />
     </AiReveal>
   );
   return (
@@ -114,7 +118,7 @@ export type TaskStoryParts = Readonly<{
 }>;
 
 /**
- * Home's split of the explanation. The latest fact and the first next step
+ * Home's split of the explanation. The source fact and the first next step
  * lead, or the stakes when neither was said. The rest waits under a fold.
  * An internal check leads with the fact alone: its next step is not the reader's to take.
  */
@@ -123,7 +127,7 @@ export function storyParts(
   factsOnly = false,
 ): TaskStoryParts {
   const { happened, stakes, next } = explanationParts(sentences);
-  const lead = [happened.at(-1), factsOnly ? undefined : next[0]].filter(
+  const lead = [happened[0], factsOnly ? undefined : next[0]].filter(
     (sentence): sentence is BriefSentence => sentence !== undefined,
   );
   const story = lead.length > 0 ? lead : stakes.slice(0, 1);
