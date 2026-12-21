@@ -34,11 +34,12 @@ type GuestBookingChange struct {
 	Change  string
 	// Version is the invitation's version after the change, so a retried
 	// request tells nobody twice and a second move tells them again.
-	Version int64
-	Host    ids.UserID
-	Team    []ids.UUID
-	Start   time.Time
-	Subject string
+	Version                    int64
+	Host                       ids.UserID
+	Team                       []ids.UUID
+	Start, End                 time.Time
+	PreviousStart, PreviousEnd time.Time
+	Subject                    string
 	// Guest is the booker as the roster resolved them: a contact or a lead.
 	Guest connector.CalendarAttendee
 }
@@ -58,7 +59,7 @@ func (h Handlers) WithGuestBookingNotice(notice GuestBookingNotice) Handlers {
 
 // tellOfGuestChange raises the notice when the guest, not the host, made the
 // change. The public booking door is the only principal a guest acts as.
-func (s *Store) tellOfGuestChange(ctx context.Context, tx pgx.Tx, row invitationRow, change string) error {
+func (s *Store) tellOfGuestChange(ctx context.Context, tx pgx.Tx, row invitationRow, change string, previous connector.CalendarAppointment) error {
 	if s.guestBookings == nil || invitationSource(ctx) != publicBookingSource {
 		return nil
 	}
@@ -68,7 +69,8 @@ func (s *Store) tellOfGuestChange(ctx context.Context, tx pgx.Tx, row invitation
 	}
 	return s.guestBookings.GuestBookingTx(ctx, tx, GuestBookingChange{
 		Meeting: row.ID, Change: change, Version: row.Version, Host: row.Host, Team: row.Team,
-		Start: row.Appointment.Start, Subject: row.Appointment.Subject, Guest: guest,
+		Start: row.Appointment.Start, End: row.Appointment.End,
+		PreviousStart: previous.Start, PreviousEnd: previous.End, Subject: row.Appointment.Subject, Guest: guest,
 	})
 }
 

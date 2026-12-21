@@ -3,29 +3,9 @@
 
 package notices
 
-// The morning digest: who is owed one, the claim that makes it once a day, and
-// the lines a morning is allowed to consider.
-//
-// TWO PRINCIPALS, and the split is this lane's whole privacy argument. WHO has
-// something waiting is answered under the system principal by DigestCandidates,
-// which reads no record value — only which KINDS of notice are waiting, routing
-// metadata rather than anything a record says. WHAT a digest may quote is the
-// recipient's own act, so DigestBody refuses to run as anybody else. Even that
-// is not enough on its own: a notice's subject can name a record its recipient
-// has since stopped being allowed to open, so the sending lane re-scopes every
-// stored reference again at render time.
-//
-// NOTHING HERE READS THE SEAT ROSTER. Who is a colleague with a morning at all —
-// live, human, full seat — is identity's question over a table this module does
-// not own, and a module never imports a sibling (ADR-0054 §3). The sending pass
-// composes the two: compose/notificationdigestjobs.go asks identity's own
-// spelling and narrows what this file answers.
-//
-// The CLAIM is the morning brief's shape (compose/briefs/briefmail.go): one row
-// per (recipient, local day), taken by a conditional insert exactly one tick
-// wins, never released, and a failure recording its cause beside it. SMTP
-// returns no receipt, so a claim that could be cleared is a retry loop, and a
-// retry loop on an hourly pass is how one morning becomes a dozen messages.
+// The system selects candidate seats by notice kind. Only the recipient
+// can read the body. The sender checks the seat and guest again at delivery.
+// Keep the daily claim even on failure since SMTP can lose a receipt.
 
 import (
 	"context"
@@ -306,18 +286,8 @@ func (s *Store) DigestFailed(ctx context.Context, user ids.UserID, day time.Time
 	return nil
 }
 
-// DigestBody answers the recipient's own unread batched notices for the
-// morning, newest first.
-//
-// THE RECIPIENT'S OWN ACT. The caller binds this seat's authority first, and the
-// parameter has to name that same seat: a digest read under anybody else's
-// principal would resolve every record reference in it against somebody else's
-// scope, which is the one mistake this lane exists to make impossible.
-//
-// It is the CONTENT read and it stops at the text. Whether a notice may name the
-// record it points at is re-asked by the sending lane, against the recipient's
-// scope, at the moment the message is rendered — the stored reference is a fact
-// about the day the notice was written, never a permission.
+// DigestBody checks meeting links under the recipient’s own authority.
+// The guest reference stays on each notice for the sender’s visibility check.
 func (s *Store) DigestBody(ctx context.Context, user ids.UserID, w Window) ([]Notice, error) {
 	seat, err := deliverySeat(ctx, "reading your morning digest")
 	if err != nil {
@@ -335,7 +305,14 @@ func (s *Store) DigestBody(ctx context.Context, user ids.UserID, w Window) ([]No
 			return txErr
 		}
 		batched, txErr = onlyBatched(ctx, tx, user, held)
-		return txErr
+		if txErr != nil {
+			return txErr
+		}
+		var links bookingLinks
+		for i := range batched {
+			links.add(&batched[i])
+		}
+		return links.bind(ctx, tx)
 	}); err != nil {
 		return nil, fmt.Errorf("notices: reading the morning digest: %w", err)
 	}
@@ -416,7 +393,7 @@ func unreadInWindow(ctx context.Context, tx pgx.Tx, user ids.UserID, w Window) (
 			typed := ids.From[ids.ApprovalKind](approval)
 			n.ApprovalID = &typed
 		}
-		n.Target = resolvedNoticeTarget(n.Target, n.Kind, n.SystemText)
+		n.resolveTarget(noticeKey)
 		held = append(held, n)
 	}
 	return held, rows.Err()
