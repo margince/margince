@@ -15,10 +15,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/datatask"
-
-	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -105,7 +104,7 @@ func TestReplyReviewSkipsWhatChangedSinceTheReview(t *testing.T) {
 }
 
 // echoBrain answers every ref the request's schema names, so each batch gets
-// exactly the ids it asked about.
+// the ids it asked about.
 type echoBrain struct{ answer string }
 
 func (b echoBrain) Complete(_ context.Context, req model.Request) (model.Response, error) {
