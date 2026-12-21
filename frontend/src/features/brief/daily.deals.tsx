@@ -188,10 +188,14 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           </Badge>
           <span>{ownerText(row, t) ?? t("daily.deals.yours")}</span>
         </p>
+      </div>
+      <div className="daily-deal-reason">
         {said &&
           (said.voice ? (
             <div className="daily-deal-say">
-              <Voice kind="insight">{said.text}</Voice>
+              <Voice kind="insight" wide>
+                {said.text}
+              </Voice>
             </div>
           ) : (
             <p className="daily-deal-say">{said.text}</p>
