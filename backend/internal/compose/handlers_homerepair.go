@@ -61,7 +61,7 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 			classifier = NewOwedClassifier(h.pool, nil, h.now, slog.Default())
 		}
 		if source == repairSourceReply {
-			review, err = previewHomeRepairReplies(ctx, h.pool, classifier.brain, after, scope, in.Limit, h.now(), h.now)
+			review, err = previewHomeRepairReplies(ctx, h.pool, h.replyBrain, after, scope, in.Limit, h.now(), h.now)
 		} else {
 			review, err = classifier.previewHomeRepairVerdicts(ctx, after, scope, in.Limit, h.now())
 		}

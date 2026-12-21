@@ -50,8 +50,8 @@ func TestReviewedReplyVerdictIsNarrowedAndProtected(t *testing.T) {
 			t.Fatalf("seed verdict: %v %v", wrote, err)
 		}
 	}
-	brain := replyReviewBrain{text: `{"results":[{"id":"m1","label":"other","confidence":0.95,"reply":"positive"},{"id":"m2","label":"other","confidence":0.95,"reply":"positive"}]}`}
-	server := &Server{dataTaskHandlers: dataTaskHandlers{pool: e.Pool, clock: func() time.Time { return now }, classifier: NewOwedClassifier(e.Pool, brain, func() time.Time { return now }, slog.Default())}, log: slog.Default()}
+	brain := replyReviewBrain{text: `{"results":[{"id":"m1","label":"other","confidence":0.95,"reply":"positive"}]}`}
+	server := &Server{dataTaskHandlers: dataTaskHandlers{pool: e.Pool, clock: func() time.Time { return now }, replyBrain: brain}, log: slog.Default()}
 	preview := func(body string) (int, []crmcontracts.HomeRepairTask) {
 		response := httptest.NewRecorder()
 		server.PreviewHomeRepair(response, httptest.NewRequest(http.MethodPost, "/v1/admin/home-repair/preview", bytes.NewBufferString(body)).WithContext(operator))

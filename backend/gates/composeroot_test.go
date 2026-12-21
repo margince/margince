@@ -554,8 +554,8 @@ const (
 	// Raised by 225 for the demo Home writer and its reader, version and correction checks.
 	// Raised by 123 for the narrowed classification review cases.
 	// Raised by 13 for the signature phone link test.
-	// Raised by 215 for the reviewed reply verdict cases.
-	composeRootTestLines = 381_716
+	// Raised by 216 for the reviewed reply verdict cases.
+	composeRootTestLines = 381_717
 )
 
 // A read under these floors stopped early or read the wrong place, and would

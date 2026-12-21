@@ -90,12 +90,15 @@ figure are not part of this slice.
 The same preview takes `source` set to `reply` for the reply verdict the capture classifier
 judged on inbound mail. It re-asks that classifier about the stored text only, and a confident
 answer that differs from the stored one is offered as a rewrite. It must name chosen mail
-(`activity_ids` or a window), so it is never a walk over every judged message. The attention
+with `activity_ids`, `occurred_from` or `occurred_to`, so it is never a walk over every judged
+message. One lower bound alone is allowed and can select a long range; page it with `after`, 25
+messages at a time. The attention
 label is not re-run, because it keeps no author record to protect.
 
 A verdict is rewritten only while its history and audit show a machine as the last author. Any
-human correction, a mail with an incomplete body or a mail the model may not read stays protected
-and shows a reason. A rewrite adds a history row and an audit entry naming the run, and a
+human correction or an earlier reviewed rewrite, and a mail with an incomplete body, stays
+protected and shows a reason. Archived mail and mail the reader may not read, the model may not
+read or a restriction covers is left out before the preview and does not appear on the page. A rewrite adds a history row and an audit entry naming the run, and a
 rewritten verdict is itself protected from a second rewrite. Access and activation are as for the
 owed verdict.
 
