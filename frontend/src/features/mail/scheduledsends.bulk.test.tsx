@@ -207,7 +207,7 @@ it("leaves a message whose old moment has passed where the move put it", async (
   ]);
 });
 
-it("does not move a held message back, since the move released it", async () => {
+it("offers no Undo when every moved message was held, since the move released them", async () => {
   const user = userEvent.setup();
   const { calls } = mountQueue([
     waiting(1, { status: "held" }),
@@ -216,8 +216,8 @@ it("does not move a held message back, since the move released it", async () => 
   await user.click(await screen.findByRole("button", { name: /^Needs you/ }));
   await tickAll(user, "Quote 1");
   await moveTomorrow(user, 2);
-  await user.click(await screen.findByRole("button", { name: "Undo" }));
-  expect(await screen.findByText("2 messages not moved back")).toBeTruthy();
+  expect(await screen.findByText(/^2 messages moved to /)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   expect(patches(calls)).toHaveLength(2);
 });
 
@@ -401,4 +401,23 @@ it("hands Escape's focus to the trigger once a key-opened picker has saved", asy
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(trigger).toHaveFocus();
+});
+
+it("closes the bulk picker when a row is unticked from outside it", async () => {
+  const user = userEvent.setup();
+  mountQueue([waiting(1), waiting(2), waiting(3)]);
+  await tickAll(user, "Quote 1");
+  await user.click(
+    screen.getByRole("button", { name: "Reschedule 3 messages" }),
+  );
+  await screen.findByRole("dialog", { name: "Reschedule 3 messages" });
+
+  act(() => box("Quote 2").focus());
+  await user.keyboard(" ");
+
+  expect(box("Quote 2")).not.toBeChecked();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Reschedule 2 messages" }),
+  ).toBeTruthy();
 });

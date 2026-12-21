@@ -140,7 +140,7 @@ export function useBulkMove(
       ]),
       {
         tone: first ? "success" : "warning",
-        action: first
+        action: moved.some(({ before }) => undoable(before))
           ? undoAction(t("sched.undo"), () => undo(moved))
           : undefined,
       },

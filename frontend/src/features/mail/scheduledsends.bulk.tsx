@@ -217,6 +217,8 @@ export function QueueBulkBar({
         />
         <SelectionCount count={picked.selected.size} />
         <BulkReschedule
+          // A new set of ticks closes the picker, so a save never moves a row it no longer holds.
+          key={picked.selectedRows.map(sendKey).join(" ")}
           ticked={picked.selectedRows}
           now={now}
           readerZone={readerZone}
