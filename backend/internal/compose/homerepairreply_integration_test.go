@@ -36,6 +36,8 @@ func TestReviewedReplyVerdictIsNarrowedAndProtected(t *testing.T) {
 	permissions.Objects = maps.Clone(permissions.Objects)
 	permissions.Objects["data_task"] = principal.ObjectGrant{Read: true, Update: true}
 	operator := e.As(e.AdminUser, nil, permissions)
+	e.GrantRole(t, e.AdminUser, "admin")
+	e.WsExec(t, `UPDATE role SET permissions=jsonb_set(permissions,'{objects,data_task}','{"read":true,"update":true,"create":false,"delete":false}'::jsonb) WHERE key='admin'`)
 	system := principal.SystemActing(operator, "system:review-fixture")
 	store := activities.NewStore(e.DB())
 	var mail [2]ids.UUID
