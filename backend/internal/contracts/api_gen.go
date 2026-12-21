@@ -5457,13 +5457,16 @@ func (e CaptureTraceEntryOutcomeNow) Valid() bool {
 
 // Defines values for CaptureTraceFilingHook.
 const (
-	CaptureTraceFilingHookDeal    CaptureTraceFilingHook = "deal"
-	CaptureTraceFilingHookParties CaptureTraceFilingHook = "parties"
+	CaptureTraceFilingHookCounterparty CaptureTraceFilingHook = "counterparty"
+	CaptureTraceFilingHookDeal         CaptureTraceFilingHook = "deal"
+	CaptureTraceFilingHookParties      CaptureTraceFilingHook = "parties"
 )
 
 // Valid indicates whether the value is a known member of the CaptureTraceFilingHook enum.
 func (e CaptureTraceFilingHook) Valid() bool {
 	switch e {
+	case CaptureTraceFilingHookCounterparty:
+		return true
 	case CaptureTraceFilingHookDeal:
 		return true
 	case CaptureTraceFilingHookParties:
@@ -5477,11 +5480,14 @@ func (e CaptureTraceFilingHook) Valid() bool {
 const (
 	CaptureTraceFilingResultAmbiguous      CaptureTraceFilingResult = "ambiguous"
 	CaptureTraceFilingResultFailed         CaptureTraceFilingResult = "failed"
+	CaptureTraceFilingResultHeld           CaptureTraceFilingResult = "held"
 	CaptureTraceFilingResultIgnored        CaptureTraceFilingResult = "ignored"
+	CaptureTraceFilingResultLinkOnly       CaptureTraceFilingResult = "link_only"
 	CaptureTraceFilingResultLinked         CaptureTraceFilingResult = "linked"
 	CaptureTraceFilingResultMoved          CaptureTraceFilingResult = "moved"
 	CaptureTraceFilingResultNone           CaptureTraceFilingResult = "none"
 	CaptureTraceFilingResultPartiesChanged CaptureTraceFilingResult = "parties_changed"
+	CaptureTraceFilingResultRenamed        CaptureTraceFilingResult = "renamed"
 	CaptureTraceFilingResultRetracted      CaptureTraceFilingResult = "retracted"
 )
 
@@ -5492,7 +5498,11 @@ func (e CaptureTraceFilingResult) Valid() bool {
 		return true
 	case CaptureTraceFilingResultFailed:
 		return true
+	case CaptureTraceFilingResultHeld:
+		return true
 	case CaptureTraceFilingResultIgnored:
+		return true
+	case CaptureTraceFilingResultLinkOnly:
 		return true
 	case CaptureTraceFilingResultLinked:
 		return true
@@ -5501,6 +5511,8 @@ func (e CaptureTraceFilingResult) Valid() bool {
 	case CaptureTraceFilingResultNone:
 		return true
 	case CaptureTraceFilingResultPartiesChanged:
+		return true
+	case CaptureTraceFilingResultRenamed:
 		return true
 	case CaptureTraceFilingResultRetracted:
 		return true
@@ -44389,7 +44401,7 @@ type CaptureTraceEntry struct {
 	// Counterparty Only when payload_capture_enabled, and never for an erased subject.
 	Counterparty *string `json:"counterparty,omitempty"`
 
-	// Filing Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later.
+	// Filing Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. For a chat message the decision is how its sender is filed: `renamed`, `link_only` or `held`.
 	Filing     *CaptureTraceFiling `json:"filing,omitempty"`
 	Id         openapi_types.UUID  `json:"id"`
 	OccurredAt time.Time           `json:"occurred_at"`
@@ -44416,7 +44428,7 @@ type CaptureTraceEntryOutcome string
 // CaptureTraceEntryOutcomeNow The bucket this message counts under today. Equal to `outcome` unless the message was deferred and the sender has since been judged: a `real` result reads as captured and a noise, rejected or suppressed one as suppressed, because the question that made the outcome provisional has been answered. The funnel counts are grouped by this same expression, so a list filtered on it agrees with the counters above it; they disagreed, and the screen said `SENT FOR A VERDICT 49` over forty-nine rows each reading `judged noise`.
 type CaptureTraceEntryOutcomeNow string
 
-// CaptureTraceFiling Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later.
+// CaptureTraceFiling Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. For a chat message the decision is how its sender is filed: `renamed`, `link_only` or `held`.
 type CaptureTraceFiling struct {
 	Actor string `json:"actor"`
 
@@ -84137,9 +84149,17 @@ type ActivateHomeRepairJSONBody struct {
 
 // PreviewHomeRepairJSONBody defines parameters for PreviewHomeRepair.
 type PreviewHomeRepairJSONBody struct {
-	After  *openapi_types.UUID              `json:"after,omitempty"`
-	Limit  int                              `json:"limit" maximum:"1000" minimum:"1"`
-	Source *PreviewHomeRepairJSONBodySource `json:"source,omitempty"`
+	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for source `verdict`.
+	ActivityIds *[]openapi_types.UUID `json:"activity_ids,omitempty"`
+	After       *openapi_types.UUID   `json:"after,omitempty"`
+	Limit       int                   `json:"limit" maximum:"1000" minimum:"1"`
+
+	// OccurredFrom Review only mail that occurred at or after this time. Only for source `verdict`.
+	OccurredFrom *time.Time `json:"occurred_from,omitempty"`
+
+	// OccurredTo Review only mail that occurred before this time. Only for source `verdict`.
+	OccurredTo *time.Time                       `json:"occurred_to,omitempty"`
+	Source     *PreviewHomeRepairJSONBodySource `json:"source,omitempty"`
 }
 
 // PreviewHomeRepairJSONBodySource defines parameters for PreviewHomeRepair.

@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -46,14 +47,18 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 	if in.Source != nil {
 		source = string(*in.Source)
 	}
+	scope, err := previewReviewScope(in)
+	if err != nil || (source != repairSourceVerdict && scope.Narrowed()) {
+		httperr.Write(w, r, apperrors.ErrInvalidArgument)
+		return
+	}
 	var review datatask.ReviewRequest
-	var err error
 	if source == repairSourceVerdict {
 		classifier := h.classifier
 		if classifier == nil {
 			classifier = NewOwedClassifier(h.pool, nil, h.now, slog.Default())
 		}
-		review, err = classifier.previewHomeRepairVerdicts(ctx, after, in.Limit, h.now())
+		review, err = classifier.previewHomeRepairVerdicts(ctx, after, scope, in.Limit, h.now())
 	} else {
 		err = InstallationDB(h.pool).Tx(ctx, func(tx pgx.Tx) error {
 			var err error
@@ -72,6 +77,25 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
+}
+
+// maxPreviewActivityIDs is one classification page, the most a review reads.
+const maxPreviewActivityIDs = 25
+
+// previewReviewScope keeps an absent id list (every candidate) apart from an
+// empty one, which selects nothing and is refused rather than widened.
+func previewReviewScope(in crmcontracts.PreviewHomeRepairJSONBody) (activities.OwedReviewScope, error) {
+	scope := activities.OwedReviewScope{From: in.OccurredFrom, To: in.OccurredTo}
+	if in.ActivityIds == nil {
+		return scope, nil
+	}
+	if len(*in.ActivityIds) == 0 || len(*in.ActivityIds) > maxPreviewActivityIDs {
+		return scope, apperrors.ErrInvalidArgument
+	}
+	for _, id := range *in.ActivityIds {
+		scope.IDs = append(scope.IDs, ids.UUID(id))
+	}
+	return scope, nil
 }
 
 func (h dataTaskHandlers) ActivateHomeRepair(w http.ResponseWriter, r *http.Request) {

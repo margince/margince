@@ -17689,22 +17689,28 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "das Unternehmen hat auch ein laufendes Projekt, ein Mitglied wurde gefragt",
   "captureActivity.filing.basis.ambiguous":
     "mehrere Deals passen, ein Mitglied wurde gefragt",
-  "captureActivity.filing.ext.linked":
-    "{unit} hat sie einem Deal zugeordnet: {reason}",
+  "captureActivity.filing.ext.linked": "{unit} hat sie einem Deal zugeordnet",
   "captureActivity.filing.ext.none":
-    "{unit} hat sie von jedem Deal ferngehalten: {reason}",
+    "{unit} hat sie von jedem Deal ferngehalten",
   "captureActivity.filing.ext.ambiguous":
-    "{unit} hat die möglichen Deals eingegrenzt: {reason}",
+    "{unit} hat die möglichen Deals eingegrenzt",
   "captureActivity.filing.ext.parties_changed":
-    "{unit} hat Kontakte und Unternehmen geändert, nach denen sie gelesen wurde: {reason}",
+    "{unit} hat Kontakte und Unternehmen geändert, nach denen sie gelesen wurde",
   "captureActivity.filing.ext.failed":
     "{unit} ist ausgefallen, deshalb bleibt die Mail unzugeordnet und wird später erneut versucht",
+  "captureActivity.filing.ext.chat_failed": "{unit} hat nicht geantwortet",
   "captureActivity.filing.ext.ignored":
-    "Die Antwort von {unit} wurde ignoriert: {reason}",
+    "Die Antwort von {unit} wurde ignoriert",
   "captureActivity.filing.ext.moved":
-    "{unit} hat die Deal-Zuordnung verschoben: {reason}",
+    "{unit} hat die Deal-Zuordnung verschoben",
   "captureActivity.filing.ext.retracted":
-    "{unit} hat die Deal-Zuordnung zurückgenommen: {reason}",
+    "{unit} hat die Deal-Zuordnung zurückgenommen",
+  "captureActivity.filing.ext.renamed":
+    "{unit} hat einen neuen Namen für den Kontakt angefragt",
+  "captureActivity.filing.ext.link_only":
+    "{unit} hat darum gebeten, sie nur unter einem bestehenden Kontakt abzulegen",
+  "captureActivity.filing.ext.held":
+    "{unit} hat darum gebeten, sie zurückzuhalten",
   "captureActivity.outcome.deferred_capped": "Nicht geplant",
   "captureActivity.outcome.deferred_sent":
     "Zur Prüfung der Absendeadresse gesendet",
