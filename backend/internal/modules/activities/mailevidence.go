@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
@@ -180,14 +181,27 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		e.BodyState = "incomplete"
 	}
 	e.Authored = bounded
-	// Authored text drops blank lines and the capture preamble, so the history
-	// is cut where the sender's own lines end, never after the authored text.
-	_, own := mailquote.Preamble(body)
-	lines := strings.Split(strings.ReplaceAll(own, "\r\n", "\n"), "\n")
-	if end := mailquote.OwnTextEnd(lines, s.Subject); authored != "" && !e.Excerpt && end < len(lines) {
-		e.Quoted = textcut.HeadTail(strings.TrimSpace(credentialmask.MaskText(strings.Join(lines[end:], "\n"))), 1850)
+	if authored != "" && !e.Excerpt {
+		e.Quoted = quotedHistory(body, s.Subject)
 	}
 	return e, nil
+}
+
+// quotedHistory is the text below the sender's own lines. Authored text drops
+// blank lines and the capture preamble, so the cut is found on the body itself.
+func quotedHistory(body, subject string) string {
+	_, own := mailquote.Preamble(body)
+	lines := strings.Split(strings.ReplaceAll(own, "\r\n", "\n"), "\n")
+	// authoredMail drops an indented quote marker too, so the cut must find it.
+	marked := make([]string, len(lines))
+	for i, line := range lines {
+		marked[i] = strings.TrimLeftFunc(line, unicode.IsSpace)
+	}
+	end := mailquote.OwnTextEnd(marked, subject)
+	if end >= len(lines) {
+		return ""
+	}
+	return textcut.HeadTail(strings.TrimSpace(credentialmask.MaskText(strings.Join(lines[end:], "\n"))), 1850)
 }
 
 // Remove marked quotes before checking for a sign-off so an inline answer survives.

@@ -8,17 +8,13 @@ fixture:
   body: |-
     Hi Khoa,
 
-    Here is the status after this week's workshops with the site teams. The warehouse team finished the label printer rollout on Tuesday, and scanning errors dropped in the first two days. The finance team still checks the first invoices by hand, which we expect to end once the tax codes are mapped. Our IT colleagues moved the test system to the new network segment, so the remote access step from last month is no longer needed.
+    Here is the status after this week's workshops with the site teams. The warehouse team finished the data cleanup for the item master on Tuesday, two days ahead of plan, and the remaining duplicates are now on one shared list that the planners review every morning.
 
-    Here is the status after this week's workshops with the site teams. The warehouse team finished the label printer rollout on Tuesday, and scanning errors dropped in the first two days. The finance team still checks the first invoices by hand, which we expect to end once the tax codes are mapped. Our IT colleagues moved the test system to the new network segment, so the remote access step from last month is no longer needed.
+    Training went well. Twenty-two users across both sites completed the first session on receiving and put-away, and the second session on picking is booked for next Wednesday. Feedback was mostly about screen layout on the handheld scanners, which our designer is adjusting this week.
 
-    Here is the status after this week's workshops with the site teams. The warehouse team finished the label printer rollout on Tuesday, and scanning errors dropped in the first two days. The finance team still checks the first invoices by hand, which we expect to end once the tax codes are mapped. Our IT colleagues moved the test system to the new network segment, so the remote access step from last month is no longer needed.
+    On integration, the order feed from the shop now runs every fifteen minutes in the test environment without errors for five days in a row. The invoice export still needs one mapping change for credit notes; our developer has the change ready and will deploy it to test on Monday.
 
-    Here is the status after this week's workshops with the site teams. The warehouse team finished the label printer rollout on Tuesday, and scanning errors dropped in the first two days. The finance team still checks the first invoices by hand, which we expect to end once the tax codes are mapped. Our IT colleagues moved the test system to the new network segment, so the remote access step from last month is no longer needed.
-
-    Here is the status after this week's workshops with the site teams. The warehouse team finished the label printer rollout on Tuesday, and scanning errors dropped in the first two days. The finance team still checks the first invoices by hand, which we expect to end once the tax codes are mapped. Our IT colleagues moved the test system to the new network segment, so the remote access step from last month is no longer needed.
-
-    Here is the status after this week's workshops with the site teams. The warehouse team finished the label printer rollout on Tuesday, and scanning errors dropped in the first two days. The finance team still checks the first invoices by hand, which we expect to end once the tax codes are mapped. Our IT colleagues moved the test system to the new network segment, so the remote access step from last month is no longer needed.
+    Risks are unchanged from last week. The label printers at the second site arrive on 9 January, which leaves enough time for the go-live, and the network upgrade there finished last Friday. We will send the full cut-over plan with names and times by the end of next week.
 
     One question before the steering meeting: could you confirm whether your technician can be on site on 14 January for the go-live?
 expect:
