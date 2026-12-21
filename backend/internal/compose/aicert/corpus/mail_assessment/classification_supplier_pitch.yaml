@@ -1,0 +1,24 @@
+name: classification_supplier_pitch
+task: mail_assessment
+site: classification
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+fixture:
+  subject: "E40 electric pallet lifter | Application enquiry"
+  files: true
+  body: |-
+    Hello,
+
+    We supply the E40 electric pallet lifter for warehouses and light production. Does your team have a current or upcoming need for this type of product? Which department and who on that team would be the right person to talk to?
+
+    Our catalogue and price list are attached.
+
+    Best regards,
+    Sales team
+expect:
+  outcome: accepted
+  answer: "no"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

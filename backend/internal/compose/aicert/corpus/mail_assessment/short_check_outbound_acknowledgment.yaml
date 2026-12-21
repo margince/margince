@@ -1,0 +1,25 @@
+name: short_check_outbound_acknowledgment
+task: mail_assessment
+site: short_check
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+fixture:
+  subject: "Re: Rolling forecast"
+  direction: outbound
+  body: |-
+    Hey Henrik,
+
+    Thanks for the update, noted. Wishing you all a good start into the new year.
+
+    Best,
+    Tobias
+
+    On Fri, 18 Dec 2026, Henrik Lindqvist wrote:
+    > Hi Tobias, the rolling forecast for January is attached. No changes from our side.
+expect:
+  outcome: accepted
+  answer: "no"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

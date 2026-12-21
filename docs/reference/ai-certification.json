@@ -5,7 +5,7 @@
     "sites_best_partial": 0,
     "sites_best_stale": 18,
     "sites_absent": 7,
-    "scenarios": 421,
+    "scenarios": 436,
     "records": 468,
     "bindings": 17,
     "self_judged_records": 0
@@ -30183,10 +30183,34 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_ordinary.yaml"
         },
         {
+          "name": "action_check_outbound_asks_buyer",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_outbound_asks_buyer.yaml"
+        },
+        {
+          "name": "action_check_outbound_promise",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_outbound_promise.yaml"
+        },
+        {
           "name": "action_check_specific",
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_specific.yaml"
+        },
+        {
+          "name": "action_check_supplier_pitch_question",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_supplier_pitch_question.yaml"
+        },
+        {
+          "name": "action_check_vietnamese_request",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_vietnamese_request.yaml"
         }
       ],
       "records": []
@@ -30201,16 +30225,52 @@
       "recommended": null,
       "scenarios": [
         {
+          "name": "classification_address_change_autoreply",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_address_change_autoreply.yaml"
+        },
+        {
+          "name": "classification_calendar_acceptance",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_calendar_acceptance.yaml"
+        },
+        {
+          "name": "classification_distributor_reply",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_distributor_reply.yaml"
+        },
+        {
+          "name": "classification_long_newsletter",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_long_newsletter.yaml"
+        },
+        {
           "name": "classification_ordinary",
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_ordinary.yaml"
         },
         {
+          "name": "classification_outbound_outreach",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_outbound_outreach.yaml"
+        },
+        {
           "name": "classification_specific",
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_specific.yaml"
+        },
+        {
+          "name": "classification_supplier_pitch",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_supplier_pitch.yaml"
         }
       ],
       "records": []
@@ -30224,6 +30284,12 @@
       "best_state": "absent",
       "recommended": null,
       "scenarios": [
+        {
+          "name": "context_check_captured_reply",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/context_check_captured_reply.yaml"
+        },
         {
           "name": "context_check_ordinary",
           "expects": "accepted",
@@ -30249,6 +30315,12 @@
       "recommended": null,
       "scenarios": [
         {
+          "name": "passage_long_mail_last_line",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/passage_long_mail_last_line.yaml"
+        },
+        {
           "name": "passage_ordinary",
           "expects": "accepted",
           "graded_by": "mechanical",
@@ -30272,6 +30344,18 @@
       "best_state": "absent",
       "recommended": null,
       "scenarios": [
+        {
+          "name": "privacy_access_token_notice",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_access_token_notice.yaml"
+        },
+        {
+          "name": "privacy_interview_feedback",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_interview_feedback.yaml"
+        },
         {
           "name": "privacy_ordinary",
           "expects": "accepted",
@@ -30301,6 +30385,12 @@
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_ordinary.yaml"
+        },
+        {
+          "name": "short_check_outbound_acknowledgment",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_outbound_acknowledgment.yaml"
         },
         {
           "name": "short_check_specific",
