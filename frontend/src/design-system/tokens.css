@@ -695,8 +695,7 @@
   --fontLead: var(--fontWeightRegular) 1.3125rem / 2.5rem var(--fontFamilyBody);
 
   /* The voice: every sentence Margince wrote, in the serif at weight 400. */
-  --fontVoice:
-    var(--fontWeightRegular) 0.875rem / 1.25rem var(--fontFamilySerif);
+  --fontVoice: var(--fontWeightRegular) 0.875rem / 1.25 var(--fontFamilySerif);
 
   /* The Daily's printed furniture: section titles, the section tabs at three
      widths, and the dateline. Type the paper sets, not Margince speaking. */

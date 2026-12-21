@@ -3,6 +3,7 @@
 
 import type { AriaAttributes, ReactNode } from "react";
 import { useT } from "../i18n";
+import { VerifiedFilled } from "./materialsymbols";
 import "./voice.css";
 
 export type VoiceElement = "p" | "span" | "div" | "li" | "h2" | "h3" | "h4";
@@ -42,6 +43,7 @@ export function Voice({
             voice is still named by its words alone. */}
         {!follows && (
           <span className="voice-name" aria-hidden="true">
+            <VerifiedFilled />
             {t("ob.ai.speakerName")}
           </span>
         )}

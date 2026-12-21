@@ -267,7 +267,7 @@ A screen sets these words with the `Voice` component (`frontend/src/design-syste
 
 `Geist Serif` ships weight 400 only, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. The few letters it has no glyph for come from Newsreader, which the browser fetches only for a text that holds one. Its tokens all set weight 400. `fonts.css` declares its bold as the same file, so a bold request draws the regular letters.
 
-Only `voice.css` reads the token `--fontVoice` (14 on a 20 line); a feature uses the component instead. `census/rules/voice.census.ts` fails a token read or the family's name anywhere else, and `check-font-lock.sh` refuses the family outside the tokens. The product serves the face from its own origin and never loads a font from a third-party host.
+Only `voice.css` reads the token `--fontVoice` (14 on a line of 1.25); a feature uses the component instead. `census/rules/voice.census.ts` fails a token read or the family's name anywhere else, and `check-font-lock.sh` refuses the family outside the tokens. The product serves the face from its own origin and never loads a font from a third-party host.
 
 **Size answers the context; level answers the structure**. The size of a heading says what it
 leads into, and where. Brand and sales pages sit at the top of the ladder. The title of a product
@@ -305,7 +305,7 @@ target for that new build. The shipped sheet may not match it.
 | Display figure | **Outfit**, tabular | The one figure a report view leads with, such as Sales won, at `--fontDisplayFigure`. It sits beside the line of how it was reached. It stays smaller than the greeting, so the readings and the first action fit the first screen. |
 | Body and UI | **Geist** | Everything else, prose included. |
 | Figures | **Geist**, tabular (`.t-num`) | Every amount, count, share in %, length of time and date in a row or a cell. An id is plain body type. |
-| Margince's words | **Geist Serif**, weight 400 | What Margince wrote, on every screen: its sentences and the titles of tasks it filed, through the `Voice` component at 14 on a 20 line. Never a name, a number, a label, a button, the buyer's words or the user's own. |
+| Margince's words | **Geist Serif**, weight 400 | What Margince wrote, on every screen: its sentences and the titles of tasks it filed, through the `Voice` component at 14 on a line of 1.25. Never a name, a number, a label, a button, the buyer's words or the user's own. |
 | Code | **Geist** `Mono` | `<pre>`, `<code>` and `<samp>` through one rule in `base.css`, and the `.code-block` surface; nothing else. A `<kbd>` is body type. |
 
 ## 5. Space, shape, depth

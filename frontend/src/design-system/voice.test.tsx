@@ -40,8 +40,8 @@ describe("Voice", () => {
     expect(voice?.tagName).toBe("SPAN");
     expect(voice?.parentElement?.tagName).toBe("P");
     expect(
-      [...(voice?.querySelectorAll("*") ?? [])].every(
-        (inside) => inside.tagName === "SPAN",
+      [...(voice?.querySelectorAll("*") ?? [])].every((inside) =>
+        ["SPAN", "svg", "path"].includes(inside.tagName),
       ),
     ).toBe(true);
   });

@@ -18,6 +18,7 @@ span.voice {
 .voice-bubble {
   min-inline-size: 0;
   padding: calc(var(--space-3) / 2) var(--space-2) calc(var(--space-1) - 1px);
+  border: 1px solid var(--accentMed);
   border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--accentLight) 60%, transparent);
   color: var(--textPrimary);
@@ -31,18 +32,17 @@ span.voice {
 .voice-name {
   display: flex;
   align-items: center;
-  gap: calc(var(--space-1) - 1px);
+  gap: calc(var(--space-1) / 2);
+  margin-block-end: calc(var(--space-1) / 2);
   color: var(--textSecondary);
   font: var(--fontAttribution);
   user-select: none;
 }
-.voice-name::before {
-  content: "";
+.voice-name > svg {
   flex: none;
-  inline-size: var(--space-2);
-  block-size: var(--space-2);
-  border-radius: calc(var(--r-xs) - 1px);
-  background: var(--accentText);
+  inline-size: calc(var(--space-5) / 2);
+  block-size: calc(var(--space-5) / 2);
+  fill: var(--accent);
 }
 
 /* A name, a link, a control or a source inside the voice is not Margince's
