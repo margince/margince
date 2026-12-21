@@ -12,6 +12,9 @@ import { FilingLine } from "./capture-filing";
 
 afterEach(cleanup);
 
+// The hook point of a chat counterparty answer, read from the catalog.
+const CHAT_HOOK = en["extIngest.refusal.counterparty"] as "counterparty";
+
 function show(filing: Parameters<typeof FilingLine>[0]["filing"]) {
   render(
     <LocaleProvider>
@@ -61,7 +64,7 @@ describe("the filing line", () => {
     expect(
       show({
         actor: "vip-rules",
-        hook: "counterparty",
+        hook: CHAT_HOOK,
         result: "held",
         reason: "vip",
       }),
@@ -72,7 +75,7 @@ describe("the filing line", () => {
 
   it("leaves out the separator when the unit gave no reason", () => {
     expect(
-      show({ actor: "vip-rules", hook: "counterparty", result: "renamed" })
+      show({ actor: "vip-rules", hook: CHAT_HOOK, result: "renamed" })
         .textContent,
     ).toBe(
       en["captureActivity.filing.ext.renamed"].replace("{unit}", "vip-rules"),
