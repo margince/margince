@@ -42,7 +42,11 @@ describe("a routing slice", () => {
   // Absent is what the server reads as "no decision model"; a key holding
   // undefined serializes the same but is not the same document.
   it("deletes the decision key rather than setting it to undefined", () => {
-    const next = withSlice(DOC, { kind: "decisions", binding: undefined });
+    const next = withSlice(DOC, {
+      kind: "decisions",
+      tier: "default",
+      binding: undefined,
+    });
     expect("decisions" in next).toBe(false);
   });
 
@@ -73,8 +77,12 @@ describe("a routing slice", () => {
     ).toBe(false);
     expect(
       sameSlice(
-        { kind: "decisions", binding: undefined },
-        { kind: "decisions", binding: { provider: "jev", model: "x" } },
+        { kind: "decisions", tier: "default", binding: undefined },
+        {
+          kind: "decisions",
+          tier: "default",
+          binding: { provider: "jev", model: "x" },
+        },
       ),
     ).toBe(false);
   });

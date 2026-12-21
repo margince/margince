@@ -1,7 +1,8 @@
 <!-- prose:plain -->
 # Certify a decision site
 
-A `decisions:` lane answers every site with a decision form, as soon as the config binds it.
+A `decisions:` lane answers every site with a decision form that asks it, as soon as the config binds
+it. A `premium_decisions:` lane does the same for the sites that ask it.
 Like the rung of any other task's ladder, it needs no certification row to serve. Certification is
 **advisory**. It measures how often a (task, site, provider, model) binding is right, against graded
 scenarios. Then it writes a record to the generated table

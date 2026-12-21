@@ -191,10 +191,7 @@ func switchedCertification(cfg RoutingConfig, task Task, tier Tier, served strin
 // leadingTierOf is the rung task is first sent to under cfg, read through the
 // ladder the router walks.
 func leadingTierOf(cfg RoutingConfig, task Task) Tier {
-	if task == TaskMailAssessment {
-		return TierPremium
-	}
-	if ladder := cfg.Ladder(task); len(ladder) > 0 {
+	if ladder := cfg.PlanFor(task).Ladder(task); len(ladder) > 0 {
 		return ladder[0]
 	}
 	return ""
@@ -251,9 +248,6 @@ func unusedTiers(cfg RoutingConfig) []string {
 	used := map[string]bool{}
 	for _, band := range []string{BandNormal, BandDegraded, BandQueued} {
 		for _, row := range FeatureRoutes(cfg, cfg, band) {
-			if Task(row.Task) == TaskMailAssessment {
-				continue
-			}
 			for _, ref := range row.EffectiveCandidates {
 				used[ref.Tier] = true
 			}

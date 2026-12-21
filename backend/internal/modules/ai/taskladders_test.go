@@ -77,7 +77,7 @@ func TestConfiguredSingleRungDoesNotFallBackAfterProviderError(t *testing.T) {
 		TierPremium:    stubClient{err: errors.New("premium down")},
 		TierCheapCloud: stubClient{resp: model.Response{Text: "cheap answer"}},
 	}, nil, ProfileCloudFrontier, stubMeter{}, unlimitedBudget{}, calls, nil, false, nil)
-	router.install(router.binding().withConfig(cfg, nil))
+	router.install(router.binding().withConfig(cfg, decisionLanes{}))
 	_, _, err = router.Complete(wsContext(t), TaskAgentLoop, model.Request{
 		Subjects: model.AboutNoContact("a scheduled run"), Messages: []model.Message{{Role: "user", Content: "hi"}},
 	})
@@ -230,7 +230,7 @@ func TestTheLeadTierAndTheCallFlowReadTheRoutersOrder(t *testing.T) {
 	}
 	router := assembleRouter(map[Tier]model.Client{}, NewFakeClient(), ProfileCloudFrontier, &memMeter{}, StaticBudget(100),
 		&fakeCallStore{}, map[Tier]routeMeta{}, false, nil)
-	router.install(router.binding().withConfig(stock, nil))
+	router.install(router.binding().withConfig(stock, decisionLanes{}))
 	if got := router.TaskOrder(TaskAgentLoop); !slices.Equal(got, order) {
 		t.Errorf("the router walks agent_loop %v, want %v", got, order)
 	}
@@ -327,7 +327,7 @@ func TestHomeReviewPreviewAndDispatchAgree(t *testing.T) {
 			if leadingTierOf(cfg, TaskHomeReview) != tc.want || !slices.Contains(TaskLadder(TaskHomeReview), tc.want) {
 				t.Fatalf("invalid leading tier for %s", tc.name)
 			}
-			b := (binding{}).withConfig(cfg, nil)
+			b := (binding{}).withConfig(cfg, decisionLanes{})
 			order, ok := b.ladder(TaskHomeReview)
 			if !ok || !slices.Equal(order, []Tier{tc.want}) {
 				t.Fatalf("dispatch %v, want %s", order, tc.want)

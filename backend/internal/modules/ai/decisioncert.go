@@ -31,17 +31,20 @@ type DecisionCert struct {
 // confidence (1 - 0.1^(1/15)); one kept answer bounded nothing.
 const DecisionMinKept = 15
 
-// UncertifiedDecisionSites names each decision site, as task/site, that the
-// bound lane's provider and model hold no certified row for in the generated
+// UncertifiedDecisionSites names each decision site, as task/site, asked on
+// tier whose lane's provider and model hold no certified row in the generated
 // table (decisioncert_gen.go). The lane answers those sites all the same: a row
 // is the operator's evidence for the binding, never a gate on it.
-func (cfg RoutingConfig) UncertifiedDecisionSites() []string {
-	lane := cfg.Decisions
+func (cfg RoutingConfig) UncertifiedDecisionSites(tier DecisionTier) []string {
+	lane := cfg.DecisionsOn(tier)
 	if lane == nil {
 		return nil
 	}
 	var sites []string
 	for _, task := range DecisionTasks() {
+		if cfg.DecisionTierOf(task) != tier {
+			continue
+		}
 		for _, site := range SitesFor(task) {
 			key := DecisionCertKey{Task: task, Site: site.Name, Provider: lane.Provider, Model: lane.Model}
 			if _, certified := decisionCertified[key]; !certified {
@@ -52,14 +55,17 @@ func (cfg RoutingConfig) UncertifiedDecisionSites() []string {
 	return sites
 }
 
-// logUncertifiedDecisionSites warns, at boot and at save, where the lane
-// answers with no certified record behind it.
+// logUncertifiedDecisionSites warns, at boot and at save, where a decision
+// lane answers with no certified record behind it.
 func logUncertifiedDecisionSites(log *slog.Logger, cfg RoutingConfig) {
-	sites := cfg.UncertifiedDecisionSites()
-	if len(sites) == 0 {
-		return
+	for _, tier := range DecisionTiers() {
+		sites := cfg.UncertifiedDecisionSites(tier)
+		if len(sites) == 0 {
+			continue
+		}
+		lane := cfg.DecisionsOn(tier)
+		log.Warn(fmt.Sprintf("ai: routing: a decision lane is bound to a model with no current certified record for these sites "+
+			"(certified on at least %d kept answers, not stale); it answers them all the same", DecisionMinKept),
+			"decision_tier", string(tier), "provider", lane.Provider, "model", lane.Model, "sites", strings.Join(sites, ","))
 	}
-	log.Warn(fmt.Sprintf("ai: routing: the decisions lane is bound to a model with no current certified record for these sites "+
-		"(certified on at least %d kept answers, not stale); it answers them all the same", DecisionMinKept),
-		"provider", cfg.Decisions.Provider, "model", cfg.Decisions.Model, "sites", strings.Join(sites, ","))
 }

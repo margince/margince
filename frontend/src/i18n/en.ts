@@ -2297,6 +2297,12 @@ export const en = {
   "aiAdmin.activity": "Activity",
   "aiAdmin.model": "Model selected by policy",
   "aiAdmin.decisionSkip.unbound": "Decision model not used: none is bound.",
+  "aiAdmin.decisionSkip.mailUnbound":
+    "Mail assessment does not run until a decision model sits on its decision tier, with one of its tiers at that model’s host. Every other task runs on its tiers.",
+  "aiAdmin.decisionSkip.split_mail_hosts":
+    "Mail assessment does not run: none of its tiers answers at its decision model’s host.",
+  "aiAdmin.decisionSkip.mail_outside_eu":
+    "Mail assessment does not run: EU hosting is on, and the decision model is not hosted in the EU.",
   "aiAdmin.certification.certified": "{model} is certified for this task.",
   "aiAdmin.certification.degraded":
     "{model} is supported for this task with reduced quality.",
@@ -18646,12 +18652,13 @@ export const en = {
   "aiusage.sub":
     "Estimates for the chosen month, separate from the token allowance and from your provider bill.",
   "aiusage.col.task": "Task",
-  "aiTier.decide": "Decision model",
+  "aiTier.decide": "Default decision model",
   "aiTier.local_small": "Small local",
   "aiTier.cheap_cloud": "Everyday cloud",
   "aiTier.premium": "Premium",
   "aiTier.frontier": "Frontier",
   "aiTier.local_large": "Large local",
+  "aiTier.decidePremium": "Premium decision model",
   "aiTier.embeddings": "Embedding model",
   "aiusage.col.calls": "Calls",
   "aiusage.col.cached": "Cached",
@@ -19759,12 +19766,18 @@ export const en = {
     "Higher local-tier route; inspect the configured endpoint",
   "aiRouting.lane.embeddings": "Search and retrieval across records",
   "aiRouting.lane.decisions": "Typed questions, asked before the tiers",
+  "aiRouting.lane.premium_decisions":
+    "Typed questions for tasks set to Premium",
+  "aiRouting.decisions.addPremium": "Add Premium decision model",
+  "aiRouting.decisions.absentPremium":
+    "No Premium decision model. Tasks set to Premium use the tiers, and private mail assessment does not run.",
   "aiRouting.decisions.add": "Add decision model",
   "aiRouting.decisions.remove": "Remove decision model",
   "aiRouting.decisions.preset.openrouter": "Preset: OpenRouter",
   "aiRouting.decisions.preset.openrouterKey":
     "Fills in host and model. The key goes in JEV_COMPATIBLE_API_KEY.",
-  "aiRouting.decisions.absent": "No decision model. Every task uses the tiers.",
+  "aiRouting.decisions.absent":
+    "No Default decision model. Tasks set to Default use the tiers.",
   "aiRouting.provider.label": "Provider",
   "aiProviderKeys.title": "Providers",
   "aiProviderKeys.keyless": "No key needed",
@@ -25401,6 +25414,11 @@ export const en = {
   "aiTaskSheet.readFailed": "The saved settings could not be read",
   "aiTaskSheet.unsaved": "Unsaved changes",
   "aiTaskSheet.applies": "Applies installation-wide within a minute.",
+  "aiTaskSheet.decisionTier": "Decision model",
+  "aiTaskSheet.decisionTier.default": "Default",
+  "aiTaskSheet.decisionTier.premium": "Premium",
+  "aiTaskSheet.decisionTierHelp":
+    "Which decision model this task asks first. If that tier has no model, the task uses its tiers. Private mail assessment does not run then.",
   "aiTaskSheet.save": "Save settings",
   "aiTaskSheet.viewCalls": "View these calls →",
   "aiTaskSheet.hostsUnder": "· which host served each call is under Providers.",

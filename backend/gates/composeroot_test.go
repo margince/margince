@@ -155,7 +155,8 @@ const (
 	// Raised by 2 for delivery and refusal regression tests.
 	// Raised by 1 for the demo Home writer and its reader, version and correction checks.
 	// Raised by 1 for the narrowed classification review cases.
-	composeRootTestFiles = 2_008
+	// Raised by 1 for the upgrade that copies the Default decision model to Premium.
+	composeRootTestFiles = 2_009
 	// Earlier raises below give production and test lines for private compose code.
 	// Shared figure floor (+107) and attention zone lookup import (+1).
 	// Two capture certification paths (+249, +62), health footer (+58 tests).
@@ -383,7 +384,8 @@ const (
 	// Raised by 40 for the shared Home and Worklist read of current tasks and deals.
 	// Raised by 24 for the narrowed classification review request.
 	// Raised by 47 so the mail certification case reads a fixture through the stored-mail projection and a signature phone link no longer withholds a message.
-	composeRootProductionLines = 241_846
+	// Raised by 29 to carry the Premium decision model and each task's decision tier on the routing wire.
+	composeRootProductionLines = 241_875
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -551,7 +553,9 @@ const (
 	// Raised by 225 for the demo Home writer and its reader, version and correction checks.
 	// Raised by 123 for the narrowed classification review cases.
 	// Raised by 13 for the signature phone link test.
-	composeRootTestLines = 381_501
+	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher.
+	// It also carries the upgrade that copies the Default decision model to Premium.
+	composeRootTestLines = 381_606
 )
 
 // A read under these floors stopped early or read the wrong place, and would

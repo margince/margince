@@ -170,7 +170,7 @@ func (r *mailReplay) attempt(e activities.MailEvidence, name, retryStage string)
 func (r *mailReplay) reserve(key ai.MailAttemptKey, retryStage string) (ai.MailReservation, string) {
 	stage, input, output := r.cheap, r.answer.InputTokens, 0
 	if key.Stage == mailStrongStage {
-		stage, input, output = mailStage{"gemini", ai.MailReviewModel}, 0, mailResponseLimit
+		stage, input, output = mailStage{"gemini", ai.GeminiMailReviewModel}, 0, mailResponseLimit
 		if len(r.reviews) > 0 {
 			input = r.reviews[0].InputTokens
 		}
@@ -271,7 +271,7 @@ func readStrongMail(resp model.Response, floor float64) (mailVote, ai.Usage, str
 	if resp.FinishReason == model.FinishReasonLength {
 		return mailVote{}, u, "length"
 	}
-	if resp.ServedModel != "" && resp.ServedModel != ai.MailReviewModel || resp.FinishReason != "" && !strings.EqualFold(resp.FinishReason, "stop") {
+	if resp.ServedModel != "" && !ai.SameServedModel(ai.GeminiMailReviewModel, resp.ServedModel) || resp.FinishReason != "" && !strings.EqualFold(resp.FinishReason, "stop") {
 		return mailVote{}, u, mailRefused
 	}
 	text := resp.Text
