@@ -56,6 +56,17 @@ describe("the filing line", () => {
     ).toHaveTextContent("deal-rules failed, so the mail is left unfiled");
   });
 
+  it("says a unit held a chat message", () => {
+    expect(
+      show({
+        actor: "vip-rules",
+        hook: "counterparty",
+        result: "held",
+        reason: "vip",
+      }),
+    ).toHaveTextContent("vip-rules held it: vip");
+  });
+
   it("renders nothing for a result a newer binary invented", () => {
     expect(
       show({ actor: "deal-rules", result: "teleported" as "none" }),

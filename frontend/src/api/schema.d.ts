@@ -31754,16 +31754,16 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
         };
-        /** @description Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. */
+        /** @description Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. For a chat message the decision is how its sender is filed: `renamed`, `link_only` or `held`. */
         CaptureTraceFiling: {
             actor: string;
             /**
              * @description Which hook point, for an extension actor. Absent for `core`.
              * @enum {string|null}
              */
-            hook?: "parties" | "deal" | null;
+            hook?: "parties" | "deal" | "counterparty" | null;
             /** @enum {string} */
-            result: "linked" | "none" | "ambiguous" | "parties_changed" | "failed" | "ignored" | "moved" | "retracted";
+            result: "linked" | "none" | "ambiguous" | "parties_changed" | "failed" | "ignored" | "moved" | "retracted" | "renamed" | "link_only" | "held";
             /** @description For `core`, the rung that decided (`project`, `thread`, `sole_open_deal` and the rest). For an extension, a key the extension declared for its hook. Read it together with the actor: the label comes from that extension's own translations. */
             reason?: string | null;
         } | null;

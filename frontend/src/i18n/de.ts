@@ -17699,12 +17699,19 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{unit} hat Kontakte und Unternehmen geändert, nach denen sie gelesen wurde: {reason}",
   "captureActivity.filing.ext.failed":
     "{unit} ist ausgefallen, deshalb bleibt die Mail unzugeordnet und wird später erneut versucht",
+  "captureActivity.filing.ext.chat_failed":
+    "{unit} ist ausgefallen, deshalb wird die Nachricht wie ohne Erweiterung abgelegt",
   "captureActivity.filing.ext.ignored":
     "Die Antwort von {unit} wurde ignoriert: {reason}",
   "captureActivity.filing.ext.moved":
     "{unit} hat die Deal-Zuordnung verschoben: {reason}",
   "captureActivity.filing.ext.retracted":
     "{unit} hat die Deal-Zuordnung zurückgenommen: {reason}",
+  "captureActivity.filing.ext.renamed":
+    "{unit} hat den Namen des Absenders geändert: {reason}",
+  "captureActivity.filing.ext.link_only":
+    "{unit} hat sie nur unter einem bestehenden Kontakt abgelegt: {reason}",
+  "captureActivity.filing.ext.held": "{unit} hat sie zurückgehalten: {reason}",
   "captureActivity.outcome.deferred_capped": "Nicht geplant",
   "captureActivity.outcome.deferred_sent":
     "Zur Prüfung der Absendeadresse gesendet",

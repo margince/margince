@@ -17503,10 +17503,17 @@ export const en = {
     "{unit} changed the contacts and companies it was read for: {reason}",
   "captureActivity.filing.ext.failed":
     "{unit} failed, so the mail is left unfiled and tried again later",
+  "captureActivity.filing.ext.chat_failed":
+    "{unit} failed, so the message is filed as the CRM would have",
   "captureActivity.filing.ext.ignored": "{unit}’s answer was ignored: {reason}",
   "captureActivity.filing.ext.moved": "{unit} moved its deal link: {reason}",
   "captureActivity.filing.ext.retracted":
     "{unit} took its deal link back: {reason}",
+  "captureActivity.filing.ext.renamed":
+    "{unit} changed the name of its sender: {reason}",
+  "captureActivity.filing.ext.link_only":
+    "{unit} filed it under an existing contact only: {reason}",
+  "captureActivity.filing.ext.held": "{unit} held it: {reason}",
   "captureActivity.outcome.deferred_capped": "Not queued",
   "captureActivity.outcome.deferred_sent": "Sent for a sender check",
   "captureActivity.resolution.pending": "Still waiting",

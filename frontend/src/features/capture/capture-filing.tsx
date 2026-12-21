@@ -20,6 +20,9 @@ const EXT_RESULTS = [
   "ignored",
   "moved",
   "retracted",
+  "renamed",
+  "link_only",
+  "held",
 ] as const;
 
 const CORE_BASES = [
@@ -56,5 +59,9 @@ export function FilingLine({ filing }: Readonly<{ filing: Filing }>) {
     ? unitWords(locale, filing.actor, `captureReason.${filing.reason}`) ||
       filing.reason
     : "";
-  return <>{t(`captureActivity.filing.ext.${result}`, { unit, reason })}</>;
+  const key =
+    filing.hook === "counterparty" && result === "failed"
+      ? "chat_failed"
+      : result;
+  return <>{t(`captureActivity.filing.ext.${key}`, { unit, reason })}</>;
 }
