@@ -2395,6 +2395,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiAdmin.model": "Von der Richtlinie gewähltes Modell",
   "aiAdmin.decisionSkip.unbound":
     "Entscheidungsmodell nicht genutzt: keines zugeordnet.",
+  "aiAdmin.decisionSkip.mailUnbound":
+    "Mail-Bewertung läuft erst, wenn auf ihrer Entscheidungsstufe ein Entscheidungsmodell liegt und eine ihrer Stufen beim Host dieses Modells antwortet. Alle anderen Aufgaben laufen auf ihren Stufen.",
   "aiAdmin.decisionSkip.split_mail_hosts":
     "Mail-Bewertung läuft nicht: Keine ihrer Stufen antwortet beim Host ihres Entscheidungsmodells.",
   "aiAdmin.decisionSkip.mail_outside_eu":
@@ -20055,7 +20057,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiRouting.decisions.preset.openrouterKey":
     "Trägt Host und Modell ein. Der Schlüssel gehört in JEV_COMPATIBLE_API_KEY.",
   "aiRouting.decisions.absent":
-    "Kein Entscheidungsmodell. Jede Aufgabe nutzt die Modellstufen.",
+    "Kein Standard-Entscheidungsmodell. Aufgaben auf Standard nutzen die Modellstufen.",
   "aiRouting.provider.label": "Anbieter",
   "aiProviderKeys.title": "Anbieter",
   "aiProviderKeys.keyless": "Kein Schlüssel nötig",

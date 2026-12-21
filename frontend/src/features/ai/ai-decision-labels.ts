@@ -167,11 +167,18 @@ type SkipReason = NonNullable<
 
 // Why a feature that declares a decision form is not answered by the decision
 // model. A value added to the contract fails the typecheck here; one a newer
-// server sends reads the neutral label.
-export function decisionSkipLabel(reason: SkipReason, t: T): string {
+// server sends reads the neutral label. Mail assessment classifies with its
+// decision model, so an unbound one stops the task instead of being skipped.
+export function decisionSkipLabel(
+  reason: SkipReason,
+  task: string,
+  t: T,
+): string {
   switch (reason) {
     case "unbound":
-      return t("aiAdmin.decisionSkip.unbound");
+      return task === "mail_assessment"
+        ? t("aiAdmin.decisionSkip.mailUnbound")
+        : t("aiAdmin.decisionSkip.unbound");
     case "split_mail_hosts":
       return t("aiAdmin.decisionSkip.split_mail_hosts");
     case "mail_outside_eu":

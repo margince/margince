@@ -136,7 +136,7 @@ export function TaskDetails({
       </span>
       {row.decision_skip_reason ? (
         <p className="t-caption">
-          {decisionSkipLabel(row.decision_skip_reason, t)}
+          {decisionSkipLabel(row.decision_skip_reason, row.task, t)}
         </p>
       ) : null}
       {row.execution_mode === "embedding"

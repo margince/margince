@@ -109,9 +109,22 @@ describe("decision skip reasons", () => {
       ]),
     );
     const labels = reasons.map((reason) =>
-      decisionSkipLabel(reason as Parameters<typeof decisionSkipLabel>[0], t),
+      decisionSkipLabel(
+        reason as Parameters<typeof decisionSkipLabel>[0],
+        "capture_classify",
+        t,
+      ),
     );
     expect(labels).not.toContain(en[UNKNOWN_VALUE_LABEL]);
     expect(new Set(labels).size).toBe(reasons.length);
+  });
+
+  it("says mail assessment stops without a decision model while other tasks run on", () => {
+    expect(decisionSkipLabel("unbound", "mail_assessment", t)).toBe(
+      en["aiAdmin.decisionSkip.mailUnbound"],
+    );
+    expect(decisionSkipLabel("unbound", "capture_classify", t)).toBe(
+      en["aiAdmin.decisionSkip.unbound"],
+    );
   });
 });

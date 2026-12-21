@@ -2297,6 +2297,8 @@ export const en = {
   "aiAdmin.activity": "Activity",
   "aiAdmin.model": "Model selected by policy",
   "aiAdmin.decisionSkip.unbound": "Decision model not used: none is bound.",
+  "aiAdmin.decisionSkip.mailUnbound":
+    "Mail assessment does not run until a decision model sits on its decision tier, with one of its tiers at that model’s host. Every other task runs on its tiers.",
   "aiAdmin.decisionSkip.split_mail_hosts":
     "Mail assessment does not run: none of its tiers answers at its decision model’s host.",
   "aiAdmin.decisionSkip.mail_outside_eu":
@@ -19774,7 +19776,8 @@ export const en = {
   "aiRouting.decisions.preset.openrouter": "Preset: OpenRouter",
   "aiRouting.decisions.preset.openrouterKey":
     "Fills in host and model. The key goes in JEV_COMPATIBLE_API_KEY.",
-  "aiRouting.decisions.absent": "No decision model. Every task uses the tiers.",
+  "aiRouting.decisions.absent":
+    "No Default decision model. Tasks set to Default use the tiers.",
   "aiRouting.provider.label": "Provider",
   "aiProviderKeys.title": "Providers",
   "aiProviderKeys.keyless": "No key needed",

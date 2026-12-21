@@ -2330,6 +2330,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiAdmin.model": "Mô hình theo chính sách",
   "aiAdmin.decisionSkip.unbound":
     "Không dùng mô hình quyết định: chưa gán mô hình nào.",
+  "aiAdmin.decisionSkip.mailUnbound":
+    "Đánh giá thư chỉ chạy khi cấp quyết định của nó có mô hình quyết định và một cấp của nó trả lời ở máy chủ của mô hình đó. Mọi tác vụ khác chạy trên các cấp của chúng.",
   "aiAdmin.decisionSkip.split_mail_hosts":
     "Đánh giá thư không chạy: không cấp nào của nó trả lời ở máy chủ của mô hình quyết định.",
   "aiAdmin.decisionSkip.mail_outside_eu":
@@ -19497,7 +19499,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiRouting.decisions.preset.openrouterKey":
     "Điền sẵn máy chủ và mô hình. Khóa nằm trong JEV_COMPATIBLE_API_KEY.",
   "aiRouting.decisions.absent":
-    "Chưa có mô hình quyết định. Mọi tác vụ dùng các cấp.",
+    "Chưa có mô hình quyết định mặc định. Tác vụ đặt ở mức mặc định dùng các cấp.",
   "aiRouting.provider.label": "Nhà cung cấp",
   "aiProviderKeys.title": "Nhà cung cấp",
   "aiProviderKeys.keyless": "Không cần khóa",

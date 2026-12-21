@@ -1194,6 +1194,7 @@
   "scheduling.location": "Location or meeting link",
   "book.lengthNotOffered": "This meeting length is no longer offered. Choose another length.",
   "aiAdmin.decisionSkip.unbound": "Decision model not used: none is bound.",
+  "aiAdmin.decisionSkip.mailUnbound": "Mail assessment does not run until a decision model sits on its decision tier, with one of its tiers at that model’s host. Every other task runs on its tiers.",
   "aiAdmin.decisionSkip.split_mail_hosts": "Mail assessment does not run: none of its tiers answers at its decision model’s host.",
   "aiAdmin.decisionSkip.mail_outside_eu": "Mail assessment does not run: EU hosting is on, and the decision model is not hosted in the EU.",
   "brief.weekly.leadsUnavailable": "Lead figures are unavailable for this week.",
