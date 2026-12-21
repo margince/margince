@@ -244,7 +244,7 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 		notice := attempt.Notice.InLanguage(textlang.Lang(words.Language))
 		var body emailview.Content
 		body.Paragraph(mailcopy.Snippet(notice.Body, 600))
-		if meeting := notice.ReaderTarget(); meeting.Type == "activity" && notices.IsBooking(notice.Kind) {
+		if meeting := notice.ReaderTarget(); meeting.Type == string(recordTypeActivity) && notices.IsBooking(notice.Kind) {
 			body.Action(words.MeetingOpen, mailcopy.Destination(w.mail.PublicBaseURL, mailcopy.MeetingFragment(meeting.ID.String())))
 		} else if notice.Kind == notices.KindWebsiteLead {
 			body.Action(words.WebsiteLeadOpen, mailcopy.Destination(w.mail.PublicBaseURL, noticeMailFragment(notice)))

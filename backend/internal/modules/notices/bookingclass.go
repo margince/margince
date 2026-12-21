@@ -31,6 +31,7 @@ const (
 // mailedAsTheyLand is the classes a seat may have mailed one notice at a time.
 var mailedAsTheyLand = []string{ClassApprovalPending, ClassWebsiteLead, ClassMeetingBooking}
 
+// IsBooking distinguishes guest changes from team invitations that need a decision.
 func IsBooking(kind string) bool {
 	class, ok := classOf(kind)
 	return ok && class == ClassMeetingBooking
@@ -90,6 +91,7 @@ func (b bookingLinks) bind(ctx context.Context, tx pgx.Tx) error {
 	return nil
 }
 
+// ReaderTarget keeps the guest record out of booking links, even when the meeting is hidden.
 func (n Notice) ReaderTarget() Target {
 	if !IsBooking(n.Kind) {
 		return n.Target
@@ -100,6 +102,7 @@ func (n Notice) ReaderTarget() Target {
 	return Target{Type: "activity", ID: n.booking}
 }
 
+// BindBookingLink checks the meeting after the mail worker assumes the recipient’s permissions.
 func (s *Store) BindBookingLink(ctx context.Context, n *Notice) error {
 	n.canOpenBooking = false
 	if n.booking.IsZero() || !auth.Allows(ctx, "activity", principal.ActionRead) {

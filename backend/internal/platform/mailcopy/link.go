@@ -49,6 +49,7 @@ const (
 	ProjectRecordFragment   = "/#/projects/"
 )
 
+// MeetingFragment opens the signed-in view without a guest management token.
 func MeetingFragment(id string) string { return "/#/book/meeting-" + id }
 
 // RecordFragment is shared by item and digest links to authorized record pages.
