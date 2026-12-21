@@ -329,11 +329,18 @@ export function DailyLeads({
   const none = !folded && dormant === 0;
   if (quiet && none && full)
     return (
-      <DailyStrip
-        title={t("daily.leads.empty")}
-        note={t("daily.leads.emptyNote")}
-        action={<DailyAdd kind="lead" />}
-      />
+      <section
+        className="daily-section"
+        id="home-leads"
+        aria-labelledby={titleId}
+      >
+        <SectionHead id={titleId} title={t("daily.page.leads")} />
+        <DailyStrip
+          title={t("daily.leads.empty")}
+          note={t("daily.leads.emptyNote")}
+          action={<DailyAdd kind="lead" />}
+        />
+      </section>
     );
   const context = contextLeads(full, quiet, folded);
   const prospects = prospectCards(quiet, context, data?.leads);

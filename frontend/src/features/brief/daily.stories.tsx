@@ -131,15 +131,32 @@ export const WithoutProgress: Story = {
   args: { day: { ...dailyDay, progress: [] } },
 };
 
+/** Opens the edition on one of its section pages. */
+const onPage = (page: string) => () => {
+  window.location.hash = `#/?daily=${page}`;
+  return () => {
+    window.location.hash = "";
+  };
+};
+
 /** The Deals section: every deal across the paper, without the recap. */
 export const DealsSection: Story = {
   args: { day: forecastDay },
-  beforeEach: () => {
-    window.location.hash = "#/?daily=deals";
-    return () => {
-      window.location.hash = "";
-    };
-  },
+  beforeEach: onPage("deals"),
+};
+
+/** The Meetings section: its title over the day's meetings. */
+export const MeetingsSection: Story = { beforeEach: onPage("meetings") };
+
+/** An empty section page keeps its title over the band that says so. */
+export const LeadsSectionEmpty: Story = {
+  args: { day: { ...dailyDay, leads: { rows: [], dormant_count: 0 } } },
+  beforeEach: onPage("leads"),
+};
+
+export const MeetingsSectionEmpty: Story = {
+  args: { day: { ...dailyDay, meetings: [] } },
+  beforeEach: onPage("meetings"),
 };
 
 export const NoActionDue: Story = {

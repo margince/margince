@@ -344,7 +344,7 @@
 }
 .daily-lead {
   background: var(--dailyLead);
-  border-radius: var(--r-xs);
+  border-radius: var(--r-md);
   padding: var(--space-5) calc(var(--space-5) + var(--space-1) / 2);
 }
 /* The deal's facts stand beside the story only where the paper is wide. */
@@ -544,7 +544,6 @@
   max-inline-size: 94.5rem;
   margin-inline: auto;
   padding: var(--space-4) var(--pageGutter) var(--space-2);
-  box-shadow: var(--shadow-rest);
 }
 
 /* ---- Sections ---- */
@@ -576,8 +575,21 @@
 .daily-deals-cols {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: var(--space-4);
+  grid-template-rows: auto 1fr;
+  column-gap: var(--space-4);
   align-items: start;
+}
+.daily-deals-cols > :not(.daily-deals-side) {
+  grid-column: 1;
+}
+/* The column's first box stands level with the first row of deals; a column
+   that opens with its own title stands on the rule beside "Deals". */
+.daily-deals-side {
+  grid-column: 2;
+  grid-row: 2;
+}
+.daily-deals-side:has(> :first-child .daily-section-head) {
+  grid-row: 1 / -1;
 }
 /* A summary column whose blocks all had nothing to say is no column and no
    landmark: the rows take the paper's width. */
@@ -590,6 +602,12 @@
 @container daily (inline-size < 48rem) {
   .daily-deals-cols {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .daily-deals-side,
+  .daily-deals-side:has(> :first-child .daily-section-head) {
+    grid-column: 1;
+    grid-row: auto;
+    margin-block-start: var(--space-4);
   }
 }
 .daily-deal-group + .daily-deal-group {
@@ -684,9 +702,11 @@
   font: var(--fontDailyLabel);
 }
 .daily-deal-name a,
-.daily-deal-name button {
+.daily .daily-deal-name .btn.btn-link {
   color: inherit;
   font: inherit;
+}
+.daily-deal-name a {
   text-decoration: none;
 }
 .daily-deal-company {
@@ -821,7 +841,7 @@
   padding: calc(var(--space-3) + var(--space-1) / 2) var(--space-4);
   background: var(--dailyRecap);
   border: 1px solid var(--dailyRecapEdge);
-  border-radius: var(--r-xs);
+  border-radius: var(--r-md);
 }
 .daily-moved-eyebrow {
   margin: 0;
@@ -869,7 +889,6 @@
   --panelToneBand: transparent;
   --panelToneInk: var(--daily-ink);
   background: var(--dailyDue);
-  border-radius: var(--r-xs);
   box-shadow: none;
 }
 .daily .brief-payments-warning .brief-payments-currencies .factlist-value {
@@ -929,7 +948,7 @@
   padding: calc(var(--space-3) + var(--space-1) / 2) var(--space-4)
     calc(var(--space-2) + var(--space-1) / 2); /* ds:ignore the lead card sits its title higher than a card inset */
   border: 1px solid var(--daily-hair);
-  border-radius: var(--r-xs);
+  border-radius: var(--r-md);
   background: none;
   color: inherit;
   font: var(--fontBody);
@@ -1043,10 +1062,6 @@
   block-size: 0.875rem;
 }
 
-.daily-meetings {
-  margin-block-start: var(--space-5);
-}
-
 /* ---- Colophon ---- */
 
 .daily-colophon {
@@ -1078,7 +1093,6 @@
     inline-size: auto;
     margin-inline: calc(-1 * var(--pageGutter));
     padding-inline: var(--space-4);
-    box-shadow: none;
   }
   .daily-head[data-compact] .daily-wordmark {
     --daily-mark: 12rem;
@@ -1151,7 +1165,7 @@
 .daily-strip,
 .daily-clear {
   background: var(--daily-wash);
-  border-radius: var(--r-xs);
+  border-radius: var(--r-md);
 }
 .daily-strip {
   display: flex;

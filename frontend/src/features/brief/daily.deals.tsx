@@ -380,18 +380,18 @@ export function DailyDeals({
       data-full={full || undefined}
     >
       <div className={aside ? "daily-deals-cols" : undefined}>
+        <SectionHead
+          id={titleId}
+          title={t("daily.page.deals")}
+          more={
+            value && (
+              <span className="daily-foot t-num">
+                {t("daily.deals.mine")} · {value}
+              </span>
+            )
+          }
+        />
         <div className="daily-deals-main">
-          <SectionHead
-            id={titleId}
-            title={t("daily.page.deals")}
-            more={
-              value && (
-                <span className="daily-foot t-num">
-                  {t("daily.deals.mine")} · {value}
-                </span>
-              )
-            }
-          />
           {none ? (
             <EmptyDeals full={full} />
           ) : (
