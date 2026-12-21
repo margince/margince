@@ -77,6 +77,8 @@ func replyReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *id
  AND proof.after->>'reply_verdict'=a.reply_verdict)
  AND NOT EXISTS(SELECT 1 FROM audit_log human WHERE human.entity_type='activity' AND human.entity_id=a.id
  AND human.actor_type='human' AND human.occurred_at>=a.reply_verdict_at)
+ AND EXISTS(SELECT 1 FROM activity_reply_verdict_history m WHERE m.activity_id=a.id AND NOT m.is_human
+ AND m.verdict=a.reply_verdict AND m.decided_by=a.reply_verdict_by)
  AND NOT EXISTS(SELECT 1 FROM activity_reply_verdict_history h WHERE h.activity_id=a.id AND (h.is_human OR h.decided_by=$%d))
  AND a.reply_verdict_by IS DISTINCT FROM $%d,
  `+provenance.MailBodyCompleteSQL("a")+`

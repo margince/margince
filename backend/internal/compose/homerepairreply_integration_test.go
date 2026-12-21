@@ -99,6 +99,11 @@ func TestReviewedReplyVerdictIsNarrowedAndProtected(t *testing.T) {
 	if _, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"activity_ids":[%q]}`, mail[1])); len(tasks) != 1 || tasks[0].Action != crmcontracts.HomeRepairTaskActionHumanReview {
 		t.Fatalf("a rewritten verdict is not protected: %+v", tasks)
 	}
+	e.WsExec(t, "UPDATE activity SET reply_verdict_by='unrecorded' WHERE id=@id", pgx.NamedArgs{"id": mail[0]})
+	if _, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"activity_ids":[%q]}`, mail[0])); len(tasks) != 1 || tasks[0].Action != crmcontracts.HomeRepairTaskActionHumanReview {
+		t.Fatalf("a verdict without matching machine history is not protected: %+v", tasks)
+	}
+	e.WsExec(t, "UPDATE activity SET reply_verdict_by='old-model' WHERE id=@id", pgx.NamedArgs{"id": mail[0]})
 	if err := store.CorrectReplyVerdict(operator, mail[0], new(activities.ReplyVerdictNegative)); err != nil {
 		t.Fatal(err)
 	}
