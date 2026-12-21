@@ -418,7 +418,7 @@ export interface paths {
          * Review a bounded page of automatic Home work.
          * @description Requires data_task:read and each record's content permissions. This operation changes no work.
          *     Classification review uses the ordinary model check and holds its proposed results for fifteen minutes.
-         *     Classification pages contain at most 25 records; suggestion and proposal pages contain at most 200.
+         *     Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`, and a repeat or split window gives the same dispositions. Suggestion and proposal pages contain at most 200.
          *     Other pages accept up to 1000 records, but activation also limits the encoded selection to 256 KiB.
          *     The application reviews 25 records per page.
          */
@@ -72552,6 +72552,18 @@ export interface operations {
                      * @enum {string}
                      */
                     source?: "task" | "approval" | "suggestion" | "verdict" | "settlement";
+                    /** @description Review only these captured messages. Only for source verdict. */
+                    activity_ids?: string[];
+                    /**
+                     * Format: date-time
+                     * @description Review only mail that occurred at or after this time. Only for source verdict.
+                     */
+                    occurred_from?: string;
+                    /**
+                     * Format: date-time
+                     * @description Review only mail that occurred before this time. Only for source verdict.
+                     */
+                    occurred_to?: string;
                 };
             };
         };

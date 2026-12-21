@@ -67,6 +67,24 @@ with downstream effects that cannot be isolated. Rollback requires a fresh grant
 machine after-image including provenance. Keep a subsequent human edit even if identical.
 No job or migration is registered for this investigation.
 
+## Re-run the owed verdict on chosen mail
+
+An admin who holds a known, narrow failure can review the owed verdict of specific mail. The
+verdict preview (`POST /v1/admin/home-repair/preview` with `source` set to `verdict`) takes an
+optional `activity_ids` list, an `occurred_from` bound and an `occurred_to` bound. It reads only
+stored content and never asks a provider for the mail again. A window larger than one page of 25
+is read in order with `after`, so a range can run as one block or in several smaller calls.
+Reading a range twice gives the same result: a message the current ruleset agrees with is left
+as it is.
+
+Nothing runs until the admin activates the page the preview returned. The same repair as above
+holds the rest: a human edit, a thread another reader holds and any untraceable state stay
+protected and show a reason. Preview reads and model calls need `data_task:read`; activation
+needs `data_task:update`, the access the existing repair already requires. A rewrite is audited
+with the run, the old verdict and the new one. The count of the reviewed page is the estimate
+before confirming. Deal verdicts, the capture classification, a reader or mailbox filter and a
+cost figure are not part of this slice.
+
 ## Synthetic checks and stop conditions
 
 From `backend`, run `go test ./internal/compose/maileval... ./internal/compose -run 'TestRepairDryRun|TestMailAssessmentReplay|TestForecast'`.

@@ -913,7 +913,7 @@ paths:
       description: |
         Requires data_task:read and each record's content permissions. This operation changes no work.
         Classification review uses the ordinary model check and holds its proposed results for fifteen minutes.
-        Classification pages contain at most 25 records; suggestion and proposal pages contain at most 200.
+        Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`, and a repeat or split window gives the same dispositions. Suggestion and proposal pages contain at most 200.
         Other pages accept up to 1000 records, but activation also limits the encoded selection to 256 KiB.
         The application reviews 25 records per page.
       requestBody:
@@ -928,6 +928,13 @@ paths:
                 limit: {type: integer, minimum: 1, maximum: 1000}
                 after: {type: string, format: uuid}
                 source: {type: string, enum: [task, approval, suggestion, verdict, settlement], default: task}
+                activity_ids:
+                  type: array
+                  maxItems: 25
+                  description: Review only these captured messages. Only for source verdict.
+                  items: {type: string, format: uuid, x-names-record: archiveActivity}
+                occurred_from: {type: string, format: date-time, description: Review only mail that occurred at or after this time. Only for source verdict.}
+                occurred_to: {type: string, format: date-time, description: Review only mail that occurred before this time. Only for source verdict.}
       responses:
         '200':
           description: Exact reviewed identities, dispositions and rule version. Use the last identity to read the next page.

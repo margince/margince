@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -46,6 +47,16 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 	if in.Source != nil {
 		source = string(*in.Source)
 	}
+	scope := activities.OwedReviewScope{From: in.OccurredFrom, To: in.OccurredTo}
+	if in.ActivityIds != nil {
+		for _, id := range *in.ActivityIds {
+			scope.IDs = append(scope.IDs, ids.UUID(id))
+		}
+	}
+	if source != repairSourceVerdict && scope.Narrowed() {
+		httperr.Write(w, r, apperrors.ErrInvalidArgument)
+		return
+	}
 	var review datatask.ReviewRequest
 	var err error
 	if source == repairSourceVerdict {
@@ -53,7 +64,7 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 		if classifier == nil {
 			classifier = NewOwedClassifier(h.pool, nil, h.now, slog.Default())
 		}
-		review, err = classifier.previewHomeRepairVerdicts(ctx, after, in.Limit, h.now())
+		review, err = classifier.previewHomeRepairVerdicts(ctx, after, scope, in.Limit, h.now())
 	} else {
 		err = InstallationDB(h.pool).Tx(ctx, func(tx pgx.Tx) error {
 			var err error

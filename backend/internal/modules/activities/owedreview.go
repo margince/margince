@@ -33,14 +33,25 @@ type OwedReviewCandidate struct {
 	PriorID          *ids.UUID
 }
 
+// OwedReviewScope narrows a classification review to chosen mail. A zero
+// value reads every candidate; the bounds are on when the mail occurred.
+type OwedReviewScope struct {
+	IDs  []ids.UUID
+	From *time.Time
+	To   *time.Time
+}
+
+// Narrowed says whether the scope selects less than every candidate.
+func (s OwedReviewScope) Narrowed() bool { return len(s.IDs) > 0 || s.From != nil || s.To != nil }
+
 // OwedReviewPageTx keeps classification review inside the reader's content scope.
-func OwedReviewPageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit, bodyLimit, priorBodyLimit int) ([]OwedReviewCandidate, error) {
-	return owedReviewReadTx(ctx, tx, after, nil, limit, bodyLimit, priorBodyLimit)
+func OwedReviewPageTx(ctx context.Context, tx pgx.Tx, after ids.UUID, scope OwedReviewScope, limit, bodyLimit, priorBodyLimit int) ([]OwedReviewCandidate, error) {
+	return owedReviewReadTx(ctx, tx, after, nil, scope, limit, bodyLimit, priorBodyLimit)
 }
 
 // OwedReviewTx reuses the preview projection when a reviewed source is rechecked.
 func OwedReviewTx(ctx context.Context, tx pgx.Tx, id ids.UUID, bodyLimit, priorBodyLimit int) (OwedReviewCandidate, error) {
-	rows, err := owedReviewReadTx(ctx, tx, ids.Nil, &id, 1, bodyLimit, priorBodyLimit)
+	rows, err := owedReviewReadTx(ctx, tx, ids.Nil, &id, OwedReviewScope{}, 1, bodyLimit, priorBodyLimit)
 	if err != nil {
 		return OwedReviewCandidate{}, err
 	}
@@ -50,7 +61,7 @@ func OwedReviewTx(ctx context.Context, tx pgx.Tx, id ids.UUID, bodyLimit, priorB
 	return rows[0], nil
 }
 
-func owedReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids.UUID, limit, bodyLimit, priorBodyLimit int) ([]OwedReviewCandidate, error) {
+func owedReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids.UUID, scope OwedReviewScope, limit, bodyLimit, priorBodyLimit int) ([]OwedReviewCandidate, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -67,6 +78,7 @@ func owedReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids
 	body, prior := arg(storedBodyReadRunes), arg(priorBodyLimit)
 	columns := storekit.SQLf(candidateColumns, body, 0, 0, prior)
 	exactArg := arg(exact)
+	scopeIDs, from, to := arg(scope.IDs), arg(scope.From), arg(scope.To)
 	query := storekit.SQLf(`SELECT %s, prior.id, a.version,a.owed_verdict,coalesce(a.owed_verdict_ruleset,''),a.owed_verdict_at,
  encode(sha256(convert_to(jsonb_build_object('source',to_jsonb(a),'participants',jsonb_agg(to_jsonb(p) ORDER BY p.id),
  'prior',(SELECT to_jsonb(full_prior) FROM activity full_prior WHERE full_prior.id=prior.id))::text,'UTF8')),'hex'),
@@ -85,9 +97,11 @@ func owedReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids
  WHERE a.direction='inbound' AND a.kind IN ('email','message') AND a.owed_verdict IS NOT NULL
  AND a.owed_verdict_at IS NOT NULL AND a.archived_at IS NULL
  AND owed_thread.source_readable AND a.id>$%d AND ($%d::uuid IS NULL OR a.id=$%d)
+ AND (coalesce(cardinality($%d::uuid[]),0)=0 OR a.id=ANY($%d::uuid[]))
+ AND ($%d::timestamptz IS NULL OR a.occurred_at>=$%d) AND ($%d::timestamptz IS NULL OR a.occurred_at<$%d)
  AND NOT EXISTS(SELECT 1 FROM activity_sales_state dismissed WHERE dismissed.thread_key=a.thread_key
  AND dismissed.kind=a.kind AND dismissed.channel_provider=coalesce(a.channel_provider,''))
- GROUP BY %s, owed_thread.context_readable ORDER BY a.id LIMIT $%d`, columns, owedThreadSQL(gate, private), prior, arg(after), exactArg, exactArg, candidateGroupBy, arg(min(max(limit, 1), 25)))
+ GROUP BY %s, owed_thread.context_readable ORDER BY a.id LIMIT $%d`, columns, owedThreadSQL(gate, private), prior, arg(after), exactArg, exactArg, scopeIDs, scopeIDs, from, from, to, to, candidateGroupBy, arg(min(max(limit, 1), 25)))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
