@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // Hiding a mail thread as not relevant, and bringing it back. Both writes and
-// the list of hidden threads live here, so the email drawer's action, its undo
-// and the settings list answer to one definition of what a change refreshes.
+// the list of hidden threads live here. The drawer's action, its undo and the
+// settings list then share one definition of what a change refreshes.
 
 import {
   useInfiniteQuery,
@@ -61,6 +61,10 @@ export function useHideThread() {
     },
     onSuccess: async () => {
       void queryClient.invalidateQueries({ predicate: showsAMessage });
+      // Results already drawn would keep the thread until the next search.
+      for (const queryKey of [["search"], ["palette-search"]]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
       await queryClient.invalidateQueries({ queryKey: HIDDEN_MAIL_KEY });
     },
   });

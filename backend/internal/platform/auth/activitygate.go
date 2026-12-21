@@ -43,10 +43,10 @@ func ActivityContentClause(ctx context.Context, alias string, arg func(any) int)
 	return contentClauses.render(p, alias, arg, contentGateFor), nil
 }
 
-// activityRetentionDiscoverClause is the discover gate for a retention, archive
-// or erasure target. It is ActivityDiscoverClause with hidden mail still in
+// ActivityRetentionDiscoverClause is the discover gate for a retention, archive
+// review or erasure target. It is ActivityDiscoverClause with hidden mail still in
 // reach: hiding mail must never take it out of a retention pin or an erasure.
-func activityRetentionDiscoverClause(ctx context.Context, alias string, arg func(any) int) (string, error) {
+func ActivityRetentionDiscoverClause(ctx context.Context, alias string, arg func(any) int) (string, error) {
 	p, err := rbacActor(ctx)
 	if err != nil {
 		return "", err

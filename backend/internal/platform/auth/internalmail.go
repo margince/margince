@@ -50,7 +50,7 @@ func EnsureActivityRetentionTargetTx(ctx context.Context, tx pgx.Tx, id ids.UUID
 		return err
 	}
 	if !UnboundedFor(actor, "activity") {
-		return ensureActivity(ctx, tx, id, activityRetentionDiscoverClause, false)
+		return ensureActivity(ctx, tx, id, ActivityRetentionDiscoverClause, false)
 	}
 	return ensureActivity(ctx, tx, id, func(context.Context, string, func(any) int) (string, error) { return ActivityAvailableClause("a"), nil }, false)
 }

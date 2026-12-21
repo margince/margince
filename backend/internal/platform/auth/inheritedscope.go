@@ -26,22 +26,16 @@ import (
 
 // ActivityAvailableClause is the predicate under which an activity is in the
 // readable world at all: not held under a statutory retention obligation
-// (A165/ADR-0114 §2). A restricted row is unavailable in EVERY ordinary read
-// path — lists, timelines, search, exports, embeddings, agent grounding — for
-// every principal, the unbounded admin included, because the obligation
-// justifies storage and nothing else. Hidden mail stays available
-// here, because retention, archive review and erasure must still reach it:
-// ActivityReadableClause is the one that leaves it out. It is composed into ActivityDiscoverClause
-// so the ~30 readers that carry the scope get it for free, and it is exported
-// for the readers that legitimately bypass the scope (an engine-internal
-// aggregate, a capture-side gate) and must still exclude what is held.
+// (A165/ADR-0114 §2). A restricted row is unavailable to every principal.
+// Hidden mail stays available here, so retention, archive review and erasure
+// still reach it. ActivityReadableClause is the one that leaves it out.
 // alias names the activity table in the outer query.
 func ActivityAvailableClause(alias string) string {
 	return "(" + alias + ".restricted_at IS NULL)"
 }
 
 // ActivityReadableClause is ActivityAvailableClause for every ordinary reader
-// and every AI pass: it also leaves out mail a person hid as not relevant. It
+// and every AI pass: it also leaves out mail a colleague hid as not relevant. It
 // is never the gate of retention, archive review or erasure.
 func ActivityReadableClause(alias string) string {
 	return "(" + alias + ".restricted_at IS NULL AND " + alias + ".hidden_at IS NULL)"
@@ -319,6 +313,12 @@ func activityAudienceMembership(p principal.Principal, alias string, arg func(an
 // ErrNotFound.
 func EnsureActivityVisible(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
 	return ensureActivity(ctx, tx, id, ActivityDiscoverClause, false)
+}
+
+// EnsureActivityArchiveVisible is EnsureActivityVisible for archive review,
+// which must still reach mail a colleague hid.
+func EnsureActivityArchiveVisible(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
+	return ensureActivity(ctx, tx, id, ActivityRetentionDiscoverClause, false)
 }
 
 // EnsureActivityVisibleLive is EnsureActivityVisible with the two

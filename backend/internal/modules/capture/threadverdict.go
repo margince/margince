@@ -183,6 +183,9 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 			      AND next_attempt_at <= `+p(at)+`
 			      AND (capture_thread_verdict.first_activity_id IS NULL
 			           OR NOT `+auth.ActivityRestrictedSQL("capture_thread_verdict.first_activity_id")+`)
+			      -- A hidden question waits unclaimed, and spends no attempt, until the mail returns.
+			      AND NOT EXISTS (SELECT 1 FROM activity hid
+			                       WHERE hid.id = capture_thread_verdict.first_activity_id AND hid.hidden_at IS NOT NULL)
 			      AND (claimed_until IS NULL OR claimed_until <= `+p(at)+`)
 			    ORDER BY next_attempt_at
 			    LIMIT `+p(limit)+`
@@ -201,7 +204,8 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 			          coalesce((SELECT array_agg(at.filename ORDER BY at.filename)
 			                      FROM attachment at
 			                     WHERE at.entity_type = 'activity' AND at.entity_id = v.first_activity_id
-			                       AND at.archived_at IS NULL), '{}'),
+			                       AND at.archived_at IS NULL
+			                       AND NOT EXISTS (SELECT 1 FROM activity hid WHERE hid.id = at.entity_id AND hid.hidden_at IS NOT NULL)), '{}'),
 			          coalesce((SELECT `+storedFilesSQL("v.first_activity_id", p(maxStoredFiles+1))+`
 			             WHERE EXISTS (SELECT 1 FROM activity a
 			                            WHERE a.id = v.first_activity_id AND a.restricted_at IS NULL AND a.hidden_at IS NULL)), '[]')`,
@@ -342,10 +346,11 @@ func (s *ThreadVerdictStore) RetireExhausted(ctx context.Context, reason string)
 			   -- would answer a question the mailbox had just re-asked. The
 			   -- grace is on updated_at, which every write to this row touches.
 			   AND updated_at < now() - interval '1 minute'
+			   -- Hidden mail is left pending: restoring it restores the question.
 			   AND (attempts >= $2 OR NOT EXISTS (
 			         SELECT 1 FROM activity a
 			          WHERE a.id = capture_thread_verdict.first_activity_id
-			            AND a.restricted_at IS NULL AND a.hidden_at IS NULL))
+			            AND a.restricted_at IS NULL))
 			RETURNING user_id, attempts >= $2 AS exhausted)
 			SELECT user_id, count(*) FILTER (WHERE exhausted), count(*) FROM retired GROUP BY user_id`,
 			reason, ThreadVerdictMaxAttempts, ReasonThreadUnreadable)

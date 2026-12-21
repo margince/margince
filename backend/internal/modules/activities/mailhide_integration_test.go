@@ -43,7 +43,7 @@ func (e *factsEnv) ownedBy(t *testing.T, id, seat ids.UUID) {
 }
 
 // Only the owner of the mailbox hides or restores a thread. A reply on it is
-// hidden too but carries no hider, and a colleague who owns another copy of the
+// hidden too but carries no hider. A colleague who owns another copy of the
 // thread key can neither see its subject nor restore it.
 func TestOnlyTheMailboxOwnerChangesAThreadAndAReplyCarriesNoHider(t *testing.T) {
 	t.Parallel()
@@ -114,8 +114,8 @@ func TestHiddenMailStaysReachableByARetentionGate(t *testing.T) {
 	}
 }
 
-// A restricted message on a hidden thread is out of reach of its owner: its
-// thread cannot be restored through it and its subject is never listed.
+// A restricted message on a hidden thread is out of reach of its owner.
+// Its thread cannot be restored through it, and its subject is never listed.
 func TestARestrictedMessageOnAHiddenThreadIsNeitherListedNorRestored(t *testing.T) {
 	t.Parallel()
 	e := setupFacts(t)

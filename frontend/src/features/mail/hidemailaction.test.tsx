@@ -24,7 +24,7 @@ describe("the hide as not relevant action", () => {
         jsonResponse({ changed: [], skipped: [] }),
     });
     const onHidden = vi.fn();
-    render(<HideMailAction threadKey="t1" onHidden={onHidden} />);
+    render(<HideMailAction threadKey="t1" eligible onHidden={onHidden} />);
 
     await userEvent
       .setup()
@@ -36,12 +36,27 @@ describe("the hide as not relevant action", () => {
     );
   });
 
-  it("offers nothing for a message with no thread", async () => {
+  // The sibling that is drawn proves the session was read. The absence asked
+  // of the other is then the component's own decision, not a pending read.
+  it.each([
+    {
+      name: "a message with no thread",
+      props: { threadKey: null, eligible: true },
+    },
+    {
+      name: "a reader the server does not let change the thread",
+      props: { threadKey: "t1", eligible: false },
+    },
+  ])("offers nothing for $name", async ({ props }) => {
     stubApi({ "GET /me": writer });
-    render(<HideMailAction threadKey={null} onHidden={() => {}} />);
-
-    await waitFor(() =>
-      expect(screen.queryByText(en["hiddenMail.action"])).toBeNull(),
+    render(
+      <>
+        <HideMailAction threadKey="t2" eligible onHidden={() => {}} />
+        <HideMailAction {...props} onHidden={() => {}} />
+      </>,
     );
+
+    await screen.findByText(en["hiddenMail.action"]);
+    expect(screen.getAllByText(en["hiddenMail.action"])).toHaveLength(1);
   });
 });

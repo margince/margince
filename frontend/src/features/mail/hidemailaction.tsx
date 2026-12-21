@@ -7,36 +7,53 @@ import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { useHideThread } from "../../lib/hiddenmail";
+import { problemMessageOf } from "../../lib/problem";
 
 /**
  * Hides the open email's thread as not relevant, under the visibility mark.
  *
  * The thread leaves lists, search, briefs and every AI step, and nothing is
  * deleted. The toast carries the undo, which restores the thread at once.
- * Drawn only for a reader who may change mail and for a message with a thread.
+ * Drawn only for a reader who may change mail and a message with a thread.
+ * The server must also say this reader may change the thread, and it decides
+ * again on every press.
  */
 export function HideMailAction({
   threadKey,
+  eligible,
   onHidden,
-}: Readonly<{ threadKey?: string | null; onHidden: () => void }>) {
+}: Readonly<{
+  threadKey?: string | null;
+  eligible: boolean;
+  onHidden: () => void;
+}>) {
   const t = useT();
   const toast = useToast();
   const allowed = useCanWrite("activity", "update");
   const mutation = useHideThread();
-  if (!allowed || !threadKey) {
+  if (!allowed || !eligible || !threadKey) {
     return null;
   }
+  // The drawer closes on a hide. An undo that fails therefore reports on the
+  // toast layer, which outlives the drawer, and offers the undo again.
+  const undo = () =>
+    mutation.mutate(
+      { threadKey, restore: true },
+      {
+        onError: (error) =>
+          toast.show(problemMessageOf(error, t), {
+            tone: "danger",
+            action: { kind: "undo", label: t("common.retry"), onAct: undo },
+          }),
+      },
+    );
   const hide = () =>
     mutation.mutate(
       { threadKey, restore: false },
       {
         onSuccess: () => {
           toast.show(t("hiddenMail.hidden"), {
-            action: {
-              kind: "undo",
-              label: t("common.undo"),
-              onAct: () => mutation.mutate({ threadKey, restore: true }),
-            },
+            action: { kind: "undo", label: t("common.undo"), onAct: undo },
           });
           onHidden();
         },

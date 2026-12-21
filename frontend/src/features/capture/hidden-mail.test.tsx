@@ -46,6 +46,19 @@ describe("the hidden mail list", () => {
     );
   });
 
+  it("lists a thread without a Restore for a reader who may not change mail", async () => {
+    stubApi({
+      "GET /me": () =>
+        jsonResponse(meFixture({ allow: { activity: ["read"] } })),
+      "GET /capture/hidden-mail": () =>
+        jsonResponse({ threads: [thread], digest: "d" }),
+    });
+    render(<HiddenMail />);
+
+    expect(await screen.findByText(thread.subject)).toBeTruthy();
+    expect(screen.queryByText(en["hiddenMail.restore"])).toBeNull();
+  });
+
   it("says so when nothing is hidden", async () => {
     stubApi({
       "GET /me": me,

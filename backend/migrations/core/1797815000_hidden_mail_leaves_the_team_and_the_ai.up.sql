@@ -8,10 +8,6 @@ ALTER TABLE public.activity
     ADD COLUMN hidden_at timestamptz,
     ADD COLUMN hidden_by uuid;
 
--- Not CONCURRENTLY: a migration runs in one transaction. Partial, because
--- hidden mail is the rare row and the hidden-mail list reads only those.
-CREATE INDEX idx_activity_hidden_thread ON public.activity (thread_key) WHERE hidden_at IS NOT NULL;
-
 -- Hiding narrows who reads the mail, so the cached Home reads behind the
 -- access fence must be rebuilt, as they are for a hold or an archive.
 

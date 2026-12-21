@@ -9,8 +9,8 @@ import {
 } from "../../testing/story-utils";
 import { HideMailAction } from "./hidemailaction";
 
-// The verb that takes a noise thread out of the team's view and the AI, drawn
-// under the message's visibility mark for a reader who may change mail.
+// The verb that takes a noise thread out of the team's view and the AI.
+// It is drawn under the visibility mark for a reader who may change the thread.
 
 const meta: Meta = {
   title: "Records/Record 360/Hide mail",
@@ -25,7 +25,7 @@ export const CanHide: Story = {
     installFetchStub({ "GET /me": meRoute({ activity: ["update"] }) });
     return (
       <StoryProviders>
-        <HideMailAction threadKey="t1" onHidden={() => {}} />
+        <HideMailAction threadKey="t1" eligible onHidden={() => {}} />
       </StoryProviders>
     );
   },

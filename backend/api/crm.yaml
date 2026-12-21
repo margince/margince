@@ -24574,7 +24574,7 @@ paths:
         messages of the thread you may read. The reason and who hid it are recorded in the audit
         trail. A later message on the thread is hidden too.
       x-agent-access: human-only
-      x-human-only-reason: pending
+      x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       requestBody:
         required: false
@@ -24584,7 +24584,7 @@ paths:
               type: object
               additionalProperties: false
               properties:
-                reason: { type: string, maxLength: 200, description: Why the thread is not relevant, kept in the audit trail. }
+                reason: { type: string, maxLength: 200, description: 'Why the thread is not relevant, kept in the audit trail.' }
       responses:
         '200':
           description: The thread that was hidden.
@@ -24608,10 +24608,11 @@ paths:
       operationId: restoreMailThread
       summary: Bring a hidden mail thread back.
       description: |
-        Undoes `hideMailThread`. Only the one who hid the thread, or an operator who may change data
-        tasks, can restore it. The restore is recorded in the audit trail.
+        Undoes `hideMailThread`. Only the one who hid the thread, the owner of the mailbox it came
+        through, or an operator who may change data tasks can restore it. The restore is recorded in
+        the audit trail.
       x-agent-access: human-only
-      x-human-only-reason: pending
+      x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       responses:
         '200':
@@ -24633,7 +24634,7 @@ paths:
         Threads you hid or own, and for an operator who may change data tasks every hidden thread. A
         subject shows only on a thread you hid or own.
       x-agent-access: human-only
-      x-human-only-reason: pending
+      x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       parameters:
         - { name: after, in: query, required: false, schema: { type: string, maxLength: 998 }, description: The last thread key of the previous page. }
@@ -24656,10 +24657,10 @@ paths:
       description: |
         Requires data_task:read and the content permissions of each message. This operation changes no
         mail. Name threads, one sender address or one domain. A page holds at most 50 threads. Threads
-        a person filed to a record, or whose sender was marked as business, are listed as protected and
+        a colleague filed to a record, or whose sender was marked as business, are listed as protected and
         a sender or domain scope leaves them alone. Read the next page with `after`.
       x-agent-access: human-only
-      x-human-only-reason: pending
+      x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       requestBody:
         required: true
@@ -24697,7 +24698,7 @@ paths:
         answer is a conflict and another preview is needed. Protected threads are skipped under a sender
         or domain scope and listed in `skipped`. Every changed thread is recorded in the audit trail.
       x-agent-access: human-only
-      x-human-only-reason: pending
+      x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       requestBody:
         required: true
@@ -51146,7 +51147,7 @@ components:
         last_at: { type: string, format: date-time }
         subject: { type: string, description: Shown only for mail the caller can read. }
         protected: { type: boolean, description: A colleague filed it to a record or marked its sender as business. }
-        protected_reason: { type: string, enum: [filed, business_sender] }
+        protected_reason: { type: string, enum: [filed, business_sender], x-extensible-enum: true }
         hidden_at: { type: string, format: date-time }
 
     MailHidePreview:

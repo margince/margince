@@ -133,9 +133,9 @@ func scoutEvidenceSQL(in func(string) string, document string, share bool) strin
 }
 
 // WorkspaceEvidence admits an activity the whole workspace may read: the
-// workspace audience, live, and on a thread nobody holds.
+// workspace audience, live, not hidden, and on a thread nobody holds.
 func WorkspaceEvidence(alias string) string {
-	return fmt.Sprintf(`(`+auth.WorkspaceAudienceSQL("%[1]s")+` AND %[1]s.archived_at IS NULL AND NOT %[2]s)`,
+	return fmt.Sprintf(`(`+auth.WorkspaceAudienceSQL("%[1]s")+` AND %[1]s.archived_at IS NULL AND %[1]s.hidden_at IS NULL AND NOT %[2]s)`,
 		alias, capture.CounterpartyHeldOn(alias))
 }
 
@@ -150,7 +150,7 @@ func RequestSource(alias string) string {
 // deal (activities.ShareableAudience, with on the installation's switches).
 // Mail someone protected opens the deal and gives it nothing.
 func ShareableRequestSource(alias string, on bool) string {
-	return `(` + WorkspaceEvidence(alias) + ` OR (` + alias + `.archived_at IS NULL AND ` +
+	return `(` + WorkspaceEvidence(alias) + ` OR (` + alias + `.archived_at IS NULL AND ` + alias + `.hidden_at IS NULL AND ` +
 		activities.ShareableAudience(alias, on) + ` AND NOT ` + capture.CounterpartyHeldOn(alias) + `))`
 }
 

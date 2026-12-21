@@ -97,9 +97,6 @@ func writeActivitySatellites(
 	if err := insertActivityLinks(ctx, tx, id, in, in.inheritedProject); err != nil {
 		return err
 	}
-	if err := inheritHiddenThread(ctx, tx, id, in); err != nil {
-		return err
-	}
 	// After the links lock the reach in order: a share lock taken first would
 	// need an upgrade there, and two such writes would deadlock.
 	if err := ensureMarkTarget(ctx, tx, in.AIAssistedOn); err != nil {
@@ -172,6 +169,11 @@ func logActivityInTx(ctx context.Context, tx pgx.Tx, in LogActivityInput) (crmco
 	}
 	out, err := readActivityAt(ctx, tx, id, storekit.LiveOnly, orWallClock(in.recordedAt))
 	if err != nil {
+		return crmcontracts.Activity{}, false, err
+	}
+	// After the answer is read: a message that joins a hidden thread is hidden
+	// itself, and the ordinary read above would no longer find it.
+	if err := inheritHiddenThread(ctx, tx, id, in); err != nil {
 		return crmcontracts.Activity{}, false, err
 	}
 	return out, true, nil

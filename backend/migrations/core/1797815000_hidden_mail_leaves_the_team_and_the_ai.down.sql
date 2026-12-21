@@ -29,5 +29,4 @@ CREATE TRIGGER home_read_fence_activity_reach AFTER UPDATE ON activity FOR EACH 
         OR OLD.source_system IS DISTINCT FROM NEW.source_system
         OR OLD.source_activity_id IS DISTINCT FROM NEW.source_activity_id)
   EXECUTE FUNCTION advance_home_read_fence();
-DROP INDEX public.idx_activity_hidden_thread;
 ALTER TABLE public.activity DROP COLUMN hidden_by, DROP COLUMN hidden_at;

@@ -83983,7 +83983,7 @@ type SetThreadAudienceJSONBody struct {
 
 // HideMailThreadJSONBody defines parameters for HideMailThread.
 type HideMailThreadJSONBody struct {
-	// Reason Why the thread is not relevant
+	// Reason Why the thread is not relevant, kept in the audit trail.
 	Reason *string `json:"reason,omitempty"`
 }
 

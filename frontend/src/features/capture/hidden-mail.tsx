@@ -7,6 +7,7 @@ import { LoadMoreButton, QueryStates } from "../../design-system/querystates";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { useCanWrite } from "../../lib/capability";
 import {
   type HiddenThread,
   useHiddenMail,
@@ -20,6 +21,7 @@ export function HiddenMail() {
   const t = useT();
   const query = useHiddenMail();
   const restore = useHideThread();
+  const mayRestore = useCanWrite("activity", "update");
   const threads = query.data?.pages.flatMap((page) => page.threads) ?? [];
   return (
     <QueryStates
@@ -35,6 +37,7 @@ export function HiddenMail() {
             <HiddenRow
               key={thread.thread_key}
               thread={thread}
+              mayRestore={mayRestore}
               pending={
                 restore.isPending &&
                 restore.variables?.threadKey === thread.thread_key
@@ -54,10 +57,12 @@ export function HiddenMail() {
 
 function HiddenRow({
   thread,
+  mayRestore,
   pending,
   onRestore,
 }: Readonly<{
   thread: HiddenThread;
+  mayRestore: boolean;
   pending: boolean;
   onRestore: () => void;
 }>) {
@@ -72,13 +77,15 @@ function HiddenRow({
         count: formatNumber(thread.messages, locale),
       })}
       control={
-        <Button
-          pending={pending}
-          aria-label={t("hiddenMail.restoreNamed", { subject: name })}
-          onClick={onRestore}
-        >
-          {t("hiddenMail.restore")}
-        </Button>
+        mayRestore ? (
+          <Button
+            pending={pending}
+            aria-label={t("hiddenMail.restoreNamed", { subject: name })}
+            onClick={onRestore}
+          >
+            {t("hiddenMail.restore")}
+          </Button>
+        ) : null
       }
     />
   );

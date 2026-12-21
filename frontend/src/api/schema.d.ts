@@ -15622,8 +15622,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Hide a thread as not relevant.
-         * @description It leaves timelines, lists, search, briefs and every AI pass. Nothing is deleted.
+         * Hide a mail thread as not relevant, without deleting it.
+         * @description The thread leaves timelines, lists, search, briefs and every AI pass for the whole team. The
+         *     stored mail is kept and the change can be undone with `restoreMailThread`. It reaches the
+         *     messages of the thread you may read. The reason and who hid it are recorded in the audit
+         *     trail. A later message on the thread is hidden too.
          */
         post: operations["hideMailThread"];
         delete?: never;
@@ -15645,8 +15648,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Bring a hidden thread back.
-         * @description Records who restored it and when.
+         * Bring a hidden mail thread back.
+         * @description Undoes `hideMailThread`. Only the one who hid the thread, the owner of the mailbox it came
+         *     through, or an operator who may change data tasks can restore it. The restore is recorded in
+         *     the audit trail.
          */
         post: operations["restoreMailThread"];
         delete?: never;
@@ -15663,8 +15668,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List hidden mail.
-         * @description Threads you hid or own, and for an operator every hidden thread.
+         * The hidden mail threads you may restore.
+         * @description Threads you hid or own, and for an operator who may change data tasks every hidden thread. A
+         *     subject shows only on a thread you hid or own.
          */
         get: operations["listHiddenMail"];
         put?: never;
@@ -15685,8 +15691,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Preview a bulk hide or restore.
-         * @description Names one page of threads and a digest to activate it.
+         * Preview which mail threads a hide or restore would change.
+         * @description Requires data_task:read and the content permissions of each message. This operation changes no
+         *     mail. Name threads, one sender address or one domain. A page holds at most 50 threads. Threads
+         *     a colleague filed to a record, or whose sender was marked as business, are listed as protected and
+         *     a sender or domain scope leaves them alone. Read the next page with `after`.
          */
         post: operations["previewMailHide"];
         delete?: never;
@@ -15705,8 +15714,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Activate a previewed bulk hide or restore.
-         * @description Refuses with 409 when the digest no longer matches.
+         * Hide or restore exactly the reviewed page of mail threads.
+         * @description Requires data_task:update. The digest must match the threads as they stand now, otherwise the
+         *     answer is a conflict and another preview is needed. Protected threads are skipped under a sender
+         *     or domain scope and listed in `skipped`. Every changed thread is recorded in the audit trail.
          */
         post: operations["activateMailHide"];
         delete?: never;
@@ -34619,7 +34630,9 @@ export interface components {
             messages: number;
             /** Format: date-time */
             last_at: string;
+            /** @description Shown only for mail the caller can read. */
             subject?: string;
+            /** @description A colleague filed it to a record or marked its sender as business. */
             protected: boolean;
             /** @enum {string} */
             protected_reason?: "filed" | "business_sender";
@@ -34628,11 +34641,14 @@ export interface components {
         };
         MailHidePreview: {
             threads: components["schemas"]["MailHideThread"][];
+            /** @description Names this page. Send it back to activate the page. */
             digest: string;
+            /** @description Send as `after` to read the next page. */
             next_after?: string;
         };
         MailHideOutcome: {
             changed: components["schemas"]["MailHideThread"][];
+            /** @description Protected threads left alone. */
             skipped: string[];
         };
         /** @description What a batch decision reached, thread by thread. */
@@ -98600,12 +98616,13 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
-                    /** @description Why the thread is not relevant, kept in the audit trail. */
+                    /** @description Why the thread is not relevant */
                     reason?: string;
                 };
             };
         };
         responses: {
+            /** @description The thread that was hidden. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -98617,6 +98634,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     restoreMailThread: {
@@ -98631,6 +98649,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description The thread that was restored. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -98642,11 +98661,13 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     listHiddenMail: {
         parameters: {
             query?: {
+                /** @description The last thread key of the previous page. */
                 after?: string;
                 limit?: number;
             };
@@ -98656,6 +98677,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description One page of hidden threads in thread-key order. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -98666,6 +98688,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     previewMailHide: {
@@ -98681,14 +98704,17 @@ export interface operations {
                     /** @enum {string} */
                     action: "hide" | "restore";
                     thread_ids?: string[];
+                    /** @description One sender address. */
                     sender?: string;
+                    /** @description One mail domain. */
                     domain?: string;
                     after?: string;
-                    limit?: number;
+                    limit: number;
                 };
             };
         };
         responses: {
+            /** @description The reviewed page. Send its threads and digest to activate it. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -98699,6 +98725,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -98723,6 +98750,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description What the change reached and what it left alone. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -98733,6 +98761,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
