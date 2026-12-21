@@ -131,27 +131,6 @@ export function leadsInHomeOrder(rows: readonly HomeLeadRow[]): HomeLeadRow[] {
   return [...rows].sort((a, b) => a.rank - b.rank);
 }
 
-/**
- * The time each lead takes in a queue ordered by deadline. A lead never moves
- * ahead of the lead above it on Home, so the drawer shows leads as Home does.
- */
-export function leadQueueTimes(
-  rows: readonly HomeLeadRow[],
-): Map<string, string | undefined> {
-  const times = new Map<string, string | undefined>();
-  let floor = Number.NEGATIVE_INFINITY;
-  for (const row of leadsInHomeOrder(rows)) {
-    const at = leadQueueAt(row);
-    if (!at) {
-      times.set(row.id, undefined);
-      continue;
-    }
-    floor = Math.max(floor, Date.parse(at));
-    times.set(row.id, new Date(floor).toISOString());
-  }
-  return times;
-}
-
 export function foldedLeadText(
   folded: components["schemas"]["HomeLeadsFolded"],
   words: RowWords & { plural: PluralTranslator },

@@ -16,6 +16,7 @@ import {
 } from "../../testing/home.fixtures";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
+import { rowsOf } from "./home.drawerread";
 import { buildQueue } from "./home.queue";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
@@ -357,3 +358,24 @@ it.each(["delivery_failed", "automatic_reply"] as const)(
     ).toBeNull();
   },
 );
+
+it("keeps the real deadline in Today and the newest inquiry first on the Leads tab", () => {
+  const deadline = "2026-01-02T10:00:00Z";
+  const day = withLeads(homeDeals(), [
+    leadRow("fresh", { rank: 0, state: "answered", lead_intent: "vendor" }),
+    leadRow("urgent", {
+      rank: 1,
+      state: "reply_due",
+      reply: { sla_deadline_at: deadline, state: "breached" },
+    }),
+  ]);
+  const queue = buildQueue(day, 0, "en", browserZone());
+  expect(queue[0]).toMatchObject({ key: "lead:urgent", at: deadline });
+  const tab = rowsOf("leads", {
+    queue,
+    round: { rows: [], total: 0, cleared: null, begun: false },
+    waiting: [],
+    deals: [],
+  });
+  expect(tab.map((row) => row.key)).toEqual(["lead:fresh", "lead:urgent"]);
+});

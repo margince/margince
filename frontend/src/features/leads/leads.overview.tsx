@@ -57,7 +57,11 @@ export function LeadOverviewPane({
           />
         </div>
         <div className="lead-cards-stack">
-          <LeadEnquiryCard thread={thread} onOpenEmail={onOpenEmail} />
+          <LeadEnquiryCard
+            lead={lead}
+            thread={thread}
+            onOpenEmail={onOpenEmail}
+          />
           <LeadQualifyPreviewCard lead={lead} promotion={promotion} />
         </div>
       </div>
