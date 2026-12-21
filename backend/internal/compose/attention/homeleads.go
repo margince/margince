@@ -370,6 +370,7 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.Ho
 		Id: summary.Id, Version: lead.Version, Name: summary.Name, Company: summary.Company,
 		State: entry.state, Rank: rank, Unassigned: lead.OwnerID == nil, Score: summary.Score,
 		AssessmentStatus: summary.AssessmentStatus, AssessmentReason: summary.AssessmentReason, LeadIntent: summary.LeadIntent, SuggestDeal: entry.decision.SuggestDeal,
+		ArrivedAt:     lead.CreatedAt,
 		NewSinceBrief: day.brief != nil && lead.CreatedAt.After(*day.brief),
 		Channels:      crmcontracts.HomeLeadChannels{Email: lead.HasEmail, Call: lead.HasPhone},
 		Action:        crmcontracts.HomeLeadAction{Kind: homeLeadAction(lead)},

@@ -68419,6 +68419,11 @@ export interface components {
             /** @description True for an unassigned lead whose first reply is overdue. The reader may take it. */
             unassigned: boolean;
             new_since_brief: boolean;
+            /**
+             * Format: date-time
+             * @description When the lead was created.
+             */
+            arrived_at: string;
             /** @description The lead score. The screen reads the band from it. */
             score: number;
             source: {

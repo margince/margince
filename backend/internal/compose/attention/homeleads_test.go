@@ -348,3 +348,12 @@ func TestOnlyTheDisplayedLeadAttemptAbsorbsItsUrgentTask(t *testing.T) {
 		t.Fatalf("lost a second task or repeated an attempt: %+v, %+v", other, counts)
 	}
 }
+
+func TestAHomeLeadRowCarriesTheDayTheLeadWasCreated(t *testing.T) {
+	lead := waitingLead("Contact A", 30, 50)
+	lead.CreatedAt = leadNow.Add(-7 * 24 * time.Hour)
+	row := homeLeadRow(homeLeadEntry{lead: lead, state: crmcontracts.HomeLeadRowStateReplyDue}, 0, leadDay())
+	if !row.ArrivedAt.Equal(lead.CreatedAt) {
+		t.Fatalf("arrived_at = %v, want %v", row.ArrivedAt, lead.CreatedAt)
+	}
+}

@@ -992,7 +992,7 @@ well the others do.
 | Tries per test case | 3 at first (`RUNS=` changes it for one run); a borderline case gets 3 more at a time, up to 12 |
 | Quality opinions per try | 1; a 2nd when it is within 10 points of a bar or under the lowest, a 3rd when the two are more than 5 apart; the middle one counts |
 | How sure every bound is | one-sided 90% (z = 1.2816 for a pass rate, Student's t for an average score, whose spread is taken as at least 5 points) |
-| Quality bar 70 / 50 / 40: 215 test cases | ✅ Ready needs scores averaging at least 70, allowing for doubt, no case whose best-case average is under 70, and no single try under 40; ⚠️ Usable with care needs at least 50, and no case whose best-case average is under 40 |
+| Quality bar 70 / 50 / 40: 216 test cases | ✅ Ready needs scores averaging at least 70, allowing for doubt, no case whose best-case average is under 70, and no single try under 40; ⚠️ Usable with care needs at least 50, and no case whose best-case average is under 40 |
 | Quality bar 80 / 60 / 50: 40 test cases | ✅ Ready needs scores averaging at least 80, allowing for doubt, no case whose best-case average is under 80, and no single try under 50; ⚠️ Usable with care needs at least 60, and no case whose best-case average is under 50 |
 | Quality bar 75 / 55 / 45: 2 test cases | ✅ Ready needs scores averaging at least 75, allowing for doubt, no case whose best-case average is under 75, and no single try under 45; ⚠️ Usable with care needs at least 55, and no case whose best-case average is under 45 |
 
@@ -1550,7 +1550,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | … best state `partial` | 0 |
 | … best state `stale` | 18 |
 | … `absent` on every binding | 7 |
-| Scenarios in the corpus | 421 |
+| Scenarios in the corpus | 422 |
 | Committed records | 468 |
 | Bindings measured | 17 |
 
@@ -1649,7 +1649,7 @@ Which model to run each site on, and what that choice rests on.
 | [`draft_reply/reply`](#draft_replyreply) | - | - | - | `stale` | 7 | 15 |
 | [`enrich/signature`](#enrichsignature) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 9 |
 | [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 2 | 14 |
-| [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `absent` | 19 | 0 |
+| [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `absent` | 20 | 0 |
 | [`mail_assessment/action_check`](#mail_assessmentaction_check) | - | - | - | `absent` | 2 | 0 |
 | [`mail_assessment/classification`](#mail_assessmentclassification) | - | - | - | `absent` | 2 | 0 |
 | [`mail_assessment/context_check`](#mail_assessmentcontext_check) | - | - | - | `absent` | 2 | 0 |
@@ -3358,19 +3358,20 @@ Records (14):
 #### `home_review`
 
 <details>
-<summary><code>home_review/home_review</code>: 19 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>home_review/home_review</code>: 20 scenario(s), 0 record(s), best state absent</summary>
 
 ##### `home_review/home_review`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (19):
+Scenarios (20):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
 | `account_owner_afternoon_keeps_its_order` | `accepted` | judge | [account_owner_afternoon_keeps_its_order.yaml](../../backend/internal/compose/aicert/corpus/home_review/account_owner_afternoon_keeps_its_order.yaml) |
 | `account_owner_day_with_website_noise` | `accepted` | judge | [account_owner_day_with_website_noise.yaml](../../backend/internal/compose/aicert/corpus/home_review/account_owner_day_with_website_noise.yaml) |
 | `advice_keeps_a_task_with_its_recorded_holder` | `accepted` | checked mechanically | [advice_keeps_a_task_with_its_recorded_holder.yaml](../../backend/internal/compose/aicert/corpus/home_review/advice_keeps_a_task_with_its_recorded_holder.yaml) |
+| `advice_names_a_lead_by_its_stored_name` | `accepted` | judge | [advice_names_a_lead_by_its_stored_name.yaml](../../backend/internal/compose/aicert/corpus/home_review/advice_names_a_lead_by_its_stored_name.yaml) |
 | `afternoon_before_leave_changes_its_order` | `accepted` | judge | [afternoon_before_leave_changes_its_order.yaml](../../backend/internal/compose/aicert/corpus/home_review/afternoon_before_leave_changes_its_order.yaml) |
 | `delivery_deadline` | `accepted` | checked mechanically | [delivery_deadline.yaml](../../backend/internal/compose/aicert/corpus/home_review/delivery_deadline.yaml) |
 | `dismissed_too_early_is_not_chased_again` | `accepted` | judge | [dismissed_too_early_is_not_chased_again.yaml](../../backend/internal/compose/aicert/corpus/home_review/dismissed_too_early_is_not_chased_again.yaml) |
