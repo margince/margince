@@ -112,7 +112,7 @@ func (p *ownerPass) cite(part string, check *maileval.OwnerCheck, action string)
 }
 
 func (p *ownerPass) readReview(stage maileval.OwnerStage, response model.Response) (maileval.OwnerVote, error) {
-	if response.ServedModel != ai.MailReviewModel || !strings.EqualFold(response.FinishReason, "stop") || response.InputTokens <= 0 {
+	if !strings.EqualFold(response.FinishReason, "stop") || response.InputTokens <= 0 {
 		return maileval.OwnerVote{}, errors.New("incomplete mail review")
 	}
 	return p.parseReview(stage, response.Text)

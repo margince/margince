@@ -156,19 +156,22 @@ history quoted below it, so the first decision can already see earlier mail. A l
 sees all the quoted history the evidence keeps. Earlier records and task text stay local. Both model calls declare the
 activity for the processing restriction check. The router records usage without the payload.
 
-The [mail route](../../backend/internal/modules/ai/mailbinding.go) uses Gemini Decision 2
-for questions and Gemini Hydrogen for reviews. It leaves the shared decisions lane and
-the models on other tasks alone. Use the `cloud_frontier` profile and a
-[Gemini key](../reference/model-binding.md). Keep the premium rung available to
-`mail_assessment`. A direct Gemini chat tier already selects the provider. To keep
-all shared tiers on other providers, name both `gemini` and `gemini_decision` in
-`providers` in the routing setting. An empty object for each uses the vendor endpoints.
-Set both hosts together if you use a gateway. Saving custom Gemini hosts for
-embeddings and decisions can also create both provider entries. Check the two
-hosts before turning mail on. A key alone cannot select a provider.
+The [mail route](../../backend/internal/modules/ai/mailbinding.go) asks the model on the
+Premium decision tier, or the tier set for `mail_assessment` under **AI tasks**. It writes
+its review on the first tier of the `mail_assessment` ladder that answers at the same
+host, so the private text reaches one vendor. Mail does not fall back to a second tier.
+With no model on that decision tier, or no ladder tier at its host, mail assessment does
+not run. The Gemini preset puts `mail_assessment` on `premium` and holds Google's decision
+model as a commented `premium_decisions` line; take the `#` off it to turn mail on.
+
+An upgrade copies the Default decision model onto the Premium tier once, where a stored
+binding has a Default one and no Premium one. So mail then asks that model, and an admin
+may change it under **Model tiers**. A binding read from a config file gets no copy.
+Use a gateway for both models or for neither, and check the two hosts before turning
+mail on. A key alone cannot select a provider.
 
 Check the preview for **Private mail assessment** before enabling the switches.
-It should show the decision model first and Hydrogen as the only review model.
+It should show the decision model first and one review tier at its host.
 A blocked reviewer or a reduced budget stops the worker before the first paid call.
 If Gemini omits the model name on a decision, the [router](../../backend/internal/modules/ai/maildispatch.go)
 uses the configured model and still rejects a different name.

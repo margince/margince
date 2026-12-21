@@ -31,9 +31,14 @@ import { unkeyedProviders } from "./ai-key-rows";
 import { useProviderKeys } from "./ai-provider-key-hooks";
 import { reachableProviders } from "./ai-provider-reach";
 import { DECISION_PROVIDERS } from "./ai-routing-fields";
-import { type Lane, TiersTable } from "./ai-routing-lane";
+import { type AddableLane, type Lane, TiersTable } from "./ai-routing-lane";
 import { SheetFooter } from "./ai-routing-sheet";
-import { type SliceValue, sliceOf } from "./ai-routing-slice";
+import {
+  type DecisionTier,
+  decisionField,
+  type SliceValue,
+  sliceOf,
+} from "./ai-routing-slice";
 import { useAnswersFromStandIn } from "./ai-settings";
 import { PanelTitle } from "./ai-terms";
 import "./ai-settings.css";
@@ -201,16 +206,17 @@ function ModelTiers({
   // One row per bound lane. The embedder binds SEPARATELY on purpose: retrieval
   // has to survive a chat-budget exhaustion, and its model is a different one
   // even on the same vendor.
-  const editDecisions = () =>
+  const editDecisions = (tier: DecisionTier) =>
     open(
       {
         kind: "decisions",
-        binding: routing.decisions ?? {
+        tier,
+        binding: routing[decisionField(tier)] ?? {
           provider: firstDecisionProvider(keys.data?.providers),
           model: "",
         },
       },
-      "decisions",
+      decisionField(tier),
     );
   const lanes: Lane[] = [
     ...tiers.map((tier) => ({
@@ -227,18 +233,30 @@ function ModelTiers({
       onEdit: () =>
         open(sliceOf(routing, { kind: "embeddings" }), "embeddings"),
     },
-    ...(routing.decisions
-      ? [
-          {
-            name: "decisions",
-            lane: "decisions" as const,
-            binding: routing.decisions,
-            testId: "ai-routing-decisions",
-            onEdit: editDecisions,
-          },
-        ]
-      : []),
+    ...DECISION_LANES.flatMap(({ tier, testId }) => {
+      const binding = routing[decisionField(tier)];
+      return binding
+        ? [
+            {
+              name: decisionField(tier),
+              lane: "decisions" as const,
+              binding,
+              testId,
+              onEdit: () => editDecisions(tier),
+            },
+          ]
+        : [];
+    }),
   ];
+  // The decision lanes the document leaves out, each offered to add.
+  const addable: AddableLane[] = DECISION_LANES.filter(
+    ({ tier }) => !routing[decisionField(tier)],
+  ).map(({ tier, testId }) => ({
+    name: decisionField(tier),
+    lane: "decisions" as const,
+    testId,
+    onAdd: () => editDecisions(tier),
+  }));
 
   return (
     <Panel
@@ -260,7 +278,7 @@ function ModelTiers({
         features={features}
         catalogue={sheet}
         canManage={canManage}
-        onAddDecisions={routing.decisions ? undefined : editDecisions}
+        addable={addable}
       />
       {editing && (
         <BindingEditor
@@ -438,6 +456,12 @@ function profileName(profile: string, t: Translator): string {
     : undefined;
   return label ? t(label) : profile;
 }
+
+// The decision lanes in the order the card lists them.
+const DECISION_LANES: readonly { tier: DecisionTier; testId: string }[] = [
+  { tier: "default", testId: "ai-routing-decisions" },
+  { tier: "premium", testId: "ai-routing-premium-decisions" },
+];
 
 // Where a new decision binding starts: the first decision adapter this
 // installation can reach, so the editor does not open on one it would refuse.
