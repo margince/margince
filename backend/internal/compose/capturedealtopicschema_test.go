@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/pkg/extension"
 )
 
 // The build checks a unit's answer-schema patch against the stored core shape of
@@ -28,5 +29,25 @@ func TestTheDealTopicCoreSchemaSnapshotMatchesTheSchemaTheSiteSends(t *testing.T
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("siteschemas/capture_classify.deal_topic.json is out of date:\nsent   %s\nstored %s", dealTopicSchema(nil), stored)
+	}
+}
+
+// A memo recorded under the core prompt must ask again once an override is in force.
+func TestTheDealTopicDigestFollowsTheOverrideInForce(t *testing.T) {
+	t.Cleanup(ai.ResetSiteOverrides)
+	ai.ResetSiteOverrides()
+	core, err := dealTopicDigest(dealTopicInput{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = ai.RegisterSiteOverrides([]extension.AITaskOverride{{
+		Unit: "acme", Task: "capture_classify", Site: dealTopicSite,
+		Mode: extension.OverrideModeAppend, System: "Deals carry a project code.", Reason: "our deals carry a project code",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if with, _ := dealTopicDigest(dealTopicInput{}); with == core {
+		t.Fatal("the digest ignores the override, so mails checked before it would not ask again")
 	}
 }

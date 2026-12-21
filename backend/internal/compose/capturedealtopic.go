@@ -109,7 +109,11 @@ func dealTopicDigest(in dealTopicInput) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("deal topic: digesting the input: %w", err)
 	}
-	sum := sha256.Sum256(append([]byte(dealtopicprompt.Ruleset+"\x00"), rendered...))
+	prompt := dealtopicprompt.Ruleset
+	if hash := ai.SiteOverrideHash(ai.TaskCaptureClassify, dealTopicSite); hash != "" {
+		prompt += "\x00override:" + hash
+	}
+	sum := sha256.Sum256(append([]byte(prompt+"\x00"), rendered...))
 	return hex.EncodeToString(sum[:]), nil
 }
 

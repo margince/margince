@@ -28,7 +28,7 @@ overrides:
   `backend/api/ai-tasks.yaml` takes an entry. The build error lists them.
 - `system` is the text to add, or to use in place of core's. `replace` drops core's own instructions, so write
   out what the model needs.
-- `reason` is required, 10 to 300 characters. Settings shows it.
+- `reason` is required, 10 to 300 characters. It is kept in the unit manifest and the process log.
 - `answer_schema` adds fields to the schema core builds for the call. List a new field in `required` so a strict
   provider accepts it. Write "may be absent" as a value or null. The parser skips a field it does not read.
 

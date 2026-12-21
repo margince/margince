@@ -83,6 +83,10 @@ func readAITaskOverrides(unit string, raw []byte) ([]extension.AITaskOverride, e
 	if err := dec.Decode(&doc); err != nil && !errors.Is(err, io.EOF) {
 		return nil, err
 	}
+	var extra struct{}
+	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
+		return nil, fmt.Errorf("extensions/%s: %s holds more than one YAML document", unit, aiTaskOverridesFile)
+	}
 	out := make([]extension.AITaskOverride, 0, len(doc.Overrides))
 	seen := map[string]bool{}
 	for i, e := range doc.Overrides {

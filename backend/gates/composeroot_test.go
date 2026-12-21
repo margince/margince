@@ -384,8 +384,8 @@ const (
 	// Raised by 40 for the shared Home and Worklist read of current tasks and deals.
 	// Raised by 24 for the narrowed classification review request.
 	// Raised by 47 so the mail certification case reads a fixture through the stored-mail projection and a signature phone link no longer withholds a message.
-	// Raised by 11 for the deal topic site name and the boot call that registers a unit's site overrides.
-	composeRootProductionLines = 241_857
+	// Raised by 15 for the deal topic site name, the boot call that registers a unit's site overrides and the override in the digest.
+	composeRootProductionLines = 241_861
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -553,8 +553,8 @@ const (
 	// Raised by 225 for the demo Home writer and its reader, version and correction checks.
 	// Raised by 123 for the narrowed classification review cases.
 	// Raised by 13 for the signature phone link test.
-	// Raised by 32 for the check that the stored deal topic answer schema matches the one sent.
-	composeRootTestLines = 381_533
+	// Raised by 53 for the checks on the stored deal topic answer schema and on the digest following an override.
+	composeRootTestLines = 381_554
 )
 
 // A read under these floors stopped early or read the wrong place, and would

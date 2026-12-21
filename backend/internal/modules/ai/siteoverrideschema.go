@@ -94,7 +94,10 @@ func narrowEnum(core node, val value, at string) error {
 	if !ok {
 		return fmt.Errorf("%s: core sets no enum here, so an override cannot add one", at)
 	}
-	want, _ := val.([]value)
+	want, ok := val.([]value)
+	if !ok {
+		return fmt.Errorf("%s: enum must be a list", at)
+	}
 	for _, v := range want {
 		if !slices.ContainsFunc(have, func(h value) bool { return jsonEqual(h, v) }) {
 			return fmt.Errorf("%s: enum value %v is not one core accepts; an override cannot widen an enum", at, v)
@@ -109,14 +112,23 @@ func mergeProperties(core node, val value, at string) error {
 	if !ok {
 		return fmt.Errorf("%s: core has no properties here to add to", at)
 	}
-	props, _ := val.(node)
+	props, ok := val.(node)
+	if !ok {
+		return fmt.Errorf("%s: properties must be an object", at)
+	}
 	for name, def := range props {
+		sub, isNode := def.(node)
+		if !isNode {
+			return fmt.Errorf("%s.%s: a property must be a schema object", at, name)
+		}
 		if existing, found := have[name].(node); found {
-			sub, _ := def.(node)
 			if err := mergeSchemaNode(existing, sub, at+"."+name); err != nil {
 				return err
 			}
 			continue
+		}
+		if _, typed := sub["type"].(string); !typed {
+			return fmt.Errorf("%s.%s: an added property must name its type", at, name)
 		}
 		have[name] = def
 	}
@@ -125,9 +137,12 @@ func mergeProperties(core node, val value, at string) error {
 
 func mergeItems(core node, val value, at string) error {
 	have, ok := core["items"].(node)
-	sub, _ := val.(node)
+	sub, isNode := val.(node)
 	if !ok {
 		return fmt.Errorf("%s: core has no array items here", at)
+	}
+	if !isNode {
+		return fmt.Errorf("%s: items must be a schema object", at)
 	}
 	return mergeSchemaNode(have, sub, at+"[]")
 }
@@ -137,7 +152,10 @@ func mergeItems(core node, val value, at string) error {
 // its author spells "may be absent" as a value or null.
 func addRequired(core, patch node, existing map[string]bool, val value, at string) error {
 	added, _ := patch["properties"].(node)
-	names, _ := val.([]value)
+	names, ok := val.([]value)
+	if !ok {
+		return fmt.Errorf("%s: required must be a list", at)
+	}
 	required, _ := core[kwRequired].([]value)
 	for _, n := range names {
 		name, _ := n.(string)

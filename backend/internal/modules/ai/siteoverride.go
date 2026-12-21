@@ -17,6 +17,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -142,7 +143,7 @@ func withSiteOverride(req model.Request, task Task, log *slog.Logger) model.Requ
 	case extension.OverrideModePrepend:
 		out.System = o.System + "\n\n" + req.System
 	case extension.OverrideModeReplace:
-		out.System = o.System
+		out.System = o.System + coreBoundary(req.System)
 	default:
 		out.System = req.System + "\n\n" + o.System
 	}
@@ -161,4 +162,25 @@ func withSiteOverride(req model.Request, task Task, log *slog.Logger) model.Requ
 	log.Info("ai: site override in force",
 		"unit", o.Unit, "task", task, "site", req.Site, "hash", o.ContentHash(), "reason", o.Reason)
 	return out
+}
+
+// coreBoundary is the core prompt's data-boundary sentence and what follows it.
+// A replace keeps it, so the call still names its fence and cache keys still
+// find the nonce to canonicalize.
+func coreBoundary(system string) string {
+	if start, ok := promptfence.RuleStart(system); ok {
+		return "\n\n" + system[start:]
+	}
+	return ""
+}
+
+// SiteOverrideHash names the override in force for a site, or "" when none is.
+// A memo of an answer the site gave must include it, so a changed override asks again.
+func SiteOverrideHash(task Task, site string) string {
+	siteOverrides.mu.RLock()
+	defer siteOverrides.mu.RUnlock()
+	if o, ok := siteOverrides.by[overrideKey{task, site}]; ok {
+		return o.ContentHash()
+	}
+	return ""
 }

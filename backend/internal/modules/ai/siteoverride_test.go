@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -35,6 +36,12 @@ func TestCheckSiteOverrideRefusesWhatCoreDoesNotAllow(t *testing.T) {
 		"a schema widening a enum": {func(o *extension.AITaskOverride) {
 			o.AnswerSchema = `{"properties":{"results":{"items":{"properties":{"verdict":{"enum":["about","maybe"]}}}}}}`
 		}, "cannot widen"},
+		"an enum that is no list": {func(o *extension.AITaskOverride) {
+			o.AnswerSchema = `{"properties":{"results":{"items":{"properties":{"verdict":{"enum":"about"}}}}}}`
+		}, "enum must be a list"},
+		"a property that is no schema": {func(o *extension.AITaskOverride) {
+			o.AnswerSchema = `{"properties":{"results":{"items":{"properties":{"why":7}}}}}`
+		}, "must be a schema object"},
 		"a changed type": {func(o *extension.AITaskOverride) { o.AnswerSchema = `{"properties":{"results":{"type":"object"}}}` }, "may not change"},
 		"a newly required old field": {func(o *extension.AITaskOverride) {
 			o.AnswerSchema = `{"properties":{"results":{"items":{"required":["verdict"]}}}}`
@@ -124,5 +131,28 @@ func TestTheRouterSendsTheOverriddenSystemText(t *testing.T) {
 	body := (*bodies)[0]
 	if !bytes.Contains(body, []byte("CORE-MARKER")) || !bytes.Contains(body, []byte("OURS-MARKER")) {
 		t.Fatalf("provider body lacks the core or the unit text: %s", body)
+	}
+}
+
+func TestAReplaceKeepsTheCoreBoundarySentenceAndTheHashFollowsTheOverride(t *testing.T) {
+	t.Cleanup(ResetSiteOverrides)
+	fence := promptfence.New()
+	core := model.Request{Site: "deal_topic", System: "intro. " + fence.Rule("message") + " tail"}
+	ResetSiteOverrides()
+	if SiteOverrideHash(TaskCaptureClassify, "deal_topic") != "" {
+		t.Fatal("a hash without an override")
+	}
+	if err := RegisterSiteOverrides([]extension.AITaskOverride{dealTopicOverride("replace", "OURS", "")}); err != nil {
+		t.Fatal(err)
+	}
+	got := withSiteOverride(core, TaskCaptureClassify, discardLog())
+	if !strings.HasPrefix(got.System, "OURS\n\n") || !strings.Contains(got.System, fence.Rule("message")) {
+		t.Fatalf("System = %q, want OURS then the core boundary sentence", got.System)
+	}
+	if _, ok := promptfence.MarkerIn(got.System); !ok {
+		t.Fatal("the replaced prompt no longer declares its fence")
+	}
+	if SiteOverrideHash(TaskCaptureClassify, "deal_topic") == "" {
+		t.Fatal("no hash for a registered override")
 	}
 }
