@@ -122,8 +122,7 @@ func TestChatFilingNamesTheAnswerAndKeepsOnlyADeclaredReason(t *testing.T) {
 		"link only": {ChatCounterparty{LinkOnly: true}, changed, filingLinkOnly, "vip"},
 		"hold":      {ChatCounterparty{Hold: true, LinkOnly: true}, changed, filingHeld, "vip"},
 		"failed":    {ChatCounterparty{}, []HookChange{{Unit: "u", Result: HookFailed}, changed[0]}, string(HookFailed), ""},
-		"undeclared": {ChatCounterparty{Hold: true}, []HookChange{{Unit: "u", Reason: "quotes the message", Result: HookIgnored}},
-			string(HookIgnored), ""},
+		"ignored":   {ChatCounterparty{Hold: true}, []HookChange{{Unit: "u", Reason: "quotes it", Result: HookIgnored}}, string(HookIgnored), ""},
 	} {
 		got := chatFilingOf(chatRequest(), tc.out, tc.changes)
 		if got == nil || got.Result != tc.want || got.Reason != tc.reason || got.Hook != "counterparty" || got.Actor != "u" {
