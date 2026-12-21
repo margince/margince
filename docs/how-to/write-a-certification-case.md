@@ -213,6 +213,7 @@ expect:
   bands: {certified_min: 70, degraded_min: 50, floor: 40}   # required unless judge: none
   caps: {max_tokens: 400, p95_latency_ms: 6000}             # optional ceilings
   privacy: true                    # optional: a wrong answer leaks; every run must pass
+  route: {answer: abstain, reason: an unread file holds the mail open}  # optional: what a route stores
 ```
 
 For each field, and what each one is checked against, see

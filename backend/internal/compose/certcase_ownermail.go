@@ -83,8 +83,8 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	decoder := json.NewDecoder(bytes.NewReader(fixture))
 	decoder.DisallowUnknownFields()
 	var want string
-	if !json.Valid(fixture) || decoder.Decode(&row) != nil || row.Body == "" || json.Unmarshal(expected, &want) != nil || (want != mailActionYes && want != mailActionNo) {
-		return nil, errors.New("supply a message and a yes or no judgment")
+	if !json.Valid(fixture) || decoder.Decode(&row) != nil || row.Body == "" || json.Unmarshal(expected, &want) != nil || (want != mailActionYes && want != mailActionNo && want != ownerAbstain) {
+		return nil, errors.New("supply a message and a yes, no or abstain judgment")
 	}
 	source, err := row.source()
 	if err != nil {

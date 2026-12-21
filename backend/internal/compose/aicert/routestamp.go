@@ -136,6 +136,9 @@ func CurrentRouteStamps(ctx context.Context, corpus []Scenario, census *aitasks.
 //
 //nolint:ireturn // the case is the site's own type, reachable only through the optional interface it implements.
 func routeCaseFor(sc Scenario, census *aitasks.Registry) (aitasks.RouteCase, bool, error) {
+	if sc.Expect.Route != nil {
+		sc.Expect.Answer = sc.Expect.Route.Answer
+	}
 	bound, err := prepareCase(census, ai.Task(sc.Task), sc)
 	if err != nil {
 		return nil, false, fmt.Errorf("aicert: route: scenario %q: %w", sc.Name, err)

@@ -208,3 +208,62 @@ func TestARouteRecordGoesStaleWhenItsChainMoves(t *testing.T) {
 		t.Errorf("status after the question moved = %s, want %s", got, StatusStale)
 	}
 }
+
+// A chain rule can store something other than the model's answer. The route
+// leg holds such a case to what the chain stores; every other leg keeps Answer.
+func TestTheRouteLegHoldsACaseToItsRouteAnswer(t *testing.T) {
+	task := ai.TaskSiteTriage
+	sc := decidingScenario("held_open", task)
+	sc.Expect.Route = &RouteExpectation{Answer: JSONValue(`"` + labelGadget + `"`), Reason: "the chain stores a gadget"}
+	census := chainedCensus(t, defaultWidgetForm())
+	cfg := RunnerConfig{Census: census, RecordDir: t.TempDir(), Routing: &ai.RoutingConfig{Profile: ai.ProfileCloudFrontier, Decisions: &jevLane}}
+	llm := Record{Scenarios: []ScenarioRecord{{Scenario: sc.Name, Runs: 2}}}
+	hooks := &certifyHooks{routeClient: &scriptedChain{choices: []string{labelGadget, labelWidget}}}
+	candidate := ai.ProviderConfig{Provider: ai.ProviderFake, Model: "candidate"}
+
+	records, err := certifyRouteFor(t.Context(), cfg, task, []Scenario{sc}, candidate, llm, hooks, quietLogger())
+	if err != nil || len(records) != 1 {
+		t.Fatalf("certifyRouteFor: %d records, %v; want one", len(records), err)
+	}
+	if rec := records[0]; rec.Passed != 1 || rec.Route.SettledWrong != 1 {
+		t.Errorf("passed %d, settled wrong %d; want the gadget run passed and the widget run wrong", rec.Passed, rec.Route.SettledWrong)
+	}
+	bound, err := prepareCase(census, task, sc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if deciding, ok := bound.prepared.(chainedWidgetCase); !ok || deciding.want != containsWidget {
+		t.Errorf("the case outside the route = %+v, want it held to expect.answer", bound.prepared)
+	}
+}
+
+// A route block loads only with an answer that differs, a reason, and a site
+// whose case runs the route.
+func TestARouteExpectationNeedsAReasonAndARoute(t *testing.T) {
+	chained := chainedCensus(t, defaultWidgetForm())
+	gadget := JSONValue(`"` + labelGadget + `"`)
+	for _, tc := range []struct {
+		name    string
+		route   RouteExpectation
+		census  *aitasks.Registry
+		wantErr string
+	}{
+		{name: "a differing answer with a reason loads", route: RouteExpectation{Answer: gadget, Reason: "kept open"}, census: chained},
+		{name: "no reason", route: RouteExpectation{Answer: gadget}, census: chained, wantErr: "needs an answer and a reason"},
+		{name: "the same answer", route: RouteExpectation{Answer: JSONValue(`"` + containsWidget + `"`), Reason: "x"}, census: chained, wantErr: "equals expect.answer"},
+		{name: "a site with no route", route: RouteExpectation{Answer: gadget, Reason: "x"}, census: decidingCensus(t, ai.TaskSiteTriage, defaultWidgetForm()), wantErr: "runs no route"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sc := decidingScenario("held_open", ai.TaskSiteTriage)
+			sc.Expect.Judge, sc.Expect.JudgeNoneReason, sc.Expect.Rubric, sc.Expect.Bands = judgeNone, "the check reads it all", "", Bands{}
+			sc.Expect.Route = &tc.route
+			err := validateScenario(sc, "one.yaml", tc.census)
+			switch {
+			case tc.wantErr == "" && err != nil:
+				t.Fatalf("validateScenario: %v", err)
+			case tc.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tc.wantErr)):
+				t.Fatalf("validateScenario error = %v, want one naming %q", err, tc.wantErr)
+			}
+		})
+	}
+}

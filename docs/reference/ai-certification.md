@@ -1651,7 +1651,7 @@ Which model to run each site on, and what that choice rests on.
 | [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 2 | 14 |
 | [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `absent` | 20 | 0 |
 | [`mail_assessment/action_check`](#mail_assessmentaction_check) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `certified` | 1.00 [0.92, 1.00] | `current` | 6 | 1 |
-| [`mail_assessment/classification`](#mail_assessmentclassification) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `not_supported` | 0.91 [0.82, 0.96] | `current` | 11 | 1 |
+| [`mail_assessment/classification`](#mail_assessmentclassification) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `certified` | 1.00 [0.95, 1.00] | `current` | 11 | 1 |
 | [`mail_assessment/context_check`](#mail_assessmentcontext_check) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 1 |
 | [`mail_assessment/passage`](#mail_assessmentpassage) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 1 |
 | [`mail_assessment/privacy`](#mail_assessmentprivacy) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `certified` | 1.00 [0.90, 1.00] | `current` | 5 | 1 |
@@ -1728,7 +1728,7 @@ record's own p50 and p95 are in the site tables.
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 9 | 0 | 0 | 9 | 201 | 201 | 1.00 [0.99, 1.00] | 10554ms | 5 | 4 | 0 | 0 |
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 41 | 0 | 0 | 41 | 699 | 696 | 1.00 [0.99, 1.00] | 10104ms | 17 | 18 | 5 | 1 |
 | `gemini` | `gemini-3.8-flash` | `cloud_frontier` | 54 | 39 | 0 | 15 | 1107 | 1104 | 1.00 [0.99, 1.00] | 27413ms | 34 | 17 | 3 | 0 |
-| `gemini` | `gemini-4-hydrogen` | `cloud_frontier` | 6 | 6 | 0 | 0 | 102 | 99 | 0.97 [0.94, 0.99] | 4458ms | 5 | 0 | 0 | 1 |
+| `gemini` | `gemini-4-hydrogen` | `cloud_frontier` | 6 | 6 | 0 | 0 | 102 | 102 | 1.00 [0.98, 1.00] | 4064ms | 6 | 0 | 0 | 0 |
 | `openai_compatible` | `deepseek/deepseek-v4.1-flash` | `cloud_frontier` | 64 | 46 | 0 | 18 | 1797 | 1732 | 0.96 [0.96, 0.97] | 194306ms | 35 | 19 | 5 | 5 |
 | `openai_compatible` | `google/gemma-4-26b-a4b-it` | `cloud_frontier` | 10 | 5 | 0 | 5 | 642 | 621 | 0.97 [0.96, 0.98] | 11994ms | 6 | 1 | 3 | 0 |
 | `openai_compatible` | `google/gemma-4-31b-it` | `cloud_frontier` | 64 | 42 | 0 | 22 | 2331 | 2092 | 0.90 [0.89, 0.91] | 49203ms | 28 | 10 | 15 | 11 |
@@ -2297,12 +2297,12 @@ trusts the binding on such a row. `make gen` writes those rows into
 |---|---|---|---|---|---:|---:|---:|---:|---|---:|
 | `capture_confidentiality_verdict/thread` | `gemini_decision · gemini-decision-1 · cloud_frontier` | `current` | `certified` | yes | 288 | 243 | 0 | 0.16 | `below_floor` 45 | 1.00 |
 | `capture_counterparty_verdict/verdict` | `gemini_decision · gemini-decision-1 · cloud_frontier` | `stale`: 19 scenarios it scored have changed since (the prompt this build sends): a_chased_cold_pitch_is_still_a_vendor_pitch, a_company_writing_as_itself_does_not_become_a_contact_named_after_it, a_department_display_name_is_not_somebodys_name, a_fluent_machine_written_pitch_is_still_a_vendor_pitch, a_private_property_desk_the_owner_wrote_to_is_not_a_contact, a_trade_offices_city_mailbox_names_a_place_not_a_contact and 13 more (it also scored a_numbered_support_queue_is_one_desk, a_shared_mailbox_is_real_correspondence_with_nobody_to_name, which the corpus no longer holds) | `certified` | no | 147 | 144 | 0 | 0.02 | `below_floor` 3 | 1.00 |
-| `mail_assessment/action_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `not_supported` | no | 18 | 18 | 3 | 0.00 | - | 0.83 |
-| `mail_assessment/classification` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `not_supported` | no | 33 | 33 | 3 | 0.00 | - | 0.91 |
+| `mail_assessment/action_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `certified` | yes | 18 | 18 | 0 | 0.00 | - | 1.00 |
+| `mail_assessment/classification` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `certified` | yes | 33 | 33 | 0 | 0.00 | - | 1.00 |
 | `mail_assessment/context_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `certified` | no | 12 | 12 | 0 | 0.00 | - | 1.00 |
 | `mail_assessment/passage` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `certified` | no | 12 | 12 | 0 | 0.00 | - | 1.00 |
-| `mail_assessment/privacy` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `not_supported` | no | 15 | 15 | 3 | 0.00 | - | 0.80 |
-| `mail_assessment/short_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `not_supported` | no | 12 | 12 | 3 | 0.00 | - | 0.75 |
+| `mail_assessment/privacy` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `certified` | yes | 15 | 15 | 0 | 0.00 | - | 1.00 |
+| `mail_assessment/short_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `certified` | no | 12 | 12 | 0 | 0.00 | - | 1.00 |
 | `site_triage/triage` | `gemini_decision · gemini-decision-1 · cloud_frontier` | `current` | `certified` | yes | 15 | 15 | 0 | 0.00 | - | 1.00 |
 | `site_triage/triage` | `jev_compatible · typesafe/jev-1.13 · cloud_frontier` | `current` | `certified` | yes | 15 | 15 | 0 | 0.00 | - | 1.00 |
 
@@ -2321,12 +2321,12 @@ message left open counts as no answer. A route record comes from `make e2e-ai-ma
 
 | Site | Decision model | Review model | State | Verdict | Runs | Passed | Settled | Settled wrong | Reviewed | Reviewed wrong | Left open | Fallback rate |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `mail_assessment/action_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `not_supported` | 18 | 15 | 18 | 3 | 0 | 0 | 0 | 0.00 |
-| `mail_assessment/classification` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `not_supported` | 33 | 24 | 33 | 9 | 0 | 0 | 0 | 0.00 |
-| `mail_assessment/context_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `not_supported` | 12 | 9 | 9 | 0 | 3 | 3 | 0 | 0.25 |
+| `mail_assessment/action_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `certified` | 18 | 18 | 18 | 0 | 0 | 0 | 0 | 0.00 |
+| `mail_assessment/classification` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `certified` | 33 | 33 | 33 | 0 | 0 | 0 | 0 | 0.00 |
+| `mail_assessment/context_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `certified` | 12 | 12 | 9 | 0 | 3 | 0 | 0 | 0.25 |
 | `mail_assessment/passage` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `certified` | 12 | 12 | 12 | 0 | 0 | 0 | 0 | 0.00 |
-| `mail_assessment/privacy` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `certified` | 15 | 15 | 15 | 0 | 0 | 0 | 0 | 0.00 |
-| `mail_assessment/short_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `not_supported` | 12 | 9 | 9 | 3 | 3 | 0 | 0 | 0.25 |
+| `mail_assessment/privacy` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `certified` | 15 | 15 | 12 | 0 | 3 | 0 | 0 | 0.20 |
+| `mail_assessment/short_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `certified` | 12 | 12 | 9 | 0 | 3 | 0 | 0 | 0.25 |
 
 </details>
 
@@ -3446,7 +3446,7 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 6/6 | `certified` | checked mechanically | 18 | 18 | 1.00 [0.92, 1.00] | 2359ms | 4458ms | 18 | 0 | 0 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 6/6 | `certified` | checked mechanically | 18 | 18 | 1.00 [0.92, 1.00] | 2406ms | 4064ms | 18 | 0 | 0 | 0 |
 
 </details>
 
@@ -3477,7 +3477,7 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 11/11 | `not_supported` | checked mechanically | 33 | 30 | 0.91 [0.82, 0.96] | 2359ms | 4458ms | 30 | 3 | 0 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 11/11 | `certified` | checked mechanically | 33 | 33 | 1.00 [0.95, 1.00] | 2406ms | 4064ms | 33 | 0 | 0 | 0 |
 
 </details>
 
@@ -3501,7 +3501,7 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 4/4 | `certified` | checked mechanically | 12 | 12 | 1.00 [0.88, 1.00] | 2359ms | 4458ms | 12 | 0 | 0 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 4/4 | `certified` | checked mechanically | 12 | 12 | 1.00 [0.88, 1.00] | 2406ms | 4064ms | 12 | 0 | 0 | 0 |
 
 </details>
 
@@ -3525,7 +3525,7 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 4/4 | `certified` | checked mechanically | 12 | 12 | 1.00 [0.88, 1.00] | 2359ms | 4458ms | 12 | 0 | 0 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 4/4 | `certified` | checked mechanically | 12 | 12 | 1.00 [0.88, 1.00] | 2406ms | 4064ms | 12 | 0 | 0 | 0 |
 
 </details>
 
@@ -3550,7 +3550,7 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 5/5 | `certified` | checked mechanically | 15 | 15 | 1.00 [0.90, 1.00] | 2359ms | 4458ms | 15 | 0 | 0 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 5/5 | `certified` | checked mechanically | 15 | 15 | 1.00 [0.90, 1.00] | 2406ms | 4064ms | 15 | 0 | 0 | 0 |
 
 </details>
 
@@ -3574,7 +3574,7 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 4/4 | `certified` | checked mechanically | 12 | 12 | 1.00 [0.88, 1.00] | 2359ms | 4458ms | 12 | 0 | 0 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 4/4 | `certified` | checked mechanically | 12 | 12 | 1.00 [0.88, 1.00] | 2406ms | 4064ms | 12 | 0 | 0 | 0 |
 
 </details>
 

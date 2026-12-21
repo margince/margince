@@ -15851,17 +15851,17 @@
       "sites_partial": 0,
       "sites_stale": 0,
       "runs": 102,
-      "passed": 99,
-      "reliability": 0.9705882352941176,
+      "passed": 102,
+      "reliability": 1,
       "reliability_interval": {
-        "lower": 0.940591,
-        "upper": 0.98567
+        "lower": 0.984152,
+        "upper": 1
       },
-      "slowest_p95_ms": 4458,
+      "slowest_p95_ms": 4064,
       "bands": {
-        "certified": 5,
+        "certified": 6,
         "supported_degraded": 0,
-        "not_supported": 1,
+        "not_supported": 0,
         "too_few_runs": 0
       }
     },
@@ -30272,8 +30272,8 @@
             "lower": 0.91638,
             "upper": 1
           },
-          "latency_p50_ms": 2359,
-          "latency_p95_ms": 4458,
+          "latency_p50_ms": 2406,
+          "latency_p95_ms": 4064,
           "reported": {
             "accepted": 18,
             "wrong_answer": 0,
@@ -30298,13 +30298,13 @@
           "env": "cloud_frontier",
           "thinking_level": "low"
         },
-        "band": "not_supported",
+        "band": "certified",
         "runs": 33,
-        "passed": 30,
-        "reliability": 0.9090909090909091,
+        "passed": 33,
+        "reliability": 1,
         "reliability_interval": {
-          "lower": 0.824161,
-          "upper": 0.955228
+          "lower": 0.952587,
+          "upper": 1
         },
         "state": "current"
       },
@@ -30385,21 +30385,21 @@
             "thinking_level": "low"
           },
           "state": "current",
-          "band": "not_supported",
+          "band": "certified",
           "scenarios_measured": 11,
           "scenarios_total": 11,
           "runs": 33,
-          "passed": 30,
-          "reliability": 0.9090909090909091,
+          "passed": 33,
+          "reliability": 1,
           "reliability_interval": {
-            "lower": 0.824161,
-            "upper": 0.955228
+            "lower": 0.952587,
+            "upper": 1
           },
-          "latency_p50_ms": 2359,
-          "latency_p95_ms": 4458,
+          "latency_p50_ms": 2406,
+          "latency_p95_ms": 4064,
           "reported": {
-            "accepted": 30,
-            "wrong_answer": 3,
+            "accepted": 33,
+            "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
           },
@@ -30476,8 +30476,8 @@
             "lower": 0.879604,
             "upper": 1
           },
-          "latency_p50_ms": 2359,
-          "latency_p95_ms": 4458,
+          "latency_p50_ms": 2406,
+          "latency_p95_ms": 4064,
           "reported": {
             "accepted": 12,
             "wrong_answer": 0,
@@ -30557,8 +30557,8 @@
             "lower": 0.879604,
             "upper": 1
           },
-          "latency_p50_ms": 2359,
-          "latency_p95_ms": 4458,
+          "latency_p50_ms": 2406,
+          "latency_p95_ms": 4064,
           "reported": {
             "accepted": 12,
             "wrong_answer": 0,
@@ -30644,8 +30644,8 @@
             "lower": 0.901307,
             "upper": 1
           },
-          "latency_p50_ms": 2359,
-          "latency_p95_ms": 4458,
+          "latency_p50_ms": 2406,
+          "latency_p95_ms": 4064,
           "reported": {
             "accepted": 15,
             "wrong_answer": 0,
@@ -30725,8 +30725,8 @@
             "lower": 0.879604,
             "upper": 1
           },
-          "latency_p50_ms": 2359,
-          "latency_p95_ms": 4458,
+          "latency_p50_ms": 2406,
+          "latency_p95_ms": 4064,
           "reported": {
             "accepted": 12,
             "wrong_answer": 0,
@@ -50472,14 +50472,14 @@
         "env": "cloud_frontier"
       },
       "state": "current",
-      "verdict": "not_supported",
-      "certified_row": false,
+      "verdict": "certified",
+      "certified_row": true,
       "runs": 18,
       "kept": 18,
-      "kept_wrong": 3,
+      "kept_wrong": 0,
       "fallback_rate": 0,
       "fallback_by_reason": {},
-      "served_pass_rate": 0.8333333333333334,
+      "served_pass_rate": 1,
       "stale_reason": ""
     },
     {
@@ -50491,14 +50491,14 @@
         "env": "cloud_frontier"
       },
       "state": "current",
-      "verdict": "not_supported",
-      "certified_row": false,
+      "verdict": "certified",
+      "certified_row": true,
       "runs": 33,
       "kept": 33,
-      "kept_wrong": 3,
+      "kept_wrong": 0,
       "fallback_rate": 0,
       "fallback_by_reason": {},
-      "served_pass_rate": 0.9090909090909091,
+      "served_pass_rate": 1,
       "stale_reason": ""
     },
     {
@@ -50548,14 +50548,14 @@
         "env": "cloud_frontier"
       },
       "state": "current",
-      "verdict": "not_supported",
-      "certified_row": false,
+      "verdict": "certified",
+      "certified_row": true,
       "runs": 15,
       "kept": 15,
-      "kept_wrong": 3,
+      "kept_wrong": 0,
       "fallback_rate": 0,
       "fallback_by_reason": {},
-      "served_pass_rate": 0.8,
+      "served_pass_rate": 1,
       "stale_reason": ""
     },
     {
@@ -50567,14 +50567,14 @@
         "env": "cloud_frontier"
       },
       "state": "current",
-      "verdict": "not_supported",
+      "verdict": "certified",
       "certified_row": false,
       "runs": 12,
       "kept": 12,
-      "kept_wrong": 3,
+      "kept_wrong": 0,
       "fallback_rate": 0,
       "fallback_by_reason": {},
-      "served_pass_rate": 0.75,
+      "served_pass_rate": 1,
       "stale_reason": ""
     },
     {
@@ -50631,11 +50631,11 @@
         "env": "cloud_frontier"
       },
       "state": "current",
-      "verdict": "not_supported",
+      "verdict": "certified",
       "runs": 18,
-      "passed": 15,
+      "passed": 18,
       "settled": 18,
-      "settled_wrong": 3,
+      "settled_wrong": 0,
       "reviewed": 0,
       "reviewed_wrong": 0,
       "undecided": 0,
@@ -50656,11 +50656,11 @@
         "env": "cloud_frontier"
       },
       "state": "current",
-      "verdict": "not_supported",
+      "verdict": "certified",
       "runs": 33,
-      "passed": 24,
+      "passed": 33,
       "settled": 33,
-      "settled_wrong": 9,
+      "settled_wrong": 0,
       "reviewed": 0,
       "reviewed_wrong": 0,
       "undecided": 0,
@@ -50681,13 +50681,13 @@
         "env": "cloud_frontier"
       },
       "state": "current",
-      "verdict": "not_supported",
+      "verdict": "certified",
       "runs": 12,
-      "passed": 9,
+      "passed": 12,
       "settled": 9,
       "settled_wrong": 0,
       "reviewed": 3,
-      "reviewed_wrong": 3,
+      "reviewed_wrong": 0,
       "undecided": 0,
       "fallback_rate": 0.25,
       "stale_reason": ""
@@ -50734,12 +50734,12 @@
       "verdict": "certified",
       "runs": 15,
       "passed": 15,
-      "settled": 15,
+      "settled": 12,
       "settled_wrong": 0,
-      "reviewed": 0,
+      "reviewed": 3,
       "reviewed_wrong": 0,
       "undecided": 0,
-      "fallback_rate": 0,
+      "fallback_rate": 0.2,
       "stale_reason": ""
     },
     {
@@ -50756,11 +50756,11 @@
         "env": "cloud_frontier"
       },
       "state": "current",
-      "verdict": "not_supported",
+      "verdict": "certified",
       "runs": 12,
-      "passed": 9,
+      "passed": 12,
       "settled": 9,
-      "settled_wrong": 3,
+      "settled_wrong": 0,
       "reviewed": 3,
       "reviewed_wrong": 0,
       "undecided": 0,

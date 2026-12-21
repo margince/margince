@@ -55,6 +55,11 @@ Its `route` block counts where each run ended:
 - `fallback_rate`: `reviewed` over all runs, which is how often the review model is paid.
 - `mean_decision_calls`, `mean_review_calls`: the calls one message costs.
 
+A rule of the route can store something other than what a model answers. For example, a message
+with a file no one has read stays open even when every model says it is not work. Such a case keeps the model's
+answer in `expect.answer`. It holds what the route stores in `expect.route`, with the rule as its
+reason.
+
 The verdict is the rule a review record is judged by, over the stored answers. Its privacy scenarios
 are held the same way: one run that shows private text fails the site.
 
