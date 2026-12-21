@@ -166,7 +166,6 @@ internal/compose/integration/home_read_cost_plans_bench_test.go 1
 internal/compose/integration/home_read_cost_seed_bench_test.go 1
 internal/compose/integration/homedealscost_integration_test.go 1
 internal/compose/integration/idempotency_integration_test.go 2
-internal/compose/integration/installation_integration_test.go 1
 internal/compose/integration/installationseam_integration_test.go 1
 internal/compose/integration/introadvance_integration_test.go 5
 internal/compose/integration/jobfanout/agentloop_world_integration_test.go 1
@@ -419,7 +418,6 @@ internal/modules/contacts/leadconstraints_integration_test.go 2
 internal/modules/contacts/leadladder_integration_test.go 2
 internal/modules/contacts/leadreopen_integration_test.go 2
 internal/modules/contacts/leadsla_integration_test.go 15
-internal/modules/contacts/leadworkqueue_test.go 1
 internal/modules/contacts/nudgedismissal_integration_test.go 6
 internal/modules/contacts/occurrenceimage_integration_test.go 1
 internal/modules/contacts/profilefieldprecedence_integration_test.go 1
