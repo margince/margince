@@ -162,7 +162,7 @@ func TestDormantAndReviewedLeadsOnHome(t *testing.T) {
 	buyer := contacts.HomeLead{ID: ids.NewV7(), AssessmentStatus: "waiting", HasEmail: true}
 	at := day.asOf.Add(-time.Hour)
 	day.review = &crmcontracts.HomeReview{AsOf: &at, Decisions: []crmcontracts.HomeDecision{
-		{Obligation: "lead:" + pitch.ID.String(), Action: crmcontracts.HomeDecisionActionSkip},
+		{Obligation: "lead:" + pitch.ID.String(), LeadIntent: new(crmcontracts.LeadIntentVendor), Action: crmcontracts.HomeDecisionActionSkip},
 		{Obligation: "lead:" + due.ID.String(), Action: crmcontracts.HomeDecisionActionWait},
 		{Obligation: "lead:" + buyer.ID.String(), Action: crmcontracts.HomeDecisionActionCheck, Why: "Check the reply."},
 	}}
@@ -176,6 +176,11 @@ func TestDormantAndReviewedLeadsOnHome(t *testing.T) {
 			t.Fatalf("wrong lead advice %+v", r)
 		}
 	}
+	day.review.Decisions[0].LeadIntent = nil
+	if got := homeLeadSection(rows, day); len(got.Rows) != 3 {
+		t.Fatal("generic skip hid an unanswered inquiry")
+	}
+	day.review.Decisions[0].LeadIntent = new(crmcontracts.LeadIntentVendor)
 	rows[1].LastActivityAt = &at
 	rows[1].LastCaptureAt = &day.asOf
 	if got := homeLeadSection(rows, day); len(got.Rows) != 3 {

@@ -104,7 +104,7 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 		if assessed && lead.NextTaskDueAt == nil {
 			quiet := d.Action == crmcontracts.HomeDecisionActionSkip || d.Action == crmcontracts.HomeDecisionActionWait ||
 				d.Action == crmcontracts.HomeDecisionActionRoutine && outsideSales(d.LeadIntent)
-			if quiet && day.review.Coverage != crmcontracts.HomeReviewCoveragePending {
+			if quiet && (!lead.OwesReply || outsideSales(d.LeadIntent)) && day.review.Coverage != crmcontracts.HomeReviewCoveragePending {
 				due = false
 			}
 			// Waiting for a buyer still leaves the seller free to review a deal internally.

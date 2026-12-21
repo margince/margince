@@ -423,7 +423,7 @@ var Declared = map[string][]string{
 	"GET /v1/lead-disqualify-reasons":                                          {},
 	"GET /v1/lead-origins":                                                     {},
 	"GET /v1/lead-signal-catalog":                                              {},
-	"GET /v1/leads":                                                            {"ai_written", "captured_by_kind", "colleague_test", "company_id", "country", "cursor", "from_contact_id", "include_archived", "industry", "limit", "list_id", "min_score", "offset", "origin", "owner_id", "owner_team_id", "partner_accepted", "partner_company_id", "q", "salutation", "size_band", "sla_state", "sort", "source", "status", "tag_id", "tag_mode", "unassigned"},
+	"GET /v1/leads":                                                            {"ai_written", "captured_by_kind", "colleague_test", "company_id", "country", "cursor", "from_contact_id", "include_archived", "industry", "lead_flow", "limit", "list_id", "min_score", "offset", "origin", "owner_id", "owner_team_id", "partner_accepted", "partner_company_id", "q", "salutation", "size_band", "sla_state", "sort", "source", "status", "tag_id", "tag_mode", "unassigned"},
 	"GET /v1/leads/settings":                                                   {},
 	"GET /v1/leads/{id}":                                                       {},
 	"GET /v1/leads/{id}/consent/stops":                                         {},

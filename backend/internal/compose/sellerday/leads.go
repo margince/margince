@@ -194,13 +194,7 @@ func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) 
 			continue
 		}
 		if d, found := reasons[l.Id.String()]; found && !changed[ids.UUID(l.Id)] {
-			if d.Why != "" {
-				l.AssessmentReason = &d.Why
-			}
-			l.LeadIntent, l.SuggestDeal = attention.LeadAdvice(d)
-			if l.Email == nil || l.QualifiedDealId != nil || !contacts.LeadStatus(l.Status).Open() {
-				l.SuggestDeal = nil
-			}
+			attention.ApplyLeadAdvice(l, d)
 		}
 	}
 	return nil

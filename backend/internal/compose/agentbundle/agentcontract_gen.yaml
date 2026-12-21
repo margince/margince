@@ -9178,8 +9178,9 @@ paths:
       summary: List leads (their OWN list, distinct from contacts; cursor-paginated).
       description: |-
         Leads are segregated by construction: they never appear in /contacts.
-        Without an explicit `sort`, the operational queue is ordered by SLA urgency
-        (breached, at risk, within SLA), then score descending, then oldest first.
+        Without an explicit `sort`, unanswered inquiries lead even without an SLA.
+        A response target puts breached inquiries first, then those at risk.
+        Score descending and oldest first break ties within each band.
         Explicit sort values retain their documented field ordering.
       parameters:
         - name: salutation
@@ -9218,6 +9219,10 @@ paths:
           in: query
           schema: {type: string, enum: [api, automation, capture, import, manual, webform]}
           description: Filter by the channel the lead arrived by. Not the origin; use `origin` to filter by where the lead came from.
+        - name: lead_flow
+          in: query
+          schema: {type: string, enum: [inbound, outbound, unclassified]}
+          description: Filter by how the relationship started. An outbound prospect can still need a reply.
         - name: origin
           in: query
           schema: {type: string}
@@ -46089,6 +46094,15 @@ components:
         source: {type: string, description: 'The channel this lead arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older lead can show another value until the background correction reaches it. It never scores; use `origin` for where the lead came from.'}
         web_form_name: {type: [string, 'null'], readOnly: true, description: 'The current name of the website form this lead came through; null for every other lead, and for one whose form was deleted.'}
         origin: {type: [string, 'null'], description: 'Where the lead came from, a key from `/lead-origins`. Null when nobody has classified the lead; such a lead scores neutral. Set by a human, an importer or capture, and the only lead fact the score and the origin filter read.'}
+        lead_flow:
+          type: string
+          enum: [inbound, outbound, unclassified]
+          readOnly: true
+          description: How the lead started. Separate from whether it needs a reply today.
+        reply_due:
+          type: boolean
+          readOnly: true
+          description: An open inquiry or a new message after outreach needs a reply, even without a response target.
         origin_label: {type: [string, 'null'], readOnly: true, description: 'The label `/lead-origins` gives `origin`; null when `origin` is null.'}
         origin_detail: {type: [string, 'null'], maxLength: 500, description: 'A short free-text note beside `origin`: the wording the source system used when it did not match a catalog key, or what a human adds ("Berlin summit, booth 4").'}
         disqualify_reason_id: {type: [string, 'null'], format: uuid, readOnly: true, description: 'Set by DELETE /leads/{id} with a reason; null on an open lead.'}

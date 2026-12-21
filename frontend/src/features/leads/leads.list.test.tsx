@@ -67,6 +67,23 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
     );
   });
 
+  it.each(["Inbound", "Outbound"])(
+    "asks the server for %s leads",
+    async (direction) => {
+      const user = userEvent.setup();
+      const { urls } = stubFetch(async () => emptyPage());
+      render(<LeadsScreen />);
+      await user.click(await screen.findByRole("button", { name: direction }));
+      await waitFor(() =>
+        expect(
+          urls.some((url) =>
+            url.includes("lead_flow=" + direction.toLowerCase()),
+          ),
+        ).toBe(true),
+      );
+    },
+  );
+
   it.each([
     ["Contacted", "contacted"],
     ["Dormant", "dormant"],

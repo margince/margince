@@ -296,3 +296,22 @@ func isUpcoming(group *crmcontracts.AttentionItemDueGroup) bool {
 		return false
 	}
 }
+
+// Waiting customers, inquiries and plans are read beside the assembled day.
+func (s *Service) sourceBounds(day crmcontracts.Attention, waiting waitingRead, moreInquiries bool) map[crmcontracts.WorklistItemSource]bool {
+	bounded := boundedSources(day)
+	if moreInquiries {
+		bounded[sourceLeadResponse] = true
+	}
+	if !s.relationshipsChosen() {
+		delete(bounded, sourceDecay)
+	}
+	if waiting.read {
+		bounded[sourceWaiting] = waiting.cut
+	}
+	if s.planCoverage != nil {
+		bounded[sourceWeeklyCommitment] = s.planCoverage.Truncated
+	}
+	s.followUps.bound(bounded)
+	return bounded
+}

@@ -9586,8 +9586,9 @@ export interface paths {
         /**
          * List leads (their OWN list, distinct from contacts; cursor-paginated).
          * @description Leads are segregated by construction: they never appear in /contacts.
-         *     Without an explicit `sort`, the operational queue is ordered by SLA urgency
-         *     (breached, at risk, within SLA), then score descending, then oldest first.
+         *     Without an explicit `sort`, unanswered inquiries lead even without an SLA.
+         *     A response target puts breached inquiries first, then those at risk.
+         *     Score descending and oldest first break ties within each band.
          *     Explicit sort values retain their documented field ordering.
          */
         get: operations["listLeads"];
@@ -52107,6 +52108,13 @@ export interface components {
             readonly web_form_name?: string | null;
             /** @description Where the lead came from, a key from `/lead-origins`. Null when nobody has classified the lead; such a lead scores neutral. Set by a human, an importer or capture, and the only lead fact the score and the origin filter read. */
             origin?: string | null;
+            /**
+             * @description How the lead started. Separate from whether it needs a reply today.
+             * @enum {string}
+             */
+            readonly lead_flow?: "inbound" | "outbound" | "unclassified";
+            /** @description An open inquiry or a new message after outreach needs a reply, even without a response target. */
+            readonly reply_due?: boolean;
             /** @description The label `/lead-origins` gives `origin`; null when `origin` is null. */
             readonly origin_label?: string | null;
             /** @description A short free-text note beside `origin`: the wording the source system used when it did not match a catalog key, or what a human adds ("Berlin summit, booth 4"). */
@@ -87481,6 +87489,8 @@ export interface operations {
                 unassigned?: boolean;
                 /** @description Filter by the channel the lead arrived by. Not the origin; use `origin` to filter by where the lead came from. */
                 source?: "api" | "automation" | "capture" | "import" | "manual" | "webform";
+                /** @description Filter by how the relationship started. An outbound prospect can still need a reply. */
+                lead_flow?: "inbound" | "outbound" | "unclassified";
                 /** @description Filter by origin, an exact key from `/lead-origins`. Matched literally; `unset` names the leads with no origin. */
                 origin?: string;
                 /** @description Triage by first-response SLA state (formulas §18.1). `breached` is the overdue queue. */

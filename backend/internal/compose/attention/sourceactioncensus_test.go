@@ -153,7 +153,7 @@ func TestNoLaneAdvertisesAVerbTheClientCannotPerform(t *testing.T) {
 		"weekly_commitment": "request-scoped plan lane is read beside Assemble; briefclaims_test exercises the actual worklist path",
 		"customer_waiting": "the waiting lane is a positional seam Assemble does not read; " +
 			"reaching it needs a stub this fixture has no argument slot for",
-		"lead_response":     "the same lane shape as customer_waiting, and unreachable for the same reason",
+		"lead_response":     "read beside Assemble for unplanned website inquiries",
 		"awaiting_reply":    "read beside Assemble like the plan lane; awaitinglane_test exercises its rows",
 		"meeting_follow_up": "historical worklist source, never inferred from attendance",
 		"meeting_outcome":   "historical worklist source, never inferred from elapsed time",

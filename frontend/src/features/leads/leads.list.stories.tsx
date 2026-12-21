@@ -143,6 +143,25 @@ export const CreateFormOpen: Story = {
   },
 };
 
+export const InquiriesAndProspects: Story = {
+  render: leads([
+    lead({
+      source: "webform",
+      lead_flow: "inbound",
+      score: 20,
+      reply_due: true,
+      assessment_status: "review",
+    }),
+    lead({
+      id: "l-2",
+      full_name: "Marta Alvarez",
+      source: "import",
+      lead_flow: "outbound",
+      score: 15,
+    }),
+  ]),
+};
+
 /** Four-digit scores: the width at which de-DE first groups, read down one
  *  column. */
 export const HighScores: Story = {

@@ -104,3 +104,28 @@ func TestWebsiteInquiryWorklistShowsAcceptedWorkBeforeItsDeadline(t *testing.T) 
 		})
 	}
 }
+
+func TestWebsiteInquiryWithoutPlanOpensTheLead(t *testing.T) {
+	t.Parallel()
+	e := setupFormsApp(t)
+	form := createForm(t, e, integration.AnyMap{"name": "Direct inquiries", "owner_id": adminID(t, e), "sender": "browser", "allowed_origins": []string{siteOrigin}})
+	if answer := browserPost(t, e, form.FormKey, url.Values{"email": {"hello@visitor.example"}, "message": {"Please call"}}, siteOrigin); answer.Status != http.StatusAccepted {
+		t.Fatalf("submission: %d", answer.Status)
+	}
+	var page struct {
+		Data []crmcontracts.Lead `json:"data"`
+	}
+	if status := e.Call(t, "GET", "/v1/leads?lead_flow=inbound", nil, nil, &page); status != http.StatusOK || len(page.Data) != 1 {
+		t.Fatalf("inbound: %d %+v", status, page)
+	}
+	lead := page.Data[0]
+	if lead.ReplyDue == nil || !*lead.ReplyDue || lead.LeadFlow == nil || *lead.LeadFlow != "inbound" {
+		t.Fatal("inquiry missing reply or direction")
+	}
+	for scope, want := range map[string]int{"mine": 1, "all": 1, "unassigned": 0} {
+		var work crmcontracts.Worklist
+		if status := e.Call(t, "GET", "/v1/worklist?scope="+scope+"&view=today&filter=website_inquiries", nil, nil, &work); status != http.StatusOK || len(work.Queue) != want || want == 1 && (work.Queue[0].Source != "lead_response" || work.Queue[0].Subject == nil || work.Queue[0].Subject.Id.String() != lead.Id.String()) {
+			t.Fatalf("%s worklist: %d %+v", scope, status, work)
+		}
+	}
+}

@@ -197,7 +197,9 @@ func (s *Service) worklistFrom(
 	limit = pageLimit(limit)
 	waits, waitNote := s.rankedWaits(ctx, waiting, day.AsOf, scope)
 	// One admission rule for every row the page, Focus and counts will read.
-	rows, refused := admitBySource(ctx, slices.Concat(
+	inquiries, moreInquiries, inquiryNote := s.websiteReplies(ctx, day.AsOf)
+	besideTheDay = append(besideTheDay, inquiryNote)
+	rows, refused := admitBySource(ctx, slices.Concat(inquiries,
 		classifyDay(day, day.AsOf, s.money), s.planRows, s.followUps.rows, s.followUps.promises, waits))
 	// What the night thought of each deal, onto whichever row is about it — the
 	// brief's own row, and the at-risk row the fold below keeps. Stamped BEFORE
@@ -234,23 +236,7 @@ func (s *Service) worklistFrom(
 	// After Done, so a reminder the reader put down joins no task.
 	rows = foldFollowUpsIntoPromises(rows, readerOf(ctx))
 	scoped := rowNote.merge(waitNote)
-	bounded := boundedSources(day)
-	if !s.relationshipsChosen() {
-		delete(bounded, sourceDecay)
-	}
-	// The same rule for the who-is-waiting source, and for the same reason it
-	// needed one: it is read beside the assembled day rather than as one of its
-	// lanes, so boundedSources never saw it and the page reported it complete
-	// however deep the scan had gone.
-	if waiting.read {
-		bounded[sourceWaiting] = waiting.cut
-	}
-	// A team's promises are read beside the day too, and a roster cut at its
-	// cap leaves teammates past it never asked.
-	if s.planCoverage != nil {
-		bounded[sourceWeeklyCommitment] = s.planCoverage.Truncated
-	}
-	s.followUps.bound(bounded)
+	bounded := s.sourceBounds(day, waiting, moreInquiries)
 	// Held before the category narrowing, so a filtered-out source still
 	// reports what it had. Counting after it erased those sources from reach
 	// entirely — a rep narrowing to meetings would read "no tasks" rather than
