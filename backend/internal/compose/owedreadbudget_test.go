@@ -10,8 +10,8 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 )
 
-// The owed pass reads a large mailbox, so both of its engines run their store
-// under the pass's own statement budget rather than the general ceiling.
+// Both owed-pass engines run their store under the pass's own statement
+// budget, not the general ceiling.
 func TestOwedPassEnginesReadUnderTheirOwnStatementBudget(t *testing.T) {
 	t.Parallel()
 	budgets := map[string]*activities.Store{
