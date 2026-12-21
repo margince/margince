@@ -297,7 +297,12 @@ export function ListBulkBar<Row>({
 }: Readonly<{ selection: ListSelection<Row>; all: SelectAll }>) {
   const t = useT();
   const bar = useRef<HTMLDivElement>(null);
-  useClearOnEscape(bar, all.clear);
+  useClearOnEscape(
+    bar,
+    all.clear,
+    ".lt",
+    ':is(.lt-head, .lt-tools) [aria-expanded="true"]',
+  );
   return (
     <SelectionBar inToolbar barRef={bar}>
       <IconAction
@@ -311,23 +316,25 @@ export function ListBulkBar<Row>({
   );
 }
 
-// Escape clears only while the reader is in this list, or nowhere at all.
-// A menu of the head or toolbar, or a dialog, takes its own Escape first.
-function useClearOnEscape(
+/** Escape clears while focus is inside the `within` region or nowhere, unless an
+ * `openControl` match or a dialog over it takes the key first. */
+export function useClearOnEscape(
   bar: RefObject<HTMLElement | null>,
   clear: () => void,
+  within: string,
+  openControl: string,
 ) {
   const latest = useEffectEvent(clear);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const list = bar.current?.closest(".lt");
+      const region = bar.current?.closest(within);
       if (
         event.key !== "Escape" ||
         event.defaultPrevented ||
-        !list ||
-        !focusIsIn(list) ||
-        list.querySelector(':is(.lt-head, .lt-tools) [aria-expanded="true"]') ||
-        coveredByDialog(list)
+        !region ||
+        !focusIsIn(region) ||
+        region.querySelector(openControl) ||
+        coveredByDialog(region)
       ) {
         return;
       }
@@ -335,12 +342,12 @@ function useClearOnEscape(
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [bar]);
+  }, [bar, within, openControl]);
 }
 
-function focusIsIn(list: Element): boolean {
+function focusIsIn(region: Element): boolean {
   const active = document.activeElement;
-  return active === null || active === document.body || list.contains(active);
+  return active === null || active === document.body || region.contains(active);
 }
 
 export function holdsTicks<Row>(
