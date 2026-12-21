@@ -34,7 +34,7 @@ type ownerHypothesis struct {
 }
 
 var (
-	ownerRedactLinks = regexp.MustCompile(`(?i)(?:https?:|ftp:|mailto:|tel:|www\.|cid:|data:|/#/|[a-z0-9.-]+\.(?:com|net|org|io|de|co|vn|ai)/)\S*|\S*@\S+|[[:alnum:]_+/%=-]{24,}|\b[0-9]{6,}\b|[?&][a-z0-9._-]+=\S+`)
+	ownerRedactLinks = regexp.MustCompile(`(?i)(?:https?:|ftp:|mailto:|tel:|www\.|cid:|data:|/#/|[a-z0-9.-]+\.(?:com|net|org|io|de|co|vn|ai)/)\S*|\S*@\S+|[[:alnum:]_+/%=-]{24,}|\b[0-9]{6,}\b|[?&][a-z0-9._-]+=\S+|\S*%[0-9a-f]{2}\S*`)
 	ownerNakedLink   = regexp.MustCompile(`(?i)(?:[a-z0-9-]+[.])+(?:[a-z]{2,})/[^\s"<>]*|(?:[a-z][a-z0-9+.-]*://|/book/|/manage/|/reset/|/unsubscribe/)[^\s"<>]*`)
 	ownerPrivateLine = regexp.MustCompile(`(?i)\b(?:password reset|recovery key|access code|login code|security pin|security token|verification pin|backup code|passcode|password|passwort|secret|security code|activation code|verification code|otp|recovery code|api key|access token|one.time code|pin code|conference id|meeting id)\b`)
 )
