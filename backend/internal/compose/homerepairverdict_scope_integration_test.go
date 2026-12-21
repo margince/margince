@@ -50,7 +50,7 @@ func TestReviewedClassificationCanBeNarrowedToChosenMail(t *testing.T) {
 	WithHomeRepairClassifier(&owedBrainStub{verdict: activities.OwedVerdictInformsUs, confidence: 0.95})(server, e.Pool)
 	preview := func(body string) (int, []crmcontracts.HomeRepairTask) {
 		response := httptest.NewRecorder()
-		server.dataTaskHandlers.PreviewHomeRepair(response, httptest.NewRequest(http.MethodPost, "/v1/admin/home-repair/preview", bytes.NewBufferString(body)).WithContext(operator))
+		server.PreviewHomeRepair(response, httptest.NewRequest(http.MethodPost, "/v1/admin/home-repair/preview", bytes.NewBufferString(body)).WithContext(operator))
 		var wire crmcontracts.HomeRepairReview
 		if response.Code == http.StatusOK {
 			if err := json.Unmarshal(response.Body.Bytes(), &wire); err != nil {

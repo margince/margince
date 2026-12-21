@@ -154,8 +154,8 @@ const (
 	// Raised by 2 for the reader history and live dispatch checks.
 	// Raised by 2 for delivery and refusal regression tests.
 	// Raised by 1 for the demo Home writer and its reader, version and correction checks.
-	// Raised by 1 for the narrowed classification review case.
-	composeRootTestFiles = 2_007
+	// Raised by 1 for the narrowed classification review cases.
+	composeRootTestFiles = 2_008
 	// Earlier raises below give production and test lines for private compose code.
 	// Shared figure floor (+107) and attention zone lookup import (+1).
 	// Two capture certification paths (+249, +62), health footer (+58 tests).
@@ -548,8 +548,8 @@ const (
 	// Raised by 43 to verify carried, mixed and over-budget read proofs through the Home runner.
 	// Raised by 235 for delivery and refusal regression tests.
 	// Raised by 225 for the demo Home writer and its reader, version and correction checks.
-	// Raised by 86 for the narrowed classification review case.
-	composeRootTestLines = 381_451
+	// Raised by 116 for the narrowed classification review cases.
+	composeRootTestLines = 381_481
 )
 
 // A read under these floors stopped early or read the wrong place, and would
