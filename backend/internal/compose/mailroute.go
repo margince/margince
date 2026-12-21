@@ -97,7 +97,7 @@ func localMail(s activities.MailSnapshot, now time.Time) mailResult {
 		return mailResult{Assessment: local, Stop: mailLocal}
 	}
 	// Only subject and body facts have a guaranteed wake-up on edit.
-	if e.Forwarded || e.BodyState != "complete" && !e.Excerpt {
+	if e.Forwarded || e.BodyState != "complete" && !e.Excerpt || e.Authored == "" && e.HasContext && e.DocumentState == mailNoFiles {
 		return uncertainMail(mailWaiting)
 	}
 	if e.Digest == "" || (e.DocumentState != mailNoFiles && e.DocumentState != "unread") || e.Authored == "" {
@@ -157,11 +157,11 @@ func (r *mailReplay) attempt(e activities.MailEvidence, name, retryStage string)
 		return mailVote{}, stop, false
 	}
 	vote, usage, reason := r.vote(name, e.PartialMail())
-	if reason == mailAccepted && (contradictsMail(e, vote) || name == mailDecisionStage && !e.PartialMail() && e.NeedsActReview()) {
+	if reason == mailAccepted && (contradictsMail(e, vote) || name == mailDecisionStage && vote.Choice == ownerWorkLabel && e.NeedsActReview()) {
 		reason = mailUncertain
 	}
 	known := hold.Finish(reason, usage)
-	if !known && reason == mailAccepted {
+	if !known && (reason == mailAccepted || reason == mailUncertain) {
 		reason = mailFailed
 	}
 	return vote, reason, known
@@ -203,7 +203,7 @@ func contradictsMail(e activities.MailEvidence, v mailVote) bool {
 	case mailPromise:
 		return e.Role.Role != "author" || len(v.Acts) == 0
 	case mailAutomation, mailNoise, mailSpam, ownerMarketingTopic, confidentialityPersonal:
-		return len(v.Acts) > 0 || e.Wrapper != "" && e.Authored != ""
+		return len(v.Acts) > 0 || e.Wrapper != "" && e.Authored != "" || v.Choice == mailNoise && e.Origin == activities.OriginHuman && len(e.Prior) != 0
 	}
 	return false
 }

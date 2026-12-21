@@ -52,7 +52,7 @@ func ownerEvidence(e activities.MailEvidence) ownerInput {
 		p.Excerpt = p.Excerpt || p.EarlierQuotedText != earlier
 		rich.EarlierQuotedText = earlier
 	}
-	return ownerInput{Local: local, Disputed: disputed, Short: p, Full: rich}
+	return ownerInput{canCite: e.CanCiteRequest(), Local: local, Disputed: disputed, Short: p, Full: rich}
 }
 
 type ownerPass struct {

@@ -29,6 +29,7 @@ var (
 type mailServiceEvent string
 
 const (
+	serviceComment    mailServiceEvent = "comment"
 	serviceAssignment mailServiceEvent = "assignment"
 	serviceCompletion mailServiceEvent = "completion"
 )
@@ -52,6 +53,11 @@ func (sender mailSenderFacts) serviceEvent(s MailSource, envelope storekit.MailE
 	}
 	_, plain := mailquote.Preamble(s.Body)
 	text := strings.ToLower(strings.TrimSpace(plain))
+	if domain == "docs.google.com" || strings.EqualFold(sender.address, "drive-shares-dm-noreply@google.com") {
+		if wrapper, note := splitMailWrapper(text); wrapper != "" && note != "" && !strings.Contains(note, "://") && !s.BusinessFile && s.DocumentState == mailNoFiles {
+			return serviceComment
+		}
+	}
 	return s.providerEvent(domain, text)
 }
 

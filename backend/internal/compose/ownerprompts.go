@@ -104,6 +104,7 @@ type ownerRichPayload struct {
 }
 
 type ownerInput struct {
+	canCite  bool
 	Local    maileval.OwnerEvidence
 	Disputed bool
 	Short    ownerPayload
@@ -131,7 +132,6 @@ func firstOwnerDecision(b json.RawMessage) decision.Request {
 		"protection":   choiceQuestion("Is the actual message sensitive enough to restrict to participants? Generic notices and legal footers alone are insufficient.", map[string]string{mailActionYes: "Private life, individual HR, payroll, private signing control, legal advice, fundraising, internal finance, corporate banking or explicit confidentiality.", mailActionNo: "Routine business, trade, general news, marketing or other clear non-sensitive email.", ownerUndecided: "Unclear."}),
 		mailActionKey:  choiceQuestion("Does the owner owe one concrete open business act from Current? Outbound is written by the owner. Ignore quoted history.", map[string]string{mailActionYes: "Direct request for an answer, an approval, signature or assignment to owner, or owner's explicit unfulfilled promise.", mailActionNo: "No outstanding work, third-party assignment, receipt, promotion, optional, delivered or merely copied.", ownerUndecided: "Cannot tell."}),
 	}}
-
 	return q
 }
 

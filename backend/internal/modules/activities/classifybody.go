@@ -16,7 +16,11 @@ import (
 // ClassifierLink stands in for a URL and cannot substantiate a quotation.
 const ClassifierLink = "[link]"
 
-// Broader than the cues that warrant paying for a second opinion.
+// These hints only locate passages in long messages. They cannot set a category or trigger a call.
+var ownerPromise = regexp.MustCompile(`(?i)\b((i (will|shall|am going to)|i['’]ll) (send|prepare|deliver|check|review|reply|confirm|schedule|follow up|call|share|provide)|ich (werde (dir|ihnen|den|die|das)|schicke|melde mich|kümmere mich))\b`)
+
+var ownerRequest = regexp.MustCompile(`(?i)\b((please|(can|could|would) you( please)?)\s+(review|sign|approve|confirm|send|provide|share|check|schedule|choose|return|submit|complete)|bitte (prüfen|bestätigen|senden|schicken|unterschreiben)|könn(en sie|test du)( bitte)?)\s+\S`)
+
 var requestOpening = regexp.MustCompile(`(?i)\b(?:could you|can you|would you|please|kannst du|könntest du|können sie|könnt ihr|bitte|vui lòng|xin hãy)\s`)
 
 // ClassifyBody keeps the same evidence for labeling, owed replies and review.

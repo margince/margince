@@ -84,7 +84,7 @@ func TestMailRoute(t *testing.T) {
 		name, choice, stop string
 		cheap, strong      int
 	}{
-		{"direct", "work", "accepted", 1, 0},
+		{"direct", "work", "accepted", 1, 1},
 		{"missing_usage", "work", mailFailed, 1, 0},
 		{"escalate", "request", "accepted", 1, 1},
 		{"missed_request", "work", mailAccepted, 1, 1},
@@ -232,7 +232,7 @@ func TestMailRouteKeepsOfflineWorkOpenForActionReview(t *testing.T) {
 		},
 	}
 	got := localMail(source, now)
-	if got.Stop != "disabled" || got.Assessment.Work != "work" || got.Assessment.Suggestions != (activities.MailSuggestions{Unresolved: 1}) {
+	if got.Stop != mailDisabled || got.Assessment.Work != mailUnresolved || got.Assessment.Suggestions != (activities.MailSuggestions{}) {
 		t.Fatalf("offline decision finalized an action: %+v", got)
 	}
 	source.Version = 1

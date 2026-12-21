@@ -101,12 +101,12 @@ func (p *ownerPass) cite(part string, check *maileval.OwnerCheck, action string)
 		return
 	}
 	clause := activities.OriginalMailClause(p.authored, part, p.kind())
-	check.Cited = clause != "" || x.Origin != activities.OriginHuman || x.Attachments || x.Excerpt
+	check.Cited = clause != "" || !p.input.canCite || x.Attachments || x.Excerpt
 	if !check.Cited && action == mailActionYes {
 		check.Start = strings.Index(x.Current, part)
 		check.End = check.Start + len(part)
 	}
-	if !x.Excerpt && !x.Attachments && x.Origin == activities.OriginHuman {
+	if !x.Excerpt && !x.Attachments && p.input.canCite {
 		p.clause = clause
 	}
 }
