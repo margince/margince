@@ -1089,7 +1089,10 @@
     justify-content: center;
   }
   .daily-prepared {
-    display: contents;
+    justify-content: center;
+  }
+  .daily-refresh-error {
+    text-align: center;
   }
   .daily-edition {
     display: none;
