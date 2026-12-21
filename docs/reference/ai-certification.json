@@ -15857,7 +15857,7 @@
         "lower": 0.984152,
         "upper": 1
       },
-      "slowest_p95_ms": 4064,
+      "slowest_p95_ms": 5307,
       "bands": {
         "certified": 6,
         "supported_degraded": 0,
@@ -30360,8 +30360,8 @@
             "lower": 0.91638,
             "upper": 1
           },
-          "latency_p50_ms": 2406,
-          "latency_p95_ms": 4064,
+          "latency_p50_ms": 2762,
+          "latency_p95_ms": 5307,
           "reported": {
             "accepted": 18,
             "wrong_answer": 0,
@@ -30483,8 +30483,8 @@
             "lower": 0.952587,
             "upper": 1
           },
-          "latency_p50_ms": 2406,
-          "latency_p95_ms": 4064,
+          "latency_p50_ms": 2762,
+          "latency_p95_ms": 5307,
           "reported": {
             "accepted": 33,
             "wrong_answer": 0,
@@ -30564,8 +30564,8 @@
             "lower": 0.879604,
             "upper": 1
           },
-          "latency_p50_ms": 2406,
-          "latency_p95_ms": 4064,
+          "latency_p50_ms": 2762,
+          "latency_p95_ms": 5307,
           "reported": {
             "accepted": 12,
             "wrong_answer": 0,
@@ -30645,8 +30645,8 @@
             "lower": 0.879604,
             "upper": 1
           },
-          "latency_p50_ms": 2406,
-          "latency_p95_ms": 4064,
+          "latency_p50_ms": 2762,
+          "latency_p95_ms": 5307,
           "reported": {
             "accepted": 12,
             "wrong_answer": 0,
@@ -30732,8 +30732,8 @@
             "lower": 0.901307,
             "upper": 1
           },
-          "latency_p50_ms": 2406,
-          "latency_p95_ms": 4064,
+          "latency_p50_ms": 2762,
+          "latency_p95_ms": 5307,
           "reported": {
             "accepted": 15,
             "wrong_answer": 0,
@@ -30813,8 +30813,8 @@
             "lower": 0.879604,
             "upper": 1
           },
-          "latency_p50_ms": 2406,
-          "latency_p95_ms": 4064,
+          "latency_p50_ms": 2762,
+          "latency_p95_ms": 5307,
           "reported": {
             "accepted": 12,
             "wrong_answer": 0,

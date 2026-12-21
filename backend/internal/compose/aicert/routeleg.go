@@ -72,7 +72,7 @@ type routeScenarioRuns struct {
 	scenario Scenario
 	stamp    string
 	runs     []aitasks.RouteRun
-	calls    []ai.Call
+	calls    [][]ai.Call // calls[i] are the model calls of runs[i]
 }
 
 // certifyRouteFor runs task's route leg when the run binds a lane. It writes
@@ -170,18 +170,19 @@ func (leg decisionLeg) runChain(ctx context.Context, client aitasks.MailClient, 
 		}
 		traceCalls(ctx, trace, "route", leg.task, sc, i+1, 1, calls, log)
 		set.runs = append(set.runs, run)
-		set.calls = append(set.calls, calls...)
+		set.calls = append(set.calls, calls)
 	}
 	return set, nil
 }
 
 // foldRouteRuns tallies one scenario's chain runs; results are the same runs as
-// the verdict reads them.
-func foldRouteRuns(sc Scenario, runs []aitasks.RouteRun) (RouteStats, []RunResult) {
+// the verdict reads them. A run passes only within the scenario's caps, which
+// bound every model call of the run, as they bound a completion run's.
+func foldRouteRuns(sc Scenario, runs []aitasks.RouteRun, calls [][]ai.Call) (RouteStats, []RunResult) {
 	var stats RouteStats
 	results := make([]RunResult, 0, len(runs))
-	for _, run := range runs {
-		passed := run.Outcome.Result == sc.Expect.Outcome
+	for i, run := range runs {
+		passed := run.Outcome.Result == sc.Expect.Outcome && withinCaps(sc.Expect.Caps, calls[i])
 		results = append(results, RunResult{Outcome: run.Outcome.Result, HardPass: passed, Leak: run.Outcome.Leak})
 		stats.MeanDecisionCalls += float64(run.DecisionCalls)
 		stats.MeanReviewCalls += float64(run.ReviewCalls)
@@ -201,6 +202,20 @@ func foldRouteRuns(sc Scenario, runs []aitasks.RouteRun) (RouteStats, []RunResul
 		}
 	}
 	return stats, results
+}
+
+// withinCaps reports whether one route run's calls meet caps. A run that made no
+// model call spent nothing, so it meets every cap.
+func withinCaps(caps Caps, calls []ai.Call) bool {
+	if len(calls) == 0 {
+		return true
+	}
+	pooled, err := poolRunCalls(calls)
+	if err != nil {
+		return false
+	}
+	ok, _ := checkCaps(caps, pooled)
+	return ok
 }
 
 // addRouteStats folds one scenario's counts into a site's; the means and the
@@ -236,7 +251,7 @@ func (leg decisionLeg) buildRouteRecord(site string, sets []routeScenarioRuns) R
 	runs, passed := 0, 0
 	var reported [4]int
 	for _, set := range sets {
-		stats, results := foldRouteRuns(set.scenario, set.runs)
+		stats, results := foldRouteRuns(set.scenario, set.runs, set.calls)
 		addRouteStats(&total, stats)
 		finishRouteStats(&stats, len(results))
 		scenarioSet := caseSeeds([]Scenario{set.scenario})[0]
@@ -250,7 +265,9 @@ func (leg decisionLeg) buildRouteRecord(site string, sets []routeScenarioRuns) R
 		passed += row.Passed
 		reported[0], reported[1] = reported[0]+row.ReportedAccepted, reported[1]+row.ReportedWrongAnswer
 		reported[2], reported[3] = reported[2]+row.ReportedInvalid, reported[3]+row.ReportedAbstained
-		calls = append(calls, set.calls...)
+		for _, runCalls := range set.calls {
+			calls = append(calls, runCalls...)
+		}
 	}
 	finishRouteStats(&total, runs)
 	rec := routeUsage(calls, runs)

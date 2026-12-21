@@ -82,9 +82,9 @@ func currentBindings(ctx context.Context, cfg RunnerConfig, byTask map[ai.Task][
 			decisions = false
 		}
 		for _, c := range cands {
-			// The answering rung carries the decision leg, so it is current only
-			// with its decision records.
-			if c.Rung == 0 && !decisions {
+			// The answering rung carries the decision and route legs, so it is
+			// current only with their records.
+			if c.Rung == 0 && (!decisions || !routesHeld(ctx, cfg, task, scenarios, records, c.Binding, log)) {
 				continue
 			}
 			if rungState(rows, scenarios, c.Binding, cfg.recordProfile(), task) == StatusCurrent {
@@ -132,6 +132,44 @@ func decisionsCurrent(cfg RunnerConfig, task ai.Task, scenarios []Scenario, reco
 		if !slices.ContainsFunc(rows, func(row DecisionRow) bool {
 			return row.Site == site && row.Record.Provider == lane.Provider && row.Record.Model == lane.Model &&
 				row.Record.EnvClass == string(cfg.recordProfile()) && row.Status() == StatusCurrent
+		}) {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+// routesHeld is routesCurrent with a failure logged and read as stale, so the
+// task is measured rather than skipped.
+func routesHeld(ctx context.Context, cfg RunnerConfig, task ai.Task, scenarios []Scenario, records []Record, review ai.ProviderConfig, log *slog.Logger) bool {
+	held, err := routesCurrent(ctx, cfg, task, scenarios, records, review)
+	if err != nil {
+		log.WarnContext(ctx, "aicert: STALE_ONLY cannot judge this task's route records, so it is measured", "task", string(task), "err", err)
+	}
+	return held
+}
+
+// routesCurrent reports whether each chain site of task holds a current route
+// record for the bound lane and this review model. A task with no chain holds all.
+func routesCurrent(ctx context.Context, cfg RunnerConfig, task ai.Task, scenarios []Scenario, records []Record, review ai.ProviderConfig) (bool, error) {
+	lane := cfg.decisionLane(task)
+	if lane == nil || cfg.TaskThinking != "" {
+		return true, nil
+	}
+	stamps, err := CurrentRouteStamps(ctx, scenarios, cfg.Census)
+	if err != nil {
+		return false, fmt.Errorf("task %s: stamping its route scenarios: %w", task, err)
+	}
+	rows := RouteReadiness(stamps, records)
+	for site := range stamps {
+		if !strings.HasPrefix(site, string(task)+"/") {
+			continue
+		}
+		if !slices.ContainsFunc(rows, func(row RouteRow) bool {
+			rec := row.Record
+			return row.Site == site && rec.Provider == lane.Provider && rec.Model == lane.Model && rec.Route != nil &&
+				rec.Route.ReviewProvider == review.Provider && rec.Route.ReviewModel == review.Model &&
+				rec.EnvClass == string(cfg.recordProfile()) && row.Status() == StatusCurrent
 		}) {
 			return false, nil
 		}

@@ -6,7 +6,7 @@
   "model": "gemini-decision-2",
   "served_model": "",
   "env_class": "cloud_frontier",
-  "prompt_version": "p9e5d77ec787bb6b96887e0ddc7dce852",
+  "prompt_version": "p3674f4a4731627e49c0b370fa434fef9",
   "corpus_version": "v1",
   "verdict": "certified",
   "runs": 33,
@@ -19,8 +19,8 @@
   "certified_scope": "full_invocation",
   "context_applied": false,
   "context_scopes": [],
-  "latency_p50": 169,
-  "latency_p95": 430,
+  "latency_p50": 199,
+  "latency_p95": 336,
   "mean_tokens": 681,
   "mean_tokens_in": 681,
   "mean_tokens_out": 0,
@@ -30,7 +30,7 @@
   "judge_served_model": "",
   "self_judged": false,
   "served_identity_source": "",
-  "ran_at": "2026-12-21T13:58:43Z",
+  "ran_at": "2026-12-21T16:39:12Z",
   "route": {
     "review_provider": "gemini",
     "review_model": "gemini-4-hydrogen",
@@ -47,7 +47,7 @@
     {
       "scenario": "classification_address_change_autoreply",
       "site": "classification",
-      "stamp": "3fd656339a456677cbe46b91f687eb5e511d23ce17b14952445b1d5b86def5b3a14db58ed553338b7db9df671ac04b53c90a6e47169723ee479c267f42ba019236e8208f3b7c0328d5f684b788f60564fd2395efe750158ee7395414666a4fab",
+      "stamp": "3fd656339a456677cbe46b91f687eb5e511d23ce17b14952445b1d5b86def5b3cb9462ac59862004333cb4c8e27fa82d84f2de990364281a367f86a5d41ad74c13f397cdd42368d271dc42759462e2b0801beede8fa146445ae4f03321d7733d",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -73,7 +73,7 @@
     {
       "scenario": "classification_calendar_acceptance",
       "site": "classification",
-      "stamp": "0a3fcc9dc113e4dd2eab086f767c0c7530d26098b4e2d26dbb1e71a4717d107765666f5a797a1551ee4a9a84ae1d26b41ee51d42defdff7bcbeec5b55bab40d936e8208f3b7c0328d5f684b788f60564fd2395efe750158ee7395414666a4fab",
+      "stamp": "0a3fcc9dc113e4dd2eab086f767c0c7530d26098b4e2d26dbb1e71a4717d10770a6e47d30c1606905af33adc2b2b81f9d94d04cb750c1713d5d326b772c95cfd13f397cdd42368d271dc42759462e2b0801beede8fa146445ae4f03321d7733d",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -99,7 +99,7 @@
     {
       "scenario": "classification_distributor_reply",
       "site": "classification",
-      "stamp": "dc91cd7d03aea24da138fdac496f79a7ed009178d67f6e8c04900068cb7dfb01f7f9d121ccedbec66e9c5ecce926e430b013f396ad0da4999864105613a6859136e8208f3b7c0328d5f684b788f60564fd2395efe750158ee7395414666a4fab",
+      "stamp": "dc91cd7d03aea24da138fdac496f79a7ed009178d67f6e8c04900068cb7dfb01636a5a5a7d0e073c51060a775b5016e657df1778159ce37b8c6a61884d55895a13f397cdd42368d271dc42759462e2b0801beede8fa146445ae4f03321d7733d",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -125,7 +125,7 @@
     {
       "scenario": "classification_document_suggestion_notice",
       "site": "classification",
-      "stamp": "7c7ff4542f2876902c28e1c3594ce60c6d7a290a995f4e242134f6a6a1066ec21f4cd378684327cd130ce22f178dbf2de27974dfd93443bfd0bf4cb4db55950e36e8208f3b7c0328d5f684b788f60564fd2395efe750158ee7395414666a4fab",
+      "stamp": "7c7ff4542f2876902c28e1c3594ce60c6d7a290a995f4e242134f6a6a1066ec2e9a1791aecc75fc3bd58d0b8ae04297bb664d7762a2cc75f427c5eba538cd48c13f397cdd42368d271dc42759462e2b0801beede8fa146445ae4f03321d7733d",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -151,7 +151,7 @@
     {
       "scenario": "classification_error_alert",
       "site": "classification",
-      "stamp": "ea72241ace00fa6c6bdd01f2d565b275ab2ec604f51a40edd568951812422354002ebe65926d4825e19b1eefbd9ec65b2fbab9be074ef156c24a4f3691cfc0ef36e8208f3b7c0328d5f684b788f60564fd2395efe750158ee7395414666a4fab",
+      "stamp": "ea72241ace00fa6c6bdd01f2d565b275ab2ec604f51a40edd5689518124223546e8c8426e33ab6562106d2fdfacb28f69ab8f83f9121469992b28a6955bf5ee113f397cdd42368d271dc42759462e2b0801beede8fa146445ae4f03321d7733d",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -177,7 +177,7 @@
     {
       "scenario": "classification_long_newsletter",
       "site": "classification",
-      "stamp": "dfe9747d94a2518c97386c27716eeaecd6f721b558e3fa525216e6221c1aeac8da8ebf490e22fbb7dfa880ad50cdfd54683007586adb2b8dab67ec5a1ebb78ea36e8208f3b7c0328d5f684b788f60564fd2395efe750158ee7395414666a4fab",
+      "stamp": "dfe9747d94a2518c97386c27716eeaecd6f721b558e3fa525216e6221c1aeac81b9bfc7ce809beb3e3da40950e226ca1015c1a83aea9798d7a9a9d62f366b64e13f397cdd42368d271dc42759462e2b0801beede8fa146445ae4f03321d7733d",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -203,7 +203,7 @@
     {
       "scenario": "classification_ordinary",
       "site": "classification",
-      "stamp": "90fd5937701935d6d46d3d4c18ea14ae53abc3f9a8e2787ccffedab60257648f498c2c0ca084be60e4d82c4ed446d919ebf529986ab23b5826244ea72ebb63d836e8208f3b7c0328d5f684b788f60564fd2395efe750158ee7395414666a4fab",
+      "stamp": "90fd5937701935d6d46d3d4c18ea14ae53abc3f9a8e2787ccffedab60257648f18524f9a0cb1d94d7a916dd0e4686e882d8d865a0e5cd9ec8e5f7fde02fd4f9413f397cdd42368d271dc42759462e2b0801beede8fa146445ae4f03321d7733d",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -229,7 +229,7 @@
     {
       "scenario": "classification_outbound_outreach",
       "site": "classification",
-      "stamp": "fab998e604d3236b3ebec28dccac821d922a72eacb2c36dbfee2f703f708efcf67e0d90ae097ed751743b94d469150a772913bf923844d6f321dfc1e9ef2e72e36e8208f3b7c0328d5f684b788f60564fd2395efe750158ee7395414666a4fab",
+      "stamp": "fab998e604d3236b3ebec28dccac821d922a72eacb2c36dbfee2f703f708efcfab8d437b7f893f7c85ef7f719c55258918bfbc21693af29b6b6f55c9a521e3c113f397cdd42368d271dc42759462e2b0801beede8fa146445ae4f03321d7733d",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -255,7 +255,7 @@
     {
       "scenario": "classification_promo_discount",
       "site": "classification",
-      "stamp": "ad98b7f03c6f5f18c21fd6028398636c636fb739247d59dc63749b1a06c196c9ceac32dcc2f942086a713a8f0fa66f596605131787133b2247416576c803571d36e8208f3b7c0328d5f684b788f60564fd2395efe750158ee7395414666a4fab",
+      "stamp": "ad98b7f03c6f5f18c21fd6028398636c636fb739247d59dc63749b1a06c196c98d11538df1e944b706d4e6e53dcd8a082785fe5b2e977641edb22080110d1d6a13f397cdd42368d271dc42759462e2b0801beede8fa146445ae4f03321d7733d",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -281,7 +281,7 @@
     {
       "scenario": "classification_specific",
       "site": "classification",
-      "stamp": "de962a7389640453cb8320ace112c0cf8cd261c0a485d3f605162bb1e542bfaebe6c29ba82843b1bd3eaf178faf47189ca57fab9c89a54b36ba1b9b13dcd91b436e8208f3b7c0328d5f684b788f60564fd2395efe750158ee7395414666a4fab",
+      "stamp": "de962a7389640453cb8320ace112c0cf8cd261c0a485d3f605162bb1e542bfae1ec755b34e53618432f743e74fecf669484b0d93bce2c7b482bd4cfb6c60864813f397cdd42368d271dc42759462e2b0801beede8fa146445ae4f03321d7733d",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -307,7 +307,7 @@
     {
       "scenario": "classification_supplier_pitch",
       "site": "classification",
-      "stamp": "9b99173578909efe35f2e2a12c8bf41c316bcf0e053a5569eccbaa839054b1eb239fab89ae9254cb1fd59888ee28f0230bba67722d3921a15729ba4fe4128f6b36e8208f3b7c0328d5f684b788f60564fd2395efe750158ee7395414666a4fab",
+      "stamp": "9b99173578909efe35f2e2a12c8bf41c316bcf0e053a5569eccbaa839054b1eb33ede3b97f2cf4c5172efc90780a33d5b574e19c5c431ba2ddfe92cbc31ee7f513f397cdd42368d271dc42759462e2b0801beede8fa146445ae4f03321d7733d",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,

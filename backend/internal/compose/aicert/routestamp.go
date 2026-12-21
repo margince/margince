@@ -24,8 +24,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-// routeGradingRule versions how a route run is graded. The answer the chain
-// stores is compared with the fixture's; an open mail is a wrong answer.
+// routeGradingRule versions how a route run is graded. The stored answer is
+// compared with the fixture's, and the site check covers the code that reads it.
 const routeGradingRule = "route-stored-answer-v1"
 
 // errStampEnd ends a stamping pass once the chain has asked the review model.
@@ -34,10 +34,10 @@ var errStampEnd = errors.New("aicert: route stamp reached the review model")
 // unknownLabel is the open reading a chain offers where it can defer.
 const unknownLabel = "unknown"
 
-// stampPasses are the answers a stamping pass gives at every question: the
+// stampChoices pick the answer a stamping pass gives at every question: the
 // open reading where one is offered, then the first and the last label. A
-// chain branches on its answers, so each pass walks other stages.
-var stampPasses = []func(labels []string) string{
+// chain branches on its answers, so each choice walks other stages.
+var stampChoices = []func(labels []string) string{
 	func(labels []string) string {
 		if slices.Contains(labels, unknownLabel) {
 			return unknownLabel
@@ -48,10 +48,31 @@ var stampPasses = []func(labels []string) string{
 	func(labels []string) string { return labels[len(labels)-1] },
 }
 
+// stampConfidences are how sure each pass's answers are. The chain branches on
+// confidence too: an unsure privacy check asks for a privacy review.
+var stampConfidences = []float64{1, 0.6}
+
+// stampPass is one scripted walk: a choice at every question, at one confidence.
+type stampPass struct {
+	choose     func(labels []string) string
+	confidence float64
+}
+
+// stampPasses pair each stamp choice with each confidence.
+var stampPasses = func() []stampPass {
+	var passes []stampPass
+	for _, confidence := range stampConfidences {
+		for _, choose := range stampChoices {
+			passes = append(passes, stampPass{choose: choose, confidence: confidence})
+		}
+	}
+	return passes
+}()
+
 // stampMail records each request the chain builds and answers it by its pass,
 // without a provider.
 type stampMail struct {
-	choose   func(labels []string) string
+	stampPass
 	requests []string
 }
 
@@ -65,7 +86,7 @@ func (s *stampMail) DecideMail(_ context.Context, site string, q decision.Reques
 	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 1}
 	for key, question := range q.Questions {
 		if labels := slices.Sorted(maps.Keys(question.Criteria)); len(labels) > 0 {
-			out.Answers[key] = decision.Answer{Choice: s.choose(labels), Confidence: 1}
+			out.Answers[key] = decision.Answer{Choice: s.choose(labels), Confidence: s.confidence}
 		}
 	}
 	return out, nil
@@ -83,8 +104,8 @@ func (s *stampMail) Complete(_ context.Context, req model.Request) (model.Respon
 // chainRequests collects the requests the chain sends in the stamping passes.
 func chainRequests(ctx context.Context, rc aitasks.RouteCase) ([]string, error) {
 	var requests []string
-	for _, choose := range stampPasses {
-		pass := &stampMail{choose: choose}
+	for _, walk := range stampPasses {
+		pass := &stampMail{stampPass: walk}
 		if _, err := rc.RunRoute(ctx, pass); err != nil && !errors.Is(err, errStampEnd) {
 			return nil, err
 		}
@@ -119,7 +140,7 @@ func RouteScenarioStamps(ctx context.Context, scenarios []Scenario, census *aita
 		}
 		scenario := sha256.Sum256(encoded)
 		chain := sha256.Sum256([]byte(strings.Join(requests, "\n")))
-		stamps[sc.Name] = hex.EncodeToString(scenario[:]) + hex.EncodeToString(chain[:]) + gradedBy(routeGradingRule, "")
+		stamps[sc.Name] = hex.EncodeToString(scenario[:]) + hex.EncodeToString(chain[:]) + gradedBy(checkedRule(routeGradingRule, siteChecks[sc.Task+"/"+sc.Site]), "")
 	}
 	return stamps, nil
 }

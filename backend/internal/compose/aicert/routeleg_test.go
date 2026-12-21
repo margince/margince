@@ -12,6 +12,7 @@ import (
 	"errors"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -217,16 +218,16 @@ func TestTheRouteLegHoldsACaseToItsRouteAnswer(t *testing.T) {
 	sc.Expect.Route = &RouteExpectation{Answer: JSONValue(`"` + labelGadget + `"`), Reason: "the chain stores a gadget"}
 	census := chainedCensus(t, defaultWidgetForm())
 	cfg := RunnerConfig{Census: census, RecordDir: t.TempDir(), Routing: &ai.RoutingConfig{Profile: ai.ProfileCloudFrontier, Decisions: &jevLane}}
-	llm := Record{Scenarios: []ScenarioRecord{{Scenario: sc.Name, Runs: 2}}}
-	hooks := &certifyHooks{routeClient: &scriptedChain{choices: []string{labelGadget, labelWidget}}}
+	llm := Record{Scenarios: []ScenarioRecord{{Scenario: sc.Name, Runs: 3}}}
+	hooks := &certifyHooks{routeClient: &scriptedChain{choices: []string{labelGadget, labelGadget, labelWidget}}}
 	candidate := ai.ProviderConfig{Provider: ai.ProviderFake, Model: "candidate"}
 
 	records, err := certifyRouteFor(t.Context(), cfg, task, []Scenario{sc}, candidate, llm, hooks, quietLogger())
 	if err != nil || len(records) != 1 {
 		t.Fatalf("certifyRouteFor: %d records, %v; want one", len(records), err)
 	}
-	if rec := records[0]; rec.Passed != 1 || rec.Route.SettledWrong != 1 {
-		t.Errorf("passed %d, settled wrong %d; want the gadget run passed and the widget run wrong", rec.Passed, rec.Route.SettledWrong)
+	if rec := records[0]; rec.Passed != 2 || rec.Route.SettledWrong != 1 {
+		t.Errorf("passed %d, settled wrong %d; want both gadget runs passed and the widget run wrong", rec.Passed, rec.Route.SettledWrong)
 	}
 	bound, err := prepareCase(census, task, sc)
 	if err != nil {
@@ -282,6 +283,25 @@ func TestRouteUsageCountsEveryCallOfARun(t *testing.T) {
 	}
 }
 
+// A route run passes only within the scenario's caps, counted over every call
+// of the run. A run that called no model spent nothing and meets them.
+func TestARouteRunOverItsCapsFails(t *testing.T) {
+	sc := decidingScenario("capped", ai.TaskSiteTriage)
+	sc.Expect.Caps = Caps{MaxTokens: 10}
+	right := aitasks.RouteRun{Outcome: aitasks.Outcome{Result: sc.Expect.Outcome}}
+	runs := []aitasks.RouteRun{right, right, right}
+	calls := [][]ai.Call{
+		{{TokensOut: 4}, {TokensOut: 5}},
+		{{TokensOut: 6}, {TokensOut: 5}},
+		nil,
+	}
+	_, results := foldRouteRuns(sc, runs, calls)
+	got := []bool{results[0].HardPass, results[1].HardPass, results[2].HardPass}
+	if !slices.Equal(got, []bool{true, false, true}) {
+		t.Errorf("passes = %v, want 9 tokens within the cap of 10, 11 over it, and no call within it", got)
+	}
+}
+
 // Without a test hook, the chain's decision half goes through the leg's own
 // router. The guards production holds apply: it asks no model for a non-mail task.
 func TestTheRouteClientSendsDecisionsThroughTheLegRouter(t *testing.T) {
@@ -307,5 +327,37 @@ func TestTheRouteClientSendsDecisionsThroughTheLegRouter(t *testing.T) {
 	_, err = rc.RunRoute(t.Context(), client)
 	if err == nil || !strings.Contains(err.Error(), "invalid mail decision") || decider.called() != 0 {
 		t.Errorf("err = %v, lane asked %d times; want the router to refuse a non-mail task before any call", err, decider.called())
+	}
+}
+
+// STALE_ONLY skips the answering rung only while its route records hold. One
+// written for this review model is current; none, or another model's, is not.
+func TestARouteRecordHoldsOnlyItsOwnReviewModel(t *testing.T) {
+	task := ai.TaskSiteTriage
+	sc := decidingScenario("basic", task)
+	cfg := RunnerConfig{
+		Census: chainedCensus(t, defaultWidgetForm()), RecordDir: t.TempDir(),
+		Routing: &ai.RoutingConfig{Profile: ai.ProfileCloudFrontier, Decisions: &jevLane},
+	}
+	candidate := ai.ProviderConfig{Provider: ai.ProviderFake, Model: "candidate"}
+	llm := Record{Scenarios: []ScenarioRecord{{Scenario: sc.Name, Runs: 1}}}
+	hooks := &certifyHooks{routeClient: &scriptedChain{choices: []string{labelWidget}}}
+	records, err := certifyRouteFor(t.Context(), cfg, task, []Scenario{sc}, candidate, llm, hooks, quietLogger())
+	if err != nil || len(records) != 1 {
+		t.Fatalf("certifyRouteFor: %d records, %v", len(records), err)
+	}
+	for name, tc := range map[string]struct {
+		records []Record
+		review  ai.ProviderConfig
+		want    bool
+	}{
+		"its own review model": {records, candidate, true},
+		"another review model": {records, ai.ProviderConfig{Provider: ai.ProviderFake, Model: "other"}, false},
+		"no route record":      {nil, candidate, false},
+	} {
+		held, err := routesCurrent(t.Context(), cfg, task, []Scenario{sc}, tc.records, tc.review)
+		if err != nil || held != tc.want {
+			t.Errorf("%s: held = %v (%v), want %v", name, held, err, tc.want)
+		}
 	}
 }
