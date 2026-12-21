@@ -17212,7 +17212,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureActivity.filing.ext.retracted":
     "{unit} đã rút lại liên kết deal: {reason}",
   "captureActivity.filing.ext.renamed":
-    "{unit} đã đổi tên người gửi: {reason}",
+    "{unit} đã đổi tên bên gửi: {reason}",
   "captureActivity.filing.ext.link_only":
     "{unit} chỉ gắn vào liên hệ đã có: {reason}",
   "captureActivity.filing.ext.held": "{unit} đã giữ lại: {reason}",
