@@ -21,7 +21,7 @@ The same actions exist for scripts. `POST /v1/activities/threads/{thread_key}/hi
 A bulk change has two steps, as the admin repairs do. This needs read and change access to data tasks and a seat that may write.
 
 1. `POST /v1/admin/mail-hide/preview` names one page of threads for a hide or a restore. Choose the threads by id, by one sender address, or by one mail domain. It returns a digest.
-2. `POST /v1/admin/mail-hide/activate` sends that digest back with the scope. If the mail changed since the preview, it answers 409 and changes nothing.
+2. `POST /v1/admin/mail-hide/activate` sends that digest back with the scope. If the chosen threads or their protection changed since the preview, it answers 409 and changes nothing. A new message in a thread already chosen does not change that.
 
 A page holds at most 50 threads. Every change is audited.
 

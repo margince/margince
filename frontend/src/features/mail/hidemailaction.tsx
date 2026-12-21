@@ -34,19 +34,20 @@ export function HideMailAction({
   if (!allowed || !eligible || !threadKey) {
     return null;
   }
-  // The drawer closes on a hide. An undo that fails therefore reports on the
-  // toast layer, which outlives the drawer, and offers the undo again.
-  const undo = () =>
-    mutation.mutate(
-      { threadKey, restore: true },
-      {
-        onError: (error) =>
-          toast.show(problemMessageOf(error, t), {
-            tone: "danger",
-            action: { kind: "undo", label: t("common.retry"), onAct: undo },
-          }),
-      },
-    );
+  // The drawer closes on a hide, and React Query drops per-call callbacks of an
+  // unmounted observer. The promise still settles, so a failed undo is caught
+  // here and reported on the toast layer, which offers the undo again.
+  const restore = async () => {
+    try {
+      await mutation.mutateAsync({ threadKey, restore: true });
+    } catch (error) {
+      toast.show(problemMessageOf(error, t), {
+        tone: "danger",
+        action: { kind: "undo", label: t("common.retry"), onAct: undo },
+      });
+    }
+  };
+  const undo = () => void restore();
   const hide = () =>
     mutation.mutate(
       { threadKey, restore: false },

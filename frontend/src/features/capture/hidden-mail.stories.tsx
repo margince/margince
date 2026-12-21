@@ -24,8 +24,7 @@ function page(threads: unknown[]) {
   return () => {
     installFetchStub({
       "GET /me": meRoute({ activity: ["update"] }),
-      "GET /capture/hidden-mail": () =>
-        jsonResponse({ threads, digest: "d" }),
+      "GET /capture/hidden-mail": () => jsonResponse({ threads, digest: "d" }),
     });
     return (
       <StoryProviders>

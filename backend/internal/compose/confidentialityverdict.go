@@ -178,6 +178,9 @@ func (e *ConfidentialityVerdictEngine) judgeClaimed(
 	}
 	reached := 0
 	for i, row := range claimed {
+		if e.releaseIfHidden(ctx, row) {
+			continue
+		}
 		reached++
 		err := e.judgeOne(ctx, row, documents)
 		if err != nil {
