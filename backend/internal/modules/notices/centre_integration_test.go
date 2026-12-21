@@ -459,13 +459,13 @@ func TestBookingLinksUseTheInvitationWithoutReplacingTheGuest(t *testing.T) {
 	t.Parallel()
 	e := setupNotices(t)
 	reader := e.asUser(e.recipient)
-	person, ok := principal.Actor(reader)
+	actor, ok := principal.Actor(reader)
 	if !ok {
 		t.Fatal("missing reader")
 	}
-	person.Permissions.RowScope = principal.RowScopeAll
-	person.Permissions.Objects = map[string]principal.ObjectGrant{"activity": {Read: true}, "contact": {Read: true}}
-	allowed := principal.WithActor(reader, person)
+	actor.Permissions.RowScope = principal.RowScopeAll
+	actor.Permissions.Objects = map[string]principal.ObjectGrant{"activity": {Read: true}, "contact": {Read: true}}
+	allowed := principal.WithActor(reader, actor)
 	guest := Target{Type: "contact", ID: ids.NewV7()}
 	meeting := Target{Type: "activity", ID: ids.NewV7()}
 	if _, err := e.owner.Exec(reader, `INSERT INTO activity (id,kind,subject,meeting_status,occurred_at,source,captured_by) VALUES ($1,'meeting','Intro','canceled',$2,'gcal:seed','connector:gcal')`, meeting.ID, digestRecordedAt); err != nil {

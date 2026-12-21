@@ -173,7 +173,9 @@ Only you change your team link. A colleague on it can choose **Leave** at any ti
 
 ### What tells me a guest booked, moved or canceled?
 <!-- opens: settings/notifications -->
-Margince sends you a notice each time a guest books, moves or cancels a meeting on your booking page. Each colleague on a team link gets one too. The notice shows the time in your time zone, with both times for a move. You do not need to approve the change. Your calendar syncs automatically. If you may see the guest, the notice names them and also comes by email. Open the meeting to check the current time and calendar status. To change how you get these notices, use the row **Bookings on booking pages and team links** under Settings → **Notifications**.
+Margince sends you a notice each time a guest books, moves or cancels a meeting on your booking page. Each colleague on a team link gets one too. The notice shows the time in your time zone, with both times for a move. You do not need to approve the change. Your calendar syncs automatically.
+
+If you may see the guest, the notice names them and also comes by email. Open the meeting to check the current time and calendar status. To change how you get these notices, use the row **Bookings on booking pages and team links** under Settings → **Notifications**.
 
 If you cannot open the guest’s record, the notice shows the time but leaves out the guest, the meeting title and the link. It is not sent as an email by itself, but your once-a-day email may list it.
 

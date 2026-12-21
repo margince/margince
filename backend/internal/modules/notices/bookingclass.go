@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/noticekeys"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // ClassMeetingBooking holds what a guest did on a booking page: booked, moved
@@ -72,7 +73,7 @@ func (b *bookingLinks) add(n *Notice) {
 }
 
 func (b bookingLinks) bind(ctx context.Context, tx pgx.Tx) error {
-	if len(b) == 0 || !auth.ReadGranted(ctx, "activity") {
+	if len(b) == 0 || !auth.Allows(ctx, "activity", principal.ActionRead) {
 		return nil
 	}
 	meetings := make([]ids.UUID, len(b))
@@ -101,7 +102,7 @@ func (n Notice) ReaderTarget() Target {
 
 func (s *Store) BindBookingLink(ctx context.Context, n *Notice) error {
 	n.canOpenBooking = false
-	if n.booking.IsZero() || !auth.ReadGranted(ctx, "activity") {
+	if n.booking.IsZero() || !auth.Allows(ctx, "activity", principal.ActionRead) {
 		return nil
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error { return bookingLinks{n}.bind(ctx, tx) })
