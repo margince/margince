@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -29,65 +30,87 @@ const (
 
 var errReviewSpent = errors.New("mail revision already attempted")
 
-func mailPressure(db *database.DB) bool {
-	s := db.Pool().Stat()
-	return s.AcquiredConns()*5 >= s.MaxConns()*4
-}
-
 func drainOwnerMail(ctx context.Context, db *database.DB, owner completer, pressure func(*database.DB) bool) error {
-	if !capture.MailQueueEnabled(ctx) || pressure(db) {
-		return nil
-	}
-	var leases []capture.MailLease
-	if err := db.Tx(ctx, func(tx pgx.Tx) error {
-		var err error
-		leases, err = capture.PendingOwnerMail(ctx, tx)
-		return err
-	}); err != nil {
+	leases, err := capture.DueOwnerMail(ctx, db, pressure)
+	if err != nil || len(leases) == 0 {
 		return err
 	}
 	store := activities.NewStore(db)
-
 	users := identityServiceFor(db)
 	for _, l := range leases {
 		if pressure(db) || ctx.Err() != nil {
 			break
 		}
-		start := time.Now()
-		reader := ctx
-		var authErr error
-		err := db.Tx(ctx, func(tx pgx.Tx) error {
-			reader, authErr = agentForTx(users, l.Reader, "agent:mail_assessment")(ctx, tx)
-			if authErr != nil && !mailAccessDenied(authErr) {
-				return authErr
-			}
-			return l.Claim(ctx, tx)
-		})
-		if errors.Is(err, apperrors.ErrConflict) {
-			continue
-		}
-		if err != nil {
+		if err := processOwnerMail(ctx, db, users, store, owner, l); err != nil && !errors.Is(err, apperrors.ErrConflict) {
 			return err
 		}
-		stop, err := mailBlocked, authErr
-		if err == nil {
-			stop, err = assessOwnerMail(reader, db, store, owner, l, start)
+	}
+	return ctx.Err()
+}
+
+func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Service, store *activities.Store, owner completer, l capture.MailLease) error {
+	start := time.Now()
+	reader := ctx
+	var snapshot activities.MailSnapshot
+	var claimed bool
+	var stop string
+	var itemErr error
+	err := db.Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		reader, err = agentForTx(users, l.Reader, "agent:mail_assessment")(ctx, tx)
+		if err != nil {
+			if mailAccessDenied(err) {
+				itemErr = err
+			}
+			return err
 		}
-		stop, disposition := mailOutcome(stop, err)
+		held := database.WithHeldTx(reader, tx)
+		snapshot, itemErr = store.MailSnapshot(held, l.Activity)
+		if itemErr != nil {
+			return itemErr
+		}
+		decision := localMail(snapshot, start)
+		if decision.Stop == mailDisabled && owner != nil {
+			if snapshot.Evidence.Delivery.Original {
+				claimed = true
+				return l.Claim(ctx, tx)
+			}
+			decision.Stop = mailIneligible
+		}
+		stop, itemErr = saveOwnerResult(held, store, l, snapshot, decision)
+		if itemErr != nil {
+			return itemErr
+		}
+		_, disposition := mailOutcome(stop, nil)
+		return l.Checkpoint(ctx, tx, disposition)
+	})
+	if itemErr == nil && err != nil {
+		return err
+	}
+	if itemErr != nil || claimed {
+		if claimed {
+			stop, itemErr = reviewOwnerMail(reader, db, store, owner, l, snapshot, start)
+		}
+		var disposition capture.MailDisposition
+		stop, disposition = mailOutcome(stop, itemErr)
 		if err := db.Tx(ctx, func(tx pgx.Tx) error { return l.Checkpoint(ctx, tx, disposition) }); err != nil {
 			return err
 		}
-		level, cause := slog.LevelInfo, ""
-		if stop == mailFailed {
-			// Provider errors can quote private content. Only log a vetted category.
-			level, cause = slog.LevelError, jobs.ClassFor(err)
-			if cause == "" {
-				cause = fmt.Sprintf("%T", err)
-			}
-		}
-		slog.Log(ctx, level, "mail assessment", "cause", cause, "result", stop, "queue_seconds", start.Sub(l.Imported).Seconds(), "latency_ms", time.Since(start).Milliseconds())
 	}
-	return ctx.Err()
+	logMailResult(ctx, l, start, stop, itemErr)
+	return nil
+}
+
+func logMailResult(ctx context.Context, l capture.MailLease, start time.Time, stop string, err error) {
+	level, cause := slog.LevelInfo, ""
+	if stop == mailFailed {
+		// Provider errors can quote private content. Only log a vetted category.
+		level, cause = slog.LevelError, jobs.ClassFor(err)
+		if cause == "" {
+			cause = fmt.Sprintf("%T", err)
+		}
+	}
+	slog.Log(ctx, level, "mail assessment", "cause", cause, "result", stop, "queue_seconds", start.Sub(l.Imported).Seconds(), "latency_ms", time.Since(start).Milliseconds())
 }
 
 func mailAccessDenied(err error) bool {
@@ -110,18 +133,6 @@ func mailOutcome(stop string, err error) (string, capture.MailDisposition) {
 		return stop, capture.FinishMail
 	}
 	return stop, capture.RetryMail
-}
-
-func assessOwnerMail(ctx context.Context, db *database.DB, store *activities.Store, owner completer, l capture.MailLease, now time.Time) (string, error) {
-	s, err := store.MailSnapshot(ctx, l.Activity)
-	if err != nil {
-		return mailBlocked, err
-	}
-	decision := localMail(s, now)
-	if decision.Stop == mailDisabled && owner != nil {
-		return reviewOwnerMail(ctx, db, store, owner, l, s, now)
-	}
-	return saveOwnerResult(ctx, store, l, s, decision)
 }
 
 func sameMailRevision(live, saved activities.MailSnapshot) bool {
