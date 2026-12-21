@@ -166,12 +166,12 @@ func (c *OwedClassifier) judgeWorkspace(ctx context.Context, maxVerdicts int) er
 		}
 	}
 	if err := c.drain(ctx, maxVerdicts, "backlog", func(limit int) ([]owedCandidate, time.Time, error) {
-		return c.store.OwedBacklog(ctx, owedverdict.Ruleset, c.now(), limit, owedBodyLimit, owedPriorBodyLimit)
+		return c.store.ForOwedReads().OwedBacklog(ctx, owedverdict.Ruleset, c.now(), limit, owedBodyLimit, owedPriorBodyLimit)
 	}); err != nil {
 		return err
 	}
 	return c.drain(ctx, owedRestaleCap, "re-judge", func(limit int) ([]owedCandidate, time.Time, error) {
-		return c.store.OwedRestale(ctx, owedverdict.Ruleset, limit, owedBodyLimit, owedPriorBodyLimit)
+		return c.store.ForOwedReads().OwedRestale(ctx, owedverdict.Ruleset, limit, owedBodyLimit, owedPriorBodyLimit)
 	})
 }
 
