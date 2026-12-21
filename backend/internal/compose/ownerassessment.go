@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -100,7 +101,7 @@ func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnap
 			if err != nil {
 				return maileval.OwnerVote{}, err
 			}
-			return pass.readDecision(stage, q, response, parts)
+			return refusedAnswer(pass.readDecision(stage, q, response, parts))
 		default:
 			req, err := ownerReview(ctx, pass.input, stage)
 			if err != nil {
@@ -111,10 +112,21 @@ func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnap
 			if err != nil {
 				return maileval.OwnerVote{}, err
 			}
-			return pass.readReview(stage, response)
+			return refusedAnswer(pass.readReview(stage, response))
 		}
 	})
 	return pass, rank, err
+}
+
+// errMailAnswer marks an answer the chain could not read: the model failed,
+// not its transport, and the mail is stored unresolved either way.
+var errMailAnswer = errors.New("mail model answer refused")
+
+func refusedAnswer(v maileval.OwnerVote, err error) (maileval.OwnerVote, error) {
+	if err != nil {
+		return v, fmt.Errorf("%w: %w", errMailAnswer, err)
+	}
+	return v, nil
 }
 
 func (p *ownerPass) kind() string {

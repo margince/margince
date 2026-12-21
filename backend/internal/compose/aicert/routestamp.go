@@ -3,8 +3,8 @@
 
 package aicert
 
-// Route stamps: what a route record measured is every request the chain sends,
-// so its stamp digests those requests as the chain builds them for the fixture.
+// Route stamps: a route record measured the requests the chain sends. Its
+// stamp digests those requests as the chain builds them for the fixture.
 // The answers that steer it are scripted here, so stamping calls no provider.
 
 import (
@@ -24,8 +24,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-// routeGradingRule versions how a route run is graded: the answer the chain
-// stores is compared with the fixture's, and an open mail is a wrong answer.
+// routeGradingRule versions how a route run is graded. The answer the chain
+// stores is compared with the fixture's; an open mail is a wrong answer.
 const routeGradingRule = "route-stored-answer-v1"
 
 // errStampEnd ends a stamping pass once the chain has asked the review model.
@@ -79,7 +79,7 @@ func (s *stampMail) Complete(_ context.Context, req model.Request) (model.Respon
 	return model.Response{}, errStampEnd
 }
 
-// chainRequests is every request the chain sends over the stamping passes.
+// chainRequests collects the requests the chain sends in the stamping passes.
 func chainRequests(ctx context.Context, rc aitasks.RouteCase) ([]string, error) {
 	var requests []string
 	for _, choose := range stampPasses {
@@ -92,8 +92,8 @@ func chainRequests(ctx context.Context, rc aitasks.RouteCase) ([]string, error) 
 	return requests, nil
 }
 
-// RouteScenarioStamps stamps each scenario whose case runs a chain: the
-// scenario whole, every request on the chain's way to the review model, and the
+// RouteScenarioStamps stamps each scenario whose case runs a chain. A stamp
+// covers the scenario, the chain's requests up to the review model, and the
 // grading rule. A scenario without a chain is left out.
 func RouteScenarioStamps(ctx context.Context, scenarios []Scenario, census *aitasks.Registry) (map[string]string, error) {
 	if census == nil {

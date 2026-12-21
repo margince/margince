@@ -100,9 +100,9 @@ func chainedCensus(t *testing.T, task ai.Task, form widgetForm) *aitasks.Registr
 	return r
 }
 
-// A settled right run, a settled wrong one, one the review model answered and
-// one left open: each is counted where it ended, the wrong one fails the site,
-// and the record is written under its own name beside the LLM record.
+// Four runs end four ways: settled right, settled wrong, reviewed and left open.
+// Each is counted where it ended, and the wrong one fails the site.
+// The record is written under its own name beside the LLM record.
 func TestTheRouteLegCountsWhereEachRunEnded(t *testing.T) {
 	task := ai.TaskSiteTriage
 	sc := decidingScenario("basic", task)
@@ -167,5 +167,40 @@ func TestTheRouteStampFollowsBothHalvesOfTheChain(t *testing.T) {
 	}
 	if got := stamp(decidingCensus(t, task, defaultWidgetForm())); got != "" {
 		t.Errorf("a case without a chain was stamped %q", got)
+	}
+}
+
+// A route record is current while the chain asks what it measured, and stale
+// once a decision question moves under it.
+func TestARouteRecordGoesStaleWhenItsChainMoves(t *testing.T) {
+	task := ai.TaskSiteTriage
+	sc := decidingScenario("basic", task)
+	census := chainedCensus(t, task, defaultWidgetForm())
+	cfg := RunnerConfig{Census: census, RecordDir: t.TempDir(), Routing: &ai.RoutingConfig{Profile: ai.ProfileCloudFrontier, Decisions: &jevLane}}
+	llm := Record{Scenarios: []ScenarioRecord{{Scenario: sc.Name, Runs: 1}}}
+	hooks := &certifyHooks{routeClient: &scriptedChain{choices: []string{labelWidget}}}
+	records, err := certifyRouteFor(t.Context(), cfg, task, []Scenario{sc}, ai.ProviderConfig{Provider: ai.ProviderFake, Model: "candidate"}, llm, hooks, quietLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	statusUnder := func(census *aitasks.Registry) string {
+		t.Helper()
+		stamps, err := CurrentRouteStamps(t.Context(), []Scenario{sc}, census)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rows := RouteReadiness(stamps, records)
+		if len(rows) != 1 {
+			t.Fatalf("got %d route rows, want one", len(rows))
+		}
+		return rows[0].Status()
+	}
+	moved := defaultWidgetForm()
+	moved.criterion = "the subject is any widget"
+	if got := statusUnder(census); got != StatusCurrent {
+		t.Errorf("status under the chain it measured = %s, want %s", got, StatusCurrent)
+	}
+	if got := statusUnder(chainedCensus(t, task, moved)); got != StatusStale {
+		t.Errorf("status after the question moved = %s, want %s", got, StatusStale)
 	}
 }

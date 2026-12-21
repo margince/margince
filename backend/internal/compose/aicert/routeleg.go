@@ -3,9 +3,9 @@
 
 package aicert
 
-// The route leg: when a run binds a decisions lane, a scenario whose case runs
-// a chain in production is run end to end on the candidate with that lane
-// bound, and graded on the answer the chain stores. Each site gets a route
+// The route leg runs a chain end to end when the run binds a decisions lane.
+// The candidate is the review model and the lane decides, as in production.
+// A run is graded on the answer the chain stores. Each site gets a route
 // record beside the LLM record, which measures the review model alone.
 
 import (
@@ -20,6 +20,27 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
+
+// KindRoute marks a record of one site's chain, run as production runs it.
+// The decisions go first and the review model answers what they leave open.
+const KindRoute = "route"
+
+// RouteStats is what the chain did across a set of runs. A SETTLED run ended
+// on the decisions alone and a REVIEWED one reached the review model. An
+// UNDECIDED run got no usable decision, so the mail stayed open.
+type RouteStats struct {
+	ReviewProvider string `json:"review_provider"`
+	ReviewModel    string `json:"review_model"`
+	Settled        int    `json:"settled"`
+	SettledWrong   int    `json:"settled_wrong"`
+	Reviewed       int    `json:"reviewed"`
+	ReviewedWrong  int    `json:"reviewed_wrong"`
+	Undecided      int    `json:"undecided"`
+	// FallbackRate is Reviewed over runs: how often the review model was paid.
+	FallbackRate      float64 `json:"fallback_rate"`
+	MeanDecisionCalls float64 `json:"mean_decision_calls"`
+	MeanReviewCalls   float64 `json:"mean_review_calls"`
+}
 
 // routeClient sends both halves of the chain through the candidate's router,
 // the way the production worker's brain does.
@@ -54,8 +75,8 @@ type routeScenarioRuns struct {
 	calls    []ai.Call
 }
 
-// certifyRouteFor runs task's route leg when the run binds a lane, and writes
-// each site's record beside the LLM record llm, whose run counts it matches.
+// certifyRouteFor runs task's route leg when the run binds a lane. It writes
+// each site's record beside the LLM record llm and matches its run counts.
 func certifyRouteFor(ctx context.Context, cfg RunnerConfig, task ai.Task, scenarios []Scenario, candidate ai.ProviderConfig,
 	llm Record, hooks *certifyHooks, log *slog.Logger,
 ) ([]Record, error) {

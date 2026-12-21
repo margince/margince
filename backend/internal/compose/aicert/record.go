@@ -245,30 +245,9 @@ type ScenarioRecord struct {
 // lane model, graded by the site's own gate and nothing else.
 const KindDecision = "decision"
 
-// KindRoute marks a record of a chain: one site, run as production runs it,
-// decisions first and the review model where they leave the answer open.
-const KindRoute = "route"
-
-// completion says the record measured one model's completions, the only kind
-// the completion tables, grades and re-stamps read.
+// completion says the record measured one model's completions. Only such a
+// record is read by the completion tables, grades and re-stamps.
 func (r Record) completion() bool { return r.Kind == "" }
-
-// RouteStats is what the chain did across a set of runs. A run is SETTLED when
-// the decisions alone decided it, REVIEWED when it reached the review model,
-// and UNDECIDED when a decision gave no usable answer and the mail stayed open.
-type RouteStats struct {
-	ReviewProvider string `json:"review_provider"`
-	ReviewModel    string `json:"review_model"`
-	Settled        int    `json:"settled"`
-	SettledWrong   int    `json:"settled_wrong"`
-	Reviewed       int    `json:"reviewed"`
-	ReviewedWrong  int    `json:"reviewed_wrong"`
-	Undecided      int    `json:"undecided"`
-	// FallbackRate is Reviewed over runs: how often the review model was paid.
-	FallbackRate      float64 `json:"fallback_rate"`
-	MeanDecisionCalls float64 `json:"mean_decision_calls"`
-	MeanReviewCalls   float64 `json:"mean_review_calls"`
-}
 
 // DecisionStats is what the decision lane did across a set of runs. A run is
 // KEPT when the site's own gate accepted the answer, and it FELL BACK
@@ -293,27 +272,6 @@ type DecisionStats struct {
 	// plus the LLM record's pass rate on the runs that fell back to it.
 	ServedPassRate float64 `json:"served_pass_rate"`
 }
-
-// CaseVerdict is this row's standing against the per-case gates of the verdict
-// rule, recomputed from its scores and bands so a row written before the gates
-// were read this way reads them too; a row without bands keeps its stored one.
-func (sc ScenarioRecord) CaseVerdict() string {
-	if sc.legacy() {
-		return sc.Verdict
-	}
-	return caseVerdict(rowCase(sc))
-}
-
-// CaseJudgeBand is CaseVerdict's judge-score half, read the same way.
-func (sc ScenarioRecord) CaseJudgeBand() string {
-	if sc.legacy() {
-		return sc.JudgeBand
-	}
-	return caseJudgeBand(rowCase(sc))
-}
-
-// legacy says the row predates rows keeping what the rule regrades them from.
-func (sc ScenarioRecord) legacy() bool { return sc.Bands == nil && !sc.JudgeNone }
 
 // SiteTally is one SITE's share of a task's record, folded from the scenario
 // rows that ran on it.
@@ -405,6 +363,9 @@ func meetsCertifiedOnEstimate(cases []caseStats) bool {
 // these runs with its other sites'.
 const SiteTooFewRuns = "too_few_runs"
 
+// Record files: where each kind of record is written under records/, and how
+// the committed tree is read back.
+
 // sanitizeForPath maps a raw identifier (a provider name, or a served-model
 // string like "accounts/fireworks/models/llama-v3-70b-instruct" that
 // carries filesystem-hostile characters) to a safe path segment: every "/"
@@ -417,11 +378,11 @@ func sanitizeForPath(s string) string {
 	return replacer.Replace(s)
 }
 
-// recordPath returns the file WriteRecord/LoadRecords use for r under dir:
-// records/<task>/<provider>_<model>_<env>.json, for a decision record
-// records/<task>/decision_<site>_<provider>_<model>_<env>.json under the
-// configured model, which is the one its certification row is keyed by, and
-// for a route record records/<task>/route_<site>_<decision>_<review>_<env>.json.
+// recordPath returns the file WriteRecord/LoadRecords use for r under dir.
+// A completion record is records/<task>/<provider>_<model>_<env>.json.
+// A decision record is records/<task>/decision_<site>_<provider>_<model>_<env>.json,
+// under the configured model its certification row is keyed by.
+// A route record is records/<task>/route_<site>_<decision>_<review>_<env>.json.
 func recordPath(dir string, r Record) string {
 	filename := fmt.Sprintf("%s_%s_%s.json",
 		sanitizeForPath(r.Provider), sanitizeForPath(r.ServedModel), sanitizeForPath(r.EnvClass))

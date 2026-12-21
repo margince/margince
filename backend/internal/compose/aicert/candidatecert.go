@@ -38,11 +38,11 @@ func certifyAndWrite(ctx context.Context, cfg RunnerConfig, task ai.Task, scenar
 	return written, errors.Join(errs...)
 }
 
-// certifyCandidate certifies one task on one candidate and writes its records:
-// the LLM record, then — on the rung that answers, when the run binds a
-// decisions lane — each decision site's and each chain site's beside it. It
-// returns what it wrote even when a later step failed, so a decision or route
-// leg that fails never costs the task the records already on disk.
+// certifyCandidate certifies one task on one candidate and writes its records.
+// The LLM record comes first. On the rung that answers, when the run binds a
+// decisions lane, each decision site's and each chain site's record follow.
+// It returns what it wrote even when a later step failed. A failed decision or
+// route leg never costs the task the records already on disk.
 func certifyCandidate(ctx context.Context, cfg RunnerConfig, task ai.Task, scenarios taskScenarios, repeats int,
 	trace *payloadTrace, journal *runJournal, c candidate, log *slog.Logger,
 ) ([]Record, error) {

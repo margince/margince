@@ -105,7 +105,10 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	if err != nil {
 		return nil, err
 	}
-	return &ownerMailCase{ownerMailCases: f, pass: pass, snapshot: activities.MailSnapshot{Evidence: e, Admission: activities.CommitmentAdmissionEvidence{OccurredAt: e.At, ContextAssessed: true}}, request: req, parts: parts, expected: want}, nil
+	// The chain starts from the snapshot a captured, context-checked mail has.
+	admitted := activities.CommitmentAdmissionEvidence{OccurredAt: e.At, ContextAssessed: true}
+	snapshot := activities.MailSnapshot{Evidence: e, Admission: admitted}
+	return &ownerMailCase{ownerMailCases: f, pass: pass, snapshot: snapshot, request: req, parts: parts, expected: want}, nil
 }
 
 func (c *ownerMailCase) Run(ctx context.Context, client aitasks.Completer) (aitasks.Trace, error) {

@@ -34,15 +34,16 @@ func (r *routeCalls) DecideMail(ctx context.Context, site string, q decision.Req
 }
 
 // RunRoute grades what the reader is shown: the assessment the chain stores,
-// and for the privacy site the protection answer the chain reached.
+// and for the privacy site the protection answer the chain reached. A decision
+// or answer the chain cannot use leaves the mail open, so the run abstained.
 func (c *ownerMailCase) RunRoute(ctx context.Context, client aitasks.MailClient) (aitasks.RouteRun, error) {
 	calls := &routeCalls{client: client}
 	now := c.snapshot.Evidence.At.Add(time.Hour)
 	pass, rank, err := rankOwnerMail(ctx, calls, c.snapshot, ids.UUID{}, now, func() error { return nil })
 	run := aitasks.RouteRun{DecisionCalls: calls.decisions, ReviewCalls: calls.reviews, Reviewed: calls.reviews > 0}
 	switch {
-	case errors.Is(err, ai.ErrMailUndecided):
-		run.Undecided = true
+	case errors.Is(err, ai.ErrMailUndecided), errors.Is(err, errMailAnswer):
+		run.Undecided = !run.Reviewed
 		run.Outcome = c.compare(ownerAbstain)
 	case errors.Is(err, errUnsafeMail):
 		run.Outcome = c.compare(ownerAbstain)
