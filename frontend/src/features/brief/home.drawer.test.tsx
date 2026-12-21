@@ -141,9 +141,7 @@ it("sets each row as its step, then the company with its deadline at the end, in
   expect(deal?.querySelector(".daily-entry-name")?.textContent).toBe("Deal a");
   expect(meta?.firstElementChild?.textContent).toContain("Company a");
   expect(meta?.lastElementChild?.classList).toContain("daily-entry-due");
-  expect(
-    written?.querySelector("[data-voice]")?.getAttribute("data-voice"),
-  ).toBe("body");
+  expect(written?.querySelector("[data-voice]")).not.toBeNull();
   expect(typed?.querySelector("[data-voice]")).toBeNull();
   expect(typed?.querySelector(".daily-entry-name")).not.toBeNull();
 });

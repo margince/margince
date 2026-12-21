@@ -354,9 +354,7 @@ function StepBody({
       <div className="focus-card-move-text">
         <p className={lead ? "focus-card-move" : "focus-card-row-title"}>
           {step.voice?.title ? (
-            <Voice as="span" size={lead ? "lead" : "body"}>
-              {step.title}
-            </Voice>
+            <Voice as="span">{step.title}</Voice>
           ) : (
             <span>{step.title}</span>
           )}

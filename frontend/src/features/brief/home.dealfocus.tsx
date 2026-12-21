@@ -52,7 +52,7 @@ function DealEvidence({
   const age = sourceAge(deal, words);
   return (
     <>
-      {sentence && <Voice size="lead">{sentence}</Voice>}
+      {sentence && <Voice>{sentence}</Voice>}
       {source && (
         <p className="t-caption">
           {cited ? <AppLink href={cited}>{source}</AppLink> : source}

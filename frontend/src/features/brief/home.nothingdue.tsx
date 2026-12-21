@@ -81,7 +81,7 @@ export function HomeNothingDue({
       </Heading>
       {failed && (
         <div className="home-focus-say">
-          <Voice size="lead">
+          <Voice>
             {t("home.state.failedDelivery")} · {failed}
             {staleSince !== undefined &&
               ` · ${t("state.staleAsOf", { when: formatDateTime(new Date(staleSince).toISOString(), locale, zone) })}`}
@@ -90,12 +90,12 @@ export function HomeNothingDue({
       )}
       {words && (
         <div className="home-focus-say">
-          <Voice size="lead">{t("home.drawer.next", words)}</Voice>
+          <Voice>{t("home.drawer.next", words)}</Voice>
         </div>
       )}
       {!answered && (
         <div className="home-focus-say">
-          <Voice size="lead">{t("home.sentence.unread")}</Voice>
+          <Voice>{t("home.sentence.unread")}</Voice>
         </div>
       )}
     </div>

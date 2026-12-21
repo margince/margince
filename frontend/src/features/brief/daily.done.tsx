@@ -88,7 +88,7 @@ export function DoneLines({ data }: Readonly<{ data: HomeDone }>) {
       {rows.map(({ id, name, latest, kinds, count }) => (
         <li key={id}>
           <AppLink className="daily-done-line" href={dailyChangeHref(id)}>
-            <Voice as="span" size="story">
+            <Voice as="span">
               <span className="daily-done-parts">
                 <span title={name}>{name}</span>{" "}
                 <span>

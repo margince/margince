@@ -182,12 +182,10 @@ function OtherDealChanges({
             aria-current={(linked === "selected" && index === 0) || undefined}
             href={href}
           >
-            <Voice as="span" size="story">
-              {receipt.subject?.label}
-            </Voice>
+            <Voice as="span">{receipt.subject?.label}</Voice>
           </AppLink>
         ) : (
-          <Voice size="story">
+          <Voice>
             {receipt.subject?.label || t("worklist.handled.hiddenRecord")}
           </Voice>
         )}

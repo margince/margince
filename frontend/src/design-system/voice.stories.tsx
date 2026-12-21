@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
-import { VOICE_SIZES, Voice } from "./voice";
+import { Voice } from "./voice";
 
 const meta: Meta<typeof Voice> = {
   title: "Components/AI and provenance/Voice",
@@ -20,22 +20,13 @@ type Story = StoryObj<typeof Voice>;
 
 export const Sentence: Story = {};
 
-export const Sizes: Story = {
-  render: () => (
-    <div style={{ display: "grid", gap: "var(--space-4)" }}>
-      {VOICE_SIZES.map((size) => (
-        <Voice key={size} size={size}>
-          {`${size}: Anna asked for the depot plan twice.`}
-        </Voice>
-      ))}
-    </div>
-  ),
-};
-
 // A run of one message: the mark and the tail sit on its last bubble.
 export const Run: Story = {
   render: () => (
-    <ul style={{ display: "grid", gap: "var(--space-2)", padding: 0 }}>
+    <ul
+      data-testid="run"
+      style={{ display: "grid", gap: "var(--space-2)", padding: 0 }}
+    >
       <Voice as="li" continues>
         The pilot runs in two depots from September.
       </Voice>
@@ -45,6 +36,17 @@ export const Run: Story = {
       <Voice as="li">Bring the CFO to the next call.</Voice>
     </ul>
   ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, every bubble of a run starts at one edge
+    const run = await within(canvasElement).findByTestId("run");
+    const starts = [...run.querySelectorAll(".voice-bubble")].map(
+      (bubble) => bubble.getBoundingClientRect().left,
+    );
+    await expect(starts).toHaveLength(3);
+    for (const start of starts) {
+      await expect(start).toBeCloseTo(starts[0] ?? Number.NaN, 0);
+    }
+  },
 };
 
 export const InASentence: Story = {
@@ -70,7 +72,7 @@ export const InASentence: Story = {
 export const NarrowColumn: Story = {
   render: () => (
     <div data-testid="column" style={{ inlineSize: "12rem" }}>
-      <Voice size="lead">
+      <Voice>
         Vertriebsinfrastrukturmodernisierungsprojekt needs a signed scope.
       </Voice>
     </div>
@@ -95,27 +97,6 @@ export const NarrowColumn: Story = {
   },
 };
 
-// A run of mixed sizes lines up its bubbles behind one mark.
-export const MixedRun: Story = {
-  render: () => (
-    <div data-testid="run" style={{ display: "grid", gap: "var(--space-2)" }}>
-      <Voice size="lead" continues>
-        The quarter closes at 82% of target.
-      </Voice>
-      <Voice>Two late deals carry the gap.</Voice>
-    </div>
-  ),
-  play: async ({ canvasElement }) => {
-    // browser: layout, every bubble of a run starts at one edge
-    const run = await within(canvasElement).findByTestId("run");
-    const starts = [...run.querySelectorAll(".voice-bubble")].map(
-      (bubble) => bubble.getBoundingClientRect().left,
-    );
-    await expect(starts).toHaveLength(2);
-    await expect(starts[0]).toBeCloseTo(starts[1] ?? Number.NaN, 0);
-  },
-};
-
 // An auto-width table column sizes to its widest word, never to one letter.
 export const InATableCell: Story = {
   globals: { viewport: { value: "phone" } },
@@ -126,9 +107,7 @@ export const InATableCell: Story = {
           <td style={{ whiteSpace: "nowrap" }}>21 Dec, 14:00</td>
           <td style={{ whiteSpace: "nowrap" }}>Close date moved</td>
           <td>
-            <Voice size="row">
-              Moved the close from 30 January to 27 February
-            </Voice>
+            <Voice>Moved the close from 30 January to 27 February</Voice>
           </td>
         </tr>
       </tbody>
@@ -153,7 +132,7 @@ export const InATableCell: Story = {
 
 export const SentenceDark: Story = { globals: { theme: "dark" } };
 
-export const SizesDark: Story = { ...Sizes, globals: { theme: "dark" } };
+export const RunDark: Story = { ...Run, globals: { theme: "dark" } };
 
 export const SentencePhone: Story = {
   globals: { viewport: { value: "phone" } },

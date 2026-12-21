@@ -44,7 +44,7 @@ export function ChangeRow({
   return (
     <li className="brief-done-change" data-state={changeState(receipt)}>
       {showHeadline && (
-        <Voice size="story">
+        <Voice>
           <ChangeWhat receipt={receipt} />
         </Voice>
       )}
@@ -57,7 +57,7 @@ export function ChangeRow({
       </time>
       {reason && (
         <div className="brief-done-reason">
-          <Voice size="story">{reason}</Voice>
+          <Voice>{reason}</Voice>
         </div>
       )}
       {receipt.customer_quote && (

@@ -572,15 +572,14 @@ describe("a cited email known only by its day", () => {
 });
 
 // Margince wrote every sentence a list holds, so each reads in its voice.
-// A list that heads its screen spends the lead size on its first sentence.
 describe("SentenceList voice", () => {
   const line = (text: string): BriefSentence => ({
     text,
     nature: "fact",
     evidence: [],
   });
-  it("sets each sentence in the voice and the headline's first at lead size", () => {
-    const { rerender } = render(
+  it("sets each sentence in the voice", () => {
+    render(
       <LocaleProvider initial="en">
         <SentenceList
           sentences={[line("Win the pilot."), line("Bring the CFO.")]}
@@ -589,17 +588,8 @@ describe("SentenceList voice", () => {
     );
     const voiceOf = (text: string) =>
       screen.getByText(text).closest("[data-voice]");
-    expect(voiceOf("Win the pilot.")?.getAttribute("data-voice")).toBe("body");
-    rerender(
-      <LocaleProvider initial="en">
-        <SentenceList
-          headline
-          sentences={[line("Win the pilot."), line("Bring the CFO.")]}
-        />
-      </LocaleProvider>,
-    );
-    expect(voiceOf("Win the pilot.")?.getAttribute("data-voice")).toBe("lead");
-    expect(voiceOf("Bring the CFO.")?.getAttribute("data-voice")).toBe("body");
+    expect(voiceOf("Win the pilot.")?.tagName).toBe("LI");
+    expect(voiceOf("Bring the CFO.")?.tagName).toBe("LI");
   });
 
   it("says a list as one run of bubbles with the mark on the last", () => {

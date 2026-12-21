@@ -191,7 +191,7 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
         {said &&
           (said.voice ? (
             <div className="daily-deal-say">
-              <Voice size="story">{said.text}</Voice>
+              <Voice>{said.text}</Voice>
             </div>
           ) : (
             <p className="daily-deal-say">{said.text}</p>

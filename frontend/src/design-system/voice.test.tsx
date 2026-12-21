@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { VOICE_SIZES, Voice } from "./voice";
+import { Voice } from "./voice";
 
 afterEach(cleanup);
 
@@ -11,7 +11,6 @@ describe("Voice", () => {
     const bubble = screen.getByText("Send the plan first.");
     const voice = bubble.closest("[data-voice]");
     expect(voice?.tagName).toBe("P");
-    expect(voice?.getAttribute("data-voice")).toBe("body");
     expect(voice?.hasAttribute("data-continues")).toBe(false);
     expect(
       voice?.querySelector(".voice-avatar")?.getAttribute("aria-hidden"),
@@ -20,7 +19,7 @@ describe("Voice", () => {
 
   it("keeps a heading a heading, named by its words alone", () => {
     render(
-      <Voice as="h2" size="task" id="task-title">
+      <Voice as="h2" id="task-title">
         Call Anna about the depot plan
       </Voice>,
     );
@@ -29,7 +28,7 @@ describe("Voice", () => {
       name: "Call Anna about the depot plan",
     });
     expect(heading?.getAttribute("id")).toBe("task-title");
-    expect(heading?.getAttribute("data-voice")).toBe("task");
+    expect(heading?.hasAttribute("data-voice")).toBe(true);
   });
 
   it("sits inside a sentence as a span", () => {
@@ -41,26 +40,6 @@ describe("Voice", () => {
     const voice = screen.getByText("a start window").closest("[data-voice]");
     expect(voice?.tagName).toBe("SPAN");
     expect(voice?.parentElement?.tagName).toBe("P");
-  });
-
-  it("names every size it is given", () => {
-    render(
-      <ul>
-        {VOICE_SIZES.map((size) => (
-          <Voice key={size} as="li" size={size}>
-            {size}
-          </Voice>
-        ))}
-      </ul>,
-    );
-    for (const size of VOICE_SIZES) {
-      expect(
-        screen
-          .getByText(size)
-          .closest("[data-voice]")
-          ?.getAttribute("data-voice"),
-      ).toBe(size);
-    }
   });
 
   it("marks a bubble another of its message follows, and passes semantics through", () => {

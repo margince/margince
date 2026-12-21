@@ -130,5 +130,5 @@ export const rule: CensusRule = {
     ...roleClassNames(file.rel, file.text),
   ],
   advice:
-    "Set Margince's own words with <Voice size as> (design-system/voice.tsx); never a t-voice class, a --fontVoice* read, or a selector on the Voice's classes outside voice.css.",
+    "Set Margince's own words with <Voice as continues> (design-system/voice.tsx); never a t-voice class, a --fontVoice* read, or a selector on the Voice's classes outside voice.css.",
 };

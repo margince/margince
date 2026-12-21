@@ -218,7 +218,6 @@ export function SentenceList({
   leadWithJudgement = false,
   natures = true,
   sourcesOnce = false,
-  headline = false,
 }: Readonly<{
   sentences: BriefSentence[];
   onOpenRecord?: (entityType: string, entityId: string) => void;
@@ -256,9 +255,6 @@ export function SentenceList({
   // lines. The meeting brief sets it on every panel, multi-record ones too. A
   // short panel reads better with each chip once, at the first line citing it.
   sourcesOnce?: boolean;
-  // Whether the list is its screen's headline. Its first sentence then takes
-  // the voice's lead size, which a screen spends once.
-  headline?: boolean;
 }>) {
   const [lead, ...rest] = leadWithJudgement
     ? judgementFirst(sentences)
@@ -283,12 +279,7 @@ export function SentenceList({
       {lines.map((sentence, index) => (
         // Indexed: two sentences may read the same, and a text key merges them.
         // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced wholesale on every read, never reordered in place
-        <Voice
-          key={index}
-          as="li"
-          size={headline && !lead && index === 0 ? "lead" : "body"}
-          continues={index < lines.length - 1}
-        >
+        <Voice key={index} as="li" continues={index < lines.length - 1}>
           {natures && <NatureBadge sentence={sentence} />}
           {sentence.text}
           {citations === "per-sentence" && citationsFor(shown[index] ?? [])}
@@ -307,7 +298,7 @@ export function SentenceList({
       <div className="co-brief-lead">
         {/* No nature word: being set apart is the lead's mark; the lines
             under it need theirs to tell a suggestion from a fact. */}
-        <Voice as="div" size={headline ? "lead" : "body"}>
+        <Voice as="div">
           {lead.text}
           {citations === "per-sentence" && citationsFor(leadShown ?? [])}
         </Voice>

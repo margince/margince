@@ -50,9 +50,6 @@ span.voice {
   /* Not anywhere: it lets an auto-width table column shrink to one letter. */
   overflow-wrap: break-word;
 }
-.voice[data-voice="row"] > .voice-bubble {
-  padding: var(--space-2) var(--space-3);
-}
 .voice[data-continues] > .voice-bubble {
   border-end-start-radius: var(--r-bubble);
 }
@@ -79,30 +76,6 @@ span.voice {
 }
 .voice[data-continues]::after {
   visibility: hidden;
-}
-
-.voice[data-voice="lead"] > .voice-bubble {
-  font: var(--fontVoiceLead);
-}
-.voice[data-voice="greeting"] > .voice-bubble {
-  font: var(--fontVoiceGreeting);
-}
-.voice[data-voice="task"] > .voice-bubble {
-  font: var(--fontVoiceTask);
-}
-.voice[data-voice="story"] > .voice-bubble {
-  font: var(--fontVoiceStory);
-}
-.voice[data-voice="headline"] > .voice-bubble {
-  font: var(--fontVoiceHeadline);
-}
-@container daily (inline-size < 40rem) {
-  .voice[data-voice="headline"] > .voice-bubble {
-    font: var(--fontVoiceHeadlinePhone);
-  }
-}
-.voice[data-voice="row"] > .voice-bubble {
-  font: var(--fontVoiceRow);
 }
 
 /* A name, a link, a control or a source inside the voice is not Margince's

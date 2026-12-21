@@ -67,11 +67,9 @@ export function TaskHomeHead({
         className="task-home-title"
       >
         {look.title?.voice ? (
-          <Voice as="span" size="task">
-            {look.title.text}
-          </Voice>
+          <Voice as="span">{look.title.text}</Voice>
         ) : (
-          (look.title?.text ?? <TaskDetailTitle task={task} voiceSize="task" />)
+          (look.title?.text ?? <TaskDetailTitle task={task} />)
         )}
       </Heading>
       {task?.links && task.links.length > 0 && (

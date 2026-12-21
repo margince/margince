@@ -223,7 +223,7 @@ function WinStory({
         <DrawerBody className="daily-story">
           <DailyPlate scene={sceneOf(milestone)} />
           <div className="daily-win-title">
-            <Voice size="headline">
+            <Voice>
               <em>{said.name}</em> {said.outcome}
             </Voice>
           </div>
@@ -332,7 +332,7 @@ function WinStrip({
       {!folded && <DailyPlate scene={sceneOf(milestone)} />}
       <div className="daily-win-text">
         <div className="daily-win-title">
-          <Voice size={folded ? "body" : "lead"}>
+          <Voice>
             <em>{said.name}</em> {said.outcome}
           </Voice>
         </div>

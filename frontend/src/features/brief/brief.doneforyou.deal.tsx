@@ -88,7 +88,7 @@ export function DealCard({
                 }
               />
             )}
-            <Voice as="span" size="story">
+            <Voice as="span">
               <EntityRef kind="deal" id={deal.deal_id} name={deal.deal_name} />
             </Voice>
           </span>
@@ -146,12 +146,12 @@ export function DealCard({
           </Disclosure>
         </div>
         {!open && newest && (
-          <Voice size="story">
+          <Voice>
             <ChangeWhat receipt={newest} />
           </Voice>
         )}
         {deal.receipts.length === 0 && deal.unloaded > 0 && (
-          <Voice size="story">{bundleKinds(deal.kinds, t)}</Voice>
+          <Voice>{bundleKinds(deal.kinds, t)}</Voice>
         )}
       </Card>
     </li>

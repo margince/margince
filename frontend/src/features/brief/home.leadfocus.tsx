@@ -65,7 +65,7 @@ export function LeadFocus({
         {!isLeadNotice(lead) && <LeadScoreMark score={lead.score} />}
       </div>
       <div className="home-focus-say">
-        <Voice size="lead">{leadSentence(lead, t)}</Voice>
+        <Voice>{leadSentence(lead, t)}</Voice>
       </div>
       <p className="home-focus-source t-caption">
         <AppLink href={leadHref(lead)}>{leadSourceText(lead, t)}</AppLink>

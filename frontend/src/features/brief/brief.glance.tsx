@@ -256,7 +256,7 @@ function GlanceOpening({
   const t = useT();
   if (sentence)
     return (
-      <Voice size="lead" data-testid="glance-sentence">
+      <Voice data-testid="glance-sentence">
         {t(sentence.key, sentence.values)}
       </Voice>
     );

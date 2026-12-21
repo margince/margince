@@ -113,8 +113,8 @@
   color: var(--warningText);
 }
 
-/* The outcome to earn, as the brief's headline: Margince's sentence at the
-   voice's lead size (SentenceList `headline`). Its sources stay at body size. */
+/* The outcome to earn, as the brief's headline: Margince's sentence, with its
+   sources small under it. */
 .mb-headline-text .co-brief-lines > li,
 .mb-headline-text .co-brief-lead {
   color: var(--textPrimary);

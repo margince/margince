@@ -21,12 +21,7 @@ type Activity = components["schemas"]["Activity"];
 
 export function TaskDetailTitle({
   task,
-  voiceSize = "lead",
-}: Readonly<{
-  task: Activity | undefined;
-  // The voice size a title Margince wrote takes; the reader's own stays sans.
-  voiceSize?: "lead" | "task";
-}>) {
+}: Readonly<{ task: Activity | undefined }>) {
   const t = useT();
   if (!task) return t("tasks.detail");
   const subject = (
@@ -35,9 +30,7 @@ export function TaskDetailTitle({
     </GeneratedText>
   );
   return subjectByMargince(task) ? (
-    <Voice as="span" size={voiceSize}>
-      {subject}
-    </Voice>
+    <Voice as="span">{subject}</Voice>
   ) : (
     <span>{subject}</span>
   );

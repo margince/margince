@@ -33,15 +33,13 @@ function Claim({
   sentence,
   onOpenRecord,
   onOpenEmail,
-  headline,
-}: Opens & Readonly<{ sentence: BriefSentence; headline?: boolean }>) {
+}: Opens & Readonly<{ sentence: BriefSentence }>) {
   return (
     <SentenceList
       sentences={[sentence]}
       onOpenRecord={onOpenRecord}
       onOpenEmail={onOpenEmail}
       natures={false}
-      headline={headline}
     />
   );
 }
@@ -89,7 +87,6 @@ export function Headline({
             sentence={objective.sentence}
             onOpenRecord={onOpenRecord}
             onOpenEmail={onOpenEmail}
-            headline
           />
         </div>
         <p className="mb-sub">
@@ -115,7 +112,6 @@ export function Headline({
           onOpenRecord={onOpenRecord}
           onOpenEmail={onOpenEmail}
           leadWithJudgement
-          headline
         />
       </div>
     </section>

@@ -373,11 +373,7 @@ export function OutlookProse({
   const more = [...new Set(later.map((paragraph) => paragraph.join(" ")))];
   return (
     <div className="analytics-outlook-prose">
-      {lead && (
-        <Voice size="lead" continues={rest.length > 0}>
-          {lead}
-        </Voice>
-      )}
+      {lead && <Voice continues={rest.length > 0}>{lead}</Voice>}
       {rest.length > 0 && <Voice>{rest.join(" ")}</Voice>}
       {more.length > 0 && (
         <div className="analytics-outlook-more">

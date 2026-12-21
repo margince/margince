@@ -150,7 +150,7 @@ export function TaskStory({
   return (
     <AiReveal text={text}>
       <div className="task-home-story">
-        <Voice size="story">{text}</Voice>
+        <Voice>{text}</Voice>
       </div>
     </AiReveal>
   );

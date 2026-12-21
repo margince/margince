@@ -19,7 +19,7 @@ describe("Margince speaks in one voice", () => {
     const refused = (text: string, file = "src/features/x.css") =>
       voiceViolations(file, text).length > 0;
     expect(refused(".say { font: var(--fontVoice); }")).toBe(true);
-    expect(refused(".say { font: var(--fontVoiceLead); }")).toBe(true);
+    expect(refused(".say { font: var(--fontVoiceLarge); }")).toBe(true);
     expect(refused(".say { font-family: var(--fontFamilySerif); }")).toBe(true);
     expect(refused('.say { font-family: "Geist Serif", serif; }')).toBe(true);
     expect(refused('.say { font-family: "Newsreader", serif; }')).toBe(true);
@@ -38,7 +38,7 @@ describe("Margince speaks in one voice", () => {
     expect(refused(".row .voice { margin: 0; }")).toHaveLength(1);
     expect(refused(".row .voice-bubble { padding: 0; }")).toHaveLength(1);
     expect(refused(".row > .voice-avatar { display: none; }")).toHaveLength(1);
-    expect(refused('[data-voice="lead"] { color: red; }')).toHaveLength(1);
+    expect(refused("[data-voice] { color: red; }")).toHaveLength(1);
     expect(refused(".voice[data-continues] { gap: 0; }")).toHaveLength(2);
     expect(
       refused(".voicekind, .ob-voice-speaker, .voice-knowledge { }"),

@@ -696,28 +696,8 @@
      record chip to sit in it without pushing the next line down. */
   --fontLead: var(--fontWeightRegular) 1.3125rem / 2.5rem var(--fontFamilyBody);
 
-  /* The voice: sentences Margince wrote, in the serif at weight 400. */
-  /* The greeting on Home. */
-  --fontVoiceGreeting:
-    var(--fontWeightRegular) 2rem / 2.5rem var(--fontFamilySerif);
-  /* The count sentence under the greeting. */
-  --fontVoiceLead:
-    var(--fontWeightRegular) 1.25rem / 1.75rem var(--fontFamilySerif);
-  /* The sentence of a row, a "Done for you" line and a draft. */
+  /* The voice: every sentence Margince wrote, in the serif at weight 400. */
   --fontVoice: var(--fontWeightRegular) 1rem / 1.5rem var(--fontFamilySerif);
-  /* Home's Worklist: the task a row asks for, and the sentences under it. */
-  --fontVoiceTask:
-    var(--fontWeightRegular) 1.25rem / 1.75rem var(--fontFamilySerif);
-  --fontVoiceStory:
-    var(--fontWeightRegular) 1rem / 1.5rem var(--fontFamilySerif);
-  /* The Daily's lead story: its headline (a phone's is smaller) and the
-     action rows of Up next. */
-  --fontVoiceHeadline:
-    var(--fontWeightRegular) 1.875rem / 2.125rem var(--fontFamilySerif);
-  --fontVoiceHeadlinePhone:
-    var(--fontWeightRegular) 1.625rem / 1.875rem var(--fontFamilySerif);
-  --fontVoiceRow:
-    var(--fontWeightRegular) 1rem / 1.375rem var(--fontFamilySerif);
 
   /* The Daily's printed furniture: section titles, the section tabs at three
      widths, and the dateline. Type the paper sets, not Margince speaking. */

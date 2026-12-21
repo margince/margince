@@ -5,24 +5,11 @@ import type { AriaAttributes, ReactNode } from "react";
 import { Logomark } from "./logomark";
 import "./voice.css";
 
-export const VOICE_SIZES = [
-  "body",
-  "lead",
-  "greeting",
-  "task",
-  "story",
-  "headline",
-  "row",
-] as const;
-
-export type VoiceSize = (typeof VOICE_SIZES)[number];
-
 export type VoiceElement = "p" | "span" | "div" | "li" | "h2" | "h3" | "h4";
 
 export type VoiceProps = Readonly<
   AriaAttributes & {
     children?: ReactNode;
-    size?: VoiceSize;
     as?: VoiceElement;
     // Another bubble of the same message follows: the mark and the tail go to
     // the last one, and this one keeps the mark's room so the run lines up.
@@ -38,7 +25,6 @@ export type VoiceProps = Readonly<
  */
 export function Voice({
   children,
-  size = "body",
   as: Element = "p",
   continues = false,
   ...semantics
@@ -46,7 +32,7 @@ export function Voice({
   return (
     <Element
       className="voice"
-      data-voice={size}
+      data-voice=""
       data-continues={continues || undefined}
       {...semantics}
     >
