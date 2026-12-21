@@ -15609,6 +15609,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activities/threads/{thread_key}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The thread's key, as an activity reports it. */
+                thread_key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide a thread as not relevant.
+         * @description It leaves timelines, lists, search, briefs and every AI pass. Nothing is deleted.
+         */
+        post: operations["hideMailThread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activities/threads/{thread_key}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The thread's key, as an activity reports it. */
+                thread_key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring a hidden thread back.
+         * @description Records who restored it and when.
+         */
+        post: operations["restoreMailThread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/capture/hidden-mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List hidden mail.
+         * @description The threads the caller hid, or all of them for an operator.
+         */
+        get: operations["listHiddenMail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/mail-hide/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a bulk hide or restore.
+         * @description Names one page of threads and a digest to activate it.
+         */
+        post: operations["previewMailHide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/mail-hide/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate a previewed bulk hide or restore.
+         * @description Refuses with 409 when the digest no longer matches.
+         */
+        post: operations["activateMailHide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/capture/held-threads": {
         parameters: {
             query?: never;
@@ -34493,6 +34599,28 @@ export interface components {
             /** @description The key as the request named it. */
             thread_key: string;
             outcome: components["schemas"]["ThreadAudienceOutcome"];
+        };
+        /** @description One mail thread on a hide or restore page. */
+        MailHideThread: {
+            thread_key: string;
+            messages: number;
+            /** Format: date-time */
+            last_at: string;
+            subject?: string;
+            protected: boolean;
+            /** @enum {string} */
+            protected_reason?: "filed" | "business_sender";
+            /** Format: date-time */
+            hidden_at?: string;
+        };
+        MailHidePreview: {
+            threads: components["schemas"]["MailHideThread"][];
+            digest: string;
+            next_after?: string;
+        };
+        MailHideOutcome: {
+            changed: components["schemas"]["MailHideThread"][];
+            skipped: string[];
         };
         /** @description What a batch decision reached, thread by thread. */
         ThreadAudienceBatchOutcome: {
@@ -98434,6 +98562,156 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    hideMailThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The thread's key, as an activity reports it. */
+                thread_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Why the thread is not relevant, kept in the audit trail. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHideOutcome"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    restoreMailThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The thread's key, as an activity reports it. */
+                thread_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHideOutcome"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listHiddenMail: {
+        parameters: {
+            query?: {
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHidePreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    previewMailHide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "hide" | "restore";
+                    thread_ids?: string[];
+                    sender?: string;
+                    domain?: string;
+                    after?: string;
+                    limit?: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHidePreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    activateMailHide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "hide" | "restore";
+                    /** @enum {string} */
+                    scope: "thread" | "sender" | "domain";
+                    thread_ids: string[];
+                    digest: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHideOutcome"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

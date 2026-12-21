@@ -57,7 +57,7 @@ func mailAssessmentSQL(write bool) string {
  jsonb_agg(jsonb_build_array(c.id,c.generation,c.mail_posture,c.status,c.account_bound_at) ORDER BY c.id) settings
  FROM capture_connection c WHERE c.user_id=i.user_id AND ` + storekit.MailboxMarkSQL("c") + `=ANY(i.delivered_by)
  ) mailbox
- WHERE a.id=@id AND a.kind='email' AND a.restricted_at IS NULL AND a.archived_at IS NULL`
+ WHERE a.id=@id AND a.kind='email' AND a.restricted_at IS NULL AND a.hidden_at IS NULL AND a.archived_at IS NULL`
 	if write {
 		query += " FOR UPDATE OF a,i"
 	}
@@ -178,7 +178,7 @@ func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *
       AND old.source_occurred_at=p.occurred_at AND i.source_occurred_at=a.occurred_at
       AND cardinality(i.delivered_by)=1 AND old.delivered_by=i.delivered_by
       AND old.provider_received_at<i.provider_received_at))
- AND p.audience='workspace' AND p.restricted_at IS NULL AND old.verdict_status IN ('cleared','shared_by_owner')
+ AND p.audience='workspace' AND p.restricted_at IS NULL AND p.hidden_at IS NULL AND old.verdict_status IN ('cleared','shared_by_owner')
  ), allowed AS MATERIALIZED (%s),
  earlier AS (SELECT * FROM candidates WHERE %s), latest AS (
  SELECT e.occurred_at,e.direction,e.subject,jsonb_build_array(e.id,e.version)::text revision,

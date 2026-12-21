@@ -143,7 +143,7 @@ func WorkspaceEvidence(alias string) string {
 // its audience. A buyer asking for a quotation opens a deal even from protected
 // mail. The opener decides what of it reaches the deal (ShareableRequestSource).
 func RequestSource(alias string) string {
-	return alias + `.archived_at IS NULL AND ` + alias + `.restricted_at IS NULL`
+	return alias + `.archived_at IS NULL AND ` + alias + `.restricted_at IS NULL AND ` + alias + `.hidden_at IS NULL`
 }
 
 // ShareableRequestSource is whether what a request's mail says may reach the

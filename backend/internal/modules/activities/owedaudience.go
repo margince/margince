@@ -21,7 +21,7 @@ func judgeableAudienceSQL(alias string, includePrivate bool) string {
 	if includePrivate {
 		audience = `(` + audience + ` OR ` + privateForSQL(alias, reasonsWhere(func(r privateReason) bool { return r.read })) + `)`
 	}
-	return `(` + audience + ` AND ` + alias + `.restricted_at IS NULL)`
+	return `(` + audience + ` AND ` + alias + `.restricted_at IS NULL AND ` + alias + `.hidden_at IS NULL)`
 }
 
 // withheldColumns renders the waiting queue's model-free fallback columns for

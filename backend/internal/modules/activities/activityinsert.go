@@ -97,6 +97,9 @@ func writeActivitySatellites(
 	if err := insertActivityLinks(ctx, tx, id, in, in.inheritedProject); err != nil {
 		return err
 	}
+	if err := inheritHiddenThread(ctx, tx, id, in); err != nil {
+		return err
+	}
 	// After the links lock the reach in order: a share lock taken first would
 	// need an upgrade there, and two such writes would deadlock.
 	if err := ensureMarkTarget(ctx, tx, in.AIAssistedOn); err != nil {
