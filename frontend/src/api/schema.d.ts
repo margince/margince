@@ -9586,7 +9586,9 @@ export interface paths {
         /**
          * List leads (their OWN list, distinct from contacts; cursor-paginated).
          * @description Leads are segregated by construction: they never appear in /contacts.
-         *     Without an explicit `sort`, unanswered inquiries lead even without an SLA.
+         *     Without an explicit `sort`, the inbound view orders by latest visible inquiry
+         *     descending, using creation time when there is no inquiry. Other views
+         *     put unanswered inquiries first even without an SLA.
          *     A response target puts breached inquiries first, then those at risk.
          *     Score descending and oldest first break ties within each band.
          *     Explicit sort values retain their documented field ordering.
@@ -51969,6 +51971,17 @@ export interface components {
         LeadAssessmentStatus: "dormant" | "prospect" | "review" | "waiting" | "delivery_failed" | "automatic_reply";
         /** @description A thin, segregated prospect. Mirrors the `lead` table. */
         Lead: {
+            readonly last_inbound_precision?: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: uuid
+             * @description Activity to open for the latest visible inquiry.
+             */
+            readonly last_inbound_id?: string;
+            /**
+             * Format: date-time
+             * @description Latest visible inquiry from this lead including repeat website submissions.
+             */
+            readonly last_inbound_at?: string;
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
             readonly suggest_deal?: boolean;
@@ -68401,6 +68414,17 @@ export interface components {
             next_due_at?: string | null;
         };
         HomeQuietLead: {
+            readonly last_inbound_precision?: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: date-time
+             * @description Latest visible inquiry from this lead including repeat website submissions.
+             */
+            readonly last_inbound_at?: string;
+            /**
+             * Format: date-time
+             * @description When this lead was created.
+             */
+            readonly arrived_at?: string;
             /** Format: uuid */
             id: string;
             name: string;
@@ -68424,6 +68448,17 @@ export interface components {
         };
         /** @description One open lead as a finished row. */
         HomeLeadRow: {
+            readonly last_inbound_precision?: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: uuid
+             * @description Activity to open for the latest visible inquiry.
+             */
+            readonly last_inbound_id?: string;
+            /**
+             * Format: date-time
+             * @description Latest visible inquiry from this lead including repeat website submissions.
+             */
+            readonly last_inbound_at?: string;
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
             readonly suggest_deal?: boolean;
@@ -68440,7 +68475,7 @@ export interface components {
             name: string;
             company?: string | null;
             /**
-             * @description `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+             * @description `reply_due` waits for a first reply, `answered` is a recent inquiry or a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
              * @enum {string}
              */
             state: "reply_due" | "answered" | "attempt_due";

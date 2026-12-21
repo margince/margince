@@ -101,7 +101,7 @@ func measuredModels(measured []Record) []MeasuredModel {
 }
 
 func measuresAWaitedTask(rec Record, task ai.Task) bool {
-	return rec.Kind == "" && rec.LatencyP95 > 0 && !ai.ProviderIsLocal(rec.Provider) &&
+	return rec.completion() && rec.LatencyP95 > 0 && !ai.ProviderIsLocal(rec.Provider) &&
 		VerdictRank(rec.Verdict) >= VerdictRank(VerdictSupportedDegraded) &&
 		ai.ExecutionModeOf(task) == ai.ExecutionModeInteractive && !ai.LatencyScalesWithInput(task)
 }

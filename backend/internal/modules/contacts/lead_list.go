@@ -140,8 +140,13 @@ func (s *Store) ListLeads(ctx context.Context, in ListLeadsInput) ([]crmcontract
 	if err := auth.Require(ctx, leadEntity, principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
+	fields := leadListFields
 	if in.Sort == nil || *in.Sort == "" {
-		return s.listLeadWorkQueue(ctx, in)
+		if in.LeadFlow == nil || *in.LeadFlow != "inbound" {
+			return s.listLeadWorkQueue(ctx, in)
+		}
+		fields = map[string]storekit.SortField{"last_inbound_at": {Kind: storekit.KindTimestamp, Expr: inquiryOrder}}
+		in.Sort = new("-last_inbound_at")
 	}
 	// One instant for this read. The sla_state filter is built for the page and
 	// for the total, and both must judge the same leads overdue.
@@ -156,7 +161,7 @@ func (s *Store) ListLeads(ctx context.Context, in ListLeadsInput) ([]crmcontract
 		offset:  in.Offset,
 		prepare: withLeadTaskIdentities,
 		columns: leadColumns,
-		fields:  leadListFields,
+		fields:  fields,
 		filters: func(ctx context.Context, active []fieldcatalog.Column, arg func(any) int) ([]string, error) {
 			return leadListWhere(ctx, in, active, policy, arg)
 		},

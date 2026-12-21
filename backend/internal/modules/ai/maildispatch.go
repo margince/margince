@@ -16,6 +16,10 @@ import (
 // ErrMailNotAttempted is safe to retry because the router never called a provider.
 var ErrMailNotAttempted = errors.New("ai: mail dispatch refused before inference")
 
+// ErrMailUndecided is a decision call that was answered but gave no usable
+// answer; the mail stays open rather than reaching the review model.
+var ErrMailUndecided = errors.New("ai: no usable mail decision")
+
 func beforeDispatchError(task Task, err error) error {
 	if task != TaskMailAssessment {
 		return err
@@ -119,7 +123,7 @@ func (r *Router) DecideMail(ctx context.Context, task Task, site string, q decis
 		return decision.Response{}, err
 	}
 	if !result.Decided {
-		return decision.Response{}, errors.New("ai: no usable mail decision")
+		return decision.Response{}, ErrMailUndecided
 	}
 	return result.Response, nil
 }

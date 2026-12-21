@@ -102,6 +102,7 @@ func TestAICertificationPage(t *testing.T) {
 	}
 	doc := buildAICertDoc(rows, unclaimed, corpus, records, contextOwed)
 	doc.Decisions = buildAICertDecisions(decisionRows)
+	doc.Routes = buildAICertRoutes(readAICertRoutes(t, corpus, census, records))
 	doc.Presets = attributeAICertPresets(loadAICertPresets(t), doc, records, rows, corpus)
 	doc.Families = buildAICertFamilies(doc, rows)
 	assertAICertDocCoversEverything(t, doc, rows, corpus, records)
@@ -193,6 +194,9 @@ func assertAICertRecordsAllAccountedFor(t *testing.T, doc aiCertDoc, records []a
 	}
 	for _, d := range doc.Decisions {
 		shown[decisionRecordKey(d)] = true
+	}
+	for _, r := range doc.Routes {
+		shown[routeRecordKey(r)] = true
 	}
 	for _, rec := range records {
 		if !shown[aicert.RecordKey(rec)] {
@@ -287,6 +291,9 @@ func renderAICertPage(doc aiCertDoc, verdictRule string, bars []aiCertQualityBar
 	})
 	writeAICertFolded(&page, "Decision models", func(page *strings.Builder) {
 		writeAICertDecisions(page, doc.Decisions)
+	})
+	writeAICertFolded(&page, "Routes", func(page *strings.Builder) {
+		writeAICertRoutes(page, doc.Routes)
 	})
 	writeAICertSites(&page, doc.Sites)
 	writeAICertUnclaimed(&page, doc.Unclaimed)
