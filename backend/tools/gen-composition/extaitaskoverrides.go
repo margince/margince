@@ -146,13 +146,14 @@ func writeAITaskOverrideLiterals(b *strings.Builder, decls []extension.AITaskOve
 	b.WriteString("\treturn []extension.AITaskOverride{\n")
 	for _, d := range decls {
 		b.WriteString("\t\t{\n")
-		fields := [][2]string{
-			{"Unit", string(d.Unit)}, {"Task", d.Task}, {"Site", d.Site}, {"Mode", d.Mode},
-			{"System", d.System}, {"AnswerSchema", d.AnswerSchema}, {"Reason", d.Reason},
-		}
-		for _, f := range fields {
-			fmt.Fprintf(b, "\t\t\t%s: %q,\n", f[0], f[1])
-		}
+		field := func(name, value string) { fmt.Fprintf(b, "\t\t\t%s: %q,\n", name, value) }
+		field("Unit", string(d.Unit))
+		field("Task", d.Task)
+		field("Site", d.Site)
+		field("Mode", d.Mode)
+		field("System", d.System)
+		field("AnswerSchema", d.AnswerSchema)
+		field("Reason", d.Reason)
 		b.WriteString("\t\t},\n")
 	}
 	b.WriteString("\t}\n}\n")
