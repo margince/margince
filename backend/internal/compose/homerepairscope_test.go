@@ -10,8 +10,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/google/uuid"
-
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -21,7 +20,7 @@ func TestPreviewRefusesANarrowedScopeOnAnotherSource(t *testing.T) {
 		Type:        principal.PrincipalHuman,
 		Permissions: principal.Permissions{RoleKeys: []string{"admin"}, Objects: map[string]principal.ObjectGrant{"data_task": {Read: true}}},
 	})
-	body := `{"source":"task","limit":25,"activity_ids":["` + uuid.NewString() + `"]}`
+	body := `{"source":"task","limit":25,"activity_ids":["` + ids.NewV7().String() + `"]}`
 	response := httptest.NewRecorder()
 	dataTaskHandlers{}.PreviewHomeRepair(response, httptest.NewRequest(http.MethodPost, "/v1/admin/home-repair/preview", bytes.NewBufferString(body)).WithContext(operator))
 	if response.Code != http.StatusBadRequest {
