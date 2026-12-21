@@ -127,8 +127,10 @@ func mergeProperties(core node, val value, at string) error {
 			}
 			continue
 		}
-		if _, typed := sub["type"].(string); !typed {
-			return fmt.Errorf("%s.%s: an added property must name its type", at, name)
+		_, typed := sub["type"].(string)
+		_, either := sub["anyOf"].([]value)
+		if !typed && !either {
+			return fmt.Errorf("%s.%s: an added property must name its type or list anyOf", at, name)
 		}
 		have[name] = def
 	}
