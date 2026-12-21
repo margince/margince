@@ -84,16 +84,8 @@ func (cfg RoutingConfig) liftLaneProviderFields(log *slog.Logger) RoutingConfig 
 		tiers[tier] = lift.tier(tierLabel(tier), lane)
 	}
 	cfg.Tiers = tiers
-	cfg = cfg.withGeminiMailPair()
 	cfg.Decisions = lift.decisions(decisionsLaneLabel, cfg.Decisions)
 	cfg.PremiumDecisions = lift.decisions(premiumLaneLabel, cfg.PremiumDecisions)
-	if cfg.MailReview != nil && knownProvider(cfg.MailReview.Provider) {
-		review := *cfg.MailReview
-		lift.tierBound[review.Provider] = true
-		lift.host(mailReviewLaneLabel, review.Provider, review.BaseURL)
-		review.BaseURL = ""
-		cfg.MailReview = &review
-	}
 	if knownProvider(cfg.Embeddings.Provider) {
 		cfg.Embeddings.ProviderConfig = lift.embeddings(cfg.Embeddings.ProviderConfig)
 		cfg.Embeddings.Location = lift.embeddingsLocation(cfg.Embeddings.Provider, cfg.Embeddings.Location)

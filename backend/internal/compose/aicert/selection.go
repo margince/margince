@@ -74,16 +74,14 @@ func ladderForTask(role string, binding ai.ProviderConfig, profile ai.Profile, t
 	return cfg, nil
 }
 
-// A mail review is certified in the pair it runs in: binding reviews, and lane
-// decides on mail's decision tier. A pair production would not bind is refused
-// before paying for either half.
+// A mail review is certified in the pair it runs in: binding reviews on the
+// task's tier, and lane decides on its decision tier. A pair production would
+// not bind is refused before paying for either half.
 func (r bindingRole) ladder(binding ai.ProviderConfig, profile ai.Profile, task ai.Task, lane *ai.DecisionsConfig) (ai.RoutingConfig, error) {
 	cfg, err := ladderForTask(r.name, binding, r.profileFor(profile), task)
 	if err != nil || r != candidateRole || task != ai.TaskMailAssessment {
 		return cfg, err
 	}
-	review := binding
-	cfg.MailReview = &review
 	cfg = cfg.WithDecisionsOn(cfg.DecisionTierOf(task), lane)
 	if err := cfg.MailBindingProblem(); err != nil {
 		return ai.RoutingConfig{}, fmt.Errorf("aicert: %s: %w", task, err)

@@ -70,6 +70,25 @@ func decisionLaneTier(tier DecisionTier) Tier {
 	return TierDecideLane
 }
 
+// withoutStaleTaskDecisions drops a stored tier for a known task that no
+// longer decides, so an upgrade cannot invalidate the binding. It also drops
+// a tier equal to the contract's, so choosing it again does not pin it there.
+func (cfg RoutingConfig) withoutStaleTaskDecisions() RoutingConfig {
+	if len(cfg.TaskDecisions) == 0 {
+		return cfg
+	}
+	kept := maps.Clone(cfg.TaskDecisions)
+	maps.DeleteFunc(kept, func(task Task, tier DecisionTier) bool {
+		known := slices.Contains(retiredTasks, task) || slices.Contains(AllTasks(), task)
+		return known && (!TaskDecides(task) || tier == TaskDecisionTier(task))
+	})
+	if len(kept) == 0 {
+		kept = nil
+	}
+	cfg.TaskDecisions = kept
+	return cfg
+}
+
 func (cfg RoutingConfig) validateTaskDecisions() error {
 	for _, task := range slices.Sorted(maps.Keys(cfg.TaskDecisions)) {
 		if !TaskDecides(task) {

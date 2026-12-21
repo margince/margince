@@ -60,11 +60,10 @@ const DecisionCallTimeout = 15 * time.Second
 // answered by the decision lane: no lane is bound. The route preview reports it.
 const DecisionSkipUnbound = "unbound"
 
-// Why mail assessment is not bound though its decision tier may be. It has no
-// review model, its two halves answer at different hosts, or its decision
-// vendor hosts nothing in the EU.
+// Why mail assessment is not bound though its decision tier may be. No tier of
+// its ladder answers on the decision model's host, or that vendor hosts
+// nothing in the EU.
 const (
-	DecisionSkipNoMailReview   = "no_mail_review"
 	DecisionSkipSplitMailHosts = "split_mail_hosts"
 	DecisionSkipMailOutsideEU  = "mail_outside_eu"
 )

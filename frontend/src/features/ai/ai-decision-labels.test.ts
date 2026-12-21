@@ -6,9 +6,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { en } from "../../i18n/en";
+import { UNKNOWN_VALUE_LABEL } from "../../lib/labelfor";
 import {
   callCodeName,
   callCodeTone,
+  decisionSkipLabel,
   gaveUpLabel,
   isKnownCallCode,
   KNOWN_CALL_CODES,
@@ -80,5 +82,36 @@ describe("call codes", () => {
   it("quotes a code nobody named rather than calling it a known failure", () => {
     expect(isKnownCallCode("provider_melted")).toBe(false);
     expect(gaveUpLabel("provider_melted", t)).toBe("provider_melted");
+  });
+});
+
+// The reasons the server stamps when a task skips its decision step, read
+// from the Go constants so a new reason without words fails here.
+function skipReasons(): string[] {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const source = readFileSync(
+    join(here, "../../../../backend/internal/modules/ai/decide.go"),
+    "utf8",
+  );
+  return [...source.matchAll(/\bDecisionSkip\w+\s*=\s*"([a-z_]+)"/g)].map(
+    ([, reason]) => reason,
+  );
+}
+
+describe("decision skip reasons", () => {
+  it("has words of its own for every reason the server stamps", () => {
+    const reasons = skipReasons();
+    expect(reasons).toEqual(
+      expect.arrayContaining([
+        "unbound",
+        "split_mail_hosts",
+        "mail_outside_eu",
+      ]),
+    );
+    const labels = reasons.map((reason) =>
+      decisionSkipLabel(reason as Parameters<typeof decisionSkipLabel>[0], t),
+    );
+    expect(labels).not.toContain(en[UNKNOWN_VALUE_LABEL]);
+    expect(new Set(labels).size).toBe(reasons.length);
   });
 });

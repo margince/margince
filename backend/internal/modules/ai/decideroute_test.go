@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log/slog"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -516,8 +517,14 @@ func TestABoundLaneAnswersAnUncertifiedSiteAndTheBootSaysSo(t *testing.T) {
 			t.Errorf("the boot warning does not say %q:\n%s", want, boot.String())
 		}
 	}
-	if certified := FakeRoutingConfig().UncertifiedDecisionSites(); certified != nil {
+	if certified := FakeRoutingConfig().UncertifiedDecisionSites(DecisionTierDefault); certified != nil {
 		t.Errorf("a config with no decisions lane warns about %v", certified)
+	}
+	premiumOnly := FakeRoutingConfig()
+	premiumOnly.PremiumDecisions = jevLane
+	if sites := premiumOnly.UncertifiedDecisionSites(DecisionTierPremium); !slices.Contains(sites, string(TaskMailAssessment)+"/"+SitesFor(TaskMailAssessment)[0].Name) ||
+		slices.Contains(sites, "site_triage/triage") {
+		t.Errorf("the Premium lane warns about %v, want mail's sites and none of the Default tier's", sites)
 	}
 }
 

@@ -81,9 +81,10 @@ seeds:
 // model the API retires is changed in one and keeps being called in the other.
 func TestTheDevPostureBindsTheGeminiCloudPreset(t *testing.T) {
 	type binding struct {
-		Profile    Profile
-		Tiers      map[Tier]ProviderConfig
-		Embeddings EmbeddingsConfig
+		Profile          Profile
+		Tiers            map[Tier]ProviderConfig
+		Embeddings       EmbeddingsConfig
+		PremiumDecisions *DecisionsConfig
 	}
 	parse := func(path string) binding {
 		raw, err := os.ReadFile(path)
@@ -94,7 +95,7 @@ func TestTheDevPostureBindsTheGeminiCloudPreset(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", path, err)
 		}
-		return binding{Profile: cfg.Profile, Tiers: cfg.Tiers, Embeddings: cfg.Embeddings}
+		return binding{Profile: cfg.Profile, Tiers: cfg.Tiers, Embeddings: cfg.Embeddings, PremiumDecisions: cfg.PremiumDecisions}
 	}
 	dev := parse("../../../../config/margince.dev.yaml")
 	preset := parse("../../../../config/presets/gemini_cloud.yaml")

@@ -62,16 +62,17 @@ func selectDeciderOn(lane DecisionsConfig, keys config.Lookup, httpc *http.Clien
 	return client, nil
 }
 
-// buildDecisionLanes builds both decision tiers. The Default lane's failure is
-// the config's, as it always was. A Premium lane that cannot be built, such as
-// a Gemini pair with no key, leaves its tasks on their ladders. lanesNeedingAKey
-// reports the missing key.
+// buildDecisionLanes builds both decision tiers. A bound lane that cannot be
+// built is the config's failure, whichever tier it sits on.
 func (cfg RoutingConfig) buildDecisionLanes() (decisionLanes, error) {
 	standard, err := buildDecisionLaneOn(cfg.Decisions, DecisionTierDefault, cfg.keys)
 	if err != nil {
 		return decisionLanes{}, err
 	}
-	premium, _ := buildDecisionLaneOn(cfg.PremiumDecisions, DecisionTierPremium, cfg.keys) //craft:ignore T2 the Premium lane is optional; lanesNeedingAKey reports why it is missing
+	premium, err := buildDecisionLaneOn(cfg.PremiumDecisions, DecisionTierPremium, cfg.keys)
+	if err != nil {
+		return decisionLanes{}, err
+	}
 	return decisionLanes{standard: standard, premium: premium}, nil
 }
 

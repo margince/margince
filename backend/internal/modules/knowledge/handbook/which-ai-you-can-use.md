@@ -20,7 +20,7 @@ Also called: which model should I use, best model, recommended model, which LLM,
 
 | Model setup | Where your data goes | Ready | Usable with care | Not reliable yet | Not measured | Off |
 |---|---|---:|---:|---:|---:|---:|
-| Google Gemini | global cloud | 32 | 5 | 1 | 2 | 0 |
+| Google Gemini | global cloud | 32 | 5 | 1 | 1 | 1 |
 | Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 32 | 5 | 1 | 1 | 1 |
 | Anthropic Claude | global cloud | 31 | 4 | 3 | 1 | 1 |
 | OpenAI models, through OpenRouter | global cloud | 24 | 9 | 5 | 1 | 1 |

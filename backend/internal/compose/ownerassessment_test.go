@@ -37,7 +37,7 @@ func (f *ownerFixture) DecideMail(_ context.Context, site string, q decision.Req
 	}
 	f.calls++
 	choices := map[string]string{"work": "yes", "action": "yes", "protection": "no", "private": "none", "restricted": "none", "clause": "s01"}
-	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 100, ServedModel: ai.GeminiMailDecisionModel}
+	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 100, ServedModel: "gemini-decision-2"}
 	if f.missingUsage {
 		out.InputTokens = 0
 	}

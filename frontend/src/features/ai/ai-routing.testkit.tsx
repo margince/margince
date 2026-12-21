@@ -54,6 +54,8 @@ export type CapturedRouting = {
     dimensions?: number;
   };
   decisions?: { provider: string; model: string; base_url?: string };
+  premium_decisions?: { provider: string; model: string; base_url?: string };
+  task_decisions?: Record<string, "default" | "premium">;
 };
 
 // The price sheet, which is also the catalogue this card offers from: a model

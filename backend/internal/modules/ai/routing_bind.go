@@ -176,8 +176,11 @@ func (r *Router) CurrentModelForTier(tier Tier) (ModelRef, bool) {
 func (r *Router) ModelForTaskTier(task Task, tier Tier) (ModelRef, bool) {
 	b := r.bindingFor(task)
 	// A decision row prices at the lane that answers its task now, whichever
-	// decision tier stamped it.
-	if (tier == TierDecideLane || tier == TierDecidePremiumLane) && b.decisions != nil {
+	// decision tier stamped it. With none, the task asks no decision model now.
+	if tier == TierDecideLane || tier == TierDecidePremiumLane {
+		if b.decisions == nil {
+			return ModelRef{}, false
+		}
 		tier = b.decisions.tier
 	}
 	return b.modelForTier(tier)

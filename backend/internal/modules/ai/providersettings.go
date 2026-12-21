@@ -36,7 +36,6 @@ const (
 	embeddingsLaneLabel = "the embeddings lane"
 	decisionsLaneLabel  = "the decisions lane"
 	premiumLaneLabel    = "the Premium decision lane"
-	mailReviewLaneLabel = "the mail review lane"
 	providerEntryLabel  = "the provider entry"
 )
 
@@ -170,11 +169,6 @@ func (cfg RoutingConfig) resolveProviders() RoutingConfig {
 	}
 	cfg.Decisions = cfg.resolvedDecisions(cfg.Decisions)
 	cfg.PremiumDecisions = cfg.resolvedDecisions(cfg.PremiumDecisions)
-	if cfg.MailReview != nil && knownProvider(cfg.MailReview.Provider) {
-		review := *cfg.MailReview
-		review.BaseURL = cfg.Providers[review.Provider].BaseURL
-		cfg.MailReview = &review
-	}
 	return cfg
 }
 
@@ -316,9 +310,6 @@ func (cfg RoutingConfig) BoundProviders() map[string][]string {
 	}
 	if cfg.PremiumDecisions != nil {
 		add(cfg.PremiumDecisions.Provider, premiumLaneLabel)
-	}
-	if cfg.MailReview != nil {
-		add(cfg.MailReview.Provider, mailReviewLaneLabel)
 	}
 	return bound
 }

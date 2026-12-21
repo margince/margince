@@ -158,7 +158,6 @@ func TestEveryRoutingFieldSurvivesTheRoundTrip(t *testing.T) {
 		Decisions:        &ai.DecisionsConfig{Provider: "jev_compatible", Model: "typesafe/jev-1.13", BaseURL: "https://openrouter.ai/api/alpha/decisions"},
 		PremiumDecisions: &ai.DecisionsConfig{Provider: "jev_compatible", Model: "typesafe/jev-2", BaseURL: "https://openrouter.ai/api/alpha/decisions"},
 		TaskDecisions:    map[ai.Task]ai.DecisionTier{ai.TaskSiteTriage: ai.DecisionTierPremium},
-		MailReview:       &ai.ProviderConfig{Provider: "openai_compatible", Model: "google/gemini-4", BaseURL: "https://openrouter.ai/api"},
 		TaskLadders:      map[ai.Task][]ai.Tier{ai.TaskAgentLoop: {ai.TierPremium, ai.TierCheapCloud}},
 		Providers: map[string]ai.ProviderSettings{
 			"openai_compatible": {
@@ -183,10 +182,6 @@ func TestEveryRoutingFieldSurvivesTheRoundTrip(t *testing.T) {
 		for _, p := range []string{"P50", "P75", "P90", "P99"} {
 			exempt["RoutingConfig."+lane+".Routing.Provider.PreferredMinThroughput."+p] = true
 		}
-	}
-	// The mail review lane is a provider, a model and a host; its schema has no other field.
-	for _, field := range []string{"Location", "Input", "Routing", "ThinkingLevel"} {
-		exempt["RoutingConfig.MailReview."+field] = true
 	}
 	// Reasoning takes effort or max_tokens; the mapping carries both regardless.
 	assertEveryFieldSet(t, reflect.ValueOf(full), "RoutingConfig", exempt)

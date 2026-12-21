@@ -85,11 +85,8 @@ func publicProviders(cfg RoutingConfig) []crmcontracts.AssistantProfileProviders
 			set[provider] = struct{}{}
 		}
 	}
-	review := cfg.mailPlan().Tiers[TierMailReview]
-	for _, name := range []string{cfg.Embeddings.Provider, review.Provider} {
-		if provider, ok := publicProvider(name); ok {
-			set[provider] = struct{}{}
-		}
+	if provider, ok := publicProvider(cfg.Embeddings.Provider); ok {
+		set[provider] = struct{}{}
 	}
 	providers := make([]crmcontracts.AssistantProfileProviders, 0, len(set))
 	for provider := range set {

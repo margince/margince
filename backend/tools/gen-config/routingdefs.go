@@ -55,17 +55,6 @@ const routingDefsTemplate = `{
     "propertyNames": { "enum": [__DECISION_TASKS__] },
     "additionalProperties": { "enum": ["default", "premium"] }
   },
-  "mail_review": {
-    "description": "The model that writes mail assessment's review after its decision model scores a message. Both read the same private message, so both must answer at one host. Absent, mail assessment does not run.",
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["provider", "model"],
-    "properties": {
-      "provider": { "$ref": "#/$defs/binding/properties/provider" },
-      "model":    { "type": "string", "minLength": 1, "description": "Provider-native model id." },
-      "base_url": { "$ref": "#/$defs/binding/properties/base_url" }
-    }
-  },
   "task_ladders": {
     "description": "A task to the rungs walked under this binding, in order. Name at least one of the task's own rungs, without repeats. A task left out keeps its contract ladder.",
     "type": "object",

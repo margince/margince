@@ -24298,30 +24298,6 @@
                 },
                 "type": "array"
               },
-              "mail_review": {
-                "additionalProperties": false,
-                "description": "The model that writes mail assessment's review after its decision model scores a message. Both halves read the same private message, so they must answer at one host. A pair that has no certification record is allowed and reported as uncertified. Absent means mail assessment does not run.",
-                "properties": {
-                  "base_url": {
-                    "deprecated": true,
-                    "description": "The provider's host as resolved from `providers`. On write it is accepted only when empty or equal to the provider's; a different one is a 422 `moved_to_provider`.",
-                    "type": "string"
-                  },
-                  "model": {
-                    "description": "The provider-native model id.",
-                    "type": "string"
-                  },
-                  "provider": {
-                    "description": "A chat provider, as on a tier.",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "provider",
-                  "model"
-                ],
-                "type": "object"
-              },
               "premium_decisions": {
                 "additionalProperties": false,
                 "description": "The Premium decision model, asked by the tasks `task_decisions` (or the task contract) puts on the Premium tier. Absent, those tasks go to their ladders. Each decision model answers only its own tasks, never in place of the other.",

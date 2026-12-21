@@ -69,13 +69,11 @@ type RoutingConfig struct {
 	Decisions *DecisionsConfig `yaml:"decisions" json:"decisions,omitempty"`
 	// TaskLadders replaces the listed tasks' default ladders.
 	TaskLadders map[Task][]Tier `yaml:"task_ladders" json:"task_ladders,omitempty"`
-	// PremiumDecisions is the Premium decision tier, TaskDecisions moves a task
-	// between the two, and MailReview is the model only mail assessment reviews
-	// with (decisiontiers.go, mailbinding.go). Omitempty, so a config binding
-	// none of them digests as it always did.
+	// PremiumDecisions is the Premium decision tier, and TaskDecisions moves a
+	// task between the two (decisiontiers.go). Omitempty, so a config binding
+	// neither digests as one written without the fields.
 	PremiumDecisions *DecisionsConfig      `yaml:"premium_decisions" json:"premium_decisions,omitempty"`
 	TaskDecisions    map[Task]DecisionTier `yaml:"task_decisions" json:"task_decisions,omitempty"`
-	MailReview       *ProviderConfig       `yaml:"mail_review" json:"mail_review,omitempty"`
 	// sourceHash is the sha256 digest of the raw yaml bytes this config was
 	// parsed from (spec §4) — the routing half of the ai_call_config
 	// dimension key, alongside the generated TaskContractHash. Set by
@@ -182,7 +180,7 @@ func (cfg RoutingConfig) finalize() (RoutingConfig, error) {
 	if firstLiftOf(cfg.Revision()) {
 		log = slog.Default()
 	}
-	cfg = cfg.liftLaneProviderFields(log).withoutRetiredTaskLadders()
+	cfg = cfg.liftLaneProviderFields(log).withoutRetiredTaskLadders().withoutStaleTaskDecisions()
 	if err := cfg.validateProviderEntries(); err != nil {
 		return RoutingConfig{}, err
 	}
@@ -271,9 +269,6 @@ func (cfg RoutingConfig) validate() error {
 		return err
 	}
 	if err := cfg.validateTaskDecisions(); err != nil {
-		return err
-	}
-	if err := cfg.validateMailReview(); err != nil {
 		return err
 	}
 	// Every tier's routing faults are gathered before refusing, so an editor

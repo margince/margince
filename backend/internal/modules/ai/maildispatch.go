@@ -57,9 +57,9 @@ func (b binding) mailReviewRefusal(task Task, req model.Request) error {
 		return nil
 	}
 	if b.mail == nil {
-		return beforeDispatchError(task, errors.Join(errors.New("ai: private mail needs its own review model"), b.mailErr))
+		return beforeDispatchError(task, errors.Join(errors.New("ai: private mail needs a review tier on its decision model's host"), b.mailErr))
 	}
-	if bound := b.routeMeta[TierMailReview].model; req.Model != "" && req.Model != bound {
+	if bound := b.routeMeta[b.mail.reviewTier].model; req.Model != "" && req.Model != bound {
 		return beforeDispatchError(task, fmt.Errorf("ai: private mail is reviewed only by its bound model %q, not %q", bound, req.Model))
 	}
 	return nil

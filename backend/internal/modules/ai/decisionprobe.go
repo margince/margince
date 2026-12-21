@@ -258,13 +258,16 @@ func (c *decisionClient) probeKey(ctx context.Context, provider string) (count i
 }
 
 // boundDecisionLane is the decision binding a test or a list uses for
-// provider: the stored lane when it names this provider, at the provider's
-// endpoint — else the adapter's default, which `jev_compatible`, having none,
-// refuses.
+// provider, at the provider's endpoint. It is the stored lane that names this
+// provider, the Default one before the Premium one. With none it is the
+// adapter's default, which `jev_compatible`, having none, refuses.
 func boundDecisionLane(cfg RoutingConfig, provider string) DecisionsConfig {
 	lane := DecisionsConfig{Provider: provider}
-	if cfg.Decisions != nil && cfg.Decisions.Provider == provider {
-		lane = *cfg.Decisions
+	for _, tier := range DecisionTiers() {
+		if d := cfg.DecisionsOn(tier); d != nil && d.Provider == provider {
+			lane = *d
+			break
+		}
 	}
 	lane.BaseURL = cfg.canonical().Providers[provider].BaseURL
 	return lane

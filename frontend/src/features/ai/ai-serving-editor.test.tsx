@@ -110,12 +110,16 @@ describe("servingBlocked", () => {
   it("names why a lane takes no serving block", () => {
     expect(servingBlocked(TIER, ROUTING)).toBeNull();
     expect(
-      servingBlocked({ kind: "decisions", binding: undefined }, ROUTING),
+      servingBlocked(
+        { kind: "decisions", tier: "default", binding: undefined },
+        ROUTING,
+      ),
     ).toBe("decisions");
     expect(
       servingBlocked(
         {
           kind: "decisions",
+          tier: "default",
           binding: { provider: "gemini_decision", model: "gemini-decision-1" },
         },
         ROUTING,

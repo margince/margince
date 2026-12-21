@@ -57,8 +57,7 @@ func profileLadder(profile Profile, hasLarge bool, ladder []Tier) []Tier {
 	}
 	out := make([]Tier, 0, len(ladder))
 	for _, tier := range ladder {
-		// The mail review lane is held to the profile where it is bound.
-		if !localTiers[tier] && tier != TierMailReview {
+		if !localTiers[tier] {
 			tier = TierLocalSmall
 			if hasLarge {
 				tier = TierLocalLarge

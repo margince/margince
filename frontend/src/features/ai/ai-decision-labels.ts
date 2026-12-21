@@ -172,6 +172,10 @@ export function decisionSkipLabel(reason: SkipReason, t: T): string {
   switch (reason) {
     case "unbound":
       return t("aiAdmin.decisionSkip.unbound");
+    case "split_mail_hosts":
+      return t("aiAdmin.decisionSkip.split_mail_hosts");
+    case "mail_outside_eu":
+      return t("aiAdmin.decisionSkip.mail_outside_eu");
     default:
       return t(UNKNOWN_VALUE_LABEL);
   }

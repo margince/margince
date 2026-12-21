@@ -166,7 +166,7 @@ func validateDecision(name string, def taskDef) error {
 		return fmt.Errorf("task %q: decision_tier %q is no decision tier; name premium, or leave it out for default", name, def.DecisionTier)
 	}
 	if def.DecisionTier != "" && !def.Decision {
-		return fmt.Errorf("task %q: decision_tier needs decision: true — a task with no decision form is never asked one", name)
+		return fmt.Errorf("task %q: decision_tier needs decision: true, since a task with no decision form is never asked one", name)
 	}
 	return nil
 }

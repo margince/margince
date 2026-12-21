@@ -516,11 +516,11 @@
         {
           "task": "mail_assessment",
           "label": "Private mail assessment",
-          "tier": "mail_review",
+          "tier": "",
           "model": {
-            "provider": "gemini",
-            "model": "gemini-4-hydrogen",
-            "env": "cloud_frontier"
+            "provider": "",
+            "model": "",
+            "env": ""
           },
           "band": "",
           "state": "",
@@ -529,14 +529,6 @@
           "passed": 0,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
-          "unmeasured_sites": [
-            "mail_assessment/action_check",
-            "mail_assessment/classification",
-            "mail_assessment/context_check",
-            "mail_assessment/passage",
-            "mail_assessment/privacy",
-            "mail_assessment/short_check"
-          ],
           "scope": "full_invocation"
         },
         {
@@ -1125,8 +1117,8 @@
         "not_supported": 1,
         "too_few_runs": 0
       },
-      "untested": 2,
-      "unbound": 0,
+      "untested": 1,
+      "unbound": 1,
       "unrecognised": 0
     },
     {

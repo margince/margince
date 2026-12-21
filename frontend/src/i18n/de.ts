@@ -2395,6 +2395,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiAdmin.model": "Von der Richtlinie gewähltes Modell",
   "aiAdmin.decisionSkip.unbound":
     "Entscheidungsmodell nicht genutzt: keines zugeordnet.",
+  "aiAdmin.decisionSkip.split_mail_hosts":
+    "Mail-Bewertung läuft nicht: Keine ihrer Stufen antwortet beim Host ihres Entscheidungsmodells.",
+  "aiAdmin.decisionSkip.mail_outside_eu":
+    "Mail-Bewertung läuft nicht: EU-Hosting ist aktiv, und das Entscheidungsmodell wird nicht in der EU gehostet.",
   "aiAdmin.certification.certified":
     "{model} ist für diese Aufgabe zertifiziert.",
   "aiAdmin.certification.degraded":
@@ -18879,12 +18883,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiusage.sub":
     "Schätzungen für den gewählten Monat, unabhängig vom Token-Kontingent und von der Rechnung deines Anbieters.",
   "aiusage.col.task": "Aufgabe",
-  "aiTier.decide": "Entscheidungsmodell",
+  "aiTier.decide": "Standard-Entscheidungsmodell",
   "aiTier.local_small": "Lokal, klein",
   "aiTier.cheap_cloud": "Alltags-Cloud",
   "aiTier.premium": "Premium",
   "aiTier.frontier": "Frontier",
   "aiTier.local_large": "Lokal, groß",
+  "aiTier.decidePremium": "Premium-Entscheidungsmodell",
   "aiTier.embeddings": "Embedding-Modell",
   "aiusage.col.calls": "Aufrufe",
   "aiusage.col.cached": "Aus dem Cache",
@@ -20033,6 +20038,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiRouting.lane.embeddings": "Suche und Abruf über Datensätze hinweg",
   "aiRouting.lane.decisions":
     "Typisierte Fragen, die vor den Modellstufen gestellt werden",
+  "aiRouting.lane.premium_decisions":
+    "Typisierte Fragen für Aufgaben auf Premium",
+  "aiRouting.decisions.addPremium": "Premium-Entscheidungsmodell hinzufügen",
+  "aiRouting.decisions.absentPremium":
+    "Kein Premium-Entscheidungsmodell. Aufgaben auf Premium nutzen die Modellstufen, und die private Mail-Bewertung läuft nicht.",
   "aiRouting.decisions.add": "Entscheidungsmodell hinzufügen",
   "aiRouting.decisions.remove": "Entscheidungsmodell entfernen",
   "aiRouting.decisions.preset.openrouter": "Vorlage: OpenRouter",
@@ -25870,6 +25880,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiTaskSheet.unsaved": "Nicht gespeicherte Änderungen",
   "aiTaskSheet.applies":
     "Gilt innerhalb einer Minute für die ganze Installation.",
+  "aiTaskSheet.decisionTier": "Entscheidungsmodell",
+  "aiTaskSheet.decisionTier.default": "Standard",
+  "aiTaskSheet.decisionTier.premium": "Premium",
+  "aiTaskSheet.decisionTierHelp":
+    "Welches Entscheidungsmodell diese Aufgabe zuerst fragt. Hat diese Stufe kein Modell, nutzt die Aufgabe ihre Modellstufen. Die private Mail-Bewertung läuft dann nicht.",
   "aiTaskSheet.save": "Einstellungen speichern",
   "aiTaskSheet.viewCalls": "Diese Aufrufe ansehen →",
   "aiTaskSheet.hostsUnder":

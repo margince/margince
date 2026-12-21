@@ -314,13 +314,13 @@ func TestHealthCountsEachMailHalfOnItsOwnLane(t *testing.T) {
 	rows := rungHealthBoundTo(t, bound,
 		madeBy(TierPremium, shared.Provider, shared.Model, ""),
 		madeBy(TierPremium, providerGemini, "retired", "provider_error"),
-		madeBy(TierMailReview, providerGemini, GeminiMailReviewModel, ""),
-		madeBy(TierDecidePremiumLane, providerGeminiDecision, GeminiMailDecisionModel, ""),
+		madeBy(TierCheapCloud, providerGemini, gemini38Flash, ""),
+		madeBy(TierDecidePremiumLane, providerGeminiDecision, geminiDecisionTwo, ""),
 	)
 	if premium := rows[string(TierPremium)]; premium.Calls != 1 || premium.Failures != 0 || !premium.Healthy() {
 		t.Fatalf("the Premium tier counts only its own current model, got %+v", premium)
 	}
-	if rows[string(TierMailReview)].Calls != 1 || rows[string(TierDecidePremiumLane)].Calls != 1 {
+	if rows[string(TierCheapCloud)].Calls != 1 || rows[string(TierDecidePremiumLane)].Calls != 1 {
 		t.Fatalf("each mail half counts on its own lane, got %+v", rows)
 	}
 }

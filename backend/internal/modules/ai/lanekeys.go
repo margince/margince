@@ -45,9 +45,5 @@ func lanesNeedingAKey(cfg RoutingConfig, keys config.Lookup) []crmcontracts.AiLa
 			add(string(decisionLaneTier(tier)), lane.Provider, lane.Model, decideErr)
 		}
 	}
-	if review := cfg.MailReview; review != nil {
-		_, reviewErr := SelectBrain(*review, keys)
-		add(string(TierMailReview), review.Provider, review.Model, reviewErr)
-	}
 	return out
 }

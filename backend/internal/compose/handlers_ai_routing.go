@@ -159,7 +159,6 @@ func toContractAiRouting(cfg ai.RoutingConfig) (crmcontracts.AiRouting, error) {
 		Decisions:        decisionsToWire(cfg.Decisions, host),
 		PremiumDecisions: decisionsToWire(cfg.PremiumDecisions, host),
 		TaskDecisions:    taskDecisionsToWire(cfg.TaskDecisions),
-		MailReview:       mailReviewToWire(cfg.MailReview, host),
 		Providers:        providersToWire(cfg.Providers),
 		TaskLadders:      taskLaddersToWire(cfg.TaskLadders),
 	}, nil
@@ -218,7 +217,6 @@ func fromContractAiRouting(req crmcontracts.AiRouting, sent map[string]json.RawM
 		Decisions:        decisionsFromWire(req.Decisions),
 		PremiumDecisions: decisionsFromWire(req.PremiumDecisions),
 		TaskDecisions:    taskDecisionsFromWire(req.TaskDecisions),
-		MailReview:       mailReviewFromWire(req.MailReview),
 		Providers:        providersFromWire(req.Providers),
 		TaskLadders:      taskLaddersFromWire(req.TaskLadders),
 	}

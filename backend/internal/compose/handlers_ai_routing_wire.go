@@ -121,25 +121,3 @@ func taskDecisionsFromWire(tiers *map[string]string) map[ai.Task]ai.DecisionTier
 	}
 	return out
 }
-
-// mailReviewToWire and mailReviewFromWire carry mail assessment's review
-// model; nil is "no review model", under which mail assessment does not run.
-func mailReviewToWire(review *ai.ProviderConfig, host func(provider string) string) *crmcontracts.AiMailReviewBinding {
-	if review == nil {
-		return nil
-	}
-	return &crmcontracts.AiMailReviewBinding{
-		Provider: review.Provider, Model: review.Model, BaseUrl: optionalString(cmp.Or(review.BaseURL, host(review.Provider))),
-	}
-}
-
-func mailReviewFromWire(review *crmcontracts.AiMailReviewBinding) *ai.ProviderConfig {
-	if review == nil {
-		return nil
-	}
-	out := &ai.ProviderConfig{Provider: review.Provider, Model: review.Model}
-	if review.BaseUrl != nil {
-		out.BaseURL = *review.BaseUrl
-	}
-	return out
-}

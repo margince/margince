@@ -73,14 +73,6 @@ func (cfg RoutingConfig) reconcileLaneProviderFields(stored RoutingConfig) (Rout
 		decisions.BaseURL = ""
 		*lane.at = &decisions
 	}
-	if cfg.MailReview != nil {
-		review := *cfg.MailReview
-		if err := r.host(mailReviewLaneLabel, review.Provider, review.BaseURL); err != nil {
-			return RoutingConfig{}, err
-		}
-		review.BaseURL = ""
-		cfg.MailReview = &review
-	}
 	cfg.Providers = r.providers
 	if len(cfg.Providers) == 0 {
 		cfg.Providers = nil
@@ -237,9 +229,6 @@ func (cfg RoutingConfig) unhostedLanes(provider string) []string {
 	}
 	if d := resolved.PremiumDecisions; d != nil && d.Provider == provider && decisionHostMissing(provider, d.BaseURL) {
 		lanes = append(lanes, premiumLaneLabel)
-	}
-	if m := resolved.MailReview; m != nil && m.Provider == provider && chatHostMissing(provider, m.BaseURL) {
-		lanes = append(lanes, mailReviewLaneLabel)
 	}
 	return lanes
 }

@@ -65,9 +65,9 @@ type binding struct {
 	decisions     *decisionLane
 	decisionLanes decisionLanes
 	decisionTiers map[Task]DecisionTier
-	mailSnapshot ConfigSnapshot
-	mail         *mailClients
-	mailErr      error
+	mailSnapshot  ConfigSnapshot
+	mail          *mailClients
+	mailErr       error
 	// public is the anonymous profile of this binding's models and providers.
 	public PublicProfile
 	// Resolve model-specific defaults once per binding.
@@ -125,7 +125,7 @@ func (b binding) withConfig(cfg RoutingConfig, decisions decisionLanes) binding 
 		b.mailErr = planErr
 	}
 	if b.mail != nil {
-		b.mail.review = trackClient(b.mail.review, plan.Tiers[TierMailReview].Provider, sharedProviderHealth)
+		b.mail.review = trackClient(b.mail.review, plan.Tiers[b.mail.reviewTier].Provider, sharedProviderHealth)
 	}
 	b.ladders = make(map[Task][]Tier, len(taskLadders))
 	for task := range taskLadders {

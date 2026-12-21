@@ -13,7 +13,11 @@ import { formatDateTime, formatNumber } from "../../format/format";
 import { type Locale, useLocale, usePlural, useT } from "../../i18n";
 import type { ModelCatalogue, ModelLane } from "../../lib/ai-models";
 import { providerName } from "../../lib/ai-provider-names";
-import { DECIDE_RUNG, tierLabel } from "../../lib/ai-tier-label";
+import {
+  DECIDE_PREMIUM_RUNG,
+  DECIDE_RUNG,
+  tierLabel,
+} from "../../lib/ai-tier-label";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
   TierCallsLine,
@@ -24,9 +28,9 @@ import { callCodeName, gaveUpLabel } from "./ai-decision-labels";
 import { laneGloss, priceLabel, servingSort } from "./ai-routing-lane-text";
 import { TermChip } from "./ai-terms";
 
-// The Model tiers table: one row per lane the routing document binds — the
-// tiers, the embedder and the optional decision model — joined to the health
-// rung that lane's calls are counted under. Apart from the card that holds it,
+// The Model tiers table: one row per lane the routing document binds. Those
+// are the tiers, the embedder and the optional decision models. Each row joins
+// the health rung that lane's calls are counted under. Apart from the card that holds it,
 // because a row is a reading of one binding and knows nothing of the document
 // around it.
 
@@ -35,13 +39,40 @@ type Health = components["schemas"]["AiHealth"];
 type Feature = components["schemas"]["AiFeatureRoute"];
 type T = ReturnType<typeof useT>;
 
-const DECISIONS = "decisions";
-
-// The rung each off-ladder lane stamps on its calls (embedlane.go, decidetrace.go).
+// The rung each off-ladder lane stamps on its calls (embedlane.go, decide.go).
 const RUNG_OF: Readonly<Record<string, string>> = {
   embeddings: "embed",
   decisions: DECIDE_RUNG,
+  premium_decisions: DECIDE_PREMIUM_RUNG,
 };
+
+// The decision tier each decision lane answers; a feature counts on the lane
+// of its own tier only.
+const DECISION_TIER_OF: Readonly<Record<string, string>> = {
+  decisions: "default",
+  premium_decisions: "premium",
+};
+
+/**
+ * Whether a feature's calls run on this lane. A decision-first task counts on
+ * its decision tier's lane and on its leading tier. It starts on the decision
+ * model and falls through to that tier, so each row answers "what runs here".
+ */
+function runsOn(laneName: string, feature: Feature): boolean {
+  const tier = DECISION_TIER_OF[laneName];
+  if (tier === undefined) return feature.leading_tier === laneName;
+  return (
+    feature.decision_first && (feature.decision_tier ?? "default") === tier
+  );
+}
+
+/** A lane the document leaves out, offered as a row to add it. */
+export type AddableLane = Readonly<{
+  name: string;
+  lane: ModelLane;
+  testId: string;
+  onAdd: () => void;
+}>;
 
 function rungOf(laneName: string): string {
   return RUNG_OF[laneName] ?? laneName;
@@ -74,8 +105,8 @@ type Row = Readonly<{
   lane: Lane;
   rung: Rung | undefined;
   tasks: number | undefined;
-  // The decision lane a document leaves out, offered as a row to add it.
-  absent?: boolean;
+  // What Add opens, on a lane the document leaves out.
+  onAdd?: () => void;
 }>;
 
 /**
@@ -91,22 +122,22 @@ export function TiersTable({
   features,
   catalogue,
   canManage,
-  onAddDecisions,
+  addable = [],
 }: Readonly<{
   lanes: readonly Lane[];
   health: Health | undefined;
   features: readonly Feature[] | undefined;
   catalogue: ModelCatalogue;
   canManage: boolean;
-  // Only when the document leaves the decision model out.
-  onAddDecisions?: () => void;
+  // The optional lanes the document leaves out.
+  addable?: readonly AddableLane[];
 }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const rows = tierRows(lanes, health, features, onAddDecisions);
+  const rows = tierRows(lanes, health, features, addable);
   const opener = (row: Row) =>
-    row.absent ? (canManage ? onAddDecisions : undefined) : row.lane.onEdit;
+    row.onAdd ? (canManage ? row.onAdd : undefined) : row.lane.onEdit;
   const opens = rows.some((row) => opener(row) !== undefined);
   return (
     <DataTable<Row>
@@ -129,8 +160,8 @@ export function TiersTable({
           header: t("aiRouting.model.label"),
           grow: true,
           render: (row) =>
-            row.absent ? (
-              <span className="t-sub">{t("aiRouting.decisions.absent")}</span>
+            row.onAdd ? (
+              <span className="t-sub">{absentLabel(row.lane.name, t)}</span>
             ) : (
               <BindingCell row={row} catalogue={catalogue} />
             ),
@@ -154,9 +185,7 @@ export function TiersTable({
           headerHidden: true,
           align: "end",
           fold: "end",
-          render: (row) => (
-            <OpenVerb row={row} canManage={canManage} onAdd={onAddDecisions} />
-          ),
+          render: (row) => <OpenVerb row={row} canManage={canManage} />,
         },
       ]}
     />
@@ -167,21 +196,14 @@ function tierRows(
   lanes: readonly Lane[],
   health: Health | undefined,
   features: readonly Feature[] | undefined,
-  onAddDecisions: (() => void) | undefined,
+  addable: readonly AddableLane[],
 ): Row[] {
   const known = new Set(lanes.map((l) => rungOf(l.name)));
   return [
     ...lanes.map((lane) => ({
       lane,
       rung: health?.rungs.find((r) => r.tier === rungOf(lane.name)),
-      // A decision-first task is counted under decisions AND under its leading
-      // tier: it starts on the decision model and falls through to that tier,
-      // so both lanes carry its calls and each row answers "what runs here".
-      tasks: features?.filter((f) =>
-        lane.name === DECISIONS
-          ? f.decision_first
-          : f.leading_tier === lane.name,
-      ).length,
+      tasks: features?.filter((f) => runsOn(lane.name, f)).length,
     })),
     ...(health?.rungs ?? [])
       .filter((r) => !known.has(r.tier))
@@ -190,21 +212,25 @@ function tierRows(
         rung,
         tasks: undefined,
       })),
-    ...(onAddDecisions
-      ? [
-          {
-            lane: {
-              name: DECISIONS,
-              lane: "decisions" as const,
-              testId: "ai-routing-decisions",
-            },
-            rung: undefined,
-            tasks: undefined,
-            absent: true,
-          },
-        ]
-      : []),
+    ...addable.map(({ name, lane, testId, onAdd }) => ({
+      lane: { name, lane, testId },
+      rung: undefined,
+      tasks: undefined,
+      onAdd,
+    })),
   ];
+}
+
+function absentLabel(laneName: string, t: T): string {
+  return laneName === "premium_decisions"
+    ? t("aiRouting.decisions.absentPremium")
+    : t("aiRouting.decisions.absent");
+}
+
+function addLabel(laneName: string, t: T): string {
+  return laneName === "premium_decisions"
+    ? t("aiRouting.decisions.addPremium")
+    : t("aiRouting.decisions.add");
 }
 
 function TierCell({
@@ -212,11 +238,11 @@ function TierCell({
   health,
 }: Readonly<{ row: Row; health: Health | undefined }>) {
   const t = useT();
-  const { lane, rung, absent } = row;
+  const { lane, rung, onAdd } = row;
   const gloss = laneGloss(lane.name, t);
   return (
     <span className="ai-tier-who">
-      {health && !absent && (
+      {health && !onAdd && (
         <HealthDot
           lane={lane.name}
           rung={rung}
@@ -299,16 +325,15 @@ function failure(
 function OpenVerb({
   row,
   canManage,
-  onAdd,
-}: Readonly<{ row: Row; canManage: boolean; onAdd?: () => void }>) {
+}: Readonly<{ row: Row; canManage: boolean }>) {
   const t = useT();
-  if (row.absent) {
+  if (row.onAdd) {
     return (
       <RowOpen
-        label={t("aiRouting.decisions.add")}
+        label={addLabel(row.lane.name, t)}
         opensDialog
         refusal={canManage ? undefined : t("aiRouting.adminOnly")}
-        onOpen={onAdd}
+        onOpen={row.onAdd}
       />
     );
   }

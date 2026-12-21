@@ -38,10 +38,6 @@ import (
 // empty one it dials identically: the lift writes the default out to keep that
 // lane off a gateway its tiers moved the provider to, and the binding is unchanged.
 func (cfg RoutingConfig) bindingDigest() string {
-	// The lift fills the pair mail assessment bound before it was configurable.
-	if cfg.holdsOnlyTheGeminiMailPair() {
-		cfg.PremiumDecisions, cfg.MailReview = nil, nil
-	}
 	cfg.Providers = nil
 	if cfg.Embeddings.BaseURL != "" && sameHost(cfg.Embeddings.Provider, cfg.Embeddings.BaseURL, "") {
 		cfg.Embeddings.BaseURL = ""
