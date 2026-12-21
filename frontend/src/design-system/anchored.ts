@@ -138,8 +138,8 @@ export function verticalPlacement(
   };
 }
 
-// A pushed panel that fits from neither edge of its trigger centres in the
-// room while it still covers the trigger's middle; any other is clamped.
+// Too wide to hang from either edge, a panel centres so a phone shows no
+// lopsided gap; a narrower one, such as a calendar, stays by its field.
 function horizontalPlacement(
   anchor: DOMRect,
   width: number,
