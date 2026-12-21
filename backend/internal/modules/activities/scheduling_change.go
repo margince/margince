@@ -85,7 +85,7 @@ func (s *Store) applyInvitationChange(ctx context.Context, host ids.UserID, id i
 			return err
 		}
 		if change := guestChangeOf(in.Action); change != "" {
-			if err := s.tellOfGuestChange(ctx, tx, row, change); err != nil {
+			if err := s.tellOfGuestChange(ctx, tx, row, change, before.Appointment); err != nil {
 				return err
 			}
 		}
