@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
 func TestTheOwedDialKeepsAnsweredLeadsOutOfTheBoundedPage(t *testing.T) {
@@ -152,5 +153,33 @@ func TestAnOutboundProspectCanOweAReplyWithoutChangingFlow(t *testing.T) {
 	ask.IncludeArchived = true
 	if rows, _, err = e.store.ListLeads(ctx, ask); err != nil || len(rows) != 0 {
 		t.Fatalf("closed leads in response queue = %+v, %v", rows, err)
+	}
+}
+
+func TestABuyerMessageDatedOnTheAnsweredDayIsNotALaterMessage(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	day := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	lead := e.assessmentLead(t, "dated@buyer.test", "manual", day)
+	answered := day.Add(9 * time.Hour)
+	e.seedLeadTouch(t, lead, "email", "outbound", "human:x", "manual", answered)
+	if set, err := e.store.RecordLeadFirstResponse(e.ctx, lead, answered); err != nil || !set {
+		t.Fatalf("first response: %v, %v", set, err)
+	}
+	// The anchor at noon UTC lies after the 09:00 answer, though the date
+	// cannot tell whether the buyer wrote before or after it.
+	dated := occurredday.Anchor(day)
+	e.seedLeadTouch(t, lead, "email", "inbound", "human:x", "manual", dated)
+	e.mustExec(t, `UPDATE activity SET occurred_precision='day' WHERE occurred_at=$1
+		AND id IN (SELECT activity_id FROM activity_link WHERE lead_id=$2)`, dated, lead)
+	ask := ListLeadsInput{OwedAReply: new(true)}
+	ctx := e.assessmentReader(t, day.Add(48*time.Hour))
+	if rows, _, err := e.store.ListLeads(ctx, ask); err != nil || len(rows) != 0 {
+		t.Fatalf("a same-day dated message reads as a later one: %+v, %v", rows, err)
+	}
+	e.seedLeadTouch(t, lead, "email", "inbound", "human:x", "manual", answered.Add(5*time.Hour))
+	rows, _, err := e.store.ListLeads(ctx, ask)
+	if err != nil || len(rows) != 1 || rows[0].ReplyDue == nil || !*rows[0].ReplyDue {
+		t.Fatalf("a timed message after the answer = %+v, %v", rows, err)
 	}
 }
