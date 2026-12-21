@@ -130,7 +130,9 @@ To see why a lead has its score in Margince, open the lead and look at its **Sco
 Also called: lead score explained, why is this lead hot.
 
 ### Scoring
-In **Leads**, choose `Inbound` for forms and referrals or `Outbound` for leads you wrote to first and for imports. **Lead type** also has `Unclassified`. Inbound shows the latest inquiry first unless you choose a sort. A repeat submission brings the same lead back to the top. The date beside the name shows when the inquiry came in, or when the lead was added if it has no inquiry. Open the message to read it in your language when translation is available. In Worklist, a form with no task opens the lead.
+In **Leads**, choose `Inbound` for forms and referrals or `Outbound` for leads you wrote to first and for imports. **Lead type** also has `Unclassified`.
+
+`Inbound` shows the newest message first unless you choose a sort. When the same lead sends a form again, the lead moves back to the top. The date beside the name shows when they wrote or, if no message is visible, when the lead was added. Open the message to read it in your language when translation is available. In Worklist, a form with no task opens the lead.
 
 **Potential** shows the score from 0 to 100. You can override it by hand, but a reason is required. The override stops the score being updated until you clear it.
 
