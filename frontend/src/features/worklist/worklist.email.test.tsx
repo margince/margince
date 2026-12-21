@@ -17,7 +17,7 @@
 
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import {
   day,
@@ -30,6 +30,7 @@ import {
   type Worklist,
   type WorklistItem,
 } from "../../testing/worklist.testkit";
+import { loadComposer } from "../settings/writetohost";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -225,6 +226,12 @@ describe("a waiting row on the queue", () => {
 // promise names the row, and the message stays under it as the reason. There
 // is one follow-up to draft, on the message, and the task's own completion.
 describe("a promise read out of a message nobody answered", () => {
+  // The composer's chunks load here, so a press waits on its render and not on
+  // a cold import of the window on a slow runner.
+  beforeAll(async () => {
+    await loadComposer();
+  });
+
   const promise: WorklistItem = row({
     id: "01a05500-0000-7000-8000-0000000000f2",
     source: "task",
