@@ -40,6 +40,10 @@ const (
 	dealTopicRecentSubjects = 3
 )
 
+// dealTopicSite is the contract site this request is built for. A unit may
+// override its system text, so the request names it.
+const dealTopicSite = "deal_topic"
+
 // The verdicts the check answers per deal, under dealTopicVerdictKey.
 const (
 	dealTopicVerdictKey = "verdict"
@@ -187,6 +191,7 @@ func dealTopicOf(results []dealTopicResult) (capture.DealTopic, error) {
 func dealTopicRequest(in dealTopicInput, about *model.Subjects) model.Request {
 	fence := promptfence.New()
 	return model.Request{
+		Site:           dealTopicSite,
 		System:         dealtopicprompt.SystemFor(fence),
 		Messages:       []model.Message{{Role: chatRoleUser, Content: dealtopicprompt.Prompt(fence, in)}},
 		MaxTokens:      ai.ReasoningOutputMaxTokens,

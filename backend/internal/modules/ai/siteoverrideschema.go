@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package ai
+
+// The answer-schema half of a site override. A unit states a patch that names
+// only what it adds, and the router merges it into the schema core built for
+// the call. The merge refuses anything a parser could notice: a changed type, a
+// widened enum, a dropped or newly required existing field.
+
+import (
+	"embed"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"slices"
+)
+
+//go:embed siteschemas/*.json
+var coreSiteSchemas embed.FS
+
+// CoreAnswerSchema is the stable shape of the answer core asks of an
+// overridable site, for the build to check a unit's patch against. A gate holds
+// each file equal to the schema the site builds. Per-call enums are left open.
+func CoreAnswerSchema(task Task, site string) (json.RawMessage, bool) {
+	raw, err := coreSiteSchemas.ReadFile("siteschemas/" + string(task) + "." + site + ".json")
+	return raw, err == nil
+}
+
+// MergeAnswerSchema merges patch into core and returns the schema to send. It
+// keeps every key core has, so the result stays compatible by construction.
+func MergeAnswerSchema(core, patch json.RawMessage) (json.RawMessage, error) {
+	var c, p map[string]any
+	if err := json.Unmarshal(core, &c); err != nil {
+		return nil, fmt.Errorf("the core answer schema is not an object: %w", err)
+	}
+	if err := json.Unmarshal(patch, &p); err != nil {
+		return nil, fmt.Errorf("answer_schema is not a JSON object: %w", err)
+	}
+	if err := mergeSchemaNode(c, p, "$"); err != nil {
+		return nil, err
+	}
+	return json.Marshal(c)
+}
+
+// mergeSchemaNode folds patch into core in place. Keys go in sorted order, so a
+// refusal reads the same every time; required goes last, after the properties it names.
+func mergeSchemaNode(core, patch map[string]any, at string) error {
+	before, _ := core["properties"].(map[string]any)
+	existing := make(map[string]bool, len(before))
+	for name := range before {
+		existing[name] = true
+	}
+	keys := slices.Sorted(maps.Keys(patch))
+	if i := slices.Index(keys, "required"); i >= 0 {
+		keys = append(slices.Delete(keys, i, i+1), "required")
+	}
+	for _, key := range keys {
+		val := patch[key]
+		var err error
+		switch key {
+		case "description":
+			core[key] = val
+		case "type", "additionalProperties":
+			if !jsonEqual(core[key], val) {
+				return fmt.Errorf("%s: %s may not change from %v", at, key, core[key])
+			}
+		case "enum":
+			err = narrowEnum(core, val, at)
+		case "properties":
+			err = mergeProperties(core, val, at)
+		case "items":
+			err = mergeItems(core, val, at)
+		case "required":
+			err = addRequired(core, patch, existing, val, at)
+		default:
+			return fmt.Errorf("%s: %s may not be set; an override adds fields, it does not tighten core's", at, key)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func narrowEnum(core map[string]any, val any, at string) error {
+	have, ok := core["enum"].([]any)
+	if !ok {
+		return fmt.Errorf("%s: core sets no enum here, so an override cannot add one", at)
+	}
+	want, _ := val.([]any)
+	for _, v := range want {
+		if !slices.ContainsFunc(have, func(h any) bool { return jsonEqual(h, v) }) {
+			return fmt.Errorf("%s: enum value %v is not one core accepts; an override cannot widen an enum", at, v)
+		}
+	}
+	core["enum"] = want
+	return nil
+}
+
+func mergeProperties(core map[string]any, val any, at string) error {
+	have, ok := core["properties"].(map[string]any)
+	if !ok {
+		return fmt.Errorf("%s: core has no properties here to add to", at)
+	}
+	props, _ := val.(map[string]any)
+	for name, def := range props {
+		if existing, found := have[name].(map[string]any); found {
+			sub, _ := def.(map[string]any)
+			if err := mergeSchemaNode(existing, sub, at+"."+name); err != nil {
+				return err
+			}
+			continue
+		}
+		have[name] = def
+	}
+	return nil
+}
+
+func mergeItems(core map[string]any, val any, at string) error {
+	have, ok := core["items"].(map[string]any)
+	sub, _ := val.(map[string]any)
+	if !ok {
+		return fmt.Errorf("%s: core has no array items here", at)
+	}
+	return mergeSchemaNode(have, sub, at+"[]")
+}
+
+// addRequired lets a patch require only the fields it adds at this node. A
+// strict provider needs every property listed, so an added field is listed and
+// its author spells "may be absent" as a value or null.
+func addRequired(core, patch map[string]any, existing map[string]bool, val any, at string) error {
+	added, _ := patch["properties"].(map[string]any)
+	names, _ := val.([]any)
+	required, _ := core["required"].([]any)
+	for _, n := range names {
+		name, _ := n.(string)
+		if _, ok := added[name]; !ok || existing[name] {
+			return fmt.Errorf("%s: required may name only a field the override adds, not %q", at, name)
+		}
+		required = append(required, name)
+	}
+	core["required"] = required
+	return nil
+}
+
+func jsonEqual(a, b any) bool {
+	x, _ := json.Marshal(a)
+	y, _ := json.Marshal(b)
+	return string(x) == string(y)
+}

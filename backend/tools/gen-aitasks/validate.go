@@ -111,6 +111,9 @@ func validateTask(name string, def taskDef, tierSet map[string]bool) error {
 		if !siteKinds[s.Kind] {
 			return fmt.Errorf("task %q: site %q has unknown kind %q", name, s.Name, s.Kind)
 		}
+		if s.Overridable && s.Kind != kindOneShot {
+			return fmt.Errorf("task %q: site %q is overridable but is %s; only a one_shot site sends the one system text an override changes", name, s.Name, s.Kind)
+		}
 	}
 	if err := validateSiteTools(name, def); err != nil {
 		return err

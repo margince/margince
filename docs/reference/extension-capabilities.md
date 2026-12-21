@@ -38,6 +38,10 @@ The declared needs are in `manifest.generated.json` and in the `needs` list that
 
 `Models().Complete(ctx, task, req)` takes the name of a task the unit declared, a system text and messages, and returns text. The unit never sees a provider, a model name or a key.
 
+### Override a core site
+
+A unit may also change the system text and add answer fields of a core site, with a stated reason, in `api/ai-task-overrides.yaml`. Only a site marked `overridable: true` in `backend/api/ai-tasks.yaml` takes one. The user message, parser, validators, confidence floors, data rules and routing stay core's. How: [override-a-core-ai-site.md](../how-to/override-a-core-ai-site.md).
+
 ### Declare the task
 
 A unit declares each AI task in `extensions/<unit>/api/ai-tasks.yaml`, the way it declares a job in `api/jobs.yaml`. The task is named `ext_<unit>_<task>`, and the unit passes that name to `Complete`.

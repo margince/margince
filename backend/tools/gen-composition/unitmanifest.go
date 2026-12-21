@@ -115,6 +115,9 @@ type unitManifest struct {
 	Needs       []declaredNeed `json:"needs,omitempty"`
 	mailHooksDecl
 	chatHooksDecl
+	// AITaskOverrides are the changes the unit makes to core AI sites: the task,
+	// the site, the mode, the reason, and the hash of the text in force.
+	AITaskOverrides []declaredAIOverride `json:"ai_task_overrides,omitempty"`
 }
 
 // inboundEndpoint is one declared anonymous edge (see extension.InboundEndpoint),
@@ -282,18 +285,22 @@ type derivedManifest struct {
 // deriveUnitManifests reads every enabled unit's declaration, once. Both the
 // generate lane (which writes them) and the verify lane (which holds the tree
 // against them) go through here, so neither can drift into a second reading.
-func deriveUnitManifests(root string, units []extensionUnit, verbs []declaredVerb, jobDecls []extension.JobDeclaration) ([]derivedManifest, error) {
+func deriveUnitManifests(root string, units []extensionUnit, verbs []declaredVerb, jobDecls []extension.JobDeclaration, overrideDecls []extension.AITaskOverride) ([]derivedManifest, error) {
 	vocab, err := publishedVocabulary(root)
 	if err != nil {
 		return nil, err
 	}
 	byUnit := verbsByUnit(verbs)
 	jobsByUnit := jobDeclarationsByUnit(jobDecls)
+	overridesByUnit := aiOverridesByUnit(overrideDecls)
 	derived := make([]derivedManifest, 0, len(units))
 	for _, u := range units {
 		m, err := readUnitManifest(u, vocab, byUnit[u.Name], jobsByUnit[u.Name])
 		if err != nil {
 			return nil, err
+		}
+		if own := overridesByUnit[u.Name]; len(own) > 0 {
+			m.AITaskOverrides = declaredAIOverrides(own)
 		}
 		encoded, err := encodeUnitManifest(m)
 		if err != nil {

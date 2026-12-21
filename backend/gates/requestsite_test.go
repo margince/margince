@@ -75,3 +75,20 @@ var _ = other.Request{Site: "not_a_model_request"}
 		t.Fatalf("census read %q, want %q", got, want)
 	}
 }
+
+// A site that says overridable: true must name itself on a request, or the
+// router has nothing to match an override against and the entry would never apply.
+func TestEveryOverridableSiteNamesItselfOnARequest(t *testing.T) {
+	t.Parallel()
+	named := map[string]bool{}
+	for _, request := range everyModelRequest(t) {
+		if request.namesSite {
+			named[request.site] = true
+		}
+	}
+	for _, pair := range ai.OverridableSites() {
+		if site := pair[strings.Index(pair, "/")+1:]; !named[site] {
+			t.Errorf("%s is marked overridable in backend/api/ai-tasks.yaml, but no model.Request names Site %q", pair, site)
+		}
+	}
+}
