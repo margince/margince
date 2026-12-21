@@ -152,13 +152,6 @@
   --artSun: #f2bf60;
   --artLight: #f7d28c;
   --artLeaf: #137157;
-  /* The Daily edition's printed grounds on screen: the lead story's wash,
-   * the recap box and its edge, the overdue-payments box and its edge. */
-  --dailyLead: #e5f0e8;
-  --dailyRecap: #eaf4ed;
-  --dailyRecapEdge: #cadccf;
-  --dailyDue: #faf0da;
-  --dailyDueEdge: #e6d5b4;
   /* The printed edition (the Daily's PDF): ink, rules and green on white. A
    * page leaves the screen, so these hold in both themes. */
   --printInk: #142e29;
@@ -621,7 +614,7 @@
   --fontFamilyHeading: "Outfit", system-ui, sans-serif;
   --fontFamilyBody: "Geist", system-ui, sans-serif;
   --fontFamilyMono: "Geist Mono", ui-monospace, monospace;
-  --fontFamilySerif: "Newsreader", ui-serif, serif;
+  --fontFamilySerif: "Geist Serif", "Newsreader", ui-serif, serif;
 
   /* L — comfortable reading: marketing and blog prose, rare in the product. */
   --fontBodyLarge: var(--fontWeightRegular) 1rem / 1.5rem var(--fontFamilyBody);
@@ -718,24 +711,24 @@
   /* The Daily's lead story: its headline (a phone's is smaller) and the
      action rows of Up next. */
   --fontVoiceHeadline:
-    var(--fontWeightBold) 1.875rem / 2.125rem var(--fontFamilySerif);
+    var(--fontWeightRegular) 1.875rem / 2.125rem var(--fontFamilySerif);
   --fontVoiceHeadlinePhone:
-    var(--fontWeightBold) 1.625rem / 1.875rem var(--fontFamilySerif);
+    var(--fontWeightRegular) 1.625rem / 1.875rem var(--fontFamilySerif);
   --fontVoiceRow:
-    var(--fontWeightMedium) 1rem / 1.375rem var(--fontFamilySerif);
+    var(--fontWeightRegular) 1rem / 1.375rem var(--fontFamilySerif);
 
   /* The Daily's printed furniture: section titles, the section tabs at three
      widths, and the dateline. Type the paper sets, not Margince speaking. */
   --fontDailySection:
-    var(--fontWeightBold) 1.5rem / 1.75rem var(--fontFamilySerif);
+    var(--fontWeightRegular) 1.5rem / 1.75rem var(--fontFamilySerif);
   --fontDailyTab:
-    var(--fontWeightMedium) 1rem / 1.375rem var(--fontFamilySerif);
+    var(--fontWeightRegular) 1rem / 1.375rem var(--fontFamilySerif);
   --fontDailyTabNarrow:
-    var(--fontWeightMedium) 1rem / 1.25rem var(--fontFamilySerif);
+    var(--fontWeightRegular) 1rem / 1.25rem var(--fontFamilySerif);
   --fontDailyTabSmall:
-    var(--fontWeightMedium) 0.875rem / 1.125rem var(--fontFamilySerif);
+    var(--fontWeightRegular) 0.875rem / 1.125rem var(--fontFamilySerif);
   --fontDailyDateline:
-    var(--fontWeightMedium) 0.875rem / 1.25rem var(--fontFamilySerif);
+    var(--fontWeightRegular) 0.875rem / 1.25rem var(--fontFamilySerif);
   /* A sans label at the voice's size: a list's own title, a deal's name. */
   --fontDailyLabel: var(--fontWeightBold) 1rem / 1.375rem var(--fontFamilyBody);
   /* The paper's small print: a row's context and time, a count, a byline. */
@@ -920,11 +913,6 @@
 /* Dark palette. --bgInkField is absent: it is one dark plate in both themes. */
 [data-theme="dark"] {
   --focusGlowScale: 1.57;
-  --dailyLead: rgba(72, 165, 143, 0.14);
-  --dailyRecap: rgba(72, 165, 143, 0.1);
-  --dailyRecapEdge: rgba(72, 165, 143, 0.28);
-  --dailyDue: rgba(211, 155, 68, 0.14);
-  --dailyDueEdge: rgba(211, 155, 68, 0.34);
   --focusCauseTint: 12%;
   --bgPage: #111816;
   --bgElevated: #19211f;
@@ -1118,11 +1106,6 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --focusGlowScale: 1.57;
-    --dailyLead: rgba(72, 165, 143, 0.14);
-    --dailyRecap: rgba(72, 165, 143, 0.1);
-    --dailyRecapEdge: rgba(72, 165, 143, 0.28);
-    --dailyDue: rgba(211, 155, 68, 0.14);
-    --dailyDueEdge: rgba(211, 155, 68, 0.34);
     --focusCauseTint: 12%;
     --bgPage: #111816;
     --bgElevated: #19211f;

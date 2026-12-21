@@ -159,7 +159,6 @@
 }
 .daily-tabs .recordtabs-tab[aria-pressed="true"] {
   color: var(--textPrimary);
-  font-weight: var(--fontWeightBold);
 }
 @supports (anchor-name: --a) and (inset-inline-start: anchor(start)) {
   .daily-tabs .recordtabs-strip::after {

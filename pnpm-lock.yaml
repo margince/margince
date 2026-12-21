@@ -181,6 +181,9 @@ importers:
       '@fontsource/geist-mono':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource/geist-serif':
+        specifier: 5.2.2
+        version: 5.2.2
       '@fontsource/newsreader':
         specifier: 5.3.1
         version: 5.3.1
@@ -745,6 +748,9 @@ packages:
 
   '@fontsource/geist-mono@5.3.0':
     resolution: {integrity: sha512-UtJ1BBBCVpMYdIcW7nEB45UAoAw5M53ZXs2t0ciPW+IokuAAIc56M8+kW5tXbRJCTpDw4XTtU7proT6NdQAHTg==}
+
+  '@fontsource/geist-serif@5.2.2':
+    resolution: {integrity: sha512-6aIajsuamG9cqs7kGnjzpsZO0LSiN2MaVyDcVq2BMFDrQoulDTcTfvOk616wxTnPS3zwNpFmBKw6FK831u9iAw==}
 
   '@fontsource/geist@5.3.0':
     resolution: {integrity: sha512-u03ftlfVwb05uijq2jGDJ03/HKGqMKaNFk7KOhkpBUex8+BhrAOfMs/XciJ2UUNUX9fEsZbZQld/RWMA2oFU7g==}
@@ -3375,6 +3381,8 @@ snapshots:
   '@fontsource/be-vietnam-pro@5.3.0': {}
 
   '@fontsource/geist-mono@5.3.0': {}
+
+  '@fontsource/geist-serif@5.2.2': {}
 
   '@fontsource/geist@5.3.0': {}
 

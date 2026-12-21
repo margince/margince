@@ -13,6 +13,7 @@ describe("Margince speaks in one voice", () => {
     expect(refused(".say { font: var(--fontVoice); }")).toBe(true);
     expect(refused(".say { font: var(--fontVoiceLead); }")).toBe(true);
     expect(refused(".say { font-family: var(--fontFamilySerif); }")).toBe(true);
+    expect(refused('.say { font-family: "Geist Serif", serif; }')).toBe(true);
     expect(refused('.say { font-family: "Newsreader", serif; }')).toBe(true);
     expect(
       refused(
@@ -28,12 +29,12 @@ describe("Margince speaks in one voice", () => {
     expect(allowed(".t-voice { font: var(--fontVoice); }", ROLES)).toEqual([]);
     expect(
       allowed(
-        ":root { --fontVoice: 400 1rem var(--fontFamilySerif); --fontFamilySerif: Newsreader; }",
+        ':root { --fontVoice: 400 1rem var(--fontFamilySerif); --fontFamilySerif: "Geist Serif"; }',
         TOKENS,
       ),
     ).toEqual([]);
     expect(
-      allowed('@font-face { font-family: "Newsreader"; }', "src/fonts.css"),
+      allowed('@font-face { font-family: "Geist Serif"; }', "src/fonts.css"),
     ).toEqual([]);
     expect(allowed("/* once var(--fontVoice) */ .a { }")).toEqual([]);
     expect(

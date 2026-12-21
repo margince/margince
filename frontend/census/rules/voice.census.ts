@@ -9,8 +9,8 @@
 // Two spellings bring a copy back:
 //  (a) a read of a `--fontVoice*` token, or of `--fontFamilySerif`, in any
 //      stylesheet or string other than the two sources;
-//  (b) the serif's name ("Newsreader") anywhere but tokens.css and the font
-//      faces that load it.
+//  (b) the serif's name ("Geist Serif", or its fallback "Newsreader") anywhere
+//      but tokens.css and the font faces that load it.
 
 import type { CensusFile, CensusRule } from "../tree";
 
@@ -20,7 +20,7 @@ export const ROLES = "src/design-system/base.css";
 export const FACES = "src/fonts.css";
 
 const VOICE_READ = /var\(\s*--(fontVoice[A-Za-z]*|fontFamilySerif)\s*[,)]/g;
-const SERIF_NAME = /Newsreader/g;
+const SERIF_NAME = /Geist Serif|Newsreader/g;
 
 /** Comments blanked, keeping every line, so prose about the voice is not a read. */
 const withoutComments = (text: string, file: string) =>

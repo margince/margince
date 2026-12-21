@@ -920,8 +920,8 @@ export const homeWalk: HomeWalkStep[] = [
       const title = a
         .row(page, "Nordwind pilot")
         .getByText("Nordwind pilot", { exact: true });
-      await expect(sentence).toHaveCSS("font-family", /Newsreader/);
-      await expect(title).not.toHaveCSS("font-family", /Newsreader/);
+      await expect(sentence).toHaveCSS("font-family", /Geist Serif/);
+      await expect(title).not.toHaveCSS("font-family", /Geist Serif/);
       const detail = await select(
         await openDrawer(page, a),
         a,

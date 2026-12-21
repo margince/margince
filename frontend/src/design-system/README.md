@@ -125,7 +125,7 @@ The rule for each role sits on top of the root, with its own gate.
 - `t-name`: the name of a group (a settings row, the legend of a fieldset), at medium weight and at
   the size of what it heads. The label of a field is quieter than its input. The name of a row is
   not quieter than its row.
-- `t-voice`, `t-voice-lead`, `t-voice-greeting`: what Margince wrote itself, in Newsreader.
+- `t-voice`, `t-voice-lead`, `t-voice-greeting`: what Margince wrote itself, in `Geist Serif`.
   `t-voice` is for a sentence, `t-voice-lead` for the one sentence a screen leads with, and
   `t-voice-greeting` for Home's greeting. A name, link or citation chip inside keeps the sans.
   Put the class on an element that holds only Margince's words, never on a row with a name in it.
