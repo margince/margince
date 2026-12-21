@@ -5,11 +5,13 @@ import { Minus, Plus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
+import { GeneratedText } from "../../design-system/generatedtext";
 import { Heading } from "../../design-system/heading";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatDate, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { useActivity } from "../../lib/activityread";
 import { useCompanyZone } from "../../lib/companyzone";
 import { recordRoute } from "../../lib/entity";
 import {
@@ -192,7 +194,14 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
             className={`daily-deal-say${said.voice ? " t-voice-story" : ""}`}
             data-voice={said.voice || undefined}
           >
-            {said.text}
+            {(!row.sentence.text ||
+              row.sentence.text === row.source.task_title) &&
+            row.action?.kind === "open_task" &&
+            row.action.task_id ? (
+              <TaskTitle id={row.action.task_id} title={said.text} />
+            ) : (
+              said.text
+            )}
           </p>
         )}
         <DealMeta
@@ -455,5 +464,14 @@ function EmptyDeals({ full }: Readonly<{ full: boolean }>) {
     />
   ) : (
     <DailyEmptyLine text={title} action={action} />
+  );
+}
+
+function TaskTitle({ id, title }: Readonly<{ id: string; title: string }>) {
+  const { data } = useActivity(id);
+  return (
+    <GeneratedText inline activityId={id} display={data?.system_display}>
+      {title}
+    </GeneratedText>
   );
 }

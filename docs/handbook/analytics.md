@@ -275,7 +275,7 @@ says what that costs: "{priced} of {eligible} deals are priced. Unpriced deals
 add nothing to the totals above."
 
 ### How do I see revenue by billing month?
-In **Forecast**, open **Revenue by month**. Choose the first and last month, or keep the next 12 months. Each deal has a row and each month has a column, with totals below. The report follows Forecast's owner and team choice and your permission to read amounts.
+Open **Analytics** and choose **Revenue by month**. Forecast also links to this report. Choose the first and last month, or keep the next 12 months. Each deal has a row and each month has a column, with totals below. The report follows Forecast's owner and team choice and your permission to read amounts.
 
 Won deals count in full. Open deals use their stage's probability. A recurring line bills on its agreed payment dates. A one-time line bills in its **Billed in month**, or month 1 when empty.
 

@@ -55,6 +55,8 @@ var dealGate = objectGate{
 // the gated set: removing the deal condition could only WIDEN the result the
 // caller already sees.
 var predicateDealReads = gatekit.Waive(map[string]string{
+	"internal/modules/activities/duplicatesystemtasks.go:RetireTx":                   "System repair locks deal IDs before linked tasks in the same order as a close. No deal details leave the transaction.",
+	"internal/modules/activities/retiredwork.go:closedDealWorkSQL":                   "The system retires reminders for closed deals unless another open deal needs them. No deal details leave the predicate.",
 	"internal/modules/activities/taskanswered.go:answersDealReviewSQL":               "checks that the task holder still owns the active deal on the original offer before settling the task. No deal field leaves the predicate",
 	"internal/modules/activities/whichdealanswer.go:dealOpen":                        "asks whether a deal Margince asked a colleague about, or the one a questioned mail was filed on, is still open. Only a boolean leaves, and it only decides whether the question can still be answered with that deal",
 	"internal/modules/activities/dealproject.go:dropOrphanedInheritedProject":        "asks whether any deal of the activity, or the deal it is moving to, still belongs to the inherited project. Only the activity's own project link is deleted and returned; no deal column leaves the statement",

@@ -80,6 +80,7 @@ export type Routes = Record<
 // report went with Brief's open-pipeline panel — and a read that arrives by
 // accident is named rather than quietly served an empty page.
 const DEFAULTS: Routes = {
+  "GET /lead-disqualify-reasons": () => jsonResponse({ data: [] }),
   // Every decision card reads the stage names to show them in the reader's language.
   "GET /pipelines": () => jsonResponse({ data: [] }),
   // The open deals row under the day's work; a reader with none draws no row.

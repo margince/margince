@@ -30,10 +30,17 @@ export function NavRailToggle({
         aria-label={label}
         aria-expanded={!state.collapsed}
         aria-keyshortcuts={ariaKeyShortcuts(keys)}
-        onClick={onToggle}
+        onClick={() => {
+          hover.onPointerLeave();
+          state.onTip(null);
+          onToggle();
+        }}
         onPointerEnter={hover.onPointerEnter}
         onPointerLeave={hover.onPointerLeave}
-        onFocus={() => state.onTip(TOGGLE_TIP_KEY, "focus")}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible"))
+            state.onTip(TOGGLE_TIP_KEY, "focus");
+        }}
         onBlur={() => state.onTip(null)}
       >
         {state.collapsed ? (

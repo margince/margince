@@ -97,10 +97,10 @@ func (s *Service) Get(ctx context.Context, taskID ids.ActivityID) (crmcontracts.
 		return crmcontracts.TaskExplanation{}, err
 	}
 	if found && cached.Version == storedVersion && cached.Fingerprint == fingerprint {
-		return s.wire(ctx, taskID, cached)
+		return s.wire(ctx, taskID, in, cached)
 	}
 	lane, withheld := ai.ReadLane(ctx, s.lane)
-	sentences, by, laneFailed := Write(ai.WithSubject(ctx, taskID.Ref(), in.Task.Title), lane, in, lang)
+	sentences, by, laneFailed := Write(ai.WithSubject(ctx, taskID.Ref(), ""), lane, in, lang)
 	written := stored{
 		Fingerprint: fingerprint, Version: storedVersion,
 		GeneratedAt: s.now().UTC(), GeneratedBy: by, Sentences: sentences,
@@ -114,7 +114,7 @@ func (s *Service) Get(ctx context.Context, taskID ids.ActivityID) (crmcontracts.
 			return crmcontracts.TaskExplanation{}, err
 		}
 	}
-	return s.wire(ctx, taskID, written)
+	return s.wire(ctx, taskID, in, written)
 }
 
 // read assembles what the explanation is written from and what that
@@ -139,10 +139,12 @@ func (s *Service) assemble(ctx context.Context, taskID ids.ActivityID) (Input, e
 		return Input{}, fmt.Errorf("only a task has an explanation: %w", apperrors.ErrNotFound)
 	}
 	in := Input{Task: FromTask(task, s.now())}
+	var original crmcontracts.Activity
 	if task.SourceActivityId != nil {
 		source, err := s.activities.GetActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(*task.SourceActivityId)), storekit.IncludeArchived)
 		switch {
 		case err == nil:
+			original = source
 			in.Source, in.SourceText = FromSource(source)
 		case !unreadable(err):
 			return Input{}, err
@@ -152,16 +154,49 @@ func (s *Service) assemble(ctx context.Context, taskID ids.ActivityID) (Input, e
 		view, err := s.view.AssembleScoped(ctx, contactID, contact360.AssembleOptions{WrittenByHumanOnly: true})
 		switch {
 		case err == nil:
+			if task.SourceActivityId != nil && view.Activities != nil {
+				view.Activities.Data = threadReplies(original, view.Activities.Data)
+				in.replies = make(map[string]bool, len(view.Activities.Data))
+				for _, a := range view.Activities.Data {
+					in.replies[a.Id.String()] = true
+				}
+			}
 			relationship, err := contactbrief.ReadInput(ctx, s.pool, view, s.now().UTC())
 			if err != nil {
 				return Input{}, err
 			}
-			in.Relationship = &relationship
+			in.SetRelationship(relationship, task.SourceActivityId != nil)
 		case !unreadable(err):
 			return Input{}, err
 		}
 	}
 	return in, nil
+}
+
+// SetRelationship keeps unrelated claims out even if the task source is unreadable.
+func (in *Input) SetRelationship(relationship contactbrief.Input, sourced bool) {
+	if sourced {
+		relationship.Claims = nil
+		relationship.Changes = nil
+		relationship.Moment = nil
+		if len(in.replies) == 0 {
+			relationship.Recent = nil
+		}
+	}
+	in.Relationship = &relationship
+}
+
+func threadReplies(source crmcontracts.Activity, rows []crmcontracts.Activity) []crmcontracts.Activity {
+	if source.ThreadKey == nil || *source.ThreadKey == "" {
+		return nil
+	}
+	var replies []crmcontracts.Activity
+	for _, a := range rows {
+		if a.ThreadKey != nil && *a.ThreadKey == *source.ThreadKey && a.Id != source.Id && a.Kind == source.Kind && a.OccurredAt.After(source.OccurredAt) {
+			replies = append(replies, a)
+		}
+	}
+	return replies
 }
 
 func unreadable(err error) bool {
@@ -184,12 +219,32 @@ func taskContact(task crmcontracts.Activity) (ids.ContactID, bool) {
 	return ids.ContactID{}, false
 }
 
-func (s *Service) wire(ctx context.Context, taskID ids.ActivityID, written stored) (crmcontracts.TaskExplanation, error) {
+func (s *Service) wire(ctx context.Context, taskID ids.ActivityID, in Input, written stored) (crmcontracts.TaskExplanation, error) {
 	out := crmcontracts.TaskExplanation{
 		TaskId:      openapi_types.UUID(taskID.UUID),
 		GeneratedAt: written.GeneratedAt,
 		GeneratedBy: written.GeneratedBy,
 		Sentences:   wireSentences(written.Sentences),
+	}
+	if in.Source != nil {
+		for i, sentence := range written.Sentences {
+			if sentence.Nature == natureFact && citesSource(sentence, in.Source.ID) && len(out.Sentences) == len(written.Sentences) {
+				first := out.Sentences[i]
+				copy(out.Sentences[1:], out.Sentences[:i])
+				out.Sentences[0] = first
+				break
+			}
+		}
+	}
+	if in.Relationship != nil && in.Relationship.OpenDeal != nil {
+		deal := in.Relationship.OpenDeal
+		for _, sentence := range out.Sentences {
+			for i, ref := range sentence.Evidence {
+				if string(ref.EntityType) == citeDeal && ref.EntityId.String() == deal.ID {
+					sentence.Evidence[i].Name = &deal.Name
+				}
+			}
+		}
 	}
 	if err := briefevidence.Attach(ctx, s.emailRows, briefevidence.FromSentences(out.Sentences)); err != nil {
 		return crmcontracts.TaskExplanation{}, err
@@ -264,4 +319,13 @@ func actingUser(ctx context.Context) (ids.UserID, error) {
 			apperrors.ErrPermissionDenied)
 	}
 	return ids.From[ids.UserKind](p.UserID), nil
+}
+
+func citesSource(sentence claims.Sentence, id string) bool {
+	for _, ref := range sentence.Evidence {
+		if ref.EntityType == citeActivity && ref.EntityID == id {
+			return true
+		}
+	}
+	return false
 }

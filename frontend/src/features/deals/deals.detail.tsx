@@ -42,6 +42,7 @@ import { useDealCoverage } from "../../lib/usedealcoverage";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
+import { BillingAsk } from "./deal360/billingask";
 import {
   type ClosedDeal,
   CloseReviewOffer,
@@ -423,6 +424,12 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
                 onClose={() => setOpenEmail(null)}
               />
               <ErrorLine error={pipelineQuery.error} />
+              <BillingAsk
+                disabled={[pending, readOnly, pipelineRetired].some(Boolean)}
+                reader={me.data?.user.id}
+                deal={deal}
+                stage={stages.find((s) => s.id === deal.stage_id)}
+              />
               <ErrorLine
                 error={advanceErrorBehind(advance.error, pending !== null)}
               />

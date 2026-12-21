@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -205,4 +207,84 @@ func TestAPinnedReminderHoldsItsRequestPastTheHorizon(t *testing.T) {
 		t.Error("a pinned request also appeared as a colleague's wait")
 	}
 	assertCurrentHeldRequest(t, e, reminder)
+}
+
+func TestClosedDealsRetireOnlyUntouchedReplyWork(t *testing.T) {
+	t.Parallel()
+	for _, status := range []string{"won", "lost"} {
+		e := setupLoad(t)
+		pipeline, stage, deal := ids.NewV7(), ids.NewV7(), ids.NewV7()
+		e.exec(t, `INSERT INTO pipeline (id, name) VALUES ($1, $2)`, pipeline, "Pipeline "+pipeline.String())
+		e.exec(t, `INSERT INTO stage (id, pipeline_id, name, "position") VALUES ($1, $2, 'Qualified', 1)`, stage, pipeline)
+		e.exec(t, `INSERT INTO deal (id, name, status, owner_id, pipeline_id, stage_id, source, captured_by)
+		VALUES ($1, 'Aged renewal', 'open', $2, $3, $4, 'manual', 'system')`, deal, e.rep, pipeline, stage)
+		store := storeKnowing(e)
+		untouched := seedEmailRequest(t, e, "Please send slots", "meeting", OwedVerdictAsksUs)
+		worked := seedEmailRequest(t, e, "Please send the offer", "commitment", OwedVerdictAsksUs)
+		if err := store.CaptureEmailRequests(asClassifier(e), requestInstant.Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+		reminderOf := func(source ids.UUID) (ids.UUID, bool) {
+			var id ids.UUID
+			var done bool
+			if err := e.owner.QueryRow(context.Background(),
+				`SELECT id, is_done FROM activity WHERE source_activity_id = $1`, source).Scan(&id, &done); err != nil {
+				t.Fatalf("reading the reminder of %s: %v", source, err)
+			}
+			return id, done
+		}
+		workedReminder, _ := reminderOf(worked)
+		renamed := "Send the offer by Friday"
+		if _, err := store.UpdateActivity(e.asSeat(e.rep), ids.From[ids.ActivityKind](workedReminder),
+			UpdateActivityInput{Subject: &renamed}); err != nil {
+			t.Fatalf("a human renaming the reminder: %v", err)
+		}
+
+		for _, source := range []ids.UUID{untouched, worked} {
+			id, _ := reminderOf(source)
+			e.exec(t, `INSERT INTO activity_link(id,activity_id,entity_type,deal_id) VALUES ($1,$2,'deal',$3)`, ids.NewV7(), id, deal)
+		}
+		ctx := e.asSeat(e.other)
+		closer, ok := principal.Actor(ctx)
+		if !ok {
+			t.Fatal("missing closing seat")
+		}
+		delete(closer.Permissions.Objects, "activity")
+		ctx = principal.WithActor(ctx, closer)
+		retire := func() {
+			t.Helper()
+			if err := store.tx(ctx, func(tx pgx.Tx) error {
+				return ReconcileDealRequestsTx(ctx, tx, ids.From[ids.DealKind](deal), false, requestInstant.Add(2*time.Hour))
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		retire()
+		if _, gone := reminderOf(untouched); gone {
+			t.Fatal("open deal lost its reminder")
+		}
+		e.exec(t, `UPDATE deal SET status=$2,closed_at=now(),lost_reason=CASE WHEN $2='lost' THEN 'Lost bid' END WHERE id=$1`, deal, status)
+		retire()
+		retire()
+		if _, gone := reminderOf(untouched); !gone {
+			t.Fatalf("%s deal kept an untouched reminder", status)
+		}
+		closedID, _ := reminderOf(untouched)
+		var automatic bool
+		if err := e.owner.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM audit_log WHERE entity_type='activity' AND entity_id=$1 AND actor_type='system' AND actor_id=$2 AND on_behalf_of=$3 AND after->>'is_done'='true')`, closedID, dealRequestActor, e.other).Scan(&automatic); err != nil || !automatic {
+			t.Fatalf("missing system close for seller: %v", err)
+		}
+		if _, gone := reminderOf(worked); gone {
+			t.Fatal("edited reminder retired")
+		}
+		e.exec(t, `UPDATE deal SET status='open',closed_at=NULL,lost_reason=NULL WHERE id=$1`, deal)
+		if err := store.tx(ctx, func(tx pgx.Tx) error {
+			return ReconcileDealRequestsTx(ctx, tx, ids.From[ids.DealKind](deal), true, requestInstant.Add(3*time.Hour))
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if _, done := reminderOf(untouched); done {
+			t.Fatal("undo left an automatically closed reminder hidden")
+		}
+	}
 }
