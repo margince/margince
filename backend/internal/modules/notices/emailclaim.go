@@ -140,6 +140,9 @@ func scanClaimedNotice(row pgx.Row) (EmailAttempt, time.Time, error) {
 	if targetType != nil && targetID != nil {
 		attempt.Notice.Target = Target{Type: *targetType, ID: *targetID}
 	}
+	if IsBooking(attempt.Notice.Kind) {
+		attempt.Notice.resolveTarget(noticeKey)
+	}
 	return attempt, claimedAt, nil
 }
 

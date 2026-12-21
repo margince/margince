@@ -3,22 +3,9 @@
 
 package compose
 
-// Immediate notice emails for approvals, accepted website submissions and
-// guest bookings.
-// The recipient chooses whether each class reaches them by mail.
-//
-// Its own file rather than a rung in approvalnotify.go, for the reason the two
-// digests have one: writing the notice is idempotent — the table's dedupe key
-// makes a redelivery free — and mailing is not, because a message is not
-// idempotent once a relay has taken it. So this is the one place in the
-// approval arc where running twice is a defect rather than a no-op, and the
-// claim underneath it is the whole of the answer.
-//
-// It is SEAT MAIL. The recipient is a colleague who works here, being told
-// about their own queue, so it goes straight to the relay the way the morning
-// brief does rather than through the consent lane that authorizes
-// correspondence with a data subject (backend/gates/directmailbypass_test.go
-// carries the ratification and the reason).
+// The notice key makes a duplicate write harmless. A relay can deliver twice,
+// so claim each immediate email before sending it.
+// Seat notifications go directly to the relay under the same rule as the morning brief.
 
 import (
 	"context"
@@ -250,15 +237,18 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 		return nil
 	}
 	words := recipientMailCopy(seatCtx, w.pool)
-	if attempt.Notice.Kind == notices.KindWebsiteLead || bookingnotice.Mailed(attempt.Notice.Kind) {
-		if !w.singleNoticeStands(ctx, seatCtx, attempt) {
+	if attempt.Notice.Kind == notices.KindWebsiteLead || notices.IsBooking(attempt.Notice.Kind) {
+		if !w.singleNoticeStands(ctx, seatCtx, &attempt) {
 			return nil
 		}
 		notice := attempt.Notice.InLanguage(textlang.Lang(words.Language))
 		var body emailview.Content
-		body.Heading(mailcopy.OneLine(notice.Subject))
 		body.Paragraph(mailcopy.Snippet(notice.Body, 600))
-		body.Action(words.WebsiteLeadOpen, mailcopy.Destination(w.mail.PublicBaseURL, noticeMailFragment(notice)))
+		if meeting := notice.ReaderTarget(); meeting.Type == string(recordTypeActivity) && notices.IsBooking(notice.Kind) {
+			body.Action(words.MeetingOpen, mailcopy.Destination(w.mail.PublicBaseURL, mailcopy.MeetingFragment(meeting.ID.String())))
+		} else if notice.Kind == notices.KindWebsiteLead {
+			body.Action(words.WebsiteLeadOpen, mailcopy.Destination(w.mail.PublicBaseURL, noticeMailFragment(notice)))
+		}
 		message := body.Message(mailcopy.OneLine(notice.Subject), string(words.Language), mailcopy.Snippet(notice.Body, 160))
 		message.AppendContent(routineFooterContent(w.mail.PublicBaseURL, words))
 		bounded, cancel := context.WithTimeout(ctx, notificationMailBudget)
@@ -291,11 +281,15 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 
 // singleNoticeStands says the record a notice mailed on its own names is still
 // one its reader may open. A failed read is recorded on the notice.
-func (w *notificationMailWorker) singleNoticeStands(ctx, seatCtx context.Context, attempt notices.EmailAttempt) bool {
-	if bookingnotice.Mailed(attempt.Notice.Kind) {
+func (w *notificationMailWorker) singleNoticeStands(ctx, seatCtx context.Context, attempt *notices.EmailAttempt) bool {
+	if notices.IsBooking(attempt.Notice.Kind) {
 		readable, err := bookingnotice.GuestReadable(seatCtx, w.db, attempt.Notice.Target)
+		if err == nil && readable {
+			err = w.notices.BindBookingLink(seatCtx, &attempt.Notice)
+		}
 		if err != nil {
-			w.recordMailFailure(ctx, attempt.Notice.ID, "the guest could not be read")
+			w.recordMailFailure(ctx, attempt.Notice.ID, "the booking could not be read")
+			return false
 		}
 		return readable
 	}
@@ -321,10 +315,6 @@ func (w *notificationMailWorker) singleNoticeStands(ctx, seatCtx context.Context
 }
 
 // recipient answers where this notice goes, and whether it should go at all.
-//
-// ONE transaction for both questions, because they are one snapshot of the same
-// seat: the preference they hold now, and the address they hold now. Asked
-// separately, a seat could answer the first and be gone by the second.
 //
 // THE PREFERENCE IS RE-READ, and the answer is only ever narrowing. The gate
 // that matters ran where the notice was written — only a seat whose class is on
@@ -413,7 +403,7 @@ func notificationMessage(notice notices.Notice, facts approvalMailFacts, base st
 
 // noticeMailFragment is where the message's button answers the notice.
 func noticeMailFragment(notice notices.Notice) string {
-	if notice.Kind == notices.KindWebsiteLead || bookingnotice.Mailed(notice.Kind) {
+	if notice.Kind == notices.KindWebsiteLead {
 		return mailcopy.RecordFragment(notice.Target.Type, notice.Target.ID.String())
 	}
 	if notice.Kind == notices.KindMeetingTeamRequest {
