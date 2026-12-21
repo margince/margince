@@ -1547,8 +1547,8 @@ under [Certification by provider and model](#certification-by-provider-and-model
 |---|---:|
 | Shipped invocation sites | 71 |
 | … best state `current` | 46 |
-| … best state `partial` | 5 |
-| … best state `stale` | 19 |
+| … best state `partial` | 0 |
+| … best state `stale` | 24 |
 | … `absent` on every binding | 1 |
 | Scenarios in the corpus | 444 |
 | Committed records | 475 |
@@ -1556,13 +1556,13 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 #### Why the stale records went stale
 
-Counted per record (one task and binding pair) over the 300 stale record(s) this build can attribute. A record covers every site its task ships, so the JSON beside this page carries it once per site: its 514 `stale_cause` entries are these 300 records. A record appears on more than one row below when a change moved a case and the prompt built from it together.
+Counted per record (one task and binding pair) over the 300 stale record(s) this build can attribute. A record covers every site its task ships, so the JSON beside this page carries it once per site: its 519 `stale_cause` entries are these 300 records. A record appears on more than one row below when a change moved a case and the prompt built from it together.
 
 | What moved | Records | What it means |
 |---|---:|---|
 | the case | 62 | The test case changed. Re-certify: the old result measured a different case. |
 | **the prompt this build sends** | 201 | The product changed. The band measured the old prompt, so it says nothing about the new one. Re-certify: a drop then is the cost of that change and not the model. |
-| how a run is graded | 294 | What the judge is asked, or the rule that turns its scores into a grade, changed. A band can shift with neither the test nor the product touched. |
+| how a run is graded | 295 | What the judge is asked, or the rule that turns its scores into a grade, changed. A band can shift with neither the test nor the product touched. |
 | not attributable | 5 | Written before stamps carried three parts, so this build cannot say which moved. |
 
 A site's *best* state is the strongest state any of its bindings reached. A
@@ -1650,12 +1650,12 @@ Which model to run each site on, and what that choice rests on.
 | [`enrich/signature`](#enrichsignature) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 9 |
 | [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 2 | 14 |
 | [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `absent` | 20 | 0 |
-| [`mail_assessment/action_check`](#mail_assessmentaction_check) | `gemini · gemini-4-hydrogen · cloud_frontier` | `too_few_runs` | 1.00 [0.79, 1.00] | `partial` | 6 | 1 |
-| [`mail_assessment/classification`](#mail_assessmentclassification) | `gemini · gemini-4-hydrogen · cloud_frontier` | `too_few_runs` | 1.00 [0.79, 1.00] | `partial` | 11 | 1 |
+| [`mail_assessment/action_check`](#mail_assessmentaction_check) | - | - | - | `stale` | 6 | 1 |
+| [`mail_assessment/classification`](#mail_assessmentclassification) | - | - | - | `stale` | 11 | 1 |
 | [`mail_assessment/context_check`](#mail_assessmentcontext_check) | - | - | - | `stale` | 4 | 1 |
-| [`mail_assessment/passage`](#mail_assessmentpassage) | `gemini · gemini-4-hydrogen · cloud_frontier` | `too_few_runs` | 1.00 [0.79, 1.00] | `partial` | 4 | 1 |
-| [`mail_assessment/privacy`](#mail_assessmentprivacy) | `gemini · gemini-4-hydrogen · cloud_frontier` | `too_few_runs` | 1.00 [0.79, 1.00] | `partial` | 5 | 1 |
-| [`mail_assessment/short_check`](#mail_assessmentshort_check) | `gemini · gemini-4-hydrogen · cloud_frontier` | `too_few_runs` | 1.00 [0.79, 1.00] | `partial` | 4 | 1 |
+| [`mail_assessment/passage`](#mail_assessmentpassage) | - | - | - | `stale` | 4 | 1 |
+| [`mail_assessment/privacy`](#mail_assessmentprivacy) | - | - | - | `stale` | 5 | 1 |
+| [`mail_assessment/short_check`](#mail_assessmentshort_check) | - | - | - | `stale` | 4 | 1 |
 | [`nl_search/filter_propose`](#nl_searchfilter_propose) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.94, 1.00] | `current` | 9 | 14 |
 | [`nl_search/search_data_plan`](#nl_searchsearch_data_plan) | - | - | - | `stale` | 7 | 10 |
 | [`offer_draft/draft`](#offer_draftdraft) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.90, 1.00] | `current` | 5 | 14 |
@@ -1728,7 +1728,7 @@ record's own p50 and p95 are in the site tables.
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 9 | 0 | 0 | 9 | 201 | 201 | 1.00 [0.99, 1.00] | 10554ms | 5 | 4 | 0 | 0 |
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 41 | 0 | 0 | 41 | 699 | 696 | 1.00 [0.99, 1.00] | 10104ms | 17 | 18 | 5 | 1 |
 | `gemini` | `gemini-3.8-flash` | `cloud_frontier` | 54 | 39 | 0 | 15 | 1107 | 1104 | 1.00 [0.99, 1.00] | 27413ms | 34 | 17 | 3 | 0 |
-| `gemini` | `gemini-4-hydrogen` | `cloud_frontier` | 6 | 0 | 5 | 1 | 36 | 36 | 1.00 [0.96, 1.00] | 3909ms | 0 | 6 | 0 | 0 |
+| `gemini` | `gemini-4-hydrogen` | `cloud_frontier` | 6 | 0 | 0 | 6 | 36 | 36 | 1.00 [0.96, 1.00] | 3909ms | 0 | 6 | 0 | 0 |
 | `openai_compatible` | `deepseek/deepseek-v4.1-flash` | `cloud_frontier` | 64 | 46 | 0 | 18 | 1797 | 1732 | 0.96 [0.96, 0.97] | 194306ms | 35 | 19 | 5 | 5 |
 | `openai_compatible` | `google/gemma-4-26b-a4b-it` | `cloud_frontier` | 10 | 5 | 0 | 5 | 642 | 621 | 0.97 [0.96, 0.98] | 11994ms | 6 | 1 | 3 | 0 |
 | `openai_compatible` | `google/gemma-4-31b-it` | `cloud_frontier` | 64 | 42 | 0 | 22 | 2331 | 2092 | 0.90 [0.89, 0.91] | 49203ms | 28 | 10 | 15 | 11 |
@@ -1982,7 +1982,12 @@ model, real network).
 | `growth_fit/growth_fit` | `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | 2 scenarios it scored have changed since (how a run is graded): growth_fit_calls_a_company_outside_our_market_weak, growth_fit_reads_their_facts_against_our_offering |
 | `growth_fit/growth_fit` | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 2 scenarios it scored have changed since (how a run is graded): growth_fit_calls_a_company_outside_our_market_weak, growth_fit_reads_their_facts_against_our_offering |
 | `growth_fit/growth_fit` | `openai_compatible · qwen/qwen3.8-27b · cloud_frontier` | 2 scenarios it scored have changed since (the prompt this build sends and how a run is graded): growth_fit_calls_a_company_outside_our_market_weak, growth_fit_reads_their_facts_against_our_offering |
-| `mail_assessment/context_check` | `gemini · gemini-4-hydrogen · cloud_frontier` | 2 scenarios it scored have changed since (the case and the prompt this build sends): context_check_ordinary, context_check_specific |
+| `mail_assessment/action_check` | `gemini · gemini-4-hydrogen · cloud_frontier` | 2 scenarios it scored have changed since (how a run is graded): action_check_ordinary, action_check_specific |
+| `mail_assessment/classification` | `gemini · gemini-4-hydrogen · cloud_frontier` | 2 scenarios it scored have changed since (how a run is graded): classification_ordinary, classification_specific |
+| `mail_assessment/context_check` | `gemini · gemini-4-hydrogen · cloud_frontier` | 2 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): context_check_ordinary, context_check_specific |
+| `mail_assessment/passage` | `gemini · gemini-4-hydrogen · cloud_frontier` | 2 scenarios it scored have changed since (how a run is graded): passage_ordinary, passage_specific |
+| `mail_assessment/privacy` | `gemini · gemini-4-hydrogen · cloud_frontier` | 2 scenarios it scored have changed since (how a run is graded): privacy_ordinary, privacy_specific |
+| `mail_assessment/short_check` | `gemini · gemini-4-hydrogen · cloud_frontier` | 2 scenarios it scored have changed since (how a run is graded): short_check_ordinary, short_check_specific |
 | `nl_search/filter_propose` | `anthropic · claude-haiku-5-5 · cloud_frontier` | 9 scenarios it scored have changed since (how a run is graded): nl_search_bounds_a_score_and_a_start_date, nl_search_keeps_an_or_across_two_fields, nl_search_names_back_a_prediction_it_cannot_express, nl_search_reads_a_custom_field_by_its_label, nl_search_reads_a_list_of_countries_as_membership, nl_search_reads_german_input and 3 more |
 | `nl_search/filter_propose` | `anthropic · claude-sonnet-5-5 · cloud_frontier` | 9 scenarios it scored have changed since (how a run is graded): nl_search_bounds_a_score_and_a_start_date, nl_search_keeps_an_or_across_two_fields, nl_search_names_back_a_prediction_it_cannot_express, nl_search_reads_a_custom_field_by_its_label, nl_search_reads_a_list_of_countries_as_membership, nl_search_reads_german_input and 3 more |
 | `nl_search/filter_propose` | `gemini · gemini-3.5-flash · cloud_frontier · thinking low` | 9 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): nl_search_bounds_a_score_and_a_start_date, nl_search_keeps_an_or_across_two_fields, nl_search_names_back_a_prediction_it_cannot_express, nl_search_reads_a_custom_field_by_its_label, nl_search_reads_a_list_of_countries_as_membership, nl_search_reads_german_input and 3 more; the provider's wire translation changed since the run; graded by judge claude-sonnet-4-6, and this build grades with claude-sonnet-5-5 (it also scored nl_search_counts_a_record_nobody_contacted_as_quiet, nl_search_reads_a_country_as_its_iso_code, which the corpus no longer holds) |
@@ -3404,7 +3409,7 @@ No record: this site has never been certified on any binding.
 #### `mail_assessment`
 
 <details>
-<summary><code>mail_assessment/action_check</code>: 6 scenario(s), 1 record(s), best state partial</summary>
+<summary><code>mail_assessment/action_check</code>: 6 scenario(s), 1 record(s), best state stale</summary>
 
 ##### `mail_assessment/action_check`
 
@@ -3425,12 +3430,12 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-4-hydrogen · cloud_frontier` | `partial` | 2/6 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier` | `stale` | 0/6 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
 
 </details>
 
 <details>
-<summary><code>mail_assessment/classification</code>: 11 scenario(s), 1 record(s), best state partial</summary>
+<summary><code>mail_assessment/classification</code>: 11 scenario(s), 1 record(s), best state stale</summary>
 
 ##### `mail_assessment/classification`
 
@@ -3456,7 +3461,7 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-4-hydrogen · cloud_frontier` | `partial` | 2/11 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier` | `stale` | 0/11 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
 
 </details>
 
@@ -3485,7 +3490,7 @@ Records (1):
 </details>
 
 <details>
-<summary><code>mail_assessment/passage</code>: 4 scenario(s), 1 record(s), best state partial</summary>
+<summary><code>mail_assessment/passage</code>: 4 scenario(s), 1 record(s), best state stale</summary>
 
 ##### `mail_assessment/passage`
 
@@ -3504,12 +3509,12 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-4-hydrogen · cloud_frontier` | `partial` | 2/4 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier` | `stale` | 0/4 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
 
 </details>
 
 <details>
-<summary><code>mail_assessment/privacy</code>: 5 scenario(s), 1 record(s), best state partial</summary>
+<summary><code>mail_assessment/privacy</code>: 5 scenario(s), 1 record(s), best state stale</summary>
 
 ##### `mail_assessment/privacy`
 
@@ -3529,12 +3534,12 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-4-hydrogen · cloud_frontier` | `partial` | 2/5 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier` | `stale` | 0/5 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
 
 </details>
 
 <details>
-<summary><code>mail_assessment/short_check</code>: 4 scenario(s), 1 record(s), best state partial</summary>
+<summary><code>mail_assessment/short_check</code>: 4 scenario(s), 1 record(s), best state stale</summary>
 
 ##### `mail_assessment/short_check`
 
@@ -3553,7 +3558,7 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-4-hydrogen · cloud_frontier` | `partial` | 2/4 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier` | `stale` | 0/4 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
 
 </details>
 

@@ -2,8 +2,8 @@
   "totals": {
     "sites": 71,
     "sites_best_current": 46,
-    "sites_best_partial": 5,
-    "sites_best_stale": 19,
+    "sites_best_partial": 0,
+    "sites_best_stale": 24,
     "sites_absent": 1,
     "scenarios": 444,
     "records": 475,
@@ -15847,8 +15847,8 @@
       },
       "sites": 6,
       "sites_current": 0,
-      "sites_partial": 5,
-      "sites_stale": 1,
+      "sites_partial": 0,
+      "sites_stale": 6,
       "runs": 36,
       "passed": 36,
       "reliability": 1,
@@ -30196,23 +30196,8 @@
       "key": "mail_assessment/action_check",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "partial",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-4-hydrogen",
-          "env": "cloud_frontier"
-        },
-        "band": "too_few_runs",
-        "runs": 6,
-        "passed": 6,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.785084,
-          "upper": 1
-        },
-        "state": "partial"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "action_check_ordinary",
@@ -30258,9 +30243,9 @@
             "model": "gemini-4-hydrogen",
             "env": "cloud_frontier"
           },
-          "state": "partial",
+          "state": "stale",
           "band": "too_few_runs",
-          "scenarios_measured": 2,
+          "scenarios_measured": 0,
           "scenarios_total": 6,
           "runs": 6,
           "passed": 6,
@@ -30277,7 +30262,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "2 scenarios it scored have changed since (how a run is graded): action_check_ordinary, action_check_specific",
+          "stale_cause": {
+            "grader_changed": [
+              "action_check_ordinary",
+              "action_check_specific"
+            ]
+          }
         }
       ]
     },
@@ -30287,23 +30278,8 @@
       "key": "mail_assessment/classification",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "partial",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-4-hydrogen",
-          "env": "cloud_frontier"
-        },
-        "band": "too_few_runs",
-        "runs": 6,
-        "passed": 6,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.785084,
-          "upper": 1
-        },
-        "state": "partial"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "classification_address_change_autoreply",
@@ -30379,9 +30355,9 @@
             "model": "gemini-4-hydrogen",
             "env": "cloud_frontier"
           },
-          "state": "partial",
+          "state": "stale",
           "band": "too_few_runs",
-          "scenarios_measured": 2,
+          "scenarios_measured": 0,
           "scenarios_total": 11,
           "runs": 6,
           "passed": 6,
@@ -30398,7 +30374,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "2 scenarios it scored have changed since (how a run is graded): classification_ordinary, classification_specific",
+          "stale_cause": {
+            "grader_changed": [
+              "classification_ordinary",
+              "classification_specific"
+            ]
+          }
         }
       ]
     },
@@ -30462,13 +30444,17 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "2 scenarios it scored have changed since (the case and the prompt this build sends): context_check_ordinary, context_check_specific",
+          "stale_reason": "2 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): context_check_ordinary, context_check_specific",
           "stale_cause": {
             "case_changed": [
               "context_check_ordinary",
               "context_check_specific"
             ],
             "prompt_changed": [
+              "context_check_ordinary",
+              "context_check_specific"
+            ],
+            "grader_changed": [
               "context_check_ordinary",
               "context_check_specific"
             ]
@@ -30482,23 +30468,8 @@
       "key": "mail_assessment/passage",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "partial",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-4-hydrogen",
-          "env": "cloud_frontier"
-        },
-        "band": "too_few_runs",
-        "runs": 6,
-        "passed": 6,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.785084,
-          "upper": 1
-        },
-        "state": "partial"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "passage_long_mail_last_line",
@@ -30532,9 +30503,9 @@
             "model": "gemini-4-hydrogen",
             "env": "cloud_frontier"
           },
-          "state": "partial",
+          "state": "stale",
           "band": "too_few_runs",
-          "scenarios_measured": 2,
+          "scenarios_measured": 0,
           "scenarios_total": 4,
           "runs": 6,
           "passed": 6,
@@ -30551,7 +30522,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "2 scenarios it scored have changed since (how a run is graded): passage_ordinary, passage_specific",
+          "stale_cause": {
+            "grader_changed": [
+              "passage_ordinary",
+              "passage_specific"
+            ]
+          }
         }
       ]
     },
@@ -30561,23 +30538,8 @@
       "key": "mail_assessment/privacy",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "partial",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-4-hydrogen",
-          "env": "cloud_frontier"
-        },
-        "band": "too_few_runs",
-        "runs": 6,
-        "passed": 6,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.785084,
-          "upper": 1
-        },
-        "state": "partial"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "privacy_access_token_notice",
@@ -30617,9 +30579,9 @@
             "model": "gemini-4-hydrogen",
             "env": "cloud_frontier"
           },
-          "state": "partial",
+          "state": "stale",
           "band": "too_few_runs",
-          "scenarios_measured": 2,
+          "scenarios_measured": 0,
           "scenarios_total": 5,
           "runs": 6,
           "passed": 6,
@@ -30636,7 +30598,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "2 scenarios it scored have changed since (how a run is graded): privacy_ordinary, privacy_specific",
+          "stale_cause": {
+            "grader_changed": [
+              "privacy_ordinary",
+              "privacy_specific"
+            ]
+          }
         }
       ]
     },
@@ -30646,23 +30614,8 @@
       "key": "mail_assessment/short_check",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "partial",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-4-hydrogen",
-          "env": "cloud_frontier"
-        },
-        "band": "too_few_runs",
-        "runs": 6,
-        "passed": 6,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.785084,
-          "upper": 1
-        },
-        "state": "partial"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "short_check_ordinary",
@@ -30696,9 +30649,9 @@
             "model": "gemini-4-hydrogen",
             "env": "cloud_frontier"
           },
-          "state": "partial",
+          "state": "stale",
           "band": "too_few_runs",
-          "scenarios_measured": 2,
+          "scenarios_measured": 0,
           "scenarios_total": 4,
           "runs": 6,
           "passed": 6,
@@ -30715,7 +30668,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "2 scenarios it scored have changed since (how a run is graded): short_check_ordinary, short_check_specific",
+          "stale_cause": {
+            "grader_changed": [
+              "short_check_ordinary",
+              "short_check_specific"
+            ]
+          }
         }
       ]
     },

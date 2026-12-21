@@ -9,15 +9,26 @@ Like every `make e2e-ai` run, this one **costs money**, and runs only when you a
 certification it builds on: [certify-an-ai-model.md](certify-an-ai-model.md). The decision records it
 also writes: [certify-a-decision-site.md](certify-a-decision-site.md).
 
-## 1. Run the mail lane
+## 1. Bind the decision model
+
+Mail asks the Premium decision model, then writes its review on the first tier of its own ladder
+whose host matches that model's. No preset we ship binds `premium_decisions`, so copy one into the
+ignored `.tmp/` folder and turn its commented block back on:
 
 ```bash
-make e2e-ai-mail
+mkdir -p .tmp && cp config/presets/gemini_cloud.yaml .tmp/mail_routing.yaml
 ```
 
-This is `make e2e-ai TASK=mail_assessment` under `ROUTING=config/presets/gemini_cloud.yaml`, the
-preset that binds the mail pair. Name another config with `ROUTING=`. Every `e2e-ai` option passes
-through, so `SITE=` and `SCENARIO=` measure part of the corpus.
+In `.tmp/mail_routing.yaml`, uncomment the `premium_decisions:` line.
+
+## 2. Run the mail lane
+
+```bash
+make e2e-ai-mail ROUTING=.tmp/mail_routing.yaml
+```
+
+This is `make e2e-ai TASK=mail_assessment` under that config. Without `ROUTING=` it stops before any
+call. Every `e2e-ai` option passes through, so `SITE=` and `SCENARIO=` measure part of the corpus.
 
 The run writes three kinds of record under `backend/internal/compose/aicert/records/mail_assessment/`:
 
@@ -32,7 +43,7 @@ the code the worker runs: the decisions first, the review model where they leave
 the assessment the worker would store. The run is graded on that stored answer. A message left open
 counts as an abstained answer, so a scenario that expects `yes` or `no` fails it.
 
-## 2. Read the route record
+## 3. Read the route record
 
 Its `route` block counts where each run ended:
 
@@ -48,11 +59,11 @@ are held the same way: one leaking run fails the site.
 `make e2e-ai-report` prints a **Routes** table after the decision table, with one row for each route
 record and whether it is current.
 
-## 3. When the chain changes
+## 4. When the chain changes
 
 A route record holds a stamp for each scenario. The stamp covers the scenario, each request the chain
 sends on its way to the review model, and the rule that grades a route run. The chain branches on its
 answers, so the stamp is taken over three scripted walks, and no provider is called.
 
 A change to a decision question, to the review prompt, or to the scenario makes the record stale. Run
-step 1 again for the sites the report names.
+step 2 again for the sites the report names.

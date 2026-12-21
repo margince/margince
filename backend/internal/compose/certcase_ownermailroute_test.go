@@ -26,7 +26,7 @@ func (m scriptedMail) DecideMail(_ context.Context, _ string, q decision.Request
 	if m.undecided {
 		return decision.Response{}, ai.ErrMailUndecided
 	}
-	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 10, ServedModel: ai.MailDecisionModel}
+	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 10}
 	for k := range q.Questions {
 		out.Answers[k] = decision.Answer{Choice: m.choices[k], Confidence: .96}
 	}
@@ -34,7 +34,7 @@ func (m scriptedMail) DecideMail(_ context.Context, _ string, q decision.Request
 }
 
 func (m scriptedMail) Complete(context.Context, model.Request) (model.Response, error) {
-	return model.Response{ServedModel: ai.MailReviewModel, FinishReason: "stop", InputTokens: 10, Text: m.review}, nil
+	return model.Response{FinishReason: "stop", InputTokens: 10, Text: m.review}, nil
 }
 
 func routeCase(t *testing.T, site, body, want string) aitasks.RouteCase {

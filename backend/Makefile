@@ -572,8 +572,9 @@ e2e-ai: composition ## Certify AI tasks (paid: real model + network; opt-in). RO
 	  MARGINCE_AICERT_THINKING=$(THINKING) MARGINCE_AICERT_RECORD_DIR=$(if $(THINKING),$(CURDIR)/../.tmp/aicert/thinking-$(THINKING)) \
 	  $(GOWORK_COMPOSED) $(GO) test -tags e2e_llm ./internal/compose/aicert/ -run TestE2ECertify -v -count=1 -timeout $(AICERT_TIMEOUT)
 
-e2e-ai-mail: ## Certify mail assessment as production runs it (paid, opt-in): the review model alone, each decision site, and each site's chain end to end. ROUTING= names the config whose mail pair it binds (default config/presets/gemini_cloud.yaml); every e2e-ai option passes through.
-	$(MAKE) e2e-ai TASK=mail_assessment ROUTING=$(if $(ROUTING),$(ROUTING),config/presets/gemini_cloud.yaml)
+e2e-ai-mail: ## Certify mail assessment as production runs it (paid, opt-in): the review model alone, each decision site, and each site's chain end to end. ROUTING= names a config that binds premium_decisions (no shipped preset does); every e2e-ai option passes through.
+	@test -n "$(ROUTING)" || { echo "e2e-ai-mail: set ROUTING= to a config that binds premium_decisions; see docs/how-to/certify-the-mail-chain.md" >&2; exit 2; }
+	$(MAKE) e2e-ai TASK=mail_assessment ROUTING=$(ROUTING)
 
 e2e-ai-report: ## Print the certification readiness report — every shipped site, its band, and whether its record is current, stale or absent — from internal/compose/aicert/{corpus,records}/.
 	$(GO) run ./internal/compose/aicert/reportcmd
