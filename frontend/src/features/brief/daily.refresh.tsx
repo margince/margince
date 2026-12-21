@@ -3,7 +3,6 @@
 
 import { RefreshCcw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
 import { formatNumber } from "../../format/format";
@@ -11,7 +10,6 @@ import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useRefreshHomeReview } from "../../lib/homedeals";
 import { problemDetailsOf, problemStatus } from "../../lib/problem";
-import { usePhoneViewport } from "../../lib/viewport";
 
 export function DailyRefresh() {
   const t = useT();
@@ -22,7 +20,6 @@ export function DailyRefresh() {
   const wait = details?.retry_after_ms;
   const timed = typeof wait === "number" && wait > 0;
   const now = useNow(refresh.isSuccess ? 15_000 : 0);
-  const phone = usePhoneViewport();
   if (timed) {
     return (
       <RefreshWait
@@ -33,20 +30,11 @@ export function DailyRefresh() {
     );
   }
   const queued = refresh.isSuccess && now - refresh.submittedAt < 10 * 60_000;
-  // A desktop dateline keeps the edition centred, so its verb is a glyph.
+  // The dateline keeps the edition centred, so its verb is a glyph.
   // Once queued, the glyph gives way to words a keyboard reader can still see.
   return (
     <>
-      {phone ? (
-        <Button
-          variant="aiQuiet"
-          pending={refresh.isPending}
-          disabled={queued}
-          onClick={() => refresh.mutate()}
-        >
-          {queued ? t("home.refresh.queued") : t("home.refresh.request")}
-        </Button>
-      ) : queued ? (
+      {queued ? (
         <span role="status">{t("home.refresh.queued")}</span>
       ) : (
         <IconAction
