@@ -155,7 +155,8 @@ const (
 	// Raised by 2 for delivery and refusal regression tests.
 	// Raised by 1 for the demo Home writer and its reader, version and correction checks.
 	// Raised by 1 for the narrowed classification review cases.
-	composeRootTestFiles = 2_008
+	// Raised by 1 for the upgrade that copies the Default decision model to Premium.
+	composeRootTestFiles = 2_009
 	// Earlier raises below give production and test lines for private compose code.
 	// Shared figure floor (+107) and attention zone lookup import (+1).
 	// Two capture certification paths (+249, +62), health footer (+58 tests).
@@ -552,8 +553,9 @@ const (
 	// Raised by 225 for the demo Home writer and its reader, version and correction checks.
 	// Raised by 123 for the narrowed classification review cases.
 	// Raised by 13 for the signature phone link test.
-	// Raised by 7 for the decision tier fields of the routing round trip and mail's review tier in the watcher.
-	composeRootTestLines = 381_508
+	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher.
+	// It also carries the upgrade that copies the Default decision model to Premium.
+	composeRootTestLines = 381_606
 )
 
 // A read under these floors stopped early or read the wrong place, and would
