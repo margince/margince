@@ -84137,7 +84137,7 @@ type ActivateHomeRepairJSONBody struct {
 
 // PreviewHomeRepairJSONBody defines parameters for PreviewHomeRepair.
 type PreviewHomeRepairJSONBody struct {
-	// ActivityIds Review only these captured messages. Only for source `verdict`.
+	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for source `verdict`.
 	ActivityIds *[]openapi_types.UUID `json:"activity_ids,omitempty"`
 	After       *openapi_types.UUID   `json:"after,omitempty"`
 	Limit       int                   `json:"limit" maximum:"1000" minimum:"1"`

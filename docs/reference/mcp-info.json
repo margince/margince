@@ -29580,13 +29580,14 @@
             "additionalProperties": false,
             "properties": {
               "activity_ids": {
-                "description": "Review only these captured messages. Only for source `verdict`.",
+                "description": "Review only these captured messages, one to 25. An empty list is refused. Only for source `verdict`.",
                 "items": {
                   "format": "uuid",
                   "type": "string",
                   "x-names-record": "archiveActivity"
                 },
                 "maxItems": 25,
+                "minItems": 1,
                 "type": "array"
               },
               "after": {

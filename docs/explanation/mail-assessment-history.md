@@ -74,8 +74,8 @@ verdict preview (`POST /v1/admin/home-repair/preview` with `source` set to `verd
 optional `activity_ids` list, an `occurred_from` bound and an `occurred_to` bound. It reads only
 stored content and never asks a provider for the mail again. A window larger than one page of 25
 is read in order with `after`, so a range can run as one block or in several smaller calls.
-Reading a range twice gives the same result: a message the current ruleset agrees with is left
-as it is.
+Each preview predicts within its own budget, so a repeat of one range may differ; a message the
+current ruleset agrees with is left as it is. An empty `activity_ids` list is refused.
 
 Nothing runs until the admin activates the page the preview returned. The same repair as above
 holds the rest: a human edit, a thread another reader holds and any untraceable state stay
