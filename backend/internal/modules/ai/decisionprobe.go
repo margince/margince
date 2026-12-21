@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/margince/margince/backend/internal/platform/netguard"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -182,11 +183,17 @@ func (c *decisionClient) googleKeyCheck(ctx context.Context) error {
 	return err
 }
 
-// googleDecisionModels is the one model Google documents. Whether its
-// /v1beta/models names it is unconfirmed, and a list without it would hide the
-// model the lane binds.
+// googleDecisionModels is every model the starting price sheet prices on the
+// Gemini Decisions API. Whether its /v1beta/models names them is unconfirmed,
+// and a list without them would hide the models the lane binds.
 func googleDecisionModels() []model.Info {
-	return []model.Info{{ID: geminiDecisionModel, Lane: model.LaneDecisions}}
+	var models []model.Info
+	for _, rate := range SeedModelRates(time.Time{}) {
+		if rate.Provider == providerGeminiDecision && rate.Lane == LaneDecisions {
+			models = append(models, model.Info{ID: rate.ModelID, Lane: model.LaneDecisions})
+		}
+	}
+	return models
 }
 
 // wireProbe sends the decision POST an empty body. A 401/403 is a refused key;
