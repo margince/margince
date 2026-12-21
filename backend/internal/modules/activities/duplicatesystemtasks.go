@@ -40,11 +40,18 @@ type LeadTaskRepair uint8
 const (
 	DuplicateLeadTask LeadTaskRepair = iota
 	NoticeLeadTask
+	ColleagueWork
+	ClosedDealWork
+	restoredDealWork
 )
 
 func (r LeadTaskRepair) eligibleSQL() string {
 	var reason string
 	switch r {
+	case ColleagueWork:
+		return colleagueWorkSQL("")
+	case ClosedDealWork:
+		return closedDealWorkSQL("")
 	case DuplicateLeadTask:
 		reason = duplicateLeadTaskSQL("t")
 	case NoticeLeadTask:
@@ -69,27 +76,49 @@ func (r LeadTaskRepair) RetireTx(ctx context.Context, tx pgx.Tx, after ids.UUID,
 		return nil, 0, err
 	}
 	// The writer locks the lead before its task; repair takes those locks in the same order.
-	if _, err := tx.Exec(ctx, `SELECT id FROM lead WHERE id IN (SELECT lead_id FROM activity_link WHERE activity_id=ANY(@tasks)) ORDER BY id FOR UPDATE`, pgx.NamedArgs{"tasks": scanned}); err != nil {
+	lockParents := `SELECT id FROM lead WHERE id IN (SELECT lead_id FROM activity_link WHERE activity_id=ANY(@tasks)) ORDER BY id FOR UPDATE`
+	if r == ClosedDealWork {
+		lockParents = `SELECT id FROM deal WHERE id IN (SELECT deal_id FROM activity_link WHERE activity_id=ANY(@tasks)) ORDER BY id FOR UPDATE`
+	}
+	args := pgx.NamedArgs{"tasks": scanned}
+	if _, err := tx.Exec(ctx, lockParents, args); err != nil {
 		return nil, 0, err
 	}
+	if _, err := tx.Exec(ctx, `SELECT id FROM activity WHERE id=ANY(@tasks) ORDER BY id FOR UPDATE`, args); err != nil {
+		return nil, 0, err
+	}
+	retired, err := r.retireMatchingTasks(ctx, tx, scanned, r.eligibleSQL(), pgx.NamedArgs{ledgerSourceKey: provenance.LeadRepliedSource}, now)
+	return scanned, retired, err
+}
+
+func (r LeadTaskRepair) retireMatchingTasks(ctx context.Context, tx pgx.Tx, scanned []ids.UUID, condition string, args pgx.NamedArgs, now time.Time) (int, error) {
 	retired := 0
 	for _, id := range scanned {
+		args["id"] = id
 		var eligible bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM activity t WHERE t.restricted_at IS NULL AND t.id=@id AND `+r.eligibleSQL()+`)`, pgx.NamedArgs{"id": id, ledgerSourceKey: provenance.LeadRepliedSource}).Scan(&eligible); err != nil {
-			return nil, 0, err
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM activity t WHERE t.restricted_at IS NULL AND t.id=@id AND `+condition+`)`, args).Scan(&eligible); err != nil {
+			return 0, err
 		}
 		if !eligible {
 			continue
 		}
-		if _, err := archiveActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), nil, archiveOptions{pristineTask: true}, now); err != nil {
+		task := ids.From[ids.ActivityKind](id)
+		var err error
+		if r == ClosedDealWork || r == ColleagueWork || r == restoredDealWork {
+			// Open-request readers use is_done. Archiving alone would surface the mail again.
+			_, err = updateActivityInTx(automaticTaskContext(ctx, r), tx, task, UpdateActivityInput{IsDone: new(r != restoredDealWork), recordedAt: &now})
+		} else {
+			_, err = archiveActivityInTx(ctx, tx, task, nil, archiveOptions{pristineTask: true}, now)
+		}
+		if err != nil {
 			if errors.Is(err, apperrors.ErrConflict) || errors.Is(err, apperrors.ErrNotFound) {
 				continue
 			}
-			return nil, 0, fmt.Errorf("activities: retiring qualification task: %w", err)
+			return 0, fmt.Errorf("activities: retiring automatic task: %w", err)
 		}
 		retired++
 	}
-	return scanned, retired, nil
+	return retired, nil
 }
 
 // Count caps the estimate at the operator's requested ceiling.

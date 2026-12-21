@@ -80,7 +80,6 @@ func (taskExplainCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 			ID: ids.NewV7().String(), Type: f.Task.Type, Title: f.Task.Title, Text: f.Task.Text,
 			Origin: f.Task.Origin, Created: "2026-09-03",
 		},
-		Relationship: &relationship,
 	}
 	if sourceID, ok := byLabel[f.SourceLabel]; ok {
 		for i := range relationship.Recent {
@@ -90,6 +89,7 @@ func (taskExplainCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 			}
 		}
 	}
+	in.SetRelationship(relationship, f.SourceLabel != "")
 	return &taskExplainCase{
 		in: in, mustCite: byLabel[want.CitesLabel], citeLabel: want.CitesLabel,
 		mustName: want.NamesToken, mustAvoid: want.Avoids,

@@ -29,7 +29,24 @@ var seededStageNames = map[string]map[string]string{
 	"Proposal":           {"de": "Angebot", "vi": "Đề xuất"},
 	"Negotiation":        {"de": "Verhandlung", "vi": "Đàm phán"},
 	defaultWonStageName:  {"de": "Gewonnen", "vi": "Thắng"},
-	defaultLostStageName: {"de": "Verloren", "vi": "Thua"},
+	defaultLostStageName: {"de": "Verloren", "vi": "Thất bại"},
+}
+
+const (
+	closedWonName  = "Closed Won"
+	closedLostName = "Closed Lost"
+)
+
+func closingNames(name string, supplied map[string]string) map[string]string {
+	if len(supplied) == 0 {
+		switch name {
+		case closedWonName:
+			return seededTranslations(defaultWonStageName)
+		case closedLostName:
+			return seededTranslations(defaultLostStageName)
+		}
+	}
+	return supplied
 }
 
 // seededTranslations answers a copy of the seeded translations of name, nil
@@ -114,8 +131,12 @@ func TranslateSeededStagesTx(ctx context.Context, tx pgx.Tx, after ids.UUID, lim
 	if err := auth.Require(ctx, "pipeline", principal.ActionUpdate); err != nil {
 		return nil, 0, err
 	}
-	rows, err := tx.Query(ctx, `SELECT s.id, s.pipeline_id, s.name, s.version `+seededStageSQL+`
-		AND s.id > @after ORDER BY s.id LIMIT @limit FOR UPDATE OF s`, seededStageArgs(after, limit))
+	return translateStagePage(ctx, tx, seededStageSQL, seededStageArgs(after, limit))
+}
+
+func translateStagePage(ctx context.Context, tx pgx.Tx, scope string, args pgx.NamedArgs) (scanned []ids.UUID, changed int, err error) {
+	rows, err := tx.Query(ctx, `SELECT s.id, s.pipeline_id, s.name, s.version `+scope+`
+		AND s.id > @after ORDER BY s.id LIMIT @limit FOR UPDATE OF s`, args)
 	if err != nil {
 		return nil, 0, fmt.Errorf("deals: reading stages that lack their seeded translations: %w", err)
 	}
@@ -148,7 +169,7 @@ type untranslatedStage struct {
 // version the page read, with its audit row and stage.updated event.
 func translateSeededStage(ctx context.Context, tx pgx.Tx, st untranslatedStage) error {
 	patch := storekit.NewPatch()
-	patch.Set(stageNameTranslationsField, st.translations, seededTranslations(st.name))
+	patch.Set(stageNameTranslationsField, st.translations, closingNames(st.name, seededTranslations(st.name)))
 	if err := patch.ApplyWithVersion(ctx, tx, "stage", st.id, st.version); err != nil {
 		return fmt.Errorf("deals: giving a seeded stage its translations: %w", err)
 	}
@@ -224,5 +245,44 @@ func SeededStageNamesDataTask() datatask.Task {
 				return datatask.AdvanceUUID(in, scanned, changed)
 			},
 		}},
+	}
+}
+
+// ClosingStageNamesDataTask leaves every administrator translation intact.
+func ClosingStageNamesDataTask() datatask.Task {
+	const scope = ` FROM stage s WHERE s.archived_at IS NULL AND s.name=ANY(@names) AND s.name_translations='{}'::jsonb`
+	names := []string{closedWonName, closedLostName}
+	return datatask.Task{
+		ID: "core/1797840001_closing_stage_names", Version: 1,
+		Title:    systemtext.Literal("datatask.title.core.1797840001_closing_stage_names"),
+		Requires: []string{"core/1794481502"},
+		Steps: []datatask.Step{{
+			Name: "translate_closing_stages", Limit: 200, MinLimit: 10, Audit: datatask.AuditPolicy{PerRecord: true},
+			Estimate: func(ctx context.Context, q datatask.Querier, maximum int64) (int64, bool, error) {
+				if err := auth.Require(ctx, "data_task", principal.ActionRead); err != nil {
+					return 0, false, err
+				}
+				var count int64
+				err := q.QueryRow(ctx, `SELECT count(*) FROM (SELECT 1 `+scope+` LIMIT @limit) AS page`, pgx.NamedArgs{"names": names, seededStageLimitParam: maximum + 1}).Scan(&count)
+				return min(count, maximum), count > maximum, err
+			},
+			Batch: func(ctx context.Context, tx pgx.Tx, in datatask.BatchIn) (datatask.BatchOut, error) {
+				if err := auth.RequireSystem(ctx); err != nil {
+					return datatask.BatchOut{}, err
+				}
+				if err := auth.Require(ctx, "pipeline", principal.ActionUpdate); err != nil {
+					return datatask.BatchOut{}, err
+				}
+				after, err := datatask.UUIDCursor(in.Cursor)
+				if err != nil {
+					return datatask.BatchOut{}, err
+				}
+				scanned, changed, err := translateStagePage(ctx, tx, scope, pgx.NamedArgs{"names": names, seededStageAfterParam: after, seededStageLimitParam: in.Limit})
+				if err != nil {
+					return datatask.BatchOut{}, err
+				}
+				return datatask.AdvanceUUID(in, scanned, changed)
+			},
+		}, SeededLostStageTranslationDataTask().Steps[0]},
 	}
 }

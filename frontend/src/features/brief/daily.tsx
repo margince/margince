@@ -246,7 +246,7 @@ function MeetingsPage({
             className="link-button daily-arrow-link"
             onClick={() => replaceDial(DAILY_PAGE_PARAM, undefined)}
           >
-            {t("daily.page.front")}
+            {t("daily.page.back")}
             <ArrowRight aria-hidden="true" />
           </button>
         }

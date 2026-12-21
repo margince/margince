@@ -141,6 +141,7 @@ var openTaskReadersElsewhere = map[string]string{
 	"platform/auth/taskwritegrant.go:openAssignedTaskSQL":              "Asks who gave the caller the open tasks they hold, to widen what the caller may change on those records. It lists no work and answers no worklist.",
 	"modules/activities/dealactions.go:DealActionsBetweenTx":           "Lists tasks that were finished inside a window, never open ones, so the forecast movement can name the work done on a deal. It surfaces no open work.",
 	"modules/activities/systemtaskopen.go:lockOpenSystemTask":          "Finds the record's open task of one source, current or stale, so an arrival keeps or repoints it instead of filing a second. It surfaces no open work.",
+	"modules/activities/retiredwork.go:ReconcileDealRequestsTx":        "Undo reads completed reminders with a matching system close audit. The open work list excludes those by design.",
 	"modules/activities/duplicatesystemtasks.go:duplicateLeadTaskSQL":  "Duplicate repair compares all open source tasks, current or stale, to preserve one newest task per lead. It returns no worklist rows.",
 
 	"modules/activities/holderreview.go:OpenHolderReviewsOfDealsTx": "Lists the open review tasks of held deal mail, current or not, so the pass that keeps them true can settle the ones nothing calls for. It surfaces no work.",

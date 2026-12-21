@@ -77,6 +77,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.named_customer": "Genannte Kunden",
   "history.field.quantified_outcome": "Beziffertes Ergebnis",
   "history.field.served_industry": "Bediente Branchen",
+  "systemJob.colleague_work": "Aufgaben für Test-Leads entfernen",
+  "systemJob.deal_requests":
+    "Erinnerungen beim Schließen oder Wiederöffnen eines Deals aktualisieren",
   "systemJob.website_lead_owner":
     "Website-Lead-Verantwortliche benachrichtigen",
   "history.field.close_date_provisional": "Vorläufiges Abschlussdatum",
@@ -5250,6 +5253,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.closeThisMonth": "Ende dieses Monats",
   "deals.closeNextMonth": "Ende nächsten Monats",
   "deals.closeNextQuarter": "Ende nächsten Quartals",
+  "deals.proposedBilling":
+    "Prüfe die vorgeschlagenen Angaben aus {name} vor dem Speichern.",
   "deals.workStarts": "Arbeitsbeginn",
   "deals.winBillingMissingTotal":
     "Trage zuerst die Vertragssumme und Währung am Deal ein.",
@@ -7021,6 +7026,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.qualify.confirm": "Qualifizieren",
   "lead.qualify.confirmWithDeal": "Qualifizieren und Deal erstellen",
   "lead.qualify.done": "{name} ist jetzt ein Kontakt:",
+  "lead.spam": "Spam",
+  "lead.spamDone": "Lead als Spam markiert.",
   "lead.disqualify.title": "{name} disqualifizieren?",
   "lead.disqualify.reason": "Grund",
   "lead.disqualify.pickReason": "Grund wählen",
@@ -8865,6 +8872,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Das Panel für die abgelegte Dokumentenlesung (RD-AC-N-2/-3). Drei Zustände,
   // die auch in den Worten getrennt bleiben müssen: noch keine Antwort, gelesen
   // und keines der Felder genannt, gar nicht lesbar.
+  "extraction.confirmBilling":
+    "Bestätige Beginn und Abrechnung im Deal, sobald die Frage erscheint. Bei Monatsangaben gilt der erste Tag.",
   "extraction.neverRead":
     "Diese Datei wurde noch nicht nach Deal-Feldern ausgewertet.",
   "extraction.readIt": "Diese Datei lesen",
@@ -23999,6 +24008,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "task.followUp.sent": "Du hast am {when} eine E-Mail gesendet",
   "task.followUp.received": "Du hast am {when} eine E-Mail erhalten",
   "task.followUp.email": "E-Mail vom {when}",
+  "worklist.ask.task_partial":
+    "Die Zusammenfassung beruht nur auf dem Anfang der E-Mail. Margince konnte die Antwort nicht prüfen.",
   "worklist.ask.task_unchecked":
     "E-Mail nicht verfügbar. Prüfe, ob du schon geantwortet hast.",
   "worklist.ask.task_unchecked_reply": "Zuletzt gesendete Antwort: {date}",
@@ -28071,6 +28082,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.edition": "Ausgabe für {name}",
   "daily.editionYours": "Deine Ausgabe",
   "daily.sections": "Rubriken",
+  "daily.page.back": "Zur Titelseite",
+  "home.action.replyLead": "{name} antworten",
   "daily.page.front": "Titelseite",
   "daily.page.deals": "Deals",
   "daily.page.leads": "Leads",

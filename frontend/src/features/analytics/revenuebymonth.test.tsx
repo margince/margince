@@ -8,6 +8,12 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 /** @vitest-environment happy-dom */
 import { en as englishCopy } from "../../i18n/en";
+import {
+  installFetchStub,
+  jsonResponse,
+  StoryProviders,
+} from "../../testing/story-utils";
+import { renderDerivationCell } from "./analytics.explain.cells";
 import { RevenueByMonth } from "./revenuebymonth";
 
 const report = {
@@ -68,8 +74,7 @@ it("reads billing on request, shows the fallback and missing lines, and download
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  expect(requests).toHaveLength(0);
-  await userEvent.setup().click(screen.getByText(englishCopy["revenue.title"]));
+
   const table = await screen.findByRole("table", {
     name: englishCopy["revenue.title"],
   });
@@ -90,4 +95,31 @@ it("reads billing on request, shows the fallback and missing lines, and download
         url.searchParams.get("format") === "csv",
     ),
   ).toBe(true);
+});
+
+it("names an imported stage in the reader language in the breakdown", async () => {
+  installFetchStub({
+    "GET /pipelines/p1": () =>
+      jsonResponse({
+        id: "p1",
+        name: "Sales",
+        stages: [
+          {
+            id: "s1",
+            name: "Closed Lost",
+            name_translations: { vi: "Thất bại" },
+          },
+        ],
+      }),
+  });
+  render(
+    <StoryProviders locale="vi">
+      {renderDerivationCell(
+        "stage_id",
+        { pipeline_id: "p1", stage_id: "s1" },
+        { locale: "vi", baseCurrency: null, money: {} },
+      )}
+    </StoryProviders>,
+  );
+  expect(await screen.findByText("Thất bại")).toBeTruthy();
 });

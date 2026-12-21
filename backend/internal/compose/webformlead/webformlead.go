@@ -103,6 +103,9 @@ func (l Lander) land(ctx context.Context, landing webforms.Landing) error {
 		return err
 	}
 	if test {
+		if err := l.activities.RetireColleagueWork(ctx, target.EntityID); err != nil {
+			return err
+		}
 		// A colleague's post is nobody's work, even on a lead it could not mark.
 		// No inquiry policy takes it, and no owner is told about it.
 		landing.HandlingAutomationID = nil

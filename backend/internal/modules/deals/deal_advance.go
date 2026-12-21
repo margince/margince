@@ -233,7 +233,7 @@ func (s *Store) advanceOnTx(
 			return err
 		}
 		out.Probability = newProbabilitySet(winProbability, readerName)
-		if err := s.onDealWon(ctx, tx, id, status, by, p); err != nil {
+		if err := s.onStatusChange(ctx, tx, id, DealStatus(current.Status), status, by, p); err != nil {
 			return err
 		}
 		if out.Deal, err = s.readDealStamped(ctx, tx, id, storekit.LiveOnly, active); err != nil {
@@ -322,7 +322,7 @@ func announceStageAdvance(
 	return toStageName, auditID, nil
 }
 
-// onDealWon does what winning a deal sets off, in the transaction that won it.
+// onStatusChange does what winning a deal sets off, in the transaction that won it.
 //
 // Winning turns the correspondence filed against the deal into Handelsbriefe
 // (A165/ADR-0114). Stamped HERE rather than afterwards: a stamp that landed
@@ -347,9 +347,15 @@ func announceStageAdvance(
 // The patch is what says whether the status actually moved:
 // stageTransitionPatch sets the column only when it differs from what the deal
 // already had, so its presence IS the transition.
-func (s *Store) onDealWon(
-	ctx context.Context, tx pgx.Tx, id ids.DealID, status, by string, p *storekit.Patch,
+func (s *Store) onStatusChange(
+	ctx context.Context, tx pgx.Tx, id ids.DealID, previous DealStatus, status, by string, p *storekit.Patch,
 ) error {
+	if reconcile := s.installation.ReconcileRequests; (previous == DealOpen) != (DealStatus(status) == DealOpen) {
+		if err := reconcile(ctx, tx, id, DealStatus(status) == DealOpen, s.clock()); err != nil {
+			return err
+		}
+	}
+
 	for _, effect := range wonEffects(status, p) {
 		switch effect {
 		case effectClassifyCorrespondence:

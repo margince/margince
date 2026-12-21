@@ -35,7 +35,7 @@ func TestDocumentReadingStoresItsOriginalExplanationLanguage(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			brain := scriptedBrain{FakeClient: ai.NewFakeClient().Script(allFour())}
+			brain := scriptedBrain{FakeClient: ai.NewFakeClient().Script(allFields())}
 			reader := NewDocumentExtractor(env.Pool, brain, discardLogger())
 			if err := reader.Read(ctx, ctx, store, reading.ID, attachmentID); err != nil {
 				t.Fatal(err)

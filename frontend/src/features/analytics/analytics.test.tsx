@@ -29,6 +29,7 @@ it("draws the tabs in the row's own order, whatever order the sections are liste
     "partners",
     "conversion",
     "forecast",
+    "revenue-by-month",
     "pipeline",
     "accounts",
     "outcomes",

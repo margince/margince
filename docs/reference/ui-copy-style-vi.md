@@ -3,8 +3,7 @@
 Vietnamese is translated from the English catalog beside it: `frontend/src/i18n/en.ts` for
 `frontend/src/i18n/vi.ts`, and the sibling `en.json` for each extension's `vi.json` (for example
 `extensions/openchannel/frontend/i18n/en.json`). It also follows [ui-copy-style.md](ui-copy-style.md); this
-page states only what Vietnamese adds or changes. [ui-copy-style-de.md](ui-copy-style-de.md) is a sibling, not
-a source: where German keeps a loanword, Vietnamese decides.
+page states only what Vietnamese adds or changes. [ui-copy-style-de.md](ui-copy-style-de.md) is a sibling, not a source: where German keeps a loanword, Vietnamese decides.
 
 The target is Vietnamese business software: a formal written register, the reader's world instead of the
 system's internals, and fewer pronouns than the English.
@@ -81,7 +80,7 @@ của bạn" or no pronoun, never chúng ta or chúng tôi.
 |---|---|---|
 | An error | Không thể hoàn tác; Không thể tải tệp; khách không thể đặt lịch qua đó nữa | Không hoàn tác được; không đặt lịch được nữa |
 | A result line | Tải xuống không thành công | Không bắt đầu tải xuống được |
-| Something adverse happened | bị lỗi, bị gián đoạn, bị hủy, bị xóa | thất bại in a title or status line; dừng giữa chừng |
+| Something adverse happened | bị lỗi, bị gián đoạn, bị hủy, bị xóa | except for a lost deal, thất bại in a title or status line; dừng giữa chừng |
 | Work running long | Quá trình phân tích {name} kéo dài bất thường | Phân tích {name} đang lâu bất thường |
 | A status line: aspect, then verb | Đang chờ đọc trang web công ty; Đã đọc xong trang web {name}; Đang phân tích… | Lượt đọc trang web đang chờ xử lý; Lượt đọc trang web {name} đã hoàn tất |
 | A counter of discrete events | {count} lượt gọi; lượt xem; Lần dựng này for one run | lượt as the subject of a status line |
@@ -211,7 +210,8 @@ one that does stays plain, held by the reviewer in the sense its row gives.
 | Lead | lead | `khách hàng tiềm năng` or `khách tiềm năng` for a lead (the Prospect lifecycle stage keeps it) |
 | Lead handling (settings) | Quản lý lead | xử lý lead for the settings surface |
 | Ordered stages | pipeline | `phễu`; quy trình bán hàng for the pipeline |
-| Commercial motion; sales motion | hình thức bán hàng (deal field); cách bán hàng (company profile) | |
+| Daily edition | bản tin | số báo |
+| Commercial motion; sales motion | Loại deal (deal field); cách bán hàng (company profile) | |
 | A pipeline step | giai đoạn | chặng for a step (chặng đường is ordinary Vietnamese) |
 | Forecast object | dự báo | `dự phóng`, `forecast` |
 | Forecast categories | Commit, Best case | `trường hợp tốt nhất`, `khả quan nhất`; Cam kết for the category |
@@ -248,7 +248,7 @@ one that does stays plain, held by the reviewer in the sense its row gives.
 | Enter a value; show | Nhập; Hiển thị | Đặt for entering a value (đặt lịch keeps it); trình bày for show (it means present) |
 | Recommended (a badge) | Khuyên dùng | nên dùng for the badge |
 | Work that runs long or stops | Quá trình only as the subject of kéo dài bất thường or bị gián đoạn; elsewhere the concrete noun or verb (Đang nhập…, đợt nhập, lần đọc) | Quá trình in a control or a second mention |
-| Stopped partway; failed | bị gián đoạn; bị lỗi, or không thành công for a result; a neutral Stopped status is Đã dừng, an adverse one Bị dừng | `dừng giữa chừng`; thất bại in a title, status or counter |
+| Stopped partway; failed | bị gián đoạn; bị lỗi, or không thành công for a result; a neutral Stopped status is Đã dừng, an adverse one Bị dừng | `dừng giữa chừng`; except for a lost deal, thất bại in a title, status or counter |
 | Email | email | `thư điện tử`, `e-mail` (thư điện tử quảng cáo keeps it) |
 | Message | tin nhắn; mail inside a mailbox thư; one email message email | |
 | Mailbox | hộp thư | `mailbox` |
@@ -274,7 +274,7 @@ one that does stays plain, held by the reviewer in the sense its row gives.
 | Follow-up | việc tiếp theo; the verb follow up is liên hệ lại | `follow-up`; theo dõi for a follow-up (it is watch) |
 | Priced offer, quote | báo giá | `chào giá` |
 | Close date; a closed deal, won or lost; close as an outcome | ngày chốt (ngày chốt dự kiến); đã đóng; kết thúc | `ngày đóng` (ngày đóng cửa keeps it); chốt for a deal closed won or lost |
-| A won deal, won value; the outcome pair; win rate | đã chốt (deal đã chốt, doanh số đã chốt); Thắng / Thua as the outcome or stage-type label; tỷ lệ thắng | đã thắng for a won deal or amount |
+| A won deal, won value; the outcome pair; win rate | đã chốt (deal đã chốt, doanh số đã chốt); Thắng / Thất bại as the outcome or stage-type label; tỷ lệ thắng | đã thắng for a won deal or amount |
 | File | tệp | `file` |
 | Website | trang web | `website` |
 | Server | máy chủ | `server` |
@@ -373,7 +373,7 @@ vocabulary.
 | Outsider address | quý khách or vui lòng outside the outsider families; bạn inside them |
 | Capitals | Bạn or Quý khách capitalised where no sentence opens |
 | Retired vocabulary | A word in code format in the Vocabulary table's Never column, outside the compounds its row keeps |
-| No failure word in a short value | thất bại in a value of at most 8 words: a title, label, status or counter. Use thua for lost deals. |
+| No failure word in a short value | except for a lost deal, thất bại in a value of at most 8 words: a title, label, status or counter. Use thất bại for lost deals. |
 
 The prefixes come from the gates that own them: the speaker exemptions from
 `copy-style.test.ts`, the outsider families from `german-catalogs.ts`, the consent keys from `marketingquestion_test.go`, and the
