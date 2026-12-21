@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
+import { focusManager } from "@tanstack/react-query";
 import {
   act,
   cleanup,
@@ -419,5 +420,62 @@ it("closes the bulk picker when a row is unticked from outside it", async () => 
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(
     screen.getByRole("button", { name: "Reschedule 2 messages" }),
+  ).toBeTruthy();
+});
+
+it("keeps focus on the bar's Reschedule after a keyboard save that one row refused", async () => {
+  const user = userEvent.setup();
+  mountQueue(TEN.slice(0, 3), undefined, [], {
+    [`PATCH /scheduled-sends/${TEN[1]?.id}`]: refusal(409),
+  });
+  await tickAll(user, "Quote 0");
+  act(() =>
+    screen.getByRole("button", { name: "Reschedule 3 messages" }).focus(),
+  );
+  await user.keyboard("{Enter}");
+  const choice = within(
+    await screen.findByRole("dialog", { name: "Reschedule 3 messages" }),
+  ).getByRole("button", { name: new RegExp(en["compose.scheduleTomorrow"]) });
+  act(() => choice.focus());
+  await user.keyboard("{Enter}");
+
+  await screen.findByText(/^2 messages moved to .* · 1 message not moved$/);
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Reschedule 1 message" }),
+  );
+});
+
+it("keeps the bulk picker open when the list is read again in another order", async () => {
+  const user = userEvent.setup();
+  const rows = [waiting(1), waiting(2), waiting(3)];
+  let reads = 0;
+  mountQueue(rows, undefined, [], {
+    "GET /scheduled-sends": () => {
+      reads += 1;
+      // The same ids in another order; a new recipient shows the read landed.
+      return Response.json(
+        reads === 1
+          ? rows
+          : [...rows]
+              .reverse()
+              .map((row) => ({ ...row, to: ["new@acme.example"] })),
+      );
+    },
+  });
+  await tickAll(user, "Quote 1");
+  await user.click(
+    screen.getByRole("button", { name: "Reschedule 3 messages" }),
+  );
+  await screen.findByRole("dialog", { name: "Reschedule 3 messages" });
+
+  vi.setSystemTime(new Date("2026-08-31T10:05:00Z"));
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  await waitFor(() => expect(reads).toBe(2));
+  expect(await screen.findAllByText(/new@acme\.example/)).toHaveLength(3);
+  expect(
+    screen.getByRole("dialog", { name: "Reschedule 3 messages" }),
   ).toBeTruthy();
 });

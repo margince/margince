@@ -14,6 +14,7 @@ import {
 } from "../../design-system/listselection";
 import { Popover } from "../../design-system/popover";
 import { SelectionBar, SelectionCount } from "../../design-system/selectionbar";
+import { stable } from "../../format/collate";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useMomentChoice } from "./scheduledmoment";
@@ -28,6 +29,8 @@ import { Named } from "./scheduledsends.parts";
 import { MomentPanel } from "./scheduledsends.reschedule";
 
 const sendKey = (send: ScheduledSend) => send.id;
+const idsOf = (sends: readonly ScheduledSend[]) =>
+  sends.map(sendKey).sort(stable).join(" ");
 
 function rowOf(id: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`li[data-send="${id}"]`);
@@ -145,6 +148,10 @@ function BulkReschedule({
   const [opened, setOpened] = useState<readonly ScheduledSend[]>([]);
   const { zone, mixed } = sharedZone(opened, readerZone);
   const choice = useMomentChoice(zone, now);
+  // A tick changed while the picker was open closes it, so a save never moves
+  // a row the reader took out. A list read in another order changes nothing.
+  const stale = idsOf(opened) !== idsOf(ticked);
+  if (open && stale) setOpen(false);
   return (
     <Popover
       dialog
@@ -180,7 +187,7 @@ function BulkReschedule({
         choice={choice}
         pending={pending}
         onChoose={(chosen) => {
-          if (chosen.scheduled_at === undefined) return;
+          if (chosen.scheduled_at === undefined || stale) return;
           onMove(opened, chosen);
           setOpen(false);
         }}
@@ -217,8 +224,6 @@ export function QueueBulkBar({
         />
         <SelectionCount count={picked.selected.size} />
         <BulkReschedule
-          // A new set of ticks closes the picker, so a save never moves a row it no longer holds.
-          key={picked.selectedRows.map(sendKey).join(" ")}
           ticked={picked.selectedRows}
           now={now}
           readerZone={readerZone}
