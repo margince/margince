@@ -125,14 +125,14 @@ The rule for each role sits on top of the root, with its own gate.
 - `t-name`: the name of a group (a settings row, the legend of a fieldset), at medium weight and at
   the size of what it heads. The label of a field is quieter than its input. The name of a row is
   not quieter than its row.
-- `t-voice`, `t-voice-lead`, `t-voice-greeting`: what Margince wrote itself, in `Geist Serif`.
-  `t-voice` is for a sentence, `t-voice-lead` for the one sentence a screen leads with, and
-  `t-voice-greeting` for Home's greeting. A name, link or citation chip inside keeps the sans.
-  Put the class on an element that holds only Margince's words, never on a row with a name in it.
-
-  `SentenceList` sets the class on its sentences itself; `headline` gives the first one the lead
-  size. A task title takes the class when `subjectByMargince` (`lib/systemdisplay.ts`) says so.
-  These are the only reads of `--fontVoice*`; `census/rules/voice.census.ts` fails any other.
+- The voice is no `.t-*` class. What Margince wrote itself, or worked over with the connected AI,
+  is the `Voice` component (`voice.tsx`): `Geist Serif` in a speech bubble beside the Margince
+  mark. Its `size` names the role: `body` for a sentence, `lead` for the one sentence a screen
+  leads with, `greeting` for Home's greeting, and `task`, `story`, `headline` and `row` for
+  Home and the Daily. A name, link or citation inside keeps the sans. `SentenceList` and
+  `TaskDetailTitle` draw it for their sentences. `voice.css` reads `--fontVoice*` and dresses the
+  component, and `census/rules/voice.census.ts` fails a read, a selector or an old class anywhere
+  else.
 - `.t-danger` is declared after the roles. It weighs what a role weighs, so it has to be the later
   rule to win when used on top of one.
 
@@ -157,7 +157,8 @@ size or a lighter weight; there is no third neutral.
 
 Every radius in the tree reads a token: `--r-xs` 4, `--r-sm` 8 or `--r-full` the pill. A control,
 a card and a pane name their role (`--r-control`, `--r-md`, `--r-lg`), and all three read `--r-sm`.
-So every box rounds alike at every width. A raw px corner is a value that nobody chose. Every corner
+So every box rounds alike at every width. `--r-bubble` 20 is the speech bubble of `Voice`, which
+rounds well past the box it sits in so it reads as said. A raw px corner is a value that nobody chose. Every corner
 is a plain `border-radius`, round at the size its token names.
 
 ## A pane's ground is its depth
@@ -361,7 +362,7 @@ tint makes it easy to find at a glance for readers who can see it.
 
 | Primitive | For | File | Story |
 |---|---|---|---|
-| `Logomark` | The product's own "M". One mark, every fill on `currentColor`, so the shell chip and the onboarding speaker draw the same mark | `logomark.tsx` | ✅ |
+| `Logomark` | The product's own "M". One mark, every fill on `currentColor`, so the shell chip, the onboarding speaker and `Voice` draw the same mark | `logomark.tsx` | ✅ |
 | `.arrive` / `.arrive-stack` | The arrival motion: content fades in over `--dur-enter` and moves up over `--dur-move`, with `--stagger-enter` between each, four deep and then all together. A container whose children arrive says `.arrive-stack`, and its children need no class. The rule names `.wrap`, the page gutter of the shell, so every screen gets it. A stack container does not arrive itself (two fades inside each other make a weaker fade), so mark each level where a screen puts its blocks deeper. It plays when an element is added, which gives a tab panel its change while the tab strip stays still | `enter.css` | in every screen |
 | `--focus-ring` / `--focus-glow` / `--focus-ring-forced` | The focus ring, in three shapes. An outline for a control on a surface, drawn outside the box so it never changes the control's size. A glow for a control that is neither, such as a segmented button. A field takes `--focus-field` instead, a 1px ring in the focus edge plus the glow. `--focus-ring-forced` is only a `transparent` outline. A field pairs it with `--focus-field`, and a glowing control with `--focus-glow`, because `forced-colors` mode drops every box-shadow and paints the outline. A field drawn inside a frame takes it on the frame's `:focus-within`, and `census/rules/fieldfocus.census.ts` fails a field that turns its outline off with none. The offset stays per component: a control its container cuts off draws the ring inside itself. A fitness function refuses another spelling | `tokens.css` | — |
 | `--gapCards` / `--padCard` / `--padPanel` / `--gapActions` / `--gapPanes` / `--padPane` | The spacing roles: what a space is for, where `--space-N` says only how big it is. `--gapCards` goes between sibling surfaces, `--padCard` inside a bare card, `--padPanel` inside a panel (one step above the card, because the header band, rows and footer share that inset), `--gapActions` between two buttons side by side, `--gapPanes` between page columns side by side (the page gutter, so they line up with the inset of the box that scrolls; a column layout sets it as `column-gap` and keeps its own row gap), and `--padPane` inside a page pane. Change a role here and every screen moves with it. `check-ds-spacing-roles.sh` holds screen CSS to them. It also holds that a screen which spaces a primitive again says so in these words | `tokens.css` | — |
@@ -684,6 +685,7 @@ saved text. This keeps the signed-in user's logo out of that preview.
 |---|---|---|---|
 | `SourceEvidence` | The thing a task was read out of. It finds the kind of the source activity through the plain activity read. Then it draws an email in place through `SourceEmailPanel`, or offers a button for a meeting transcript. Both open whole through the host's `openerFor` (`useSourceOpener` in `lib/opensource.tsx`): the email as its full thread, the transcript in the shell's activity drawer. A source the host cannot open gets no button. Loading and withheld sources have their own states; readable non-email sources show their subject and date | `sourceevidence.tsx` | ✅ |
 | `SourceEmailPanel` | The message a task was read out of, drawn inside the task panel instead of in a second drawer. It makes its own read under `emailDetailKey`, so the server checks access again. Its envelope (From, To, Cc, the date and the note that Bcc is withheld) is `EmailEnvelope`, exported from `emailmessage.tsx` and drawn in the email drawer too. So both readings name the parties to a message one way. Without it, a reader took the header lines of the quoted history for those of the reply. No editor for who may read it, no filed links, no reply verb: `onOpenThread` offers **View full thread**, which opens the message whole in the email drawer. A withheld message shows nothing below the state, the subject and date included | `sourceemailpanel.tsx` | ✅ |
+| `Voice` | Every text Margince wrote, or worked over with the connected AI: evidence, hints, suggestions, a status sentence, a task it named. `Geist Serif` in a speech bubble (a hairline edge, a soft shadow, `--r-bubble` corners and a tail) beside a round avatar with the Margince mark, which is decorative. `size` picks the role: `body` (the default), `lead`, `greeting`, `task`, `story`, `headline` (smaller in the Daily's phone container) or `row`; `body`, `story` and `row` take the smaller avatar. `as` picks the element: `p` (the default), `span`, `div`, `li`, `h2`, `h3` or `h4`. A `span` sits in the line, so it stays valid inside a `<p>`, `<button>` or `<a>`. `continues` marks a bubble that another of the same message follows: the mark and the tail go to the last one. `id`, `aria-*` and `data-testid` pass through. It takes no `className` and no `style`, so a caller that needs layout wraps it. A link, a button or a citation inside keeps the sans | `voice.tsx` | ✅ |
 | `GeneratedText` | Generated activity text in the reader's language through the existing reader-rendering lane. It keeps the original while pending or unavailable, marks AI wording, and offers the original. List titles use `inline` inside their existing link; full text can render markdown. Its session cache checks access and source version before reuse. | `generatedtext.tsx` | ✅ |
 | `ReaderRendering` / `TranslateToggle` / `useReaderRendering` / `offersReaderRendering` | One note, mail, meeting, call or task read in the reader's own language. `ReaderRendering` keeps the press and hands its `children` function a `ReaderView`: the `body` and `subject` of the rendering while it is shown, and the `press`. The surface draws the words, original or rendered, in its own type, and sets `TranslateToggle` after the last word: **Translate**, then **Translating…**, then **See original**, in the link ink at the text's own size, tied to that word by a no-break space. A line limit cuts inline content, so `TimelineText` moves the press of a folded text onto its Show more line. While the rendering shows, the AI ✦ in `--aiText` stands before **See original**, and the press's tooltip says AI translated it for this reader only. The press follows a message in another language or in an unknown one, never beside one known to be in the reader's. Text already in the reader's language answers "already in your language". Nothing is stored: the rendering lives in the component's state. `ai_not_configured` and `too_long` get their own sentence, the rest go through `ErrorLine` | `readerrendering.tsx` | ✅ |
 | `CommitmentReview` | Withheld commitments beside their source: quoted words, the reason no current work was created, stated conditions and deadlines, and the review time. Reuses `Disclosure` and `Panel` | `commitmentreview.tsx` | ✅ |

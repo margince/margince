@@ -4,6 +4,7 @@
 import { createElement } from "react";
 import type { components } from "../api/schema";
 import { ProbabilityRing } from "../design-system/probabilityring";
+import { Voice } from "../design-system/voice";
 import { monthEndAfter, todayIn } from "../format/calendarday";
 import { formatMoneyWhole, formatPercent } from "../format/format";
 import { typedMinorUnits } from "../format/minorunits";
@@ -81,7 +82,7 @@ export function useDealCreateFields(
             percent,
           })
         : t("deals.createChance", { stage: stage.name, percent });
-    return createElement("span", { className: "t-voice" }, line);
+    return createElement(Voice, { as: "span" }, line);
   };
 
   // A quarter ends in month 3, 6, 9 or 12: the next one is the end after this.

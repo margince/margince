@@ -8,6 +8,7 @@ import {
   ReaderRendering,
   TranslateToggle,
 } from "../design-system/readerrendering";
+import { Voice } from "../design-system/voice";
 import { useLocale, useT } from "../i18n";
 import { useMe } from "../lib/session";
 import {
@@ -20,20 +21,25 @@ type Activity = components["schemas"]["Activity"];
 
 export function TaskDetailTitle({
   task,
-  voiceClass = "t-voice-lead",
+  voiceSize = "lead",
 }: Readonly<{
   task: Activity | undefined;
-  // The voice role a title Margince wrote takes; the reader's own stays sans.
-  voiceClass?: "t-voice-lead" | "t-voice-task";
+  // The voice size a title Margince wrote takes; the reader's own stays sans.
+  voiceSize?: "lead" | "task";
 }>) {
   const t = useT();
   if (!task) return t("tasks.detail");
-  return (
-    <span className={subjectByMargince(task) ? voiceClass : undefined}>
-      <GeneratedText activityId={task.id} display={task.system_display} inline>
-        {displayedSubject(task) ?? t("tasks.detail")}
-      </GeneratedText>
-    </span>
+  const subject = (
+    <GeneratedText activityId={task.id} display={task.system_display} inline>
+      {displayedSubject(task) ?? t("tasks.detail")}
+    </GeneratedText>
+  );
+  return subjectByMargince(task) ? (
+    <Voice as="span" size={voiceSize}>
+      {subject}
+    </Voice>
+  ) : (
+    <span>{subject}</span>
   );
 }
 

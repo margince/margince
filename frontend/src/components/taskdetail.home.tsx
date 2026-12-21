@@ -7,6 +7,7 @@ import type { components } from "../api/schema";
 import { Button, OverflowMenu } from "../design-system/atoms";
 import { Heading } from "../design-system/heading";
 import { MenuGroup } from "../design-system/overflowmenu";
+import { Voice } from "../design-system/voice";
 import { taskDueOnDay } from "../format/calendarday";
 import { formatNumber } from "../format/format";
 import { useNow } from "../format/now";
@@ -55,7 +56,6 @@ export function TaskHomeHead({
   look: TaskHomeLook;
   titleId?: string;
 }>) {
-  const voice = look.title ? look.title.voice : undefined;
   return (
     <>
       {task && <TaskHomeLine task={task} when={look.when} />}
@@ -64,10 +64,14 @@ export function TaskHomeHead({
         as="h2"
         id={titleId}
         tabIndex={-1}
-        className={`task-home-title${voice ? " t-voice-task" : ""}`}
+        className="task-home-title"
       >
-        {look.title?.text ?? (
-          <TaskDetailTitle task={task} voiceClass="t-voice-task" />
+        {look.title?.voice ? (
+          <Voice as="span" size="task">
+            {look.title.text}
+          </Voice>
+        ) : (
+          (look.title?.text ?? <TaskDetailTitle task={task} voiceSize="task" />)
         )}
       </Heading>
       {task?.links && task.links.length > 0 && (

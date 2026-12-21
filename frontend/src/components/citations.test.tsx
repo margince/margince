@@ -587,7 +587,9 @@ describe("SentenceList voice", () => {
         />
       </LocaleProvider>,
     );
-    expect(screen.getByText("Win the pilot.").className).toBe("t-voice");
+    const voiceOf = (text: string) =>
+      screen.getByText(text).closest("[data-voice]");
+    expect(voiceOf("Win the pilot.")?.getAttribute("data-voice")).toBe("body");
     rerender(
       <LocaleProvider initial="en">
         <SentenceList
@@ -596,7 +598,25 @@ describe("SentenceList voice", () => {
         />
       </LocaleProvider>,
     );
-    expect(screen.getByText("Win the pilot.").className).toBe("t-voice-lead");
-    expect(screen.getByText("Bring the CFO.").className).toBe("t-voice");
+    expect(voiceOf("Win the pilot.")?.getAttribute("data-voice")).toBe("lead");
+    expect(voiceOf("Bring the CFO.")?.getAttribute("data-voice")).toBe("body");
+  });
+
+  it("says a list as one run of bubbles with the mark on the last", () => {
+    render(
+      <LocaleProvider initial="en">
+        <SentenceList
+          sentences={[line("Win the pilot."), line("Bring the CFO.")]}
+        />
+      </LocaleProvider>,
+    );
+    const voiceOf = (text: string) =>
+      screen.getByText(text).closest("[data-voice]");
+    expect(voiceOf("Win the pilot.")?.hasAttribute("data-continues")).toBe(
+      true,
+    );
+    expect(voiceOf("Bring the CFO.")?.hasAttribute("data-continues")).toBe(
+      false,
+    );
   });
 });

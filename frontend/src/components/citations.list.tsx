@@ -1,6 +1,7 @@
 import { Badge, Button } from "../design-system/atoms";
 import { EmailReference } from "../design-system/emailreference";
 import { Popover } from "../design-system/popover";
+import { Voice } from "../design-system/voice";
 import { formatActivityWhen } from "../format/activitywhen";
 import { formatDate } from "../format/format";
 import { useLocale, useT } from "../i18n";
@@ -282,17 +283,16 @@ export function SentenceList({
       {lines.map((sentence, index) => (
         // Indexed: two sentences may read the same, and a text key merges them.
         // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced wholesale on every read, never reordered in place
-        <li key={index}>
+        <Voice
+          key={index}
+          as="li"
+          size={headline && !lead && index === 0 ? "lead" : "body"}
+          continues={index < lines.length - 1}
+        >
           {natures && <NatureBadge sentence={sentence} />}
-          <span
-            className={
-              headline && !lead && index === 0 ? "t-voice-lead" : "t-voice"
-            }
-          >
-            {sentence.text}
-          </span>
+          {sentence.text}
           {citations === "per-sentence" && citationsFor(shown[index] ?? [])}
-        </li>
+        </Voice>
       ))}
       {citations === "collected" && (
         <li className="co-brief-sources">
@@ -304,14 +304,14 @@ export function SentenceList({
   if (!lead) return list;
   return (
     <div className="co-brief-read">
-      <p className="co-brief-lead">
+      <div className="co-brief-lead">
         {/* No nature word: being set apart is the lead's mark; the lines
             under it need theirs to tell a suggestion from a fact. */}
-        <span className={headline ? "t-voice-lead" : "t-voice"}>
+        <Voice as="div" size={headline ? "lead" : "body"}>
           {lead.text}
-        </span>
-        {citations === "per-sentence" && citationsFor(leadShown ?? [])}
-      </p>
+          {citations === "per-sentence" && citationsFor(leadShown ?? [])}
+        </Voice>
+      </div>
       {list}
     </div>
   );

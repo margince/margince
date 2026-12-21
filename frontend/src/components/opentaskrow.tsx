@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { components } from "../api/schema";
 import { OverviewRow } from "../design-system/overviewcard";
 import { StatusBadge } from "../design-system/statusbadge";
+import { Voice } from "../design-system/voice";
 import { taskDueOnDay } from "../format/calendarday";
 import { formatNumber } from "../format/format";
 import { formatDueCompact } from "../format/format.dates";
@@ -131,11 +132,7 @@ export function OpenTaskRow({
       }
       title={
         title ??
-        (task.voice ? (
-          <span className="t-voice">{task.subject}</span>
-        ) : (
-          task.subject
-        ))
+        (task.voice ? <Voice as="span">{task.subject}</Voice> : task.subject)
       }
       sub={
         note ? (

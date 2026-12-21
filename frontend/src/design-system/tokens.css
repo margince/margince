@@ -380,6 +380,8 @@
   --r-control: var(--r-sm);
   --r-md: var(--r-sm);
   --r-lg: var(--r-sm);
+  /* A speech bubble rounds well past the box it sits in, so it reads as said. */
+  --r-bubble: 20px;
   --r-full: 9999px;
 
   /* The geometry of an interactive control, in ONE size. A button, a text

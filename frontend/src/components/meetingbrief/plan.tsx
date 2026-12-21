@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { Badge } from "../../design-system/atoms";
 import { Heading, type HeadingElement } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { firstCitations, SentenceList } from "../citations";
@@ -92,7 +93,7 @@ export function Headline({
           />
         </div>
         <p className="mb-sub">
-          <span className="t-voice">{objective.caveat}</span>
+          <Voice as="span">{objective.caveat}</Voice>
         </p>
       </section>
     );
@@ -232,7 +233,7 @@ export function PlanRun({
               />
               <p className="mb-sub">
                 <em>{t("contact.meeting.question.listenFor")}</em>{" "}
-                <span className="t-voice">{question.listen_for}</span>
+                <Voice as="span">{question.listen_for}</Voice>
               </p>
             </div>
           </li>
@@ -321,7 +322,7 @@ export function LikelyAsks({
               onOpenEmail={onOpenEmail}
             />
             <p className="mb-sub">
-              <span className="t-voice">{ask.prepare}</span>
+              <Voice as="span">{ask.prepare}</Voice>
             </p>
           </li>
         ))}

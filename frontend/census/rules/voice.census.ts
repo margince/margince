@@ -3,24 +3,34 @@
 
 // Margince speaks in one voice, from one place.
 //
-// The `.t-voice` roles in base.css are the only rules that read the voice
-// tokens. A copy in a feature's sheet drifts the day the voice changes.
+// A screen sets Margince's words with `Voice` (design-system/voice.tsx), and
+// voice.css is the sheet that reads the voice tokens and dresses the component.
+// A copy in a feature drifts the day the voice changes.
 //
-// Two spellings bring a copy back:
-//  (a) a read of a `--fontVoice*` token, or of `--fontFamilySerif`, in any
-//      stylesheet or string other than the two sources;
+// Four spellings bring a copy back:
+//  (a) a read of a `--fontVoice*` token anywhere but tokens.css and voice.css,
+//      or of `--fontFamilySerif` anywhere but tokens.css and base.css (the
+//      Daily's editorial furniture, which is no voice);
 //  (b) the serif's name ("Geist Serif", or its fallback "Newsreader") anywhere
-//      but tokens.css and the font faces that load it.
+//      but tokens.css and the font faces that load it;
+//  (c) a `t-voice` class name anywhere under src/, tests and comments included;
+//  (d) a stylesheet other than voice.css that selects the component's classes
+//      or attributes, which would change its look past its props.
 
 import type { CensusFile, CensusRule } from "../tree";
 
 export const TOKENS = "src/design-system/tokens.css";
-export const ROLES = "src/design-system/base.css";
+export const VOICE_SHEET = "src/design-system/voice.css";
+export const EDITORIAL = "src/design-system/base.css";
 // The @font-face rules that load the serif name it; they dress nothing.
 export const FACES = "src/fonts.css";
 
-const VOICE_READ = /var\(\s*--(fontVoice[A-Za-z]*|fontFamilySerif)\s*[,)]/g;
+const VOICE_TOKEN_READ = /var\(\s*--(fontVoice[A-Za-z]*)\s*[,)]/g;
+const SERIF_READ = /var\(\s*--(fontFamilySerif)\s*[,)]/g;
 const SERIF_NAME = /Geist Serif|Newsreader/g;
+const ROLE_CLASS = /(?<![\w-])t-voice(?:-[a-z]+)*(?![\w-])/g;
+const COMPONENT_SELECTOR =
+  /\.voice(?:-avatar|-bubble)?(?![\w-])|\[data-(?:voice|continues)(?![\w-])/g;
 
 /** Comments blanked, keeping every line, so prose about the voice is not a read. */
 const withoutComments = (text: string, file: string) =>
@@ -36,54 +46,89 @@ const withoutComments = (text: string, file: string) =>
 const lineOf = (text: string, index: number) =>
   text.slice(0, index).split("\n").length;
 
-/** Every place one source text speaks in the voice without wearing a role. */
+const at = (file: string, text: string, match: RegExpMatchArray) =>
+  `${file}:${lineOf(text, match.index ?? 0)}`;
+
+/** Every token read, serif name and stray selector in one shipped source. */
 export function voiceViolations(file: string, text: string): string[] {
   const body = withoutComments(text, file);
-  const reads =
-    file === TOKENS || file === ROLES
+  const tokenReads =
+    file === TOKENS || file === VOICE_SHEET
       ? []
-      : [...body.matchAll(VOICE_READ)].map(
+      : [...body.matchAll(VOICE_TOKEN_READ)].map(
           (match) =>
-            `${file}:${lineOf(body, match.index ?? 0)} reads --${match[1]} — wear t-voice, t-voice-lead or t-voice-greeting instead`,
+            `${at(file, body, match)} reads --${match[1]}: set the words with <Voice> instead`,
+        );
+  const serifReads =
+    file === TOKENS || file === EDITORIAL
+      ? []
+      : [...body.matchAll(SERIF_READ)].map(
+          (match) =>
+            `${at(file, body, match)} reads --${match[1]}: set the words with <Voice> instead`,
         );
   const names =
     file === TOKENS || file === FACES
       ? []
       : [...body.matchAll(SERIF_NAME)].map(
           (match) =>
-            `${file}:${lineOf(body, match.index ?? 0)} names the serif — the voice's face is --fontFamilySerif in tokens.css`,
+            `${at(file, body, match)} names the serif: the voice's face is --fontFamilySerif in tokens.css`,
         );
-  return [...reads, ...names];
+  const selectors =
+    file.endsWith(".css") && file !== VOICE_SHEET
+      ? [...body.matchAll(COMPONENT_SELECTOR)].map(
+          (match) =>
+            `${at(file, body, match)} selects ${match[0]}: a Voice changes only through its props`,
+        )
+      : [];
+  return [...tokenReads, ...serifReads, ...names, ...selectors];
 }
 
-// Every source the app ships. A test naming a token is its
-// assertion, and a `.d.ts` sets no face.
-const SOURCE = /\.(css|html|[cm]?[jt]sx?)$/;
-const NOT_SOURCE = /\.test\.[cm]?[jt]sx?$|\.d\.ts$/;
+/** Every `t-voice` class name in one file, comments included. */
+export function roleClassNames(file: string, text: string): string[] {
+  return [...text.matchAll(ROLE_CLASS)].map(
+    (match) =>
+      `${at(file, text, match)} names ${match[0]}: the voice is the <Voice> component now`,
+  );
+}
 
-const isSource = (file: CensusFile) =>
-  file.area === "src" && SOURCE.test(file.path) && !NOT_SOURCE.test(file.path);
+// A test naming a token is its assertion, so only (c) reads a test; a `.d.ts`
+// sets no face.
+const SOURCE = /\.(css|html|mdx|[cm]?[jt]sx?)$/;
+const NOT_SHIPPED = /\.test\.[cm]?[jt]sx?$/;
+const DECLARATION = /\.d\.ts$/;
 
-const ROLE_NAMES = ["t-voice", "t-voice-lead", "t-voice-greeting"];
+const isShipped = (file: string) => !NOT_SHIPPED.test(file);
 
 export const rule: CensusRule = {
   name: "voice",
-  corpus: (tree) => tree.files.filter(isSource),
-  // The roles must exist and read the tokens: a rule that read neither source
-  // would report every copy as the only one.
+  corpus: (tree) =>
+    tree.files.filter(
+      (file) =>
+        file.area === "src" &&
+        SOURCE.test(file.path) &&
+        !DECLARATION.test(file.path),
+    ),
+  // The sheet must exist and read every voice token, or a rule that read
+  // neither source would report every copy as the only one.
   floors: (corpus) => {
-    const roles = corpus.find((file) => file.rel === ROLES)?.text ?? "";
+    const sheet = corpus.find((file) => file.rel === VOICE_SHEET)?.text ?? "";
     const tokens = corpus.find((file) => file.rel === TOKENS)?.text ?? "";
+    const declared = [...tokens.matchAll(/(--fontVoice[A-Za-z]*)\s*:/g)].map(
+      (match) => match[1],
+    );
     return [
-      ...ROLE_NAMES.filter(
-        (name) => !new RegExp(`\\.${name}(?![\\w-])[^{]*\\{`).test(roles),
-      ).map((name) => `base.css declares no .${name} role`),
-      ...(/--fontVoice:/.test(tokens)
+      ...(declared.length > 0
         ? []
         : ["tokens.css declares no --fontVoice token"]),
+      ...declared
+        .filter((token) => !sheet.includes(`var(${token})`))
+        .map((token) => `voice.css never reads ${token}`),
     ];
   },
-  visit: (file) => voiceViolations(file.rel, file.text),
+  visit: (file) => [
+    ...(isShipped(file.rel) ? voiceViolations(file.rel, file.text) : []),
+    ...roleClassNames(file.rel, file.text),
+  ],
   advice:
-    "Put Margince's own words in the serif with the t-voice, t-voice-lead or t-voice-greeting class (design-system/base.css); never read --fontVoice* or the serif in a feature.",
+    "Set Margince's own words with <Voice size as> (design-system/voice.tsx); never a t-voice class, a --fontVoice* read, or a selector on the Voice's classes outside voice.css.",
 };
