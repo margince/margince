@@ -34,7 +34,7 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	timeout := adminadmit.ReadTimeout
-	if in.Source != nil && string(*in.Source) == repairSourceVerdict {
+	if in.Source != nil && (string(*in.Source) == repairSourceVerdict || string(*in.Source) == repairSourceReply) {
 		timeout = 2 * time.Minute
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), timeout)
@@ -48,17 +48,23 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 		source = string(*in.Source)
 	}
 	scope, err := previewReviewScope(in)
-	if err != nil || (source != repairSourceVerdict && scope.Narrowed()) {
+	// The reply repair re-judges only chosen mail, never every judged message.
+	scoped := source == repairSourceVerdict || source == repairSourceReply
+	if err != nil || (!scoped && scope.Narrowed()) || (source == repairSourceReply && !scope.Narrowed()) {
 		httperr.Write(w, r, apperrors.ErrInvalidArgument)
 		return
 	}
 	var review datatask.ReviewRequest
-	if source == repairSourceVerdict {
+	if scoped {
 		classifier := h.classifier
 		if classifier == nil {
 			classifier = NewOwedClassifier(h.pool, nil, h.now, slog.Default())
 		}
-		review, err = classifier.previewHomeRepairVerdicts(ctx, after, scope, in.Limit, h.now())
+		if source == repairSourceReply {
+			review, err = previewHomeRepairReplies(ctx, h.pool, classifier.brain, after, scope, in.Limit, h.now(), h.now)
+		} else {
+			review, err = classifier.previewHomeRepairVerdicts(ctx, after, scope, in.Limit, h.now())
+		}
 	} else {
 		err = InstallationDB(h.pool).Tx(ctx, func(tx pgx.Tx) error {
 			var err error

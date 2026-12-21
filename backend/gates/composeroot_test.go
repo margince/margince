@@ -155,7 +155,8 @@ const (
 	// Raised by 2 for delivery and refusal regression tests.
 	// Raised by 1 for the demo Home writer and its reader, version and correction checks.
 	// Raised by 1 for the narrowed classification review cases.
-	composeRootTestFiles = 2_008
+	// Raised by 2 for the reviewed reply verdict cases.
+	composeRootTestFiles = 2_010
 	// Earlier raises below give production and test lines for private compose code.
 	// Shared figure floor (+107) and attention zone lookup import (+1).
 	// Two capture certification paths (+249, +62), health footer (+58 tests).
@@ -382,7 +383,8 @@ const (
 	// Raised by 9 for Home delivery checks and task settlement.
 	// Raised by 40 for the shared Home and Worklist read of current tasks and deals.
 	// Raised by 24 for the narrowed classification review request.
-	composeRootProductionLines = 241_799
+	// Raised by 200 for the reviewed reply verdict repair.
+	composeRootProductionLines = 241_999
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -549,7 +551,8 @@ const (
 	// Raised by 235 for delivery and refusal regression tests.
 	// Raised by 225 for the demo Home writer and its reader, version and correction checks.
 	// Raised by 123 for the narrowed classification review cases.
-	composeRootTestLines = 381_488
+	// Raised by 200 for the reviewed reply verdict cases.
+	composeRootTestLines = 381_688
 )
 
 // A read under these floors stopped early or read the wrong place, and would

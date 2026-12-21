@@ -16457,6 +16457,9 @@ func (e HomeRepairTaskAction) Valid() bool {
 const (
 	HomeRepairTaskAfterVerdictAsksUs    HomeRepairTaskAfterVerdict = "asks_us"
 	HomeRepairTaskAfterVerdictInformsUs HomeRepairTaskAfterVerdict = "informs_us"
+	HomeRepairTaskAfterVerdictNegative  HomeRepairTaskAfterVerdict = "negative"
+	HomeRepairTaskAfterVerdictNeutral   HomeRepairTaskAfterVerdict = "neutral"
+	HomeRepairTaskAfterVerdictPositive  HomeRepairTaskAfterVerdict = "positive"
 )
 
 // Valid indicates whether the value is a known member of the HomeRepairTaskAfterVerdict enum.
@@ -16465,6 +16468,12 @@ func (e HomeRepairTaskAfterVerdict) Valid() bool {
 	case HomeRepairTaskAfterVerdictAsksUs:
 		return true
 	case HomeRepairTaskAfterVerdictInformsUs:
+		return true
+	case HomeRepairTaskAfterVerdictNegative:
+		return true
+	case HomeRepairTaskAfterVerdictNeutral:
+		return true
+	case HomeRepairTaskAfterVerdictPositive:
 		return true
 	default:
 		return false
@@ -16475,6 +16484,9 @@ func (e HomeRepairTaskAfterVerdict) Valid() bool {
 const (
 	HomeRepairTaskBeforeVerdictAsksUs    HomeRepairTaskBeforeVerdict = "asks_us"
 	HomeRepairTaskBeforeVerdictInformsUs HomeRepairTaskBeforeVerdict = "informs_us"
+	HomeRepairTaskBeforeVerdictNegative  HomeRepairTaskBeforeVerdict = "negative"
+	HomeRepairTaskBeforeVerdictNeutral   HomeRepairTaskBeforeVerdict = "neutral"
+	HomeRepairTaskBeforeVerdictPositive  HomeRepairTaskBeforeVerdict = "positive"
 )
 
 // Valid indicates whether the value is a known member of the HomeRepairTaskBeforeVerdict enum.
@@ -16484,6 +16496,12 @@ func (e HomeRepairTaskBeforeVerdict) Valid() bool {
 		return true
 	case HomeRepairTaskBeforeVerdictInformsUs:
 		return true
+	case HomeRepairTaskBeforeVerdictNegative:
+		return true
+	case HomeRepairTaskBeforeVerdictNeutral:
+		return true
+	case HomeRepairTaskBeforeVerdictPositive:
+		return true
 	default:
 		return false
 	}
@@ -16492,6 +16510,7 @@ func (e HomeRepairTaskBeforeVerdict) Valid() bool {
 // Defines values for HomeRepairTaskSource.
 const (
 	HomeRepairTaskSourceApproval   HomeRepairTaskSource = "approval"
+	HomeRepairTaskSourceReply      HomeRepairTaskSource = "reply"
 	HomeRepairTaskSourceSettlement HomeRepairTaskSource = "settlement"
 	HomeRepairTaskSourceSuggestion HomeRepairTaskSource = "suggestion"
 	HomeRepairTaskSourceTask       HomeRepairTaskSource = "task"
@@ -16502,6 +16521,8 @@ const (
 func (e HomeRepairTaskSource) Valid() bool {
 	switch e {
 	case HomeRepairTaskSourceApproval:
+		return true
+	case HomeRepairTaskSourceReply:
 		return true
 	case HomeRepairTaskSourceSettlement:
 		return true
@@ -32893,6 +32914,7 @@ func (e RelinkActivityJSONBodyEntityType) Valid() bool {
 // Defines values for PreviewHomeRepairJSONBodySource.
 const (
 	PreviewHomeRepairJSONBodySourceApproval   PreviewHomeRepairJSONBodySource = "approval"
+	PreviewHomeRepairJSONBodySourceReply      PreviewHomeRepairJSONBodySource = "reply"
 	PreviewHomeRepairJSONBodySourceSettlement PreviewHomeRepairJSONBodySource = "settlement"
 	PreviewHomeRepairJSONBodySourceSuggestion PreviewHomeRepairJSONBodySource = "suggestion"
 	PreviewHomeRepairJSONBodySourceTask       PreviewHomeRepairJSONBodySource = "task"
@@ -32903,6 +32925,8 @@ const (
 func (e PreviewHomeRepairJSONBodySource) Valid() bool {
 	switch e {
 	case PreviewHomeRepairJSONBodySourceApproval:
+		return true
+	case PreviewHomeRepairJSONBodySourceReply:
 		return true
 	case PreviewHomeRepairJSONBodySourceSettlement:
 		return true
@@ -84149,15 +84173,15 @@ type ActivateHomeRepairJSONBody struct {
 
 // PreviewHomeRepairJSONBody defines parameters for PreviewHomeRepair.
 type PreviewHomeRepairJSONBody struct {
-	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for source `verdict`.
+	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
 	ActivityIds *[]openapi_types.UUID `json:"activity_ids,omitempty"`
 	After       *openapi_types.UUID   `json:"after,omitempty"`
 	Limit       int                   `json:"limit" maximum:"1000" minimum:"1"`
 
-	// OccurredFrom Review only mail that occurred at or after this time. Only for source `verdict`.
+	// OccurredFrom Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.
 	OccurredFrom *time.Time `json:"occurred_from,omitempty"`
 
-	// OccurredTo Review only mail that occurred before this time. Only for source `verdict`.
+	// OccurredTo Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.
 	OccurredTo *time.Time                       `json:"occurred_to,omitempty"`
 	Source     *PreviewHomeRepairJSONBodySource `json:"source,omitempty"`
 }

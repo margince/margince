@@ -19435,7 +19435,10 @@
                         "after_verdict": {
                           "enum": [
                             "asks_us",
-                            "informs_us"
+                            "informs_us",
+                            "positive",
+                            "negative",
+                            "neutral"
                           ],
                           "type": "string",
                           "x-extensible-enum": true
@@ -19443,7 +19446,10 @@
                         "before_verdict": {
                           "enum": [
                             "asks_us",
-                            "informs_us"
+                            "informs_us",
+                            "positive",
+                            "negative",
+                            "neutral"
                           ],
                           "type": "string",
                           "x-extensible-enum": true
@@ -19467,6 +19473,7 @@
                             "approval",
                             "suggestion",
                             "verdict",
+                            "reply",
                             "settlement"
                           ],
                           "type": "string",
@@ -29580,7 +29587,7 @@
             "additionalProperties": false,
             "properties": {
               "activity_ids": {
-                "description": "Review only these captured messages, one to 25. An empty list is refused. Only for source `verdict`.",
+                "description": "Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.",
                 "items": {
                   "format": "uuid",
                   "type": "string"
@@ -29600,12 +29607,12 @@
                 "type": "integer"
               },
               "occurred_from": {
-                "description": "Review only mail that occurred at or after this time. Only for source `verdict`.",
+                "description": "Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.",
                 "format": "date-time",
                 "type": "string"
               },
               "occurred_to": {
-                "description": "Review only mail that occurred before this time. Only for source `verdict`.",
+                "description": "Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.",
                 "format": "date-time",
                 "type": "string"
               },
@@ -29616,6 +29623,7 @@
                   "approval",
                   "suggestion",
                   "verdict",
+                  "reply",
                   "settlement"
                 ],
                 "type": "string"

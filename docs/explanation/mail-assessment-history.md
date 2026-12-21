@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/compose/homerepairplan.go backend/internal/compose/homerepairverdict.go backend/internal/modules/activities/owedreview.go backend/internal/modules/ai/pricing.go scripts/mail-assessment-inventory.sql -->
+<!-- describes: backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/compose/homerepairplan.go backend/internal/compose/homerepairverdict.go backend/internal/compose/homerepairreply.go backend/internal/modules/activities/owedreview.go backend/internal/modules/activities/replyreview.go backend/internal/modules/ai/pricing.go scripts/mail-assessment-inventory.sql -->
 # Should a new mail classifier change old decisions?
 
 Leave existing decisions alone. A reviewed proposal for a narrow class of machine mistakes could
@@ -82,8 +82,22 @@ holds the rest: a human edit, a thread another reader holds and any untraceable 
 protected and show a reason. Preview reads and model calls need `data_task:read`; activation
 needs `data_task:update`, the access the existing repair already requires. A rewrite is audited
 with the run, the old verdict and the new one. The count of the reviewed page is the estimate
-before confirming. Deal verdicts, the capture classification, a reader or mailbox filter and a
-cost figure are not part of this slice.
+before confirming. Deal verdicts, the attention label, a reader or mailbox filter and a cost
+figure are not part of this slice.
+
+## Re-run the reply verdict on chosen mail
+
+The same preview takes `source` set to `reply` for the reply verdict the capture classifier
+judged on inbound mail. It re-asks that classifier about the stored text only, and a confident
+answer that differs from the stored one is offered as a rewrite. It must name chosen mail
+(`activity_ids` or a window), so it is never a walk over every judged message. The attention
+label is not re-run, because it keeps no author record to protect.
+
+A verdict is rewritten only while its history and audit show a machine as the last author. Any
+human correction, a mail with an incomplete body or a mail the model may not read stays protected
+and shows a reason. A rewrite adds a history row and an audit entry naming the run, and a
+rewritten verdict is itself protected from a second rewrite. Access and activation are as for the
+owed verdict.
 
 ## Synthetic checks and stop conditions
 

@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package compose
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"maps"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/compose/integration"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+func TestReviewedReplyVerdictIsNarrowedAndProtected(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	now := clocktest.Now(t).UTC().Truncate(time.Second)
+	permissions := integration.AdminPerms
+	permissions.Objects = maps.Clone(permissions.Objects)
+	permissions.Objects["data_task"] = principal.ObjectGrant{Read: true, Update: true}
+	operator := e.As(e.AdminUser, nil, permissions)
+	system := principal.SystemActing(operator, "system:review-fixture")
+	store := activities.NewStore(e.DB())
+	var mail [2]ids.UUID
+	for i := range mail {
+		when := now.AddDate(0, -i*4, 0)
+		activity, _, err := e.Activities.LogActivity(system, activities.LogActivityInput{Kind: "email", Direction: new("inbound"), Subject: new(fmt.Sprintf("Offer %d", i)), Body: new("Yes, please go ahead with the offer."), Source: "seed", OccurredAt: &when})
+		if err != nil {
+			t.Fatal(err)
+		}
+		mail[i] = ids.UUID(activity.Id)
+		if wrote, err := store.SetReplyVerdict(system, mail[i], activities.ReplyVerdictNeutral, "old-model"); err != nil || !wrote {
+			t.Fatalf("seed verdict: %v %v", wrote, err)
+		}
+	}
+	brain := replyReviewBrain{text: `{"results":[{"id":"m1","label":"other","confidence":0.95,"reply":"positive"},{"id":"m2","label":"other","confidence":0.95,"reply":"positive"}]}`}
+	server := &Server{dataTaskHandlers: dataTaskHandlers{pool: e.Pool, clock: func() time.Time { return now }, classifier: NewOwedClassifier(e.Pool, brain, func() time.Time { return now }, slog.Default())}, log: slog.Default()}
+	preview := func(body string) (int, []crmcontracts.HomeRepairTask) {
+		response := httptest.NewRecorder()
+		server.PreviewHomeRepair(response, httptest.NewRequest(http.MethodPost, "/v1/admin/home-repair/preview", bytes.NewBufferString(body)).WithContext(operator))
+		var wire crmcontracts.HomeRepairReview
+		if response.Code == http.StatusOK {
+			if err := json.Unmarshal(response.Body.Bytes(), &wire); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return response.Code, wire.Tasks
+	}
+	if code, _ := preview(`{"source":"reply","limit":25}`); code != http.StatusBadRequest {
+		t.Fatalf("an unnarrowed reply review answered %d, want 400", code)
+	}
+	code, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"activity_ids":[%q]}`, mail[1]))
+	if code != http.StatusOK || len(tasks) != 1 || tasks[0].Action != crmcontracts.HomeRepairTaskActionReclassifyMessage || ids.UUID(tasks[0].Id) != mail[1] {
+		t.Fatalf("by id: status %d tasks %+v", code, tasks)
+	}
+	if code, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"occurred_from":%q}`, now.AddDate(0, -1, 0).Format(time.RFC3339))); code != http.StatusOK || len(tasks) != 1 || ids.UUID(tasks[0].Id) != mail[0] {
+		t.Fatalf("window: status %d tasks %+v", code, tasks)
+	}
+	candidate := activities.ReplyReviewCandidate{}
+	if err := e.DB().Tx(operator, func(tx pgx.Tx) error {
+		var err error
+		candidate, err = activities.ReplyReviewTx(operator, tx, mail[1], classifyBodyLimit)
+		if err != nil {
+			return err
+		}
+		wrote, err := activities.ApplyReviewedReplyVerdictTx(operator, tx, candidate, activities.ReplyVerdictPositive, "classification_changed", ids.NewV7(), classifyBodyLimit)
+		if !wrote {
+			t.Fatal("the reviewed rewrite did not apply")
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if e.WsCount(t, "SELECT count(*) FROM activity WHERE id=@id AND reply_verdict='positive' AND reply_verdict_by=@by", pgx.NamedArgs{"id": mail[1], "by": activities.ReviewedReplyClassifier}) != 1 ||
+		e.WsCount(t, "SELECT count(*) FROM activity_reply_verdict_history WHERE activity_id=@id AND verdict='positive' AND NOT is_human", pgx.NamedArgs{"id": mail[1]}) != 1 {
+		t.Fatal("the rewrite left no verdict or history row")
+	}
+	if _, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"activity_ids":[%q]}`, mail[1])); len(tasks) != 1 || tasks[0].Action != crmcontracts.HomeRepairTaskActionHumanReview {
+		t.Fatalf("a rewritten verdict is not protected: %+v", tasks)
+	}
+	if err := store.CorrectReplyVerdict(operator, mail[0], new(activities.ReplyVerdictNegative)); err != nil {
+		t.Fatal(err)
+	}
+	if _, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"activity_ids":[%q]}`, mail[0])); len(tasks) != 1 || tasks[0].Reason != "human_changed_or_provenance_missing" {
+		t.Fatalf("a human correction is not protected: %+v", tasks)
+	}
+}
