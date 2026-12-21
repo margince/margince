@@ -90,8 +90,10 @@ var leadHasInboundSQL = auth.LiveLeadInquiryClause("lead")
 
 const liveUnansweredLead = "archived_at IS NULL AND first_response_at IS NULL"
 
-var workableLead = "archived_at IS NULL AND merged_into_id IS NULL AND " + LeadStatusRungSQL("lead.status", false) + " >= 0"
-var openUnansweredLead = workableLead + " AND first_response_at IS NULL"
+var (
+	workableLead       = "archived_at IS NULL AND merged_into_id IS NULL AND " + LeadStatusRungSQL("lead.status", false) + " >= 0"
+	openUnansweredLead = workableLead + " AND first_response_at IS NULL"
+)
 
 var leadOwesAReplySQL = openUnansweredLead + " AND " + leadHasInboundSQL
 
