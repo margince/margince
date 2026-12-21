@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -193,18 +194,8 @@ func TestMailQueueRecovery(t *testing.T) {
 	db := InstallationDB(e.Pool)
 	id := seedHeldThreadMail(t, e, "notification", "robot@example.test", "Notice")
 	args := pgx.StrictNamedArgs{"id": id}
-	exec := func(sql string) {
-		t.Helper()
-		if err := db.Tx(ctx, func(tx pgx.Tx) error { _, err := tx.Exec(ctx, sql, args); return err }); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := db.Tx(ctx, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE capture_import SET user_id=@admin WHERE activity_id=@id`, pgx.StrictNamedArgs{"id": id, "admin": e.AdminUser})
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
+	exec := func(sql string) { t.Helper(); e.WsExec(t, sql, args) }
+	e.WsExec(t, `UPDATE capture_import SET user_id=@admin WHERE activity_id=@id`, pgx.StrictNamedArgs{"id": id, "admin": e.AdminUser})
 	exec(`UPDATE activity SET audience='workspace',audience_reason=NULL,sender_is_machine=true,body='Uncertain message' WHERE id=@id`)
 	queue := func() { exec(`UPDATE capture_import SET mail_due_at=now()-interval '1 second' WHERE activity_id=@id`) }
 	queue()
@@ -215,34 +206,33 @@ func TestMailQueueRecovery(t *testing.T) {
 		}
 	}
 	drain(true)
-	if err := db.Tx(ctx, func(tx pgx.Tx) error {
-		leases, err := capture.PendingOwnerMail(ctx, tx)
-		if err == nil && len(leases) != 1 {
-			t.Errorf("paused leases %d", len(leases))
-		}
-		return err
-	}); err != nil {
-		t.Fatal(err)
+	if leases, err := capture.DueOwnerMail(ctx, db, idleMailPool); err != nil || len(leases) != 1 {
+		t.Fatalf("paused leases %d, err %v", len(leases), err)
 	}
 	drain(false)
 	queue()
 	drain(false)
-	var deferred bool
-	if err := db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT mail_due_at>now() FROM capture_import WHERE activity_id=@id`, args).Scan(&deferred)
-	}); err != nil || !deferred {
-		t.Fatalf("disabled route lost work: %v", err)
+	if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND mail_due_at>now()`, args) != 1 {
+		t.Fatal("disabled route lost work")
 	}
 	exec(`UPDATE activity SET body='A file was shared with you.' WHERE id=@id`)
 	queue()
+	leases, err := capture.DueOwnerMail(ctx, db, idleMailPool)
+	if err != nil || len(leases) != 1 {
+		t.Fatalf("due leases %d, err %v", len(leases), err)
+	}
+	exec(`UPDATE capture_import SET mail_due_at=mail_due_at-interval '1 second' WHERE activity_id=@id`)
+	if err := processOwnerMail(ctx, db, identityServiceFor(db), e.Activities, nil, leases[0]); !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("expected reschedule conflict, got %v", err)
+	}
+	if e.WsCount(t, `SELECT count(*) FROM activity_mail_assessment WHERE activity_id=@id`, args) != 0 {
+		t.Fatal("lost checkpoint committed a prediction")
+	}
 	drain(false)
 	queue()
 	drain(false)
-	var n int
-	if err := db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT count(*) FROM activity_mail_assessment m JOIN capture_import i ON i.activity_id=m.activity_id AND i.user_id=m.reader_id WHERE i.activity_id=@id AND i.mail_due_at IS NULL AND m.version=1 AND m.work='automation'`, args).Scan(&n)
-	}); err != nil || n != 1 {
-		t.Fatalf("expected one checkpoint, got %d (%v)", n, err)
+	if n := e.WsCount(t, `SELECT count(*) FROM activity_mail_assessment m JOIN capture_import i ON i.activity_id=m.activity_id AND i.user_id=m.reader_id WHERE i.activity_id=@id AND i.mail_due_at IS NULL AND m.version=1 AND m.work='automation'`, args); n != 1 {
+		t.Fatalf("expected one checkpoint, got %d", n)
 	}
 
 	exec(`UPDATE activity SET body='',subject='' WHERE id=@id`)
@@ -502,8 +492,8 @@ func TestSettledThreadRefreshesOwnerMailAfterPrivacyReview(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
-		if err := active.Checkpoint(ctx, tx, capture.FinishMail); err != nil {
-			return err
+		if err := active.Checkpoint(ctx, tx, capture.FinishMail); !errors.Is(err, apperrors.ErrConflict) {
+			return fmt.Errorf("expected checkpoint conflict, got %v", err)
 		}
 		leases, err := capture.PendingOwnerMail(ctx, tx)
 		if err != nil {

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/config"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -39,6 +40,26 @@ func MailQueueEnabled(ctx context.Context) bool { return config.Enabled(ctx, Que
 type MailLease struct {
 	Activity, Reader ids.UUID
 	Imported, Until  time.Time
+}
+
+// MailPressure leaves connections for interactive work.
+func MailPressure(db *database.DB) bool {
+	s := db.Pool().Stat()
+	return s.AcquiredConns()*5 >= s.MaxConns()*4
+}
+
+// DueOwnerMail releases the page locks before any reader work starts.
+func DueOwnerMail(ctx context.Context, db *database.DB, pressure func(*database.DB) bool) ([]MailLease, error) {
+	if !MailQueueEnabled(ctx) || pressure(db) {
+		return nil, nil
+	}
+	var leases []MailLease
+	err := db.Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		leases, err = PendingOwnerMail(ctx, tx)
+		return err
+	})
+	return leases, err
 }
 
 // PendingOwnerMail samples both ends of the due index. The oldest row
@@ -102,13 +123,16 @@ const (
 	WaitForMail
 )
 
-// Checkpoint ignores a late result if the lease has been replaced.
+// Checkpoint rejects a lost claim so the local transaction rolls back its prediction.
 func (l MailLease) Checkpoint(ctx context.Context, tx pgx.Tx, disposition MailDisposition) error {
 	args := l.args()
 	args["retry"], args["waiting"] = disposition == RetryMail, disposition == WaitForMail
-	_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_waiting=@waiting,mail_due_at=CASE WHEN @retry THEN
+	tag, err := tx.Exec(ctx, `UPDATE capture_import SET mail_waiting=@waiting,mail_due_at=CASE WHEN @retry THEN
  now()+greatest(interval '5 minutes',least(interval '24 hours',(now()-imported_at)/2)) END
  WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease`, args)
+	if err == nil && tag.RowsAffected() == 0 {
+		return apperrors.ErrConflict
+	}
 	return err
 }
 
