@@ -15,14 +15,9 @@ import (
 )
 
 // owedReadBudget is how long one of the pass's reads may run before Postgres
-// cuts it. The unjudged backlog walks the whole waiting thread query, the
-// stale read and the answered-request read scan a workspace's mail, and on a
-// large mailbox each can pass the general StatementCeiling while still making
-// progress. A cut read fails the workspace's pass and, through the
-// installation walk, the hour's run.
-//
-// Two minutes is the pass's own bound: the job runs hourly and reads before
-// any model call, so no connection is held across one.
+// cuts it. On a large mailbox each read can pass the general StatementCeiling
+// while still making progress, and a cut read fails the hour's whole run.
+// The reads come before any model call, so no connection waits on one.
 const owedReadBudget = 2 * time.Minute
 
 // owedReadTx is tx for a read the owed-verdict pass makes. The budget covers
