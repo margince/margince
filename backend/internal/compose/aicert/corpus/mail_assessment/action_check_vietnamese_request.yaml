@@ -1,0 +1,21 @@
+name: action_check_vietnamese_request
+task: mail_assessment
+site: action_check
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+fixture:
+  subject: "Báo giá gói triển khai"
+  body: |-
+    Chào anh Khoa,
+
+    Anh gửi giúp em báo giá gói triển khai trước thứ Sáu nhé.
+
+    Cảm ơn anh,
+    Thu
+expect:
+  outcome: accepted
+  answer: "yes"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.
