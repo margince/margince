@@ -4,10 +4,10 @@ site: classification
 source: hand_authored
 sanitized_by: hand_authored/claude-opus-5-5
 fixture:
-  subject: "STAGING-58 - ValidationError: registrationToken is a required field"
+  subject: "STAGING-58 - TypeError: cannot read property 'locale' of undefined"
   sender: machine
   body: |-
-    ValidationError: registrationToken is a required field
+    TypeError: cannot read property 'locale' of undefined
 
     Project: staging
     First seen: 2 minutes ago

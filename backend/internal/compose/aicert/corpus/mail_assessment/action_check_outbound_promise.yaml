@@ -7,7 +7,7 @@ fixture:
   subject: "Re: Working in Ho Chi Minh City"
   direction: outbound
   body: |-
-    I'm on top of this, Mara. I know you head back soon, so I'll speak with the people involved and update you by the end of today.
+    I'm on top of this, Mara. I know you head back soon, so I'll speak with the colleagues involved and update you by the end of today.
 expect:
   outcome: accepted
   answer: "yes"

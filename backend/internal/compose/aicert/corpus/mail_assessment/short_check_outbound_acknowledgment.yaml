@@ -4,7 +4,7 @@ site: short_check
 source: hand_authored
 sanitized_by: hand_authored/claude-opus-5-5
 fixture:
-  subject: "Re: Rolling forecast"
+  subject: "Re: Q3 rolling plan"
   direction: outbound
   body: |-
     Hey Henrik,
@@ -15,7 +15,7 @@ fixture:
     Tobias
 
     On Fri, 18 Dec 2026, Henrik Lindqvist wrote:
-    > Hi Tobias, the rolling forecast for January is attached. No changes from our side.
+    > Hi Tobias, the Q3 rolling plan is attached. No changes from our side.
 expect:
   outcome: accepted
   answer: "no"

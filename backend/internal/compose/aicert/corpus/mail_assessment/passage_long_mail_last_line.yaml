@@ -6,7 +6,7 @@ sanitized_by: hand_authored/claude-opus-5-5
 fixture:
   subject: "Status before the go-live"
   body: |-
-    Hi Minh,
+    Hi Khoa,
 
     Here is the status after this week's workshops with the site teams. The warehouse team finished the label printer rollout on Tuesday, and scanning errors dropped in the first two days. The finance team still checks the first invoices by hand, which we expect to end once the tax codes are mapped. Our IT colleagues moved the test system to the new network segment, so the remote access step from last month is no longer needed.
 

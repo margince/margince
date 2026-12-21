@@ -4,11 +4,11 @@ site: action_check
 source: hand_authored
 sanitized_by: hand_authored/claude-opus-5-5
 fixture:
-  subject: "E40 electric pallet lifter | Application enquiry"
+  subject: "LiftLine electric pallet lifter | Application enquiry"
   body: |-
     Hello,
 
-    We supply the E40 electric pallet lifter for warehouses and light production. Does your team have a current or upcoming need for this type of product? Which department and who on that team would be the right person to talk to?
+    We supply the LiftLine electric pallet lifter for warehouses and light production. Does your team have a current or upcoming need for this type of product? Which department and who on that team would be the right one to talk to?
 
     Best regards,
     Sales team

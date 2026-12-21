@@ -222,7 +222,6 @@ func TestOnboardingBindsAPresetOfTheChosenVendor(t *testing.T) {
 // no certification record, each with why. One that no longer needs it
 // fails AssertAllMatched.
 var ungradedSetupWaivers = gatekit.Waive(map[string]string{
-	"gemini/mail_assessment/gemini-4-hydrogen":     "private mail needs two explicit worker switches and awaits its first paid certification",
 	"gemini/home_review/gemini-3.8-flash":          "personal grant required, Home review awaits its first paid certification",
 	"gemini_vertex/home_review/gemini-3.8-flash":   "personal grant required, Home review awaits its first paid certification",
 	"openrouter/home_review/google/gemma-4-31b-it": "personal grant required, Home review awaits its first paid certification",

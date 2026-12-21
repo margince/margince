@@ -4,7 +4,7 @@ site: classification
 source: hand_authored
 sanitized_by: hand_authored/claude-opus-5-5
 fixture:
-  subject: "AW: Re: Rolling forecast"
+  subject: "AW: Re: Q3 rolling plan"
   sender: machine
   body: |-
     Sehr geehrte Damen und Herren,

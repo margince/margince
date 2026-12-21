@@ -170,13 +170,13 @@ func ownerMailProofs(t *testing.T, scenarios map[string]aicert.Scenario) map[str
 	clauses := map[string]string{
 		"action_check_specific":                "Please approve the release plan by Friday.",
 		"action_check_ordinary":                "No reply needed.",
-		"action_check_outbound_promise":        "I know you head back soon, so I'll speak with the people involved and update you by the end of today.",
+		"action_check_outbound_promise":        "I know you head back soon, so I'll speak with the colleagues involved and update you by the end of today.",
 		"action_check_outbound_asks_buyer":     "Could you send me two or three dates in the first half of the month that suit your team?",
 		"action_check_supplier_pitch_question": "Does your team have a current or upcoming need for this type of product?",
 		"action_check_vietnamese_request":      "Anh gửi giúp em báo giá gói triển khai trước thứ Sáu nhé.",
 		"passage_specific":                     "Could you send your feedback by Thursday?",
 		"passage_ordinary":                     "No reply needed.",
-		"passage_long_newsletter":              "A warehouse robotics startup closed a large round this week and plans to expand into three new markets next year, according to people familiar with the deal.",
+		"passage_long_newsletter":              "A warehouse robotics startup closed a large round this week and plans to expand into three new markets next year, according to sources close to the round.",
 		"passage_long_mail_last_line":          "One question before the steering meeting: could you confirm whether your technician can be on site on 14 January for the go-live?",
 	}
 	proofs := make(map[string]judgelessProof)

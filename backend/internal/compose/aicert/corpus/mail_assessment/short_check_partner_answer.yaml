@@ -6,7 +6,7 @@ sanitized_by: hand_authored/claude-opus-5-5
 fixture:
   subject: "Re: Fwd: Shop recommendations"
   body: |-
-    Hi Minh,
+    Hi Khoa,
 
     Let me give you an answer to this quickly: thanks for checking both accounts. I'd suggest two changes to how the shop builds its recommendations. First, match items by size before style, because most returns come from size. Second, hide items that are out of stock in the customer's region.
 

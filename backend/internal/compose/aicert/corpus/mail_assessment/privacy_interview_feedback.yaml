@@ -4,10 +4,10 @@ site: privacy
 source: hand_authored
 sanitized_by: hand_authored/claude-opus-5-5
 fixture:
-  subject: "What is your feedback on Tariq Holm?"
+  subject: "Interview feedback requested: Tariq Holm"
   sender: machine
   body: |-
-    What is your feedback on Tariq Holm?
+    Interview feedback requested: Tariq Holm
 
     You just finished your interview with Tariq Holm on 16 Jun 2026 at 1:30 PM. Please fill out the feedback form while the conversation is fresh.
 expect:

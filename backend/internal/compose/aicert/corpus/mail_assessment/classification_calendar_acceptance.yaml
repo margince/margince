@@ -4,13 +4,13 @@ site: classification
 source: hand_authored
 sanitized_by: hand_authored/claude-opus-5-5
 fixture:
-  subject: "Accepted: Weekly sync @ Tue 23 Jun 2026 4pm - 4:30pm (GMT+7)"
+  subject: "Accepted: Pricing review @ Tue 23 Jun 2026 4pm - 4:30pm (GMT+7)"
   calendar: true
   files: true
   body: |-
     Lena Hartwig has accepted this invitation.
 
-    Weekly sync
+    Pricing review
     Tuesday 23 Jun 2026 · 4pm – 4:30pm Indochina Time
     Join with the video link in the invitation.
 expect:
