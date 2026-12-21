@@ -87,7 +87,9 @@ func leadFlowSQL(ctx context.Context) string {
 }
 
 // Our outreach can already have stopped the first-response clock. A later
-// buyer message needs attention without reopening that deadline.
+// buyer message needs attention without reopening that deadline. A message
+// logged by date alone counts only from the next date on. Its date cannot show
+// that it followed a response on that same day.
 func leadWroteAgainSQL(ctx context.Context, arg func(any) int) string {
 	if !auth.ReadGranted(ctx, "activity") {
 		return scopeNoRows
@@ -95,7 +97,7 @@ func leadWroteAgainSQL(ctx context.Context, arg func(any) int) string {
 	begun := occurredday.BegunSQL("a", storekit.SQLf("$%d::timestamptz", arg(slaNow(ctx))))
 	return `(CASE WHEN ` + workableLead + ` AND first_response_at IS NOT NULL AND colleague_test_at IS NULL
  THEN COALESCE((SELECT NOT ` + relstrength.WeWroteSQL("a") + ` OR ` + auth.WebFormInquirySQL("a") + leadExchanges + `
- AND a.occurred_at>lead.first_response_at AND ` + begun + `
+ AND ` + occurredday.FromSQL("a", "lead.first_response_at") + ` AND ` + begun + `
  ORDER BY a.occurred_at DESC,a.id DESC LIMIT 1),FALSE) ELSE FALSE END)`
 }
 
