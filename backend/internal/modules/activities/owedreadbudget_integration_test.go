@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -25,12 +26,15 @@ func TestOwedReadsRunUnderTheirOwnStatementBudget(t *testing.T) {
 	ctx := asClassifier(e)
 	store := storeKnowing(e)
 	tight := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)).Bounded(time.Millisecond)).WithOwnDomains(fixedDomains(nil))
-	_, _, err := tight.OwedBacklog(ctx, rulesetNew, time.Now(), 100, 400, 400)
+	_, _, err := tight.OwedBacklog(ctx, rulesetNew, clocktest.Now(t), 100, 400, 400)
 	var pgErr *pgconn.PgError
 	if !errors.As(err, &pgErr) || pgErr.Code != "57014" {
 		t.Fatalf("a read under one millisecond was not cut by the timeout: %v", err)
 	}
-	if _, _, err := store.ForOwedReads().OwedBacklog(ctx, rulesetNew, time.Now(), 100, 400, 400); err != nil {
+	if got := store.ForOwedReads().db.Budget(); got != OwedReadBudget {
+		t.Fatalf("ForOwedReads bounds to %s, want %s", got, OwedReadBudget)
+	}
+	if _, _, err := store.ForOwedReads().OwedBacklog(ctx, rulesetNew, clocktest.Now(t), 100, 400, 400); err != nil {
 		t.Fatalf("a read under the owed budget failed: %v", err)
 	}
 	var next string
