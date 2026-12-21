@@ -46,7 +46,7 @@ func withheldColumns(ctx context.Context, tx pgx.Tx, arg func(any) int) (string,
 	          AND ` + auth.ParticipantStandsSQL("writer_from", "writer_sent") + `
 	        WHERE ` + ourOutboundInThisThread("writer_sent", "a") + `
 	          AND (writer_sent.occurred_at, writer_sent.id) < (a.occurred_at, a.id)
-	          AND writer_sent.restricted_at IS NULL AND (` + readable + `))
+	          AND writer_sent.restricted_at IS NULL AND writer_sent.hidden_at IS NULL AND (` + readable + `))
 	       ELSE '{}'::uuid[] END AS thread_writers`, nil
 }
 

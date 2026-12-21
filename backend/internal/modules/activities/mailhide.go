@@ -143,31 +143,38 @@ func mailHideGate(ctx context.Context, bulk, write bool) error {
 	return auth.Require(ctx, object, action)
 }
 
-// hiddenReach is who may see and restore a hidden thread's row. Hidden mail
-// fails every content gate, so reach is the hider, or an operator who may
-// change data tasks.
-func hiddenReach(ctx context.Context, alias string, arg func(any) int) (string, error) {
+// mailOwnerSQL is "the seat imported this message", which makes the seat the
+// owner of the mailbox it came through.
+func mailOwnerSQL(alias, seat string) string {
+	return `EXISTS (SELECT 1 FROM capture_import ci WHERE ci.activity_id = ` + alias + `.id AND ci.user_id = ` + seat + `)`
+}
+
+// mailState is the row state a page works on, and who may change it. Only the
+// owner of the mailbox a message came through, or an operator who may change
+// data tasks, hides it or brings it back. A hidden message fails every content
+// gate, so restore reach is the hider, the owner or the operator, never every
+// row that shares a thread key.
+func mailState(ctx context.Context, restore bool, arg func(any) int) (string, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID == ids.Nil {
 		return "", apperrors.ErrPermissionDenied
 	}
-	if auth.Allows(ctx, "data_task", principal.ActionUpdate) {
-		return alias + `.hidden_at IS NOT NULL`, nil
-	}
-	// A message that arrived on a hidden thread carries no hider, so the hider
-	// restores it with the thread but is never shown its subject.
-	uid := itoa(arg(actor.UserID))
-	return alias + `.hidden_at IS NOT NULL AND (` + alias + `.hidden_by = $` + uid + ` OR (` + alias + `.hidden_by IS NULL
-	  AND EXISTS (SELECT 1 FROM activity own WHERE own.thread_key = ` + alias + `.thread_key AND own.hidden_by = $` + uid + `)))`, nil
-}
-
-// mailState is the row state a page works on: readable live mail to hide, or
-// hidden mail the caller may restore.
-func mailState(ctx context.Context, restore bool, arg func(any) int) (string, error) {
+	operator := auth.Allows(ctx, "data_task", principal.ActionUpdate)
+	seat := "$" + itoa(arg(actor.UserID))
 	if restore {
-		return hiddenReach(ctx, "a", arg)
+		if operator {
+			return `a.hidden_at IS NOT NULL`, nil
+		}
+		return `a.hidden_at IS NOT NULL AND (a.hidden_by = ` + seat + ` OR ` + mailOwnerSQL("a", seat) + `)`, nil
 	}
-	return auth.ActivityContentClause(ctx, "a", arg)
+	content, err := auth.ActivityContentClause(ctx, "a", arg)
+	if err != nil {
+		return "", err
+	}
+	if operator {
+		return content, nil
+	}
+	return `(` + content + `) AND ` + mailOwnerSQL("a", seat), nil
 }
 
 // mailProtectedColumns say whether a person filed the mail, or marked its
@@ -198,7 +205,8 @@ func hideCandidateThreads(ctx context.Context, tx pgx.Tx, restore bool, sel Mail
 	subject := `true`
 	if restore {
 		actor, _ := principal.Actor(ctx)
-		subject = `a.hidden_by = $` + itoa(arg(actor.UserID))
+		seat := "$" + itoa(arg(actor.UserID))
+		subject = `(a.hidden_by = ` + seat + ` OR ` + mailOwnerSQL("a", seat) + `)`
 	}
 	query := `SELECT a.thread_key, count(*)::int, max(a.occurred_at),
 	  (array_agg(a.subject ORDER BY a.occurred_at DESC) FILTER (WHERE ` + subject + `))[1],
@@ -395,12 +403,17 @@ func setMailHidden(ctx context.Context, tx pgx.Tx, restore bool, threads []MailT
 // so a reply cannot bring the conversation back into the team's view or the AI.
 // It copies no hider: that person may not be able to read the new message.
 func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in LogActivityInput) error {
-	if in.Kind != "email" || in.ThreadKey == "" {
+	actor, ok := principal.Actor(ctx)
+	if in.Kind != "email" || in.ThreadKey == "" || !ok || actor.UserID == ids.Nil {
 		return nil
 	}
+	// Only a hide by this seat, or of mail through this seat's mailbox, carries
+	// over: another colleague's hide of a shared thread key is theirs.
 	_, err := tx.Exec(ctx, `UPDATE activity n SET hidden_at = h.hidden_at, hidden_by = NULL
-	  FROM (SELECT hidden_at FROM activity
-	         WHERE thread_key = $2 AND kind = 'email' AND hidden_at IS NOT NULL ORDER BY hidden_at LIMIT 1) h
-	 WHERE n.id = $1`, id, in.ThreadKey)
+	  FROM (SELECT hidden_at FROM activity s
+	         WHERE s.thread_key = $2 AND s.kind = 'email' AND s.hidden_at IS NOT NULL
+	           AND (s.hidden_by = $3 OR `+mailOwnerSQL("s", "$3")+`)
+	         ORDER BY s.hidden_at LIMIT 1) h
+	 WHERE n.id = $1`, id, in.ThreadKey, actor.UserID)
 	return err
 }

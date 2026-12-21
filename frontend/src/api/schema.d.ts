@@ -15664,7 +15664,7 @@ export interface paths {
         };
         /**
          * List hidden mail.
-         * @description The threads the caller hid, or all of them for an operator.
+         * @description Threads you hid or own, and for an operator every hidden thread.
          */
         get: operations["listHiddenMail"];
         put?: never;

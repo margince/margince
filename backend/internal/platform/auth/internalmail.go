@@ -17,7 +17,7 @@ import (
 
 // ActivityExternalEvidenceClause excludes operational colleague mail from customer evidence.
 func ActivityExternalEvidenceClause(alias string) string {
-	return ActivityAvailableClause(alias) + " AND " + correspondence.ExternalSQL(alias)
+	return ActivityReadableClause(alias) + " AND " + correspondence.ExternalSQL(alias)
 }
 
 func internalMailAccessClause(p principal.Principal, alias string, arg func(any) int) string {
@@ -50,7 +50,7 @@ func EnsureActivityRetentionTargetTx(ctx context.Context, tx pgx.Tx, id ids.UUID
 		return err
 	}
 	if !UnboundedFor(actor, "activity") {
-		return EnsureActivityVisible(ctx, tx, id)
+		return ensureActivity(ctx, tx, id, activityRetentionDiscoverClause, false)
 	}
 	return ensureActivity(ctx, tx, id, func(context.Context, string, func(any) int) (string, error) { return ActivityAvailableClause("a"), nil }, false)
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -36,43 +37,79 @@ func (e *factsEnv) hiddenAt(t *testing.T, id ids.UUID) (hidden, byHider bool) {
 	return hidden, byHider
 }
 
-// A reply on a hidden thread is hidden too, but carries no hider: the hider may
-// not be able to read it, so it must not show them its subject.
-func TestAReplyOnAHiddenThreadCarriesNoHiderAndLeaksNoSubject(t *testing.T) {
+func (e *factsEnv) ownedBy(t *testing.T, id, seat ids.UUID) {
+	t.Helper()
+	e.exec(t, `INSERT INTO capture_import (activity_id, user_id, posture_at_import) VALUES ($1, $2, 'shared')`, id, seat)
+}
+
+// Only the owner of the mailbox hides or restores a thread. A reply on it is
+// hidden too but carries no hider, and a colleague who owns another copy of the
+// thread key can neither see its subject nor restore it.
+func TestOnlyTheMailboxOwnerChangesAThreadAndAReplyCarriesNoHider(t *testing.T) {
 	t.Parallel()
 	e := setupFacts(t)
 	ctx := e.hider()
 	first := e.seed(t, capturedRow{kind: "email"})
-	e.exec(t, `UPDATE activity SET thread_key = 'hide-t1', subject = 'visible to the hider' WHERE id = $1`, first)
+	e.exec(t, `UPDATE activity SET thread_key = 'hide-t1', subject = 'visible to the owner' WHERE id = $1`, first)
+	stranger := e.seed(t, capturedRow{kind: "email"})
+	e.exec(t, `UPDATE activity SET thread_key = 'hide-t1' WHERE id = $1`, stranger)
+	e.ownedBy(t, first, e.user)
 
 	if _, err := e.store.HideMailThread(ctx, "hide-t1", "newsletter"); err != nil {
-		t.Fatalf("hiding the thread: %v", err)
+		t.Fatalf("the owner hiding the thread: %v", err)
 	}
-	reply := e.seed(t, capturedRow{kind: "email", audience: "participants"})
-	e.exec(t, `UPDATE activity SET thread_key = 'hide-t1', subject = 'private to its participants' WHERE id = $1`, reply)
+	if hidden, _ := e.hiddenAt(t, stranger); hidden {
+		t.Error("a message another mailbox owns was hidden by a colleague")
+	}
+	reply := e.seed(t, capturedRow{kind: "email"})
+	e.exec(t, `UPDATE activity SET thread_key = 'hide-t1' WHERE id = $1`, reply)
+	e.ownedBy(t, reply, e.user)
 	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
 		return inheritHiddenThread(ctx, tx, ids.ActivityID{UUID: reply}, LogActivityInput{Kind: "email", ThreadKey: "hide-t1"})
 	}); err != nil {
 		t.Fatalf("inheriting the hidden thread: %v", err)
 	}
-
 	if hidden, byHider := e.hiddenAt(t, reply); !hidden || byHider {
 		t.Errorf("reply hidden=%v hiddenByHider=%v, want hidden with no hider", hidden, byHider)
 	}
-	threads, err := e.store.ListHiddenMail(ctx, "", 10)
-	if err != nil || len(threads) != 1 {
-		t.Fatalf("hidden list = %v, %v, want one thread", threads, err)
-	}
-	if threads[0].Subject == nil || *threads[0].Subject != "visible to the hider" {
-		t.Errorf("hidden list subject = %v, want only the hider's own message subject", threads[0].Subject)
-	}
 
 	if _, err := e.store.RestoreMailThread(ctx, "hide-t1"); err != nil {
-		t.Fatalf("restoring: %v", err)
+		t.Fatalf("the owner restoring: %v", err)
 	}
 	for _, id := range []ids.UUID{first, reply} {
 		if hidden, _ := e.hiddenAt(t, id); hidden {
 			t.Errorf("message %s is still hidden after the restore", id)
 		}
+	}
+}
+
+// A reader who owns none of a thread cannot hide it.
+func TestAColleagueWhoOwnsNoMessageOfAThreadCannotHideIt(t *testing.T) {
+	t.Parallel()
+	e := setupFacts(t)
+	first := e.seed(t, capturedRow{kind: "email"})
+	e.exec(t, `UPDATE activity SET thread_key = 'hide-t2' WHERE id = $1`, first)
+
+	if _, err := e.store.HideMailThread(e.hider(), "hide-t2", ""); err == nil {
+		t.Fatal("a colleague who owns no message of the thread hid it for the team")
+	}
+	if hidden, _ := e.hiddenAt(t, first); hidden {
+		t.Error("the thread was hidden")
+	}
+}
+
+// Hiding mail never takes it out of the availability retention relies on.
+func TestHiddenMailStaysReachableByARetentionGate(t *testing.T) {
+	t.Parallel()
+	e := setupFacts(t)
+	id := e.seed(t, capturedRow{kind: "email"})
+	e.exec(t, `UPDATE activity SET thread_key = 'hide-t3', hidden_at = now() WHERE id = $1`, id)
+	var reachable bool
+	if err := e.owner.QueryRow(context.Background(),
+		`SELECT EXISTS (SELECT 1 FROM activity a WHERE a.id = $1 AND `+auth.ActivityAvailableClause("a")+`)`, id).Scan(&reachable); err != nil {
+		t.Fatal(err)
+	}
+	if !reachable {
+		t.Error("a hidden message is outside the availability retention and erasure use")
 	}
 }

@@ -38,7 +38,7 @@ func (s *Store) StampReplySettledBatch(ctx context.Context, limit int) (int, err
 }
 
 // UnsettledReplySQL keeps the minute check and the locked batch on the same partial index.
-const UnsettledReplySQL = `reply_settled_at IS NULL AND direction = 'inbound' AND kind IN ('email', 'message') AND restricted_at IS NULL`
+const UnsettledReplySQL = `reply_settled_at IS NULL AND direction = 'inbound' AND kind IN ('email', 'message') AND restricted_at IS NULL AND hidden_at IS NULL`
 
 // stampReplySettled locks the batch before it reads the threads. A write that
 // would clear a stamp waits on that lock, so it clears what this pass wrote. A

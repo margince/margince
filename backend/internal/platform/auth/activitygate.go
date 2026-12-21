@@ -5,6 +5,8 @@ package auth
 
 import (
 	"context"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // ActivityDiscoverClause is the weaker activity gate. It answers whether the
@@ -39,4 +41,19 @@ func ActivityContentClause(ctx context.Context, alias string, arg func(any) int)
 		return "", err
 	}
 	return contentClauses.render(p, alias, arg, contentGateFor), nil
+}
+
+// activityRetentionDiscoverClause is the discover gate for a retention, archive
+// or erasure target. It is ActivityDiscoverClause with hidden mail still in
+// reach: hiding mail must never take it out of a retention pin or an erasure.
+func activityRetentionDiscoverClause(ctx context.Context, alias string, arg func(any) int) (string, error) {
+	p, err := rbacActor(ctx)
+	if err != nil {
+		return "", err
+	}
+	return retentionClauses.render(p, alias, arg, retentionDiscoverGateFor), nil
+}
+
+func retentionDiscoverGateFor(p principal.Principal, alias string, arg func(any) int) string {
+	return ActivityAvailableClause(alias) + " AND " + businessChatWorkGate(p, alias, arg) + " AND " + discoverReach(p, alias, arg, assignedCommitmentArm)
 }

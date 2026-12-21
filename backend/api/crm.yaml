@@ -24630,8 +24630,8 @@ paths:
       operationId: listHiddenMail
       summary: The hidden mail threads you may restore.
       description: |
-        Threads you hid, and for an operator who may change data tasks every hidden thread. A subject
-        shows only on a thread you hid yourself.
+        Threads you hid or own, and for an operator who may change data tasks every hidden thread. A
+        subject shows only on a thread you hid or own.
       x-agent-access: human-only
       x-human-only-reason: pending
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]

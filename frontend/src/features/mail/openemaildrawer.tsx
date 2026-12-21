@@ -19,6 +19,7 @@ import { contactQuery } from "../../lib/contact.queries";
 import { navigate } from "../../lib/router";
 import { useViewerId } from "../../lib/session";
 import { EmailAccessEditor } from "../capture/emailaccesseditor";
+import { HideMailAction } from "../capture/hidemailaction";
 import { ComposeModal } from "./compose";
 import { RelinkModal } from "./composerelink";
 import { EmailRecordLinks } from "./emailrecords";
@@ -127,6 +128,10 @@ export function OpenEmailDrawer({
         renderAccess={(presentation) => (
           <>
             <EmailAccessEditor presentation={presentation} />
+            <HideMailAction
+              threadKey={presentation.thread_key}
+              onHidden={onClose}
+            />
             {presentation.mail_attention && (
               <MailAttention
                 key={

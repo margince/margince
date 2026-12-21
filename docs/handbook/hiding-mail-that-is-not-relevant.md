@@ -8,11 +8,11 @@ Hiding is reversible. Restoring a thread brings it back as it was.
 
 ## Hide one thread
 
-Hide a thread by its key with `POST /v1/activities/threads/{thread_key}/hide`. You may give a short reason. A later message on a hidden thread is hidden too.
+Only the owner of the mailbox the mail came through, or an operator who may change data tasks, can hide or restore a thread. Hide a thread by its key with `POST /v1/activities/threads/{thread_key}/hide`. You may give a short reason. A later message on a hidden thread in the same mailbox is hidden too.
 
 Restore it with `POST /v1/activities/threads/{thread_key}/restore`. Who hid it, who restored it, when, and why are kept in the audit trail.
 
-`GET /v1/capture/hidden-mail` lists hidden threads a page at a time. You see the threads you hid. An operator with change access to data tasks sees all of them. A subject shows only on a thread you hid, or on mail you may read.
+`GET /v1/capture/hidden-mail` lists hidden threads a page at a time. You see the threads you hid and the threads in your own mailbox. An operator with change access to data tasks sees all of them. A subject shows only on a thread you hid or own.
 
 ## Hide many threads
 

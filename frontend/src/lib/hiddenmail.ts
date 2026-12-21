@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+// Hiding a mail thread as not relevant, and bringing it back. Both writes and
+// the list of hidden threads live here, so the email drawer's action, its undo
+// and the settings list answer to one definition of what a change refreshes.
+
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import { showsAMessage } from "./activitykeys";
+import { unwrap } from "./problem";
+
+export type HiddenThread = components["schemas"]["MailHideThread"];
+
+export const HIDDEN_MAIL_KEY = ["hidden-mail"] as const;
+
+/** Hidden threads a page at a time, the caller's own or all for an operator. */
+export function useHiddenMail() {
+  return useInfiniteQuery({
+    queryKey: HIDDEN_MAIL_KEY,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
+      unwrap(
+        await api.GET("/capture/hidden-mail", {
+          params: { query: { after: pageParam } },
+        }),
+      ),
+    getNextPageParam: (last) => last.next_after ?? undefined,
+  });
+}
+
+/**
+ * Hides one thread, or restores it. A change reaches every read that could be
+ * drawing the thread, because the answer names threads and no record.
+ */
+export function useHideThread() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (variables: {
+      threadKey: string;
+      restore: boolean;
+      reason?: string;
+    }) => {
+      const params = { path: { thread_key: variables.threadKey } };
+      return unwrap(
+        variables.restore
+          ? await api.POST("/activities/threads/{thread_key}/restore", {
+              params,
+            })
+          : await api.POST("/activities/threads/{thread_key}/hide", {
+              params,
+              body: variables.reason ? { reason: variables.reason } : {},
+            }),
+      );
+    },
+    onSuccess: async () => {
+      void queryClient.invalidateQueries({ predicate: showsAMessage });
+      await queryClient.invalidateQueries({ queryKey: HIDDEN_MAIL_KEY });
+    },
+  });
+}

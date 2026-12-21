@@ -195,16 +195,16 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 			 WHERE v.id IN (SELECT id FROM picked)
 			RETURNING v.id, v.thread_key, v.user_id, v.first_activity_id, v.attempts, `+claimRevisionSQL(ctx)+`,
 			          coalesce(left((SELECT a.subject FROM activity a
-			                          WHERE a.id = v.first_activity_id AND a.restricted_at IS NULL), `+p(MaxCapturedSubjectChars)+`), ''),
+			                          WHERE a.id = v.first_activity_id AND a.restricted_at IS NULL AND a.hidden_at IS NULL), `+p(MaxCapturedSubjectChars)+`), ''),
 			          coalesce((SELECT `+reviewBodySQL(ctx)+`
-                               FROM activity a WHERE a.id=v.first_activity_id AND a.restricted_at IS NULL), ''),
+                               FROM activity a WHERE a.id=v.first_activity_id AND a.restricted_at IS NULL AND a.hidden_at IS NULL), ''),
 			          coalesce((SELECT array_agg(at.filename ORDER BY at.filename)
 			                      FROM attachment at
 			                     WHERE at.entity_type = 'activity' AND at.entity_id = v.first_activity_id
 			                       AND at.archived_at IS NULL), '{}'),
 			          coalesce((SELECT `+storedFilesSQL("v.first_activity_id", p(maxStoredFiles+1))+`
 			             WHERE EXISTS (SELECT 1 FROM activity a
-			                            WHERE a.id = v.first_activity_id AND a.restricted_at IS NULL)), '[]')`,
+			                            WHERE a.id = v.first_activity_id AND a.restricted_at IS NULL AND a.hidden_at IS NULL)), '[]')`,
 			args...)
 		if err != nil {
 			return err
@@ -345,7 +345,7 @@ func (s *ThreadVerdictStore) RetireExhausted(ctx context.Context, reason string)
 			   AND (attempts >= $2 OR NOT EXISTS (
 			         SELECT 1 FROM activity a
 			          WHERE a.id = capture_thread_verdict.first_activity_id
-			            AND a.restricted_at IS NULL))
+			            AND a.restricted_at IS NULL AND a.hidden_at IS NULL))
 			RETURNING user_id, attempts >= $2 AS exhausted)
 			SELECT user_id, count(*) FILTER (WHERE exhausted), count(*) FROM retired GROUP BY user_id`,
 			reason, ThreadVerdictMaxAttempts, ReasonThreadUnreadable)

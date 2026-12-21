@@ -29,18 +29,26 @@ import (
 // (A165/ADR-0114 §2). A restricted row is unavailable in EVERY ordinary read
 // path — lists, timelines, search, exports, embeddings, agent grounding — for
 // every principal, the unbounded admin included, because the obligation
-// justifies storage and nothing else. Mail a person hid (hidden_at) is
-// unavailable the same way, so no reader or AI pass reads it. It is composed into ActivityDiscoverClause
+// justifies storage and nothing else. Hidden mail stays available
+// here, because retention, archive review and erasure must still reach it:
+// ActivityReadableClause is the one that leaves it out. It is composed into ActivityDiscoverClause
 // so the ~30 readers that carry the scope get it for free, and it is exported
 // for the readers that legitimately bypass the scope (an engine-internal
 // aggregate, a capture-side gate) and must still exclude what is held.
 // alias names the activity table in the outer query.
 func ActivityAvailableClause(alias string) string {
+	return "(" + alias + ".restricted_at IS NULL)"
+}
+
+// ActivityReadableClause is ActivityAvailableClause for every ordinary reader
+// and every AI pass: it also leaves out mail a person hid as not relevant. It
+// is never the gate of retention, archive review or erasure.
+func ActivityReadableClause(alias string) string {
 	return "(" + alias + ".restricted_at IS NULL AND " + alias + ".hidden_at IS NULL)"
 }
 
 func discoverGateFor(p principal.Principal, alias string, arg func(any) int) string {
-	return ActivityAvailableClause(alias) + " AND " + businessChatWorkGate(p, alias, arg) + " AND " + discoverReach(p, alias, arg, assignedCommitmentArm)
+	return ActivityReadableClause(alias) + " AND " + businessChatWorkGate(p, alias, arg) + " AND " + discoverReach(p, alias, arg, assignedCommitmentArm)
 }
 
 // discoverReach is the discover gate past availability. taskArm is the task
