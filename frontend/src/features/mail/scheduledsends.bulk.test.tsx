@@ -1,0 +1,295 @@
+/** @vitest-environment happy-dom */
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import "@testing-library/jest-dom/vitest";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
+import { useShortcutDispatcher } from "../../lib/shortcuts";
+import {
+  type Call,
+  mountQueue,
+  readerZone,
+  type Send,
+  WAITING,
+} from "../../testing/scheduledsends.testkit";
+
+// Only the clock's date is faked: the fixtures sit on 1 September, and the
+// presets and "already past" are read against now.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-08-31T10:00:00Z") });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+function waiting(index: number, overrides: Partial<Send> = {}): Send {
+  return {
+    ...WAITING,
+    id: `019f7e65-fbf7-7114-b114-40af4af64${String(index).padStart(3, "0")}`,
+    subject: `Quote ${index}`,
+    scheduled_at: new Date(Date.UTC(2026, 8, 1, 7, index)).toISOString(),
+    version: 10 + index,
+    ...overrides,
+  };
+}
+
+const TEN = Array.from({ length: 10 }, (_, index) => waiting(index));
+
+function refusal(status: 409 | 422) {
+  return () =>
+    Response.json(
+      {
+        type: "about:blank",
+        title: status === 409 ? "Conflict" : "Unprocessable",
+        status,
+        code: status === 409 ? "version_skew" : "consent_recheck",
+      },
+      { status, headers: { "Content-Type": "application/problem+json" } },
+    );
+}
+
+const patches = (calls: readonly Call[]) =>
+  calls.filter((call) => call.method === "PATCH");
+
+const box = (subject: string) =>
+  screen.getByRole("checkbox", {
+    name: en["bulk.selectRow"].replace("{name}", subject),
+  });
+
+async function tickAll(user: UserEvent, first: string) {
+  await user.click(
+    await screen.findByRole("checkbox", {
+      name: en["bulk.selectRow"].replace("{name}", first),
+    }),
+  );
+  await user.click(screen.getByRole("button", { name: en["bulk.selectAll"] }));
+}
+
+async function moveTomorrow(user: UserEvent, count: number) {
+  await user.click(
+    screen.getByRole("button", { name: `Reschedule ${count} messages` }),
+  );
+  const panel = within(
+    screen.getByRole("dialog", { name: `Reschedule ${count} messages` }),
+  );
+  await user.click(
+    panel.getByRole("button", {
+      name: new RegExp(en["compose.scheduleTomorrow"]),
+    }),
+  );
+}
+
+it("moves ten messages with one choice, and one Undo puts all ten back", async () => {
+  const user = userEvent.setup();
+  const { calls } = mountQueue(TEN);
+  await tickAll(user, "Quote 0");
+  expect(screen.getByText("10 selected")).toBeTruthy();
+  await moveTomorrow(user, 10);
+  await screen.findByText(/^10 messages moved to /);
+  const moves = patches(calls);
+  expect(moves).toHaveLength(10);
+  const [firstBody] = moves.map((call) => JSON.stringify(call.body));
+  expect(moves.every((call) => JSON.stringify(call.body) === firstBody)).toBe(
+    true,
+  );
+  expect(moves[0]?.body).toMatchObject({ scheduled_tz: readerZone });
+  expect(
+    new Map(moves.map((call) => [call.path.split("/").at(-1), call.ifMatch])),
+  ).toEqual(new Map(TEN.map((send) => [send.id, String(send.version)])));
+  // Moved rows untick, so the bar leaves with them.
+  expect(screen.queryByText(/selected$/)).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  await screen.findByText("10 messages moved back");
+  const back = patches(calls).slice(10);
+  expect(back).toHaveLength(10);
+  expect(
+    new Map(
+      back.map((call) => [
+        call.path.split("/").at(-1),
+        { ifMatch: call.ifMatch, body: call.body },
+      ]),
+    ),
+  ).toEqual(
+    new Map(
+      TEN.map((send) => [
+        send.id,
+        {
+          ifMatch: String(send.version + 1),
+          body: { scheduled_at: send.scheduled_at, scheduled_tz: readerZone },
+        },
+      ]),
+    ),
+  );
+});
+
+it("reads one choice in the zone every ticked message shares", async () => {
+  const user = userEvent.setup();
+  const { calls } = mountQueue([
+    waiting(1, { scheduled_tz: "Asia/Tokyo" }),
+    waiting(2, { scheduled_tz: "Asia/Tokyo" }),
+  ]);
+  await tickAll(user, "Quote 1");
+  await moveTomorrow(user, 2);
+  await screen.findByText(/^2 messages moved to /);
+  expect(patches(calls).map((call) => call.body)).toEqual([
+    expect.objectContaining({ scheduled_tz: "Asia/Tokyo" }),
+    expect.objectContaining({ scheduled_tz: "Asia/Tokyo" }),
+  ]);
+});
+
+it("reads one choice in the reader's zone when the messages differ", async () => {
+  const user = userEvent.setup();
+  const { calls } = mountQueue([
+    waiting(1, { scheduled_tz: "Asia/Tokyo" }),
+    waiting(2, { scheduled_tz: "America/New_York" }),
+  ]);
+  await tickAll(user, "Quote 1");
+  await user.click(
+    screen.getByRole("button", { name: "Reschedule 2 messages" }),
+  );
+  expect(screen.getByText(en["sched.bulkZoneMixed"])).toBeTruthy();
+  await user.click(
+    screen.getByRole("button", {
+      name: new RegExp(en["compose.scheduleTomorrow"]),
+    }),
+  );
+  await screen.findByText(/^2 messages moved to /);
+  for (const call of patches(calls)) {
+    expect(call.body).toMatchObject({ scheduled_tz: readerZone });
+  }
+});
+
+it("keeps the refused messages ticked and counts them in the toast", async () => {
+  const user = userEvent.setup();
+  const [skewed, rechecked] = [TEN[3], TEN[7]];
+  mountQueue(TEN, undefined, [], {
+    [`PATCH /scheduled-sends/${skewed?.id}`]: refusal(409),
+    [`PATCH /scheduled-sends/${rechecked?.id}`]: refusal(422),
+  });
+  await tickAll(user, "Quote 0");
+  await moveTomorrow(user, 10);
+  expect(
+    await screen.findByText(/^8 messages moved to .* · 2 messages not moved$/),
+  ).toBeTruthy();
+  expect(screen.getByText("2 selected")).toBeTruthy();
+  expect(box("Quote 3")).toBeChecked();
+  expect(box("Quote 7")).toBeChecked();
+  expect(box("Quote 0")).not.toBeChecked();
+});
+
+it("leaves a message whose old moment has passed where the move put it", async () => {
+  const user = userEvent.setup();
+  const overdue = waiting(1, { scheduled_at: "2026-08-31T09:00:00Z" });
+  const { calls } = mountQueue([overdue, waiting(2)]);
+  await tickAll(user, "Quote 1");
+  await moveTomorrow(user, 2);
+  await user.click(await screen.findByRole("button", { name: "Undo" }));
+  expect(
+    await screen.findByText("1 message moved back · 1 message not moved back"),
+  ).toBeTruthy();
+  const back = patches(calls).slice(2);
+  expect(back.map((call) => call.path.split("/").at(-1))).toEqual([
+    waiting(2).id,
+  ]);
+});
+
+it("offers a box only on a row that offers Reschedule", async () => {
+  const user = userEvent.setup();
+  mountQueue([
+    waiting(1),
+    waiting(2, { channel_provider: "slack", subject: "Channel" }),
+    waiting(3, { status: "sent", subject: "Gone" }),
+  ]);
+  await screen.findByRole("button", { name: "Reschedule: Quote 1" });
+  expect(screen.getAllByRole("checkbox")).toEqual([box("Quote 1")]);
+  await user.click(screen.getByRole("button", { name: /^History/ }));
+  await screen.findByText("Gone");
+  expect(screen.queryByRole("checkbox")).toBeNull();
+});
+
+it("draws no box and no bar on a tab with nothing to move", async () => {
+  const user = userEvent.setup();
+  mountQueue([
+    waiting(1),
+    waiting(2, { status: "held", channel_provider: "slack" }),
+  ]);
+  await user.click(await screen.findByRole("checkbox"));
+  expect(screen.getByText("1 selected")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /^Needs you/ }));
+  await screen.findByText(en["sched.channelReply"]);
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByText(/selected$/)).toBeNull();
+});
+
+function Shortcuts() {
+  useShortcutDispatcher();
+  return null;
+}
+
+function rowOf(subject: string): HTMLElement {
+  const row = screen.getByText(subject).closest("li[data-send]");
+  if (!(row instanceof HTMLElement)) throw new Error(`no row for ${subject}`);
+  return row;
+}
+
+it("walks the rows by key, ticks with X and opens the picker with Enter", async () => {
+  const user = userEvent.setup();
+  render(<Shortcuts />);
+  mountQueue([waiting(1), waiting(2), waiting(3)]);
+  await screen.findByText("Quote 3");
+  await user.keyboard("j");
+  expect(rowOf("Quote 1")).toHaveFocus();
+  await user.keyboard("{ArrowDown}j");
+  expect(rowOf("Quote 3")).toHaveFocus();
+  await user.keyboard("k");
+  expect(rowOf("Quote 2")).toHaveFocus();
+  await user.keyboard("x");
+  expect(box("Quote 2")).toBeChecked();
+  await user.keyboard("{Enter}");
+  const panel = await screen.findByRole("dialog", {
+    name: "Reschedule: Quote 2",
+  });
+  expect(panel.contains(document.activeElement)).toBe(true);
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(rowOf("Quote 2")).toHaveFocus();
+  expect(box("Quote 2")).toBeChecked();
+  // With nothing open, Escape clears the ticks.
+  await user.keyboard("{Escape}");
+  expect(box("Quote 2")).not.toBeChecked();
+});
+
+it("leaves the keys to a text field that has focus", async () => {
+  const user = userEvent.setup();
+  render(<Shortcuts />);
+  mountQueue([waiting(1), waiting(2)]);
+  await screen.findByText("Quote 2");
+  act(() => rowOf("Quote 1").focus());
+  await user.keyboard("{Enter}");
+  const day = within(
+    await screen.findByRole("dialog", { name: "Reschedule: Quote 1" }),
+  ).getByRole("textbox", { name: en["compose.scheduleDate"] });
+  await user.click(day);
+  await user.keyboard("jx{ArrowDown}");
+  expect(day).toHaveFocus();
+  expect(box("Quote 1")).not.toBeChecked();
+  expect(box("Quote 2")).not.toBeChecked();
+});
+
+it("hands focus back to the row last worked on when the bar leaves", async () => {
+  const user = userEvent.setup();
+  mountQueue([waiting(1), waiting(2)]);
+  await user.click(await screen.findByRole("checkbox", { name: /Quote 2/ }));
+  await user.click(
+    screen.getByRole("button", { name: en["bulk.clearSelection"] }),
+  );
+  expect(screen.queryByText(/selected$/)).toBeNull();
+  expect(rowOf("Quote 2")).toHaveFocus();
+});

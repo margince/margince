@@ -22,6 +22,11 @@ export const STILL_MOVABLE: ReadonlySet<Status> = new Set<Status>([
   "held",
 ]);
 
+/** Reschedule is offered on a message still waiting, but not on a channel reply. */
+export function offersReschedule(send: ScheduledSend): boolean {
+  return STILL_MOVABLE.has(send.status) && !send.channel_provider;
+}
+
 /** What the row is called: the subject, or a channel reply's own name. */
 export function sendTitle(send: ScheduledSend, t: Translator): string {
   return send.channel_provider ? t("sched.channelReply") : send.subject;

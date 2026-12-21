@@ -46,6 +46,12 @@ import {
   sendTitle,
   useScheduledSends,
 } from "./scheduledqueue";
+import {
+  pickFor,
+  QueueBulkBar,
+  useQueueKeys,
+  useQueueSelection,
+} from "./scheduledsends.bulk";
 import { DaySurface, TimelineDays } from "./scheduledsends.days";
 import { EditComposer } from "./scheduledsends.edit";
 import { QueueSkewNotice } from "./scheduledsends.notices";
@@ -307,16 +313,22 @@ export function ScheduledSendsScreen() {
     forget,
   } = useQueueWrites(readerZone, () => setDeleting(null));
   const tabsRef = useRef<HTMLDivElement>(null);
-  // A failed move and an arrival belong to the rows in view; another tab drops both.
-  const showView = (next: QueueTab) => {
-    forget();
-    setView(next);
-  };
 
   const queue = readQueue(query.data ?? []);
   const rows: Record<QueueTab, readonly ScheduledSend[]> = queue;
   const shown = rows[view];
   const days = timelineGroups(shown, readerZone, view, weekStart(locale));
+  const picks = useQueueSelection(shown, view, readerZone);
+  const keys = useQueueKeys(
+    days.flatMap((day) => day.sends),
+    picks,
+  );
+  // A failed move, an arrival and the ticks belong to the rows in view; another tab drops them.
+  const showView = (next: QueueTab) => {
+    forget();
+    picks.picked.clear();
+    setView(next);
+  };
   const failedInView =
     failedMove !== undefined && shown.some((send) => send.id === failedMove.id);
 
@@ -328,12 +340,15 @@ export function ScheduledSendsScreen() {
       now={now}
       tab={view}
       isNext={send.id === queue.next?.id}
-      movePending={move.isPending}
+      movePending={move.isPending || picks.bulk.pending}
       arrived={send.id === arrivedId}
       error={send.id === failedMove?.id ? failedMove.error : null}
       onMove={(input) => moveWithUndo(input, send)}
       onEdit={setEditing}
       onDelete={setDeleting}
+      pick={pickFor(send, picks)}
+      focus={keys.focusFor(send)}
+      onMoveDismiss={() => keys.onMoveDismiss(send)}
     />
   );
 
@@ -404,9 +419,18 @@ export function ScheduledSendsScreen() {
                 )}
               </div>
               <section
-                className="scheduledsends-view"
+                className={
+                  picks.offered
+                    ? "scheduledsends-view scheduledsends-view-picks"
+                    : "scheduledsends-view"
+                }
                 aria-label={t(`sched.view.${view}`)}
               >
+                <QueueBulkBar
+                  selection={picks}
+                  now={now}
+                  readerZone={readerZone}
+                />
                 {days.length === 0 ? (
                   <EmptyState glyph={empty.glyph}>{t(empty.words)}</EmptyState>
                 ) : (

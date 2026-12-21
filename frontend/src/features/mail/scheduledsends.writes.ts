@@ -6,7 +6,7 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { ifMatch } from "../../api/version";
 import { undoAction, useToast } from "../../design-system/toast";
-import { useLocale, useT } from "../../i18n";
+import { type Translator, useLocale, useT } from "../../i18n";
 import { isVersionSkewOf, problemMessageOf, unwrap } from "../../lib/problem";
 import { readerMoment } from "./scheduledmoment";
 import type { ScheduledSend } from "./scheduledqueue";
@@ -14,6 +14,34 @@ import type { Move } from "./scheduledsends.reschedule";
 
 type Removal = Readonly<{ id: string }>;
 type FailedMove = Readonly<{ id: string; error: Error }>;
+
+/**
+ * A message to a new moment, pinned to the version the row was drawn from.
+ * `fallbackZone` is stored when the move names no zone.
+ */
+export async function patchMove(
+  { id, version, at, tz, intent }: Move,
+  fallbackZone: string,
+  t: Translator,
+): Promise<ScheduledSend> {
+  return unwrap(
+    await api.PATCH("/scheduled-sends/{id}", {
+      // Through `ifMatch`, not a hand-written header: it is the one spelling of
+      // the precondition. `census/rules/if-match-coverage.census.ts` reads the AST for
+      // that call, so a second spelling reads to the gate as no precondition.
+      params: { path: { id }, ...ifMatch(version) },
+      // The zone travels as a name beside the instant. So a message scheduled
+      // across a DST boundary arrives at the wall time the rep meant, not an
+      // hour either side.
+      body: {
+        scheduled_at: at,
+        scheduled_tz: tz ?? fallbackZone,
+        scheduled_intent: intent,
+      },
+    }),
+    t,
+  );
+}
 
 /** The queue's two writes, and the one sentence a refusal of either becomes. */
 export function useQueueWrites(readerZone: string, onDeleted: () => void) {
@@ -27,25 +55,7 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
   const [failed, setFailed] = useState<FailedMove | undefined>();
 
   const move = useMutation({
-    mutationFn: async ({ id, version, at, tz, intent }: Move) => {
-      return unwrap(
-        await api.PATCH("/scheduled-sends/{id}", {
-          // Through `ifMatch`, not a hand-written header: it is the one spelling of
-          // the precondition. `census/rules/if-match-coverage.census.ts` reads the AST for
-          // that call, so a second spelling reads to the gate as no precondition.
-          params: { path: { id }, ...ifMatch(version) },
-          // The zone travels as a name beside the instant. So a message scheduled
-          // across a DST boundary arrives at the wall time the rep meant, not an
-          // hour either side.
-          body: {
-            scheduled_at: at,
-            scheduled_tz: tz ?? readerZone,
-            scheduled_intent: intent,
-          },
-        }),
-        t,
-      );
-    },
+    mutationFn: (input: Move) => patchMove(input, readerZone, t),
     onMutate: () => setFailed(undefined),
     onError: (error, { id }) => setFailed({ id, error }),
     onSuccess: () =>

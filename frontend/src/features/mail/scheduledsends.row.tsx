@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useId } from "react";
 import {
   CircleAlert,
   Globe,
@@ -13,6 +14,7 @@ import {
 } from "../../components/sendpermission";
 import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import type { RowFocusProps } from "../../design-system/listgrid.rowfocus";
 import { PanelRow } from "../../design-system/panel";
 import { Popover } from "../../design-system/popover";
 import { useToast } from "../../design-system/toast";
@@ -220,13 +222,17 @@ function previewOf(body: string | undefined): string | null {
 }
 
 /** The subject, which opens the sent copy once there is one. */
-function Subject({ send }: Readonly<{ send: ScheduledSend }>) {
+function Subject({ send, id }: Readonly<{ send: ScheduledSend; id: string }>) {
   const t = useT();
   const openSource = useOpenSource();
   const title = sendTitle(send, t);
   const copyId = send.activity_id;
   if (!copyId || !openSource || isStoppedBeforeSending(send)) {
-    return <strong className="scheduledsends-subject">{title}</strong>;
+    return (
+      <strong id={id} className="scheduledsends-subject">
+        {title}
+      </strong>
+    );
   }
   return (
     <Button
@@ -236,7 +242,7 @@ function Subject({ send }: Readonly<{ send: ScheduledSend }>) {
       aria-label={t("sched.openSentFor", { subject: title })}
       onClick={() => openSource(copyId)}
     >
-      {title}
+      <span id={id}>{title}</span>
     </Button>
   );
 }
@@ -308,6 +314,11 @@ type RowProps = Readonly<{
   onMove: (move: Move) => void;
   onEdit: (send: ScheduledSend) => void;
   onDelete: (send: ScheduledSend) => void;
+  /** The row's leading box, on a tab whose rows can be ticked. */
+  pick?: ReactNode;
+  /** The row's place in the page's key walk. */
+  focus?: RowFocusProps<HTMLLIElement>;
+  onMoveDismiss?: () => void;
 }>;
 
 export function SendRow({
@@ -322,14 +333,23 @@ export function SendRow({
   onMove,
   onEdit,
   onDelete,
+  pick,
+  focus,
+  onMoveDismiss,
 }: RowProps) {
   const t = useT();
   const { locale } = useLocale();
+  const timeId = useId();
+  const subjectId = useId();
   const at = rowMoment(send, tab);
   // History reads as a log: who it went to, not what it said.
   const preview = tab === "history" ? null : previewOf(send.body);
   return (
-    <li data-send={send.id}>
+    <li
+      data-send={send.id}
+      aria-labelledby={focus ? `${timeId} ${subjectId}` : undefined}
+      {...focus}
+    >
       <PanelRow
         record
         className={[
@@ -345,7 +365,8 @@ export function SendRow({
           data-dot={isNext ? "next" : (statusOf(send)?.kind ?? "waiting")}
           aria-hidden="true"
         />
-        <time className="scheduledsends-time" dateTime={at}>
+        {pick && <span className="scheduledsends-pickcell">{pick}</span>}
+        <time id={timeId} className="scheduledsends-time" dateTime={at}>
           {tab === "history" ? (
             <>
               <span>
@@ -361,7 +382,7 @@ export function SendRow({
           )}
         </time>
         <div className="scheduledsends-head">
-          <Subject send={send} />
+          <Subject send={send} id={subjectId} />
           {isNext ? (
             <Badge tone="accent">{t("sched.nextBadge")}</Badge>
           ) : (
@@ -392,6 +413,7 @@ export function SendRow({
           now={now}
           movePending={movePending}
           onMove={onMove}
+          onMoveDismiss={onMoveDismiss}
           onEdit={onEdit}
           onDelete={onDelete}
         />

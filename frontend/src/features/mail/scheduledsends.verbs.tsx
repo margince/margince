@@ -6,7 +6,12 @@ import { QuietVerbs } from "../../design-system/verbvolume";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { dropsOperatorReason, isEditable } from "./schedulededit";
-import { type ScheduledSend, STILL_MOVABLE, sendTitle } from "./scheduledqueue";
+import {
+  offersReschedule,
+  type ScheduledSend,
+  STILL_MOVABLE,
+  sendTitle,
+} from "./scheduledqueue";
 import { isParkedRelease, ParkedVerbs } from "./scheduledsends.parked";
 import { Named } from "./scheduledsends.parts";
 import { type Move, RescheduleMenu } from "./scheduledsends.reschedule";
@@ -90,6 +95,7 @@ export function RowVerbs({
   now,
   movePending,
   onMove,
+  onMoveDismiss,
   onEdit,
   onDelete,
 }: Readonly<{
@@ -97,6 +103,8 @@ export function RowVerbs({
   now: Date;
   movePending: boolean;
   onMove: (move: Move) => void;
+  /** The Reschedule picker closed without a move. */
+  onMoveDismiss?: () => void;
   onEdit: (send: ScheduledSend) => void;
   onDelete: (send: ScheduledSend) => void;
 }>) {
@@ -115,12 +123,13 @@ export function RowVerbs({
         )}
         {waiting && (
           <>
-            {!send.channel_provider && (
+            {offersReschedule(send) && (
               <RescheduleMenu
                 send={send}
                 now={now}
                 pending={movePending}
                 onMove={onMove}
+                onDismiss={onMoveDismiss}
               />
             )}
             <WaitingMenu send={send} onEdit={onEdit} onDelete={onDelete} />

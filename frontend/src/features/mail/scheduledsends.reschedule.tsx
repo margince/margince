@@ -18,6 +18,7 @@ import {
 } from "./composeschedule";
 import {
   MomentFields,
+  type MomentChoice,
   MomentPicker,
   messageZone,
   useMomentChoice,
@@ -47,22 +48,23 @@ export function RescheduleMenu({
   now,
   pending,
   onMove,
+  onDismiss,
 }: Readonly<{
   send: ScheduledSend;
   now: Date;
   pending: boolean;
   onMove: (move: Move) => void;
+  /** The picker closed without a move: Escape, a press outside, or its trigger. */
+  onDismiss?: () => void;
 }>) {
   const readerZone = useViewerZone();
   const t = useT();
-  const { locale } = useLocale();
   const [open, setOpen] = useState(false);
   // The row as it stood when the picker opened: a save moves that version.
   const [opened, setOpened] = useState<Pick<Move, "id" | "version">>({
     id: send.id,
     version: send.version,
   });
-  const sentenceId = useId();
   const choiceZone = messageZone(send, readerZone);
   // The button refuses half a moment or a past one, which the server would 422.
   const choice = useMomentChoice(choiceZone, now);
@@ -104,9 +106,12 @@ export function RescheduleMenu({
               ).split("T");
           choice.setDay(isoOrBlank(shownDay));
           choice.setTime(clockOrBlank(shownTime));
+        } else {
+          onDismiss?.();
         }
         setOpen(next);
       }}
+      className="scheduledsends-move"
       width="wide"
       align="end"
       label={
@@ -116,53 +121,84 @@ export function RescheduleMenu({
         />
       }
     >
-      {/* The panel is the surface in hand, so its save keeps its fill in a quiet row. */}
-      <QuietVerbs quiet={false}>
-        <MomentPicker
-          now={now}
-          zone={choiceZone}
-          onPick={(local) => move(scheduleFields(local, undefined, choiceZone))}
-        >
-          <div className="momentpicker-custom">
-            <MomentFields
-              choice={choice}
-              dayLabel={t("compose.scheduleDate")}
-              timeLabel={t("compose.scheduleTime")}
-            />
-            {(choice.ready || choice.past) && (
-              <p
-                id={sentenceId}
-                className="t-caption momentpicker-sentence"
-                role="status"
-              >
-                {choice.ready && choice.fields.scheduled_at
-                  ? t("sched.willSend", {
-                      when: momentInZone(
-                        new Date(choice.fields.scheduled_at),
-                        locale,
-                        choiceZone,
-                        now,
-                      ),
-                    })
-                  : t("compose.schedulePast")}
-              </p>
-            )}
-            <div className="momentpicker-commit">
-              <Button
-                variant="primary"
-                disabled={!choice.ready}
-                reasonId={choice.past ? sentenceId : undefined}
-                pending={pending}
-                onClick={() => {
-                  if (choice.ready) move(choice.fields);
-                }}
-              >
-                {t("sched.moveSave")}
-              </Button>
-            </div>
-          </div>
-        </MomentPicker>
-      </QuietVerbs>
+      <MomentPanel
+        now={now}
+        zone={choiceZone}
+        choice={choice}
+        pending={pending}
+        onChoose={move}
+      />
     </Popover>
+  );
+}
+
+/**
+ * The picker's panel: the presets, then a day and a time of the sender's own
+ * and the button that saves them. `onChoose` hears the moment read in `zone`.
+ */
+export function MomentPanel({
+  now,
+  zone,
+  choice,
+  pending,
+  onChoose,
+}: Readonly<{
+  now: Date;
+  zone: string;
+  choice: MomentChoice;
+  pending: boolean;
+  onChoose: (chosen: ScheduleFields) => void;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const sentenceId = useId();
+  return (
+    // The panel is the surface in hand, so its save keeps its fill in a quiet row.
+    <QuietVerbs quiet={false}>
+      <MomentPicker
+        now={now}
+        zone={zone}
+        onPick={(local) => onChoose(scheduleFields(local, undefined, zone))}
+      >
+        <div className="momentpicker-custom">
+          <MomentFields
+            choice={choice}
+            dayLabel={t("compose.scheduleDate")}
+            timeLabel={t("compose.scheduleTime")}
+          />
+          {(choice.ready || choice.past) && (
+            <p
+              id={sentenceId}
+              className="t-caption momentpicker-sentence"
+              role="status"
+            >
+              {choice.ready && choice.fields.scheduled_at
+                ? t("sched.willSend", {
+                    when: momentInZone(
+                      new Date(choice.fields.scheduled_at),
+                      locale,
+                      zone,
+                      now,
+                    ),
+                  })
+                : t("compose.schedulePast")}
+            </p>
+          )}
+          <div className="momentpicker-commit">
+            <Button
+              variant="primary"
+              disabled={!choice.ready}
+              reasonId={choice.past ? sentenceId : undefined}
+              pending={pending}
+              onClick={() => {
+                if (choice.ready) onChoose(choice.fields);
+              }}
+            >
+              {t("sched.moveSave")}
+            </Button>
+          </div>
+        </div>
+      </MomentPicker>
+    </QuietVerbs>
   );
 }
