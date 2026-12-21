@@ -432,13 +432,17 @@ func CurrentStamps(ctx context.Context, corpus []Scenario, census *aitasks.Regis
 	return taskStamps, perSite, nil
 }
 
-// RecordKey identifies one record the way its own file path does — the four
-// fields that make it a distinct measurement, and for a decision record its
-// site and configured model, so it never collides with the completion record
-// of the same binding.
+// RecordKey identifies one record the way its own file path does: the four
+// fields that make it a distinct measurement. A decision record adds its site
+// and configured model, so it never collides with the completion record of the
+// same binding. A route record also adds its review model, as its path does.
 func RecordKey(rec Record) string {
 	if rec.Kind != "" {
-		return rec.Task + "/" + rec.Kind + ":" + rec.Site + "/" + rec.Provider + "/" + rec.Model + "/" + rec.EnvClass
+		model := rec.Model
+		if rec.Route != nil {
+			model += "+" + rec.Route.ReviewModel
+		}
+		return rec.Task + "/" + rec.Kind + ":" + rec.Site + "/" + rec.Provider + "/" + model + "/" + rec.EnvClass
 	}
 	return rec.Task + "/" + rec.Provider + "/" + rec.ServedModel + "/" + rec.EnvClass
 }

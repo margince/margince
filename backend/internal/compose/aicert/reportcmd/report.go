@@ -19,9 +19,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 )
 
-// reportColumns is the table's header and, by its length, how wide a row is —
-// so an absent site's dashes and a certified site's numbers cannot drift apart
-// from the header they sit under.
 // The columns every table the report prints shares.
 const (
 	siteColumn   = "SITE"
@@ -30,6 +27,9 @@ const (
 	runsColumn   = "RUNS"
 )
 
+// reportColumns is the table's header and, by its length, how wide a row is —
+// so an absent site's dashes and a certified site's numbers cannot drift apart
+// from the header they sit under.
 var reportColumns = []string{
 	siteColumn, "SCOPE", statusColumn, "SCENARIOS", "BAND",
 	"PROVIDER", "MODEL", envColumn,
