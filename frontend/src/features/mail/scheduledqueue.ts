@@ -27,7 +27,7 @@ export function offersReschedule(send: ScheduledSend): boolean {
 }
 
 /**
- * Whether an Undo can put a moved message back at `now`: a move released a held
+ * Whether an Undo can put a moved message back at `now`. A move released a held
  * one for good, and the server refuses a moment already past.
  */
 export function undoable(before: ScheduledSend, now = Date.now()): boolean {

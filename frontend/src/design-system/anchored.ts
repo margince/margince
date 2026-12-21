@@ -138,8 +138,8 @@ export function verticalPlacement(
   };
 }
 
-// Too wide to hang from either edge, a panel centres so a phone shows no
-// lopsided gap; a narrower one, such as a calendar, stays by its field.
+// A panel too wide to hang from either edge centres, so a phone shows no
+// lopsided gap. A narrower one, such as a calendar, stays by its field.
 function horizontalPlacement(
   anchor: DOMRect,
   width: number,
