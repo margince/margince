@@ -5,8 +5,11 @@ source: hand_authored
 sanitized_by: hand_authored/codex
 fixture:
   subject: "Re: Thursday"
-  body: "That works for me."
-  quoted: "Can we sign off on the pilot launch schedule for our customer on Thursday?"
+  body: |-
+    That works for me.
+
+    On Monday, Jordan Vale wrote:
+    > Can we sign off on the pilot launch schedule for our customer on Thursday?
 expect:
   outcome: accepted
   answer: "yes"

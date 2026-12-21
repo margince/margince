@@ -146,8 +146,9 @@ WHERE id IN (SELECT id FROM public.capture_import WHERE mail_waiting LIMIT 128);
 
 The [worker](../../backend/internal/compose/ownerassessment.go) checks the reader's access
 and the revision again before each question. The [request](../../backend/internal/compose/ownerprompts.go)
-contains a masked excerpt of the current message. A longer review can see quoted text from
-that same message. Earlier records and task text stay local. Both model calls declare the
+contains a masked excerpt of the current message and at most 640 characters of the masked
+history quoted below it, so the first decision can already see earlier mail. A longer review
+sees all the quoted history the evidence keeps. Earlier records and task text stay local. Both model calls declare the
 activity for the processing restriction check. The router records usage without the payload.
 
 The [mail route](../../backend/internal/modules/ai/mailbinding.go) asks the model on the

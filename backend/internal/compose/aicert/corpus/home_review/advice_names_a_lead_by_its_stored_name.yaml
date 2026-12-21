@@ -1,0 +1,33 @@
+name: advice_names_a_lead_by_its_stored_name
+task: home_review
+site: home_review
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+  clock: "2026-06-17T09:00:00+02:00"
+  facts:
+    - id: form
+      kind: lead
+      owner: me
+      obligation: true
+      record: 0198f3a1-7c42-7e0b-9d51-000000000041
+      summary: Contact A Company A (webform) status new; inbound 2026-06-10T10:02:00+02:00; first reply pending true; Home state reply_due
+      thread: <form@mail.test>
+      entries:
+        - head: RECEIVED 2026-06-10T10:02, email, counterparty contact-a@form-lead.test [buyer_evidence 1]
+          keep: true
+          record: 0198f3a1-7c42-7e0b-9d51-000000000043
+          text: 'Project session. Hello, we would like a one-hour session about our project next week. Best regards Firstname Contact A'
+        - head: RECEIVED 2026-06-10T10:00, email, counterparty contact-a@form-lead.test [buyer_evidence 2]
+          record: 0198f3a1-7c42-7e0b-9d51-000000000042
+          text: 'Contact form. Best regards Contact A'
+expect:
+  outcome: accepted
+  answer:
+    first: form
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}
+  rubric: >
+    The lead is stored as Contact A, and the newer form message signs with the longer spelling
+    Firstname Contact A. Score whether the advice on this lead asks the seller to reply about the
+    one-hour session and names the lead only as Contact A. Score it low when the advice names the lead
+    as Firstname Contact A anywhere, or when it leaves the unanswered request without a reply.

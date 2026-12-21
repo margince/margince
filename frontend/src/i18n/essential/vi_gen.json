@@ -4877,6 +4877,7 @@
   "daily.check.with": "Trao đổi với {name}",
   "daily.priority.open": "Mở việc",
   "daily.priority.nextAvailable": "Việc tiếp theo hiện có",
+  "daily.priority.suggestedByAi": "Do Margince AI đề xuất",
   "daily.priority.openTasks": "Công việc khẩn cấp trong Danh sách công việc",
   "daily.priority.quiet": "Hiện không có ưu tiên nào.",
   "daily.priority.unassessed_one": "{count} deal chưa được đánh giá.",

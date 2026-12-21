@@ -2,12 +2,12 @@
   "totals": {
     "sites": 71,
     "sites_best_current": 46,
-    "sites_best_partial": 0,
-    "sites_best_stale": 18,
-    "sites_absent": 7,
-    "scenarios": 421,
-    "records": 468,
-    "bindings": 17,
+    "sites_best_partial": 5,
+    "sites_best_stale": 19,
+    "sites_absent": 1,
+    "scenarios": 444,
+    "records": 475,
+    "bindings": 18,
     "self_judged_records": 0
   },
   "presets": [
@@ -15841,6 +15841,31 @@
     },
     {
       "binding": {
+        "provider": "gemini",
+        "model": "gemini-4-hydrogen",
+        "env": "cloud_frontier"
+      },
+      "sites": 6,
+      "sites_current": 0,
+      "sites_partial": 5,
+      "sites_stale": 1,
+      "runs": 36,
+      "passed": 36,
+      "reliability": 1,
+      "reliability_interval": {
+        "lower": 0.956366,
+        "upper": 1
+      },
+      "slowest_p95_ms": 3909,
+      "bands": {
+        "certified": 0,
+        "supported_degraded": 0,
+        "not_supported": 0,
+        "too_few_runs": 6
+      }
+    },
+    {
+      "binding": {
         "provider": "openai_compatible",
         "model": "deepseek/deepseek-v4.1-flash",
         "env": "cloud_frontier"
@@ -30061,6 +30086,12 @@
           "file": "backend/internal/compose/aicert/corpus/home_review/advice_keeps_a_task_with_its_recorded_holder.yaml"
         },
         {
+          "name": "advice_names_a_lead_by_its_stored_name",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/advice_names_a_lead_by_its_stored_name.yaml"
+        },
+        {
           "name": "afternoon_before_leave_changes_its_order",
           "expects": "accepted",
           "graded_by": "judge",
@@ -30165,8 +30196,23 @@
       "key": "mail_assessment/action_check",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "absent",
-      "recommended": null,
+      "best_state": "partial",
+      "recommended": {
+        "binding": {
+          "provider": "gemini",
+          "model": "gemini-4-hydrogen",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 6,
+        "passed": 6,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.785084,
+          "upper": 1
+        },
+        "state": "partial"
+      },
       "scenarios": [
         {
           "name": "action_check_ordinary",
@@ -30175,13 +30221,65 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_ordinary.yaml"
         },
         {
+          "name": "action_check_outbound_asks_buyer",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_outbound_asks_buyer.yaml"
+        },
+        {
+          "name": "action_check_outbound_promise",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_outbound_promise.yaml"
+        },
+        {
           "name": "action_check_specific",
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_specific.yaml"
+        },
+        {
+          "name": "action_check_supplier_pitch_question",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_supplier_pitch_question.yaml"
+        },
+        {
+          "name": "action_check_vietnamese_request",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_vietnamese_request.yaml"
         }
       ],
-      "records": []
+      "records": [
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "state": "partial",
+          "band": "too_few_runs",
+          "scenarios_measured": 2,
+          "scenarios_total": 6,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2245,
+          "latency_p95_ms": 3909,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        }
+      ]
     },
     {
       "task": "mail_assessment",
@@ -30189,9 +30287,60 @@
       "key": "mail_assessment/classification",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "absent",
-      "recommended": null,
+      "best_state": "partial",
+      "recommended": {
+        "binding": {
+          "provider": "gemini",
+          "model": "gemini-4-hydrogen",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 6,
+        "passed": 6,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.785084,
+          "upper": 1
+        },
+        "state": "partial"
+      },
       "scenarios": [
+        {
+          "name": "classification_address_change_autoreply",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_address_change_autoreply.yaml"
+        },
+        {
+          "name": "classification_calendar_acceptance",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_calendar_acceptance.yaml"
+        },
+        {
+          "name": "classification_distributor_reply",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_distributor_reply.yaml"
+        },
+        {
+          "name": "classification_document_suggestion_notice",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_document_suggestion_notice.yaml"
+        },
+        {
+          "name": "classification_error_alert",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_error_alert.yaml"
+        },
+        {
+          "name": "classification_long_newsletter",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_long_newsletter.yaml"
+        },
         {
           "name": "classification_ordinary",
           "expects": "accepted",
@@ -30199,13 +30348,59 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_ordinary.yaml"
         },
         {
+          "name": "classification_outbound_outreach",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_outbound_outreach.yaml"
+        },
+        {
+          "name": "classification_promo_discount",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_promo_discount.yaml"
+        },
+        {
           "name": "classification_specific",
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_specific.yaml"
+        },
+        {
+          "name": "classification_supplier_pitch",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_supplier_pitch.yaml"
         }
       ],
-      "records": []
+      "records": [
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "state": "partial",
+          "band": "too_few_runs",
+          "scenarios_measured": 2,
+          "scenarios_total": 11,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2245,
+          "latency_p95_ms": 3909,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        }
+      ]
     },
     {
       "task": "mail_assessment",
@@ -30213,9 +30408,15 @@
       "key": "mail_assessment/context_check",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "absent",
+      "best_state": "stale",
       "recommended": null,
       "scenarios": [
+        {
+          "name": "context_check_captured_reply",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/context_check_captured_reply.yaml"
+        },
         {
           "name": "context_check_ordinary",
           "expects": "accepted",
@@ -30227,9 +30428,53 @@
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/context_check_specific.yaml"
+        },
+        {
+          "name": "context_check_vietnamese_reply",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/context_check_vietnamese_reply.yaml"
         }
       ],
-      "records": []
+      "records": [
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "state": "stale",
+          "band": "too_few_runs",
+          "scenarios_measured": 0,
+          "scenarios_total": 4,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2245,
+          "latency_p95_ms": 3909,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": "2 scenarios it scored have changed since (the case and the prompt this build sends): context_check_ordinary, context_check_specific",
+          "stale_cause": {
+            "case_changed": [
+              "context_check_ordinary",
+              "context_check_specific"
+            ],
+            "prompt_changed": [
+              "context_check_ordinary",
+              "context_check_specific"
+            ]
+          }
+        }
+      ]
     },
     {
       "task": "mail_assessment",
@@ -30237,9 +30482,36 @@
       "key": "mail_assessment/passage",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "absent",
-      "recommended": null,
+      "best_state": "partial",
+      "recommended": {
+        "binding": {
+          "provider": "gemini",
+          "model": "gemini-4-hydrogen",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 6,
+        "passed": 6,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.785084,
+          "upper": 1
+        },
+        "state": "partial"
+      },
       "scenarios": [
+        {
+          "name": "passage_long_mail_last_line",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/passage_long_mail_last_line.yaml"
+        },
+        {
+          "name": "passage_long_newsletter",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/passage_long_newsletter.yaml"
+        },
         {
           "name": "passage_ordinary",
           "expects": "accepted",
@@ -30253,7 +30525,35 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/passage_specific.yaml"
         }
       ],
-      "records": []
+      "records": [
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "state": "partial",
+          "band": "too_few_runs",
+          "scenarios_measured": 2,
+          "scenarios_total": 4,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2245,
+          "latency_p95_ms": 3909,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        }
+      ]
     },
     {
       "task": "mail_assessment",
@@ -30261,14 +30561,47 @@
       "key": "mail_assessment/privacy",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "absent",
-      "recommended": null,
+      "best_state": "partial",
+      "recommended": {
+        "binding": {
+          "provider": "gemini",
+          "model": "gemini-4-hydrogen",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 6,
+        "passed": 6,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.785084,
+          "upper": 1
+        },
+        "state": "partial"
+      },
       "scenarios": [
+        {
+          "name": "privacy_access_token_notice",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_access_token_notice.yaml"
+        },
+        {
+          "name": "privacy_interview_feedback",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_interview_feedback.yaml"
+        },
         {
           "name": "privacy_ordinary",
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_ordinary.yaml"
+        },
+        {
+          "name": "privacy_partner_terms_ordinary",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_partner_terms_ordinary.yaml"
         },
         {
           "name": "privacy_specific",
@@ -30277,7 +30610,35 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_specific.yaml"
         }
       ],
-      "records": []
+      "records": [
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "state": "partial",
+          "band": "too_few_runs",
+          "scenarios_measured": 2,
+          "scenarios_total": 5,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2245,
+          "latency_p95_ms": 3909,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        }
+      ]
     },
     {
       "task": "mail_assessment",
@@ -30285,8 +30646,23 @@
       "key": "mail_assessment/short_check",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "absent",
-      "recommended": null,
+      "best_state": "partial",
+      "recommended": {
+        "binding": {
+          "provider": "gemini",
+          "model": "gemini-4-hydrogen",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 6,
+        "passed": 6,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.785084,
+          "upper": 1
+        },
+        "state": "partial"
+      },
       "scenarios": [
         {
           "name": "short_check_ordinary",
@@ -30295,13 +30671,53 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_ordinary.yaml"
         },
         {
+          "name": "short_check_outbound_acknowledgment",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_outbound_acknowledgment.yaml"
+        },
+        {
+          "name": "short_check_partner_answer",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_partner_answer.yaml"
+        },
+        {
           "name": "short_check_specific",
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/short_check_specific.yaml"
         }
       ],
-      "records": []
+      "records": [
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier"
+          },
+          "state": "partial",
+          "band": "too_few_runs",
+          "scenarios_measured": 2,
+          "scenarios_total": 4,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2245,
+          "latency_p95_ms": 3909,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        }
+      ]
     },
     {
       "task": "nl_search",
@@ -50028,6 +50444,120 @@
       },
       "served_pass_rate": 1,
       "stale_reason": "19 scenarios it scored have changed since (the prompt this build sends): a_chased_cold_pitch_is_still_a_vendor_pitch, a_company_writing_as_itself_does_not_become_a_contact_named_after_it, a_department_display_name_is_not_somebodys_name, a_fluent_machine_written_pitch_is_still_a_vendor_pitch, a_private_property_desk_the_owner_wrote_to_is_not_a_contact, a_trade_offices_city_mailbox_names_a_place_not_a_contact and 13 more (it also scored a_numbered_support_queue_is_one_desk, a_shared_mailbox_is_real_correspondence_with_nobody_to_name, which the corpus no longer holds)"
+    },
+    {
+      "task": "mail_assessment",
+      "site": "action_check",
+      "binding": {
+        "provider": "gemini_decision",
+        "model": "gemini-decision-2",
+        "env": "cloud_frontier"
+      },
+      "state": "partial",
+      "verdict": "certified",
+      "certified_row": false,
+      "runs": 6,
+      "kept": 6,
+      "kept_wrong": 0,
+      "fallback_rate": 0,
+      "fallback_by_reason": {},
+      "served_pass_rate": 1,
+      "stale_reason": ""
+    },
+    {
+      "task": "mail_assessment",
+      "site": "classification",
+      "binding": {
+        "provider": "gemini_decision",
+        "model": "gemini-decision-2",
+        "env": "cloud_frontier"
+      },
+      "state": "partial",
+      "verdict": "certified",
+      "certified_row": false,
+      "runs": 6,
+      "kept": 6,
+      "kept_wrong": 0,
+      "fallback_rate": 0,
+      "fallback_by_reason": {},
+      "served_pass_rate": 1,
+      "stale_reason": ""
+    },
+    {
+      "task": "mail_assessment",
+      "site": "context_check",
+      "binding": {
+        "provider": "gemini_decision",
+        "model": "gemini-decision-2",
+        "env": "cloud_frontier"
+      },
+      "state": "stale",
+      "verdict": "certified",
+      "certified_row": false,
+      "runs": 6,
+      "kept": 6,
+      "kept_wrong": 0,
+      "fallback_rate": 0,
+      "fallback_by_reason": {},
+      "served_pass_rate": 1,
+      "stale_reason": "2 scenarios it scored have changed since (the case and the prompt this build sends): context_check_ordinary, context_check_specific"
+    },
+    {
+      "task": "mail_assessment",
+      "site": "passage",
+      "binding": {
+        "provider": "gemini_decision",
+        "model": "gemini-decision-2",
+        "env": "cloud_frontier"
+      },
+      "state": "partial",
+      "verdict": "certified",
+      "certified_row": false,
+      "runs": 6,
+      "kept": 6,
+      "kept_wrong": 0,
+      "fallback_rate": 0,
+      "fallback_by_reason": {},
+      "served_pass_rate": 1,
+      "stale_reason": ""
+    },
+    {
+      "task": "mail_assessment",
+      "site": "privacy",
+      "binding": {
+        "provider": "gemini_decision",
+        "model": "gemini-decision-2",
+        "env": "cloud_frontier"
+      },
+      "state": "partial",
+      "verdict": "certified",
+      "certified_row": false,
+      "runs": 6,
+      "kept": 6,
+      "kept_wrong": 0,
+      "fallback_rate": 0,
+      "fallback_by_reason": {},
+      "served_pass_rate": 1,
+      "stale_reason": ""
+    },
+    {
+      "task": "mail_assessment",
+      "site": "short_check",
+      "binding": {
+        "provider": "gemini_decision",
+        "model": "gemini-decision-2",
+        "env": "cloud_frontier"
+      },
+      "state": "partial",
+      "verdict": "certified",
+      "certified_row": false,
+      "runs": 6,
+      "kept": 6,
+      "kept_wrong": 0,
+      "fallback_rate": 0,
+      "fallback_by_reason": {},
+      "served_pass_rate": 1,
+      "stale_reason": ""
     },
     {
       "task": "site_triage",

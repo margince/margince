@@ -27345,6 +27345,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.check.failed": "Chọn văn bản và sao chép thủ công.",
   "daily.priority.open": "Mở việc",
   "daily.priority.nextAvailable": "Việc tiếp theo hiện có",
+  "daily.priority.suggestedByAi": "Do Margince AI đề xuất",
   "daily.priority.openTasks": "Công việc khẩn cấp trong Danh sách công việc",
   "daily.priority.quiet": "Hiện không có ưu tiên nào.",
   "daily.priority.unassessed_one": "{count} deal chưa được đánh giá.",

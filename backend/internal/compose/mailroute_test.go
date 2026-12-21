@@ -241,3 +241,16 @@ func TestMailRouteKeepsOfflineWorkOpenForActionReview(t *testing.T) {
 		t.Fatal("local evidence replaced a correction")
 	}
 }
+
+// Mail clients render a tel: link in a signature as percent-encoded text. The
+// scrub must remove it, or the encoded payload reads as an identifier and the
+// whole message is withheld from the models.
+func TestASignaturePhoneLinkLeavesTheMessageSendable(t *testing.T) {
+	e := activities.MailEvidence{Subject: "Checkout review", Authored: "Could we talk this week?\nMinh\nMobile: 0900 000 111 <+84%20900%20000%20111>"}
+	for _, stage := range []maileval.OwnerStage{maileval.DecisionStage, maileval.ContextStage} {
+		state, err := ownerEvidence(e).state(t.Context(), stage)
+		if err != nil || strings.Contains(string(state), "900") || !strings.Contains(string(state), "Could we talk this week?") {
+			t.Fatalf("%s: state %s, err %v", stage, state, err)
+		}
+	}
+}
