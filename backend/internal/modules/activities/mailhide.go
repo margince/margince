@@ -3,7 +3,7 @@
 
 package activities
 
-// Hidden mail: a person's reversible choice that a thread leaves the team's
+// Hidden mail: a colleague's reversible choice that a thread leaves the team's
 // timelines, lists, search and every AI pass while its stored content stays.
 // hidden_at is the whole state. auth.ActivityAvailableClause reads it, so every
 // reader that composes the activity gates skips hidden mail without asking.
@@ -48,7 +48,7 @@ const (
 )
 
 // MailHideSelect names mail by thread keys, one sender address or one domain.
-// Exactly one of the three is set.
+// One of the three is set.
 type MailHideSelect struct {
 	// Any selects every thread the state allows, for the hidden-mail list.
 	Any        bool
@@ -178,7 +178,7 @@ func mailState(ctx context.Context, restore bool, arg func(any) int) (string, er
 	return `(` + content + `) AND ` + mailOwnerSQL("a", seat), nil
 }
 
-// mailProtectedColumns say whether a person filed the mail, or marked its
+// mailProtectedColumns say whether a colleague filed the mail, or marked its
 // sender as business. Either keeps it out of a sender or domain scope.
 func mailProtectedColumns() string {
 	return `coalesce(bool_or(` + provenance.HumanFiledSQL("a.id") + `
@@ -273,7 +273,7 @@ func (s *Store) PreviewMailHide(ctx context.Context, restore bool, sel MailHideS
 	return threads, MailHideDigest(restore, sel.Scope(), threads), err
 }
 
-// ActivateMailHide changes exactly the reviewed page. The digest must match
+// ActivateMailHide changes the reviewed page. The digest must match
 // the threads as they stand, or the change is refused as stale.
 func (s *Store) ActivateMailHide(ctx context.Context, restore bool, scope string, keys []string, digest, reason string) (MailHideOutcome, error) {
 	if err := mailHideGate(ctx, true, true); err != nil {
@@ -298,7 +298,7 @@ func (s *Store) ActivateMailHide(ctx context.Context, restore bool, scope string
 }
 
 // HideMailThread hides one thread from its open email, for the caller's own
-// grant. The person chose this thread, so protection does not apply.
+// grant. The colleague chose this thread, so protection does not apply.
 func (s *Store) HideMailThread(ctx context.Context, threadKey, reason string) (MailHideOutcome, error) {
 	return s.changeOneThread(ctx, false, threadKey, reason)
 }
@@ -406,7 +406,7 @@ func setMailHidden(ctx context.Context, tx pgx.Tx, restore bool, threads []MailT
 
 // inheritHiddenThread hides a message that arrives on a thread already hidden,
 // so a reply cannot bring the conversation back into the team's view or the AI.
-// It copies no hider: that person may not be able to read the new message.
+// It copies no hider: that colleague may not be able to read the new message.
 func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in LogActivityInput) error {
 	actor, ok := principal.Actor(ctx)
 	if in.Kind != "email" || in.ThreadKey == "" || !ok || actor.UserID == ids.Nil {

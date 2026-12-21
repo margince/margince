@@ -51145,7 +51145,7 @@ components:
         messages: { type: integer }
         last_at: { type: string, format: date-time }
         subject: { type: string, description: Shown only for mail the caller can read. }
-        protected: { type: boolean, description: A person filed it to a record or marked its sender as business. }
+        protected: { type: boolean, description: A colleague filed it to a record or marked its sender as business. }
         protected_reason: { type: string, enum: [filed, business_sender] }
         hidden_at: { type: string, format: date-time }
 

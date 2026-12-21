@@ -10,7 +10,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
-func TestMailHideSelectorNamesExactlyOneScope(t *testing.T) {
+func TestMailHideSelectorNamesOneScope(t *testing.T) {
 	arg := func(any) int { return 1 }
 	for name, sel := range map[string]MailHideSelect{
 		"none":       {},

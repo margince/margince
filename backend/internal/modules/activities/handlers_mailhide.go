@@ -122,7 +122,7 @@ func (h Handlers) PreviewMailHide(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusOK, mailPage(threads, digest, req.Limit))
 }
 
-// ActivateMailHide changes exactly the reviewed page.
+// ActivateMailHide changes the reviewed page.
 func (h Handlers) ActivateMailHide(w http.ResponseWriter, r *http.Request) {
 	var req crmcontracts.ActivateMailHideJSONRequestBody
 	if !httperr.Decode(w, r, &req) {

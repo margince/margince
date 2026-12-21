@@ -25,7 +25,7 @@ A page holds at most 50 threads. Every change is audited.
 
 ## What a sender or domain hide leaves alone
 
-A thread a person filed under a record, or whose sender a person marked as business, is not hidden by a sender or domain scope. The preview marks it as protected and the change skips it. A hide that names the thread by id covers it, because you chose that thread yourself.
+A thread a colleague filed under a record, or whose sender a colleague marked as business, is not hidden by a sender or domain scope. The preview marks it as protected and the change skips it. A hide that names the thread by id covers it, because you chose that thread yourself.
 
 ## Not yet built
 

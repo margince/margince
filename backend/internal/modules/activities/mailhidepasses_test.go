@@ -12,13 +12,13 @@ import (
 // Every pass that sends stored mail to a model, or acts on it unprompted,
 // reads it through a query. Each file here holds such a query, and every
 // restricted_at test in it must be paired with a hidden_at test, so no pass
-// reads a thread a person hid.
+// reads a thread a colleague hid.
 func TestEveryAIPassOverMailSkipsHiddenMail(t *testing.T) {
 	passes := map[string]string{
 		"mail assessment":            "mailassessmentsource.go",
 		"owed reply audience":        "owedaudience.go",
 		"email request tasks":        "emailrequesttasks.go",
-		"reply verdict":              "replyverdict.go",
+		"reply decision":             "replyverdict.go",
 		"unsettled replies":          "replysettled.go",
 		"deal topic memo":            "dealtopicmemo.go",
 		"spoken request answers":     "requestspokenanswers.go",
@@ -33,7 +33,7 @@ func TestEveryAIPassOverMailSkipsHiddenMail(t *testing.T) {
 		"deal signal extraction":     "../../compose/signalextractlegacy.go",
 		"deal topic read":            "../../compose/capturedealtopicread.go",
 		"deal scout request source":  "../../compose/dealscout/sql.go",
-		"confidentiality judgement":  "../../compose/confidentialityverdict.go",
+		"confidentiality read":       "../../compose/confidentialityverdict.go",
 		"capture thread classifier":  "../capture/threadverdict.go",
 		"relationship in-touch read": "../../shared/kernel/relstrength/intouch.go",
 	}

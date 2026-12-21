@@ -64409,7 +64409,7 @@ type MailHideThread struct {
 	LastAt   time.Time  `json:"last_at"`
 	Messages int        `json:"messages"`
 
-	// Protected A person filed it to a record or marked its sender as business.
+	// Protected A colleague filed it to a record or marked its sender as business.
 	Protected       bool                           `json:"protected"`
 	ProtectedReason *MailHideThreadProtectedReason `json:"protected_reason,omitempty"`
 
