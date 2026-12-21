@@ -565,7 +565,7 @@ func TestAGuestBookingNoticeMailsTheHostOnlyWhileTheGuestStaysOpen(t *testing.T)
 	for _, archived := range []bool{false, true} {
 		t.Run(fmt.Sprintf("archived=%v", archived), func(t *testing.T) {
 			e := setupNoticeMail(t)
-			e.e.WsExec(t, `INSERT INTO role(key,name,permissions) VALUES('booking-host','Booking host','{"objects":{"contact":{"read":true}},"row_scope":"all"}')`)
+			e.e.WsExec(t, `INSERT INTO role(key,name,permissions) VALUES('booking-host','Booking host','{"objects":{"contact":{"read":true},"activity":{"read":true}},"row_scope":"all"}')`)
 			e.e.WsExec(t, `INSERT INTO role_assignment(role_id,user_id) SELECT id,$1 FROM role WHERE key='booking-host'`, e.e.AdminUser)
 			guest := e.e.SeedContact(t, "Ada Lovelace", &e.e.AdminUser)
 			change := activities.GuestBookingChange{
@@ -593,8 +593,8 @@ func TestAGuestBookingNoticeMailsTheHostOnlyWhileTheGuestStaysOpen(t *testing.T)
 			if got, want := e.relay.count(), map[bool]int{false: 1, true: 0}[archived]; got != want {
 				t.Fatalf("mailed %d times, want %d", got, want)
 			}
-			if !archived && !strings.Contains(e.relay.bodies[0], noticeMailOrigin+"/#/contacts/"+guest.String()) {
-				t.Fatalf("the mail does not open the guest: %s", e.relay.bodies[0])
+			if !archived && !strings.Contains(e.relay.bodies[0], noticeMailOrigin+"/#/book/meeting-"+change.Meeting.String()) {
+				t.Fatalf("the mail does not open the meeting: %s", e.relay.bodies[0])
 			}
 		})
 	}

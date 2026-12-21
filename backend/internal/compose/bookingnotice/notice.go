@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -138,20 +137,40 @@ func (n Notice) tell(ctx context.Context, tx pgx.Tx, kind string, change activit
 	return n.StageMail(ctx, tx, written)
 }
 
-// Line is the notice in words: who the guest is, which meeting, and when it
-// starts. The start is on the reader's own clock, written alike in every language.
+// Line shows both slots of a move on the reader's clock.
 func Line(kind string, change activities.GuestBookingChange, starts time.Time) notices.NewNotice {
 	code := "booking." + strings.TrimPrefix(kind, "booking_")
 	subject := guestSubject(code, change)
-	body := systemtext.Sentence(code+".body", systemtext.Text(starts.Format("2006-01-02 15:04")))
+	slot := systemtext.Text(bookingTime(starts, change.End))
+	body := systemtext.Sentence(code+".body", slot)
+	if kind == notices.KindBookingMoved && !change.PreviousStart.IsZero() {
+		previous := bookingTime(change.PreviousStart.In(starts.Location()), change.PreviousEnd)
+		body = systemtext.Sentence("booking.moved.times", systemtext.Text(previous), slot)
+	}
 	return notices.NewNotice{
 		Kind:       kind,
 		Subject:    systemtext.Canonical(subject, textlang.English),
 		Body:       systemtext.Canonical(body, textlang.English),
 		SystemText: &systemtext.Message{Version: 1, Subject: subject, Body: body},
-		DedupeKey:  kind + ":" + change.Meeting.String() + ":" + strconv.FormatInt(change.Version, 10),
+		DedupeKey:  notices.BookingKey(kind, change.Meeting, change.Version),
 		Target:     target(change.Guest),
 	}
+}
+
+// Include both dates on overnight meetings and both offsets when the clocks change.
+func bookingTime(start, end time.Time) string {
+	const stamp = "2006-01-02 15:04"
+	const zone = "-07:00"
+	if !end.After(start) {
+		return start.Format(stamp + " " + zone)
+	}
+	end = end.In(start.Location())
+	_, first := start.Zone()
+	_, last := end.Zone()
+	if first != last || start.YearDay() != end.YearDay() || start.Year() != end.Year() {
+		return start.Format(stamp+" "+zone) + " – " + end.Format(stamp+" "+zone)
+	}
+	return start.Format(stamp) + "–" + end.Format("15:04 "+zone)
 }
 
 // guestSubject names the guest and the meeting. A guest the reader may not open
@@ -167,7 +186,7 @@ func guestSubject(code string, change activities.GuestBookingChange) *systemtext
 	return systemtext.Sentence(code+".subject", systemtext.Text(guest), systemtext.Text(change.Subject))
 }
 
-// target is the guest's record, which the notice opens. The booker is always
+// target keeps the guest's record for access checks. The booker is always
 // a contact or a lead; anything else names no record.
 func target(guest connector.CalendarAttendee) notices.Target {
 	switch guest.Basis {

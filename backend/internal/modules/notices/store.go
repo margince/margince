@@ -352,7 +352,7 @@ func (s *Store) unreadPage(ctx context.Context, limit int, workOnly bool) ([]Not
 				typed := ids.From[ids.ApprovalKind](approval)
 				n.ApprovalID = &typed
 			}
-			n.Target = resolvedNoticeTarget(n.Target, n.Kind, n.SystemText)
+			n.Target = n.readerTarget(ctx, noticeKey)
 			n.SystemDisplay = noticeSystemDisplay(ctx, n.SystemText, n.Subject, n.Body)
 			unread = append(unread, n)
 		}

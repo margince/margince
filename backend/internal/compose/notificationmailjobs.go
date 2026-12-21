@@ -3,16 +3,8 @@
 
 package compose
 
-// Immediate notice emails for approvals, accepted website submissions and
-// guest bookings.
-// The recipient chooses whether each class reaches them by mail.
-//
-// Its own file rather than a rung in approvalnotify.go, for the reason the two
-// digests have one: writing the notice is idempotent — the table's dedupe key
-// makes a redelivery free — and mailing is not, because a message is not
-// idempotent once a relay has taken it. So this is the one place in the
-// approval arc where running twice is a defect rather than a no-op, and the
-// claim underneath it is the whole of the answer.
+// The notice key makes a duplicate write harmless. A relay can deliver twice,
+// so claim each immediate email before sending it.
 //
 // It is SEAT MAIL. The recipient is a colleague who works here, being told
 // about their own queue, so it goes straight to the relay the way the morning
@@ -258,7 +250,11 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 		var body emailview.Content
 		body.Heading(mailcopy.OneLine(notice.Subject))
 		body.Paragraph(mailcopy.Snippet(notice.Body, 600))
-		body.Action(words.WebsiteLeadOpen, mailcopy.Destination(w.mail.PublicBaseURL, noticeMailFragment(notice)))
+		if meeting := attempt.ReaderTarget(seatCtx); meeting.Type == "activity" && bookingnotice.Mailed(notice.Kind) {
+			body.Action(words.MeetingOpen, mailcopy.Destination(w.mail.PublicBaseURL, "/#/book/meeting-"+meeting.ID.String()))
+		} else if notice.Kind == notices.KindWebsiteLead {
+			body.Action(words.WebsiteLeadOpen, mailcopy.Destination(w.mail.PublicBaseURL, noticeMailFragment(notice)))
+		}
 		message := body.Message(mailcopy.OneLine(notice.Subject), string(words.Language), mailcopy.Snippet(notice.Body, 160))
 		message.AppendContent(routineFooterContent(w.mail.PublicBaseURL, words))
 		bounded, cancel := context.WithTimeout(ctx, notificationMailBudget)
@@ -413,7 +409,7 @@ func notificationMessage(notice notices.Notice, facts approvalMailFacts, base st
 
 // noticeMailFragment is where the message's button answers the notice.
 func noticeMailFragment(notice notices.Notice) string {
-	if notice.Kind == notices.KindWebsiteLead || bookingnotice.Mailed(notice.Kind) {
+	if notice.Kind == notices.KindWebsiteLead {
 		return mailcopy.RecordFragment(notice.Target.Type, notice.Target.ID.String())
 	}
 	if notice.Kind == notices.KindMeetingTeamRequest {

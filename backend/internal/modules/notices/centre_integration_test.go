@@ -454,3 +454,42 @@ func itemIDs(page CentrePage) []ids.UUID {
 	}
 	return out
 }
+
+func TestBookingLinksUseTheInvitationWithoutReplacingTheGuest(t *testing.T) {
+	t.Parallel()
+	e := setupNotices(t)
+	reader := e.asUser(e.recipient)
+	person, ok := principal.Actor(reader)
+	if !ok {
+		t.Fatal("missing reader")
+	}
+	person.Permissions.Objects = map[string]principal.ObjectGrant{"activity": {Read: true}, "contact": {Read: true}}
+	allowed := principal.WithActor(reader, person)
+	guest := Target{Type: "contact", ID: ids.NewV7()}
+	meeting := Target{Type: "activity", ID: ids.NewV7()}
+	for i, kind := range []string{KindBookingMade, KindBookingMoved, KindBookingCanceled} {
+		id, err := e.store.Create(e.engineCtx(), NewNotice{Recipient: e.recipient, Kind: kind, Subject: "Intro", Target: guest, DedupeKey: BookingKey(kind, meeting.ID, int64(i+1))})
+		if err != nil {
+			t.Fatal(err)
+		}
+		claimed, fresh, err := e.store.ClaimEmailAttempt(e.engineCtx(), id)
+		if err != nil || !fresh || claimed.Notice.Target != guest || claimed.ReaderTarget(allowed) != meeting || claimed.ReaderTarget(reader).Named() {
+			t.Fatalf("%s mail claim: %v, fresh %v, target %v", kind, err, fresh, claimed.Notice.Target)
+		}
+	}
+	for _, ctx := range []context.Context{reader, allowed} {
+		page, err := e.store.ListFor(ctx, 10, "")
+		if err != nil || len(page.Items) != 3 {
+			t.Fatalf("centre: %v, %d rows", err, len(page.Items))
+		}
+		want := Target{}
+		if ctx == allowed {
+			want = meeting
+		}
+		for _, item := range page.Items {
+			if item.Target != want {
+				t.Errorf("%s centre target %v, want %v", item.Kind, item.Target, want)
+			}
+		}
+	}
+}
