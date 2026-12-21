@@ -68,6 +68,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.chat_source_changed": "Gesprächsquelle geändert",
   "history.field.chat_source_deleted": "Gesprächsquelle entfernt",
   "history.field.kind": "Art",
+  "history.field.hidden": "Als nicht relevant ausgeblendet",
   "history.field.thread_decision": "Entscheidung zum Gespräch",
   "history.field.email_security": "E-Mail-Sicherheit",
   "history.field.employee_range": "Spanne der Mitarbeiterzahl",

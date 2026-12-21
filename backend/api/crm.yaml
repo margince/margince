@@ -24575,7 +24575,7 @@ paths:
         trail. A later message on the thread is hidden too.
       x-agent-access: human-only
       x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
-      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      security: [ { cookieAuth: [] } ]
       requestBody:
         required: false
         content:
@@ -24613,7 +24613,7 @@ paths:
         the audit trail.
       x-agent-access: human-only
       x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
-      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      security: [ { cookieAuth: [] } ]
       responses:
         '200':
           description: The thread that was restored.
@@ -24635,7 +24635,7 @@ paths:
         subject shows only on a thread you hid or own.
       x-agent-access: human-only
       x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
-      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      security: [ { cookieAuth: [] } ]
       parameters:
         - { name: after, in: query, required: false, schema: { type: string, maxLength: 998 }, description: The last thread key of the previous page. }
         - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 50 } }
@@ -24661,7 +24661,7 @@ paths:
         a sender or domain scope leaves them alone. Read the next page with `after`.
       x-agent-access: human-only
       x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
-      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      security: [ { cookieAuth: [] } ]
       requestBody:
         required: true
         content:
@@ -24699,7 +24699,7 @@ paths:
         or domain scope and listed in `skipped`. Every changed thread is recorded in the audit trail.
       x-agent-access: human-only
       x-human-only-reason: security   # what leaves the team's view and the AI is a colleague's own decision
-      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      security: [ { cookieAuth: [] } ]
       requestBody:
         required: true
         content:

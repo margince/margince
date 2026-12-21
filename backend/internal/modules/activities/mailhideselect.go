@@ -10,6 +10,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 )
 
 // MailHideSelect names mail by thread keys, one sender address or one domain.
@@ -68,14 +69,14 @@ func (sel MailHideSelect) selector(alias string, arg func(any) int) (string, err
 	}
 	switch sel.Scope() {
 	case MailHideScopeSender:
-		sender := strings.ToLower(strings.TrimSpace(sel.Sender))
+		sender := correspondence.Fold(strings.TrimSpace(sel.Sender))
 		if strings.Count(sender, "@") != 1 || strings.HasPrefix(sender, "@") || strings.HasSuffix(sender, "@") {
 			return "", apperrors.ErrInvalidArgument
 		}
 		return alias + `.thread_key IN (SELECT m.thread_key FROM activity m WHERE m.kind = 'email'
-		  AND m.thread_key IS NOT NULL AND m.counterparty_email = $` + itoa(arg(sender)) + `)`, nil
+		  AND m.restricted_at IS NULL AND m.thread_key IS NOT NULL AND m.counterparty_email = $` + itoa(arg(sender)) + `)`, nil
 	case MailHideScopeDomain:
-		domain := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(sel.Domain)), "@")
+		domain := owndomain.Fold(strings.TrimPrefix(strings.TrimSpace(sel.Domain), "@"))
 		if domain == "" || strings.Contains(domain, "@") || !strings.Contains(domain, ".") {
 			return "", apperrors.ErrInvalidArgument
 		}
@@ -87,7 +88,7 @@ func (sel MailHideSelect) selector(alias string, arg func(any) int) (string, err
 		// participant, so the address itself is matched too.
 		like := "%@" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(domain)
 		return alias + `.thread_key IN (SELECT m.thread_key FROM activity m
-		  WHERE m.kind = 'email' AND m.thread_key IS NOT NULL AND (lower(m.counterparty_email) LIKE $` + itoa(arg(like)) + `
+		  WHERE m.kind = 'email' AND m.restricted_at IS NULL AND m.thread_key IS NOT NULL AND (lower(m.counterparty_email) LIKE $` + itoa(arg(like)) + `
 		   OR EXISTS (SELECT 1 FROM activity_participant p WHERE p.activity_id = m.id AND p.address = m.counterparty_email
 		     AND p.address_domain_folded = $` + itoa(arg(*folded)) + `)))`, nil
 	}

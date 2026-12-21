@@ -387,8 +387,8 @@ const (
 	// Raised by 24 for the narrowed classification review request.
 	// Raised by 47 so the mail certification case reads a fixture through the stored-mail projection and a signature phone link no longer withholds a message.
 	// Raised by 29 to carry the Premium decision model and each task's decision tier on the routing wire.
-	// Raised by 250 for the reply re-classification of reviewed mail.
-	composeRootProductionLines = 242_125
+	// Raised by 250 for the reply re-classification of reviewed mail, and by 3 to skip a hidden thread.
+	composeRootProductionLines = 242_128
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that

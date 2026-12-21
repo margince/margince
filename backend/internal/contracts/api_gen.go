@@ -122245,8 +122245,6 @@ func (siw *ServerInterfaceWrapper) HideMailThread(w http.ResponseWriter, r *http
 
 	ctx := r.Context()
 
-	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
-
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 
 	r = r.WithContext(ctx)
@@ -122278,8 +122276,6 @@ func (siw *ServerInterfaceWrapper) RestoreMailThread(w http.ResponseWriter, r *h
 	}
 
 	ctx := r.Context()
-
-	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
 
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 
@@ -124227,8 +124223,6 @@ func (siw *ServerInterfaceWrapper) ActivateMailHide(w http.ResponseWriter, r *ht
 
 	ctx := r.Context()
 
-	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
-
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 
 	r = r.WithContext(ctx)
@@ -124248,8 +124242,6 @@ func (siw *ServerInterfaceWrapper) ActivateMailHide(w http.ResponseWriter, r *ht
 func (siw *ServerInterfaceWrapper) PreviewMailHide(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
-
-	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
 
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 
@@ -133981,8 +133973,6 @@ func (siw *ServerInterfaceWrapper) ListHiddenMail(w http.ResponseWriter, r *http
 	_ = err
 
 	ctx := r.Context()
-
-	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
 
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 

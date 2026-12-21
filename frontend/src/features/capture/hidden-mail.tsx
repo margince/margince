@@ -4,8 +4,8 @@
 import { Button, EmptyState } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { LoadMoreButton, QueryStates } from "../../design-system/querystates";
-import { useToast } from "../../design-system/toast";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
+import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";

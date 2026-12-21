@@ -178,7 +178,7 @@ func (e *ConfidentialityVerdictEngine) judgeClaimed(
 	}
 	reached := 0
 	for i, row := range claimed {
-		if e.releaseIfHidden(ctx, row) {
+		if e.threads.ReleaseIfHidden(ctx, row) {
 			continue
 		}
 		reached++

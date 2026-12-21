@@ -69,6 +69,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.chat_source_changed": "Nguồn cuộc trò chuyện đã thay đổi",
   "history.field.chat_source_deleted": "Nguồn cuộc trò chuyện đã bị xóa",
   "history.field.kind": "Loại",
+  "history.field.hidden": "Đã ẩn vì không liên quan",
   "history.field.thread_decision": "Quyết định về cuộc trò chuyện",
   "history.field.email_security": "Bảo mật email",
   "history.field.employee_range": "Khoảng số nhân viên",
