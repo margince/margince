@@ -324,6 +324,28 @@ func TestMailReviewsOnItsTaskTierAndShowsItsPair(t *testing.T) {
 	}
 }
 
+// Mail reviews on frontier when it shares the decision model's host. Otherwise
+// it reviews on the next ladder tier at that host.
+func TestMailReviewsOnFrontierFirst(t *testing.T) {
+	for name, tc := range map[string]struct {
+		frontier ProviderConfig
+		want     Tier
+	}{
+		"frontier at the decision host": {ProviderConfig{Provider: providerGemini, Model: GeminiMailReviewModel}, TierFrontier},
+		"frontier at another host":      {ProviderConfig{Provider: ProviderFake, Model: "shared"}, TierCheapCloud},
+	} {
+		cfg := mailRoutingFixture(t)
+		cfg.Tiers[TierFrontier] = tc.frontier
+		plan, err := cfg.mailPlanOrReason()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := plan.Ladder(TaskMailAssessment); !slices.Equal(got, []Tier{tc.want}) || plan.Tiers[tc.want].Model != cfg.Tiers[tc.want].Model {
+			t.Errorf("%s: mail reviews on %v, want %s", name, got, tc.want)
+		}
+	}
+}
+
 // Named providers alone do not bind mail. It reviews on a tier of its own
 // ladder, and with none at the decision model's host it stays off.
 func TestNamedProvidersWithoutAMailTierDoNotBindMail(t *testing.T) {
