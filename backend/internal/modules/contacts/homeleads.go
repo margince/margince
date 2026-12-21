@@ -61,7 +61,9 @@ type HomeLead struct {
 	// LastInboundAt and LastOutboundAt are the newest message each way.
 	SharedEmailAt        *time.Time
 	SharedEmailPrecision *crmcontracts.OccurredPrecision
+	FirstResponseAt      *time.Time
 	LastInboundAt        *time.Time
+	LastInboundPrecision *crmcontracts.OccurredPrecision
 	InboundIDs           []ids.UUID
 	LastOutboundAt       *time.Time
 	// NextTaskSubject and NextTaskDueAt describe the earliest open task.
@@ -220,6 +222,8 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 		l.SharedEmailAt, l.SharedEmailPrecision = at, assessment.sharedPrecision
 	}
 	l.InboundIDs = assessment.inboundIDs
+	l.FirstResponseAt = firstResponseAt
+	l.LastInboundPrecision = assessment.inboundPrecision
 	if l.OwesReply {
 		l.Deadline, l.SLAState = leadSLAFields(now, policy, routedAt, l.CreatedAt, firstResponseAt, nil)
 	}

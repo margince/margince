@@ -339,9 +339,7 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 		l.Email = &e
 	}
 	l.Status = crmcontracts.LeadStatus(status)
-	if state := assessment.status(l.CreatedAt, now); state != "" && l.ArchivedAt == nil && refs.mergedInto == nil && LeadStatus(status).Open() {
-		l.AssessmentStatus = &state
-	}
+	assessment.apply(&l, refs.mergedInto != nil, now)
 	l.Version = &version
 	l.OpenTaskCount = &openTasks
 	if lastActivityPrecision != nil {
@@ -355,4 +353,14 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	l.Author = sourceAuthorOf(authorID, authorSeatName, authorName, l.SourceSystem)
 	l.ImportedFrom = provenance.ImportedFrom(l.SourceSystem)
 	return l, nil
+}
+
+func (v leadAssessment) apply(l *crmcontracts.Lead, merged bool, now time.Time) {
+	l.LastInboundAt, l.LastInboundPrecision = v.inbound, v.inboundPrecision
+	if len(v.inboundIDs) > 0 {
+		l.LastInboundId = new(openapi_types.UUID(v.inboundIDs[0]))
+	}
+	if state := v.status(l.CreatedAt, now); state != "" && l.ArchivedAt == nil && !merged && LeadStatus(l.Status).Open() {
+		l.AssessmentStatus = &state
+	}
 }

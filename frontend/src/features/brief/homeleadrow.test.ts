@@ -5,7 +5,6 @@ import {
   leadActionKind,
   leadMark,
   leadQueueAt,
-  leadQueueTimes,
   leadSentence,
   replyTimerText,
 } from "./homeleadrow";
@@ -60,27 +59,6 @@ describe("the lead sentence", () => {
   });
 });
 
-describe("the lead order", () => {
-  it("keeps a due attempt behind the first replies in the drawer too", () => {
-    const rows = [
-      leadRow("reply", {
-        rank: 0,
-        state: "reply_due",
-        reply: { sla_deadline_at: at(30), state: "within_target" },
-      }),
-      leadRow("attempt", {
-        rank: 1,
-        state: "attempt_due",
-        next_attempt: { at: at(5), has_time: true, subject: "Call" },
-      }),
-    ];
-    const times = leadQueueTimes(rows);
-    expect(Date.parse(times.get("attempt") ?? "")).toBeGreaterThanOrEqual(
-      Date.parse(times.get("reply") ?? ""),
-    );
-  });
-});
-
 it("shows a personal review without inventing an attempt or deadline", () => {
   const row = leadRow("review", {
     state: "attempt_due",
@@ -91,7 +69,7 @@ it("shows a personal review without inventing an attempt or deadline", () => {
   });
   expect(leadMark(row)).toBe("review");
   expect(leadSentence(row, (key) => en[key])).toBe(row.assessment_reason);
-  expect(leadQueueTimes([row]).get(row.id)).toBeUndefined();
+  expect(leadQueueAt(row)).toBeUndefined();
 });
 
 it("opens non-sales records and notices without suggesting a call or stale first reply", () => {

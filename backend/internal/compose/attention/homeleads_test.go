@@ -362,3 +362,61 @@ func TestAHomeLeadRowCarriesTheDayTheLeadWasCreated(t *testing.T) {
 		t.Fatalf("arrived_at = %v, want %v", row.ArrivedAt, lead.CreatedAt)
 	}
 }
+
+func TestFreshInquiryPrecedesDeadlinesWithoutAskingForAVendorReply(t *testing.T) {
+	t.Parallel()
+	day := leadDay()
+	before := leadNow.Add(-2 * time.Hour)
+	day.brief = &before
+	pitch := waitingLead("pitch", 30, 1)
+	pitch.CreatedAt = leadNow.AddDate(0, -1, 0)
+	pitch.LastInboundAt = new(leadNow.Add(-time.Minute))
+	pitch.InboundIDs = []ids.UUID{ids.NewV7()}
+	spam := waitingLead("spam", 10, 99)
+	spam.LastInboundAt = &leadNow
+	spam.NextTaskDueAt = new(leadNow.Add(48 * time.Hour))
+	earlier := waitingLead("earlier", -10, 90)
+	earlier.LastInboundAt = &before
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
+		{Obligation: "lead:" + pitch.ID.String(), LeadIntent: new(crmcontracts.LeadIntentVendor), Action: crmcontracts.HomeDecisionActionSkip, Why: "They offer recruiting services."},
+		{Obligation: "lead:" + spam.ID.String(), LeadIntent: new(crmcontracts.LeadIntentSpam), Action: crmcontracts.HomeDecisionActionSkip},
+	}}
+	got := homeLeadSection([]contacts.HomeLead{earlier, spam, pitch}, day)
+	if len(got.Rows) != 2 || got.Rows[0].Name != "pitch" || got.Rows[1].Name != "earlier" {
+		t.Fatalf("priority: %v", names(got.Rows))
+	}
+	row := got.Rows[0]
+	if !row.NewSinceBrief || row.LastInboundAt == nil || !row.LastInboundAt.Equal(*pitch.LastInboundAt) || !row.ArrivedAt.Equal(pitch.CreatedAt) || row.LastInboundId == nil || ids.UUID(*row.LastInboundId) != pitch.InboundIDs[0] || row.AssessmentReason == nil || row.Action.Kind != crmcontracts.HomeLeadActionKindOpenLead {
+		t.Fatalf("inquiry: %+v", row)
+	}
+	pitch.LastOutboundAt = &leadNow
+	if got := homeLeadSection([]contacts.HomeLead{pitch}, day); len(got.Rows) != 0 {
+		t.Fatal("answered pitch stayed at the front")
+	}
+	pitch.LastOutboundAt = nil
+	pitch.FirstResponseAt = &leadNow
+	if got := homeLeadSection([]contacts.HomeLead{pitch}, day); len(got.Rows) != 0 {
+		t.Fatal("recorded first response did not settle an inquiry")
+	}
+	pitch.FirstResponseAt = nil
+	day.asOf = leadNow.Add(24 * time.Hour)
+	if got := homeLeadSection([]contacts.HomeLead{pitch}, day); len(got.Rows) != 0 {
+		t.Fatal("old pitch stayed at the front")
+	}
+}
+
+func TestSpamKeepsOnlyTheTaskDueToday(t *testing.T) {
+	t.Parallel()
+	day := leadDay()
+	spam := waitingLead("junk", 5, 95)
+	spam.LastInboundAt = &leadNow
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + spam.ID.String(), LeadIntent: new(crmcontracts.LeadIntentSpam)}}}
+	if got := homeLeadSection([]contacts.HomeLead{spam}, day); len(got.Rows) != 0 {
+		t.Fatal("spam created a reply obligation")
+	}
+	spam.NextTaskDueAt = &leadNow
+	got := homeLeadSection([]contacts.HomeLead{spam}, day)
+	if len(got.Rows) != 1 || got.Rows[0].State != crmcontracts.HomeLeadRowStateAttemptDue {
+		t.Fatalf("lost the real task: %+v", got.Rows)
+	}
+}

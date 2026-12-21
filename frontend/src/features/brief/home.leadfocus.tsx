@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { LeadArrival, LeadInquiry } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
@@ -64,7 +65,11 @@ export function LeadFocus({
         </Heading>
         {!isLeadNotice(lead) && <LeadScoreMark score={lead.score} />}
       </div>
+      <LeadArrival lead={lead} />
       <p className="home-focus-say t-voice-lead">{leadSentence(lead, t)}</p>
+      {lead.last_inbound_id && (
+        <LeadInquiry key={lead.last_inbound_id} id={lead.last_inbound_id} />
+      )}
       <p className="home-focus-source t-caption">
         <AppLink href={leadHref(lead)}>{leadSourceText(lead, t)}</AppLink>
       </p>
