@@ -49,6 +49,14 @@ export const MODEL_SETUPS = {
         model: "gemini-embedding-001",
         provider: "gemini",
       },
+      mail_review: {
+        model: "gemini-4-hydrogen",
+        provider: "gemini",
+      },
+      premium_decisions: {
+        model: "gemini-decision-2",
+        provider: "gemini_decision",
+      },
       profile: "cloud_frontier",
       task_ladders: {
         agent_loop: ["premium"],

@@ -38596,8 +38596,11 @@ type AiFeatureRoute struct {
 	// DecisionFirst The configured decision lane answers this feature before its LLM ladder. A bound lane needs no certification record; each site validates the answer against its own floor.
 	DecisionFirst bool `json:"decision_first"`
 
-	// DecisionSkipReason Why a feature that declares a decision form is not answered by the decision lane; absent when it is, and for a feature with no decision form.
+	// DecisionSkipReason Why a feature that declares a decision form is not answered by its decision model; absent when it is, and for a feature with no decision form. unbound: no model sits on its decision tier. no_mail_review, split_mail_hosts and mail_outside_eu are mail assessment's: it has no review model, its decision and review models answer at different hosts, or eu_hosted meets a decision vendor with no EU region.
 	DecisionSkipReason *string `json:"decision_skip_reason,omitempty"`
+
+	// DecisionTier The decision tier that answers this feature; present on every feature that declares a decision form.
+	DecisionTier *string `json:"decision_tier,omitempty"`
 
 	// Defaults What a task's calls are sent with.
 	Defaults *AiTaskSettings `json:"defaults,omitempty"`
@@ -38672,10 +38675,26 @@ type AiLaneNeedingAKey struct {
 	// KeyEnv The environment variable that would supply the key, named so an operator can act without looking it up.
 	KeyEnv string `json:"key_env"`
 
-	// Lane The lane the binding sits on, named as the router names it: a tier name, `embed` or `decide`.
+	// Lane The lane the binding sits on, named as the router names it: a tier name, `embed`, `decide`, `decide_premium` or `mail_review`.
 	Lane     string  `json:"lane"`
 	Model    *string `json:"model,omitempty"`
 	Provider string  `json:"provider"`
+}
+
+// AiMailReviewBinding The model that writes mail assessment's review after its decision model scores a message.
+// Both halves read the same private message, so they must answer at one host. A pair that
+// has no certification record is allowed and reported as uncertified. Absent means mail
+// assessment does not run.
+type AiMailReviewBinding struct {
+	// BaseUrl The provider's host as resolved from `providers`. On write it is accepted only when empty or equal to the provider's; a different one is a 422 `moved_to_provider`.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	BaseUrl *string `json:"base_url,omitempty"`
+
+	// Model The provider-native model id.
+	Model string `json:"model"`
+
+	// Provider A chat provider, as on a tier.
+	Provider string `json:"provider"`
 }
 
 // AiModelRate One effective-dated model price. The four buckets are USD per 1M tokens as decimal strings (the server stores µUSD integers). Transparency-only: never gates routing.
@@ -39182,6 +39201,19 @@ type AiRouting struct {
 	// shows each as read-only. Empty when nothing is locked. A write ignores it.
 	Locks *SettingLocks `json:"locks,omitempty"`
 
+	// MailReview The model that writes mail assessment's review after its decision model scores a message.
+	// Both halves read the same private message, so they must answer at one host. A pair that
+	// has no certification record is allowed and reported as uncertified. Absent means mail
+	// assessment does not run.
+	MailReview *AiMailReviewBinding `json:"mail_review,omitempty"`
+
+	// PremiumDecisions The decision-model lane: a model that answers a typed question with calibrated
+	// probabilities, asked before a decision site's ladder. Absent means no task uses
+	// one. Bound, it answers every task that declares a decision form, with or without
+	// a certification record; each site keeps an answer only at its own floor and
+	// otherwise falls back to its ladder.
+	PremiumDecisions *AiDecisionsBinding `json:"premium_decisions,omitempty"`
+
 	// Profile The location ladder (§4). `sovereign` means zero egress by construction: a cloud
 	// provider on any tier is refused, and so is a local provider pointed at another host.
 	// `cloud_frontier` refuses no binding on residency grounds. `eu_hosted` refuses an
@@ -39195,6 +39227,10 @@ type AiRouting struct {
 	// here. A client that omits the field keeps the stored entries; one that sends it owns
 	// the map, so an entry it leaves out is removed.
 	Providers *map[string]AiProviderSettings `json:"providers,omitempty"`
+
+	// TaskDecisions A task name to the decision tier that answers it. Only a task that declares a decision
+	// form may be named. A task left out keeps the tier its contract declares.
+	TaskDecisions *map[string]string `json:"task_decisions,omitempty"`
 
 	// TaskLadders A task name to the rungs walked under this binding, in order. Name at least one
 	// of the task's own rungs, without repeats. A task left out keeps its contract ladder.

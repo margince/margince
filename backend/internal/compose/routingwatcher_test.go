@@ -176,7 +176,7 @@ func TestMailRoutingRecoversAfterAKeyReadFailsWithoutARotation(t *testing.T) {
 	if !w.applyIfChanged(t.Context(), cfg) {
 		t.Fatal("the watcher did not retry the key read")
 	}
-	if models := router.BoundLadder(ai.TaskMailAssessment); len(models) != 1 || models[0].Model != ai.MailReviewModel {
+	if models := router.BoundLadder(ai.TaskMailAssessment); len(models) != 1 || models[0].Model != ai.GeminiMailReviewModel {
 		t.Fatal("mail is still unavailable after the key recovered")
 	}
 	if w.applyIfChanged(t.Context(), cfg) {

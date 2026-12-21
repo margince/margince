@@ -231,8 +231,8 @@ func TestRoutedMailCertifiesOnlyTheConfiguredPair(t *testing.T) {
 	}
 	rungs := boundLadder(routing, task)
 	lane := cfg.decisionLane(task)
-	if len(rungs) != 1 || rungs[0].Tier != ai.TierPremium || rungs[0].Binding.Model != ai.MailReviewModel ||
-		lane == nil || lane.Model != ai.MailDecisionModel || lane.BaseURL != routing.Providers["gemini_decision"].BaseURL {
+	if len(rungs) != 1 || rungs[0].Tier != ai.TierMailReview || rungs[0].Binding.Model != ai.GeminiMailReviewModel ||
+		lane == nil || lane.Model != ai.GeminiMailDecisionModel || lane.BaseURL != routing.Providers["gemini_decision"].BaseURL {
 		t.Fatal("the report needs the dedicated mail models")
 	}
 	review := rungs[0].Binding
@@ -241,14 +241,14 @@ func TestRoutedMailCertifiesOnlyTheConfiguredPair(t *testing.T) {
 		t.Fatal(err)
 	}
 	plan := candidate.PlanFor(task)
-	if plan.Decisions == nil || *plan.Decisions != *lane || plan.Tiers[ai.TierPremium].BaseURL != routing.Providers["gemini"].BaseURL {
+	if plan.Decisions == nil || *plan.Decisions != *lane || plan.Tiers[ai.TierMailReview].BaseURL != routing.Providers["gemini"].BaseURL {
 		t.Fatal("certification lost a mail gateway")
 	}
 	if got := cfg.decisionLane(ai.TaskSummarize); got == nil || got.Model != shared.Model {
 		t.Fatal("shared decision model changed")
 	}
-	review.Model = "another-model"
+	review.BaseURL = ""
 	if _, err := candidateRole.ladder(review, routing.Profile, task, lane); err == nil {
-		t.Fatal("the record could name a different model than the one asked")
+		t.Fatal("certified a pair that sends one message to two hosts")
 	}
 }

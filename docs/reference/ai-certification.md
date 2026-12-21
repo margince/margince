@@ -127,7 +127,7 @@ Your data goes to: global cloud. 32 of 40 features ready (13 re-checks pending).
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right in 54 of 57 tries (at least 89%); tested on one model call of it; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemini-3.8-flash · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemini-4-hydrogen · premium</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemini-4-hydrogen · mail_review</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (30 of 30, at least 94%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium</sub> | Right every time (108 of 108, at least 98%); scored by `claude-sonnet-5-5` |
@@ -180,7 +180,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `enrich` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current |
 | `growth_fit` | `premium` | `gemini-3.8-flash` | ✅ Ready | current |
 | `home_review` | `frontier` | `gemini-3.8-flash` | ❔ Not measured | not measured |
-| `mail_assessment` | `premium` | `gemini-4-hydrogen` | ❔ Not measured | not measured |
+| `mail_assessment` | `mail_review` | `gemini-4-hydrogen` | ❔ Not measured | not measured |
 | `nl_search` | `premium` | `gemini-3.8-flash` | ✅ Ready | re-check pending |
 | `offer_draft` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current |
 | `owed_verdict` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current |

@@ -43,7 +43,7 @@ func captureMailHTTP(t *testing.T, r *Router, transport roundTripFunc) {
 	if !ok {
 		t.Fatal("missing decisions adapter")
 	}
-	review, ok := b.clients[TierPremium].(*trackedClient)
+	review, ok := b.clients[TierMailReview].(*trackedClient)
 	if !ok {
 		t.Fatal("missing provider health check")
 	}
@@ -64,7 +64,7 @@ func TestMailUsesItsOwnPairAndPaysOncePerAnswer(t *testing.T) {
 	check := &restrictedOnly{}
 	f.router.WithSubjectRestrictions(check)
 	ordinary := f.router.BoundModels()
-	want := []ModelRef{{Provider: providerGemini, Model: MailReviewModel}}
+	want := []ModelRef{{Provider: providerGemini, Model: GeminiMailReviewModel}}
 	if !reflect.DeepEqual(f.router.BoundLadder(TaskMailAssessment), want) ||
 		ordinary[TierPremium].Model != "shared" || ordinary[TierDecideLane].Model != geminiDecisionModel ||
 		ordinary[TierCheapCloud].Model != gemini38Flash {
@@ -81,13 +81,13 @@ func TestMailUsesItsOwnPairAndPaysOncePerAnswer(t *testing.T) {
 		case defaultGeminiDecisionEndpoint:
 			decisions++
 			var q struct{ Model string }
-			if err := json.NewDecoder(req.Body).Decode(&q); err != nil || q.Model != MailDecisionModel {
+			if err := json.NewDecoder(req.Body).Decode(&q); err != nil || q.Model != GeminiMailDecisionModel {
 				t.Errorf("decision model %q: %v", q.Model, err)
 			}
 			body = decisionBody
-		case defaultGeminiBaseURL + "/models/" + MailReviewModel + ":generateContent":
+		case defaultGeminiBaseURL + "/models/" + GeminiMailReviewModel + ":generateContent":
 			reviews++
-			body = `{"modelVersion":"` + MailReviewModel + `","candidates":[{"content":{"role":"model","parts":[{"text":"answer"}]},"finishReason":"STOP"}],
+			body = `{"modelVersion":"` + GeminiMailReviewModel + `","candidates":[{"content":{"role":"model","parts":[{"text":"answer"}]},"finishReason":"STOP"}],
 				"usageMetadata":{"promptTokenCount":100,"candidatesTokenCount":10}}`
 		default:
 			t.Fatalf("unexpected model route: %s", req.URL.Path)
@@ -95,7 +95,7 @@ func TestMailUsesItsOwnPairAndPaysOncePerAnswer(t *testing.T) {
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
 	})
 	q := triageQuestion
-	q.Model = MailDecisionModel
+	q.Model = GeminiMailDecisionModel
 	subjects := &model.Subjects{Activities: []ids.UUID{ids.NewV7()}}
 	ctx := wsContext(t)
 	answer, err := f.router.DecideMail(ctx, TaskMailAssessment, "classification", q, subjects)
@@ -103,7 +103,7 @@ func TestMailUsesItsOwnPairAndPaysOncePerAnswer(t *testing.T) {
 		t.Fatalf("decision refused: %v", err)
 	}
 	req := triageLLMRequest
-	req.Subjects, req.Model = subjects, MailReviewModel
+	req.Subjects, req.Model = subjects, GeminiMailReviewModel
 	review, _, err := f.router.Complete(ctx, TaskMailAssessment, req)
 	if err != nil || review.Text != "answer" {
 		t.Fatalf("review refused: %v", err)
@@ -133,8 +133,8 @@ func assertMailCharges(t *testing.T, f decideFixture) {
 		provider, modelID string
 		in, out           int
 	}{
-		{TierDecideLane, providerGeminiDecision, MailDecisionModel, 163, 0},
-		{TierPremium, providerGemini, MailReviewModel, 100, 10},
+		{TierDecidePremiumLane, providerGeminiDecision, GeminiMailDecisionModel, 163, 0},
+		{TierMailReview, providerGemini, GeminiMailReviewModel, 100, 10},
 	} {
 		call := f.store.recorded[i]
 		usage := f.meter.records[i]
@@ -151,6 +151,39 @@ func assertMailCharges(t *testing.T, f decideFixture) {
 	}
 }
 
+func TestMailReviewKeepsOnlyAnAnswerTheBoundModelWrote(t *testing.T) {
+	f := newDecideFixture(t, nil, 0)
+	if err := f.router.Rebind(mailRoutingFixture(t)); err != nil {
+		t.Fatal(err)
+	}
+	var served string
+	captureMailHTTP(t, f.router, func(*http.Request) (*http.Response, error) {
+		body := `{"modelVersion":"` + served + `","candidates":[{"content":{"role":"model","parts":[{"text":"answer"}]},"finishReason":"STOP"}],
+			"usageMetadata":{"promptTokenCount":100,"candidatesTokenCount":10}}`
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
+	})
+	req := triageLLMRequest
+	req.Subjects = &model.Subjects{Activities: []ids.UUID{ids.NewV7()}}
+	for _, tc := range []struct {
+		served string
+		kept   bool
+	}{
+		{GeminiMailReviewModel, true},
+		{GeminiMailReviewModel + "-20261101", true},
+		{"gemini-other", false},
+	} {
+		served = tc.served
+		_, _, err := f.router.Complete(wsContext(t), TaskMailAssessment, req)
+		if kept := err == nil; kept != tc.kept || !tc.kept && !errors.Is(err, errMailReviewSwitched) {
+			t.Errorf("served %q: err = %v, want kept %v", tc.served, err, tc.kept)
+		}
+	}
+	req.Model = "gemini-other"
+	if _, _, err := f.router.Complete(wsContext(t), TaskMailAssessment, req); !errors.Is(err, ErrMailNotAttempted) {
+		t.Fatalf("a request naming another review model was sent: %v", err)
+	}
+}
+
 func TestMailRefusesPaymentWhenReviewIsUnavailable(t *testing.T) {
 	cfg := mailRoutingFixture(t)
 	f := newDecideFixture(t, nil, 0)
@@ -162,7 +195,7 @@ func TestMailRefusesPaymentWhenReviewIsUnavailable(t *testing.T) {
 		return nil, errors.New("unexpected paid call")
 	})
 	q := triageQuestion
-	q.Model = MailDecisionModel
+	q.Model = GeminiMailDecisionModel
 	req := triageLLMRequest
 	req.Subjects = &model.Subjects{Activities: []ids.UUID{ids.NewV7()}}
 	ask := func() error {
@@ -173,7 +206,7 @@ func TestMailRefusesPaymentWhenReviewIsUnavailable(t *testing.T) {
 	if _, _, err := f.router.Complete(wsContext(t), TaskMailAssessment, req); !errors.Is(err, ErrMailNotAttempted) {
 		t.Fatal("allowed another model")
 	}
-	req.Model = MailReviewModel
+	req.Model = GeminiMailReviewModel
 	for _, spent := range []int64{90, 100} {
 		f.meter.spent = spent
 		if err := ask(); !errors.Is(err, ErrMailNotAttempted) || !errors.Is(err, ErrBudgetDeferred) {
@@ -215,7 +248,7 @@ func TestMailProviderRecoveryWithoutSharedTiers(t *testing.T) {
 	status := sharedProviderHealth.tracker(providerGemini)
 	status.observe(admission{}, ErrProviderUnauthorized)
 	q := triageQuestion
-	q.Model = MailDecisionModel
+	q.Model = GeminiMailDecisionModel
 	captureMailHTTP(t, r, func(*http.Request) (*http.Response, error) {
 		t.Fatal("spent on a decision with the reviewer blocked")
 		return nil, errors.New("unexpected paid call")
@@ -284,8 +317,8 @@ func TestMailProviderChoicesAreVisibleWithoutChangingSharedRoutes(t *testing.T) 
 			continue
 		}
 		seen = true
-		if len(row.NormalCandidates) != 0 || !row.DecisionFirst || row.DecisionCandidate == nil || row.DecisionCandidate.Model != MailDecisionModel ||
-			len(row.EffectiveCandidates) != 1 || row.EffectiveCandidates[0].Model != MailReviewModel || row.LeadingTier != string(TierPremium) {
+		if len(row.NormalCandidates) != 0 || !row.DecisionFirst || row.DecisionCandidate == nil || row.DecisionCandidate.Model != GeminiMailDecisionModel ||
+			len(row.EffectiveCandidates) != 1 || row.EffectiveCandidates[0].Model != GeminiMailReviewModel || row.LeadingTier != string(TierMailReview) {
 			t.Error("preview did not show the dedicated mail pair")
 		}
 	}
@@ -306,19 +339,22 @@ func TestMailProviderChoicesAreVisibleWithoutChangingSharedRoutes(t *testing.T) 
 	}
 	plan := gateway.mailPlan()
 	if plan.Decisions == nil || plan.Decisions.BaseURL != moved.Providers[providerGeminiDecision].BaseURL ||
-		plan.Tiers[TierPremium].BaseURL != moved.Providers[providerGemini].BaseURL {
+		plan.Tiers[TierMailReview].BaseURL != moved.Providers[providerGemini].BaseURL {
 		t.Fatal("did not bind both provider hosts")
 	}
 }
 
 func TestMailRequiresBothProviderChoicesAndTheReviewBudget(t *testing.T) {
 	cfg := mailRoutingFixture(t)
-	cfg.Decisions = nil
 	for name, change := range map[string]func(*RoutingConfig){
-		"key alone":       func(c *RoutingConfig) { c.Tiers, c.Providers = nil, nil },
-		"sovereign":       func(c *RoutingConfig) { c.Profile = ProfileSovereign },
-		"EU hosting":      func(c *RoutingConfig) { c.Profile = ProfileEUHosted },
-		"review disabled": func(c *RoutingConfig) { c.TaskLadders = map[Task][]Tier{TaskMailAssessment: {TierCheapCloud}} },
+		"no key":                    func(c *RoutingConfig) { *c = c.WithKeys(noCloudKeys()) },
+		"no review model":           func(c *RoutingConfig) { c.MailReview = nil },
+		"no Premium decision model": func(c *RoutingConfig) { c.PremiumDecisions = nil },
+		"Default tier with none bound": func(c *RoutingConfig) {
+			c.Decisions, c.TaskDecisions = nil, map[Task]DecisionTier{TaskMailAssessment: DecisionTierDefault}
+		},
+		"sovereign":  func(c *RoutingConfig) { c.Profile = ProfileSovereign },
+		"EU hosting": func(c *RoutingConfig) { c.Profile = ProfileEUHosted },
 		"only the decision gateway": func(c *RoutingConfig) {
 			c.Providers = map[string]ProviderSettings{providerGeminiDecision: {BaseURL: "https://example.org/decisions"}}
 		},
@@ -375,7 +411,7 @@ func TestSavedGeminiGatewaysKeepBothPrivateMailRequestsOnTheirOwnHosts(t *testin
 	cfg.Decisions.BaseURL = "https://example.org/decisions"
 	saved := StoredShape(cfg)
 	plan := saved.PlanFor(TaskMailAssessment)
-	if plan.Decisions == nil || plan.Decisions.BaseURL != cfg.Decisions.BaseURL || plan.Tiers[TierPremium].BaseURL != cfg.Embeddings.BaseURL {
+	if plan.Decisions == nil || plan.Decisions.BaseURL != cfg.Decisions.BaseURL || plan.Tiers[TierMailReview].BaseURL != cfg.Embeddings.BaseURL {
 		t.Fatal("persisting both provider entries lost a gateway")
 	}
 }

@@ -35,6 +35,9 @@ func embedInclusiveMeta(cfg RoutingConfig) map[Tier]routeMeta {
 	if cfg.Decisions != nil {
 		meta[TierDecideLane] = cfg.Decisions.routeMeta()
 	}
+	if cfg.PremiumDecisions != nil {
+		meta[TierDecidePremiumLane] = cfg.PremiumDecisions.routeMeta()
+	}
 	return meta
 }
 
@@ -171,7 +174,13 @@ func (r *Router) CurrentModelForTier(tier Tier) (ModelRef, bool) {
 // ModelForTaskTier reprices a historical call under the route that would serve
 // the same task now. The tier alone cannot identify a private mail model.
 func (r *Router) ModelForTaskTier(task Task, tier Tier) (ModelRef, bool) {
-	return r.bindingFor(task).modelForTier(tier)
+	b := r.bindingFor(task)
+	// A decision row prices at the lane that answers its task now, whichever
+	// decision tier stamped it.
+	if (tier == TierDecideLane || tier == TierDecidePremiumLane) && b.decisions != nil {
+		tier = b.decisions.tier
+	}
+	return b.modelForTier(tier)
 }
 
 func (b *binding) modelForTier(tier Tier) (ModelRef, bool) {

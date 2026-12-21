@@ -28,7 +28,7 @@ type ownerFixture struct {
 }
 
 func (f *ownerFixture) DecideMail(_ context.Context, site string, q decision.Request, s *model.Subjects) (decision.Response, error) {
-	if s == nil || len(s.Activities) != 1 || s.Activities[0] != f.id || q.Model != ai.MailDecisionModel || strings.Contains(string(q.State), "never-export") {
+	if s == nil || len(s.Activities) != 1 || s.Activities[0] != f.id || strings.Contains(string(q.State), "never-export") {
 		return decision.Response{}, errors.New("wrong evidence or subject")
 	}
 	if f.refuse != nil {
@@ -37,7 +37,7 @@ func (f *ownerFixture) DecideMail(_ context.Context, site string, q decision.Req
 	}
 	f.calls++
 	choices := map[string]string{"work": "yes", "action": "yes", "protection": "no", "private": "none", "restricted": "none", "clause": "s01"}
-	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 100, ServedModel: ai.MailDecisionModel}
+	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 100, ServedModel: ai.GeminiMailDecisionModel}
 	if f.missingUsage {
 		out.InputTokens = 0
 	}
@@ -102,7 +102,7 @@ func TestOwnerMailChecksEveryDispatchAndRequiresOriginalEvidence(t *testing.T) {
 func TestOwnerMailContextNeverEstablishesAnAction(t *testing.T) {
 	pass := ownerPass{authored: "Please approve.", input: ownerInput{Short: ownerPayload{Current: "Please approve."}}}
 	response := model.Response{
-		ServedModel: ai.MailReviewModel, FinishReason: "stop", InputTokens: 12,
+		ServedModel: ai.GeminiMailReviewModel, FinishReason: "stop", InputTokens: 12,
 		Text: `{"Work":"yes","Protection":"no","Action":"yes","Topic":"business","Kind":"request","Clause":"Please approve."}`,
 	}
 	if _, err := pass.readReview(maileval.ContextStage, response); err != nil || pass.clause != "" {
@@ -111,11 +111,6 @@ func TestOwnerMailContextNeverEstablishesAnAction(t *testing.T) {
 	response.Text += " {}"
 	if _, err := pass.readReview(maileval.ReviewStage, response); err == nil {
 		t.Fatal("accepted a second object")
-	}
-	response.Text = "0"
-	response.ServedModel = "other"
-	if _, err := pass.readReview(maileval.PrivacyStage, response); err == nil {
-		t.Fatal("accepted an unapproved model")
 	}
 }
 

@@ -516,7 +516,7 @@
         {
           "task": "mail_assessment",
           "label": "Private mail assessment",
-          "tier": "premium",
+          "tier": "mail_review",
           "model": {
             "provider": "gemini",
             "model": "gemini-4-hydrogen",

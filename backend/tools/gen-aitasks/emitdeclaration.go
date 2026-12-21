@@ -118,6 +118,15 @@ func writeDecisionTable(b *strings.Builder, c contract, taskNames []string) {
 	b.WriteString("}\n\n")
 	b.WriteString("// DecisionTasks returns the decision tasks in sorted name order.\n")
 	b.WriteString("func DecisionTasks() []Task { return decisionTaskList }\n\n")
+	b.WriteString("// taskDecisionTiers are the decision tasks that start on another decision\n")
+	b.WriteString("// tier than the default one.\n")
+	b.WriteString("var taskDecisionTiers = map[Task]DecisionTier{\n")
+	for _, name := range taskNames {
+		if tier := c.Tasks[name].DecisionTier; tier != "" {
+			fmt.Fprintf(b, "\t%s: %q,\n", taskConst(name), tier)
+		}
+	}
+	b.WriteString("}\n\n")
 }
 
 // writeCompanyContextTable emits the ADR-0065 policy table.

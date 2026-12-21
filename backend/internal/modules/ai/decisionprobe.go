@@ -183,7 +183,7 @@ func (c *decisionClient) googleKeyCheck(ctx context.Context) error {
 	return err
 }
 
-// googleDecisionModels is every model the starting price sheet prices on the
+// googleDecisionModels offers what the starting price sheet prices on the
 // Gemini Decisions API. Whether its /v1beta/models names them is unconfirmed,
 // and a list without them would hide the models the lane binds.
 func googleDecisionModels() []model.Info {

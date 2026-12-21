@@ -313,9 +313,9 @@ func TestHealthCountsMailAndSharedAnswersOnOneTier(t *testing.T) {
 	shared := cfg.Tiers[TierPremium]
 	rows := rungHealthBoundTo(t, bound,
 		madeBy(TierPremium, shared.Provider, shared.Model, ""),
-		madeBy(TierPremium, providerGemini, MailReviewModel, ""),
+		madeBy(TierPremium, providerGemini, GeminiMailReviewModel, ""),
 		madeBy(TierPremium, providerGemini, "retired", "provider_error"),
-		madeBy(TierDecideLane, providerGeminiDecision, MailDecisionModel, ""),
+		madeBy(TierDecideLane, providerGeminiDecision, GeminiMailDecisionModel, ""),
 	)
 	if premium := rows[string(TierPremium)]; premium.Calls != 2 || premium.Failures != 0 || !premium.Healthy() {
 		t.Fatalf("expected both current premium models only, got %+v", premium)

@@ -59,13 +59,27 @@ func (cfg RoutingConfig) reconcileLaneProviderFields(stored RoutingConfig) (Rout
 	if cfg.Tiers != nil {
 		cfg.Tiers = tiers
 	}
-	if cfg.Decisions != nil {
-		decisions := *cfg.Decisions
-		if err := r.host(decisionsLaneLabel, decisions.Provider, decisions.BaseURL); err != nil {
+	for _, lane := range []struct {
+		label string
+		at    **DecisionsConfig
+	}{{decisionsLaneLabel, &cfg.Decisions}, {premiumLaneLabel, &cfg.PremiumDecisions}} {
+		if *lane.at == nil {
+			continue
+		}
+		decisions := **lane.at
+		if err := r.host(lane.label, decisions.Provider, decisions.BaseURL); err != nil {
 			return RoutingConfig{}, err
 		}
 		decisions.BaseURL = ""
-		cfg.Decisions = &decisions
+		*lane.at = &decisions
+	}
+	if cfg.MailReview != nil {
+		review := *cfg.MailReview
+		if err := r.host(mailReviewLaneLabel, review.Provider, review.BaseURL); err != nil {
+			return RoutingConfig{}, err
+		}
+		review.BaseURL = ""
+		cfg.MailReview = &review
 	}
 	cfg.Providers = r.providers
 	if len(cfg.Providers) == 0 {
@@ -220,6 +234,12 @@ func (cfg RoutingConfig) unhostedLanes(provider string) []string {
 	}
 	if d := resolved.Decisions; d != nil && d.Provider == provider && decisionHostMissing(provider, d.BaseURL) {
 		lanes = append(lanes, decisionsLaneLabel)
+	}
+	if d := resolved.PremiumDecisions; d != nil && d.Provider == provider && decisionHostMissing(provider, d.BaseURL) {
+		lanes = append(lanes, premiumLaneLabel)
+	}
+	if m := resolved.MailReview; m != nil && m.Provider == provider && chatHostMissing(provider, m.BaseURL) {
+		lanes = append(lanes, mailReviewLaneLabel)
 	}
 	return lanes
 }

@@ -160,5 +160,13 @@ func validateDecision(name string, def taskDef) error {
 			"a decision attempt is a further network call that an interactive route deadline does not budget for, "+
 			"and a planned task has no site to adapt", name)
 	}
+	switch def.DecisionTier {
+	case "", "premium":
+	default:
+		return fmt.Errorf("task %q: decision_tier %q is no decision tier; name premium, or leave it out for default", name, def.DecisionTier)
+	}
+	if def.DecisionTier != "" && !def.Decision {
+		return fmt.Errorf("task %q: decision_tier needs decision: true — a task with no decision form is never asked one", name)
+	}
 	return nil
 }

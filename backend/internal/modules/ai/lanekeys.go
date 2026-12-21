@@ -39,9 +39,15 @@ func lanesNeedingAKey(cfg RoutingConfig, keys config.Lookup) []crmcontracts.AiLa
 	}
 	_, embedErr := SelectBrain(cfg.Embeddings.ProviderConfig, keys)
 	add(string(TierEmbedLane), cfg.Embeddings.Provider, cfg.Embeddings.Model, embedErr)
-	if cfg.Decisions != nil {
-		_, decideErr := selectDecider(*cfg.Decisions, keys)
-		add(string(TierDecideLane), cfg.Decisions.Provider, cfg.Decisions.Model, decideErr)
+	for _, tier := range DecisionTiers() {
+		if lane := cfg.DecisionsOn(tier); lane != nil {
+			_, decideErr := selectDecider(*lane, keys)
+			add(string(decisionLaneTier(tier)), lane.Provider, lane.Model, decideErr)
+		}
+	}
+	if review := cfg.MailReview; review != nil {
+		_, reviewErr := SelectBrain(*review, keys)
+		add(string(TierMailReview), review.Provider, review.Model, reviewErr)
 	}
 	return out
 }

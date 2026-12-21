@@ -17,6 +17,18 @@ import (
 type decisionLane struct {
 	client decision.Client
 	meta   routeMeta
+	// tier names the lane on every trace row and usage line.
+	tier Tier
+}
+
+// decisionLanes are the bound decision tiers; a nil lane binds none.
+type decisionLanes struct{ standard, premium *decisionLane }
+
+func (lanes decisionLanes) on(tier DecisionTier) *decisionLane {
+	if tier == DecisionTierPremium {
+		return lanes.premium
+	}
+	return lanes.standard
 }
 
 // selectDecider builds the decisions lane's client, guarded by the same
@@ -50,18 +62,30 @@ func selectDeciderOn(lane DecisionsConfig, keys config.Lookup, httpc *http.Clien
 	return client, nil
 }
 
-// buildDecisionLane is the bound lane, or nil when the config binds none — the
+// buildDecisionLanes builds both decision tiers. The Default lane's failure is
+// the config's, as it always was. A Premium lane that cannot be built, such as
+// a Gemini pair with no key, leaves its tasks on their ladders. lanesNeedingAKey
+// reports the missing key.
+func (cfg RoutingConfig) buildDecisionLanes() (decisionLanes, error) {
+	standard, err := buildDecisionLaneOn(cfg.Decisions, DecisionTierDefault, cfg.keys)
+	if err != nil {
+		return decisionLanes{}, err
+	}
+	premium, _ := buildDecisionLaneOn(cfg.PremiumDecisions, DecisionTierPremium, cfg.keys) //craft:ignore T2 the Premium lane is optional; lanesNeedingAKey reports why it is missing
+	return decisionLanes{standard: standard, premium: premium}, nil
+}
+
+// buildDecisionLaneOn is the lane bound on tier, or nil when lane is nil: the
 // state in which every call is exactly the ladder's.
-func (cfg RoutingConfig) buildDecisionLane() (*decisionLane, error) {
-	lane := cfg.Decisions
+func buildDecisionLaneOn(lane *DecisionsConfig, tier DecisionTier, keys config.Lookup) (*decisionLane, error) {
 	if lane == nil {
 		return nil, nil //nolint:nilnil // an unbound lane IS the answer for a config that binds none, not a missing one
 	}
-	client, err := selectDecider(*lane, cfg.keys)
+	client, err := selectDecider(*lane, keys)
 	if err != nil {
-		return nil, fmt.Errorf("ai: decisions lane: %w", err)
+		return nil, fmt.Errorf("ai: %s decisions lane: %w", tier, err)
 	}
-	return &decisionLane{client: client, meta: lane.routeMeta()}, nil
+	return &decisionLane{client: client, meta: lane.routeMeta(), tier: decisionLaneTier(tier)}, nil
 }
 
 // routeMeta is the lane's identity as every trace row and rate lookup names it.

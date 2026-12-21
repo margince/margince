@@ -42,8 +42,29 @@ const routingDefsTemplate = `{
     "$ref": "#/$defs/embeddingsBinding"
   },
   "decisions": {
-    "description": "The decision-model lane. Optional: absent, every call is the task's own ladder. Present, a task that declares a decision form is asked it first, with or without a certification record, and falls back to its ladder whenever the answer does not stand.",
+    "description": "The Default decision model. Optional: absent, every task on the Default decision tier goes to its own ladder. Present, a task on that tier is asked it first, with or without a certification record, and falls back to its ladder whenever the answer does not stand.",
     "$ref": "#/$defs/decisionsBinding"
+  },
+  "premium_decisions": {
+    "description": "The Premium decision model. Optional: absent, a task on the Premium decision tier goes to its ladder. Each decision model answers only the tasks on its own tier.",
+    "$ref": "#/$defs/decisionsBinding"
+  },
+  "task_decisions": {
+    "description": "A task to the decision tier that answers it: default (the decisions lane) or premium (premium_decisions). Only a task that declares a decision form may be named. A task left out keeps the tier its contract declares.",
+    "type": "object",
+    "propertyNames": { "enum": [__DECISION_TASKS__] },
+    "additionalProperties": { "enum": ["default", "premium"] }
+  },
+  "mail_review": {
+    "description": "The model that writes mail assessment's review after its decision model scores a message. Both read the same private message, so both must answer at one host. Absent, mail assessment does not run.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["provider", "model"],
+    "properties": {
+      "provider": { "$ref": "#/$defs/binding/properties/provider" },
+      "model":    { "type": "string", "minLength": 1, "description": "Provider-native model id." },
+      "base_url": { "$ref": "#/$defs/binding/properties/base_url" }
+    }
   },
   "task_ladders": {
     "description": "A task to the rungs walked under this binding, in order. Name at least one of the task's own rungs, without repeats. A task left out keeps its contract ladder.",
@@ -436,15 +457,20 @@ const routingDefsTemplate = `{
 }`
 
 // routingDefs renders the $defs block with the tier names the contract declares
-// and the providers the registry holds.
+// and the providers and decision tasks the registry holds.
 func routingDefs() (json.RawMessage, error) {
 	tiers := ai.AllTiers()
 	names := make([]string, len(tiers))
 	for i, t := range tiers {
 		names[i] = string(t)
 	}
+	var decisionTasks []string
+	for _, task := range ai.DecisionTasks() {
+		decisionTasks = append(decisionTasks, string(task))
+	}
 	raw := strings.ReplaceAll(routingDefsTemplate, "__TIERS__", quotedList(names))
 	raw = strings.Replace(raw, "__DECISION_PROVIDERS__", quotedList(ai.DecisionProviders()), 1)
+	raw = strings.Replace(raw, "__DECISION_TASKS__", quotedList(decisionTasks), 1)
 	raw = strings.Replace(raw, "__PROVIDERS__", quotedList(ai.KnownProviders()), 1)
 	// Validated here so a substitution bug fails generation rather than shipping
 	// a schema no editor can load.

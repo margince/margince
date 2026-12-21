@@ -142,7 +142,7 @@ func TestMailRoute(t *testing.T) {
 				s.Version = 1
 				s.Decision = activities.MailAssessment{Work: "work", Origin: "machine", Fresh: true}
 			}
-			r := mailReplay{run: ai.NewMailRun(100000, now, sheet), cheap: mailStage{"gemini_decision", ai.MailDecisionModel}, floor: .95, answer: p.recordedAnswer(), reviews: []model.Response{p.review(), recordedRequest()}}
+			r := mailReplay{run: ai.NewMailRun(100000, now, sheet), cheap: mailStage{"gemini_decision", ai.GeminiMailDecisionModel}, floor: .95, answer: p.recordedAnswer(), reviews: []model.Response{p.review(), recordedRequest()}}
 			if tc.name == "blocked" {
 				r.cheap.Provider = "unsupported"
 			}

@@ -35,6 +35,8 @@ type ProviderSettings struct {
 const (
 	embeddingsLaneLabel = "the embeddings lane"
 	decisionsLaneLabel  = "the decisions lane"
+	premiumLaneLabel    = "the Premium decision lane"
+	mailReviewLaneLabel = "the mail review lane"
 	providerEntryLabel  = "the provider entry"
 )
 
@@ -166,12 +168,23 @@ func (cfg RoutingConfig) resolveProviders() RoutingConfig {
 	if knownProvider(cfg.Embeddings.Provider) {
 		cfg.Embeddings.ProviderConfig = cfg.Embeddings.resolved(cfg.Providers[cfg.Embeddings.Provider])
 	}
-	if cfg.Decisions != nil && knownProvider(cfg.Decisions.Provider) {
-		decisions := *cfg.Decisions
-		decisions.BaseURL = cfg.Providers[decisions.Provider].BaseURL
-		cfg.Decisions = &decisions
+	cfg.Decisions = cfg.resolvedDecisions(cfg.Decisions)
+	cfg.PremiumDecisions = cfg.resolvedDecisions(cfg.PremiumDecisions)
+	if cfg.MailReview != nil && knownProvider(cfg.MailReview.Provider) {
+		review := *cfg.MailReview
+		review.BaseURL = cfg.Providers[review.Provider].BaseURL
+		cfg.MailReview = &review
 	}
 	return cfg
+}
+
+func (cfg RoutingConfig) resolvedDecisions(lane *DecisionsConfig) *DecisionsConfig {
+	if lane == nil || !knownProvider(lane.Provider) {
+		return lane
+	}
+	resolved := *lane
+	resolved.BaseURL = cfg.Providers[lane.Provider].BaseURL
+	return &resolved
 }
 
 // resolved is the embeddings lane as served. Its own base_url is a separate
@@ -300,6 +313,12 @@ func (cfg RoutingConfig) BoundProviders() map[string][]string {
 	add(cfg.Embeddings.Provider, embeddingsLaneLabel)
 	if cfg.Decisions != nil {
 		add(cfg.Decisions.Provider, decisionsLaneLabel)
+	}
+	if cfg.PremiumDecisions != nil {
+		add(cfg.PremiumDecisions.Provider, premiumLaneLabel)
+	}
+	if cfg.MailReview != nil {
+		add(cfg.MailReview.Provider, mailReviewLaneLabel)
 	}
 	return bound
 }

@@ -7,6 +7,7 @@ import "testing"
 
 // servedModelCases is the switch rule as a table; the integration lane runs the
 // same rows through switchedModelSQL so Go and Postgres cannot disagree.
+// Held by: TestTheSwitchQueryAgreesWithSameServedModel (backend/internal/modules/ai/answeredmodel_integration_test.go)
 var servedModelCases = []struct {
 	name          string
 	bound, served string

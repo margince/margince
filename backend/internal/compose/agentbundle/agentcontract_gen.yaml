@@ -29400,6 +29400,22 @@ components:
           $ref: '#/components/schemas/AiEmbeddingsBinding'
         decisions:
           $ref: '#/components/schemas/AiDecisionsBinding'
+        premium_decisions:
+          $ref: '#/components/schemas/AiDecisionsBinding'
+          description: |-
+            The Premium decision model, asked by the tasks `task_decisions` (or the task contract)
+            puts on the Premium tier. Absent, those tasks go to their ladders. Each decision model
+            answers only its own tasks, never in place of the other.
+        task_decisions:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [default, premium]
+          description: |-
+            A task name to the decision tier that answers it. Only a task that declares a decision
+            form may be named. A task left out keeps the tier its contract declares.
+        mail_review:
+          $ref: '#/components/schemas/AiMailReviewBinding'
         task_ladders:
           type: object
           additionalProperties:
@@ -29601,6 +29617,23 @@ components:
               description: |-
                 The vector width the provider is asked to emit. Omit (or 0) for the compiled
                 default; a value outside [1,2000] is refused.
+    AiMailReviewBinding:
+      type: object
+      additionalProperties: false
+      required: [provider, model]
+      description: |-
+        The model that writes mail assessment's review after its decision model scores a message.
+        Both halves read the same private message, so they must answer at one host. A pair that
+        has no certification record is allowed and reported as uncertified. Absent means mail
+        assessment does not run.
+      properties:
+        provider: {type: string, description: 'A chat provider, as on a tier.'}
+        model: {type: string, description: 'The provider-native model id.'}
+        base_url:
+          type: string
+          deprecated: true
+          description: >-
+            The provider's host as resolved from `providers`. On write it is accepted only when empty or equal to the provider's; a different one is a 422 `moved_to_provider`.
     AiDecisionsBinding:
       type: object
       additionalProperties: false
@@ -32107,8 +32140,12 @@ components:
         decision_first: {type: boolean, description: 'The configured decision lane answers this feature before its LLM ladder. A bound lane needs no certification record; each site validates the answer against its own floor.'}
         decision_skip_reason:
           type: string
-          enum: [unbound]
-          description: 'Why a feature that declares a decision form is not answered by the decision lane; absent when it is, and for a feature with no decision form.'
+          enum: [unbound, no_mail_review, split_mail_hosts, mail_outside_eu]
+          description: 'Why a feature that declares a decision form is not answered by its decision model; absent when it is, and for a feature with no decision form. unbound: no model sits on its decision tier. no_mail_review, split_mail_hosts and mail_outside_eu are mail assessment''s: it has no review model, its decision and review models answer at different hosts, or eu_hosted meets a decision vendor with no EU region.'
+        decision_tier:
+          type: string
+          enum: [default, premium]
+          description: 'The decision tier that answers this feature; present on every feature that declares a decision form.'
         decision_candidate:
           $ref: '#/components/schemas/AiRouteCandidate'
         decides: {type: boolean, description: 'The task declares a decision form, so a decision model may answer it first and its decision timeout applies.'}
@@ -32224,7 +32261,7 @@ components:
       properties:
         lane:
           type: string
-          description: 'The lane the binding sits on, named as the router names it: a tier name, `embed` or `decide`.'
+          description: 'The lane the binding sits on, named as the router names it: a tier name, `embed`, `decide`, `decide_premium` or `mail_review`.'
         provider: {type: string}
         model: {type: string}
         key_env:

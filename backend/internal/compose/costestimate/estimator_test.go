@@ -697,8 +697,8 @@ func TestMailSpendUsesItsDedicatedDecisionRate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := ai.ServedTaskTotal{Tier: ai.TierDecideLane, Provider: "gemini_decision", ModelID: ai.MailDecisionModel}
-	for task, want := range map[ai.Task]string{ai.TaskMailAssessment: ai.MailDecisionModel, ai.TaskCaptureClassify: "shared-decision"} {
+	s := ai.ServedTaskTotal{Tier: ai.TierDecideLane, Provider: "gemini_decision", ModelID: ai.GeminiMailDecisionModel}
+	for task, want := range map[ai.Task]string{ai.TaskMailAssessment: ai.GeminiMailDecisionModel, ai.TaskCaptureClassify: "shared-decision"} {
 		got := pricingModels(r, task, s)
 		if len(got) != 1 || got[0].Model != want || got[0].Provider != s.Provider {
 			t.Errorf("%s decision would be priced at %v, want %s", task, got, want)

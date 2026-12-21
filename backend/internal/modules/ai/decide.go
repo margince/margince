@@ -17,6 +17,9 @@ import (
 // contract declares those — so no binding and no ladder ever names it.
 const TierDecideLane Tier = "decide"
 
+// TierDecidePremiumLane is TierDecideLane for the Premium decision tier.
+const TierDecidePremiumLane Tier = "decide_premium"
+
 // LaneDecisions is the pricing lane a decision model's rate is filed under.
 const LaneDecisions Lane = "decisions"
 
@@ -56,6 +59,15 @@ const DecisionCallTimeout = 15 * time.Second
 // DecisionSkipUnbound is why a task that declares a decision form is not
 // answered by the decision lane: no lane is bound. The route preview reports it.
 const DecisionSkipUnbound = "unbound"
+
+// Why mail assessment is not bound though its decision tier may be. It has no
+// review model, its two halves answer at different hosts, or its decision
+// vendor hosts nothing in the EU.
+const (
+	DecisionSkipNoMailReview   = "no_mail_review"
+	DecisionSkipSplitMailHosts = "split_mail_hosts"
+	DecisionSkipMailOutsideEU  = "mail_outside_eu"
+)
 
 // DecisionVerdict is a site's reading of one decision answer.
 type DecisionVerdict int

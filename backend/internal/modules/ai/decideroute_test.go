@@ -90,11 +90,11 @@ func newDecideFixtureOver(t *testing.T, decider decision.Client, spent int64, ch
 		map[Tier]routeMeta{TierCheapCloud: {provider: "gemini", model: "cheap"}, TierPremium: {provider: "gemini", model: "premium"}},
 		false, nil)
 	r.now = func() time.Time { return time.Date(2026, 9, 25, 9, 0, 0, 0, time.UTC) }
-	var lane *decisionLane
+	var lanes decisionLanes
 	if decider != nil {
-		lane = &decisionLane{client: decider, meta: jevLane.routeMeta()}
+		lanes.standard = &decisionLane{client: decider, meta: jevLane.routeMeta(), tier: TierDecideLane}
 	}
-	r.install(r.binding().withConfig(RoutingConfig{}, lane))
+	r.install(r.binding().withConfig(RoutingConfig{}, lanes))
 	return decideFixture{router: r, store: store, meter: meter}
 }
 
@@ -386,7 +386,7 @@ func verdictRouter(lane *DecisionsConfig, decider decision.Client, store *fakeCa
 	r := assembleRouter(map[Tier]model.Client{TierLocalSmall: stubClient{resp: model.Response{Text: "local answer"}}}, NewFakeClient(),
 		ProfileCloudFrontier, &memMeter{}, StaticBudget(100), store,
 		map[Tier]routeMeta{TierLocalSmall: {provider: providerOllama, model: "gemma3"}}, true, nil)
-	r.install(r.binding().withConfig(RoutingConfig{}, &decisionLane{client: decider, meta: lane.routeMeta()}))
+	r.install(r.binding().withConfig(RoutingConfig{}, decisionLanes{standard: &decisionLane{client: decider, meta: lane.routeMeta(), tier: TierDecideLane}}))
 	return r
 }
 
@@ -431,9 +431,9 @@ func TestTheRailOpensOnceAcrossTheDecisionAndTheLadder(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			starter := &countingStarter{claim: aClaim()}
 			r := railRouter(stubClient{resp: model.Response{Text: "answer"}}, starter)
-			r.install(r.binding().withConfig(RoutingConfig{}, &decisionLane{
-				client: &scriptedDecider{replies: []decisionReply{tc.reply}}, meta: jevLane.routeMeta(),
-			}))
+			r.install(r.binding().withConfig(RoutingConfig{}, decisionLanes{standard: &decisionLane{
+				client: &scriptedDecider{replies: []decisionReply{tc.reply}}, meta: jevLane.routeMeta(), tier: TierDecideLane,
+			}}))
 			ctx := principal.WithCorrelationID(wsCtx(), ids.NewV7())
 			if _, _, err := r.Decide(ctx, TaskCaptureClassify, "classify", triageQuestion, model.Request{}, acceptAnything, floorGate); err != nil {
 				t.Fatal(err)
@@ -528,7 +528,7 @@ func TestTheDecisionHalfReadsTheBindingItWasHanded(t *testing.T) {
 	decider := &scriptedDecider{replies: []decisionReply{answered("parked", 0.95)}}
 	f := newDecideFixture(t, decider, 0)
 	snapshot := f.router.binding()
-	f.router.install(snapshot.withConfig(RoutingConfig{}, nil))
+	f.router.install(snapshot.withConfig(RoutingConfig{}, decisionLanes{}))
 	try, err := f.router.decideFirst(wsContext(t), newLogicalCall(), snapshot, TaskSiteTriage, "triage", triageQuestion, triageLLMRequest, floorGate)
 	if err != nil || !try.decided || len(decider.calls) != 1 {
 		t.Fatalf("try=%+v err=%v calls=%d, want the handed binding's lane to answer", try, err, len(decider.calls))

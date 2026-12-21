@@ -84,12 +84,15 @@ func (cfg RoutingConfig) liftLaneProviderFields(log *slog.Logger) RoutingConfig 
 		tiers[tier] = lift.tier(tierLabel(tier), lane)
 	}
 	cfg.Tiers = tiers
-	if cfg.Decisions != nil && knownProvider(cfg.Decisions.Provider) {
-		decisions := *cfg.Decisions
-		lift.tierBound[decisions.Provider] = true
-		lift.host(decisionsLaneLabel, decisions.Provider, decisions.BaseURL)
-		decisions.BaseURL = ""
-		cfg.Decisions = &decisions
+	cfg = cfg.withGeminiMailPair()
+	cfg.Decisions = lift.decisions(decisionsLaneLabel, cfg.Decisions)
+	cfg.PremiumDecisions = lift.decisions(premiumLaneLabel, cfg.PremiumDecisions)
+	if cfg.MailReview != nil && knownProvider(cfg.MailReview.Provider) {
+		review := *cfg.MailReview
+		lift.tierBound[review.Provider] = true
+		lift.host(mailReviewLaneLabel, review.Provider, review.BaseURL)
+		review.BaseURL = ""
+		cfg.MailReview = &review
 	}
 	if knownProvider(cfg.Embeddings.Provider) {
 		cfg.Embeddings.ProviderConfig = lift.embeddings(cfg.Embeddings.ProviderConfig)
@@ -301,4 +304,17 @@ func sameHost(provider, a, b string) bool {
 
 func providerFrontsBroker(provider string, settings ProviderSettings) bool {
 	return UpstreamPreferencesApply(ProviderConfig{Provider: provider, BaseURL: settings.BaseURL})
+}
+
+// decisions lifts a decision lane's host onto its provider, as tier() does a
+// chat lane's; a lane of an unknown provider keeps its own.
+func (l providerLift) decisions(label string, lane *DecisionsConfig) *DecisionsConfig {
+	if lane == nil || !knownProvider(lane.Provider) {
+		return lane
+	}
+	lifted := *lane
+	l.tierBound[lifted.Provider] = true
+	l.host(label, lifted.Provider, lifted.BaseURL)
+	lifted.BaseURL = ""
+	return &lifted
 }
