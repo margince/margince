@@ -248,7 +248,12 @@ func TestMailQueueRecovery(t *testing.T) {
 		}
 	}
 	assertQueue(true)
-	exec(`UPDATE activity SET body='New message' WHERE id=@id`)
+	exec(`UPDATE activity SET subject='Fwd: Estimate',body=E'\n---------- Forwarded message ---------\nFrom: Vendor <vendor@example.test>\nDate: Monday\nSubject: Estimate\n\nPlease pay me.' WHERE id=@id`)
+	drain(false)
+	assertQueue(true)
+	drain(false)
+	assertQueue(true)
+	exec(`UPDATE activity SET subject='Review', body='New message' WHERE id=@id`)
 	assertQueue(false)
 	exec(`UPDATE activity SET body_completeness='partial' WHERE id=@id`)
 	drain(false)
