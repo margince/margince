@@ -13,6 +13,7 @@ import (
 // `decisions:`; Premium is `premium_decisions:`, a stronger model a task picks.
 type DecisionTier string
 
+// The two decision tiers, spelled as the routing setting and the contract store them.
 const (
 	DecisionTierDefault DecisionTier = "default"
 	DecisionTierPremium DecisionTier = "premium"
