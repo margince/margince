@@ -200,15 +200,9 @@
 }
 
 .analytics-outlook-prose {
+  display: grid;
+  gap: var(--space-2);
   max-width: 75ch;
-}
-
-.analytics-outlook-prose > p + p {
-  margin-block-start: var(--paragraphSpacing);
-}
-/* The rest opens under the prose, as the column's next line. */
-.analytics-outlook-more {
-  margin-block-start: var(--space-2);
 }
 .analytics-outlook-more > .disclosure {
   /* ds:ignore the panel body's own padding ends the panel under its last line */
@@ -241,14 +235,6 @@
 .analytics-outlook-title > svg {
   inline-size: var(--space-3);
   block-size: var(--space-3);
-}
-/* The outlook's first sentence is its verdict, at the voice's lead size. */
-.analytics-outlook-lead {
-  color: var(--textPrimary);
-  text-wrap: pretty;
-}
-.analytics-outlook-prose > p:not(.analytics-outlook-lead) {
-  color: var(--textSecondary);
 }
 .analytics-outlook-links {
   display: flex;

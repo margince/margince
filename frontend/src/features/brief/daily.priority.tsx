@@ -9,6 +9,7 @@ import { AppLink } from "../../design-system/applink";
 import { Button, Card, PendingBody } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { ProvenanceTag } from "../../design-system/provenance";
+import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
 import { useNow } from "../../format/now";
@@ -199,16 +200,17 @@ function LeadStory({
           size="large"
           as="h2"
           id={titleId}
-          className="daily-lead-title t-voice-headline"
-          data-voice
+          className="daily-lead-title"
           elementtiming={HOME_DAY_TIMING}
         >
-          {rec.title}
+          <Voice as="span" size="headline">
+            {rec.title}
+          </Voice>
         </Heading>
         {rec.more && (
-          <p className="daily-lead-dek t-voice-story" data-voice>
-            {rec.more}
-          </p>
+          <div className="daily-lead-dek">
+            <Voice size="story">{rec.more}</Voice>
+          </div>
         )}
         <div className="daily-lead-go">
           <RecommendationGo rec={rec} />

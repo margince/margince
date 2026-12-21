@@ -780,7 +780,7 @@ it("keeps a colleague's waiting assessment and explains the reviewed probability
   );
   renderHome();
   const sentence = await screen.findByText(text);
-  expect(sentence.classList.contains("home-row-say-inline")).toBe(false);
+  expect(sentence.closest(".home-row-say-inline")).toBeNull();
   const why = await screen.findByRole("button", {
     name: en["deal.winProbability.why"],
   });
@@ -842,9 +842,9 @@ it("shows a live urgent task under Up next even without an AI pick", async () =>
     await screen.findByRole("region", { name: en["daily.upNext"] }),
   );
   expect(next.getByText(en["nav.worklist"])).toBeTruthy();
-  expect(
-    next.getByText("Confirm delivery date").hasAttribute("data-voice"),
-  ).toBe(false);
+  expect(next.getByText("Confirm delivery date").closest("[data-voice]")).toBe(
+    null,
+  );
   expect(screen.queryByText(en["daily.priority.quiet"])).toBeNull();
   await userEvent
     .setup()

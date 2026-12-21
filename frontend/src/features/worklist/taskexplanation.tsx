@@ -22,6 +22,7 @@ import {
 import { AiPending } from "../../design-system/aipending";
 import { AiReveal } from "../../design-system/aireveal";
 import { Button } from "../../design-system/atoms";
+import { Voice } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import { useOpenSource, useSourceOpener } from "../../lib/opensource";
 import { unwrap } from "../../lib/problem";
@@ -148,7 +149,9 @@ export function TaskStory({
   const text = story.map((sentence) => sentence.text).join(" ");
   return (
     <AiReveal text={text}>
-      <p className="t-voice-story task-home-story">{text}</p>
+      <div className="task-home-story">
+        <Voice size="story">{text}</Voice>
+      </div>
     </AiReveal>
   );
 }

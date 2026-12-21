@@ -14,6 +14,7 @@ import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
 import { Panel, PanelBody } from "../../design-system/panel";
+import { Voice } from "../../design-system/voice";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { isVersionSkewOf, problemFieldErrors, unwrap } from "../../lib/problem";
@@ -32,6 +33,7 @@ import type {
   ReportingSelection,
 } from "./reporting.model";
 import { useMetricNames, useReportingCatalog } from "./reporting.queries";
+import "./analytics.css";
 
 export type SalesAssessment = components["schemas"]["SalesAssessment"];
 type View = components["schemas"]["SalesAssessmentView"];
@@ -371,16 +373,22 @@ export function OutlookProse({
   const more = [...new Set(later.map((paragraph) => paragraph.join(" ")))];
   return (
     <div className="analytics-outlook-prose">
-      {lead && <p className="analytics-outlook-lead t-voice-lead">{lead}</p>}
-      {rest.length > 0 && <p className="t-voice">{rest.join(" ")}</p>}
+      {lead && (
+        <Voice size="lead" continues={rest.length > 0}>
+          {lead}
+        </Voice>
+      )}
+      {rest.length > 0 && <Voice>{rest.join(" ")}</Voice>}
       {more.length > 0 && (
         <div className="analytics-outlook-more">
           <Disclosure summary={moreLabel ?? t("analytics.outlook.more")}>
-            {more.map((paragraph) => (
-              <p key={paragraph} className="t-voice">
-                {paragraph}
-              </p>
-            ))}
+            <div className="analytics-outlook-prose">
+              {more.map((paragraph, at) => (
+                <Voice key={paragraph} continues={at < more.length - 1}>
+                  {paragraph}
+                </Voice>
+              ))}
+            </div>
           </Disclosure>
         </div>
       )}

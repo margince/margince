@@ -6,6 +6,7 @@ import { AppLink } from "../../design-system/applink";
 import { Badge, EmptyState } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { InlineMarkdown } from "../../design-system/markdown";
+import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
@@ -96,14 +97,14 @@ export function AnswerView({
           : t("corpusAsk.byPassages")}
       </Badge>
       {showSummary ? (
-        <p className="ask-summary t-voice">
+        <Voice>
           <Summary
             summary={summary}
             claims={claims}
             openCite={openCite}
             onOpenCite={onOpenCite}
           />
-        </p>
+        </Voice>
       ) : null}
       {/* The claims, when the summary did not carry them. A deterministic answer
           has no summary at all — nothing wrote prose — and a written one whose

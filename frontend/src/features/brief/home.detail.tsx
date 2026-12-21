@@ -8,6 +8,7 @@ import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
@@ -169,7 +170,7 @@ export function HomeDealDetail({
         </Heading>
       </div>
       {dealSentence(row, t) && (
-        <p className="home-detail-say t-voice-lead">{dealSentence(row, t)}</p>
+        <Voice size="lead">{dealSentence(row, t)}</Voice>
       )}
       <HomeForecast row={row} />
       {refused && <p className="home-held-note">{refused}</p>}

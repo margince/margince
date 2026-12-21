@@ -162,7 +162,7 @@ test("the head reads as the queue row, with the story under it", async () => {
     level: 2,
     name: "Check the plan acceptance",
   });
-  expect(title.className).toContain("t-voice-task");
+  expect(title.querySelector('[data-voice="task"]')).not.toBeNull();
   expect(await screen.findByText(en["task.type.review"])).toBeTruthy();
   expect(screen.getByText("Due Friday").hasAttribute("data-urgent")).toBe(true);
   expect(

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { PanelBody } from "../../design-system/panel";
+import { Voice } from "../../design-system/voice";
 import { dateTileParts } from "../../format/datetile";
 import { formatDayLong, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -117,11 +118,11 @@ export function WeekActivity({
         </ul>
       </div>
       {busiest !== undefined && dayTotal(busiest) > 0 && (
-        <p className="t-voice">
+        <Voice>
           {t("brief.weekly.activity.busiest", {
             day: formatDayLong(busiest.day, locale, zone),
           })}
-        </p>
+        </Voice>
       )}
     </PanelBody>
   );

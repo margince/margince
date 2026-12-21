@@ -215,7 +215,9 @@ describe("BriefGlance — the weekly's sentence comes from the closed week", () 
         />
       </LocaleProvider>,
     );
-    expect(container.querySelector(".glance-sentence")).toBeNull();
+    expect(
+      container.querySelector('[data-testid="glance-sentence"]'),
+    ).toBeNull();
   });
 
   // The two views compose from different reads. Over the weekly the morning's

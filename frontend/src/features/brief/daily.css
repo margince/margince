@@ -491,7 +491,7 @@
   }
 }
 /* One entry's line, on the front page and in the Daily Worklist alike. */
-.daily-entry-name:not(.t-voice, .t-voice-row) {
+.daily-entry-name {
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
 }
@@ -1163,10 +1163,6 @@
 .daily-strip-title {
   margin: 0 0 var(--space-1);
 }
-.daily-strip-note {
-  margin: 0;
-  color: var(--textSecondary);
-}
 
 /* A front-page section with nothing in it: one ruled line and the way to add. */
 .daily-empty-line {
@@ -1177,9 +1173,6 @@
   gap: var(--space-2) var(--space-4);
   padding-block: var(--space-3);
   border-top: 1px solid var(--daily-hair);
-}
-.daily-empty-line > p {
-  margin: 0;
 }
 
 /* The clear day: the words left, the engraving right, one column on a phone. */
@@ -1215,8 +1208,6 @@
 .daily-clear-note {
   max-inline-size: 41ch;
   margin: 0 0 var(--space-5);
-  color: var(--textSecondary);
-  text-wrap: pretty;
 }
 .daily-city {
   display: block;
@@ -1373,22 +1364,28 @@
   color: var(--daily-ink);
   border-block-end: 1px solid var(--daily-hair);
 }
-.daily-done-line > span {
+.daily-done-parts {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+.daily-done-parts > span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.daily-done-line > span:first-child {
+.daily-done-parts > span:first-child {
   min-inline-size: 28%;
 }
-.daily-done-line > span:nth-child(2) {
+.daily-done-parts > span:nth-child(2) {
   flex-shrink: 0;
   max-inline-size: 60%;
 }
-.daily-done-line:has(> span:nth-child(3)) > span:nth-child(2) {
+.daily-done-parts:has(> span:nth-child(3)) > span:nth-child(2) {
   max-inline-size: 45%;
 }
-.daily-done-line > span:nth-child(3) {
+.daily-done-parts > span:nth-child(3) {
   flex: none;
   max-inline-size: 22%;
 }

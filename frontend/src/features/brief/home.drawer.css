@@ -43,7 +43,7 @@
 
 /* One size for every step, Margince's serif or the reader's own sans, so the
    queue keeps one rhythm whoever wrote each row. */
-.home-q .daily-entry-name:not(.t-voice) {
+.home-q .daily-entry-name {
   font: var(--fontBodyLarge);
 }
 

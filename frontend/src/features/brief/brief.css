@@ -83,18 +83,6 @@
   flex: none;
   color: var(--aiText);
 }
-/* The sentence embeds user data of unbounded length, so it is clamped rather
-   than pushing the cards down. */
-.glance-sentence {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
-  margin: 0;
-  color: var(--textSecondary);
-  text-wrap: pretty;
-}
 
 /* ── The readings band ─────────────────────────────────────────────────────
  * Between the head and the work, what describes the WHOLE day: the five
@@ -546,21 +534,6 @@
 }
 .brief-done-change:not([data-state="open"])::before {
   border-color: var(--borderStrong);
-}
-.brief-done-change[data-state="replaced"] > .brief-done-what,
-.brief-done-change[data-state="replaced"] > .brief-done-reason {
-  color: var(--textSecondary);
-}
-.brief-done-what,
-.brief-done-reason {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.brief-done-what {
-  font-weight: var(--fontWeightMedium);
-}
-.brief-done-reason {
-  color: var(--textSecondary);
 }
 .brief-done-change > .brief-done-reason,
 .brief-done-change > .brief-done-quote,

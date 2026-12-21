@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { colleagueNotes, dealStateWord } from "../../lib/homedealrow";
@@ -40,7 +41,9 @@ export function HomePinnedFocus({
           {pinned.target.name}
         </Heading>
       </div>
-      <p className="home-focus-say t-voice-lead">{pinned.said}</p>
+      <div className="home-focus-say">
+        <Voice size="lead">{pinned.said}</Voice>
+      </div>
       <div className="home-focus-go" role="status">
         <p className="home-row-held">
           {reads

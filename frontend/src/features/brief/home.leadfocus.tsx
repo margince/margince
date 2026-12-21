@@ -3,6 +3,7 @@
 
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { isLeadNotice, leadAssessment } from "../../lib/leadassessment";
@@ -63,7 +64,9 @@ export function LeadFocus({
         </Heading>
         {!isLeadNotice(lead) && <LeadScoreMark score={lead.score} />}
       </div>
-      <p className="home-focus-say t-voice-lead">{leadSentence(lead, t)}</p>
+      <div className="home-focus-say">
+        <Voice size="lead">{leadSentence(lead, t)}</Voice>
+      </div>
       <p className="home-focus-source t-caption">
         <AppLink href={leadHref(lead)}>{leadSourceText(lead, t)}</AppLink>
       </p>

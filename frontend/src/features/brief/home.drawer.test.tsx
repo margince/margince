@@ -142,11 +142,10 @@ it("sets each row as its step, then the company with its deadline at the end, in
   expect(meta?.firstElementChild?.textContent).toContain("Company a");
   expect(meta?.lastElementChild?.classList).toContain("daily-entry-due");
   expect(
-    written?.querySelector(".daily-entry-name")?.classList.contains("t-voice"),
-  ).toBe(true);
-  expect(
-    typed?.querySelector(".daily-entry-name")?.classList.contains("t-voice"),
-  ).toBe(false);
+    written?.querySelector("[data-voice]")?.getAttribute("data-voice"),
+  ).toBe("body");
+  expect(typed?.querySelector("[data-voice]")).toBeNull();
+  expect(typed?.querySelector(".daily-entry-name")).not.toBeNull();
 });
 
 it("holds as many rows as the button counts and sends no read when it opens", async () => {

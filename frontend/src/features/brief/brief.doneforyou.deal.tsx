@@ -10,6 +10,7 @@ import { BundleUndo, bundleKinds } from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Card, Checkbox } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
+import { Voice } from "../../design-system/voice";
 import {
   formatDayMonth,
   formatMoneyWhole,
@@ -74,10 +75,7 @@ export function DealCard({
         {/* The name and the tick sit beside the summary, not in it: a link or a
             checkbox inside the toggle is a control inside a control. */}
         <div className="brief-done-fold-wrap">
-          <span
-            className="brief-done-name t-voice-story"
-            aria-current={current || undefined}
-          >
+          <span className="brief-done-name" aria-current={current || undefined}>
             {pick && (
               <Checkbox
                 className="brief-done-pick"
@@ -90,7 +88,9 @@ export function DealCard({
                 }
               />
             )}
-            <EntityRef kind="deal" id={deal.deal_id} name={deal.deal_name} />
+            <Voice as="span" size="story">
+              <EntityRef kind="deal" id={deal.deal_id} name={deal.deal_name} />
+            </Voice>
           </span>
           <Disclosure
             className="brief-done-fold"
@@ -146,14 +146,12 @@ export function DealCard({
           </Disclosure>
         </div>
         {!open && newest && (
-          <p className="brief-done-what t-voice-story">
+          <Voice size="story">
             <ChangeWhat receipt={newest} />
-          </p>
+          </Voice>
         )}
         {deal.receipts.length === 0 && deal.unloaded > 0 && (
-          <p className="brief-done-what t-voice-story">
-            {bundleKinds(deal.kinds, t)}
-          </p>
+          <Voice size="story">{bundleKinds(deal.kinds, t)}</Voice>
         )}
       </Card>
     </li>

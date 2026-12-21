@@ -7,6 +7,7 @@ import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { SurfaceState } from "../../design-system/surfacestate";
+import { Voice } from "../../design-system/voice";
 import { formatDate, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -187,14 +188,14 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           </Badge>
           <span>{ownerText(row, t) ?? t("daily.deals.yours")}</span>
         </p>
-        {said && (
-          <p
-            className={`daily-deal-say${said.voice ? " t-voice-story" : ""}`}
-            data-voice={said.voice || undefined}
-          >
-            {said.text}
-          </p>
-        )}
+        {said &&
+          (said.voice ? (
+            <div className="daily-deal-say">
+              <Voice size="story">{said.text}</Voice>
+            </div>
+          ) : (
+            <p className="daily-deal-say">{said.text}</p>
+          ))}
         <DealMeta
           row={row}
           kit={kit}

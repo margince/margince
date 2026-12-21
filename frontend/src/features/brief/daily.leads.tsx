@@ -7,6 +7,7 @@ import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
 import { Card } from "../../design-system/atoms";
 import { SurfaceState } from "../../design-system/surfacestate";
+import { Voice } from "../../design-system/voice";
 import { activityDay } from "../../format/activitywhen";
 import {
   formatDayMonth,
@@ -111,11 +112,8 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
             </span>
           )}
           {said && (
-            <span
-              className={`daily-lead-say${said.voice ? " t-voice" : ""}`}
-              data-voice={said.voice || undefined}
-            >
-              {said.text}
+            <span className="daily-lead-say">
+              {said.voice ? <Voice as="span">{said.text}</Voice> : said.text}
             </span>
           )}
           <span className="daily-lead-foot">
@@ -290,15 +288,15 @@ function QuietLeads({
                   {row.company && (
                     <span className="daily-lead-company">{row.company}</span>
                   )}
-                  {shared && !reason ? (
-                    <span className="daily-lead-say t-voice">
-                      {t("daily.leads.recipient")}
+                  {(shared || reason) && (
+                    <span className="daily-lead-say">
+                      <Voice as="span">
+                        {reason
+                          ? (assessment?.driver ?? reason)
+                          : t("daily.leads.recipient")}
+                      </Voice>
                     </span>
-                  ) : reason ? (
-                    <span className="daily-lead-say t-voice">
-                      {assessment?.driver ?? reason}
-                    </span>
-                  ) : null}
+                  )}
                 </AppLink>
               </Card>
             </li>

@@ -3,6 +3,7 @@
 
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import { dealHref } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
@@ -32,7 +33,7 @@ export function HomeWorkNext({
             {deal.company && (
               <span className="home-row-context">{deal.company}</span>
             )}
-            <span className="home-worknext-reason t-voice">{deal.reason}</span>
+            <Voice as="span">{deal.reason}</Voice>
           </li>
         ))}
       </ul>

@@ -179,11 +179,6 @@ div.home-main {
   }
 }
 
-.home-row-say {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
 .home-row-source,
 .home-row-note {
   margin: var(--space-1) 0 0;
@@ -324,10 +319,6 @@ div.home-main {
   margin-bottom: 0;
 }
 
-.home-detail-say {
-  margin: 0;
-}
-
 .home-detail-facts {
   display: grid;
   gap: var(--space-1);
@@ -455,11 +446,4 @@ div.home-main {
 
 .home-row-quiet .home-row-say-inline {
   min-width: 0;
-  color: var(--textSecondary);
-  white-space: normal;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
 }

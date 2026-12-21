@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { DealAction } from "../../components/homedealaction";
+import { Voice } from "../../design-system/voice";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import {
@@ -36,7 +37,9 @@ export function BoardHomeRow({ row }: Readonly<{ row: HomeDealRow }>) {
   return (
     <span className="deal-home" data-state={displayState(row)}>
       {dealSentence(row, t) && (
-        <span className="deal-home-say t-voice">{dealSentence(row, t)}</span>
+        <span className="deal-home-say">
+          <Voice as="span">{dealSentence(row, t)}</Voice>
+        </span>
       )}
       {/* The state leads the small print, so a column scans by it. */}
       <span className="deal-home-meta">

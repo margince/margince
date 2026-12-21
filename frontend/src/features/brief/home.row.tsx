@@ -5,6 +5,7 @@ import { Lock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { AppLink } from "../../design-system/applink";
 import { PanelRow } from "../../design-system/panel";
+import { Voice } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import type {
   HomeMark,
@@ -83,7 +84,7 @@ function RowTitle({
   "title" | "titleHref" | "onTitle" | "selected" | "titleVoice"
 >) {
   const current = selected ? ({ "aria-current": "true" } as const) : {};
-  const title = titleVoice ? <span className="t-voice">{words}</span> : words;
+  const title = titleVoice ? <Voice as="span">{words}</Voice> : words;
   return titleHref ? (
     <AppLink className="home-row-title" href={titleHref} {...current}>
       {title}
@@ -162,15 +163,13 @@ export function HomeRow({
           {forecast}
           {owner && <span className="home-row-owner">{owner}</span>}
           {sentence && quiet && (
-            <span className="home-row-say home-row-say-inline t-voice">
-              {sentence}
+            <span className="home-row-say-inline">
+              <Voice as="span">{sentence}</Voice>
             </span>
           )}
           <RowFlags stateLabel={stateLabel} fresh={fresh} flag={flag} />
         </div>
-        {sentence && !quiet && (
-          <p className="home-row-say t-voice">{sentence}</p>
-        )}
+        {sentence && !quiet && <Voice>{sentence}</Voice>}
         {source && <p className="home-row-source">{source}</p>}
         {notes?.map((note) => (
           <p key={note.text} className="home-row-note" data-tone={note.tone}>

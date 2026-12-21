@@ -95,13 +95,6 @@
   }
 }
 
-/* The answer is PROSE. The citations are marks inside it rather than a list
- * beside it, because a list of quotes reads as several answers and this is
- * one. */
-.ask-summary {
-  margin: 0;
-}
-
 .ask-bare-claims {
   list-style: none;
   margin: 0;

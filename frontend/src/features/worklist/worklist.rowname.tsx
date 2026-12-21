@@ -5,6 +5,7 @@ import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { GeneratedText } from "../../design-system/generatedtext";
+import { Voice } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import { displayedTitle, subjectByMargince } from "../../lib/systemdisplay";
 
@@ -29,7 +30,7 @@ export function RowName({
   const said = (subject: string, rest: string) =>
     voiced ? (
       <>
-        <span className="t-voice">{subject}</span>
+        <Voice as="span">{subject}</Voice>
         {rest}
       </>
     ) : (

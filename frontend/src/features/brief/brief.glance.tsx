@@ -4,6 +4,7 @@
 import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { isoWeekOf } from "../../format/calendarday";
 import {
   calendarDaysBetween,
@@ -255,9 +256,9 @@ function GlanceOpening({
   const t = useT();
   if (sentence)
     return (
-      <p className="glance-sentence t-voice-lead" data-testid="glance-sentence">
+      <Voice size="lead" data-testid="glance-sentence">
         {t(sentence.key, sentence.values)}
-      </p>
+      </Voice>
     );
   return null;
 }

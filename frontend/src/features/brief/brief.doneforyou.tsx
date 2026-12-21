@@ -24,6 +24,7 @@ import {
 import { Heading } from "../../design-system/heading";
 import { useJumpTo } from "../../design-system/jumpbar";
 import { SurfaceState } from "../../design-system/surfacestate";
+import { Voice } from "../../design-system/voice";
 import { stable } from "../../format/collate";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -177,16 +178,18 @@ function OtherDealChanges({
       <Card as="article" key={receipt.id} className="brief-done-deal">
         {href ? (
           <AppLink
-            className="brief-done-name t-voice-story"
+            className="brief-done-name"
             aria-current={(linked === "selected" && index === 0) || undefined}
             href={href}
           >
-            {receipt.subject?.label}
+            <Voice as="span" size="story">
+              {receipt.subject?.label}
+            </Voice>
           </AppLink>
         ) : (
-          <span className="brief-done-name t-voice-story">
+          <Voice size="story">
             {receipt.subject?.label || t("worklist.handled.hiddenRecord")}
-          </span>
+          </Voice>
         )}
         <ol className="brief-done-changes">
           <ChangeRow receipt={receipt} asOf={data.as_of} />

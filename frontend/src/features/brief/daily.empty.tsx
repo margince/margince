@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Card } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { calendarDay } from "../../format/calendarday";
 import { formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
@@ -51,7 +52,7 @@ export function DailyStrip({
         >
           {title}
         </Heading>
-        {note && <p className="daily-strip-note t-voice">{note}</p>}
+        {note && <Voice>{note}</Voice>}
       </div>
       {action}
     </Card>
@@ -65,7 +66,7 @@ export function DailyEmptyLine({
 }: Readonly<{ text: string; action?: ReactNode }>) {
   return (
     <div className="daily-empty-line">
-      <p className="t-voice">{text}</p>
+      <Voice>{text}</Voice>
       {action}
     </div>
   );
@@ -123,10 +124,12 @@ export function DailyClearDay({
           >
             {t("daily.clear.title")}
           </Heading>
-          <p className="daily-clear-note t-voice">
-            {t("daily.clear.note")}
-            {clear && ` ${t("daily.clear.calendar")}`}
-          </p>
+          <div className="daily-clear-note">
+            <Voice>
+              {t("daily.clear.note")}
+              {clear && ` ${t("daily.clear.calendar")}`}
+            </Voice>
+          </div>
           {notice && <p className="daily-foot">{notice}</p>}
           <NewTask primary />
         </div>

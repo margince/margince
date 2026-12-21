@@ -35,6 +35,7 @@ import {
   type SectionState,
   SurfaceState,
 } from "../../design-system/surfacestate";
+import { Voice } from "../../design-system/voice";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
@@ -161,15 +162,15 @@ export function HandledForYouPanel() {
                     header: t("worklist.handled.what"),
                     render: (row: Receipt) => (
                       <>
-                        <span
-                          className={
-                            row.subject?.type === "deal"
-                              ? "t-voice-story"
-                              : undefined
-                          }
-                        >
-                          {receiptSummary(row, t, locale, readerZone)}
-                        </span>
+                        {row.subject?.type === "deal" ? (
+                          <Voice as="span" size="story">
+                            {receiptSummary(row, t, locale, readerZone)}
+                          </Voice>
+                        ) : (
+                          <span>
+                            {receiptSummary(row, t, locale, readerZone)}
+                          </span>
+                        )}
                         {receiptBasis(row, t, locale) && (
                           <p className="t-caption">
                             {receiptBasis(row, t, locale)}

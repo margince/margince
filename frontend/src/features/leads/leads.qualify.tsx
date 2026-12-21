@@ -18,6 +18,7 @@ import { ConfirmModal } from "../../design-system/confirmmodal";
 import { Heading } from "../../design-system/heading";
 import { MoneyInput } from "../../design-system/moneyinput";
 import { Select } from "../../design-system/select";
+import { Voice } from "../../design-system/voice";
 import { formatMoney } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useDealReviewHref } from "../../lib/leaddealreview";
@@ -404,7 +405,7 @@ function QualificationForm({
         </Heading>
         {reviewDeal && (
           <>
-            <p className="t-voice">{lead.assessment_reason}</p>
+            <Voice>{lead.assessment_reason}</Voice>
             <p>{t("lead.intent.dealOptions")}</p>
           </>
         )}

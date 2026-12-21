@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { dealHref } from "../../lib/homedealrow";
@@ -42,13 +43,14 @@ function UpNextRow({
     .join(" · ");
   const title = (
     <>
-      <span
-        className={
-          rec.worklist ? "daily-entry-name" : "daily-entry-name t-voice-row"
-        }
-        data-voice={!rec.worklist || undefined}
-      >
-        {rec.title}
+      <span className="daily-entry-name">
+        {rec.worklist ? (
+          rec.title
+        ) : (
+          <Voice as="span" size="row">
+            {rec.title}
+          </Voice>
+        )}
       </span>
       {(context || due?.text) && (
         <span className="daily-entry-meta">

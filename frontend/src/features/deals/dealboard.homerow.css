@@ -35,8 +35,9 @@
   color: var(--warningText);
 }
 
+/* Under the card's stretched link, so a press here opens the deal. */
 .deal-card .deal-home-say {
-  overflow-wrap: anywhere;
+  pointer-events: none;
 }
 
 .deal-card .deal-home-fact {

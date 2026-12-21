@@ -12,6 +12,7 @@ import {
 } from "../../design-system/overviewcard";
 import { Panel, PanelRow } from "../../design-system/panel";
 import { badgeTone } from "../../design-system/readingtone";
+import { Voice } from "../../design-system/voice";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
 import { companyTabRoute } from "../../lib/companytab";
@@ -111,13 +112,15 @@ export function ContactCommitmentsCard({
                         className="pe-card-open"
                         onClick={() => setOpenTask(task)}
                       >
-                        <span
-                          className={
-                            subjectByMargince(task) ? "t-voice" : undefined
-                          }
-                        >
-                          {displayedSubject(task) ?? t("task.untitled")}
-                        </span>
+                        {subjectByMargince(task) ? (
+                          <Voice as="span">
+                            {displayedSubject(task) ?? t("task.untitled")}
+                          </Voice>
+                        ) : (
+                          <span>
+                            {displayedSubject(task) ?? t("task.untitled")}
+                          </span>
+                        )}
                       </Button>
                     }
                     note={taskNote(claims, task.id, t)}

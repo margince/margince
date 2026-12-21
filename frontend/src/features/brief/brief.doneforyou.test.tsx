@@ -342,8 +342,11 @@ it("names lost deals with reasons and reveals the others without leaving Home", 
   render(<DoneForYou />);
   expect(await screen.findByRole("link", { name: "Deal 1" })).toBeTruthy();
   expect(
-    screen.getByText("reason 1.0").classList.contains("t-voice-story"),
-  ).toBe(true);
+    screen
+      .getByText("reason 1.0")
+      .closest("[data-voice]")
+      ?.getAttribute("data-voice"),
+  ).toBe("story");
   expect(
     screen.getAllByText(en["brief.done.markedLost"]).length,
   ).toBeGreaterThanOrEqual(2);
@@ -456,7 +459,9 @@ it("shows the stage move in the preview before opening details", async () => {
   render(<DoneForYou />);
   const text = await screen.findByText("Moved from Discovery to Proposal");
   expect(text.closest("details")).toBeNull();
-  expect(text.classList.contains("t-voice-story")).toBe(true);
+  expect(text.closest("[data-voice]")?.getAttribute("data-voice")).toBe(
+    "story",
+  );
 });
 
 it("says what a change moved without naming the deal it sits under", async () => {
@@ -834,7 +839,9 @@ it("links one serif line per deal to its change card without putting Undo on the
   expect(lines[0]?.textContent).toContain("+1 more");
   expect(lines[1]?.textContent).toContain("Deal 2 marked lost");
   for (const [i, line] of lines.entries()) {
-    expect(line.classList.contains("t-voice-story")).toBe(true);
+    expect(line.querySelector("[data-voice]")?.getAttribute("data-voice")).toBe(
+      "story",
+    );
     expect(line.getAttribute("href")).toContain(
       `#/home?daily=deals&done_deal=${dealId(i + 1)}`,
     );

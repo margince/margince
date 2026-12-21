@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { Voice } from "../../design-system/voice";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { isUrgent, whenText } from "../../lib/homedealrow";
@@ -15,21 +16,15 @@ import "./daily.css";
 export function Voiced({
   said,
   as: Tag = "p",
-  lead,
   className,
 }: Readonly<{
   said: Said;
   as?: "p" | "h2" | "h3" | "span";
-  lead?: boolean;
   className: string;
 }>) {
-  const voice = said.voice ? (lead ? " t-voice-lead" : " t-voice") : "";
   return (
-    <Tag
-      className={`${className}${voice}`}
-      data-voice={said.voice || undefined}
-    >
-      {said.text}
+    <Tag className={className}>
+      {said.voice ? <Voice as="span">{said.text}</Voice> : said.text}
     </Tag>
   );
 }

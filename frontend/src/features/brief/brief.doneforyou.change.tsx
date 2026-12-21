@@ -3,6 +3,7 @@
 
 import { ReceiptDetail } from "../../components/receiptdetail";
 import { ReceiptVerbs } from "../../components/receiptverbs";
+import { Voice } from "../../design-system/voice";
 import { sameCalendarDay } from "../../format/calendarday";
 import {
   formatDateTime,
@@ -43,9 +44,9 @@ export function ChangeRow({
   return (
     <li className="brief-done-change" data-state={changeState(receipt)}>
       {showHeadline && (
-        <p className="brief-done-what t-voice-story">
+        <Voice size="story">
           <ChangeWhat receipt={receipt} />
-        </p>
+        </Voice>
       )}
       <time
         className="t-caption brief-done-when"
@@ -54,7 +55,11 @@ export function ChangeRow({
       >
         {changeWhen(receipt.occurred_at, asOf, locale, zone)}
       </time>
-      {reason && <p className="brief-done-reason t-voice-story">{reason}</p>}
+      {reason && (
+        <div className="brief-done-reason">
+          <Voice size="story">{reason}</Voice>
+        </div>
+      )}
       {receipt.customer_quote && (
         <figure className="brief-done-quote">
           <figcaption className="t-caption">

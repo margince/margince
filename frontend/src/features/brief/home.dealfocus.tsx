@@ -6,6 +6,7 @@ import { DealAction } from "../../components/homedealaction";
 import { WhyFrame } from "../../components/whyframe";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { formatElapsed, useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
 import {
@@ -51,7 +52,7 @@ function DealEvidence({
   const age = sourceAge(deal, words);
   return (
     <>
-      {sentence && <p className="t-voice-lead">{sentence}</p>}
+      {sentence && <Voice size="lead">{sentence}</Voice>}
       {source && (
         <p className="t-caption">
           {cited ? <AppLink href={cited}>{source}</AppLink> : source}
