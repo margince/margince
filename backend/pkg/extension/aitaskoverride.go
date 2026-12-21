@@ -6,6 +6,7 @@ package extension
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"unicode/utf8"
 )
@@ -19,8 +20,8 @@ const (
 
 // Bounds on an override's stated reason, in characters.
 const (
-	OverrideReasonMin = 10
-	OverrideReasonMax = 300
+	overrideReasonMin = 10
+	overrideReasonMax = 300
 )
 
 // AITaskOverride is one entry of a unit's api/ai-task-overrides.yaml, read by
@@ -60,13 +61,13 @@ func (o AITaskOverride) Validate() error {
 		return fmt.Errorf("mode must be %s, %s or %s, not %q", OverrideModeAppend, OverrideModePrepend, OverrideModeReplace, o.Mode)
 	}
 	if o.Mode == OverrideModeReplace && o.System == "" {
-		return fmt.Errorf("mode replace needs a system text to put in place of the core one")
+		return errors.New("mode replace needs a system text to put in place of the core one")
 	}
 	if o.System == "" && o.AnswerSchema == "" {
-		return fmt.Errorf("it changes nothing: give a system text, an answer_schema or both")
+		return errors.New("it changes nothing: give a system text, an answer_schema or both")
 	}
-	if n := utf8.RuneCountInString(o.Reason); n < OverrideReasonMin || n > OverrideReasonMax {
-		return fmt.Errorf("reason must be %d to %d characters, it is %d", OverrideReasonMin, OverrideReasonMax, n)
+	if n := utf8.RuneCountInString(o.Reason); n < overrideReasonMin || n > overrideReasonMax {
+		return fmt.Errorf("reason must be %d to %d characters, it is %d", overrideReasonMin, overrideReasonMax, n)
 	}
 	return nil
 }

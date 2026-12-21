@@ -76,8 +76,8 @@ var _ = other.Request{Site: "not_a_model_request"}
 	}
 }
 
-// A site that says overridable: true must name itself on a request, or the
-// router has nothing to match an override against and the entry would never apply.
+// A site that says overridable: true must name itself on a request. Otherwise
+// the router has nothing to match an override against, and it would never apply.
 func TestEveryOverridableSiteNamesItselfOnARequest(t *testing.T) {
 	t.Parallel()
 	named := map[string]bool{}

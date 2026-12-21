@@ -4,13 +4,11 @@
 package ai
 
 // The prompt and answer-schema overrides a unit declares in
-// api/ai-task-overrides.yaml.
-//
-// The boot registers them once, before any surface serves. The router then
-// applies the entry for a request's task and site just before the request goes
-// to a provider. An override changes only the system text and adds answer
-// fields. The user message, the parser, the validators, the confidence floors
-// and the routing stay core's.
+// api/ai-task-overrides.yaml. The boot registers them once, before any surface
+// serves. The router applies the entry for a request's task and site just
+// before the request goes to a provider. An override changes only the system
+// text and adds answer fields. The user message, the parser, the validators,
+// the confidence floors and the routing stay core's.
 
 import (
 	"cmp"
@@ -127,7 +125,7 @@ func SiteOverrides() []extension.AITaskOverride {
 
 // withSiteOverride returns req with the override for its task and site applied.
 // A call to a site with none is unchanged. An override that cannot be applied
-// leaves the core request and is logged, never failed: the unit's wording is an
+// leaves the core request and is logged, never failed. The unit's wording is an
 // improvement the call can do without.
 func withSiteOverride(req model.Request, task Task, log *slog.Logger) model.Request {
 	if req.Site == "" {

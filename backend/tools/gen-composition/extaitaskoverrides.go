@@ -4,11 +4,10 @@
 package main
 
 // A unit's api/ai-task-overrides.yaml, beside its ai-tasks.yaml. It is not an
-// overlay of a core contract: it is the unit's own list of changes to the
-// system text and answer fields of core AI sites. The core tables decide what
-// is allowed (ai.CheckSiteOverride), so the build refuses what the boot would.
-// The result goes into extensions_gen.go as Go literals and into each unit's
-// manifest.generated.json.
+// overlay of a core contract: it lists the unit's changes to core AI sites.
+// The core tables decide what is allowed (ai.CheckSiteOverride), so the build
+// refuses what the boot would. The result goes into extensions_gen.go as Go
+// literals and into each unit's manifest.generated.json.
 
 import (
 	"bytes"
@@ -19,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 
@@ -109,13 +109,10 @@ func readAITaskOverrides(unit string, raw []byte) ([]extension.AITaskOverride, e
 	return out, nil
 }
 
-// aiOverridesByUnit groups the overrides for the manifests.
-func aiOverridesByUnit(decls []extension.AITaskOverride) map[string][]extension.AITaskOverride {
-	byUnit := map[string][]extension.AITaskOverride{}
-	for _, d := range decls {
-		byUnit[string(d.Unit)] = append(byUnit[string(d.Unit)], d)
-	}
-	return byUnit
+// aiOverrideDecl is the manifest block for a unit's overrides: the task, the
+// site, the mode, the reason, and the hash of the text in force.
+type aiOverrideDecl struct {
+	AITaskOverrides []declaredAIOverride `json:"ai_task_overrides,omitempty"`
 }
 
 // declaredAIOverride is one override as the manifest carries it: what an
@@ -128,30 +125,35 @@ type declaredAIOverride struct {
 	Hash   string `json:"hash"`
 }
 
-func declaredAIOverrides(decls []extension.AITaskOverride) []declaredAIOverride {
-	out := make([]declaredAIOverride, 0, len(decls))
+// declaredAIOverrides is the block for one unit, empty when it overrides none.
+func declaredAIOverrides(decls []extension.AITaskOverride, unit string) aiOverrideDecl {
+	var out aiOverrideDecl
 	for _, d := range decls {
-		out = append(out, declaredAIOverride{Task: d.Task, Site: d.Site, Mode: d.Mode, Reason: d.Reason, Hash: d.ContentHash()})
+		if string(d.Unit) == unit {
+			out.AITaskOverrides = append(out.AITaskOverrides,
+				declaredAIOverride{Task: d.Task, Site: d.Site, Mode: d.Mode, Reason: d.Reason, Hash: d.ContentHash()})
+		}
 	}
 	return out
 }
 
 // writeAITaskOverrideLiterals emits AITaskOverrides() beside AITasks().
-func writeAITaskOverrideLiterals(b interface{ WriteString(string) (int, error) }, decls []extension.AITaskOverride) {
+func writeAITaskOverrideLiterals(b *strings.Builder, decls []extension.AITaskOverride) {
 	if len(decls) == 0 {
-		_, _ = b.WriteString("\treturn nil\n}\n")
+		b.WriteString("\treturn nil\n}\n")
 		return
 	}
-	_, _ = b.WriteString("\treturn []extension.AITaskOverride{\n")
+	b.WriteString("\treturn []extension.AITaskOverride{\n")
 	for _, d := range decls {
-		_, _ = b.WriteString("\t\t{\n")
-		for _, f := range [][2]string{
+		b.WriteString("\t\t{\n")
+		fields := [][2]string{
 			{"Unit", string(d.Unit)}, {"Task", d.Task}, {"Site", d.Site}, {"Mode", d.Mode},
 			{"System", d.System}, {"AnswerSchema", d.AnswerSchema}, {"Reason", d.Reason},
-		} {
-			_, _ = b.WriteString(fmt.Sprintf("\t\t\t%s: %q,\n", f[0], f[1]))
 		}
-		_, _ = b.WriteString("\t\t},\n")
+		for _, f := range fields {
+			fmt.Fprintf(b, "\t\t\t%s: %q,\n", f[0], f[1])
+		}
+		b.WriteString("\t\t},\n")
 	}
-	_, _ = b.WriteString("\t}\n}\n")
+	b.WriteString("\t}\n}\n")
 }

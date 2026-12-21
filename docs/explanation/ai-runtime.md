@@ -526,12 +526,18 @@ The full steps: [how-to/certify-an-ai-model.md](../how-to/certify-an-ai-model.md
 
 ## Overrides from a unit
 
-A unit may override the system text and add optional answer fields of one site of a core task, as data in
-`api/ai-task-overrides.yaml`. `gen-composition` checks each entry against the contract (`overridable: true` on
-the site, a reason, a compatible schema patch, one unit per site) and emits it into the composition. The boot
-registers it, and the router applies it to a request that names the same task and site, before the cache key
-and the provider call. The user message, parser, floors and routing stay core's. A call to an overridden site
-logs the unit, the content hash and the reason. An override that cannot be applied leaves the core request.
+A unit may change the system text of one site of a core task, and add optional answer fields. It states this as
+data in its file `ai-task-overrides.yaml`.
+
+`gen-composition` checks each entry when it builds. The site must say `overridable: true`, the entry needs a
+reason, and only one unit may change a site.
+
+The boot registers the entries. The router applies one to a request that names the same task and site. It does so
+before the cache key and the provider call.
+
+The user message, the parser, the floors and the routing stay core's. A call to a changed site logs the unit, the
+content hash and the reason. If an entry cannot be applied, the call keeps the core request.
+
 How to write one: [override-a-core-ai-site.md](../how-to/override-a-core-ai-site.md).
 
 ## Reference

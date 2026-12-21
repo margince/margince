@@ -40,7 +40,7 @@ The declared needs are in `manifest.generated.json` and in the `needs` list that
 
 ### Override a core site
 
-A unit may also change the system text and add answer fields of a core site, with a stated reason, in `api/ai-task-overrides.yaml`. Only a site marked `overridable: true` in `backend/api/ai-tasks.yaml` takes one. The user message, parser, validators, confidence floors, data rules and routing stay core's. How: [override-a-core-ai-site.md](../how-to/override-a-core-ai-site.md).
+A unit may also change the system text and add answer fields of a core site, with a stated reason, in the file `ai-task-overrides.yaml`. Only a site marked `overridable: true` in `backend/api/ai-tasks.yaml` takes one. The user message, parser, validators, data rules and routing stay core's. How: [override-a-core-ai-site.md](../how-to/override-a-core-ai-site.md).
 
 ### Declare the task
 

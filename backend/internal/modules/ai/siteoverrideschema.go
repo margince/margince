@@ -16,6 +16,17 @@ import (
 	"slices"
 )
 
+// node is one decoded JSON object, value any decoded JSON value.
+type (
+	node  = map[string]any
+	value = any
+)
+
+const (
+	kwEnum     = "enum"
+	kwRequired = "required"
+)
+
 //go:embed siteschemas/*.json
 var coreSiteSchemas embed.FS
 
@@ -30,7 +41,7 @@ func CoreAnswerSchema(task Task, site string) (json.RawMessage, bool) {
 // MergeAnswerSchema merges patch into core and returns the schema to send. It
 // keeps every key core has, so the result stays compatible by construction.
 func MergeAnswerSchema(core, patch json.RawMessage) (json.RawMessage, error) {
-	var c, p map[string]any
+	var c, p node
 	if err := json.Unmarshal(core, &c); err != nil {
 		return nil, fmt.Errorf("the core answer schema is not an object: %w", err)
 	}
@@ -45,15 +56,15 @@ func MergeAnswerSchema(core, patch json.RawMessage) (json.RawMessage, error) {
 
 // mergeSchemaNode folds patch into core in place. Keys go in sorted order, so a
 // refusal reads the same every time; required goes last, after the properties it names.
-func mergeSchemaNode(core, patch map[string]any, at string) error {
-	before, _ := core["properties"].(map[string]any)
+func mergeSchemaNode(core, patch node, at string) error {
+	before, _ := core["properties"].(node)
 	existing := make(map[string]bool, len(before))
 	for name := range before {
 		existing[name] = true
 	}
 	keys := slices.Sorted(maps.Keys(patch))
-	if i := slices.Index(keys, "required"); i >= 0 {
-		keys = append(slices.Delete(keys, i, i+1), "required")
+	if i := slices.Index(keys, kwRequired); i >= 0 {
+		keys = append(slices.Delete(keys, i, i+1), kwRequired)
 	}
 	for _, key := range keys {
 		val := patch[key]
@@ -65,13 +76,13 @@ func mergeSchemaNode(core, patch map[string]any, at string) error {
 			if !jsonEqual(core[key], val) {
 				return fmt.Errorf("%s: %s may not change from %v", at, key, core[key])
 			}
-		case "enum":
+		case kwEnum:
 			err = narrowEnum(core, val, at)
 		case "properties":
 			err = mergeProperties(core, val, at)
 		case "items":
 			err = mergeItems(core, val, at)
-		case "required":
+		case kwRequired:
 			err = addRequired(core, patch, existing, val, at)
 		default:
 			return fmt.Errorf("%s: %s may not be set; an override adds fields, it does not tighten core's", at, key)
@@ -83,30 +94,30 @@ func mergeSchemaNode(core, patch map[string]any, at string) error {
 	return nil
 }
 
-func narrowEnum(core map[string]any, val any, at string) error {
-	have, ok := core["enum"].([]any)
+func narrowEnum(core node, val value, at string) error {
+	have, ok := core[kwEnum].([]value)
 	if !ok {
 		return fmt.Errorf("%s: core sets no enum here, so an override cannot add one", at)
 	}
-	want, _ := val.([]any)
+	want, _ := val.([]value)
 	for _, v := range want {
-		if !slices.ContainsFunc(have, func(h any) bool { return jsonEqual(h, v) }) {
+		if !slices.ContainsFunc(have, func(h value) bool { return jsonEqual(h, v) }) {
 			return fmt.Errorf("%s: enum value %v is not one core accepts; an override cannot widen an enum", at, v)
 		}
 	}
-	core["enum"] = want
+	core[kwEnum] = want
 	return nil
 }
 
-func mergeProperties(core map[string]any, val any, at string) error {
-	have, ok := core["properties"].(map[string]any)
+func mergeProperties(core node, val value, at string) error {
+	have, ok := core["properties"].(node)
 	if !ok {
 		return fmt.Errorf("%s: core has no properties here to add to", at)
 	}
-	props, _ := val.(map[string]any)
+	props, _ := val.(node)
 	for name, def := range props {
-		if existing, found := have[name].(map[string]any); found {
-			sub, _ := def.(map[string]any)
+		if existing, found := have[name].(node); found {
+			sub, _ := def.(node)
 			if err := mergeSchemaNode(existing, sub, at+"."+name); err != nil {
 				return err
 			}
@@ -117,9 +128,9 @@ func mergeProperties(core map[string]any, val any, at string) error {
 	return nil
 }
 
-func mergeItems(core map[string]any, val any, at string) error {
-	have, ok := core["items"].(map[string]any)
-	sub, _ := val.(map[string]any)
+func mergeItems(core node, val value, at string) error {
+	have, ok := core["items"].(node)
+	sub, _ := val.(node)
 	if !ok {
 		return fmt.Errorf("%s: core has no array items here", at)
 	}
@@ -129,10 +140,10 @@ func mergeItems(core map[string]any, val any, at string) error {
 // addRequired lets a patch require only the fields it adds at this node. A
 // strict provider needs every property listed, so an added field is listed and
 // its author spells "may be absent" as a value or null.
-func addRequired(core, patch map[string]any, existing map[string]bool, val any, at string) error {
-	added, _ := patch["properties"].(map[string]any)
-	names, _ := val.([]any)
-	required, _ := core["required"].([]any)
+func addRequired(core, patch node, existing map[string]bool, val value, at string) error {
+	added, _ := patch["properties"].(node)
+	names, _ := val.([]value)
+	required, _ := core[kwRequired].([]value)
 	for _, n := range names {
 		name, _ := n.(string)
 		if _, ok := added[name]; !ok || existing[name] {
@@ -140,11 +151,11 @@ func addRequired(core, patch map[string]any, existing map[string]bool, val any, 
 		}
 		required = append(required, name)
 	}
-	core["required"] = required
+	core[kwRequired] = required
 	return nil
 }
 
-func jsonEqual(a, b any) bool {
+func jsonEqual(a, b value) bool {
 	x, _ := json.Marshal(a)
 	y, _ := json.Marshal(b)
 	return string(x) == string(y)

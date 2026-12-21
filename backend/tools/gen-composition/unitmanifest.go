@@ -115,9 +115,7 @@ type unitManifest struct {
 	Needs       []declaredNeed `json:"needs,omitempty"`
 	mailHooksDecl
 	chatHooksDecl
-	// AITaskOverrides are the changes the unit makes to core AI sites: the task,
-	// the site, the mode, the reason, and the hash of the text in force.
-	AITaskOverrides []declaredAIOverride `json:"ai_task_overrides,omitempty"`
+	aiOverrideDecl
 }
 
 // inboundEndpoint is one declared anonymous edge (see extension.InboundEndpoint),
@@ -290,18 +288,14 @@ func deriveUnitManifests(root string, units []extensionUnit, verbs []declaredVer
 	if err != nil {
 		return nil, err
 	}
-	byUnit := verbsByUnit(verbs)
-	jobsByUnit := jobDeclarationsByUnit(jobDecls)
-	overridesByUnit := aiOverridesByUnit(overrideDecls)
+	byUnit, jobsByUnit := verbsByUnit(verbs), jobDeclarationsByUnit(jobDecls)
 	derived := make([]derivedManifest, 0, len(units))
 	for _, u := range units {
 		m, err := readUnitManifest(u, vocab, byUnit[u.Name], jobsByUnit[u.Name])
 		if err != nil {
 			return nil, err
 		}
-		if own := overridesByUnit[u.Name]; len(own) > 0 {
-			m.AITaskOverrides = declaredAIOverrides(own)
-		}
+		m.aiOverrideDecl = declaredAIOverrides(overrideDecls, u.Name)
 		encoded, err := encodeUnitManifest(m)
 		if err != nil {
 			return nil, err

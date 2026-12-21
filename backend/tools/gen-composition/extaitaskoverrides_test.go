@@ -89,7 +89,7 @@ func TestTheManifestListsEachOverrideWithItsReason(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := declaredAIOverrides(decls)
+	got := declaredAIOverrides(decls, "demo").AITaskOverrides
 	if len(got) != 1 || got[0].Task != "capture_classify" || got[0].Site != "deal_topic" || got[0].Mode != "append" || got[0].Reason == "" || len(got[0].Hash) != 64 {
 		t.Fatalf("manifest entry = %+v", got)
 	}
