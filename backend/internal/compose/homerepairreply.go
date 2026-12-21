@@ -70,34 +70,40 @@ func reviewedReplyPredictions(ctx context.Context, brain completer, candidates [
 	engine := &CaptureClassifier{brain: brain, log: slog.Default()}
 	for start := 0; start < len(eligible); start += classifyBatchSize {
 		batch := eligible[start:min(start+classifyBatchSize, len(eligible))]
-		results, _, err := engine.ask(ctx, batch)
-		mark := func(value string) {
-			for _, msg := range batch {
-				predictions[msg.ID] = value
-			}
-		}
-		if sweepPaused(err) {
-			break
-		}
-		if declinedByTheModels(err) || modelFault(ctx, err) {
-			mark(reviewPredictionDeclined)
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		mark(reviewPredictionUncertain)
-		for _, result := range results {
-			if id, perr := ids.Parse(result.ID); perr == nil && result.confident() && result.Reply != "" {
-				predictions[id] = result.Reply
-			}
+		if stop, err := predictReplyBatch(ctx, engine, batch, predictions); stop || err != nil {
+			return predictions, err
 		}
 	}
 	return predictions, nil
 }
 
+// predictReplyBatch records one batch's outcome. It reports stop when the
+// budget or an unbound lane ends the preview; the rest stay unattempted.
+func predictReplyBatch(ctx context.Context, engine *CaptureClassifier, batch []unlabeledMessage, predictions map[ids.UUID]string) (bool, error) {
+	results, _, err := engine.ask(ctx, batch)
+	if sweepPaused(err) {
+		return true, nil
+	}
+	if err != nil && !declinedByTheModels(err) && !modelFault(ctx, err) {
+		return false, err
+	}
+	outcome := reviewPredictionUncertain
+	if err != nil {
+		outcome = reviewPredictionDeclined
+	}
+	for _, msg := range batch {
+		predictions[msg.ID] = outcome
+	}
+	for _, result := range results {
+		if id, perr := ids.Parse(result.ID); perr == nil && result.confident() && result.Reply != "" {
+			predictions[id] = result.Reply
+		}
+	}
+	return false, nil
+}
+
 func homeRepairReplyRef(candidate activities.ReplyReviewCandidate, predicted string) homeRepairTaskRef {
-	item := homeRepairTaskRef{Source: repairSourceReply, ID: candidate.Message.ID, Version: candidate.Message.Version, Snapshot: candidate.Snapshot, BeforeVerdict: candidate.Verdict, Action: repairHumanReview, Reason: "classification_uncertain"}
+	item := homeRepairTaskRef{Source: repairSourceReply, ID: candidate.Message.ID, Version: candidate.Message.Version, Snapshot: candidate.Snapshot, BeforeVerdict: candidate.Verdict, Action: repairHumanReview, Reason: reasonClassificationUncertain}
 	switch {
 	case !candidate.Pristine:
 		item.Reason = "human_changed_or_provenance_missing"
@@ -106,7 +112,7 @@ func homeRepairReplyRef(candidate activities.ReplyReviewCandidate, predicted str
 	case predicted == "":
 		item.Reason = "classification_not_attempted"
 	case predicted == reviewPredictionDeclined:
-		item.Reason = "classification_declined"
+		item.Reason = reasonClassificationDeclined
 	case predicted == reviewPredictionUncertain:
 	case predicted == candidate.Verdict:
 		item.AfterVerdict, item.Action, item.Reason = predicted, repairLeaveCurrent, "classification_current"
@@ -130,9 +136,9 @@ func validateHomeRepairReplyTx(ctx context.Context, tx pgx.Tx, expected homeRepa
 	prediction := expected.AfterVerdict
 	if prediction == "" {
 		switch expected.Reason {
-		case "classification_uncertain":
+		case reasonClassificationUncertain:
 			prediction = reviewPredictionUncertain
-		case "classification_declined":
+		case reasonClassificationDeclined:
 			prediction = reviewPredictionDeclined
 		}
 	}

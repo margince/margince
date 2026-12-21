@@ -80,7 +80,8 @@ const (
 	// Raised by 1 each for the promise audience adapter, shared dispatch, and the data task that merges colleagues added in Google to a booked meeting. Raised by 1 for the file that corrects a company name in a task read from meeting notes.
 	// Raised by 4 for the reader pass, its prompts, vote checks and certification adapter.
 	// Raised by 1 for the shared Home and Worklist read of current tasks and deals.
-	composeRootProductionFiles = 1_453
+	// Raised by 1 for the reviewed reply verdict repair.
+	composeRootProductionFiles = 1_454
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -384,8 +385,8 @@ const (
 	// Raised by 40 for the shared Home and Worklist read of current tasks and deals.
 	// Raised by 24 for the narrowed classification review request.
 	// Raised by 47 so the mail certification case reads a fixture through the stored-mail projection and a signature phone link no longer withholds a message.
-	// Raised by 200 for the reviewed reply verdict repair.
-	composeRootProductionLines = 242_046
+	// Raised by 250 for the reviewed reply verdict repair.
+	composeRootProductionLines = 242_096
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -553,8 +554,8 @@ const (
 	// Raised by 225 for the demo Home writer and its reader, version and correction checks.
 	// Raised by 123 for the narrowed classification review cases.
 	// Raised by 13 for the signature phone link test.
-	// Raised by 200 for the reviewed reply verdict cases.
-	composeRootTestLines = 381_701
+	// Raised by 215 for the reviewed reply verdict cases.
+	composeRootTestLines = 381_716
 )
 
 // A read under these floors stopped early or read the wrong place, and would

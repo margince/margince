@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -98,32 +99,15 @@ func replyReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *id
 	})
 }
 
+const replyVerdictField = "reply_verdict"
+
 // ApplyReviewedReplyVerdictTx replaces one machine-written reply verdict under
 // ordered locks, with the history row and audit the original writer records.
 func ApplyReviewedReplyVerdictTx(ctx context.Context, tx pgx.Tx, expected ReplyReviewCandidate, verdict, reason string, runID ids.UUID, bodyLimit int) (bool, error) {
-	actor, ok := principal.Actor(ctx)
-	if !ok || !actor.HumanOrItsAgent() {
-		return false, apperrors.ErrPermissionDenied
-	}
-	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
-		return false, err
-	}
 	id := expected.Message.ID
-	if err := auth.EnsureActivityWritable(ctx, tx, id); err != nil {
+	current, err := lockReplyForReview(ctx, tx, expected, bodyLimit)
+	if err != nil || current.Verdict == verdict {
 		return false, err
-	}
-	if _, err := tx.Exec(ctx, `SELECT id FROM activity WHERE id=@id FOR UPDATE`, pgx.NamedArgs{"id": id}); err != nil {
-		return false, err
-	}
-	current, err := ReplyReviewTx(ctx, tx, id, bodyLimit)
-	if err != nil {
-		return false, err
-	}
-	if !current.Pristine || !current.EvidenceComplete || current.Message.Version != expected.Message.Version || current.Snapshot != expected.Snapshot || current.Verdict != expected.Verdict {
-		return false, apperrors.ErrConflict
-	}
-	if current.Verdict == verdict {
-		return false, nil
 	}
 	tag, err := tx.Exec(ctx, `UPDATE activity SET reply_verdict=@verdict, reply_verdict_at=now(), reply_verdict_by=@by WHERE id=@id`,
 		pgx.NamedArgs{"id": id, "verdict": verdict, "by": ReviewedReplyClassifier})
@@ -136,9 +120,39 @@ func ApplyReviewedReplyVerdictTx(ctx context.Context, tx pgx.Tx, expected ReplyR
 	if err := appendReplyVerdictHistory(ctx, tx, id, &verdict, ReviewedReplyClassifier, false); err != nil {
 		return false, err
 	}
-	_, err = storekit.AuditWithEvidence(ctx, tx, "update", "activity", id,
-		map[string]any{"reply_verdict": current.Verdict},
-		map[string]any{"reply_verdict": verdict, "reply_verdict_by": ReviewedReplyClassifier},
+	auditID, err := storekit.AuditWithEvidence(ctx, tx, "update", "activity", id,
+		map[string]any{replyVerdictField: current.Verdict},
+		map[string]any{replyVerdictField: verdict, "reply_verdict_by": ReviewedReplyClassifier},
 		map[string]any{"reviewed_classification": true, "repair_reason": reason, "repair_run": runID})
-	return err == nil, err
+	if err != nil {
+		return false, err
+	}
+	return true, storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventActivityUpdated{})
+}
+
+// lockReplyForReview authorises the write, locks the row and rereads it, so a
+// change since the review is a conflict rather than an overwrite.
+func lockReplyForReview(ctx context.Context, tx pgx.Tx, expected ReplyReviewCandidate, bodyLimit int) (ReplyReviewCandidate, error) {
+	actor, ok := principal.Actor(ctx)
+	if !ok || !actor.HumanOrItsAgent() {
+		return ReplyReviewCandidate{}, apperrors.ErrPermissionDenied
+	}
+	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
+		return ReplyReviewCandidate{}, err
+	}
+	id := expected.Message.ID
+	if err := auth.EnsureActivityWritable(ctx, tx, id); err != nil {
+		return ReplyReviewCandidate{}, err
+	}
+	if _, err := tx.Exec(ctx, `SELECT id FROM activity WHERE id=@id FOR UPDATE`, pgx.NamedArgs{"id": id}); err != nil {
+		return ReplyReviewCandidate{}, err
+	}
+	current, err := ReplyReviewTx(ctx, tx, id, bodyLimit)
+	if err != nil {
+		return ReplyReviewCandidate{}, err
+	}
+	if !current.Pristine || !current.EvidenceComplete || current.Message.Version != expected.Message.Version || current.Snapshot != expected.Snapshot || current.Verdict != expected.Verdict {
+		return ReplyReviewCandidate{}, apperrors.ErrConflict
+	}
+	return current, nil
 }

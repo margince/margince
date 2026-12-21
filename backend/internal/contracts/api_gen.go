@@ -16457,9 +16457,6 @@ func (e HomeRepairTaskAction) Valid() bool {
 const (
 	HomeRepairTaskAfterVerdictAsksUs    HomeRepairTaskAfterVerdict = "asks_us"
 	HomeRepairTaskAfterVerdictInformsUs HomeRepairTaskAfterVerdict = "informs_us"
-	HomeRepairTaskAfterVerdictNegative  HomeRepairTaskAfterVerdict = "negative"
-	HomeRepairTaskAfterVerdictNeutral   HomeRepairTaskAfterVerdict = "neutral"
-	HomeRepairTaskAfterVerdictPositive  HomeRepairTaskAfterVerdict = "positive"
 )
 
 // Valid indicates whether the value is a known member of the HomeRepairTaskAfterVerdict enum.
@@ -16468,12 +16465,6 @@ func (e HomeRepairTaskAfterVerdict) Valid() bool {
 	case HomeRepairTaskAfterVerdictAsksUs:
 		return true
 	case HomeRepairTaskAfterVerdictInformsUs:
-		return true
-	case HomeRepairTaskAfterVerdictNegative:
-		return true
-	case HomeRepairTaskAfterVerdictNeutral:
-		return true
-	case HomeRepairTaskAfterVerdictPositive:
 		return true
 	default:
 		return false
@@ -16484,9 +16475,6 @@ func (e HomeRepairTaskAfterVerdict) Valid() bool {
 const (
 	HomeRepairTaskBeforeVerdictAsksUs    HomeRepairTaskBeforeVerdict = "asks_us"
 	HomeRepairTaskBeforeVerdictInformsUs HomeRepairTaskBeforeVerdict = "informs_us"
-	HomeRepairTaskBeforeVerdictNegative  HomeRepairTaskBeforeVerdict = "negative"
-	HomeRepairTaskBeforeVerdictNeutral   HomeRepairTaskBeforeVerdict = "neutral"
-	HomeRepairTaskBeforeVerdictPositive  HomeRepairTaskBeforeVerdict = "positive"
 )
 
 // Valid indicates whether the value is a known member of the HomeRepairTaskBeforeVerdict enum.
@@ -16495,12 +16483,6 @@ func (e HomeRepairTaskBeforeVerdict) Valid() bool {
 	case HomeRepairTaskBeforeVerdictAsksUs:
 		return true
 	case HomeRepairTaskBeforeVerdictInformsUs:
-		return true
-	case HomeRepairTaskBeforeVerdictNegative:
-		return true
-	case HomeRepairTaskBeforeVerdictNeutral:
-		return true
-	case HomeRepairTaskBeforeVerdictPositive:
 		return true
 	default:
 		return false
@@ -59294,8 +59276,14 @@ type HomeRepairReview struct {
 
 // HomeRepairTask defines model for HomeRepairTask.
 type HomeRepairTask struct {
-	Action        HomeRepairTaskAction         `json:"action"`
-	AfterVerdict  *HomeRepairTaskAfterVerdict  `json:"after_verdict,omitempty"`
+	Action HomeRepairTaskAction `json:"action"`
+
+	// AfterReply The reply verdict the review would store. Set only for source `reply`.
+	AfterReply   *string                     `json:"after_reply,omitempty"`
+	AfterVerdict *HomeRepairTaskAfterVerdict `json:"after_verdict,omitempty"`
+
+	// BeforeReply The reply verdict stored before review. Set only for source `reply`.
+	BeforeReply   *string                      `json:"before_reply,omitempty"`
 	BeforeVerdict *HomeRepairTaskBeforeVerdict `json:"before_verdict,omitempty"`
 	Id            openapi_types.UUID           `json:"id"`
 	Reason        string                       `json:"reason"`

@@ -19432,24 +19432,26 @@
                           "type": "string",
                           "x-extensible-enum": true
                         },
+                        "after_reply": {
+                          "description": "The reply verdict the review would store. Set only for source `reply`.",
+                          "type": "string"
+                        },
                         "after_verdict": {
                           "enum": [
                             "asks_us",
-                            "informs_us",
-                            "positive",
-                            "negative",
-                            "neutral"
+                            "informs_us"
                           ],
                           "type": "string",
                           "x-extensible-enum": true
                         },
+                        "before_reply": {
+                          "description": "The reply verdict stored before review. Set only for source `reply`.",
+                          "type": "string"
+                        },
                         "before_verdict": {
                           "enum": [
                             "asks_us",
-                            "informs_us",
-                            "positive",
-                            "negative",
-                            "neutral"
+                            "informs_us"
                           ],
                           "type": "string",
                           "x-extensible-enum": true

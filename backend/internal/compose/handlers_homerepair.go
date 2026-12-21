@@ -151,12 +151,7 @@ func homeRepairReviewWire(review datatask.ReviewRequest) (crmcontracts.HomeRepai
 	revalidate, normalize := 0, 0
 	for _, task := range scope.Tasks {
 		item := crmcontracts.HomeRepairTask{Id: openapi_types.UUID(task.ID), Version: task.Version, Action: crmcontracts.HomeRepairTaskAction(task.Action), Reason: task.Reason}
-		if task.BeforeVerdict != "" {
-			item.BeforeVerdict = new(crmcontracts.HomeRepairTaskBeforeVerdict(task.BeforeVerdict))
-		}
-		if task.AfterVerdict != "" {
-			item.AfterVerdict = new(crmcontracts.HomeRepairTaskAfterVerdict(task.AfterVerdict))
-		}
+		setReviewedVerdicts(&item, task)
 		if task.Source != "" {
 			item.Source = new(crmcontracts.HomeRepairTaskSource(task.Source))
 		}
@@ -201,12 +196,7 @@ func homeRepairReviewInput(in crmcontracts.HomeRepairReview) (datatask.ReviewReq
 	scope := homeRepairScope{Tasks: make([]homeRepairTaskRef, 0, len(in.Tasks))}
 	for _, task := range in.Tasks {
 		item := homeRepairTaskRef{ID: ids.UUID(task.Id), Version: task.Version, Action: homeRepairAction(task.Action), Reason: task.Reason}
-		if task.BeforeVerdict != nil {
-			item.BeforeVerdict = string(*task.BeforeVerdict)
-		}
-		if task.AfterVerdict != nil {
-			item.AfterVerdict = string(*task.AfterVerdict)
-		}
+		item.BeforeVerdict, item.AfterVerdict = reviewedVerdicts(task)
 		if task.Source != nil {
 			item.Source = string(*task.Source)
 		}
@@ -221,4 +211,41 @@ func homeRepairReviewInput(in crmcontracts.HomeRepairReview) (datatask.ReviewReq
 		review.PreviewToken = *in.PreviewToken
 	}
 	return review, err
+}
+
+// setReviewedVerdicts puts a reply review's verdicts in their own wire fields,
+// because the owed verdict's enum is a different vocabulary.
+func setReviewedVerdicts(item *crmcontracts.HomeRepairTask, task homeRepairTaskRef) {
+	before, after := &item.BeforeVerdict, &item.AfterVerdict
+	if task.Source == repairSourceReply {
+		if task.BeforeVerdict != "" {
+			item.BeforeReply = &task.BeforeVerdict
+		}
+		if task.AfterVerdict != "" {
+			item.AfterReply = &task.AfterVerdict
+		}
+		return
+	}
+	if task.BeforeVerdict != "" {
+		*before = new(crmcontracts.HomeRepairTaskBeforeVerdict(task.BeforeVerdict))
+	}
+	if task.AfterVerdict != "" {
+		*after = new(crmcontracts.HomeRepairTaskAfterVerdict(task.AfterVerdict))
+	}
+}
+
+func reviewedVerdicts(task crmcontracts.HomeRepairTask) (before, after string) {
+	if task.BeforeReply != nil {
+		before = *task.BeforeReply
+	}
+	if task.AfterReply != nil {
+		after = *task.AfterReply
+	}
+	if task.BeforeVerdict != nil {
+		before = string(*task.BeforeVerdict)
+	}
+	if task.AfterVerdict != nil {
+		after = string(*task.AfterVerdict)
+	}
+	return before, after
 }

@@ -58503,9 +58503,13 @@ export interface components {
             /** @enum {string} */
             source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "settlement";
             /** @enum {string} */
-            before_verdict?: "asks_us" | "informs_us" | "positive" | "negative" | "neutral";
+            before_verdict?: "asks_us" | "informs_us";
+            /** @description The reply verdict stored before review. Set only for source `reply`. */
+            before_reply?: string;
             /** @enum {string} */
-            after_verdict?: "asks_us" | "informs_us" | "positive" | "negative" | "neutral";
+            after_verdict?: "asks_us" | "informs_us";
+            /** @description The reply verdict the review would store. Set only for source `reply`. */
+            after_reply?: string;
             snapshot?: string;
             /** Format: int64 */
             version: number;

@@ -46,6 +46,7 @@ var messageStateReaders = gatekit.Waive(map[string]string{
 	"internal/platform/database/storekit/sharedmailowner.go": "picks the other party of one message, its sender or its recipient, to route that message's work; it never counts which side of a relationship wrote",
 	"internal/modules/activities/replyaddress.go":            "chooses the other party on one message from its direction, including a sender alias without a seat",
 	"internal/modules/activities/calendarinvitation.go":      "asks whether one inbound message is an invitation the reader may answer; it never counts which side of a relationship wrote",
+	"internal/modules/activities/replyreview.go":             "asks whether one stored reply verdict sits on inbound mail, to review that message's verdict; it never counts which side of a relationship wrote",
 	"internal/modules/activities/replysettled.go":            "stamps when one inbound message was settled on its own thread; it never counts which side of a relationship wrote",
 	"internal/modules/activities/businessreply.go":           "asks when the customer last wrote in one business chat, and whether one message is a reply sent as the account; it never counts which side of a relationship wrote",
 	"internal/platform/database/storekit/businesslink.go":    "asks when the customer last wrote in one business chat, for its reply window; it never counts which side of a relationship wrote",
