@@ -256,6 +256,9 @@ To delete or move a scheduled message in Margince, press the clock beside the be
 1. To move a message, press **Reschedule**, then **Tomorrow morning**, **Tomorrow afternoon** or **Monday morning**: it moves at once. Or pick a day and type a time, check the date, time and zone shown, and press **Save new time**. A toast offers **Undo**. Reschedule changes only the time. An overdue message starts with no time chosen.
 2. To change the words or the recipients, open **⋯** and press **Edit** to open your message in the composer. Press **Send now** to send the edited copy at once, or **Reschedule** to send it at the chosen time. The original is deleted in the same step, so the two never both go out. If the original already went out, nothing is sent. If **Edit** is refused, the dialog says why. A marketing message has no **Edit**: delete it and write it again.
 3. To remove it, open **⋯**, press **Delete**, then **Delete message** in "Delete scheduled message?". The dialog names the message and says "This message won’t be sent."
+4. To move several messages at once, select their boxes on **Upcoming** or **Needs you**, then press **Reschedule** above the list.
+
+Pick one time, and every selected message moves to it. A message at the bottom of the page offers **Undo** for all of them. If some could not move, it says how many, and they stay selected. On a keyboard, **J** and **K** move between rows, **X** selects a row and **Enter** opens its **Reschedule**.
 
 The **Scheduled messages** page lists the messages you set for later. A **Private** badge means only you see the page.
 It has no sidebar row. The toast after you set a send time links there, and so does the command palette (⌘K or Ctrl+K).
