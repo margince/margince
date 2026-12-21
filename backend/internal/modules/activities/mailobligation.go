@@ -185,8 +185,15 @@ func (w MailWorkWindow) remaining(p MailAct, at time.Time) string {
 	return mailOpen
 }
 
+// CanCiteRequest keeps a verified service note distinct from a human sender.
+func (e MailEvidence) CanCiteRequest() bool {
+	return e.Origin == OriginHuman || e.serviceEvent == serviceComment && e.Origin == mailMachine &&
+		e.Delivery.Authenticated && e.Delivery.Original && e.Role.Role == mailDirect &&
+		!e.Delivery.List && !e.Delivery.Sent && e.Wrapper == mailAutomation && e.Authored != "" && !e.HasContext
+}
+
 func (w MailWorkWindow) canReview(e MailEvidence) bool {
 	return w.OwnerVisible && w.LifecycleKnown && e.Digest != "" && e.Digest == w.Digest &&
 		w.Admission.OccurredAt.Equal(e.At) && w.Admission.ContextAssessed && AdmitAutomaticCommitment(w.Admission, w.AsOf, time.UTC, nil) == CommitmentCurrent &&
-		e.BodyState == mailComplete && !e.PartialMail() && !e.Forwarded && e.Origin == OriginHuman
+		e.BodyState == mailComplete && !e.PartialMail() && !e.Forwarded && e.CanCiteRequest()
 }
