@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/maileval"
@@ -34,20 +35,66 @@ type ownerMailCase struct {
 	expected string
 }
 
+// ownerMailFixture is a message as capture stores it. The defaults describe a
+// verified human writing straight to the reader with no files.
+type ownerMailFixture struct {
+	Subject, Body         string
+	Direction, Sender     string
+	Bulk, Calendar, Files bool
+}
+
+func (m ownerMailFixture) source() (activities.MailSource, error) {
+	role, origin, outbound := "direct", activities.OriginHuman, false
+	switch m.Direction {
+	case "", ownerInbound:
+	case ownerOutbound:
+		role, outbound = "author", true
+	default:
+		return activities.MailSource{}, errors.New("direction is inbound or outbound")
+	}
+	switch m.Sender {
+	case "", activities.OriginHuman:
+	case mailMachine:
+		origin = mailMachine
+	default:
+		return activities.MailSource{}, errors.New("sender is human or machine")
+	}
+	documents := mailNoFiles
+	if m.Files {
+		documents = "unread"
+	}
+	s := activities.MailSource{
+		Activity: "fixture", Seat: "reader", SourceRevision: "1", ParticipantRevision: "1", OwnerRevision: "1",
+		At: time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC), Subject: m.Subject, Body: m.Body,
+		BodyState: "complete", DocumentState: documents, Origin: origin,
+		Delivery: activities.MailDelivery{Direction: ownerInbound, Authenticated: true, Original: true, Calendar: m.Calendar, List: m.Bulk},
+	}
+	if outbound {
+		s.Delivery.Direction, s.Delivery.Sent = ownerOutbound, true
+	}
+	s.Role.Role = role
+	return s, nil
+}
+
 //nolint:ireturn // Each registered prompt prepares a case for the certification runner.
 func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCase, error) {
-	var row struct{ Subject, Body, Quoted string }
+	var row ownerMailFixture
 	decoder := json.NewDecoder(bytes.NewReader(fixture))
 	decoder.DisallowUnknownFields()
 	var want string
 	if !json.Valid(fixture) || decoder.Decode(&row) != nil || row.Body == "" || json.Unmarshal(expected, &want) != nil || (want != mailActionYes && want != mailActionNo) {
 		return nil, errors.New("supply a message and a yes or no judgment")
 	}
-	e := activities.MailEvidence{
-		Subject: row.Subject, Authored: row.Body, Quoted: row.Quoted, Origin: activities.OriginHuman, DocumentState: mailNoFiles,
-		Delivery: activities.MailDelivery{Direction: ownerInbound, Authenticated: true, Original: true},
+	source, err := row.source()
+	if err != nil {
+		return nil, err
 	}
-	e.Role.Role = "direct"
+	// The production projection cuts the quote, bounds long mail and masks
+	// credentials, so the case measures the evidence a stored message yields.
+	e, err := activities.ProjectMail(source)
+	if err != nil {
+		return nil, err
+	}
 	input := ownerEvidence(e)
 	if f.site == ownerContext && !input.Full.QuotedHistory {
 		return nil, errors.New("context review needs quoted correspondence")

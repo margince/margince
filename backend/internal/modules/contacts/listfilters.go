@@ -68,6 +68,7 @@ const (
 	filterSizeBand            = "size_band"
 	filterDormancy            = "dormancy"
 	filterSource              = "source"
+	filterLeadFlow            = "lead_flow"
 	filterOrigin              = "origin"
 	filterSLAState            = "sla_state"
 	filterListID              = "list_id"
@@ -166,6 +167,7 @@ var leadListFilters = storekit.FilterSet[ListLeadsInput]{
 	filterCapturedByKind:  storekit.FilterWord(func(in *ListLeadsInput, v *string) { in.CapturedByKind = v }),
 	filterAiWritten:       storekit.FilterFlag(func(in *ListLeadsInput, v *bool) { in.AiWritten = v }),
 	filterSource:          storekit.FilterWord(func(in *ListLeadsInput, v *string) { in.Source = v }),
+	filterLeadFlow:        storekit.FilterWord(func(in *ListLeadsInput, v *string) { in.LeadFlow = v }),
 	filterOrigin:          storekit.FilterWord(func(in *ListLeadsInput, v *string) { in.Origin = v }),
 	filterSLAState: storekit.FilterWord(func(in *ListLeadsInput, v *string) {
 		state := crmcontracts.ListLeadsParamsSlaState(*v)

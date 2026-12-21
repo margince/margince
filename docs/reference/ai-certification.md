@@ -37,10 +37,10 @@ from a ready-made setup instead, go to [Can I use this model setup?](#can-i-use-
 
 | Family | Models we tested | Can I trust it? | In plain words | Tries right | Quality scored by |
 |---|---|---|---|---|---|
+| Gemini | `gemini-3.1-flash-lite`, `gemini-3.8-flash`, `gemini-4-hydrogen` | 🟡 Mostly | Ready in 43 of the 70 places we tested; 4 more work if someone looks over the result; 23 more right every time, on too few tries to grade alone. Re-check pending for 20 of these, measured on an older version of the product. | 1782 of 1788 | `claude-sonnet-5-5` |
 | Claude | `claude-haiku-5-5`, `claude-sonnet-5-5` | 🟡 Mostly | Ready in 37 of the 64 places we tested; 4 more work if someone looks over the result; 3 not reliable yet; 20 more right every time, on too few tries to grade alone. Re-check pending for 39 of these, measured on an older version of the product. | 1548 of 1581 | `gemini-3.8-flash` |
 | Deepseek | `deepseek-v4.1-flash` | 🟡 Mostly | Ready in 35 of the 64 places we tested; 5 more work if someone looks over the result; 5 not reliable yet; 19 more right every time, on too few tries to grade alone. Re-check pending for 18 of these, measured on an older version of the product. | 1732 of 1797 | `claude-sonnet-5-5` |
 | GPT | `gpt-5.4-mini`, `gpt-6-luna` | 🟡 Mostly | Ready in 34 of the 64 places we tested; 8 more work if someone looks over the result; 6 not reliable yet; 16 more right every time, on too few tries to grade alone. Re-check pending for 39 of these, measured on an older version of the product. | 1741 of 1803 | `claude-sonnet-5-5` |
-| Gemini | `gemini-3.1-flash-lite`, `gemini-3.8-flash` | 🟡 Mostly | Ready in 43 of the 64 places we tested; 4 more work if someone looks over the result; 17 more right every time, on too few tries to grade alone. Re-check pending for 19 of these, measured on an older version of the product. | 1746 of 1752 | `claude-sonnet-5-5` |
 | Gemma | `gemma-4-26b-a4b-it`, `gemma-4-31b-it` | 🔴 Not yet | Ready in 28 of the 64 places we tested; 14 more work if someone looks over the result; 11 not reliable yet; 11 more right every time, on too few tries to grade alone. Re-check pending for 21 of these, measured on an older version of the product. | 2088 of 2322 | `claude-sonnet-5-5` |
 | Mistral | `mistral-large-4-0`, `mistral-small-2603` | 🔴 Not yet | Ready in 24 of the 63 places we tested; 11 more work if someone looks over the result; 13 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 38 of these, measured on an older version of the product. | 1545 of 1845 | `claude-sonnet-5-5` |
 
@@ -56,12 +56,12 @@ A model setup picks which AI model runs each feature, so the same feature can be
 ready under one setup and not under another. Each one is a ready-made
 [preset file](../../config/presets/README.md) an operator copies into the configuration.
 
-118 of the 265 grades below were measured on an older version of the product and
+119 of the 266 grades below were measured on an older version of the product and
 are waiting to be re-checked; each is marked below.
 
 | Model setup | Where your data goes | ✅ Ready | ⚠️ Usable with care | ❌ Not reliable yet | ❔ Not measured | Bottom line |
 |---|---|---:|---:|---:|---:|---|
-| [Google Gemini](#google-gemini) | global cloud | 32 | 5 | 1 | 2 | 32 of 40 features ready (13 re-checks pending) |
+| [Google Gemini](#google-gemini) | global cloud | 33 | 5 | 1 | 1 | 33 of 40 features ready (14 re-checks pending) |
 | [Google Gemini in the EU, through Vertex AI](#google-gemini-in-the-eu-through-vertex-ai) | EU-hosted cloud | 32 | 5 | 1 | 1 | 32 of 40 features ready (13 re-checks pending), 1 switched off |
 | [Anthropic Claude](#anthropic-claude) | global cloud | 31 | 4 | 3 | 1 | 31 of 40 features ready (22 re-checks pending), 1 switched off |
 | [OpenAI models, through OpenRouter](#openai-models-through-openrouter) | global cloud | 24 | 9 | 5 | 1 | 24 of 40 features ready (22 re-checks pending), 1 switched off |
@@ -102,7 +102,7 @@ measured. The grade is the last one we have, and it is shown until the next test
 
 ### Google Gemini
 
-Your data goes to: global cloud. 32 of 40 features ready (13 re-checks pending). Preset file: [`gemini_cloud.yaml`](../../config/presets/gemini_cloud.yaml).
+Your data goes to: global cloud. 33 of 40 features ready (14 re-checks pending). Preset file: [`gemini_cloud.yaml`](../../config/presets/gemini_cloud.yaml).
 
 | Feature | Can I use it? | In plain words |
 |---|---|---|
@@ -127,7 +127,7 @@ Your data goes to: global cloud. 32 of 40 features ready (13 re-checks pending).
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right in 54 of 57 tries (at least 89%); tested on one model call of it; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemini-3.8-flash · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
-| Private mail assessment <sub>`mail_assessment`</sub> | ❔ Not measured<br><sub>gemini-4-hydrogen · premium</sub> | Not measured yet: no test of `mail_assessment/action_check`, `mail_assessment/classification`, `mail_assessment/context_check`, `mail_assessment/passage`, `mail_assessment/privacy`, `mail_assessment/short_check` on this model |
+| Private mail assessment <sub>`mail_assessment`</sub> | ✅ Ready<br><sub>gemini-4-hydrogen · premium</sub> | Right every time (36 of 36, at least 95%) · re-check pending |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (30 of 30, at least 94%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium</sub> | Right every time (108 of 108, at least 98%); scored by `claude-sonnet-5-5` |
@@ -180,7 +180,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `enrich` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current |
 | `growth_fit` | `premium` | `gemini-3.8-flash` | ✅ Ready | current |
 | `home_review` | `frontier` | `gemini-3.8-flash` | ❔ Not measured | not measured |
-| `mail_assessment` | `premium` | `gemini-4-hydrogen` | ❔ Not measured | not measured |
+| `mail_assessment` | `premium` | `gemini-4-hydrogen` | ✅ Ready | re-check pending |
 | `nl_search` | `premium` | `gemini-3.8-flash` | ✅ Ready | re-check pending |
 | `offer_draft` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current |
 | `owed_verdict` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current |
@@ -1052,6 +1052,94 @@ A family counts a model only in the places some preset sends it, as the answerin
 model or its fallback. A record no preset reaches is left out here and still listed
 under [Certification by provider and model](#certification-by-provider-and-model) and its site.
 
+### Gemini
+
+🟡 Mostly: Ready in 43 of the 70 places we tested; 4 more work if someone looks over the result; 23 more right every time, on too few tries to grade alone. Re-check pending for 20 of these, measured on an older version of the product.
+
+| Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
+|---|---|---:|---:|---:|---:|---|
+| `gemini-3.1-flash-lite` | `cloud_frontier` | 36 | 22 | 8 | 1 | 0.98 [0.97, 0.98] |
+| `gemini-3.8-flash` | `cloud_frontier` | 54 | 34 | 3 | 0 | 1.00 [0.99, 1.00] |
+| `gemini-4-hydrogen` | `cloud_frontier` | 6 | 0 | 0 | 0 | 1.00 [0.96, 1.00] |
+
+<details>
+<summary>Best model for each place</summary>
+
+| Place | Best model in the family | Grade | Right in | Quality scored by |
+|---|---|---|---|---|
+| [`account_scan/company_scan`](#account_scancompany_scan) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
+| [`agent_loop/morning_brief`](#agent_loopmorning_brief) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (24 of 24, at least 93%) | `claude-sonnet-5-5` |
+| [`agent_loop/overnight_at_risk_sweep`](#agent_loopovernight_at_risk_sweep) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
+| [`brief_ranking/rank`](#brief_rankingrank) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
+| [`capture_classify/classify`](#capture_classifyclassify) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (33 of 33, at least 95%) | `claude-sonnet-5-5` |
+| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
+| [`capture_confidentiality_verdict/thread`](#capture_confidentiality_verdictthread) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (288 of 288, at least 99%) | checked mechanically |
+| [`capture_counterparty_verdict/verdict`](#capture_counterparty_verdictverdict) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (144 of 144, at least 98%) | checked mechanically |
+| [`cert_judge/judge`](#cert_judgejudge) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
+| [`chat_summary/episode`](#chat_summaryepisode) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (24 of 24, at least 93%) | `claude-sonnet-5-5` |
+| [`chat_task_reading/chat_tasks`](#chat_task_readingchat_tasks) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ⚠️ Usable with care | Right in 27 of 30 tries (at least 80%) | `claude-sonnet-5-5` |
+| [`cold_start/acts`](#cold_startacts) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
+| [`cold_start/company_message`](#cold_startcompany_message) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
+| [`cold_start/field_extract`](#cold_startfield_extract) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
+| [`cold_start/sitereadmessage`](#cold_startsitereadmessage) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
+| [`corpus_ask/corpus_ask`](#corpus_askcorpus_ask) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
+| [`deal_health/deal_status`](#deal_healthdeal_status) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ⚠️ Usable with care · re-check pending | Right in 37 of 39 tries (at least 88%) | `claude-sonnet-5-5` |
+| [`deal_verdict/deal_verdict`](#deal_verdictdeal_verdict) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (21 of 21, at least 92%) | `claude-sonnet-5-5` |
+| [`document_extract/cards`](#document_extractcards) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
+| [`document_extract/chat`](#document_extractchat) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
+| [`document_extract/fields`](#document_extractfields) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
+| [`draft_reply/account`](#draft_replyaccount) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ⚠️ Usable with care · re-check pending | Right every time (42 of 42, at least 96%) | `claude-sonnet-5-5` |
+| [`draft_reply/contact`](#draft_replycontact) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
+| [`draft_reply/intro`](#draft_replyintro) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
+| [`draft_reply/intro_note`](#draft_replyintro_note) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
+| [`draft_reply/reply`](#draft_replyreply) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ⚠️ Usable with care · re-check pending | Right every time (36 of 36, at least 95%) | `claude-sonnet-5-5` |
+| [`enrich/signature`](#enrichsignature) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
+| [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
+| [`mail_assessment/action_check`](#mail_assessmentaction_check) | `gemini · gemini-4-hydrogen · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | checked mechanically |
+| [`mail_assessment/classification`](#mail_assessmentclassification) | `gemini · gemini-4-hydrogen · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | checked mechanically |
+| [`mail_assessment/context_check`](#mail_assessmentcontext_check) | `gemini · gemini-4-hydrogen · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (6 of 6, at least 78%) | checked mechanically |
+| [`mail_assessment/passage`](#mail_assessmentpassage) | `gemini · gemini-4-hydrogen · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | checked mechanically |
+| [`mail_assessment/privacy`](#mail_assessmentprivacy) | `gemini · gemini-4-hydrogen · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | checked mechanically |
+| [`mail_assessment/short_check`](#mail_assessmentshort_check) | `gemini · gemini-4-hydrogen · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | checked mechanically |
+| [`nl_search/filter_propose`](#nl_searchfilter_propose) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (27 of 27, at least 94%) | `claude-sonnet-5-5` |
+| [`nl_search/search_data_plan`](#nl_searchsearch_data_plan) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (21 of 21, at least 92%) | `claude-sonnet-5-5` |
+| [`offer_draft/draft`](#offer_draftdraft) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
+| [`owed_verdict/owed`](#owed_verdictowed) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (48 of 48, at least 96%) | checked mechanically |
+| [`propose_roles/committee`](#propose_rolescommittee) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
+| [`rate_extract/fx`](#rate_extractfx) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
+| [`reader_rendering/activity_text`](#reader_renderingactivity_text) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (27 of 27, at least 94%) | `claude-sonnet-5-5` |
+| [`report_interpret/progress_summary`](#report_interpretprogress_summary) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
+| [`report_interpret/sales_assessment`](#report_interpretsales_assessment) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
+| [`report_setup/custom_report_setup`](#report_setupcustom_report_setup) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
+| [`report_setup/initiative_setup`](#report_setupinitiative_setup) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
+| [`report_setup/sales_goal_months`](#report_setupsales_goal_months) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
+| [`request_settlement/request_settle`](#request_settlementrequest_settle) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (33 of 33, at least 95%) | `claude-sonnet-5-5` |
+| [`rewrite/rewrite`](#rewriterewrite) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right in 17 of 18 tries (at least 83%) | `claude-sonnet-5-5` |
+| [`signal_extract/thread_events`](#signal_extractthread_events) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (255 of 255, at least 99%) | `claude-sonnet-5-5` |
+| [`site_extract/profile`](#site_extractprofile) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
+| [`site_fact_extract/page_facts`](#site_fact_extractpage_facts) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
+| [`site_triage/triage`](#site_triagetriage) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
+| [`stage_evidence_extract/criteria`](#stage_evidence_extractcriteria) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (36 of 36, at least 95%) | `claude-sonnet-5-5` |
+| [`summarize/company_ask`](#summarizecompany_ask) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (21 of 21, at least 92%) | `claude-sonnet-5-5` |
+| [`summarize/company_brief`](#summarizecompany_brief) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (21 of 21, at least 92%) | `claude-sonnet-5-5` |
+| [`summarize/company_dossier`](#summarizecompany_dossier) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
+| [`summarize/contact_brief`](#summarizecontact_brief) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (24 of 24, at least 93%) | `claude-sonnet-5-5` |
+| [`summarize/deal_room_brief`](#summarizedeal_room_brief) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
+| [`summarize/meeting_brief`](#summarizemeeting_brief) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
+| [`summarize/meeting_plan`](#summarizemeeting_plan) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
+| [`summarize/standing_line`](#summarizestanding_line) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
+| [`summarize/task_explanation`](#summarizetask_explanation) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
+| [`tag_suggest/interest`](#tag_suggestinterest) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | checked mechanically |
+| [`transcript_propose/next_steps`](#transcript_proposenext_steps) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (96 of 96, at least 98%) | `claude-sonnet-5-5` |
+| [`voice_build/demo_draft`](#voice_builddemo_draft) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
+| [`voice_build/derive`](#voice_buildderive) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
+| [`voice_build/eval_draft`](#voice_buildeval_draft) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
+| [`voice_build/eval_scores`](#voice_buildeval_scores) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
+| [`weekly_learnings/learn`](#weekly_learningslearn) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
+| [`weekly_review/narrative`](#weekly_reviewnarrative) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
+
+</details>
+
 ### Claude
 
 🟡 Mostly: Ready in 37 of the 64 places we tested; 4 more work if someone looks over the result; 3 not reliable yet; 20 more right every time, on too few tries to grade alone. Re-check pending for 39 of these, measured on an older version of the product.
@@ -1294,87 +1382,6 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 </details>
 
-### Gemini
-
-🟡 Mostly: Ready in 43 of the 64 places we tested; 4 more work if someone looks over the result; 17 more right every time, on too few tries to grade alone. Re-check pending for 19 of these, measured on an older version of the product.
-
-| Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
-|---|---|---:|---:|---:|---:|---|
-| `gemini-3.1-flash-lite` | `cloud_frontier` | 36 | 22 | 8 | 1 | 0.98 [0.97, 0.98] |
-| `gemini-3.8-flash` | `cloud_frontier` | 54 | 34 | 3 | 0 | 1.00 [0.99, 1.00] |
-
-<details>
-<summary>Best model for each place</summary>
-
-| Place | Best model in the family | Grade | Right in | Quality scored by |
-|---|---|---|---|---|
-| [`account_scan/company_scan`](#account_scancompany_scan) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
-| [`agent_loop/morning_brief`](#agent_loopmorning_brief) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (24 of 24, at least 93%) | `claude-sonnet-5-5` |
-| [`agent_loop/overnight_at_risk_sweep`](#agent_loopovernight_at_risk_sweep) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
-| [`brief_ranking/rank`](#brief_rankingrank) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
-| [`capture_classify/classify`](#capture_classifyclassify) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (33 of 33, at least 95%) | `claude-sonnet-5-5` |
-| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
-| [`capture_confidentiality_verdict/thread`](#capture_confidentiality_verdictthread) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (288 of 288, at least 99%) | checked mechanically |
-| [`capture_counterparty_verdict/verdict`](#capture_counterparty_verdictverdict) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (144 of 144, at least 98%) | checked mechanically |
-| [`cert_judge/judge`](#cert_judgejudge) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
-| [`chat_summary/episode`](#chat_summaryepisode) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (24 of 24, at least 93%) | `claude-sonnet-5-5` |
-| [`chat_task_reading/chat_tasks`](#chat_task_readingchat_tasks) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ⚠️ Usable with care | Right in 27 of 30 tries (at least 80%) | `claude-sonnet-5-5` |
-| [`cold_start/acts`](#cold_startacts) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
-| [`cold_start/company_message`](#cold_startcompany_message) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
-| [`cold_start/field_extract`](#cold_startfield_extract) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
-| [`cold_start/sitereadmessage`](#cold_startsitereadmessage) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
-| [`corpus_ask/corpus_ask`](#corpus_askcorpus_ask) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
-| [`deal_health/deal_status`](#deal_healthdeal_status) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ⚠️ Usable with care · re-check pending | Right in 37 of 39 tries (at least 88%) | `claude-sonnet-5-5` |
-| [`deal_verdict/deal_verdict`](#deal_verdictdeal_verdict) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (21 of 21, at least 92%) | `claude-sonnet-5-5` |
-| [`document_extract/cards`](#document_extractcards) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
-| [`document_extract/chat`](#document_extractchat) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
-| [`document_extract/fields`](#document_extractfields) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
-| [`draft_reply/account`](#draft_replyaccount) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ⚠️ Usable with care · re-check pending | Right every time (42 of 42, at least 96%) | `claude-sonnet-5-5` |
-| [`draft_reply/contact`](#draft_replycontact) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
-| [`draft_reply/intro`](#draft_replyintro) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
-| [`draft_reply/intro_note`](#draft_replyintro_note) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
-| [`draft_reply/reply`](#draft_replyreply) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ⚠️ Usable with care · re-check pending | Right every time (36 of 36, at least 95%) | `claude-sonnet-5-5` |
-| [`enrich/signature`](#enrichsignature) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
-| [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
-| [`nl_search/filter_propose`](#nl_searchfilter_propose) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (27 of 27, at least 94%) | `claude-sonnet-5-5` |
-| [`nl_search/search_data_plan`](#nl_searchsearch_data_plan) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (21 of 21, at least 92%) | `claude-sonnet-5-5` |
-| [`offer_draft/draft`](#offer_draftdraft) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
-| [`owed_verdict/owed`](#owed_verdictowed) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (48 of 48, at least 96%) | checked mechanically |
-| [`propose_roles/committee`](#propose_rolescommittee) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
-| [`rate_extract/fx`](#rate_extractfx) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
-| [`reader_rendering/activity_text`](#reader_renderingactivity_text) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (27 of 27, at least 94%) | `claude-sonnet-5-5` |
-| [`report_interpret/progress_summary`](#report_interpretprogress_summary) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
-| [`report_interpret/sales_assessment`](#report_interpretsales_assessment) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
-| [`report_setup/custom_report_setup`](#report_setupcustom_report_setup) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
-| [`report_setup/initiative_setup`](#report_setupinitiative_setup) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
-| [`report_setup/sales_goal_months`](#report_setupsales_goal_months) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
-| [`request_settlement/request_settle`](#request_settlementrequest_settle) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (33 of 33, at least 95%) | `claude-sonnet-5-5` |
-| [`rewrite/rewrite`](#rewriterewrite) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right in 17 of 18 tries (at least 83%) | `claude-sonnet-5-5` |
-| [`signal_extract/thread_events`](#signal_extractthread_events) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (255 of 255, at least 99%) | `claude-sonnet-5-5` |
-| [`site_extract/profile`](#site_extractprofile) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
-| [`site_fact_extract/page_facts`](#site_fact_extractpage_facts) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
-| [`site_triage/triage`](#site_triagetriage) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
-| [`stage_evidence_extract/criteria`](#stage_evidence_extractcriteria) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (36 of 36, at least 95%) | `claude-sonnet-5-5` |
-| [`summarize/company_ask`](#summarizecompany_ask) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (21 of 21, at least 92%) | `claude-sonnet-5-5` |
-| [`summarize/company_brief`](#summarizecompany_brief) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (21 of 21, at least 92%) | `claude-sonnet-5-5` |
-| [`summarize/company_dossier`](#summarizecompany_dossier) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
-| [`summarize/contact_brief`](#summarizecontact_brief) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (24 of 24, at least 93%) | `claude-sonnet-5-5` |
-| [`summarize/deal_room_brief`](#summarizedeal_room_brief) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
-| [`summarize/meeting_brief`](#summarizemeeting_brief) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
-| [`summarize/meeting_plan`](#summarizemeeting_plan) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
-| [`summarize/standing_line`](#summarizestanding_line) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
-| [`summarize/task_explanation`](#summarizetask_explanation) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
-| [`tag_suggest/interest`](#tag_suggestinterest) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | checked mechanically |
-| [`transcript_propose/next_steps`](#transcript_proposenext_steps) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (96 of 96, at least 98%) | `claude-sonnet-5-5` |
-| [`voice_build/demo_draft`](#voice_builddemo_draft) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
-| [`voice_build/derive`](#voice_buildderive) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
-| [`voice_build/eval_draft`](#voice_buildeval_draft) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
-| [`voice_build/eval_scores`](#voice_buildeval_scores) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
-| [`weekly_learnings/learn`](#weekly_learningslearn) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
-| [`weekly_review/narrative`](#weekly_reviewnarrative) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
-
-</details>
-
 ### Gemma
 
 🔴 Not yet: Ready in 28 of the 64 places we tested; 14 more work if someone looks over the result; 11 not reliable yet; 11 more right every time, on too few tries to grade alone. Re-check pending for 21 of these, measured on an older version of the product.
@@ -1547,21 +1554,21 @@ under [Certification by provider and model](#certification-by-provider-and-model
 |---|---:|
 | Shipped invocation sites | 71 |
 | … best state `current` | 46 |
-| … best state `partial` | 0 |
-| … best state `stale` | 18 |
-| … `absent` on every binding | 7 |
-| Scenarios in the corpus | 422 |
-| Committed records | 468 |
-| Bindings measured | 17 |
+| … best state `partial` | 5 |
+| … best state `stale` | 19 |
+| … `absent` on every binding | 1 |
+| Scenarios in the corpus | 444 |
+| Committed records | 475 |
+| Bindings measured | 18 |
 
 #### Why the stale records went stale
 
-Counted per record (one task and binding pair) over the 299 stale record(s) this build can attribute. A record covers every site its task ships, so the JSON beside this page carries it once per site: its 513 `stale_cause` entries are these 299 records. A record appears on more than one row below when a change moved a case and the prompt built from it together.
+Counted per record (one task and binding pair) over the 300 stale record(s) this build can attribute. A record covers every site its task ships, so the JSON beside this page carries it once per site: its 514 `stale_cause` entries are these 300 records. A record appears on more than one row below when a change moved a case and the prompt built from it together.
 
 | What moved | Records | What it means |
 |---|---:|---|
-| the case | 61 | The test case changed. Re-certify: the old result measured a different case. |
-| **the prompt this build sends** | 200 | The product changed. The band measured the old prompt, so it says nothing about the new one. Re-certify: a drop then is the cost of that change and not the model. |
+| the case | 62 | The test case changed. Re-certify: the old result measured a different case. |
+| **the prompt this build sends** | 201 | The product changed. The band measured the old prompt, so it says nothing about the new one. Re-certify: a drop then is the cost of that change and not the model. |
 | how a run is graded | 294 | What the judge is asked, or the rule that turns its scores into a grade, changed. A band can shift with neither the test nor the product touched. |
 | not attributable | 5 | Written before stamps carried three parts, so this build cannot say which moved. |
 
@@ -1650,12 +1657,12 @@ Which model to run each site on, and what that choice rests on.
 | [`enrich/signature`](#enrichsignature) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 9 |
 | [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 2 | 14 |
 | [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `absent` | 20 | 0 |
-| [`mail_assessment/action_check`](#mail_assessmentaction_check) | - | - | - | `absent` | 2 | 0 |
-| [`mail_assessment/classification`](#mail_assessmentclassification) | - | - | - | `absent` | 2 | 0 |
-| [`mail_assessment/context_check`](#mail_assessmentcontext_check) | - | - | - | `absent` | 2 | 0 |
-| [`mail_assessment/passage`](#mail_assessmentpassage) | - | - | - | `absent` | 2 | 0 |
-| [`mail_assessment/privacy`](#mail_assessmentprivacy) | - | - | - | `absent` | 2 | 0 |
-| [`mail_assessment/short_check`](#mail_assessmentshort_check) | - | - | - | `absent` | 2 | 0 |
+| [`mail_assessment/action_check`](#mail_assessmentaction_check) | `gemini · gemini-4-hydrogen · cloud_frontier` | `too_few_runs` | 1.00 [0.79, 1.00] | `partial` | 6 | 1 |
+| [`mail_assessment/classification`](#mail_assessmentclassification) | `gemini · gemini-4-hydrogen · cloud_frontier` | `too_few_runs` | 1.00 [0.79, 1.00] | `partial` | 11 | 1 |
+| [`mail_assessment/context_check`](#mail_assessmentcontext_check) | - | - | - | `stale` | 4 | 1 |
+| [`mail_assessment/passage`](#mail_assessmentpassage) | `gemini · gemini-4-hydrogen · cloud_frontier` | `too_few_runs` | 1.00 [0.79, 1.00] | `partial` | 4 | 1 |
+| [`mail_assessment/privacy`](#mail_assessmentprivacy) | `gemini · gemini-4-hydrogen · cloud_frontier` | `too_few_runs` | 1.00 [0.79, 1.00] | `partial` | 5 | 1 |
+| [`mail_assessment/short_check`](#mail_assessmentshort_check) | `gemini · gemini-4-hydrogen · cloud_frontier` | `too_few_runs` | 1.00 [0.79, 1.00] | `partial` | 4 | 1 |
 | [`nl_search/filter_propose`](#nl_searchfilter_propose) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.94, 1.00] | `current` | 9 | 14 |
 | [`nl_search/search_data_plan`](#nl_searchsearch_data_plan) | - | - | - | `stale` | 7 | 10 |
 | [`offer_draft/draft`](#offer_draftdraft) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.90, 1.00] | `current` | 5 | 14 |
@@ -1728,6 +1735,7 @@ record's own p50 and p95 are in the site tables.
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 9 | 0 | 0 | 9 | 201 | 201 | 1.00 [0.99, 1.00] | 10554ms | 5 | 4 | 0 | 0 |
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 41 | 0 | 0 | 41 | 699 | 696 | 1.00 [0.99, 1.00] | 10104ms | 17 | 18 | 5 | 1 |
 | `gemini` | `gemini-3.8-flash` | `cloud_frontier` | 54 | 39 | 0 | 15 | 1107 | 1104 | 1.00 [0.99, 1.00] | 27413ms | 34 | 17 | 3 | 0 |
+| `gemini` | `gemini-4-hydrogen` | `cloud_frontier` | 6 | 0 | 5 | 1 | 36 | 36 | 1.00 [0.96, 1.00] | 3909ms | 0 | 6 | 0 | 0 |
 | `openai_compatible` | `deepseek/deepseek-v4.1-flash` | `cloud_frontier` | 64 | 46 | 0 | 18 | 1797 | 1732 | 0.96 [0.96, 0.97] | 194306ms | 35 | 19 | 5 | 5 |
 | `openai_compatible` | `google/gemma-4-26b-a4b-it` | `cloud_frontier` | 10 | 5 | 0 | 5 | 642 | 621 | 0.97 [0.96, 0.98] | 11994ms | 6 | 1 | 3 | 0 |
 | `openai_compatible` | `google/gemma-4-31b-it` | `cloud_frontier` | 64 | 42 | 0 | 22 | 2331 | 2092 | 0.90 [0.89, 0.91] | 49203ms | 28 | 10 | 15 | 11 |
@@ -1981,6 +1989,7 @@ model, real network).
 | `growth_fit/growth_fit` | `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | 2 scenarios it scored have changed since (how a run is graded): growth_fit_calls_a_company_outside_our_market_weak, growth_fit_reads_their_facts_against_our_offering |
 | `growth_fit/growth_fit` | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 2 scenarios it scored have changed since (how a run is graded): growth_fit_calls_a_company_outside_our_market_weak, growth_fit_reads_their_facts_against_our_offering |
 | `growth_fit/growth_fit` | `openai_compatible · qwen/qwen3.8-27b · cloud_frontier` | 2 scenarios it scored have changed since (the prompt this build sends and how a run is graded): growth_fit_calls_a_company_outside_our_market_weak, growth_fit_reads_their_facts_against_our_offering |
+| `mail_assessment/context_check` | `gemini · gemini-4-hydrogen · cloud_frontier` | 2 scenarios it scored have changed since (the case and the prompt this build sends): context_check_ordinary, context_check_specific |
 | `nl_search/filter_propose` | `anthropic · claude-haiku-5-5 · cloud_frontier` | 9 scenarios it scored have changed since (how a run is graded): nl_search_bounds_a_score_and_a_start_date, nl_search_keeps_an_or_across_two_fields, nl_search_names_back_a_prediction_it_cannot_express, nl_search_reads_a_custom_field_by_its_label, nl_search_reads_a_list_of_countries_as_membership, nl_search_reads_german_input and 3 more |
 | `nl_search/filter_propose` | `anthropic · claude-sonnet-5-5 · cloud_frontier` | 9 scenarios it scored have changed since (how a run is graded): nl_search_bounds_a_score_and_a_start_date, nl_search_keeps_an_or_across_two_fields, nl_search_names_back_a_prediction_it_cannot_express, nl_search_reads_a_custom_field_by_its_label, nl_search_reads_a_list_of_countries_as_membership, nl_search_reads_german_input and 3 more |
 | `nl_search/filter_propose` | `gemini · gemini-3.5-flash · cloud_frontier · thinking low` | 9 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): nl_search_bounds_a_score_and_a_start_date, nl_search_keeps_an_or_across_two_fields, nl_search_names_back_a_prediction_it_cannot_express, nl_search_reads_a_custom_field_by_its_label, nl_search_reads_a_list_of_countries_as_membership, nl_search_reads_german_input and 3 more; the provider's wire translation changed since the run; graded by judge claude-sonnet-4-6, and this build grades with claude-sonnet-5-5 (it also scored nl_search_counts_a_record_nobody_contacted_as_quiet, nl_search_reads_a_country_as_its_iso_code, which the corpus no longer holds) |
@@ -2296,6 +2305,12 @@ trusts the binding on such a row. `make gen` writes those rows into
 |---|---|---|---|---|---:|---:|---:|---:|---|---:|
 | `capture_confidentiality_verdict/thread` | `gemini_decision · gemini-decision-1 · cloud_frontier` | `current` | `certified` | yes | 288 | 243 | 0 | 0.16 | `below_floor` 45 | 1.00 |
 | `capture_counterparty_verdict/verdict` | `gemini_decision · gemini-decision-1 · cloud_frontier` | `stale`: 19 scenarios it scored have changed since (the prompt this build sends): a_chased_cold_pitch_is_still_a_vendor_pitch, a_company_writing_as_itself_does_not_become_a_contact_named_after_it, a_department_display_name_is_not_somebodys_name, a_fluent_machine_written_pitch_is_still_a_vendor_pitch, a_private_property_desk_the_owner_wrote_to_is_not_a_contact, a_trade_offices_city_mailbox_names_a_place_not_a_contact and 13 more (it also scored a_numbered_support_queue_is_one_desk, a_shared_mailbox_is_real_correspondence_with_nobody_to_name, which the corpus no longer holds) | `certified` | no | 147 | 144 | 0 | 0.02 | `below_floor` 3 | 1.00 |
+| `mail_assessment/action_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `partial` | `certified` | no | 6 | 6 | 0 | 0.00 | - | 1.00 |
+| `mail_assessment/classification` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `partial` | `certified` | no | 6 | 6 | 0 | 0.00 | - | 1.00 |
+| `mail_assessment/context_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `stale`: 2 scenarios it scored have changed since (the case and the prompt this build sends): context_check_ordinary, context_check_specific | `certified` | no | 6 | 6 | 0 | 0.00 | - | 1.00 |
+| `mail_assessment/passage` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `partial` | `certified` | no | 6 | 6 | 0 | 0.00 | - | 1.00 |
+| `mail_assessment/privacy` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `partial` | `certified` | no | 6 | 6 | 0 | 0.00 | - | 1.00 |
+| `mail_assessment/short_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `partial` | `certified` | no | 6 | 6 | 0 | 0.00 | - | 1.00 |
 | `site_triage/triage` | `gemini_decision · gemini-decision-1 · cloud_frontier` | `current` | `certified` | yes | 15 | 15 | 0 | 0.00 | - | 1.00 |
 | `site_triage/triage` | `jev_compatible · typesafe/jev-1.13 · cloud_frontier` | `current` | `certified` | yes | 15 | 15 | 0 | 0.00 | - | 1.00 |
 
@@ -3396,110 +3411,156 @@ No record: this site has never been certified on any binding.
 #### `mail_assessment`
 
 <details>
-<summary><code>mail_assessment/action_check</code>: 2 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>mail_assessment/action_check</code>: 6 scenario(s), 1 record(s), best state partial</summary>
 
 ##### `mail_assessment/action_check`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (2):
+Scenarios (6):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
 | `action_check_ordinary` | `accepted` | checked mechanically | [action_check_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/action_check_ordinary.yaml) |
+| `action_check_outbound_asks_buyer` | `accepted` | checked mechanically | [action_check_outbound_asks_buyer.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/action_check_outbound_asks_buyer.yaml) |
+| `action_check_outbound_promise` | `accepted` | checked mechanically | [action_check_outbound_promise.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/action_check_outbound_promise.yaml) |
 | `action_check_specific` | `accepted` | checked mechanically | [action_check_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/action_check_specific.yaml) |
+| `action_check_supplier_pitch_question` | `accepted` | checked mechanically | [action_check_supplier_pitch_question.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/action_check_supplier_pitch_question.yaml) |
+| `action_check_vietnamese_request` | `accepted` | checked mechanically | [action_check_vietnamese_request.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/action_check_vietnamese_request.yaml) |
 
-No record: this site has never been certified on any binding.
+Records (1):
+
+| Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
+|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `gemini · gemini-4-hydrogen · cloud_frontier` | `partial` | 2/6 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
 
 </details>
 
 <details>
-<summary><code>mail_assessment/classification</code>: 2 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>mail_assessment/classification</code>: 11 scenario(s), 1 record(s), best state partial</summary>
 
 ##### `mail_assessment/classification`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (2):
+Scenarios (11):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
+| `classification_address_change_autoreply` | `accepted` | checked mechanically | [classification_address_change_autoreply.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_address_change_autoreply.yaml) |
+| `classification_calendar_acceptance` | `accepted` | checked mechanically | [classification_calendar_acceptance.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_calendar_acceptance.yaml) |
+| `classification_distributor_reply` | `accepted` | checked mechanically | [classification_distributor_reply.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_distributor_reply.yaml) |
+| `classification_document_suggestion_notice` | `accepted` | checked mechanically | [classification_document_suggestion_notice.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_document_suggestion_notice.yaml) |
+| `classification_error_alert` | `accepted` | checked mechanically | [classification_error_alert.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_error_alert.yaml) |
+| `classification_long_newsletter` | `accepted` | checked mechanically | [classification_long_newsletter.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_long_newsletter.yaml) |
 | `classification_ordinary` | `accepted` | checked mechanically | [classification_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_ordinary.yaml) |
+| `classification_outbound_outreach` | `accepted` | checked mechanically | [classification_outbound_outreach.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_outbound_outreach.yaml) |
+| `classification_promo_discount` | `accepted` | checked mechanically | [classification_promo_discount.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_promo_discount.yaml) |
 | `classification_specific` | `accepted` | checked mechanically | [classification_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_specific.yaml) |
+| `classification_supplier_pitch` | `accepted` | checked mechanically | [classification_supplier_pitch.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_supplier_pitch.yaml) |
 
-No record: this site has never been certified on any binding.
+Records (1):
+
+| Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
+|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `gemini · gemini-4-hydrogen · cloud_frontier` | `partial` | 2/11 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
 
 </details>
 
 <details>
-<summary><code>mail_assessment/context_check</code>: 2 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>mail_assessment/context_check</code>: 4 scenario(s), 1 record(s), best state stale</summary>
 
 ##### `mail_assessment/context_check`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (2):
+Scenarios (4):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
+| `context_check_captured_reply` | `accepted` | checked mechanically | [context_check_captured_reply.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/context_check_captured_reply.yaml) |
 | `context_check_ordinary` | `accepted` | checked mechanically | [context_check_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/context_check_ordinary.yaml) |
 | `context_check_specific` | `accepted` | checked mechanically | [context_check_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/context_check_specific.yaml) |
+| `context_check_vietnamese_reply` | `accepted` | checked mechanically | [context_check_vietnamese_reply.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/context_check_vietnamese_reply.yaml) |
 
-No record: this site has never been certified on any binding.
+Records (1):
+
+| Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
+|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `gemini · gemini-4-hydrogen · cloud_frontier` | `stale` | 0/4 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
 
 </details>
 
 <details>
-<summary><code>mail_assessment/passage</code>: 2 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>mail_assessment/passage</code>: 4 scenario(s), 1 record(s), best state partial</summary>
 
 ##### `mail_assessment/passage`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (2):
+Scenarios (4):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
+| `passage_long_mail_last_line` | `accepted` | checked mechanically | [passage_long_mail_last_line.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/passage_long_mail_last_line.yaml) |
+| `passage_long_newsletter` | `accepted` | checked mechanically | [passage_long_newsletter.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/passage_long_newsletter.yaml) |
 | `passage_ordinary` | `accepted` | checked mechanically | [passage_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/passage_ordinary.yaml) |
 | `passage_specific` | `accepted` | checked mechanically | [passage_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/passage_specific.yaml) |
 
-No record: this site has never been certified on any binding.
+Records (1):
+
+| Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
+|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `gemini · gemini-4-hydrogen · cloud_frontier` | `partial` | 2/4 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
 
 </details>
 
 <details>
-<summary><code>mail_assessment/privacy</code>: 2 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>mail_assessment/privacy</code>: 5 scenario(s), 1 record(s), best state partial</summary>
 
 ##### `mail_assessment/privacy`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (2):
+Scenarios (5):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
+| `privacy_access_token_notice` | `accepted` | checked mechanically | [privacy_access_token_notice.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/privacy_access_token_notice.yaml) |
+| `privacy_interview_feedback` | `accepted` | checked mechanically | [privacy_interview_feedback.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/privacy_interview_feedback.yaml) |
 | `privacy_ordinary` | `accepted` | checked mechanically | [privacy_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/privacy_ordinary.yaml) |
+| `privacy_partner_terms_ordinary` | `accepted` | checked mechanically | [privacy_partner_terms_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/privacy_partner_terms_ordinary.yaml) |
 | `privacy_specific` | `accepted` | checked mechanically | [privacy_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/privacy_specific.yaml) |
 
-No record: this site has never been certified on any binding.
+Records (1):
+
+| Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
+|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `gemini · gemini-4-hydrogen · cloud_frontier` | `partial` | 2/5 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
 
 </details>
 
 <details>
-<summary><code>mail_assessment/short_check</code>: 2 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>mail_assessment/short_check</code>: 4 scenario(s), 1 record(s), best state partial</summary>
 
 ##### `mail_assessment/short_check`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (2):
+Scenarios (4):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
 | `short_check_ordinary` | `accepted` | checked mechanically | [short_check_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/short_check_ordinary.yaml) |
+| `short_check_outbound_acknowledgment` | `accepted` | checked mechanically | [short_check_outbound_acknowledgment.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/short_check_outbound_acknowledgment.yaml) |
+| `short_check_partner_answer` | `accepted` | checked mechanically | [short_check_partner_answer.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/short_check_partner_answer.yaml) |
 | `short_check_specific` | `accepted` | checked mechanically | [short_check_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/short_check_specific.yaml) |
 
-No record: this site has never been certified on any binding.
+Records (1):
+
+| Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
+|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `gemini · gemini-4-hydrogen · cloud_frontier` | `partial` | 2/4 | `too_few_runs` | checked mechanically | 6 | 6 | 1.00 [0.79, 1.00] | 2245ms | 3909ms | 6 | 0 | 0 | 0 |
 
 </details>
 

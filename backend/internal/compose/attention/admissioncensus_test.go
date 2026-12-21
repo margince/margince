@@ -21,6 +21,7 @@ import (
 // code and compares both ways. A new producer fails here until it states its
 // sources, even when it reuses a source that already has a policy.
 var rowProducers = map[string][]crmcontracts.WorklistItemSource{
+	"websiteReply":                {sourceLeadResponse},
 	"classifyRecipientSuggestion": {crmcontracts.WorklistItemSourceRecipientSuggestion},
 	"classifyAwaiting":            {crmcontracts.WorklistItemSourceAwaitingReply},
 	"batchRow":                    {crmcontracts.WorklistItemSourceBatch},

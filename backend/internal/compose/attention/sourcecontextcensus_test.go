@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -32,6 +34,7 @@ func TestProducedWorklistSourcesKeepTheirContext(t *testing.T) {
 	rows := classifyDay(day, day.AsOf, dayMoney{})
 	rows = append(rows, relationshipCandidates(day)...)
 	contact, activity := ids.NewV7(), ids.NewV7()
+	rows = append(rows, websiteReply(crmcontracts.Lead{Id: openapi_types.UUID(ids.NewV7())}, day.AsOf))
 	rows = append(rows, classifyWaiting(WaitingCustomer{ActivityID: activity, ContactID: contact, Since: day.AsOf}, day.AsOf))
 	awaited := AwaitedReply{ActivityID: activity, ContactID: contact, SentAt: day.AsOf}
 	rows = append(rows, classifyAwaiting(awaited, day.AsOf, time.UTC))
@@ -81,5 +84,5 @@ func TestProducedWorklistSourcesKeepTheirContext(t *testing.T) {
 
 // Saved snapshots keep their public source even when the calendar no longer creates work.
 func retiredSource(source crmcontracts.WorklistItemSource) bool {
-	return source == sourceLeadResponse || source == sourceMeetingOutcome || source == sourceMeetingFollowUp
+	return source == sourceMeetingOutcome || source == sourceMeetingFollowUp
 }

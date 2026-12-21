@@ -33,7 +33,7 @@ func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 	ctx := e.AsFullUser()
 
 	// A working lead with a decision-maker title from a high-intent
-	// origin: fit = 15 + 8 = 23. Inserted with score 0 so the
+	// origin: fit = 15 + 20 = 35. Inserted with score 0 so the
 	// recompute demonstrably rebuilds fit AND behavior.
 	leadID := e.SeedID(t, `INSERT INTO lead (id, full_name, email, title, status, source, origin, score, captured_by)
 	                     VALUES ($1, 'Vera VP', 'vera@buyer.example', 'VP Sales', 'contacted', 'inbound', 'website', 0, 'human:x')`)
@@ -56,9 +56,9 @@ func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 
 	eventID := ids.NewV7()
 	dispatchActivityCaptured(t, engine, e.WS, eventID, ids.UUID(reply.Id))
-	// fit 23 + one fresh reply ≈ 25 (one minute of decay is noise).
-	if got := currentLeadScore(t, e, leadID); got != 48 {
-		t.Fatalf("score after reply = %d, want 48 (fit 23 + fresh reply 25)", got)
+	// fit 35 + one fresh reply ≈ 25 (one minute of decay is noise).
+	if got := currentLeadScore(t, e, leadID); got != 60 {
+		t.Fatalf("score after reply = %d, want 60 (fit 35 + fresh reply 25)", got)
 	}
 
 	// Redelivery of the SAME event applies nothing twice: one run row,
@@ -82,8 +82,8 @@ func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 		t.Fatal(err)
 	}
 	dispatchActivityCaptured(t, engine, e.WS, ids.NewV7(), ids.UUID(meeting.Id))
-	if got := currentLeadScore(t, e, leadID); got != 78 {
-		t.Fatalf("score after held meeting = %d, want 78 (48 + 30)", got)
+	if got := currentLeadScore(t, e, leadID); got != 90 {
+		t.Fatalf("score after held meeting = %d, want 90 (60 + 30)", got)
 	}
 
 	// An activity with NO lead link changes nothing.
@@ -95,7 +95,7 @@ func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 		t.Fatal(err)
 	}
 	dispatchActivityCaptured(t, engine, e.WS, ids.NewV7(), ids.UUID(note.Id))
-	if got := currentLeadScore(t, e, leadID); got != 78 {
+	if got := currentLeadScore(t, e, leadID); got != 90 {
 		t.Fatalf("unlinked activity moved the score to %d", got)
 	}
 

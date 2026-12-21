@@ -7,6 +7,7 @@ package jobfanout
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -201,4 +202,49 @@ func TestHomeReviewChangingZonesCannotRefillTheLast24Hours(t *testing.T) {
 	if err := scheduler.Refresh(seller, first.Add(24*time.Hour)); err != nil {
 		t.Fatalf("oldest slot did not expire: %v", err)
 	}
+}
+
+func TestWebsitePitchLeavesPersonalWorklistAfterReview(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	owner := re.sessionUser(t)
+	setReviewHours(t, re)
+	const site = "https://www.example.com"
+	var form struct {
+		Key string `json:"form_key"`
+	}
+	if status := re.Call(t, "POST", "/v1/web-forms", integration.AnyMap{"name": "Website", "owner_id": owner.String(), "sender": "browser", "allowed_origins": []string{site}}, nil, &form); status != http.StatusCreated {
+		t.Fatalf("form: %d", status)
+	}
+	now := clocktest.Now(t)
+	body := integration.AnyMap{"email": "pitch@visitor.example", "message": "Would you buy our software?", "_mrg_ts": fmt.Sprint(now.Add(-20 * time.Second).UnixMilli())}
+	if status := re.Call(t, "POST", "/v1/public/forms/"+form.Key, body, map[string]string{"Origin": site, "Accept": "application/json"}, nil); status != http.StatusAccepted {
+		t.Fatalf("submission: %d", status)
+	}
+	check := func(want int) {
+		t.Helper()
+		var work crmcontracts.Worklist
+		if status := re.Call(t, "GET", "/v1/worklist?scope=mine&view=today&filter=website_inquiries", nil, nil, &work); status != http.StatusOK || len(work.Queue) != want {
+			t.Fatalf("want %d inquiries: %d %+v", want, status, work.Queue)
+		}
+	}
+	check(1)
+	if status := re.Call(t, "PUT", "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("grant: %d", status)
+	}
+	re.brain.Script(`{"final":{"first":"","decisions":[{"id":"f1","action":"skip","why":"This is a vendor offer.","review":"","lead_intent":"vendor"}]}}`)
+	midnight := time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)
+	// The form checks live browser time. Move its receipt to the scheduler's test day.
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET created_at=$1,occurred_at=$1 WHERE source_system='web_form'`, midnight.Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := re.svc.Tick(re.wsCtx, midnight); err != nil {
+		t.Fatal(err)
+	}
+	var page crmcontracts.LeadListResponse
+	if status := re.Call(t, "GET", "/v1/leads?lead_flow=inbound", nil, nil, &page); status != http.StatusOK || len(page.Data) != 1 || page.Data[0].LeadIntent == nil || *page.Data[0].LeadIntent != crmcontracts.LeadIntentVendor || page.Data[0].ReplyDue == nil || *page.Data[0].ReplyDue {
+		t.Fatalf("reviewed inquiry: %d %+v (%d calls)", status, page.Data, len(re.brain.Calls()))
+	}
+	check(0)
 }

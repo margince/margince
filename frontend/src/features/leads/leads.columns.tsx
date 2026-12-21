@@ -163,7 +163,7 @@ export function leadColumns(
     },
     {
       key: "score",
-      header: t("lead.score"),
+      header: t("lead.potential"),
       cell: (lead: Lead) => (scoreUnfounded(lead) ? null : leadScore(lead, t)),
       sort: "score",
       // An unfounded score shows no figure, yet the server still orders by it.

@@ -271,3 +271,29 @@ func TestBusinessCorrespondenceDoesNotEstablishAnObligation(t *testing.T) {
 	e.businessFile = true
 	check(e, mailWork)
 }
+
+// Captured mail keeps its From/To preamble and the sender's blank lines; the
+// owner models must still see the history quoted below the reply.
+func TestCapturedMailKeepsTheHistoryQuotedBelowTheReply(t *testing.T) {
+	history := "On Mon, 5 Jan 2026, Ada wrote:\n> Could you send the offer by Friday?"
+	two := "Thanks!\nSee you soon."
+	for name, c := range map[string]struct{ body, authored, quoted string }{
+		"bare reply":           {"Thanks!\n\n" + history, "Thanks!", history},
+		"capture preamble":     {"From: ada@acre.test\nTo: rep@ourco.test\n\nThanks!\n\n" + history, "Thanks!", history},
+		"two paragraphs":       {"Thanks!\n\nSee you soon.\n\n" + history, two, history},
+		"preamble, CRLF lines": {"From: ada@acre.test\nTo: rep@ourco.test\n\nThanks!\r\n\r\nSee you soon.\r\n\r\n" + strings.ReplaceAll(history, "\n", "\r\n"), two, history},
+		"lone CR lines":        {"Thanks!\r\r" + strings.ReplaceAll(history, "\n", "\r"), "Thanks!", history},
+		"indented quote":       {"Thanks!\n  > Could you send the offer by Friday?", "Thanks!", "> Could you send the offer by Friday?"},
+	} {
+		e, err := ProjectMail(MailSource{
+			Seat: "one", Activity: "a", At: time.Date(2026, 1, 6, 0, 0, 0, 0, time.UTC), SourceRevision: "1", ParticipantRevision: "1", OwnerRevision: "1",
+			BodyState: "complete", DocumentState: "none", Origin: "human", Subject: "Re: Offer", Body: c.body,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e.Authored != c.authored || e.Quoted != c.quoted {
+			t.Errorf("%s: authored %q, quoted %q", name, e.Authored, e.Quoted)
+		}
+	}
+}

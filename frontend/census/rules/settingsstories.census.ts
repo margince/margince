@@ -54,8 +54,8 @@ const ACROSS_PAGE_STORIES = new Set([
 // Pinned rather than floored: a story retitled away from `Settings/` drops out
 // of the corpus, and only an exact count notices it go. A move rewrites the
 // line directly below this one (pinned-count.ts says why).
-// Moved by the pipeline deal settings story file, which holds one draft for the billing stage and the name template.
-export const SETTINGS_STORY_COUNT = 329;
+// Moved by the capture filing line story, which renders each way a hook or core filed a message.
+export const SETTINGS_STORY_COUNT = 330;
 
 // Read off Storybook's own globs, so a new kind of story file joins the corpus.
 const mainPath = join(frontendRoot, ".storybook", "main.ts");

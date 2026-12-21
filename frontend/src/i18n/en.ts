@@ -6483,6 +6483,14 @@ export const en = {
   "lead.origin": "Origin",
   "lead.originDetail": "Origin note",
   "lead.originUnset": "Not set",
+  "lead.flow": "Lead type",
+  "lead.flow.all": "All lead types",
+  "lead.flow.inbound": "Inbound",
+  "lead.flow.outbound": "Outbound",
+  "lead.flow.unclassified": "Unclassified",
+  "lead.replyDue": "Reply due",
+  "lead.replyDueWhy": "Their latest message needs a reply.",
+  "lead.potential": "Potential",
   "lead.filterOrigin": "Origin",
   "lead.filterOriginAll": "All origins",
   "lead.filterOriginRetired": "(retired)",
@@ -17487,18 +17495,23 @@ export const en = {
     "the company also has a project in delivery, a colleague was asked",
   "captureActivity.filing.basis.ambiguous":
     "several deals fit, a colleague was asked",
-  "captureActivity.filing.ext.linked": "{unit} filed it on a deal: {reason}",
-  "captureActivity.filing.ext.none": "{unit} kept it off every deal: {reason}",
+  "captureActivity.filing.ext.linked": "{unit} filed it on a deal",
+  "captureActivity.filing.ext.none": "{unit} kept it off every deal",
   "captureActivity.filing.ext.ambiguous":
-    "{unit} narrowed the deals it could belong to: {reason}",
+    "{unit} narrowed the deals it could belong to",
   "captureActivity.filing.ext.parties_changed":
-    "{unit} changed the contacts and companies it was read for: {reason}",
+    "{unit} changed the contacts and companies it was read for",
   "captureActivity.filing.ext.failed":
     "{unit} failed, so the mail is left unfiled and tried again later",
-  "captureActivity.filing.ext.ignored": "{unit}’s answer was ignored: {reason}",
-  "captureActivity.filing.ext.moved": "{unit} moved its deal link: {reason}",
-  "captureActivity.filing.ext.retracted":
-    "{unit} took its deal link back: {reason}",
+  "captureActivity.filing.ext.chat_failed": "{unit} failed to answer",
+  "captureActivity.filing.ext.ignored": "{unit}’s answer was ignored",
+  "captureActivity.filing.ext.moved": "{unit} moved its deal link",
+  "captureActivity.filing.ext.retracted": "{unit} took its deal link back",
+  "captureActivity.filing.ext.renamed":
+    "{unit} asked for a new name for its sender",
+  "captureActivity.filing.ext.link_only":
+    "{unit} asked to file it under an existing contact only",
+  "captureActivity.filing.ext.held": "{unit} asked to hold it",
   "captureActivity.outcome.deferred_capped": "Not queued",
   "captureActivity.outcome.deferred_sent": "Sent for a sender check",
   "captureActivity.resolution.pending": "Still waiting",

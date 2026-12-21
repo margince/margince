@@ -120,7 +120,7 @@ func (s *Store) readLeadWorkQueue(ctx context.Context, tx pgx.Tx, in ListLeadsIn
 	if err != nil {
 		return nil, storekit.Page{}, err
 	}
-	rank := leadQueueRank(policy, arg, asOf)
+	rank := leadQueueRank(ctx, policy, arg, asOf)
 	if auth.ReadGranted(ctx, "activity") && (in.Status == nil || *in.Status == string(LeadStatusNew)) {
 		rank = fmt.Sprintf("CASE WHEN %s THEN %d ELSE %s END", dormantLeadSQL(ctx, arg), leadQueueRankDormant, rank)
 	}
@@ -163,30 +163,17 @@ func leadQueueWhere(ctx context.Context, in ListLeadsInput, active []fieldcatalo
 	return append(where, filters...), &args, arg, nil
 }
 
-// leadQueueRank renders the SLA band as a CASE over the lead's own columns.
-// With the target switched off every lead ranks the same and the queue
-// falls through to score, then age.
-func leadQueueRank(policy leadSLAPolicy, arg func(any) int, asOf time.Time) string {
-	if !policy.enabled {
-		// No target, so no lead is LATE — but a lead still owes a first reply,
-		// and the queue's job is to put the ones that do in front of the ones
-		// that do not. Ranking every row the same made an answered lead with a
-		// high score outrank an unanswered one, which is the queue's whole
-		// question answered backwards. within_target is the honest band for
-		// "owed, with nothing measuring by when".
-		return fmt.Sprintf(`CASE
-			WHEN archived_at IS NOT NULL OR first_response_at IS NOT NULL THEN %d
-			ELSE %d END`, leadQueueRankInactive, leadQueueRankWithinTarget)
+// Potential breaks ties only after a real inquiry and its response window.
+func leadQueueRank(ctx context.Context, policy leadSLAPolicy, arg func(any) int, asOf time.Time) string {
+	owed := fmt.Sprint(leadQueueRankWithinTarget)
+	if policy.enabled {
+		deadline := storekit.SQLf("COALESCE(routed_at, created_at) + $%d * interval '1 minute'", arg(policy.targetMinutes()))
+		now := arg(asOf)
+		owed = fmt.Sprintf(`CASE WHEN %s < $%d THEN %d
+			WHEN %s - $%d * interval '1 minute' <= $%d THEN %d ELSE %s END`,
+			deadline, now, leadQueueRankBreached, deadline, arg(int(policy.atRisk()/time.Minute)), now, leadQueueRankAtRisk, owed)
 	}
-	minutes := policy.targetMinutes()
-	risk := int(policy.atRisk() / time.Minute)
-	deadline := storekit.SQLf("COALESCE(routed_at, created_at) + $%d * interval '1 minute'", arg(minutes))
-	return fmt.Sprintf(`CASE
-		WHEN archived_at IS NOT NULL OR first_response_at IS NOT NULL THEN %d
-		WHEN %s < $%d THEN %d
-		WHEN %s - $%d * interval '1 minute' <= $%d THEN %d
-		ELSE %d END`, leadQueueRankInactive, deadline, arg(asOf), leadQueueRankBreached,
-		deadline, arg(risk), arg(asOf), leadQueueRankAtRisk, leadQueueRankWithinTarget)
+	return fmt.Sprintf("CASE WHEN %s THEN %s WHEN %s THEN %d ELSE %d END", leadOwesAReplySQL, owed, leadWroteAgainSQL(ctx, arg), leadQueueRankWithinTarget, leadQueueRankInactive)
 }
 
 // leadQueueRead is one queue page's statement, the instant it judges the SLA
