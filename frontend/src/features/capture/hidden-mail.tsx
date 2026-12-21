@@ -4,6 +4,7 @@
 import { Button, EmptyState } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { LoadMoreButton, QueryStates } from "../../design-system/querystates";
+import { useToast } from "../../design-system/toast";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -20,6 +21,7 @@ import {
 export function HiddenMail() {
   const t = useT();
   const query = useHiddenMail();
+  const toast = useToast();
   const restore = useHideThread();
   const mayRestore = useCanWrite("activity", "update");
   const threads = query.data?.pages.flatMap((page) => page.threads) ?? [];
@@ -43,7 +45,10 @@ export function HiddenMail() {
                 restore.variables?.threadKey === thread.thread_key
               }
               onRestore={() =>
-                restore.mutate({ threadKey: thread.thread_key, restore: true })
+                restore.mutate(
+                  { threadKey: thread.thread_key, restore: true },
+                  { onSuccess: () => toast.show(t("hiddenMail.restored")) },
+                )
               }
             />
           ))}

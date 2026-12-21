@@ -13665,6 +13665,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "hiddenMail.restore": "Khôi phục",
   "hiddenMail.restoreNamed": "Khôi phục {subject}",
   "hiddenMail.restored": "Đã khôi phục chuỗi thư.",
+  "hiddenMail.notHidden": "Chưa ẩn được chuỗi thư",
   "hiddenMail.empty": "Không có thư đã ẩn.",
   "hiddenMail.messages_one": "{count} thư",
   "hiddenMail.messages_other": "{count} thư",

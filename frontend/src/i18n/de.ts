@@ -14066,6 +14066,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "hiddenMail.restore": "Wiederherstellen",
   "hiddenMail.restoreNamed": "{subject} wiederherstellen",
   "hiddenMail.restored": "Thread wiederhergestellt.",
+  "hiddenMail.notHidden": "Thread nicht ausgeblendet",
   "hiddenMail.empty": "Keine ausgeblendeten E-Mails.",
   "hiddenMail.messages_one": "{count} Nachricht",
   "hiddenMail.messages_other": "{count} Nachrichten",

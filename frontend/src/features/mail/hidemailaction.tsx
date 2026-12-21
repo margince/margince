@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Button } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
@@ -65,7 +65,7 @@ export function HideMailAction({
       <Button variant="link" pending={mutation.isPending} onClick={hide}>
         {t("hiddenMail.action")}
       </Button>
-      <ErrorLine inline error={mutation.error} />
+      <WriteRefused titleKey="hiddenMail.notHidden" error={mutation.error} />
     </div>
   );
 }

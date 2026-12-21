@@ -15,8 +15,8 @@ import (
 // inheritHiddenThread hides a captured email that joins a thread this seat
 // hid, or hid through its own mailbox. A reply then cannot bring the
 // conversation back into the team's view or the AI. It runs once the final
-// thread key is known, copies no hider, and fails the capture on any fault so
-// a visible reply is never committed.
+// thread key is known and copies no hider. Any fault fails the capture, so a
+// visible reply is never committed.
 func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
 	seat := actorUserID(ctx)
 	if seat == ids.Nil {
