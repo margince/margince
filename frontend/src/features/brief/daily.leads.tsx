@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
+import { Card } from "../../design-system/atoms";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { activityDay } from "../../format/activitywhen";
 import {
@@ -79,51 +80,53 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
   );
   return (
     <li>
-      <button
-        type="button"
-        className="daily-lead-card"
-        data-tone={assessment?.tone}
-        onClick={() => openQueue(`lead:${row.id}`, "leads")}
-      >
-        <span className="daily-lead-card-top">
-          {isLeadNotice(row) || nonBuyer(row) ? (
-            <span className="daily-lead-state">{assessment?.word}</span>
-          ) : (
-            <CardScore score={row.score} label={assessment?.word} />
-          )}
-          {due && (
-            <span
-              className="daily-lead-due"
-              data-urgent={replyOverdue(row, now) || undefined}
-            >
-              {due}
+      <Card as="div" className="daily-lead-shell">
+        <button
+          type="button"
+          className="daily-lead-card"
+          data-tone={assessment?.tone}
+          onClick={() => openQueue(`lead:${row.id}`, "leads")}
+        >
+          <span className="daily-lead-card-top">
+            {isLeadNotice(row) || nonBuyer(row) ? (
+              <span className="daily-lead-state">{assessment?.word}</span>
+            ) : (
+              <CardScore score={row.score} label={assessment?.word} />
+            )}
+            {due && (
+              <span
+                className="daily-lead-due"
+                data-urgent={replyOverdue(row, now) || undefined}
+              >
+                {due}
+              </span>
+            )}
+          </span>
+          <span className="daily-lead-name">{row.name}</span>
+          {(row.company || row.unassigned) && (
+            <span className="daily-lead-company">
+              {[row.company, row.unassigned && t("home.lead.unassigned")]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
           )}
-        </span>
-        <span className="daily-lead-name">{row.name}</span>
-        {(row.company || row.unassigned) && (
-          <span className="daily-lead-company">
-            {[row.company, row.unassigned && t("home.lead.unassigned")]
-              .filter(Boolean)
-              .join(" · ")}
+          {said && (
+            <span
+              className={`daily-lead-say${said.voice ? " t-voice" : ""}`}
+              data-voice={said.voice || undefined}
+            >
+              {said.text}
+            </span>
+          )}
+          <span className="daily-lead-foot">
+            <span>{leadSourceText(row, t)}</span>
+            <span className="daily-arrow-link">
+              {t("daily.priority.enquiry")}
+              <ArrowRight aria-hidden="true" />
+            </span>
           </span>
-        )}
-        {said && (
-          <span
-            className={`daily-lead-say${said.voice ? " t-voice" : ""}`}
-            data-voice={said.voice || undefined}
-          >
-            {said.text}
-          </span>
-        )}
-        <span className="daily-lead-foot">
-          <span>{leadSourceText(row, t)}</span>
-          <span className="daily-arrow-link">
-            {t("daily.priority.enquiry")}
-            <ArrowRight aria-hidden="true" />
-          </span>
-        </span>
-      </button>
+        </button>
+      </Card>
       {row.suggest_deal && (
         <LeadDealReview lead={row} className="link-button" />
       )}
@@ -189,27 +192,29 @@ function ProspectCard({ row }: Readonly<{ row: Prospects[number] }>) {
   const t = useT();
   return (
     <li>
-      <AppLink href={leadHref(row)} className="daily-lead-card">
-        <span className="daily-lead-card-top">
-          <span className="daily-lead-state">{t("daily.leads.revisit")}</span>
-          <CardScore score={row.score} />
-        </span>
-        <span className="daily-lead-name">{row.name}</span>
-        <span className="daily-lead-company">
-          {[row.title, row.company].filter(Boolean).join(" · ")}
-        </span>
-        {row.assessment_status === "dormant" ? (
-          <span className="daily-lead-say">
-            {t("daily.leads.dormantCheck")}
+      <Card as="div" className="daily-lead-shell">
+        <AppLink href={leadHref(row)} className="daily-lead-card">
+          <span className="daily-lead-card-top">
+            <span className="daily-lead-state">{t("daily.leads.revisit")}</span>
+            <CardScore score={row.score} />
           </span>
-        ) : row.activity_year ? (
-          <span className="daily-lead-say">
-            {t("daily.leads.lastActivity", {
-              year: identifierNumber(row.activity_year),
-            })}
+          <span className="daily-lead-name">{row.name}</span>
+          <span className="daily-lead-company">
+            {[row.title, row.company].filter(Boolean).join(" · ")}
           </span>
-        ) : null}
-      </AppLink>
+          {row.assessment_status === "dormant" ? (
+            <span className="daily-lead-say">
+              {t("daily.leads.dormantCheck")}
+            </span>
+          ) : row.activity_year ? (
+            <span className="daily-lead-say">
+              {t("daily.leads.lastActivity", {
+                year: identifierNumber(row.activity_year),
+              })}
+            </span>
+          ) : null}
+        </AppLink>
+      </Card>
     </li>
   );
 }
@@ -252,46 +257,50 @@ function QuietLeads({
           const shared = row.shared_email_at;
           return (
             <li key={row.id}>
-              <AppLink
-                href={leadHref(row)}
-                className="daily-lead-card"
-                data-tone={assessment?.tone}
-              >
-                <span className="daily-lead-card-top">
-                  <span className="daily-lead-state">
-                    {shared
-                      ? t("daily.leads.shared", {
-                          date: activityDay(
-                            shared,
-                            row.shared_email_precision ?? "instant",
-                            locale,
-                            zone,
-                            formatDayMonth,
-                          ),
-                        })
-                      : missingAssessment(row)
-                        ? t("daily.leads.unassessed")
-                        : assessment?.word}
+              <Card as="div" className="daily-lead-shell">
+                <AppLink
+                  href={leadHref(row)}
+                  className="daily-lead-card"
+                  data-tone={assessment?.tone}
+                >
+                  <span className="daily-lead-card-top">
+                    <span className="daily-lead-state">
+                      {shared
+                        ? t("daily.leads.shared", {
+                            date: activityDay(
+                              shared,
+                              row.shared_email_precision ?? "instant",
+                              locale,
+                              zone,
+                              formatDayMonth,
+                            ),
+                          })
+                        : missingAssessment(row)
+                          ? t("daily.leads.unassessed")
+                          : assessment?.word}
+                    </span>
+                    {!shared &&
+                      !isLeadNotice(row) &&
+                      !nonBuyer(row) &&
+                      !missingAssessment(row) && (
+                        <CardScore score={row.score} />
+                      )}
                   </span>
-                  {!shared &&
-                    !isLeadNotice(row) &&
-                    !nonBuyer(row) &&
-                    !missingAssessment(row) && <CardScore score={row.score} />}
-                </span>
-                <span className="daily-lead-name">{row.name}</span>
-                {row.company && (
-                  <span className="daily-lead-company">{row.company}</span>
-                )}
-                {shared && !reason ? (
-                  <span className="daily-lead-say t-voice">
-                    {t("daily.leads.recipient")}
-                  </span>
-                ) : reason ? (
-                  <span className="daily-lead-say t-voice">
-                    {assessment?.driver ?? reason}
-                  </span>
-                ) : null}
-              </AppLink>
+                  <span className="daily-lead-name">{row.name}</span>
+                  {row.company && (
+                    <span className="daily-lead-company">{row.company}</span>
+                  )}
+                  {shared && !reason ? (
+                    <span className="daily-lead-say t-voice">
+                      {t("daily.leads.recipient")}
+                    </span>
+                  ) : reason ? (
+                    <span className="daily-lead-say t-voice">
+                      {assessment?.driver ?? reason}
+                    </span>
+                  ) : null}
+                </AppLink>
+              </Card>
             </li>
           );
         })}

@@ -4,7 +4,7 @@
 import { ArrowRight, Check, Minus, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
-import { Modal } from "../../design-system/atoms";
+import { Card, Modal } from "../../design-system/atoms";
 import {
   DrawerBody,
   DrawerFoot,
@@ -405,7 +405,7 @@ export function DailyMoved({
     : sentFiles(data, locale, zone).slice(0, MOVED_ROWS);
   if (!recent.length && !files.length) return null;
   return (
-    <section className="daily-moved" aria-labelledby={titleId}>
+    <Card className="daily-moved" ariaLabelledBy={titleId}>
       <p className="daily-moved-eyebrow">
         {t(files.length ? "daily.moved.work" : "daily.moved.eyebrow")}
       </p>
@@ -441,7 +441,7 @@ export function DailyMoved({
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }
 

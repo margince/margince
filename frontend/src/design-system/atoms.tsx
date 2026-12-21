@@ -159,6 +159,7 @@ export function Card({
   style,
   id,
   ariaLabel,
+  ariaLabelledBy,
   role,
   testId,
   onSubmit,
@@ -180,6 +181,8 @@ export function Card({
   // Naming the card makes it a region a screen reader can land on and list;
   // spelled out rather than spread so the prop reads the same at every call.
   ariaLabel?: string;
+  // The id of the card's visible heading, so its name cannot drift from it.
+  ariaLabelledBy?: string;
   // A card that ANNOUNCES itself: an advisory the app raises while the reader is
   // elsewhere on the page has to reach a screen reader without stealing focus,
   // and that is a live region on the card itself — wrapping it in one would add
@@ -198,6 +201,7 @@ export function Card({
       style={style}
       id={id}
       aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
       role={role}
       data-testid={testId}
       onSubmit={onSubmit}

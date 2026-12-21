@@ -6,7 +6,6 @@
   --daily-ink: var(--textPrimary);
   --daily-rule: var(--textSecondary);
   --daily-hair: var(--borderSubtle);
-  --daily-wash: color-mix(in srgb, var(--accentLight) 60%, transparent);
   --daily-head-move: var(--dur-enter) var(--ease-out);
   --daily-content-in: var(--dur-move);
   container: daily / inline-size;
@@ -342,9 +341,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.daily-lead {
-  background: var(--dailyLead);
-  border-radius: var(--r-md);
+.daily .daily-lead {
   padding: var(--space-5) calc(var(--space-5) + var(--space-1) / 2);
 }
 /* The deal's facts stand beside the story only where the paper is wide. */
@@ -619,7 +616,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) calc(var(--space-3) + var(--space-1) / 2);
-  background: var(--bgInset);
+  background: var(--groundStrip);
   font: var(--fontDailyMeta);
 }
 .daily-deal-group-head .heading[data-size] {
@@ -627,9 +624,6 @@
     --fontBody
   ); /* ds:ignore a group head reads as a table head, at body size */
   font-weight: var(--fontWeightBold);
-}
-.daily-deal-group[data-group="mine"] .daily-deal-group-head {
-  background: var(--dailyLead);
 }
 .daily-deal-group[data-group="mine"]
   .daily-deal-group-head
@@ -677,12 +671,12 @@
   z-index: 1;
 }
 .daily-deal:has(.daily-deal-name :focus-visible) {
-  background: var(--daily-wash);
+  background: var(--groundHover);
 }
 /* A tap leaves no hover behind: only a pointer that hovers lights the row. */
 @media (hover: hover) {
   .daily-deal:hover {
-    background: var(--daily-wash);
+    background: var(--groundHover);
   }
   .daily-deal:hover .daily-deal-name {
     color: var(--accent);
@@ -837,11 +831,8 @@
   display: grid;
   gap: var(--space-4);
 }
-.daily-moved {
+.daily .daily-moved {
   padding: calc(var(--space-3) + var(--space-1) / 2) var(--space-4);
-  background: var(--dailyRecap);
-  border: 1px solid var(--dailyRecapEdge);
-  border-radius: var(--r-md);
 }
 .daily-moved-eyebrow {
   margin: 0;
@@ -858,7 +849,7 @@
 }
 .daily-moved li {
   padding-block: var(--space-3);
-  border-top: 1px solid var(--dailyRecapEdge);
+  border-top: 1px solid var(--groundSeam);
 }
 .daily-moved-when {
   margin: 0;
@@ -881,16 +872,7 @@
   margin-top: var(--space-1);
 }
 
-/* Overdue money a current sync proves: on the paper the whole box is the
-   soft amber, the band under its title dissolves, and the figures read at
-   the size of the words around them. */
-.daily .brief-payments-warning {
-  --panelToneEdge: var(--dailyDueEdge);
-  --panelToneBand: transparent;
-  --panelToneInk: var(--daily-ink);
-  background: var(--dailyDue);
-  box-shadow: none;
-}
+/* Overdue money: the figures read at the size of the words around them. */
 .daily .brief-payments-warning .brief-payments-currencies .factlist-value {
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
@@ -900,7 +882,6 @@
 }
 .daily .brief-payments-warning .brief-payments-currencies .factlist-row {
   grid-template-columns: minmax(0, 1fr) auto;
-  border-top-color: var(--dailyDueEdge);
 }
 .daily .brief-payments-warning .brief-payments-currencies .factlist-value {
   text-align: end;
@@ -947,8 +928,8 @@
   inline-size: 100%;
   padding: calc(var(--space-3) + var(--space-1) / 2) var(--space-4)
     calc(var(--space-2) + var(--space-1) / 2); /* ds:ignore the lead card sits its title higher than a card inset */
-  border: 1px solid var(--daily-hair);
-  border-radius: var(--r-md);
+  border: 0;
+  border-radius: inherit;
   background: none;
   color: inherit;
   font: var(--fontBody);
@@ -956,14 +937,20 @@
   cursor: pointer;
 }
 .daily-lead-card {
-  transition:
-    background-color var(--dur-state) var(--ease-out),
-    border-color var(--dur-state) var(--ease-out);
+  transition: background-color var(--dur-state) var(--ease-out);
+}
+.daily .daily-lead-shell {
+  display: flex;
+  flex: 1;
+  padding: 0;
+  transition: border-color var(--dur-state) var(--ease-out);
 }
 @media (hover: hover) {
-  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) {
+  .daily .daily-lead-shell:has(> :hover) {
     border-color: var(--accent);
-    background: var(--daily-wash);
+  }
+  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--groundHover);
   }
   .daily-lead-card:hover:not(:disabled, [aria-disabled="true"])
     .daily-lead-name {
@@ -1075,7 +1062,7 @@
 }
 .daily-colophon-meta {
   margin: var(--space-2) 0 0;
-  font: var(--fontDailyMeta);
+  font: var(--fontDailyDateline);
 }
 .daily-colophon-links {
   display: flex;
@@ -1135,7 +1122,7 @@
   .daily-deals-cols {
     grid-template-columns: minmax(0, 1fr);
   }
-  .daily-lead {
+  .daily .daily-lead {
     padding: var(--space-5) var(--space-3);
   }
   .daily-kicker {
@@ -1161,13 +1148,8 @@
 
 /* ---- Empty states ---- */
 
-/* A tinted band in place of rows: what is true, the next step, the way on. */
-.daily-strip,
-.daily-clear {
-  background: var(--daily-wash);
-  border-radius: var(--r-md);
-}
-.daily-strip {
+/* A card in place of rows: what is true, the next step, the way on. */
+.daily .daily-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1202,7 +1184,7 @@
 }
 
 /* The clear day: the words left, the engraving right, one column on a phone. */
-.daily-clear {
+.daily .daily-clear {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.17fr);
   align-items: center;
@@ -1254,7 +1236,7 @@
   display: none;
 }
 @container daily (inline-size < 48rem) {
-  .daily-clear {
+  .daily .daily-clear {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -1265,7 +1247,7 @@
     align-self: center;
     max-inline-size: 26.25rem;
   }
-  .daily-strip {
+  .daily .daily-strip {
     padding: var(--space-4) var(--space-5);
   }
 }

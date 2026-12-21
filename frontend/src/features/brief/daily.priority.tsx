@@ -6,7 +6,7 @@ import { useId } from "react";
 import { dealConversation } from "../../components/homedealaction";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
-import { Button, PendingBody } from "../../design-system/atoms";
+import { Button, Card, PendingBody } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { ProvenanceTag } from "../../design-system/provenance";
 import { formatNumber } from "../../format/format";
@@ -179,7 +179,7 @@ function LeadStory({
   const amount = deal ? amountOf(deal, locale) : undefined;
   const titleId = useId();
   return (
-    <article className="daily-lead" aria-labelledby={titleId}>
+    <Card as="article" className="daily-lead" ariaLabelledBy={titleId}>
       <div>
         <div className="daily-lead-top">
           <div className="daily-lead-context">
@@ -217,7 +217,7 @@ function LeadStory({
         </div>
       </div>
       {deal && <LeadFacts deal={deal} />}
-    </article>
+    </Card>
   );
 }
 

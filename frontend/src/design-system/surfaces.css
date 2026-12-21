@@ -87,7 +87,9 @@
   .palette-foot,
   .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
   .vcard-import-card-plate,
-  .daily
+  .daily,
+  .rail-schedule-next,
+  .brief-report-tile
 ) {
   --ground: var(--ladder1Solid);
   --groundEdge: var(--ladder1Edge);
@@ -180,7 +182,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   )
   :where(
     .panel-plate,
@@ -258,7 +262,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -351,7 +357,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   )
   :where(
     .panel-plate,
@@ -429,7 +437,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   )
   :where(
     .panel-plate,
@@ -507,7 +517,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -600,7 +612,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   )
   :where(
     .panel-plate,
@@ -678,7 +692,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   )
   :where(
     .panel-plate,
@@ -756,7 +772,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   )
   :where(
     .panel-plate,
@@ -834,7 +852,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -986,7 +1006,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -1101,7 +1123,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   )
   :where(
     .panel-plate,
@@ -1179,7 +1203,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -1294,7 +1320,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   )
   :where(
     .panel-plate,
@@ -1372,7 +1400,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   )
   :where(
     .panel-plate,
@@ -1450,7 +1480,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -1612,7 +1644,9 @@
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
     .vcard-import-card-plate,
-    .daily
+    .daily,
+    .rail-schedule-next,
+    .brief-report-tile
   ) {
   background-color: var(--ground);
 }

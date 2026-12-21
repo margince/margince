@@ -4,6 +4,7 @@
 import { CircleCheck, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { AppLink } from "../../design-system/applink";
+import { Card } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { calendarDay } from "../../format/calendarday";
 import { formatTimeOfDay } from "../../format/format.dates";
@@ -39,7 +40,7 @@ export function DailyStrip({
   titleId?: string;
 }>) {
   return (
-    <section className="daily-strip" aria-labelledby={titleId}>
+    <Card className="daily-strip" ariaLabelledBy={titleId}>
       <div className="daily-strip-words">
         <Heading
           size="large"
@@ -53,7 +54,7 @@ export function DailyStrip({
         {note && <p className="daily-strip-note t-voice">{note}</p>}
       </div>
       {action}
-    </section>
+    </Card>
   );
 }
 
@@ -105,7 +106,7 @@ export function DailyClearDay({
   const notice = diaryNote(range, t);
   return (
     <>
-      <section className="daily-clear" aria-labelledby="brief-today">
+      <Card className="daily-clear" ariaLabelledBy="brief-today">
         <div>
           <p className="daily-clear-checked">
             <CircleCheck aria-hidden="true" />
@@ -130,7 +131,7 @@ export function DailyClearDay({
           <NewTask primary />
         </div>
         <DailyCity />
-      </section>
+      </Card>
       <div className="daily-clear-side">{aside}</div>
     </>
   );
