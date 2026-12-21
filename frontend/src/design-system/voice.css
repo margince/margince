@@ -17,13 +17,12 @@ span.voice {
 
 .voice-bubble {
   min-inline-size: 0;
-  padding: calc(var(--space-3) / 2) calc(var(--space-5) / 2);
-  border: 1px solid var(--accentLight);
+  padding: calc(var(--space-3) / 2) var(--space-2) calc(var(--space-1) - 1px);
   border-radius: var(--r-sm);
-  background: var(--pane);
-  color: var(--accentText);
+  background: color-mix(in srgb, var(--accentLight) 60%, transparent);
+  color: var(--textPrimary);
   font: var(--fontVoice);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.0075em;
   text-wrap: pretty;
   /* Not anywhere: it lets an auto-width table column shrink to one letter. */
   overflow-wrap: break-word;
@@ -32,10 +31,10 @@ span.voice {
 .voice-name {
   display: flex;
   align-items: center;
-  gap: calc(var(--space-3) / 2);
-  margin-block-end: calc(var(--space-1) / 2);
-  color: color-mix(in srgb, var(--textPrimary) 50%, transparent);
-  font: var(--fontBodySmall);
+  gap: calc(var(--space-1) - 1px);
+  color: var(--textSecondary);
+  font: var(--fontAttribution);
+  user-select: none;
 }
 .voice-name::before {
   content: "";
