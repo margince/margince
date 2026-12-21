@@ -179,7 +179,7 @@ func (s *Store) RepliedRequests(ctx context.Context, asOf time.Time, limit int) 
 		return nil, err
 	}
 	var out []RepliedRequest
-	err := s.tx(ctx, func(tx pgx.Tx) error {
+	err := s.owedReadTx(ctx, func(tx pgx.Tx) error {
 		private, err := privateMailRequests(ctx, tx)
 		if err != nil {
 			return err
