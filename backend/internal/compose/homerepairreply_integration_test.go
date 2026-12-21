@@ -7,6 +7,7 @@ package compose
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -22,6 +23,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -71,19 +73,21 @@ func TestReviewedReplyVerdictIsNarrowedAndProtected(t *testing.T) {
 	if code, tasks := preview(fmt.Sprintf(`{"source":"reply","limit":25,"occurred_from":%q}`, now.AddDate(0, -1, 0).Format(time.RFC3339))); code != http.StatusOK || len(tasks) != 1 || ids.UUID(tasks[0].Id) != mail[0] {
 		t.Fatalf("window: status %d tasks %+v", code, tasks)
 	}
-	candidate := activities.ReplyReviewCandidate{}
-	if err := e.DB().Tx(operator, func(tx pgx.Tx) error {
-		var err error
-		candidate, err = activities.ReplyReviewTx(operator, tx, mail[1], classifyBodyLimit)
-		if err != nil {
-			return err
-		}
-		wrote, err := activities.ApplyReviewedReplyVerdictTx(operator, tx, candidate, activities.ReplyVerdictPositive, "classification_changed", ids.NewV7(), classifyBodyLimit)
-		if !wrote {
-			t.Fatal("the reviewed rewrite did not apply")
-		}
-		return err
-	}); err != nil {
+	review, err := previewHomeRepairReplies(operator, e.Pool, brain, ids.Nil, activities.OwedReviewScope{IDs: []ids.UUID{mail[1]}}, 25, now, func() time.Time { return now })
+	if err != nil || review.PreviewToken == "" {
+		t.Fatalf("review: %+v %v", review, err)
+	}
+	engine, err := datatask.New(e.Pool, []datatask.Task{homeRepairDataTask(e.Pool, func() time.Time { return now })}, "test", func() time.Time { return now }, func(context.Context, pgx.Tx, datatask.Progress) error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := engine.Seed(system); err != nil {
+		t.Fatal(err)
+	}
+	if err := engine.Activate(operator, homeRepairTaskID, "reviewed_tasks", 1, review); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := engine.Execute(system); err != nil {
 		t.Fatal(err)
 	}
 	if e.WsCount(t, "SELECT count(*) FROM activity WHERE id=@id AND reply_verdict='positive' AND reply_verdict_by=@by", pgx.NamedArgs{"id": mail[1], "by": activities.ReviewedReplyClassifier}) != 1 ||
