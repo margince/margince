@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -26,7 +27,7 @@ import (
 func TestReviewedClassificationCanBeNarrowedToChosenMail(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	now := time.Date(2030, 1, 1, 12, 0, 0, 0, time.UTC)
+	now := clocktest.Now(t).UTC().Truncate(time.Second)
 	permissions := integration.AdminPerms
 	permissions.Objects = maps.Clone(permissions.Objects)
 	permissions.Objects["data_task"] = principal.ObjectGrant{Read: true, Update: true}

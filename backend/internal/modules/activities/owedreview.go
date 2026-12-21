@@ -5,6 +5,7 @@ package activities
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -78,7 +80,9 @@ func owedReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids
 	body, prior := arg(storedBodyReadRunes), arg(priorBodyLimit)
 	columns := storekit.SQLf(candidateColumns, body, 0, 0, prior)
 	exactArg := arg(exact)
-	scopeIDs, from, to := arg(scope.IDs), arg(scope.From), arg(scope.To)
+	scopeIDs := arg(scope.IDs)
+	from, to := fmt.Sprintf("$%d::timestamptz", arg(scope.From)), fmt.Sprintf("$%d::timestamptz", arg(scope.To))
+	window := fmt.Sprintf("AND (%s IS NULL OR %s) AND (%s IS NULL OR %s)", from, occurredday.FromSQL("a", from), to, occurredday.BeforeSQL("a", to))
 	query := storekit.SQLf(`SELECT %s, prior.id, a.version,a.owed_verdict,coalesce(a.owed_verdict_ruleset,''),a.owed_verdict_at,
  encode(sha256(convert_to(jsonb_build_object('source',to_jsonb(a),'participants',jsonb_agg(to_jsonb(p) ORDER BY p.id),
  'prior',(SELECT to_jsonb(full_prior) FROM activity full_prior WHERE full_prior.id=prior.id))::text,'UTF8')),'hex'),
@@ -98,10 +102,10 @@ func owedReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids
  AND a.owed_verdict_at IS NOT NULL AND a.archived_at IS NULL
  AND owed_thread.source_readable AND a.id>$%d AND ($%d::uuid IS NULL OR a.id=$%d)
  AND (coalesce(cardinality($%d::uuid[]),0)=0 OR a.id=ANY($%d::uuid[]))
- AND ($%d::timestamptz IS NULL OR a.occurred_at>=$%d) AND ($%d::timestamptz IS NULL OR a.occurred_at<$%d)
+ %s
  AND NOT EXISTS(SELECT 1 FROM activity_sales_state dismissed WHERE dismissed.thread_key=a.thread_key
  AND dismissed.kind=a.kind AND dismissed.channel_provider=coalesce(a.channel_provider,''))
- GROUP BY %s, owed_thread.context_readable ORDER BY a.id LIMIT $%d`, columns, owedThreadSQL(gate, private), prior, arg(after), exactArg, exactArg, scopeIDs, scopeIDs, from, from, to, to, candidateGroupBy, arg(min(max(limit, 1), 25)))
+ GROUP BY %s, owed_thread.context_readable ORDER BY a.id LIMIT $%d`, columns, owedThreadSQL(gate, private), prior, arg(after), exactArg, exactArg, scopeIDs, scopeIDs, window, candidateGroupBy, arg(min(max(limit, 1), 25)))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err

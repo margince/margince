@@ -29579,6 +29579,16 @@
           "body": {
             "additionalProperties": false,
             "properties": {
+              "activity_ids": {
+                "description": "Review only these captured messages. Only for source `verdict`.",
+                "items": {
+                  "format": "uuid",
+                  "type": "string",
+                  "x-names-record": "archiveActivity"
+                },
+                "maxItems": 25,
+                "type": "array"
+              },
               "after": {
                 "format": "uuid",
                 "type": "string"
@@ -29587,6 +29597,16 @@
                 "maximum": 1000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "occurred_from": {
+                "description": "Review only mail that occurred at or after this time. Only for source `verdict`.",
+                "format": "date-time",
+                "type": "string"
+              },
+              "occurred_to": {
+                "description": "Review only mail that occurred before this time. Only for source `verdict`.",
+                "format": "date-time",
+                "type": "string"
               },
               "source": {
                 "default": "task",

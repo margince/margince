@@ -72552,16 +72552,16 @@ export interface operations {
                      * @enum {string}
                      */
                     source?: "task" | "approval" | "suggestion" | "verdict" | "settlement";
-                    /** @description Review only these captured messages. Only for source verdict. */
+                    /** @description Review only these captured messages. Only for source `verdict`. */
                     activity_ids?: string[];
                     /**
                      * Format: date-time
-                     * @description Review only mail that occurred at or after this time. Only for source verdict.
+                     * @description Review only mail that occurred at or after this time. Only for source `verdict`.
                      */
                     occurred_from?: string;
                     /**
                      * Format: date-time
-                     * @description Review only mail that occurred before this time. Only for source verdict.
+                     * @description Review only mail that occurred before this time. Only for source `verdict`.
                      */
                     occurred_to?: string;
                 };
