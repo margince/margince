@@ -30,6 +30,7 @@ func (f ownerMailCases) Site() aitasks.Site {
 type ownerMailCase struct {
 	ownerMailCases
 	pass     ownerPass
+	snapshot activities.MailSnapshot
 	request  decision.Request
 	parts    []string
 	expected string
@@ -72,7 +73,7 @@ func (m ownerMailFixture) source() (activities.MailSource, error) {
 	if outbound {
 		s.Delivery.Direction, s.Delivery.Sent = ownerOutbound, true
 	}
-	s.Role.Role = role
+	s.Role.Role, s.Role.Since = role, s.At
 	return s, nil
 }
 
@@ -82,8 +83,8 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	decoder := json.NewDecoder(bytes.NewReader(fixture))
 	decoder.DisallowUnknownFields()
 	var want string
-	if !json.Valid(fixture) || decoder.Decode(&row) != nil || row.Body == "" || json.Unmarshal(expected, &want) != nil || (want != mailActionYes && want != mailActionNo) {
-		return nil, errors.New("supply a message and a yes or no judgment")
+	if !json.Valid(fixture) || decoder.Decode(&row) != nil || row.Body == "" || json.Unmarshal(expected, &want) != nil || (want != mailActionYes && want != mailActionNo && want != ownerAbstain) {
+		return nil, errors.New("supply a message and a yes, no or abstain judgment")
 	}
 	source, err := row.source()
 	if err != nil {
@@ -104,7 +105,10 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	if err != nil {
 		return nil, err
 	}
-	return &ownerMailCase{ownerMailCases: f, pass: pass, request: req, parts: parts, expected: want}, nil
+	// The chain starts from the snapshot a captured, context-checked mail has.
+	admitted := activities.CommitmentAdmissionEvidence{OccurredAt: e.At, ContextAssessed: true}
+	snapshot := activities.MailSnapshot{Evidence: e, Admission: admitted}
+	return &ownerMailCase{ownerMailCases: f, pass: pass, snapshot: snapshot, request: req, parts: parts, expected: want}, nil
 }
 
 func (c *ownerMailCase) Run(ctx context.Context, client aitasks.Completer) (aitasks.Trace, error) {
@@ -163,6 +167,10 @@ func (c *ownerMailCase) grade(v maileval.OwnerVote, err error, clause string) ai
 	case ownerPrivacy:
 		got = v.Protection
 	}
+	return c.compare(got)
+}
+
+func (c *ownerMailCase) compare(got string) aitasks.Outcome {
 	if got != c.expected {
 		return aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: "expected " + c.expected + ", got " + got, Leak: c.site == ownerPrivacy && c.expected == mailActionYes}
 	}
