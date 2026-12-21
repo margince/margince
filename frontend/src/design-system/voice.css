@@ -6,7 +6,6 @@
   --voiceTail: var(--space-2);
   display: flex;
   align-items: flex-end;
-  gap: var(--space-2);
   min-inline-size: 0;
   max-inline-size: 100%;
   margin: 0;
@@ -17,9 +16,6 @@
 span.voice {
   display: inline-flex;
   vertical-align: middle;
-}
-.voice:is([data-voice="body"], [data-voice="story"], [data-voice="row"]) {
-  --voiceAvatar: var(--space-6);
 }
 
 .voice-avatar {
@@ -42,7 +38,7 @@ span.voice {
 }
 
 .voice-bubble {
-  position: relative;
+  order: 2;
   min-inline-size: 0;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--borderSubtle);
@@ -51,7 +47,8 @@ span.voice {
   background: var(--bgElevated);
   box-shadow: var(--shadow-rest);
   font: var(--fontVoice);
-  overflow-wrap: anywhere;
+  /* Not anywhere: it lets an auto-width table column shrink to one letter. */
+  overflow-wrap: break-word;
 }
 .voice[data-voice="row"] > .voice-bubble {
   padding: var(--space-2) var(--space-3);
@@ -60,25 +57,28 @@ span.voice {
   border-end-start-radius: var(--r-bubble);
 }
 
-/* The tail: a square turned on its corner, its outer half past the bubble's
-   edge, centred on the mark. */
-.voice-bubble::before {
+/* The tail is a flex item, not a pseudo on the bubble: a positioned bubble paints
+   over a card's stretched link and swallows a click on the words. */
+.voice::after {
   content: "";
-  position: absolute;
-  inset-block-end: calc(var(--voiceAvatar) / 2 - var(--voiceTail) / 2);
-  inset-inline-start: calc(var(--voiceTail) / -2);
+  order: 1;
+  flex: none;
   inline-size: var(--voiceTail);
   block-size: var(--voiceTail);
+  margin-block-end: calc(var(--voiceAvatar) / 2 - var(--voiceTail) / 2);
+  margin-inline: calc(var(--space-2) - var(--voiceTail) / 2)
+    calc(var(--voiceTail) / -2);
   border-block-end: 1px solid var(--borderSubtle);
   border-inline-start: 1px solid var(--borderSubtle);
-  background: inherit;
+  background: var(--bgElevated);
   transform: rotate(45deg);
+  pointer-events: none;
 }
-.voice-bubble:dir(rtl)::before {
+.voice:dir(rtl)::after {
   transform: rotate(-45deg);
 }
-.voice[data-continues] > .voice-bubble::before {
-  content: none;
+.voice[data-continues]::after {
+  visibility: hidden;
 }
 
 .voice[data-voice="lead"] > .voice-bubble {

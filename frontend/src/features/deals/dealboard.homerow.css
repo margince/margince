@@ -35,11 +35,6 @@
   color: var(--warningText);
 }
 
-/* Under the card's stretched link, so a press here opens the deal. */
-.deal-card .deal-home-say {
-  pointer-events: none;
-}
-
 .deal-card .deal-home-fact {
   font: var(--fontBodySmall);
   color: var(--textSecondary);
