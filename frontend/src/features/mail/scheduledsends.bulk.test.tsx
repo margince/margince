@@ -262,6 +262,31 @@ it("reports a move still running when an Undo of an earlier move lands", async (
   expect(screen.queryByText(/selected$/)).toBeNull();
 });
 
+it("says a bulk move only once the list read again holds the new times", async () => {
+  const user = userEvent.setup();
+  const rows = [waiting(1), waiting(2)];
+  let reads = 0;
+  let answer: () => void = () => {};
+  const reread = new Promise<Response>((resolve) => {
+    answer = () => resolve(Response.json(rows));
+  });
+  mountQueue(rows, undefined, [], {
+    "GET /scheduled-sends": () => {
+      reads += 1;
+      return reads === 1 ? Response.json(rows) : reread;
+    },
+  });
+  await tickAll(user, "Quote 1");
+  await moveTomorrow(user, 2);
+  await waitFor(() => expect(reads).toBe(2));
+  expect(screen.queryByText(/^2 messages moved to /)).toBeNull();
+  expect(screen.getByText("2 selected")).toBeTruthy();
+
+  act(answer);
+  expect(await screen.findByText(/^2 messages moved to /)).toBeTruthy();
+  expect(screen.queryByText(/selected$/)).toBeNull();
+});
+
 it("offers a box only on a row that offers Reschedule", async () => {
   const user = userEvent.setup();
   mountQueue([

@@ -101,7 +101,7 @@ export function useQueueKeys(
     rows,
     rowKey: sendKey,
     onOpen: (send) => {
-      // Popover takes no attributes for its trigger, so its label carries the mark.
+      // Popover takes no data attribute for its trigger, so its label carries one.
       const trigger = rowOf(send.id)
         ?.querySelector("[data-reschedule-label]")
         ?.closest("button");

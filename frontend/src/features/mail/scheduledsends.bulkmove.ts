@@ -11,7 +11,7 @@ import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { ScheduleFields } from "./composeschedule";
 import { messageZone, readerMoment } from "./scheduledmoment";
-import type { ScheduledSend } from "./scheduledqueue";
+import { type ScheduledSend, undoable } from "./scheduledqueue";
 import type { Move } from "./scheduledsends.reschedule";
 import { patchMove } from "./scheduledsends.writes";
 
@@ -151,24 +151,21 @@ export function useBulkMove(
     mutationKey: BULK_MOVE,
     mutationFn: ({ moves, fallbackZone }: Batch) =>
       settleEach(moves, (move) => patchMove(move, fallbackZone, t)),
-    onSuccess: (outcomes, done) => {
+    // The list is read again first, so a toast never names a move over old times.
+    onSuccess: async (outcomes, done) => {
+      await queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
       if (done.kind === "move") saidMoved(done.sends, outcomes);
       else
         saidBack(done.moved, outcomes.filter((outcome) => outcome.ok).length);
     },
-    onSettled: () =>
+    onError: () =>
       queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] }),
   });
   const pending = useIsMutating({ mutationKey: BULK_MOVE }) > 0;
 
-  // The server refuses a moment already past, and the move released a held
-  // message for good, so neither is asked.
   const undo = (moved: readonly Moved[]) => {
     const now = Date.now();
-    const back = moved.filter(
-      ({ before }) =>
-        before.status !== "held" && Date.parse(before.scheduled_at) > now,
-    );
+    const back = moved.filter(({ before }) => undoable(before, now));
     if (back.length === 0) {
       saidBack(moved, 0);
       return;

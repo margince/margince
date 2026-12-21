@@ -138,8 +138,8 @@ export function verticalPlacement(
   };
 }
 
-// A panel too wide to hang from either edge of its trigger spans the screen, so
-// it centres while it covers the trigger. A narrower one, a calendar, stays by its field.
+// A pushed panel that fits from neither edge of its trigger centres in the
+// room while it still covers the trigger's middle; any other is clamped.
 function horizontalPlacement(
   anchor: DOMRect,
   width: number,

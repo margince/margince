@@ -167,6 +167,44 @@ it("offers no Undo for a held message, since the move released it", async () => 
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 });
 
+it("confirms a move only once the list read again holds its new time", async () => {
+  const user = userEvent.setup();
+  let reads = 0;
+  let answer: () => void = () => {};
+  const reread = new Promise<Response>((resolve) => {
+    answer = () =>
+      resolve(
+        Response.json([
+          { ...WAITING, scheduled_at: "2026-09-01T06:00:00Z", version: 4 },
+        ]),
+      );
+  });
+  mountQueue([WAITING], undefined, [], {
+    "GET /scheduled-sends": () => {
+      reads += 1;
+      return reads === 1 ? Response.json([WAITING]) : reread;
+    },
+  });
+  await moveTomorrow(user, WAITING.subject);
+  await waitFor(() => expect(reads).toBe(2));
+  expect(screen.queryByText(/^Message moved to /)).toBeNull();
+
+  act(answer);
+  expect(await screen.findByText(/^Message moved to /)).toBeTruthy();
+});
+
+it("moves nothing back once the old time has passed, and says so", async () => {
+  const user = userEvent.setup();
+  const { calls } = mountQueue([WAITING]);
+  await moveTomorrow(user, WAITING.subject);
+  const undo = await screen.findByRole("button", { name: "Undo" });
+  vi.setSystemTime(new Date("2026-09-01T08:00:00Z"));
+
+  await user.click(undo);
+  expect(await screen.findByText("1 message not moved back")).toBeTruthy();
+  expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
+});
+
 it("refuses to move a message to nowhere", async () => {
   const user = userEvent.setup();
   const { calls } = mountQueue([WAITING]);

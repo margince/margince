@@ -10,10 +10,11 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { ifMatch } from "../../api/version";
 import { undoAction, useToast } from "../../design-system/toast";
-import { type Translator, useLocale, useT } from "../../i18n";
+import { formatNumber } from "../../format/format";
+import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import { isVersionSkewOf, problemMessageOf, unwrap } from "../../lib/problem";
 import { readerMoment } from "./scheduledmoment";
-import type { ScheduledSend } from "./scheduledqueue";
+import { type ScheduledSend, undoable } from "./scheduledqueue";
 import type { Move } from "./scheduledsends.reschedule";
 
 type Removal = Readonly<{ id: string }>;
@@ -54,6 +55,7 @@ export async function patchMove(
 /** The queue's two writes, and the one sentence a refusal of either becomes. */
 export function useQueueWrites(readerZone: string, onDeleted: () => void) {
   const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -65,26 +67,34 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
   // A move is confirmed by a toast with an undo, not by a dialog.
   // The undo is a second write, so it carries the version the move returned.
   // That keeps it from overwriting a move another surface made in between.
+  const undo = (moved: ScheduledSend, from: ScheduledSend) => {
+    if (!undoable(from, Date.now())) {
+      toast.show(
+        plural("sched.bulkNotMovedBack", 1, { count: formatNumber(1, locale) }),
+        {
+          tone: "warning",
+        },
+      );
+      return;
+    }
+    move.mutate({
+      move: {
+        id: from.id,
+        version: moved.version,
+        at: from.scheduled_at,
+        tz: from.scheduled_tz,
+        intent: from.scheduled_intent,
+      },
+    });
+  };
   const said = (moved: ScheduledSend, from: ScheduledSend) => {
     setArrivedId(moved.id);
     toast.show(
       t("sched.moved", { when: readerMoment(moved, readerZone, locale, t) }),
       {
-        // The move released a held message for good; no undo can hold it again.
-        action:
-          from.status === "held"
-            ? undefined
-            : undoAction(t("sched.undo"), () =>
-                move.mutate({
-                  move: {
-                    id: from.id,
-                    version: moved.version,
-                    at: from.scheduled_at,
-                    tz: from.scheduled_tz,
-                    intent: from.scheduled_intent,
-                  },
-                }),
-              ),
+        action: undoable(from, Date.now())
+          ? undoAction(t("sched.undo"), () => undo(moved, from))
+          : undefined,
       },
     );
   };
@@ -94,9 +104,10 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
     mutationFn: ({ move: input }: RowMove) => patchMove(input, readerZone, t),
     onMutate: () => setFailed(undefined),
     onError: (error, { move: input }) => setFailed({ id: input.id, error }),
-    onSuccess: (moved, { from }) => {
+    // The list is read again first, so the arrival plays at the row's new place.
+    onSuccess: async (moved, { from }) => {
+      await queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
       if (from) said(moved, from);
-      return queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
     },
   });
   const movePending = useIsMutating({ mutationKey: ROW_MOVE }) > 0;

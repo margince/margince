@@ -317,7 +317,7 @@ export function ListBulkBar<Row>({
 }
 
 /** Escape clears while focus is inside the `within` region or nowhere, unless an
- *  `openControl` match or a dialog there takes the key first. */
+ * `openControl` match or a dialog over it takes the key first. */
 export function useClearOnEscape(
   bar: RefObject<HTMLElement | null>,
   clear: () => void,
