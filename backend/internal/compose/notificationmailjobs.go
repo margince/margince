@@ -5,12 +5,7 @@ package compose
 
 // The notice key makes a duplicate write harmless. A relay can deliver twice,
 // so claim each immediate email before sending it.
-//
-// It is SEAT MAIL. The recipient is a colleague who works here, being told
-// about their own queue, so it goes straight to the relay the way the morning
-// brief does rather than through the consent lane that authorizes
-// correspondence with a data subject (backend/gates/directmailbypass_test.go
-// carries the ratification and the reason).
+// Seat notifications go directly to the relay under the same rule as the morning brief.
 
 import (
 	"context"
