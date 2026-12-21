@@ -15,12 +15,12 @@ AI works with Margince in two ways. **Margince AI** is the AI inside the product
 | How we test it | Each feature, on the product's real prompts, many tries | Everyday jobs, done from start to end, several tries |
 
 ### Which AI model should I choose for Margince?
-For Margince AI, choose a model setup with the most features ready. Today that is **Google Gemini** or **Google Gemini in the EU, through Vertex AI**, with 32 of 40 features ready. Not every setup was graded by the same AI judge, so a small gap between two setups says little. A model setup says which model does which kind of work, and the table below shows each one we tested. Your administrator sets it up under **Settings**, then **AI models**.
+For Margince AI, choose a model setup with the most features ready. Today that is **Google Gemini**, with 33 of 40 features ready. Not every setup was graded by the same AI judge, so a small gap between two setups says little. A model setup says which model does which kind of work, and the table below shows each one we tested. Your administrator sets it up under **Settings**, then **AI models**.
 Also called: which model should I use, best model, recommended model, which LLM, which provider, model tiers.
 
 | Model setup | Where your data goes | Ready | Usable with care | Not reliable yet | Not measured | Off |
 |---|---|---:|---:|---:|---:|---:|
-| Google Gemini | global cloud | 32 | 5 | 1 | 2 | 0 |
+| Google Gemini | global cloud | 33 | 5 | 1 | 1 | 0 |
 | Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 32 | 5 | 1 | 1 | 1 |
 | Anthropic Claude | global cloud | 31 | 4 | 3 | 1 | 1 |
 | OpenAI models, through OpenRouter | global cloud | 24 | 9 | 5 | 1 | 1 |
@@ -29,7 +29,7 @@ Also called: which model should I use, best model, recommended model, which LLM,
 | Mistral models in the EU, through OpenRouter | EU-hosted cloud | 8 | 9 | 20 | 2 | 1 |
 | Gemma 4 on your own server, through Ollama | your own servers | 0 | 0 | 0 | 39 | 1 |
 
-[118 of these 265 grades](ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
+[119 of these 266 grades](ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
 
 ### What does a grade of a Margince AI feature mean?
 A grade of a Margince AI feature says how often it was right. **Ready** means right in at least 90 of every 100 tries: turn it on. **Usable with care** means right in most tries: have someone look over what it makes. **Not reliable yet** means wrong too often: leave it off. **Not measured** means nobody has tested that feature on that model yet. **Off** means the setup has no model for the feature.
@@ -69,7 +69,7 @@ Also called: untested assistant, another AI tool, my own agent.
 The job by job results are in [Your AI assistant: test results](mcp-tool-coverage.md).
 
 ### What did you test, and what not?
-For Margince AI we wrote 436 test cases. Each one is an example with a known right answer, in one of the 71 places in the product where a feature calls a model. For your AI assistant, we wrote 89 everyday jobs on a test company. The table counts the jobs each assistant has run, and a job not run yet is not counted as failed. A model setup or an assistant missing from the tables above is not tested yet.
+For Margince AI we wrote 443 test cases. Each one is an example with a known right answer, in one of the 71 places in the product where a feature calls a model. For your AI assistant, we wrote 89 everyday jobs on a test company. The table counts the jobs each assistant has run, and a job not run yet is not counted as failed. A model setup or an assistant missing from the tables above is not tested yet.
 Also called: how is the AI tested, test coverage, certification.
 
 ## Where to go next
