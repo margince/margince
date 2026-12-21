@@ -1,21 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type RefObject,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { Checkbox } from "../../design-system/atoms";
-import { coveredByDialog } from "../../design-system/dialogfocus";
 import { IconAction } from "../../design-system/iconaction";
 import type { ListSelection } from "../../design-system/listcolumn";
 import { useRowFocus } from "../../design-system/listgrid.rowfocus";
 import {
-  type RowSelection,
   SelectAllControls,
+  useClearOnEscape,
   useRowSelection,
   useSelectAll,
 } from "../../design-system/listselection";
@@ -87,7 +80,6 @@ function SendPick({
   const ticked = selection.picked.selected.has(send.id);
   return (
     <Checkbox
-      className="scheduledsends-pick"
       label={selection.list.label(send)}
       labelHidden
       checked={ticked}
@@ -98,8 +90,7 @@ function SendPick({
 
 /**
  * J, K and the arrows walk every row of the tab across its days. Enter opens
- * a row's Reschedule picker and X ticks its box. A picker Enter opened hands
- * focus back to its row when it closes without a move.
+ * a row's Reschedule picker and X ticks its box.
  */
 export function useQueueKeys(
   rows: readonly ScheduledSend[],
@@ -124,12 +115,12 @@ export function useQueueKeys(
     },
     fromPage: true,
   });
-  const onMoveDismiss = (send: ScheduledSend) => {
+  const onMoveClose = (send: ScheduledSend, moved: boolean) => {
     if (keyOpened.current !== send.id) return;
     keyOpened.current = null;
-    rowOf(send.id)?.focus();
+    if (!moved) rowOf(send.id)?.focus();
   };
-  return { focusFor, onMoveDismiss };
+  return { focusFor, onMoveClose };
 }
 
 function BulkReschedule({
@@ -207,7 +198,12 @@ export function QueueBulkBar({
   const bar = useRef<HTMLDivElement>(null);
   const { picked, all, bulk } = selection;
   const shown = picked.selected.size > 0;
-  useClearOnEscape(bar, picked.clear);
+  useClearOnEscape(
+    bar,
+    picked.clear,
+    ".scheduledsends-page",
+    '[aria-expanded="true"]',
+  );
   useFocusBackToRows(shown);
   if (!shown) return null;
   return (
@@ -246,34 +242,4 @@ function useFocusBackToRows(shown: boolean) {
       )
       ?.focus();
   }, [shown]);
-}
-
-// Escape clears only while the reader is on this page, or nowhere at all.
-// An open picker or menu, or a dialog, takes its own Escape first.
-function useClearOnEscape(
-  bar: RefObject<HTMLElement | null>,
-  clear: RowSelection<ScheduledSend>["clear"],
-) {
-  const latest = useEffectEvent(clear);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const page = bar.current?.closest(".scheduledsends-page");
-      const active = document.activeElement;
-      if (
-        event.key !== "Escape" ||
-        event.defaultPrevented ||
-        !page ||
-        (active !== null &&
-          active !== document.body &&
-          !page.contains(active)) ||
-        page.querySelector('[aria-expanded="true"]') ||
-        coveredByDialog(page)
-      ) {
-        return;
-      }
-      latest();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [bar]);
 }

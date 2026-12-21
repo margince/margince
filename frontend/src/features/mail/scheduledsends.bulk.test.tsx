@@ -3,7 +3,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
@@ -200,6 +207,56 @@ it("leaves a message whose old moment has passed where the move put it", async (
   ]);
 });
 
+it("does not move a held message back, since the move released it", async () => {
+  const user = userEvent.setup();
+  const { calls } = mountQueue([
+    waiting(1, { status: "held" }),
+    waiting(2, { status: "held" }),
+  ]);
+  await user.click(await screen.findByRole("button", { name: /^Needs you/ }));
+  await tickAll(user, "Quote 1");
+  await moveTomorrow(user, 2);
+  await user.click(await screen.findByRole("button", { name: "Undo" }));
+  expect(await screen.findByText("2 messages not moved back")).toBeTruthy();
+  expect(patches(calls)).toHaveLength(2);
+});
+
+it("reports a move still running when an Undo of an earlier move lands", async () => {
+  const user = userEvent.setup();
+  const held: Array<() => void> = [];
+  const heldWrite = (send: Send) => () =>
+    new Promise<Response>((resolve) => {
+      held.push(() => resolve(Response.json({ ...send, version: 99 })));
+    });
+  const [first, second, third, fourth] = [1, 2, 3, 4].map((index) =>
+    waiting(index),
+  );
+  mountQueue([first, second, third, fourth].filter((send) => !!send), undefined, [], {
+    [`PATCH /scheduled-sends/${third?.id}`]: heldWrite(waiting(3)),
+    [`PATCH /scheduled-sends/${fourth?.id}`]: heldWrite(waiting(4)),
+  });
+  await user.click(await screen.findByRole("checkbox", { name: /Quote 1/ }));
+  await user.click(box("Quote 2"));
+  await moveTomorrow(user, 2);
+  const undo = await screen.findByRole("button", { name: "Undo" });
+  await user.click(box("Quote 3"));
+  await user.click(box("Quote 4"));
+  await moveTomorrow(user, 2);
+  await waitFor(() => expect(held).toHaveLength(2));
+
+  await user.click(undo);
+  await screen.findByText("2 messages moved back");
+  expect(
+    screen.getByRole("button", { name: "Reschedule 2 messages" }),
+  ).toBeDisabled();
+  act(() => {
+    for (const release of held) release();
+  });
+
+  expect(await screen.findByText(/^2 messages moved to /)).toBeTruthy();
+  expect(screen.queryByText(/selected$/)).toBeNull();
+});
+
 it("offers a box only on a row that offers Reschedule", async () => {
   const user = userEvent.setup();
   mountQueue([
@@ -292,4 +349,26 @@ it("hands focus back to the row last worked on when the bar leaves", async () =>
   );
   expect(screen.queryByText(/selected$/)).toBeNull();
   expect(rowOf("Quote 2")).toHaveFocus();
+});
+
+it("hands Escape's focus to the trigger once a key-opened picker has saved", async () => {
+  const user = userEvent.setup();
+  render(<Shortcuts />);
+  mountQueue([waiting(1), waiting(2)]);
+  await screen.findByText("Quote 2");
+  act(() => rowOf("Quote 1").focus());
+  await user.keyboard("{Enter}");
+  await user.click(
+    within(
+      await screen.findByRole("dialog", { name: "Reschedule: Quote 1" }),
+    ).getByRole("button", { name: new RegExp(en["compose.scheduleTomorrow"]) }),
+  );
+  const trigger = screen.getByRole("button", { name: "Reschedule: Quote 1" });
+  await waitFor(() => expect(trigger).toBeEnabled());
+
+  await user.click(trigger);
+  await screen.findByRole("dialog", { name: "Reschedule: Quote 1" });
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(trigger).toHaveFocus();
 });

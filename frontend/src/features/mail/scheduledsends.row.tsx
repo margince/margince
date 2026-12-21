@@ -318,7 +318,7 @@ type RowProps = Readonly<{
   pick?: ReactNode;
   /** The row's place in the page's key walk. */
   focus?: RowFocusProps<HTMLLIElement>;
-  onMoveDismiss?: () => void;
+  onMoveClose?: (moved: boolean) => void;
 }>;
 
 export function SendRow({
@@ -335,7 +335,7 @@ export function SendRow({
   onDelete,
   pick,
   focus,
-  onMoveDismiss,
+  onMoveClose,
 }: RowProps) {
   const t = useT();
   const { locale } = useLocale();
@@ -413,7 +413,7 @@ export function SendRow({
           now={now}
           movePending={movePending}
           onMove={onMove}
-          onMoveDismiss={onMoveDismiss}
+          onMoveClose={onMoveClose}
           onEdit={onEdit}
           onDelete={onDelete}
         />

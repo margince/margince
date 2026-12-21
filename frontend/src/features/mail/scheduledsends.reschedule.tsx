@@ -48,14 +48,15 @@ export function RescheduleMenu({
   now,
   pending,
   onMove,
-  onDismiss,
+  onClose,
 }: Readonly<{
   send: ScheduledSend;
   now: Date;
   pending: boolean;
   onMove: (move: Move) => void;
   /** The picker closed without a move: Escape, a press outside, or its trigger. */
-  onDismiss?: () => void;
+  /** The picker closed, `moved` when a save closed it. */
+  onClose?: (moved: boolean) => void;
 }>) {
   const readerZone = useViewerZone();
   const t = useT();
@@ -77,6 +78,7 @@ export function RescheduleMenu({
       tz: chosen.scheduled_tz,
       intent: chosen.scheduled_intent,
     });
+    onClose?.(true);
     setOpen(false);
   };
 
@@ -107,7 +109,7 @@ export function RescheduleMenu({
           choice.setDay(isoOrBlank(shownDay));
           choice.setTime(clockOrBlank(shownTime));
         } else {
-          onDismiss?.();
+          onClose?.(false);
         }
         setOpen(next);
       }}

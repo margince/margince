@@ -95,7 +95,7 @@ export function RowVerbs({
   now,
   movePending,
   onMove,
-  onMoveDismiss,
+  onMoveClose,
   onEdit,
   onDelete,
 }: Readonly<{
@@ -103,8 +103,7 @@ export function RowVerbs({
   now: Date;
   movePending: boolean;
   onMove: (move: Move) => void;
-  /** The Reschedule picker closed without a move. */
-  onMoveDismiss?: () => void;
+  onMoveClose?: (moved: boolean) => void;
   onEdit: (send: ScheduledSend) => void;
   onDelete: (send: ScheduledSend) => void;
 }>) {
@@ -129,7 +128,7 @@ export function RowVerbs({
                 now={now}
                 pending={movePending}
                 onMove={onMove}
-                onDismiss={onMoveDismiss}
+                onClose={onMoveClose}
               />
             )}
             <WaitingMenu send={send} onEdit={onEdit} onDelete={onDelete} />

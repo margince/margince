@@ -348,7 +348,7 @@ export function ScheduledSendsScreen() {
       onDelete={setDeleting}
       pick={pickFor(send, picks)}
       focus={keys.focusFor(send)}
-      onMoveDismiss={() => keys.onMoveDismiss(send)}
+      onMoveClose={(moved) => keys.onMoveClose(send, moved)}
     />
   );
 

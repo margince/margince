@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { undoAction, useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -56,10 +60,19 @@ export function sharedZone(
     : { zone: readerZone, mixed: zones.size > 1 };
 }
 
-type Batch = Readonly<{ moves: readonly Move[]; fallbackZone: string }>;
-
 /** A message as it was and as its move left it, so an undo can put it back. */
 type Moved = Readonly<{ before: ScheduledSend; after: ScheduledSend }>;
+
+// Each batch carries what its toast needs, so one started later never takes
+// another's outcome from it.
+type Batch = Readonly<
+  { moves: readonly Move[]; fallbackZone: string } & (
+    | { kind: "move"; sends: readonly ScheduledSend[] }
+    | { kind: "undo"; moved: readonly Moved[] }
+  )
+>;
+
+const BULK_MOVE = ["scheduled-sends", "bulk-move"] as const;
 
 /** The way back: the old moment, against the version the move returned. */
 function moveBack({ before, after }: Moved): Move {
@@ -85,97 +98,108 @@ export function useBulkMove(
   const { locale } = useLocale();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const counted = (n: number) => ({ count: formatNumber(n, locale) });
+  const joined = (parts: readonly (string | null)[]) =>
+    parts.filter((part) => part !== null).join(" · ");
+
+  const saidBack = (moved: readonly Moved[], returned: number) => {
+    const stuck = moved.length - returned;
+    toast.show(
+      joined([
+        returned > 0
+          ? plural("sched.bulkMovedBack", returned, counted(returned))
+          : null,
+        stuck > 0
+          ? plural("sched.bulkNotMovedBack", stuck, counted(stuck))
+          : null,
+      ]),
+      { tone: returned > 0 ? "success" : "warning" },
+    );
+  };
+
+  const saidMoved = (sends: readonly ScheduledSend[], outcomes: Outcome[]) => {
+    const moved: Moved[] = [];
+    outcomes.forEach((outcome, index) => {
+      const before = sends[index];
+      if (outcome.ok && before) moved.push({ before, after: outcome.send });
+    });
+    const refused = sends.length - moved.length;
+    onMoved(moved.map(({ before }) => before));
+    const [first] = moved;
+    toast.show(
+      joined([
+        first
+          ? plural("sched.bulkMoved", moved.length, {
+              ...counted(moved.length),
+              when: readerMoment(first.after, readerZone, locale, t),
+            })
+          : null,
+        refused > 0
+          ? plural("sched.bulkNotMoved", refused, counted(refused))
+          : null,
+      ]),
+      {
+        tone: first ? "success" : "warning",
+        action: first
+          ? undoAction(t("sched.undo"), () => undo(moved))
+          : undefined,
+      },
+    );
+  };
+
   const batch = useMutation({
+    mutationKey: BULK_MOVE,
     mutationFn: ({ moves, fallbackZone }: Batch) =>
       settleEach(moves, (move) => patchMove(move, fallbackZone, t)),
+    onSuccess: (outcomes, done) => {
+      if (done.kind === "move") saidMoved(done.sends, outcomes);
+      else
+        saidBack(
+          done.moved,
+          outcomes.filter((outcome) => outcome.ok).length,
+        );
+    },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] }),
   });
-  const counted = (n: number) => ({ count: formatNumber(n, locale) });
+  const pending = useIsMutating({ mutationKey: BULK_MOVE }) > 0;
 
+  // The server refuses a moment already past, and the move released a held
+  // message for good, so neither is asked.
   const undo = (moved: readonly Moved[]) => {
-    // A moment already past is refused by the server, so it is not asked.
     const now = Date.now();
     const back = moved.filter(
-      ({ before }) => Date.parse(before.scheduled_at) > now,
+      ({ before }) =>
+        before.status !== "held" && Date.parse(before.scheduled_at) > now,
     );
-    const said = (returned: number) => {
-      const stuck = moved.length - returned;
-      toast.show(
-        [
-          returned > 0
-            ? plural("sched.bulkMovedBack", returned, counted(returned))
-            : null,
-          stuck > 0
-            ? plural("sched.bulkNotMovedBack", stuck, counted(stuck))
-            : null,
-        ]
-          .filter((part) => part !== null)
-          .join(" · "),
-        { tone: returned > 0 ? "success" : "warning" },
-      );
-    };
     if (back.length === 0) {
-      said(0);
+      saidBack(moved, 0);
       return;
     }
-    batch.mutate(
-      { moves: back.map(moveBack), fallbackZone: readerZone },
-      {
-        onSuccess: (outcomes) =>
-          said(outcomes.filter((outcome) => outcome.ok).length),
-      },
-    );
+    batch.mutate({
+      kind: "undo",
+      moved,
+      moves: back.map(moveBack),
+      fallbackZone: readerZone,
+    });
   };
 
   const move = (sends: readonly ScheduledSend[], chosen: ScheduleFields) => {
     const at = chosen.scheduled_at;
     if (at === undefined) return;
-    const moves = sends.map((send) => ({
-      id: send.id,
-      version: send.version,
-      at,
-      tz: chosen.scheduled_tz,
-      intent: chosen.scheduled_intent,
-    }));
-    batch.mutate(
-      { moves, fallbackZone: readerZone },
-      {
-        onSuccess: (outcomes) => {
-          const moved: Moved[] = [];
-          outcomes.forEach((outcome, index) => {
-            const before = sends[index];
-            if (outcome.ok && before)
-              moved.push({ before, after: outcome.send });
-          });
-          const refused = sends.length - moved.length;
-          onMoved(moved.map(({ before }) => before));
-          const [first] = moved;
-          toast.show(
-            [
-              first
-                ? plural("sched.bulkMoved", moved.length, {
-                    ...counted(moved.length),
-                    when: readerMoment(first.after, readerZone, locale, t),
-                  })
-                : null,
-              refused > 0
-                ? plural("sched.bulkNotMoved", refused, counted(refused))
-                : null,
-            ]
-              .filter((part) => part !== null)
-              .join(" · "),
-            {
-              tone: first ? "success" : "warning",
-              action: first
-                ? undoAction(t("sched.undo"), () => undo(moved))
-                : undefined,
-            },
-          );
-        },
-      },
-    );
+    batch.mutate({
+      kind: "move",
+      sends,
+      moves: sends.map((send) => ({
+        id: send.id,
+        version: send.version,
+        at,
+        tz: chosen.scheduled_tz,
+        intent: chosen.scheduled_intent,
+      })),
+      fallbackZone: readerZone,
+    });
   };
 
-  return { move, pending: batch.isPending };
+  return { move, pending };
 }

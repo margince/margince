@@ -503,17 +503,14 @@
     "rail . . notes verbs verbs";
 }
 
+/* The 16px box in its own 24px column clears WCAG 2.5.8 by spacing, as the
+   list table's box does. */
 .scheduledsends-pickcell {
   grid-area: pick;
   display: flex;
   align-items: center;
+  inline-size: var(--space-6);
   block-size: 1lh;
-}
-
-/* The label is the press target, so it holds the 24px a pointer needs. */
-.scheduledsends-pick {
-  min-inline-size: var(--space-6);
-  min-block-size: var(--space-6);
 }
 
 /* Inset: the day's panel clips what is drawn outside its rows. */
