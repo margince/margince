@@ -17495,25 +17495,23 @@ export const en = {
     "the company also has a project in delivery, a colleague was asked",
   "captureActivity.filing.basis.ambiguous":
     "several deals fit, a colleague was asked",
-  "captureActivity.filing.ext.linked": "{unit} filed it on a deal: {reason}",
-  "captureActivity.filing.ext.none": "{unit} kept it off every deal: {reason}",
+  "captureActivity.filing.ext.linked": "{unit} filed it on a deal",
+  "captureActivity.filing.ext.none": "{unit} kept it off every deal",
   "captureActivity.filing.ext.ambiguous":
-    "{unit} narrowed the deals it could belong to: {reason}",
+    "{unit} narrowed the deals it could belong to",
   "captureActivity.filing.ext.parties_changed":
-    "{unit} changed the contacts and companies it was read for: {reason}",
+    "{unit} changed the contacts and companies it was read for",
   "captureActivity.filing.ext.failed":
     "{unit} failed, so the mail is left unfiled and tried again later",
-  "captureActivity.filing.ext.chat_failed":
-    "{unit} failed, so the message is filed as the CRM would have",
-  "captureActivity.filing.ext.ignored": "{unit}’s answer was ignored: {reason}",
-  "captureActivity.filing.ext.moved": "{unit} moved its deal link: {reason}",
-  "captureActivity.filing.ext.retracted":
-    "{unit} took its deal link back: {reason}",
+  "captureActivity.filing.ext.chat_failed": "{unit} failed to answer",
+  "captureActivity.filing.ext.ignored": "{unit}’s answer was ignored",
+  "captureActivity.filing.ext.moved": "{unit} moved its deal link",
+  "captureActivity.filing.ext.retracted": "{unit} took its deal link back",
   "captureActivity.filing.ext.renamed":
-    "{unit} changed the name of its sender: {reason}",
+    "{unit} asked for a new name for its sender",
   "captureActivity.filing.ext.link_only":
-    "{unit} filed it under an existing contact only: {reason}",
-  "captureActivity.filing.ext.held": "{unit} held it: {reason}",
+    "{unit} asked to file it under an existing contact only",
+  "captureActivity.filing.ext.held": "{unit} asked to hold it",
   "captureActivity.outcome.deferred_capped": "Not queued",
   "captureActivity.outcome.deferred_sent": "Sent for a sender check",
   "captureActivity.resolution.pending": "Still waiting",

@@ -63,5 +63,6 @@ export function FilingLine({ filing }: Readonly<{ filing: Filing }>) {
     filing.hook === "counterparty" && result === "failed"
       ? "chat_failed"
       : result;
-  return <>{t(`captureActivity.filing.ext.${key}`, { unit, reason })}</>;
+  const line = t(`captureActivity.filing.ext.${key}`, { unit });
+  return <>{reason ? `${line}: ${reason}` : line}</>;
 }

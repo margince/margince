@@ -71,7 +71,7 @@ func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.Normali
 		slog.Info("capture: an extension hook answered for a chat message",
 			"unit", c.Unit, "hook", c.Hook, "reason", c.Reason, "declared", c.Declared, "result", c.Result)
 	}
-	s.recordChatFiling(ctx, ref, req, out, changes)
+	s.recordChatFiling(ctx, ref, changes)
 	if len(hookChanges(changes)) == 0 {
 		return req, false
 	}
@@ -130,21 +130,21 @@ func (s *Sink) openChatText(ctx context.Context, rec connector.NormalizedRecord,
 	return text
 }
 
-// The results a chat hook answer can record, besides failed and ignored.
 // hookCounterparty names the chat counterparty hook in a recorded change.
 const hookCounterparty = "counterparty"
 
+// What a chat hook answer asked for, recorded as the result of its filing.
 const (
-	filingRenamed  = "renamed"
-	filingLinkOnly = "link_only"
-	filingHeld     = "held"
+	EffectRenamed  = "renamed"
+	EffectLinkOnly = "link_only"
+	EffectHeld     = "held"
 )
 
 // chatFilingOf is the answer Settings > Capture shows for a chat message. A
 // failed hook outranks a refused answer, and a refused answer outranks a change.
 // Only a declared reason is kept: an undeclared one is the hook's own text and
 // may quote the message.
-func chatFilingOf(before EnsureChannelRequest, out ChatCounterparty, changes []HookChange) *Filing {
+func chatFilingOf(changes []HookChange) *Filing {
 	var pick *HookChange
 	rank := func(c HookChange) int {
 		return map[HookResult]int{HookFailed: 3, HookIgnored: 2, HookChanged: 1}[c.Result]
@@ -164,14 +164,7 @@ func chatFilingOf(before EnsureChannelRequest, out ChatCounterparty, changes []H
 	if pick.Result != HookChanged {
 		return f
 	}
-	switch {
-	case out.Hold:
-		f.Result = filingHeld
-	case out.LinkOnly && !before.LinkOnly:
-		f.Result = filingLinkOnly
-	default:
-		f.Result = filingRenamed
-	}
+	f.Result = orElse(pick.Effect, EffectRenamed)
 	return f
 }
 
@@ -179,8 +172,8 @@ func chatFilingOf(before EnsureChannelRequest, out ChatCounterparty, changes []H
 // Capture can show it. A message with no trace row, because the day's window
 // passed or capture traces are off, has nothing to update. A fault is logged
 // and never fails the capture.
-func (s *Sink) recordChatFiling(ctx context.Context, activity ids.UUID, before EnsureChannelRequest, out ChatCounterparty, changes []HookChange) {
-	filing := chatFilingOf(before, out, changes)
+func (s *Sink) recordChatFiling(ctx context.Context, activity ids.UUID, changes []HookChange) {
+	filing := chatFilingOf(changes)
 	if filing == nil || s.db == nil {
 		return
 	}

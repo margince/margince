@@ -17194,27 +17194,22 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "công ty còn có một dự án đang triển khai, đã hỏi đồng nghiệp",
   "captureActivity.filing.basis.ambiguous":
     "nhiều deal phù hợp, đã hỏi đồng nghiệp",
-  "captureActivity.filing.ext.linked":
-    "{unit} đã gắn thư vào một deal: {reason}",
-  "captureActivity.filing.ext.none": "{unit} giữ thư ngoài mọi deal: {reason}",
+  "captureActivity.filing.ext.linked": "{unit} đã gắn thư vào một deal",
+  "captureActivity.filing.ext.none": "{unit} giữ thư ngoài mọi deal",
   "captureActivity.filing.ext.ambiguous":
-    "{unit} đã thu hẹp các deal có thể thuộc về: {reason}",
+    "{unit} đã thu hẹp các deal có thể thuộc về",
   "captureActivity.filing.ext.parties_changed":
-    "{unit} đã đổi liên hệ và công ty mà thư được đọc theo: {reason}",
+    "{unit} đã đổi liên hệ và công ty mà thư được đọc theo",
   "captureActivity.filing.ext.failed":
     "{unit} bị lỗi nên thư chưa được gắn và sẽ thử lại sau",
-  "captureActivity.filing.ext.chat_failed":
-    "{unit} bị lỗi nên tin nhắn được lưu như khi không có tiện ích",
-  "captureActivity.filing.ext.ignored":
-    "Câu trả lời của {unit} bị bỏ qua: {reason}",
-  "captureActivity.filing.ext.moved":
-    "{unit} đã chuyển liên kết deal: {reason}",
-  "captureActivity.filing.ext.retracted":
-    "{unit} đã rút lại liên kết deal: {reason}",
-  "captureActivity.filing.ext.renamed": "{unit} đã đổi tên bên gửi: {reason}",
+  "captureActivity.filing.ext.chat_failed": "{unit} không trả lời được",
+  "captureActivity.filing.ext.ignored": "Câu trả lời của {unit} bị bỏ qua",
+  "captureActivity.filing.ext.moved": "{unit} đã chuyển liên kết deal",
+  "captureActivity.filing.ext.retracted": "{unit} đã rút lại liên kết deal",
+  "captureActivity.filing.ext.renamed": "{unit} đã yêu cầu đổi tên bên gửi",
   "captureActivity.filing.ext.link_only":
-    "{unit} chỉ gắn vào liên hệ đã có: {reason}",
-  "captureActivity.filing.ext.held": "{unit} đã giữ lại: {reason}",
+    "{unit} đã yêu cầu chỉ gắn vào liên hệ đã có",
+  "captureActivity.filing.ext.held": "{unit} đã yêu cầu giữ lại",
   "captureActivity.outcome.deferred_capped": "Không vào hàng đợi",
   "captureActivity.outcome.deferred_sent": "Đã gửi đi kiểm tra",
   "captureActivity.resolution.pending": "Vẫn đang chờ",

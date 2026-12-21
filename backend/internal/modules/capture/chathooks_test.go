@@ -110,26 +110,29 @@ func TestAHoldAnswerForcesLinkOnlyAndReportsTheHold(t *testing.T) {
 	}
 }
 
-func TestChatFilingNamesTheAnswerAndKeepsOnlyADeclaredReason(t *testing.T) {
-	changed := []HookChange{{Unit: "u", Hook: "counterparty", Reason: "vip", Declared: true, Result: HookChanged}}
+func TestChatFilingNamesTheSelectedUnitsAnswerAndKeepsOnlyADeclaredReason(t *testing.T) {
+	change := func(effect string) HookChange {
+		return HookChange{Unit: "u", Hook: "counterparty", Reason: "vip", Declared: true, Result: HookChanged, Effect: effect}
+	}
 	for name, tc := range map[string]struct {
-		out     ChatCounterparty
 		changes []HookChange
 		want    string
 		reason  string
 	}{
-		"rename":    {ChatCounterparty{DisplayName: "Ann B"}, changed, filingRenamed, "vip"},
-		"link only": {ChatCounterparty{LinkOnly: true}, changed, filingLinkOnly, "vip"},
-		"hold":      {ChatCounterparty{Hold: true, LinkOnly: true}, changed, filingHeld, "vip"},
-		"failed":    {ChatCounterparty{}, []HookChange{{Unit: "u", Result: HookFailed}, changed[0]}, string(HookFailed), ""},
-		"ignored":   {ChatCounterparty{Hold: true}, []HookChange{{Unit: "u", Reason: "quotes it", Result: HookIgnored}}, string(HookIgnored), ""},
+		"rename":    {[]HookChange{change(EffectRenamed)}, EffectRenamed, "vip"},
+		"link only": {[]HookChange{change(EffectLinkOnly)}, EffectLinkOnly, "vip"},
+		"hold":      {[]HookChange{change(EffectHeld)}, EffectHeld, "vip"},
+		"failed":    {[]HookChange{{Unit: "u", Result: HookFailed}, change(EffectHeld)}, string(HookFailed), ""},
+		"ignored":   {[]HookChange{{Unit: "u", Reason: "quotes it", Result: HookIgnored}}, string(HookIgnored), ""},
+		// A later unit's rename is not credited with an earlier unit's hold.
+		"later rename": {[]HookChange{change(EffectHeld), {Unit: "b", Reason: "vip", Declared: true, Result: HookChanged, Effect: EffectRenamed}}, EffectRenamed, "vip"},
 	} {
-		got := chatFilingOf(chatRequest(), tc.out, tc.changes)
-		if got == nil || got.Result != tc.want || got.Reason != tc.reason || got.Hook != "counterparty" || got.Actor != "u" {
+		got := chatFilingOf(tc.changes)
+		if got == nil || got.Result != tc.want || got.Reason != tc.reason || got.Hook != "counterparty" {
 			t.Errorf("%s: filing = %+v, want result %q reason %q", name, got, tc.want, tc.reason)
 		}
 	}
-	if chatFilingOf(chatRequest(), ChatCounterparty{}, nil) != nil {
+	if chatFilingOf(nil) != nil {
 		t.Error("no answer must record no filing")
 	}
 }
