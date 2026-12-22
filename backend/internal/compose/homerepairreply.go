@@ -109,17 +109,20 @@ func predictReplyBatch(ctx context.Context, engine *CaptureClassifier, batch []u
 }
 
 func homeRepairReplyRef(candidate activities.ReplyReviewCandidate, predicted string) homeRepairTaskRef {
-	return homeRepairClassifyRef(repairSourceReply, candidate.Message, candidate.Snapshot, candidate.Verdict, candidate.Pristine, candidate.EvidenceComplete, predicted)
+	return homeRepairClassifyRef(repairSourceReply, candidate.Message, candidate.Snapshot, candidate.Verdict, classifyEvidence{Pristine: candidate.Pristine, Complete: candidate.EvidenceComplete}, predicted)
 }
+
+// classifyEvidence is what the record proves about one classification.
+type classifyEvidence struct{ Pristine, Complete bool }
 
 // homeRepairClassifyRef decides one re-asked classification, for the reply
 // verdict and the attention label alike.
-func homeRepairClassifyRef(source string, msg activities.UnlabeledMessage, snapshot, before string, pristine, complete bool, predicted string) homeRepairTaskRef {
+func homeRepairClassifyRef(source string, msg activities.UnlabeledMessage, snapshot, before string, evidence classifyEvidence, predicted string) homeRepairTaskRef {
 	item := homeRepairTaskRef{Source: source, ID: msg.ID, Version: msg.Version, Snapshot: snapshot, BeforeVerdict: before, Action: repairHumanReview, Reason: reasonClassificationUncertain}
 	switch {
-	case !pristine:
+	case !evidence.Pristine:
 		item.Reason = "human_changed_or_provenance_missing"
-	case !complete || msg.Body == "":
+	case !evidence.Complete || msg.Body == "":
 		item.Reason = "classification_evidence_incomplete"
 	case predicted == "":
 		item.Reason = "classification_not_attempted"

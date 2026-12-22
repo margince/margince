@@ -19,7 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
-// The attention label keeps no author record of its own, and a person cannot
+// The attention label keeps no author record of its own, and a human cannot
 // write it. A reviewed rewrite therefore treats every label as protected unless
 // the record proves a machine wrote it and nothing has touched it since:
 //
@@ -30,7 +30,10 @@ import (
 // A rewrite records an audit entry with the before image, so the next review can
 // prove the label it wrote. The classifier's own label write stays unaudited.
 
-const captureLabelField = "capture_label"
+const (
+	captureLabelField = "capture_label"
+	repairReasonField = "repair_reason"
+)
 
 // ReviewedLabelEvidence marks the audit entry of a reviewed label rewrite.
 const ReviewedLabelEvidence = "reviewed_label"
@@ -120,8 +123,8 @@ func ApplyReviewedLabelTx(ctx context.Context, tx pgx.Tx, expected LabelReviewCa
 	if err != nil || current.Label == label {
 		return false, err
 	}
-	tag, err := tx.Exec(ctx, `UPDATE activity SET capture_label=@label, capture_labeled_at=now() WHERE id=@id AND capture_label=@before AND archived_at IS NULL`,
-		pgx.NamedArgs{"id": id, "label": label, "before": current.Label})
+	tag, err := tx.Exec(ctx, `UPDATE activity SET capture_label=@next, capture_labeled_at=now() WHERE id=@id AND capture_label=@before AND archived_at IS NULL`,
+		pgx.NamedArgs{"id": id, "next": label, "before": current.Label})
 	if err != nil {
 		return false, err
 	}
@@ -131,13 +134,14 @@ func ApplyReviewedLabelTx(ctx context.Context, tx pgx.Tx, expected LabelReviewCa
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "update", "activity", id,
 		map[string]any{captureLabelField: current.Label},
 		map[string]any{captureLabelField: label},
-		map[string]any{ReviewedLabelEvidence: true, "repair_reason": reason, "repair_run": runID})
+		map[string]any{ReviewedLabelEvidence: true, repairReasonField: reason, "repair_run": runID})
 	if err != nil {
 		return false, err
 	}
 	return true, storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventActivityUpdated{})
 }
 
+//nolint:dupl // The reply review locks the same way for another column.
 func lockLabelForReview(ctx context.Context, tx pgx.Tx, expected LabelReviewCandidate, bodyLimit int) (LabelReviewCandidate, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !actor.HumanOrItsAgent() {

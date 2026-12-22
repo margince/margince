@@ -128,7 +128,7 @@ func ApplyReviewedReplyVerdictTx(ctx context.Context, tx pgx.Tx, expected ReplyR
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "update", "activity", id,
 		map[string]any{replyVerdictField: current.Verdict},
 		map[string]any{replyVerdictField: verdict, "reply_verdict_by": ReviewedReplyClassifier},
-		map[string]any{"reviewed_classification": true, "repair_reason": reason, "repair_run": runID})
+		map[string]any{"reviewed_classification": true, repairReasonField: reason, "repair_run": runID})
 	if err != nil {
 		return false, err
 	}

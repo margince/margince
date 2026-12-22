@@ -23,6 +23,7 @@ import (
 // of chosen mail. It rewrites only a label the record proves a machine wrote;
 // see activities.LabelReviewCandidate.
 
+//nolint:dupl // The reply repair has this shape for another column.
 func previewHomeRepairLabels(ctx context.Context, pool *pgxpool.Pool, brain completer, after ids.UUID, scope activities.OwedReviewScope, limit int, asOf time.Time, now func() time.Time) (datatask.ReviewRequest, error) {
 	if limit < 1 || limit > 1000 {
 		return datatask.ReviewRequest{}, apperrors.ErrInvalidArgument
@@ -67,7 +68,7 @@ func reviewedLabelPredictions(ctx context.Context, brain completer, candidates [
 }
 
 func homeRepairLabelRef(candidate activities.LabelReviewCandidate, predicted string) homeRepairTaskRef {
-	return homeRepairClassifyRef(repairSourceLabel, candidate.Message, candidate.Snapshot, capturekind.Canonical(candidate.Label), candidate.Pristine, candidate.EvidenceComplete, predicted)
+	return homeRepairClassifyRef(repairSourceLabel, candidate.Message, candidate.Snapshot, capturekind.Canonical(candidate.Label), classifyEvidence{Pristine: candidate.Pristine, Complete: candidate.EvidenceComplete}, predicted)
 }
 
 func validateHomeRepairLabelTx(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef) error {
@@ -87,6 +88,7 @@ func validateHomeRepairLabelTx(ctx context.Context, tx pgx.Tx, expected homeRepa
 	return nil
 }
 
+//nolint:dupl // The reply repair has this shape for another column.
 func applyHomeRepairLabel(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef, activation datatask.Activation, runID ids.UUID) (bool, error) {
 	skip := func(err error) (bool, error) {
 		return false, recordHomeRepairSkip(ctx, tx, expected, classificationSkipReason(err), activation.RuleVersion, runID)
