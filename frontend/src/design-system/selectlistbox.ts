@@ -16,6 +16,7 @@ import {
   useAnchoredPopup,
   useDismissOnOutsidePress,
 } from "./anchoredpopup";
+import { focusTrigger } from "./fold";
 
 /**
  * The open/active state machine under `Select` and `MultiSelect` — everything
@@ -264,7 +265,7 @@ export function useSelectListbox<T extends ListboxOption>(
   // biome-ignore lint/correctness/useExhaustiveDependencies: fires once, on mount — openOnMount names how this instance came to exist, not a value to keep reacting to on every later render.
   useEffect(() => {
     if (openOnMount) {
-      trigger.current?.focus();
+      focusTrigger(trigger);
     }
   }, []);
 
@@ -273,7 +274,7 @@ export function useSelectListbox<T extends ListboxOption>(
   // value that DID change.
   const abandon = useCallback(() => {
     if (popup.current?.contains(document.activeElement)) {
-      trigger.current?.focus({ preventScroll: true });
+      focusTrigger(trigger, { preventScroll: true });
     }
     setOpen(false);
     onCancel?.();
@@ -300,7 +301,7 @@ export function useSelectListbox<T extends ListboxOption>(
       return;
     }
     setOpen(false);
-    trigger.current?.focus();
+    focusTrigger(trigger);
   };
 
   const search = (char: string, at: number) => {
@@ -326,7 +327,7 @@ export function useSelectListbox<T extends ListboxOption>(
     toEdge: (step) => setActive(edge(step)),
     commitActive: () => commit(active),
     cancel: () => {
-      trigger.current?.focus();
+      focusTrigger(trigger);
       abandon();
     },
     // Tab already moved focus forward — that is the browser's own default,

@@ -6,7 +6,13 @@ import "@testing-library/jest-dom/vitest";
 
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Fragment, StrictMode } from "react";
+import {
+  cloneElement,
+  Fragment,
+  StrictMode,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UTC_ZONE } from "../format/timezone";
 import { en } from "../i18n/en";
@@ -366,24 +372,49 @@ describe("the head on a phone", () => {
     it("draws the head open in the first commit that shows the tab again", async () => {
       onPhone();
       const user = userEvent.setup();
-      const history = reused(timeline);
+      const hiddenAtCommit: (boolean | undefined)[] = [];
+      function Probe() {
+        const mark = useRef<HTMLSpanElement>(null);
+        useLayoutEffect(() => {
+          hiddenAtCommit.push(mark.current?.closest("aside")?.hidden);
+        });
+        return <span ref={mark}>Details</span>;
+      }
+      const probed = (page: Page) =>
+        cloneElement(viewOf(page), { aside: <Probe /> });
+      const history = startOn(timeline, (page) => view.rerender(probed(page)));
+      const view = render(probed(timeline));
       await pressChevron(user);
-      await history.follow(other);
-      const seen: boolean[] = [];
-      const watcher = new MutationObserver((changes) => {
-        for (const { target } of changes) {
-          seen.push(target instanceof Element && target.matches("[hidden]"));
-        }
-      });
-      watcher.observe(document.body, {
-        attributeFilter: ["hidden"],
-        subtree: true,
-      });
+      await history.follow(meetings);
+      await pressChevron(user);
+      hiddenAtCommit.length = 0;
 
       await history.back();
-      // One write per folding part, each of them opening it.
-      expect(seen).toEqual(folding.map(() => false));
-      watcher.disconnect();
+      expect(hiddenAtCommit[0]).toBe(false);
+    });
+
+    it("folds the next record when the last one is still drawn as its entry arrives", async () => {
+      onPhone();
+      const user = userEvent.setup();
+      const history = startOn(timeline, () => undefined);
+      const view = render(viewOf(timeline));
+      await pressChevron(user);
+
+      await history.follow(other);
+      view.rerender(viewOf(other));
+      expect(details()).not.toBeVisible();
+    });
+
+    it("opens a new tab as the last tab was left, past a visit to Overview", async () => {
+      onPhone();
+      const user = userEvent.setup();
+      const history = reused(overview);
+      await history.follow(timeline);
+      await pressChevron(user);
+      await history.back();
+
+      await history.follow(meetings);
+      expect(details()).toBeVisible();
     });
 
     it("starts folded after a reload, which drops what was remembered", async () => {

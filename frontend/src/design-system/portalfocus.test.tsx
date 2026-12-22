@@ -370,3 +370,37 @@ it("leaves Tab off the toast to the browser when no stop follows the trigger", a
   expect(fireEvent.keyDown(putDown, { key: "Tab" })).toBe(true);
   expect(document.activeElement).toBe(putDown);
 });
+
+// The panel and the part its trigger stands in can both close while the reader
+// is on the toast, so neither is there to go back to.
+it("goes back from the toast to the control that opens the trigger's closed part", async () => {
+  const user = userEvent.setup();
+  const pageWith = (folded: boolean) => (
+    <LocaleProvider initial="en">
+      <ToastProvider>
+        <HoldToast />
+        <button type="button" aria-expanded={!folded} aria-controls="part">
+          All details
+        </button>
+        <div id="part" hidden={folded}>
+          <Popover label="Stage" open={!folded}>
+            <button type="button">Move</button>
+          </Popover>
+        </div>
+        <ToastRegion />
+      </ToastProvider>
+    </LocaleProvider>
+  );
+  const { rerender } = render(pageWith(false));
+  const { undo } = showUndo();
+  const move = screen.getByRole("button", { name: "Move" });
+  move.focus();
+  await user.tab();
+  expect(document.activeElement).toBe(undo);
+  rerender(pageWith(true));
+
+  await user.tab({ shift: true });
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "All details" }),
+  );
+});

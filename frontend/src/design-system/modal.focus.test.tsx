@@ -185,6 +185,41 @@ describe("a dialog whose opener's part closed behind it", () => {
   }
 });
 
+function NamedTargetHidden() {
+  const [open, setOpen] = useState(false);
+  const row = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Edit</Button>
+      <div hidden>
+        <button type="button" ref={row}>
+          The new row
+        </button>
+      </div>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        labelledBy="edit"
+        intent="form"
+        returnFocusTo={() => row.current}
+      >
+        <Heading size="large" id="edit">
+          Edit
+        </Heading>
+      </Modal>
+    </>
+  );
+}
+
+it("returns focus to the opener when the target the caller names is hidden and nothing opens it", async () => {
+  const user = userEvent.setup();
+  render(<NamedTargetHidden />);
+  const opener = screen.getByRole("button", { name: "Edit" });
+  await user.click(opener);
+  await user.keyboard("{Escape}");
+  expect(document.activeElement).toBe(opener);
+});
+
 function NoteInsideDeal() {
   const [deal, setDeal] = useState(false);
   const [note, setNote] = useState(false);

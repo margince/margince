@@ -106,6 +106,17 @@ export function focusableStandIn(element: HTMLElement): HTMLElement {
   return element;
 }
 
+/** Focuses the control that opened a layer. The part of the page it sits in can
+ * close under that layer. */
+export function focusTrigger(
+  trigger: RefObject<HTMLElement | null>,
+  options?: FocusOptions,
+): void {
+  if (trigger.current) {
+    focusableStandIn(trigger.current).focus(options);
+  }
+}
+
 /** When code closes a body that holds focus, focus goes to the control naming it in
  * `aria-controls`; `inert` would drop it to the page. */
 export function useFocusHandBack(body: string, open: boolean) {

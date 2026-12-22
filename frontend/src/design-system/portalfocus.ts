@@ -29,7 +29,7 @@ import {
   useRef,
 } from "react";
 import { toastStops } from "./dialogfocus";
-import { focusableStandIn, inClosedPart } from "./fold";
+import { focusableStandIn, focusTrigger, inClosedPart } from "./fold";
 
 // What a reader can land on. A CSS selector rather than a rule, but it is read
 // by all three behaviours below and a panel whose first stop and last stop were
@@ -115,7 +115,7 @@ export function usePortalPanelFocus({
   //
   // Forward off the last stop goes to a toast's controls if one is up, then to
   // whatever follows the trigger on the page. Backward off the first stop goes to
-  // the trigger itself. Every stop between them is the browser's own.
+  // the trigger or its stand-in. Every stop between them is the browser's own.
   const onKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {
       if (event.key !== "Tab" || insideADialog(trigger.current)) {
@@ -139,13 +139,6 @@ export function usePortalPanelFocus({
   );
 
   return { onFocus, onKeyDown };
-}
-
-// The part of the page a trigger sits in can close under its open panel.
-function focusTrigger(trigger: RefObject<HTMLElement | null>): void {
-  if (trigger.current) {
-    focusableStandIn(trigger.current).focus();
-  }
 }
 
 function tabOutOfPanel(
@@ -186,8 +179,9 @@ function routeTabFromToast(
     if (from === undefined || event.target !== from) {
       return;
     }
+    const opener = trigger.current && focusableStandIn(trigger.current);
     const next = event.shiftKey
-      ? (stopsIn(panel.current).at(-1) ?? trigger.current)
+      ? (stopsIn(panel.current).at(-1) ?? opener)
       : besideTheTrigger(trigger.current, panel.current);
     // With no stop left on the page, the browser's own Tab leaves it from here.
     if (!next || onToast.includes(next)) {

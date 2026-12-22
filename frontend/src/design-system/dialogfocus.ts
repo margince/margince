@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { focusableStandIn } from "./fold";
+import { focusableStandIn, inClosedPart } from "./fold";
 
 // What a dialog owes the keyboard, in one place: Escape closes it, Tab stays
 // inside it, and focus goes in when it opens and back where it came from when
@@ -321,8 +321,8 @@ export function pressedInLayerAbove(
 
 /**
  * Where focus goes when a dialog closes: the named target, else the opener.
- * A detached or inert node would leave focus on the body. One under
- * `aria-hidden` would hide focus. Neither counts.
+ * A detached node does not count. One in a closed part gives way to the control
+ * that opens the part, and does not count when there is none on screen.
  */
 function restoreTarget(
   named: (() => HTMLElement | null) | undefined,
@@ -338,9 +338,7 @@ function reachable(element: Element | null): HTMLElement | null {
     return null;
   }
   const target = focusableStandIn(element);
-  return target.closest('[inert], [aria-hidden="true"]') === null
-    ? target
-    : null;
+  return inClosedPart(target) ? null : target;
 }
 
 function ownsKeyboard(container: HTMLElement | null): boolean {
