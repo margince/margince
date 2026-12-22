@@ -6,7 +6,11 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { ToastProvider, useToast } from "../../design-system/toast";
+import {
+  ToastProvider,
+  ToastRegion,
+  useToast,
+} from "../../design-system/toast";
 import { en } from "../../i18n/en";
 import {
   installFetchStub,
@@ -39,6 +43,7 @@ function show() {
     <StoryProviders>
       <ToastProvider>
         <Panel />
+        <ToastRegion />
       </ToastProvider>
     </StoryProviders>,
   );
@@ -82,7 +87,11 @@ it("shows the refusal when the save is refused", async () => {
     "GET /me/ai-task-instructions/mail_assessment": () => jsonResponse(core),
     "PUT /me/ai-task-instructions/mail_assessment": () =>
       new Response(
-        JSON.stringify({ status: 403, code: "permission_denied", detail: "No." }),
+        JSON.stringify({
+          status: 403,
+          code: "permission_denied",
+          detail: "No.",
+        }),
         {
           status: 403,
           headers: { "content-type": "application/problem+json" },
