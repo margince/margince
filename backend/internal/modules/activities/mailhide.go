@@ -435,10 +435,17 @@ func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in L
 
 // clearArchivedHidden lets go of the hidden state an archived message keeps
 // after its thread is restored. A reply to the thread would otherwise copy that
-// stale state and be hidden again.
+// stale state and be hidden again. It reaches only what the restore itself may
+// reach: the seat's own hides and mailbox, or any mail for an admin.
 func clearArchivedHidden(ctx context.Context, tx pgx.Tx, keys []string) error {
-	tag, err := tx.Exec(ctx, `UPDATE activity SET hidden_at = NULL, hidden_by = NULL
-	  WHERE kind = 'email' AND archived_at IS NOT NULL AND hidden_at IS NOT NULL AND thread_key = ANY($1)`, keys)
+	args := []any{}
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	state, err := mailState(ctx, true, arg)
+	if err != nil {
+		return err
+	}
+	tag, err := tx.Exec(ctx, `UPDATE activity a SET hidden_at = NULL, hidden_by = NULL
+	  WHERE a.kind = 'email' AND a.archived_at IS NOT NULL AND a.thread_key = ANY($`+itoa(arg(keys))+`) AND (`+state+`)`, args...)
 	if err != nil {
 		return err
 	}
