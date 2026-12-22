@@ -143,6 +143,11 @@ jobs:
         working-directory: frontend
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts
+      # gen:pwa-icons draws the icons in Chromium. ci.yml's image ships it, and
+      # this bare runner does not.
+      - name: Install the Playwright Chromium browser
+        if: matrix.generator-gates == 'generators-twice'
+        uses: ./.github/actions/install-playwright-chromium
       - name: Backend merge gate (make check-backend)
         working-directory: .
         env:
