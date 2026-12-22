@@ -236,3 +236,51 @@ func TestHomeReviewClaimsAPendingRecoveryAcrossMidnight(t *testing.T) {
 		})
 	}
 }
+
+type deadlineReviewer struct {
+	*ai.FakeClient
+	deadlines []time.Time
+}
+
+func (r *deadlineReviewer) Complete(ctx context.Context, req model.Request) (model.Response, error) {
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		return model.Response{}, errors.New("review without a deadline")
+	}
+	r.deadlines = append(r.deadlines, deadline)
+	return r.FakeClient.Complete(ctx, req)
+}
+
+func TestHomeReviewKeepsTheCallerDeadlineThroughCorrection(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	setReviewHours(t, re)
+	if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("grant: %d", status)
+	}
+	apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	client := &deadlineReviewer{FakeClient: re.brain}
+	path, err := compose.NewLocalModelPath(ai.FakeRoutingConfig(), ai.WithHarnessClient(ai.ProviderFake, client), ai.WithoutResultCache())
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := re.newService(path, compose.WithHomeReviewer(path.HomeReview))
+	re.brain.Script(`{"tool":"read_record","args":{"record_type":"deal","id":"r1"}}`, `{"final":{"first":"f99","decisions":[]}}`, reviewAnswer)
+	// A deadline shorter than a single router attempt must reach all three calls unchanged.
+	ctx, cancel := context.WithTimeout(re.wsCtx, ai.CallCeiling-time.Second)
+	defer cancel()
+	want, ok := ctx.Deadline()
+	if !ok {
+		t.Fatal("missing caller deadline")
+	}
+	now := time.Date(2026, 1, 5, 4, 0, 0, 0, time.UTC)
+	if err := svc.Tick(ctx, now); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 3)
+	for i, got := range client.deadlines {
+		if !got.Equal(want) {
+			t.Errorf("turn %d shortened the caller deadline by %s", i+1, want.Sub(got))
+		}
+	}
+}
