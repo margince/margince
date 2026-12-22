@@ -54,7 +54,7 @@ func (e OwnerEvidence) fixedPartial(disputed bool) bool {
 		return false
 	}
 	if !disputed {
-		return e.broadcast() && !e.listCorrespondence()
+		return e.broadcast() && !e.listCorrespondence() && !e.Flags["privateListReply"]
 	}
 	return e.Flags["calendar"] && e.Direction == labelInbound && e.Role == labelUnknown &&
 		!e.Flags.has("reply", "sent", "document")
@@ -64,7 +64,7 @@ func routeOwnerStages(e OwnerEvidence, options routingOptions, dispatch func(sta
 	if !e.valid() || e.Decision != nil || e.Review != nil || e.Strong != nil || e.Context != nil {
 		return Ranking{}, errors.New("provide valid local mail evidence without model votes")
 	}
-	if !e.Readable || e.fixedPartial(options.directionDisputed) {
+	if !e.Readable || e.fixedPartial(options.directionDisputed) || e.broadcast() && e.Flags["privateListReply"] && e.Flags["authenticated"] && !options.directionDisputed {
 		return e.rank(), nil
 	}
 	if dispatch == nil {
@@ -83,7 +83,21 @@ func routeOwnerStages(e OwnerEvidence, options routingOptions, dispatch func(sta
 	if !e.valid() {
 		return Ranking{}, errors.New("check the first mail decision")
 	}
+	if options.selectiveReview && (e.accessNotice() || e.Flags["deferredWork"]) && !e.LocalAssignment {
+		result, err := e.fullReview(ReviewStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ReviewStage) })
+		if err == nil && first.Protection == labelAbstain && result.Protection != labelYes {
+			context, reviewErr := e.fullReview(ContextStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ContextStage) })
+			if reviewErr != nil {
+				return Ranking{}, reviewErr
+			}
+			result.Protection = context.Protection
+		}
+		return result, err
+	}
 	initial := e.rank()
+	if options.selectiveReview && !e.LocalAssignment && (e.Flags.has("groupChoice", "operationalRequest", "confirmTerms", "recordedChange") || initial.Work == labelYes && e.Flags["verifyRequest"]) {
+		return e.reviewRequest(dispatch)
+	}
 	if options.selectiveReview && e.routineReply() {
 		return initial, nil
 	}
@@ -265,4 +279,27 @@ func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
 	report.ExtraMicros = charges.KnownMicros
 	report.TotalMicros = base + charges.KnownMicros
 	return report, nil
+}
+
+func (e OwnerEvidence) reviewRequest(dispatch func(stage, purpose OwnerStage) (OwnerVote, error)) (Ranking, error) {
+	request := func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ReviewStage) }
+	mail := checkedMail{OwnerEvidence: e, selective: true}
+	vote, check, err := mail.readCheck(request, CheckStage, true)
+	if err != nil {
+		return Ranking{}, err
+	}
+	confirmed := vote.Work == labelYes && vote.Action == labelYes && check.Action >= .85 && (check.Cited || check.End > check.Start)
+	rejected := vote.Work == labelYes && e.Decision.Action == "no" && vote.Action == "no" && check.Absent >= .9 && !check.Cited && check.End == 0
+	if confirmed || rejected {
+		e.Review = &vote
+		result := e.rank()
+		mail.Context = &vote
+		result.Protection, err = mail.checkedProtection(ReviewStage, result.Protection, check, request)
+		return result, err
+	}
+	result, err := e.fullReview(ReviewStage, request)
+	if vote.Protection == labelYes && err == nil {
+		result.Protection = labelYes
+	}
+	return result, err
 }

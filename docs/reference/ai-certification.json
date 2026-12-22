@@ -1,9 +1,9 @@
 {
   "totals": {
     "sites": 71,
-    "sites_best_current": 39,
+    "sites_best_current": 38,
     "sites_best_partial": 2,
-    "sites_best_stale": 29,
+    "sites_best_stale": 30,
     "sites_absent": 1,
     "scenarios": 446,
     "records": 481,
@@ -15847,9 +15847,9 @@
         "thinking_level": "low"
       },
       "sites": 6,
-      "sites_current": 4,
+      "sites_current": 3,
       "sites_partial": 2,
-      "sites_stale": 0,
+      "sites_stale": 1,
       "runs": 102,
       "passed": 102,
       "reliability": 1,
@@ -30414,24 +30414,8 @@
       "key": "mail_assessment/action_check",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-4-hydrogen",
-          "env": "cloud_frontier",
-          "thinking_level": "low"
-        },
-        "band": "certified",
-        "runs": 18,
-        "passed": 18,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.91638,
-          "upper": 1
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "action_check_ordinary",
@@ -30478,9 +30462,9 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
-          "scenarios_measured": 6,
+          "scenarios_measured": 5,
           "scenarios_total": 6,
           "runs": 18,
           "passed": 18,
@@ -30497,7 +30481,12 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "the prompt this build sends changed under scenario action_check_specific since the record scored it",
+          "stale_cause": {
+            "prompt_changed": [
+              "action_check_specific"
+            ]
+          }
         }
       ]
     },
@@ -50818,16 +50807,16 @@
         "model": "gemini-decision-2",
         "env": "cloud_frontier"
       },
-      "state": "current",
+      "state": "stale",
       "verdict": "certified",
-      "certified_row": true,
+      "certified_row": false,
       "runs": 18,
       "kept": 18,
       "kept_wrong": 0,
       "fallback_rate": 0,
       "fallback_by_reason": {},
       "served_pass_rate": 1,
-      "stale_reason": ""
+      "stale_reason": "the prompt this build sends changed under scenario action_check_specific since the record scored it"
     },
     {
       "task": "mail_assessment",

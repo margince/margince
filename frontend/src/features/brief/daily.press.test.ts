@@ -219,7 +219,7 @@ describe("pressEdition", () => {
       leads: { rows: [], folded: { count: 12 }, dormant_count: 45 },
     });
     expect(columnOf(editionOf(day), "leads")?.rows).toEqual([
-      ["12 more leads, nothing due", ""],
+      ["12 leads, nothing due", ""],
       ["45 dormant leads", ""],
     ]);
     const failed = columnOf(
@@ -233,15 +233,20 @@ describe("pressEdition", () => {
     expect(failed?.rows).toEqual([]);
   });
 
-  it("prints open leads with nothing due in Home's order, with their scores", () => {
+  it("prints open leads with nothing due in Home's order, with the scores the reader may see", () => {
     const open = (id: string, name: string, extra = {}) => ({
-      ...leadRow(id, { name, company: `${name} Ltd`, score: 61 }),
+      ...leadRow(id, {
+        name,
+        company: `${name} Ltd`,
+        score: 61,
+        score_reason: "decision_maker_title",
+      }),
       ...extra,
     });
     const entries = [
       open("l1", "First"),
       open("l2", "Second", { assessment_reason: "Asked for a quote." }),
-      open("l3", "Third"),
+      open("l3", "Third", { score_hidden: true }),
       open("l4", "Fourth"),
     ];
     const edition = editionOf(
@@ -250,6 +255,7 @@ describe("pressEdition", () => {
           rows: [],
           prospects: [entries[1]],
           folded: { count: 4, entries },
+          dormant_count: 2,
         },
       }),
     );
@@ -264,13 +270,16 @@ describe("pressEdition", () => {
       "Third",
       "Fourth",
     ]);
-    const stories = edition.sections
-      .find((section) => section.key === "leads")
-      ?.groups.flatMap((group) => group.stories);
-    expect(stories?.map((story) => story.aside)).toEqual(
-      entries.map(() => `${t("lead.potential")} 61`),
+    const section = edition.sections.find(({ key }) => key === "leads");
+    const facts = section?.groups.flatMap((group) =>
+      group.stories.map((story) => story.facts?.join()),
     );
-    expect(stories?.[1].facts).toEqual([t("daily.leads.revisit")]);
+    const score = /Potential 61\/100 · .*Decision-maker title/;
+    expect(facts?.[0]).toMatch(score);
+    expect(facts?.[1]).toMatch(score);
+    expect(facts?.[1]).toContain(t("daily.leads.revisit"));
+    expect(facts?.[2]).not.toMatch(/Potential|61|Decision-maker/);
+    expect(section?.foot).toContain("6 open leads on Home · 2 dormant leads");
   });
 
   it("prints a failed refresh of a quiet review as unread, not quiet", () => {

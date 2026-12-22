@@ -8,6 +8,8 @@ import (
 	"strings"
 )
 
+const roleList = "list"
+
 // Signals holds only cues that were present when the message arrived.
 type Signals map[string]bool
 
@@ -81,8 +83,8 @@ func RankOwnerMail(rows []OwnerEvidence) ([]Ranking, error) {
 }
 
 func (e OwnerEvidence) valid() bool {
-	if !e.Flags.valid("bulk calendar signature authenticated document sent thread forward marketing ack security sensitive financial personnel legal reply auto service confidential shareNotice discussion followup directQuestion humanFile") ||
-		!valid(e.Direction, labelInbound, labelOutbound, labelUnknown) || !valid(e.Role, labelUnknown, roleDirect, "multiple", "list", "shared", "delegate", "copy", roleAuthor, "declared") {
+	if !e.Flags.valid("bulk calendar signature authenticated document sent thread forward marketing ack security sensitive financial personnel legal reply auto service confidential shareNotice discussion followup directQuestion humanFile privateListReply verifyRequest groupChoice recordedChange operationalRequest confirmTerms accessChange deferredWork") ||
+		!valid(e.Direction, labelInbound, labelOutbound, labelUnknown) || !valid(e.Role, labelUnknown, roleDirect, "multiple", roleList, "shared", "delegate", "copy", roleAuthor, "declared") {
 		return false
 	}
 	if !e.Readable && (e.LocalWork || e.LocalAssignment) || e.LocalAssignment && (e.Role != roleDirect || !e.LocalWork) {
@@ -139,16 +141,21 @@ func (e OwnerEvidence) rank() Ranking {
 	if !e.Readable {
 		return r
 	}
-	if e.Flags["calendar"] || e.broadcast() && !e.listCorrespondence() {
+	if e.Flags["calendar"] || e.broadcast() && !e.listCorrespondence() && !e.Flags["privateListReply"] {
 		r.Work = "no"
 	}
-	if e.broadcast() || e.Flags["calendar"] || e.indirect() {
+	if e.Flags["privateListReply"] && e.broadcast() && e.Flags["authenticated"] {
+		r.Work = labelYes
+	}
+	reviewedChoice := e.Flags["groupChoice"] && e.Role == "multiple" && e.Direction == labelInbound && e.Review != nil && e.Review.Work == labelYes && e.Review.Action == labelYes
+	if e.broadcast() || e.Flags["calendar"] || e.indirect() && !reviewedChoice {
 		r.ActionCandidate = "no"
 	}
 	if e.LocalAssignment || r.ActionCandidate == labelAbstain && e.Flags["directQuestion"] && e.canAskDirectly() && r.Work == labelYes {
 		r.ActionCandidate = labelYes
 	}
-	if r.ActionCandidate == labelYes || e.LocalWork || !e.broadcast() && e.business(topic) {
+	notice := e.Flags.has("recordedChange", "operationalRequest") && (e.Review == nil || e.Review.Work != "no")
+	if r.ActionCandidate == labelYes || e.LocalWork || notice || !e.broadcast() && e.business(topic) {
 		r.Work = labelYes
 	}
 	return r
@@ -160,15 +167,15 @@ func (e OwnerEvidence) indirect() bool {
 
 // A list can carry a business reply, but cannot assign work to an individual.
 func (e OwnerEvidence) listCorrespondence() bool {
-	return e.Role == "list" && e.Direction == labelInbound && e.Flags["authenticated"] &&
+	return e.Role == roleList && e.Direction == labelInbound && e.Flags["authenticated"] &&
 		e.Flags.has("document", "reply") && !e.Flags.has("auto", "calendar", "sent", "forward", marketingCue)
 }
 
-func (e OwnerEvidence) broadcast() bool { return e.Flags["bulk"] || e.Role == "list" }
+func (e OwnerEvidence) broadcast() bool { return e.Flags["bulk"] || e.Role == roleList }
 
 func (e OwnerEvidence) protection() string {
 	f := e.Flags
-	if f["confidential"] || !e.broadcast() && !f[marketingCue] && (f["security"] || f.has("financial", "personnel", "legal", "sensitive") && f.has("reply", "sent")) {
+	if e.accessNotice() || f["privateListReply"] || f["confidential"] || !e.broadcast() && !f[marketingCue] && (f["security"] || f.has("financial", "personnel", "legal", "sensitive") && f.has("reply", "sent")) {
 		return labelYes
 	}
 	result := labelAbstain
@@ -212,4 +219,9 @@ func (e OwnerEvidence) contextualBusiness(topic string) bool {
 		}
 	}
 	return f["reply"] && !f.has("auto", "forward") && valid(topic, "business", "legal", "finance", "personnel", "assignment", "delivered")
+}
+
+func (e OwnerEvidence) accessNotice() bool {
+	f := e.Flags
+	return f["accessChange"] && e.Role == roleDirect && e.Direction == labelInbound && f["auto"] && f["authenticated"] && !e.broadcast() && !f.has("sent", "forward", "calendar", "signature", "discussion")
 }

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { leadArrival } from "../../components/leadinquiry";
+import { leadScoreText } from "../../components/leadscoremark";
 import { activityTimeOfDay } from "../../format/activitywhen";
 import type { ISODate } from "../../format/datepattern";
 import { formatDayLong } from "../../format/format";
@@ -20,6 +21,7 @@ import { meetingGuests, started } from "./brief.schedule";
 import { closeDateText, dealDetails, pipelineGroups } from "./daily.deals";
 import { entryWhen } from "./daily.entry";
 import {
+  openLeadsText,
   quietCards,
   quietLeadLabel,
   quietLeadSay,
@@ -225,11 +227,9 @@ export function dealsSection(
   };
 }
 
-/** A lead's score in words. A notice has none, because no reply earned it. */
+/** A lead's score as the screen says it. A notice has none, because no reply earned it. */
 const potential = (row: HomeLeadRow | QuietLead, words: PressWords) =>
-  isLeadNotice(row)
-    ? undefined
-    : `${words.t("lead.potential")} ${count(row.score, words)}`;
+  isLeadNotice(row) ? undefined : leadScoreText(row, words.t, words.locale);
 
 function leadStory(row: HomeLeadRow, words: PressWords): PressStory {
   const { t, locale, zone } = words;
@@ -261,7 +261,6 @@ function quietStory(
   const { t, locale, zone } = words;
   return {
     title: row.name,
-    aside: potential(row, words),
     meta: joined(
       row.title,
       row.company,
@@ -269,9 +268,12 @@ function quietStory(
     ),
     text: quietLeadSay(row, t).text,
     facts: lines(
-      prospect
-        ? t("daily.leads.revisit")
-        : quietLeadLabel(row, t, locale, zone),
+      joined(
+        prospect
+          ? t("daily.leads.revisit")
+          : quietLeadLabel(row, t, locale, zone),
+        potential(row, words),
+      ),
     ),
   };
 }
@@ -282,7 +284,7 @@ export function leadsSection(
   stale: boolean,
   words: PressWords,
 ): PressSection {
-  const { t, plural } = words;
+  const { t, plural, locale } = words;
   const { rows, waiting = [], folded, dormant_count: dormant = 0 } = data.leads;
   const state = currency(data.sections.leads, rows.length, stale);
   const prospects = data.leads.prospects ?? [];
@@ -308,10 +310,13 @@ export function leadsSection(
     foot: lines(
       caveat(state, t),
       folded && !cards.length && foldedLeadText(folded, words),
-      dormant > 0 &&
-        plural("home.leads.dormant", dormant, {
-          count: count(dormant, words),
-        }),
+      joined(
+        openLeadsText(data.leads, plural, locale),
+        dormant > 0 &&
+          plural("home.leads.dormant", dormant, {
+            count: count(dormant, words),
+          }),
+      ),
     ),
   };
 }

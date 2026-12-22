@@ -266,10 +266,6 @@ func (s *Store) readLeadQueuePage(ctx context.Context, tx pgx.Tx, read leadQueue
 	if err != nil {
 		return nil, storekit.Page{}, fmt.Errorf("count lead: %w", err)
 	}
-	// This page path must stamp writability before offering edits to colleagues’ rows.
-	if err := s.attachLeadRows(ctx, tx, leads); err != nil {
-		return nil, storekit.Page{}, err
-	}
 	page := storekit.Page{Total: matching}
 	if len(leads) > limit {
 		leads = leads[:limit]
@@ -281,6 +277,10 @@ func (s *Store) readLeadQueuePage(ctx context.Context, tx pgx.Tx, read leadQueue
 			return nil, storekit.Page{}, err
 		}
 		page = storekit.Page{HasMore: true, NextCursor: next, Total: matching}
+	}
+	// Build the cursor from the stored score before applying reader masks.
+	if err := s.attachLeadRows(ctx, tx, leads); err != nil {
+		return nil, storekit.Page{}, err
 	}
 	if leads == nil {
 		leads = []crmcontracts.Lead{}
