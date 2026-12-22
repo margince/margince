@@ -56,7 +56,7 @@ These target names are a stable interface: external tooling and its UAT guides c
 | `check-root-gates` / `check-release` | The root script gates below, side by side (`-j$(GATE_JOBS)`, the core count). The list is `ROOT_SCRIPT_GATES` in the root `Makefile` / the release scripts' own tests, side by side, listed in `RELEASE_SCRIPT_GATES`. `check` leaves them out, because only the release workflows run those scripts. Run it after you change one. CI runs it in the `release-scripts` job, and each release workflow runs it before it calls a release script |
 | `build` | `go build ./...` |
 | `vet` | `go vet ./...` |
-| `test` | Unit tests; the fitness gates in `backend/gates/` (license header, write shape, architecture, enum sync, `audit_log` enum coherence, contract `$ref` resolution) run uncached |
+| `test` | Unit tests; the fitness gates in `backend/gates/` (license header, write shape, architecture, enum sync, `audit_log` enum coherence, contract `$ref` resolution) run uncached. Off CI, every `go` command in `backend/` builds or tests at most `GO_P` packages at once (4 by default), because each test binary that imports `compose` needs over a GiB to link |
 | `test-integration` | Real Postgres lane (`-tags integration`): isolation gates across tenants, governed-agent loop, HTTP end-to-end. See [The integration lane](#the-integration-lane) |
 | `test-db-up` | (Re)build the migrated `margince_test` template the parallel lane clones from |
 | `test-it` | Run one integration package on a throwaway clone (+ own MinIO bucket; each test gets its own Redis db): `make test-it DIR=backend/internal/modules/contacts [RUN=TestName]`. The [memory check](../../scripts/test-memory.py) stops the test at `6144 MiB`. Set `IT_MEMORY_MIB` to change the limit. |

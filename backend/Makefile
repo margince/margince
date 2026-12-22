@@ -116,6 +116,13 @@ ifeq (,$(findstring -trimpath,$(GOFLAGS)))
 override GOFLAGS += -trimpath
 export GOFLAGS
 endif
+# -p caps how many packages build, link or run their tests at once. Go's default,
+# one per core, linked eight test binaries that import compose at once: 10.8 GiB.
+GO_P ?= 4
+ifeq (,$(filter -p=%,$(GOFLAGS)))
+override GOFLAGS += -p=$(GO_P)
+export GOFLAGS
+endif
 # -trimpath leaves runtime.GOROOT empty in a `go run` tool such as gen-composition,
 # so the root of the same go is passed in the environment, as in ../Makefile.
 ifeq ($(GOROOT),)
