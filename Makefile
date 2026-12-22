@@ -229,7 +229,8 @@ CHECK_LANES := check-lane-craft check-lane-gates check-lane-backend check-lane-f
 # out until tests hit their timeouts. `CHECK_LANE_JOBS=1 make check` runs the
 # lanes one after the other and keeps the writers first.
 ifeq ($(CI),)
-CHECK_LANE_JOBS ?= $(shell bash scripts/check-width.sh $(words $(CHECK_LANES)))
+# The fallback keeps a failed script from leaving a bare -j, which has no limit.
+CHECK_LANE_JOBS ?= $(or $(shell bash scripts/check-width.sh $(words $(CHECK_LANES))),1)
 else
 CHECK_LANE_JOBS ?= $(words $(CHECK_LANES))
 endif

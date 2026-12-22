@@ -23,6 +23,9 @@ expect 32 5 3
 expect 64 5 5
 expect 64 4 4
 expect 0 5 1
+expect 024 5 2
+expect 08 5 1
+expect 09 5 1
 
 for bad in "" 0 -1 two; do
 	if CHECK_WIDTH_MEM_GIB=16 bash "$WIDTH" $bad >/dev/null 2>&1; then

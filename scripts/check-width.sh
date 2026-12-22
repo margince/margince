@@ -19,7 +19,9 @@ mem_gib() {
 	elif bytes="$(sysctl -n hw.memsize 2>/dev/null)"; then
 		echo $((bytes / 1073741824))
 	elif [[ -r /proc/meminfo ]]; then
-		awk '/^MemTotal:/ { print int($2 / 1048576) }' /proc/meminfo
+		# MemTotal leaves out what the kernel holds back, so it reads just under the
+		# installed size; rounding up gives a 24 GiB machine the width macOS gives it.
+		awk '/^MemTotal:/ { print int(($2 + 1048575) / 1048576) }' /proc/meminfo
 	else
 		echo 0
 	fi
@@ -28,7 +30,8 @@ mem_gib() {
 gib="$(mem_gib)"
 [[ "$gib" =~ ^[0-9]+$ ]] || { echo "check-width.sh: memory must be whole GiB, got '$gib'" >&2; exit 2; }
 
-width=$(((gib - 8) / 8))
+# 10#: a leading zero would make bash read the number as octal.
+width=$(((10#$gib - 8) / 8))
 ((width >= 1)) || width=1
 ((width <= most)) || width="$most"
 echo "$width"

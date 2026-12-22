@@ -235,7 +235,8 @@ endif
 # runs them all, as cache-warm.yml's warm job does, runs fewer at once. A local
 # run takes the width memory allows, as the root `make check` does for lanes.
 ifeq ($(CI),)
-CHECK_LEG_JOBS ?= $(shell bash ../scripts/check-width.sh 4)
+# The fallback keeps a failed script from leaving a bare -j, which has no limit.
+CHECK_LEG_JOBS ?= $(or $(shell bash ../scripts/check-width.sh 4),1)
 else
 CHECK_LEG_JOBS ?= 4
 endif
