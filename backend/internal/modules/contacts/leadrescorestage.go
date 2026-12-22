@@ -40,7 +40,7 @@ func stageLeadRescore(
 		return stagedLeadRescore{}, nil
 	}
 	after := p.After()
-	if !LeadStatus(stagedString(after, leadStatusColumn, string(current.Status))).Open() {
+	if current.ColleagueTestAt != nil || !LeadStatus(stagedString(after, leadStatusColumn, string(current.Status))).Open() {
 		return stagedLeadRescore{}, nil
 	}
 	title := stagedOptionalString(after, "title", current.Title)

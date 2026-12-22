@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	openapitypes "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -566,5 +567,40 @@ func TestBuyerEvidenceNeedsVerificationAndCanBeWithdrawn(t *testing.T) {
 	lead, err := store.GetLead(ctx, id, storekit.LiveOnly)
 	if err != nil || lead.Score != 35 {
 		t.Fatalf("after clear: score %d error %v", lead.Score, err)
+	}
+}
+
+func TestTitleEditsRescoreSalesLeadsButSkipColleagueTests(t *testing.T) {
+	t.Parallel()
+	ctx, store := newLeadScoreEnv(t)
+	const colleague = "tester@team.example"
+	for _, tc := range []struct {
+		email          string
+		score, entries int
+	}{
+		{colleague, 0, 0},
+		{"buyer@outside.example", 15, 2},
+	} {
+		lead, _, err := store.CreateLead(ctx, CreateLeadInput{
+			FullName: new("Alex Webb"), Email: &tc.email, Source: "manual", Status: "new",
+			ColleagueRule: func(_ context.Context, _ pgx.Tx, address string) (bool, error) {
+				return address == colleague, nil
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := ids.From[ids.LeadKind](ids.UUID(lead.Id))
+		edited, err := store.UpdateLead(ctx, id, UpdateLeadInput{Title: new("CEO")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var entries int
+		if err := store.db.Pool().QueryRow(ctx, `SELECT count(*) FROM lead_score_history WHERE lead_id=@lead`, pgx.NamedArgs{leadEntity: id}).Scan(&entries); err != nil {
+			t.Fatal(err)
+		}
+		if edited.Title == nil || *edited.Title != "CEO" || edited.Score != tc.score || entries != tc.entries {
+			t.Errorf("%s after title edit: score %d, history %d, want %d and %d", tc.email, edited.Score, entries, tc.score, tc.entries)
+		}
 	}
 }
