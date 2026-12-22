@@ -257,6 +257,8 @@ When someone sets a higher allowance, three kinds of waiting work run on the nex
 
 Look at a preview of an allowance or model change before you save it. Margince refuses a save if the stored setting has changed after your preview, so you never save against an answer you did not see.
 
+Under **AI usage**, open **Spend** to see how often **Private mail assessment** asks a decision model or calls for a review. One email can prompt several calls. A review can run on its own, even when every decision call succeeded. **Review calls** includes **Cached reviews**, which reuse an answer. These counts cannot tell you how many emails were classified correctly.
+
 **AI usage** and **AI call log** show "AI spend this month against the allowance", and "each model request and its response". **AI usage** also holds the agent passport allowances, and how much each user's agents used. [How much an agent may do](agent-allowances.md) says how they work. Anything that failed for good stays in view in **Background jobs**, on **System health**, instead.
 
 ## AI tool access

@@ -54,6 +54,6 @@ func ObserveOwnerMail(e activities.MailEvidence, signing bool) (OwnerEvidence, b
 			delete(flags, k)
 		}
 	}
-	local := OwnerEvidence{Readable: true, Role: role, Direction: direction, Flags: flags}
+	local := OwnerEvidence{Readable: true, Partial: e.PartialMail(), Role: role, Direction: direction, Flags: flags}
 	return local.WithCurrentText(e.Subject, e.Authored), d.Direction != direction
 }
