@@ -47,7 +47,7 @@ func TestTheWorklistsCopyOfALaneBoundMatchesTheLaneItself(t *testing.T) {
 			// reported itself complete — the truncation flag answers "was
 			// anything dropped", and what the reader lost was dropped at the cut.
 			name:      "relationship decay",
-			ownerFile: "internal/compose/attentionlanesseam.go",
+			ownerFile: "internal/compose/quietrelationships/lane.go",
 			ownerDecl: `decayLaneCap\s*=\s*(\d+)`,
 			copyDecl:  `decayBound\s*=\s*(\d+)`,
 		},

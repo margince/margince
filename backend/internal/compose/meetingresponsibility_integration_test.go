@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/workmeetings"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -61,9 +62,9 @@ func bookHostedMeeting(t *testing.T, e *integration.Env, subject string, at time
 
 func myMeetingsToday(t *testing.T, e *integration.Env, reader ids.UUID) []string {
 	t.Helper()
-	lane := attentionMeetings{store: activities.NewStore(InstallationDB(e.Pool))}
+	lane := workmeetings.Meetings{Store: activities.NewStore(InstallationDB(e.Pool))}
 	rows, _, err := lane.Today(e.As(reader, nil, integration.AdminPerms),
-		attention.MeetingWindow{From: laneDay, Until: laneDay.Truncate(24 * time.Hour).Add(24 * time.Hour)}, 12, attention.TasksMine, ids.UUID{})
+		attention.MeetingWindow{From: integration.LaneDay, Until: integration.LaneDay.Truncate(24 * time.Hour).Add(24 * time.Hour)}, 12, attention.TasksMine, ids.UUID{})
 	if err != nil {
 		t.Fatalf("reading the meeting lane: %v", err)
 	}
@@ -77,11 +78,11 @@ func myMeetingsToday(t *testing.T, e *integration.Env, reader ids.UUID) []string
 func TestOnlyTakingPartMakesAMeetingYours(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	bookHostedMeeting(t, e, "Quarterly review", laneDay.Add(2*time.Hour), e.Rep1, map[ids.UUID]string{
+	bookHostedMeeting(t, e, "Quarterly review", integration.LaneDay.Add(2*time.Hour), e.Rep1, map[ids.UUID]string{
 		e.Rep2: "importer",
 		e.Rep3: "cc",
 	})
-	bookHostedMeeting(t, e, "Workshop", laneDay.Add(4*time.Hour), e.Rep1, map[ids.UUID]string{
+	bookHostedMeeting(t, e, "Workshop", integration.LaneDay.Add(4*time.Hour), e.Rep1, map[ids.UUID]string{
 		e.Rep3: "attendee",
 	})
 
@@ -99,7 +100,7 @@ func TestOnlyTakingPartMakesAMeetingYours(t *testing.T) {
 func TestTheCompanyAndContactPagesNameTheSameRoom(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	clock := func() time.Time { return laneDay }
+	clock := func() time.Time { return integration.LaneDay }
 	company := e.SeedCompany(t, "Halden Werke", nil)
 	guest := e.SeedContact(t, "Greta Guest", nil)
 	cc := e.SeedContact(t, "Carl Copied", nil)
@@ -108,7 +109,7 @@ func TestTheCompanyAndContactPagesNameTheSameRoom(t *testing.T) {
 		t.Fatal(err)
 	}
 	subject := "Rollout planning"
-	at := laneDay.Add(48 * time.Hour)
+	at := integration.LaneDay.Add(48 * time.Hour)
 	row, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "meeting", Subject: &subject, OccurredAt: &at, Source: "manual",
 		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: guest}},
@@ -174,7 +175,7 @@ func meetingRowsOf(t *testing.T, e *integration.Env, reader ids.UUID, now time.T
 func TestAMeetingIsHeldOnlyOnceItsOutcomeSaysSo(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	now := laneDay.Add(3 * time.Hour)
+	now := integration.LaneDay.Add(3 * time.Hour)
 	ownerID := ids.From[ids.UserKind](e.Rep1)
 	conn := integration.OwnerConn(t)
 	newCustomer := func(name, email string) ids.UUID {
@@ -251,11 +252,11 @@ func TestACalendarCopyIsNotTheImportersMeetingButItsAttendeesAre(t *testing.T) {
 	organizer := seatEmail(t, e.Rep2)
 	guest := meetingmap.Actor{Email: "buyer@customer.test"}
 	captureCalendarEvent(t, e, e.Rep1, meetingmap.Event{
-		ID: "evt-copied", Subject: "Colleague's review", StartsAt: laneDay.Add(2 * time.Hour), EndsAt: laneDay.Add(3 * time.Hour),
+		ID: "evt-copied", Subject: "Colleague's review", StartsAt: integration.LaneDay.Add(2 * time.Hour), EndsAt: integration.LaneDay.Add(3 * time.Hour),
 		Organizer: meetingmap.Actor{Email: organizer}, Attendees: []meetingmap.Actor{guest},
 	})
 	captureCalendarEvent(t, e, e.Rep3, meetingmap.Event{
-		ID: "evt-invited", Subject: "Invited review", StartsAt: laneDay.Add(4 * time.Hour), EndsAt: laneDay.Add(5 * time.Hour),
+		ID: "evt-invited", Subject: "Invited review", StartsAt: integration.LaneDay.Add(4 * time.Hour), EndsAt: integration.LaneDay.Add(5 * time.Hour),
 		Organizer: guest, Attendees: []meetingmap.Actor{{Email: seatEmail(t, e.Rep3)}},
 	})
 
@@ -277,10 +278,10 @@ func TestALegacyCalendarRowIsNobodysUntilItsOriginalIsReplayed(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	seedCalendarConnection(t, e)
-	starts := laneDay.Add(36 * time.Hour)
+	starts := integration.LaneDay.Add(36 * time.Hour)
 	seedCapturedMeeting(t, e, "evt-legacy", starts, attendee{email: backfillOwner, response: "accepted", self: true})
 	until := starts.Add(24 * time.Hour)
-	lane := attentionMeetings{store: activities.NewStore(InstallationDB(e.Pool))}
+	lane := workmeetings.Meetings{Store: activities.NewStore(InstallationDB(e.Pool))}
 	read := func() int {
 		rows, _, err := lane.Today(e.As(e.AdminUser, nil, integration.AdminPerms), attention.MeetingWindow{From: starts.Add(-time.Hour), Until: until}, 12, attention.TasksMine, ids.UUID{})
 		if err != nil {
@@ -322,15 +323,15 @@ func TestOnlyAProvenIdentityBindsASeatToACalendarEvent(t *testing.T) {
 	}
 	guest := meetingmap.Actor{Email: "buyer@customer.test"}
 	captureCalendarEvent(t, e, e.Rep1, meetingmap.Event{
-		ID: "evt-declared", Subject: "Desk review", StartsAt: laneDay.Add(2 * time.Hour), EndsAt: laneDay.Add(3 * time.Hour),
+		ID: "evt-declared", Subject: "Desk review", StartsAt: integration.LaneDay.Add(2 * time.Hour), EndsAt: integration.LaneDay.Add(3 * time.Hour),
 		Organizer: guest, Attendees: []meetingmap.Actor{{Email: declared}},
 	})
 	captureCalendarEvent(t, e, e.Rep1, meetingmap.Event{
-		ID: "evt-delivered", Subject: "Forwarded invite", StartsAt: laneDay.Add(4 * time.Hour), EndsAt: laneDay.Add(5 * time.Hour),
+		ID: "evt-delivered", Subject: "Forwarded invite", StartsAt: integration.LaneDay.Add(4 * time.Hour), EndsAt: integration.LaneDay.Add(5 * time.Hour),
 		Organizer: guest, Attendees: []meetingmap.Actor{{Email: delivered}},
 	})
 	captureCalendarEvent(t, e, e.Rep1, meetingmap.Event{
-		ID: "evt-proved", Subject: "Proved invite", StartsAt: laneDay.Add(6 * time.Hour), EndsAt: laneDay.Add(7 * time.Hour),
+		ID: "evt-proved", Subject: "Proved invite", StartsAt: integration.LaneDay.Add(6 * time.Hour), EndsAt: integration.LaneDay.Add(7 * time.Hour),
 		Organizer: guest, Attendees: []meetingmap.Actor{{Email: proved}},
 	})
 
@@ -364,11 +365,11 @@ func TestOnlyAProvenIdentityBindsASeatToACalendarEvent(t *testing.T) {
 func TestAColleagueOnFileAsAContactIsNamedOnceInTheRoom(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	clock := func() time.Time { return laneDay }
+	clock := func() time.Time { return integration.LaneDay }
 	guest := e.SeedContact(t, "Greta Guest", nil)
 	twin := e.SeedContact(t, "Rita Twin", nil)
 	subject := "Rollout planning"
-	at := laneDay.Add(48 * time.Hour)
+	at := integration.LaneDay.Add(48 * time.Hour)
 	row, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "meeting", Subject: &subject, OccurredAt: &at, Source: "manual",
 		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: guest}},

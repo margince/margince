@@ -296,6 +296,52 @@ describe("another tab of the same record", () => {
   });
 });
 
+// Back pressed long can jump past the entries between, onto one at this address.
+describe("a jump between two entries at one address", () => {
+  const TIMELINE = "#/contacts/c-1/timeline";
+  const MEETINGS = "#/contacts/c-1/meetings";
+
+  // The router tells a move by the event the browser fires after it.
+  function arrive(address: string, state: unknown) {
+    act(() => {
+      window.history.pushState(state, "", address);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+  }
+  const jumpTo = (state: unknown) => arrive(TIMELINE, state);
+
+  function visitTimelineTwice() {
+    window.history.replaceState(null, "", TIMELINE);
+    const { container, rerender } = render(<Column address={TIMELINE} />);
+    scrollTo(container, 100);
+    const first = window.history.state;
+    arrive(MEETINGS, null);
+    rerender(<Column address={MEETINGS} />);
+    arrive(TIMELINE, null);
+    rerender(<Column address={TIMELINE} />);
+    scrollTo(container, 900);
+    return { container, first, second: window.history.state };
+  }
+
+  it("returns to the offset of the entry jumped to", () => {
+    const { container, first } = visitTimelineTwice();
+    jumpTo(first);
+    expect(offsetOf(container)).toBe(100);
+  });
+
+  it("goes on remembering each entry's own offset", () => {
+    const { container, first, second } = visitTimelineTwice();
+    jumpTo(first);
+    scrollTo(container, 250);
+    // A scroll alone reads as a clamp here, where no content has a height.
+    container.firstElementChild?.dispatchEvent(new Event("wheel"));
+    jumpTo(second);
+    expect(offsetOf(container)).toBe(900);
+    jumpTo(first);
+    expect(offsetOf(container)).toBe(250);
+  });
+});
+
 describe("a lane kept for the whole load", () => {
   function Drawer({ address }: Readonly<{ address: string }>) {
     const column = useRef<HTMLDivElement>(null);
