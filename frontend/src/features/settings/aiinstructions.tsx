@@ -112,10 +112,8 @@ function InstructionForm({
   const [text, setText] = useState(saved.instruction);
   const [business, setBusiness] = useState(saved.count_as_business);
   const [notBusiness, setNotBusiness] = useState(saved.count_as_not_business);
-  const empty =
-    text.trim() === "" && business.length + notBusiness.length === 0;
   return (
-    <div className="form-stack">
+    <form className="form-stack" onSubmit={(e) => e.preventDefault()}>
       <Field
         label={t("aiInstructions.textLabel")}
         hint={t("aiInstructions.textHint")}
@@ -155,7 +153,7 @@ function InstructionForm({
             })
           : t("aiInstructions.neverChanged")}
       </p>
-      <div className="button-row">
+      <div className="form-actions">
         <Button
           pending={save.isPending}
           onClick={() =>
@@ -170,7 +168,6 @@ function InstructionForm({
         </Button>
         <Button
           variant="ghost"
-          disabled={saved.configuration === "core" && empty}
           pending={save.isPending}
           onClick={() => save.mutate({ instruction: "" })}
         >
@@ -178,7 +175,7 @@ function InstructionForm({
         </Button>
       </div>
       <WriteRefused titleKey="aiInstructions.failed" error={save.error} />
-    </div>
+    </form>
   );
 }
 

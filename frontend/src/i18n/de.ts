@@ -19919,10 +19919,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "account.chatConfirm": "Mit Code bestätigen",
   "account.chatRemove": "Entfernen",
   "account.chatRemoved": "Konto entfernt",
-  "aiInstructions.title": "Ihre Anweisungen für die Mail-Entscheidung",
+  "aiInstructions.title": "Deine Anweisungen für die Mail-Entscheidung",
   "aiInstructions.help":
-    "Ergänzen Sie die Standardentscheidung um eigene Worte. Sie gelten nur für Ihr Postfach. Sie ändern nie das Antwortformat, eine Sicherheitsregel oder wer eine Mail lesen darf.",
-  "aiInstructions.textLabel": "Ihre Anweisungen",
+    "Ergänze die Standardentscheidung um eigene Worte. Diese gelten nur für dein Postfach. Diese ändern nie das Antwortformat, eine Sicherheitsregel oder wer eine Mail lesen darf.",
+  "aiInstructions.textLabel": "Deine Anweisungen",
   "aiInstructions.textHint":
     "Bis zu 600 Zeichen. Die Mailarten unten gelten auch bei leerem Text.",
   "aiInstructions.businessLegend": "Diese Mailarten als geschäftlich werten",
@@ -19935,7 +19935,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.clear": "Meine Anweisungen löschen",
   "aiInstructions.saved": "Anweisungen gespeichert",
   "aiInstructions.cleared": "Anweisungen gelöscht",
-  "aiInstructions.failed": "Ihre Anweisungen konnten nicht gespeichert werden",
+  "aiInstructions.failed": "Deine Anweisungen konnten nicht gespeichert werden",
   "aiInstructions.kind.business": "Geschäftlich",
   "aiInstructions.kind.schedule": "Termin",
   "aiInstructions.kind.delivered": "Lieferung oder Versand",
