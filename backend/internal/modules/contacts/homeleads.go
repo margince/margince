@@ -31,19 +31,21 @@ const homeLeadRows = 500
 
 // HomeLead is one open lead as Home draws it.
 type HomeLead struct {
-	ID               ids.UUID
-	Version          int64
-	Name             string
-	Company          *string
-	Title            *string
-	Status           string
-	AssessmentStatus string
-	UpcomingMeeting  *ids.UUID
-	LastActivityAt   *time.Time
-	LastCaptureAt    *time.Time
-	ActivityIDs      []ids.UUID
-	Score            int
-	OwnerID          *ids.UUID
+	ID                  ids.UUID
+	Version             int64
+	Name                string
+	Company             *string
+	Title               *string
+	Status              string
+	AssessmentStatus    string
+	UpcomingMeeting     *ids.UUID
+	LastActivityAt      *time.Time
+	LastCaptureAt       *time.Time
+	ActivityIDs         []ids.UUID
+	Score               int
+	ScoreReason         *string
+	ScoreOverrideReason *string
+	OwnerID             *ids.UUID
 	// Source is the channel the lead arrived by, Origin the label of its origin.
 	Source    string
 	Origin    *string
@@ -135,7 +137,7 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 	}
 	query := `SELECT id, version,
 			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
-			NULLIF(btrim(title), ''), status, score, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
+			NULLIF(btrim(title), ''), status, score, ` + leadScoreReasonSQL + `, score_override_reason, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
 			COALESCE(email, '') <> '', COALESCE(phone, '') <> '', COALESCE(phone, ''),
 			` + leadOwesAReplySQL + `, routed_at, first_response_at,
 			` + leadAssessmentSQL(ctx, true, arg) + `,
@@ -177,14 +179,16 @@ const (
 
 // homeLeadWithheld blanks what each maskable lead field shows on a Home row.
 var homeLeadWithheld = map[string]func(*HomeLead){
-	maskFullName:    func(l *HomeLead) { l.Name = "" },
-	fieldTitle:      func(l *HomeLead) { l.Title = nil },
-	maskCompany:     func(l *HomeLead) { l.Company = nil },
-	maskScore:       func(l *HomeLead) { l.Score = 0 },
-	maskSource:      func(l *HomeLead) { l.Source, l.Origin = "", nil },
-	maskEmail:       func(l *HomeLead) { l.HasEmail = false },
-	maskPhone:       func(l *HomeLead) { l.HasPhone, l.Phone = false, "" },
-	maskTaskSubject: func(l *HomeLead) { l.NextTaskSubject = nil },
+	maskFullName:                 func(l *HomeLead) { l.Name = "" },
+	fieldTitle:                   func(l *HomeLead) { l.Title = nil },
+	maskCompany:                  func(l *HomeLead) { l.Company = nil },
+	maskScore:                    func(l *HomeLead) { l.Score, l.ScoreReason, l.ScoreOverrideReason = 0, nil, nil },
+	"score_reason":               func(l *HomeLead) { l.ScoreReason = nil },
+	leadScoreOverrideReasonField: func(l *HomeLead) { l.ScoreOverrideReason = nil },
+	maskSource:                   func(l *HomeLead) { l.Source, l.Origin = "", nil },
+	maskEmail:                    func(l *HomeLead) { l.HasEmail = false },
+	maskPhone:                    func(l *HomeLead) { l.HasPhone, l.Phone = false, "" },
+	maskTaskSubject:              func(l *HomeLead) { l.NextTaskSubject = nil },
 }
 
 // withholdHomeLeadFields applies the reader's field masks to the rows, as the
@@ -225,7 +229,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	var openTasks int
 	var nextTask []byte
 	var dueAt *time.Time
-	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Title, &l.Status, &l.Score, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
+	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Title, &l.Status, &l.Score, &l.ScoreReason, &l.ScoreOverrideReason, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
 		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &routedAt, &firstResponseAt, assessment.scan(),
 		pgtype.CompositeFields{&openTasks, &nextTask, &dueAt}, &l.ContactIDs); err != nil {
 		return l, err

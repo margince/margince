@@ -44,12 +44,10 @@ function scoreReason(lead: Score, t: Translator) {
 
 export function LeadScoreMark({
   lead,
-  pendingReason,
   showReason,
   tabStop = false,
 }: Readonly<{
   lead: Score;
-  pendingReason?: string;
   showReason?: boolean;
   tabStop?: boolean;
 }>) {
@@ -61,7 +59,7 @@ export function LeadScoreMark({
   const label = [
     `${t("lead.potential")} ${score}/100`,
     band && t(band.word),
-    pendingReason ?? scoreReason(lead, t),
+    scoreReason(lead, t),
   ]
     .filter(Boolean)
     .join(" · ");

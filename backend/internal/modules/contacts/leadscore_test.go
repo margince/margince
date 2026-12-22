@@ -216,3 +216,51 @@ func TestABookingAheadScoresItsBaseValue(t *testing.T) {
 		}
 	}
 }
+
+func TestLeadRoleCountsOnceAndBelongsToThePerson(t *testing.T) {
+	for _, tc := range []struct {
+		title  string
+		points int
+		factor string
+	}{
+		{"Executive Assistant to Chief Executive Officer", 0, ""},
+		{"Assistant to the CEO", 0, ""},
+		{"Chief of Staff", 0, ""},
+		{"Studio", 0, ""},
+		{"Product Owner", 5, "manager_title"},
+		{"Business Development Manager", 5, "manager_title"},
+		{"Head of Sales", 10, "department_lead_title"},
+		{"Operations Director", 10, "department_lead_title"},
+		{"Geschäftsführerin / Managing Director", 15, "decision_maker_title"},
+		{"Co-founder & CTO", 15, "decision_maker_title"},
+	} {
+		got := ScoreLeadDetail(tc.title, SourceIntentNeutral, nil, time.Time{})
+		if got.Score != tc.points || len(got.Factors) > 1 || (len(got.Factors) == 1 && got.Factors[0].Factor != tc.factor) {
+			t.Errorf("%q scored %+v", tc.title, got)
+		}
+	}
+}
+
+func TestRecentBookingOutweighsRoleAlone(t *testing.T) {
+	now := time.Date(2026, 8, 22, 0, 0, 0, 0, time.UTC)
+	score := func(kind string, days int) LeadScoring {
+		return ScoreLeadDetail("Account Manager", SourceIntentNeutral, []BehavioralSignal{
+			{Kind: kind, OccurredAt: now.AddDate(0, 0, -days), ActivityID: ids.New[ids.ActivityKind]()},
+		}, now)
+	}
+	booked := score("meeting_booked", 22)
+	if booked.Score != 21 || booked.Score <= ScoreLeadDetail("CEO", SourceIntentNeutral, nil, now).Score || len(booked.Factors) != 2 {
+		t.Fatalf("booking and role = %+v", booked)
+	}
+	if score("meeting_booked", 60).Score != 15 || score("meeting_held", 60).Score != 20 || score("meeting_booked", 365).Score != 5 {
+		t.Fatal("meetings must fade with age and attendance must count more than a booking")
+	}
+}
+
+func TestHomeScoreMaskWithholdsItsReasons(t *testing.T) {
+	lead := HomeLead{Score: 25, ScoreReason: new("reply"), ScoreOverrideReason: new("Contacted sales")}
+	homeLeadWithheld[maskScore](&lead)
+	if lead.Score != 0 || lead.ScoreReason != nil || lead.ScoreOverrideReason != nil {
+		t.Fatal("masked score disclosed its evidence")
+	}
+}

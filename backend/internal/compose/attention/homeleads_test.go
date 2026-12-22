@@ -474,3 +474,21 @@ func TestHomeAndMyLeadsSharePotentialOrderBeforeThePageCut(t *testing.T) {
 		}
 	}
 }
+
+func TestMeetingEvidenceOutranksTitleOnlyBeforeReview(t *testing.T) {
+	day := leadDay()
+	owner := ids.NewV7()
+	contact := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Owner", Score: 15, ScoreReason: new("decision_maker_title"), AssessmentStatus: "review"}
+	booked := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Guest", Score: 21, ScoreReason: new("meeting_booked"), AssessmentStatus: "review"}
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
+		{Obligation: "lead:" + contact.ID.String(), Action: crmcontracts.HomeDecisionActionSkip, LeadEngagement: new(crmcontracts.LeadEngagementColleague), Why: "A colleague met them."},
+	}}
+	leads := []contacts.HomeLead{contact, booked}
+	home := homeLeadSection(leads, day)
+	if home.Folded == nil || home.Folded.Entries == nil || len(*home.Folded.Entries) != 2 || ids.UUID((*home.Folded.Entries)[0].Id) != booked.ID || home.Prospects != nil {
+		t.Fatalf("a booking is context, not proof of a purchase: %+v", home)
+	}
+	if order := LeadOrder(leads, day.asOf, day.review); len(order) != 2 || order[0] != booked.ID {
+		t.Fatalf("unexpected order: %v", order)
+	}
+}

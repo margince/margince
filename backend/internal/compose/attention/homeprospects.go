@@ -16,18 +16,26 @@ func quietPriority(entry homeLeadEntry) int {
 		return 0
 	}
 	if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(entry.lead.AssessmentStatus)) || (d.LeadIntent != nil && *d.LeadIntent == crmcontracts.LeadIntentSpam) {
-		return 3
+		return 4
 	}
 	if d.LeadEngagement != nil {
 		switch *d.LeadEngagement {
 		case crmcontracts.LeadEngagementRejection, crmcontracts.LeadEngagementIrrelevant:
-			return 3
+			return 4
+		}
+	}
+	// An unanswered review must not put a recent booking behind a title alone.
+	l := entry.lead
+	if l.ScoreReason != nil && l.ScoreOverrideReason == nil && l.Score > 0 && !outsideSales(d.LeadIntent) && colleagueLeadRank(d) == 0 {
+		switch *l.ScoreReason {
+		case "meeting_booked", "meeting_held", "reply":
+			return 1
 		}
 	}
 	if d.Why == "" {
-		return 2
+		return 3
 	}
-	return 1
+	return 2
 }
 
 func colleagueLeadRank(d crmcontracts.HomeDecision) int {

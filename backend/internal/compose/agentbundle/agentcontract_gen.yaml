@@ -47028,11 +47028,12 @@ components:
         factor:
           type: string
           description: |-
-            The named factor: a fit term (`decision_maker_title`, `high_intent_source`,
+            The named factor: a fit term (`decision_maker_title`, `department_lead_title`,
+            `manager_title`, `high_intent_source`,
             `low_intent_source`), a behavioral kind (`reply`, `meeting_held`,
             `meeting_booked`), or a human-provided one (`manual:<factor>`).
         points: {type: number, description: 'Contribution after decay. May be negative (low_intent_source).'}
-        base_points: {type: [number, 'null'], description: 'The undecayed base for a behavioral factor, so a client can render `raw · 2^(−days/14)`. Null for a fit or manual factor, which do not decay.'}
+        base_points: {type: [number, 'null'], description: 'The undecayed points per event. Meeting points halve every 60 days and other activity points every 14 days. Null for a fit or manual factor, which do not decay.'}
         source_activity_ids:
           type: array
           items: {type: string, format: uuid}

@@ -364,8 +364,12 @@ func TestHomeLeadsDoNotCountAMailTheLeadOnlyWasCopiedOnOrThatWentToSomeoneElse(t
 func TestHomeLeadHistoryRespectsTitleMask(t *testing.T) {
 	t.Parallel()
 	w := newLeadWorld(t)
+	id := ids.NewV7()
 	if _, err := w.owner.Exec(context.Background(), `INSERT INTO lead (id, full_name, title, email, status, source, captured_by, owner_id, created_at, score)
- VALUES ($1, 'Ari Example', 'Director', 'ari@example.org', 'new', 'import', 'human:x', $2, $3, 15)`, ids.NewV7(), w.e.Rep1, w.now.AddDate(0, 0, -2)); err != nil {
+ VALUES ($1, 'Ari Example', 'Director', 'ari@example.org', 'new', 'import', 'human:x', $2, $3, 15)`, id, w.e.Rep1, w.now.AddDate(0, 0, -2)); err != nil {
+		t.Fatal(err)
+	}
+	if err := contacts.NewStore(w.e.DB()).RecomputeLeadScore(w.seller(w.e.Rep1), ids.From[ids.LeadKind](id), w.now); err != nil {
 		t.Fatal(err)
 	}
 	section := w.home(w.seller(w.e.Rep1)).Leads
@@ -376,8 +380,11 @@ func TestHomeLeadHistoryRespectsTitleMask(t *testing.T) {
 	if visible == nil || len(*visible) != 1 || (*visible)[0].Title == nil || *(*visible)[0].Title != "Director" {
 		t.Fatalf("visible = %+v", visible)
 	}
-	masked := w.home(w.maskedSeller(w.e.Rep1, "title")).Leads.Folded.Entries
-	if masked == nil || len(*masked) != 1 || (*masked)[0].Title != nil {
+	if row := (*visible)[0]; row.Score != 10 || row.ScoreReason == nil || *row.ScoreReason != "department_lead_title" {
+		t.Fatalf("missing title score and explanation: %+v", row)
+	}
+	masked := w.home(w.maskedSeller(w.e.Rep1, "title", "score")).Leads.Folded.Entries
+	if masked == nil || len(*masked) != 1 || (*masked)[0].Title != nil || (*masked)[0].ScoreReason != nil {
 		t.Fatalf("masked = %+v", masked)
 	}
 }

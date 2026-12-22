@@ -59276,8 +59276,14 @@ type HomeLeadRow struct {
 	Reply *HomeLeadReply `json:"reply,omitempty"`
 
 	// Score The lead score. The screen reads the band from it.
-	Score  int `json:"score" maximum:"100" minimum:"0"`
-	Source struct {
+	Score int `json:"score" maximum:"100" minimum:"0"`
+
+	// ScoreOverrideReason The visible reason for a manually assigned score.
+	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
+
+	// ScoreReason The leading factor from the same score history as the lead list.
+	ScoreReason *string `json:"score_reason,omitempty"`
+	Source      struct {
 		// Channel The channel the lead arrived by.
 		Channel string `json:"channel"`
 
@@ -59407,6 +59413,12 @@ type HomeQuietLead struct {
 	// PreviewBasis The visible evidence for showing this lead without a sales recommendation.
 	PreviewBasis *HomeQuietLeadPreviewBasis `json:"preview_basis,omitempty"`
 	Score        int                        `json:"score"`
+
+	// ScoreOverrideReason The visible reason for a manually assigned score.
+	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
+
+	// ScoreReason The leading factor from the same score history as the lead list.
+	ScoreReason *string `json:"score_reason,omitempty"`
 
 	// SharedEmailAt A recent human email addressed to this lead by someone else. Context only, never a reply.
 	SharedEmailAt *time.Time `json:"shared_email_at,omitempty"`
@@ -62649,10 +62661,11 @@ type LeadScoreExplanation struct {
 // BEFORE the rounding and clamping that produce the stored score, so the rows sum to
 // `raw_sum`, never, on their own, to `score_computed`.
 type LeadScoreFactor struct {
-	// BasePoints The undecayed base for a behavioral factor, so a client can render `raw · 2^(−days/14)`. Null for a fit or manual factor, which do not decay.
+	// BasePoints The undecayed points per event. Meeting points halve every 60 days and other activity points every 14 days. Null for a fit or manual factor, which do not decay.
 	BasePoints *float32 `json:"base_points,omitempty"`
 
-	// Factor The named factor: a fit term (`decision_maker_title`, `high_intent_source`,
+	// Factor The named factor: a fit term (`decision_maker_title`, `department_lead_title`,
+	// `manager_title`, `high_intent_source`,
 	// `low_intent_source`), a behavioral kind (`reply`, `meeting_held`,
 	// `meeting_booked`), or a human-provided one (`manual:<factor>`).
 	Factor string `json:"factor"`
