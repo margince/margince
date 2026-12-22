@@ -301,7 +301,9 @@ export const DeclaredFaces: Story = {
     <div style={ladder}>
       {[
         ...new Set(
-          [...document.fonts].map(({ family, weight }) => `${family} ${weight}`),
+          [...document.fonts].map(
+            ({ family, weight }) => `${family} ${weight}`,
+          ),
         ),
       ].map((face) => (
         <div key={face}>{face}</div>
