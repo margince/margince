@@ -962,21 +962,11 @@
 .daily-lead-card-top {
   margin-block-end: var(--space-2);
 }
-.daily-lead-score {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
 .daily-lead-state {
   font-weight: var(--fontWeightMedium);
 }
 .daily-lead-card[data-tone="danger"] .daily-lead-state {
   color: var(--dangerText);
-}
-.daily-score {
-  padding: 0 var(--space-1);
-  border-radius: var(--r-xs);
-  background: var(--bgInset);
 }
 .daily-lead-due {
   color: var(--textSecondary);

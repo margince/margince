@@ -6762,12 +6762,16 @@ export const en = {
   "lead.assessment.dormantWhy":
     "Imported lead with no recorded activity or open task.",
   "lead.assessment.prospect": "Prospect",
-  "lead.assessment.prospectWhy": "No active conversation yet.",
+  "lead.assessment.prospectWhy":
+    "There is no active conversation yet. Check how the lead came in before making an introduction.",
   "lead.assessment.review": "Review",
+  "lead.assessment.roleWhy":
+    "The recorded role is {title}. Check the conversation for a request or introduction before reaching out.",
   "lead.assessment.reviewWhy":
-    "No confirmed buying interest in the available review.",
+    "There is no confirmed buying interest here. Check the latest activity for a request or a reason to reconnect.",
   "lead.assessment.waiting": "Awaiting reply",
-  "lead.assessment.waitingWhy": "Your team sent the last message.",
+  "lead.assessment.waitingWhy":
+    "Your team sent the last message. Check what you agreed before following up.",
   "lead.assessment.failed": "Delivery failed",
   "lead.assessment.failedWhy": "Check the email address before trying again.",
   "lead.assessment.automatic": "Automatic reply",
@@ -6802,6 +6806,8 @@ export const en = {
     "The saved score counts a reply that the latest evidence does not confirm.",
   "lead.scoreNotStoredYet":
     "The breakdown for this score is not stored yet. The next update shows it.",
+  "lead.scoreUnavailable": "Score details unavailable",
+  "daily.leads.reconnect": "Worth reconnecting",
   "lead.scoreLoading": "Loading score factors…",
   "lead.scoreNoFactors": "No factors counted toward this score yet.",
   "lead.scoreSources": "{count} activities",

@@ -6684,12 +6684,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.assessment.dormantWhy":
     "Lead đã nhập chưa có hoạt động hay việc cần làm nào.",
   "lead.assessment.prospect": "Lead chưa liên hệ",
-  "lead.assessment.prospectWhy": "Chưa có cuộc trao đổi nào đang diễn ra.",
+  "lead.assessment.prospectWhy":
+    "Chưa có cuộc trao đổi nào đang diễn ra. Hãy xem nguồn của lead trước khi giới thiệu.",
   "lead.assessment.review": "Cần xem lại",
+  "lead.assessment.roleWhy":
+    "Chức danh đã ghi là {title}. Trước khi liên hệ, hãy xem cuộc trao đổi có yêu cầu hay lời giới thiệu nào không.",
   "lead.assessment.reviewWhy":
-    "Đánh giá hiện có chưa xác nhận nhu cầu mua hàng.",
+    "Chưa có xác nhận về nhu cầu mua. Hãy xem hoạt động gần nhất để tìm yêu cầu hoặc lý do liên hệ lại.",
   "lead.assessment.waiting": "Đang chờ trả lời",
-  "lead.assessment.waitingWhy": "Nhóm của bạn đã gửi tin nhắn gần nhất.",
+  "lead.assessment.waitingWhy":
+    "Nhóm của bạn đã gửi tin nhắn gần nhất. Hãy xem lại thỏa thuận trước khi liên hệ tiếp.",
   "lead.assessment.failed": "Gửi không thành công",
   "lead.assessment.failedWhy": "Kiểm tra địa chỉ email trước khi gửi lại.",
   "lead.assessment.automatic": "Trả lời tự động",
@@ -6724,6 +6728,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Điểm đã lưu tính cả một phản hồi chưa được xác nhận.",
   "lead.scoreNotStoredYet":
     "Chưa lưu phần phân tích của điểm này. Lần cập nhật tới sẽ hiển thị.",
+  "lead.scoreUnavailable": "Không có chi tiết điểm",
+  "daily.leads.reconnect": "Nên liên hệ lại",
   "lead.scoreLoading": "Đang tải các yếu tố tính điểm…",
   "lead.scoreNoFactors": "Chưa có yếu tố nào được tính vào điểm này.",
   "lead.scoreSources": "{count} hoạt động",
