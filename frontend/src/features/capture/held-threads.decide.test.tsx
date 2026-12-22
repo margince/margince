@@ -144,15 +144,15 @@ describe("an Undo that fails while a newer Undo is on offer", () => {
     await button(en["common.undo"]);
 
     await answer(1, failed.respond);
-    await button(en["common.retry"]);
+    const retry = await button(en["common.retry"]);
     expect(screen.getByRole("status")).toHaveTextContent(failed.says);
     const failureDot = toastDot();
 
-    await user.click(await button(en["common.retry"]));
+    await user.click(retry);
     await waitFor(() => expect(sent).toHaveLength(4));
     expect(keptKeys(3)).toEqual(failed.retries);
 
-    await user.click(await button(en["common.undo"]));
+    await user.click(screen.getByRole("button", { name: en["common.undo"] }));
     await waitFor(() => expect(sent).toHaveLength(5));
     expect(keptKeys(4)).toEqual(["b"]);
     expect(failureDot).toHaveClass("toast-dot-danger");
