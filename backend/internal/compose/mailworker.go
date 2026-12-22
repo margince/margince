@@ -88,21 +88,20 @@ func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Serv
 		_, disposition := mailOutcome(stop, nil)
 		return l.Checkpoint(ctx, tx, disposition)
 	})
-	if itemErr == nil && err != nil {
-		return err
-	}
-	if itemErr != nil || claimed {
+	if itemErr != nil || (claimed && err == nil) {
 		if claimed {
 			stop, itemErr = reviewOwnerMail(reader, db, store, owner, l, snapshot, start)
 		}
 		var disposition capture.MailDisposition
 		stop, disposition = mailOutcome(stop, itemErr)
-		if err := db.Tx(ctx, func(tx pgx.Tx) error { return l.Checkpoint(ctx, tx, disposition) }); err != nil {
-			return err
-		}
+		err = db.Tx(ctx, func(tx pgx.Tx) error { return l.Checkpoint(ctx, tx, disposition) })
+	}
+	if err != nil && stop != mailFailed {
+		stop, _ = mailOutcome("", err)
+		itemErr = err
 	}
 	logMailResult(ctx, l, start, stop, itemErr)
-	return nil
+	return err
 }
 
 func logMailResult(ctx context.Context, l capture.MailLease, start time.Time, stop string, err error) {
