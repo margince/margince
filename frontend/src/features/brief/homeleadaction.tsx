@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Mail, Phone } from "lucide-react";
 import { useState } from "react";
-import { api } from "../../api/client";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { Button } from "../../design-system/atoms";
@@ -13,12 +12,12 @@ import { useT } from "../../i18n";
 import { useClaimRecord } from "../../lib/claimrecord";
 import { homeDealsKey } from "../../lib/homedeals";
 import { labelFor } from "../../lib/labelfor";
-import { leadKey } from "../../lib/leadkeys";
 import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
-import { problemCodeOf, unwrap } from "../../lib/problem";
+import { problemCodeOf } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { useWriteTo } from "../../lib/writeto";
 import { type HomeLeadRow, leadActionKind } from "./homeleadrow";
+import { useHomeLead } from "./homeleadscore";
 
 /** Opens the composer filed under the lead, or the lead when nothing hosts one. */
 function useReply(id: string): () => void {
@@ -46,12 +45,7 @@ const callLead = (id: string) =>
 
 /** Who owns the lead now, read once another seat has taken it first. */
 function useOwnerName(id: string, enabled: boolean): string | undefined {
-  const owner = useQuery({
-    queryKey: leadKey(id),
-    queryFn: async () =>
-      unwrap(await api.GET("/leads/{id}", { params: { path: { id } } })),
-    enabled,
-  });
+  const owner = useHomeLead(id, enabled);
   const { options } = useRecordOwnerOptions(enabled);
   const ownerId = owner.data?.owner_id;
   return options.find((option) => option.value === ownerId)?.label;
