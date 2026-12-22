@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type FocusEvent, useState } from "react";
 import { api } from "../../api/client";
 import { LeadScoreMark } from "../../components/leadscoremark";
 import { useT } from "../../i18n";
@@ -25,7 +25,8 @@ export function useHomeLeadScore(
   const [focused, setFocused] = useState(false);
   return {
     focusProps: {
-      onFocus: () => setFocused(true),
+      onFocus: (event: FocusEvent<HTMLElement>) =>
+        setFocused(event.target.matches(":focus-visible")),
       onBlur: () => setFocused(false),
     },
     mark: hidden ? null : <HomeLeadScore lead={lead} focused={focused} />,

@@ -73,7 +73,10 @@ it("shows a late first reply as overdue and a running one as time left", async (
 });
 
 it("marks an unassigned lead and offers the two take buttons", async () => {
+  // Focus returns to the card after closing the drawer, exposing the score reason.
   stubApi({
+    "GET /leads/a": () => jsonResponse(leadRow("a")),
+    "GET /leads/b": () => jsonResponse(leadRow("b")),
     "GET /home/deals": () =>
       jsonResponse(
         homeWith(

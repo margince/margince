@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { armHoverIntent } from "../../design-system/hoverintent-testing";
@@ -428,7 +428,7 @@ it.each([
     expect(ring).not.toHaveAccessibleName(/Loading/);
     if (focus) {
       const link = screen.getByRole("link", { name: /Morgan/ });
-      fireEvent.focus(link);
+      act(() => link.focus());
       expect(
         await within(link).findByText(/Decision-maker title/, {
           selector: '[role="status"]',
