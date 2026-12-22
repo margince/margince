@@ -181,6 +181,10 @@
   flex: 1 1 22rem;
   min-inline-size: 0;
 }
+/* Two bubbles keep the step two bubbles keep in any list. */
+.focus-card-move-text[data-said] {
+  gap: var(--space-2);
+}
 .focus-card-move,
 .focus-card-row-title {
   display: flex;

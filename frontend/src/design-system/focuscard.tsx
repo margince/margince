@@ -349,9 +349,10 @@ function StepBody({
   // The step in the slot, at headline size; the others are rows under it.
   lead?: boolean;
 }>) {
+  const said = (lead && step.voice?.sub) || undefined;
   return (
     <div className={lead ? "focus-card-move-body" : "focus-card-row"}>
-      <div className="focus-card-move-text">
+      <div className="focus-card-move-text" data-said={said}>
         <p className={lead ? "focus-card-move" : "focus-card-row-title"}>
           {step.voice?.title ? (
             <Voice as="span" kind="suggestion">
@@ -376,7 +377,7 @@ function StepBody({
         )}
         {(step.sub || step.insight) && (
           <span className="focus-card-sub">
-            {lead && step.voice?.sub ? (
+            {said ? (
               <Voice as="span" kind="insight">
                 {step.sub}
               </Voice>

@@ -1143,10 +1143,13 @@ div.daily-deal-say {
   padding: var(--space-5) var(--space-6);
 }
 .daily-strip-words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
   min-inline-size: 0;
 }
 .daily-strip-title {
-  margin: 0 0 var(--space-1);
+  margin: 0;
 }
 
 /* A front-page section with nothing in it: one ruled line and the way to add. */

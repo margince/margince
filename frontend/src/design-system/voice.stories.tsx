@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
+import { LocaleProvider } from "../i18n";
 import { Voice, type VoiceKind } from "./voice";
 
 const meta: Meta<typeof Voice> = {
@@ -19,6 +20,14 @@ export default meta;
 
 type Story = StoryObj<typeof Voice>;
 
+function bubbleParts(holder: Element) {
+  const bubble = holder.querySelector(".voice-bubble");
+  const chip = holder.querySelector(".voice-name");
+  const words = holder.querySelector(".voice-words");
+  if (!bubble || !chip || !words) throw new Error("no whole bubble drawn");
+  return { bubble, chip, words };
+}
+
 export const Sentence: Story = {};
 
 export const OneLine: Story = {
@@ -27,25 +36,44 @@ export const OneLine: Story = {
     children: "Call Behamics about the retainer renewal",
   },
   play: async ({ canvasElement }) => {
-    // browser: layout, one line of words makes a 54px bubble with a 20px chip
-    const bubble = canvasElement.querySelector(".voice-bubble");
-    const chip = canvasElement.querySelector(".voice-name");
-    const words = canvasElement.querySelector(".voice-words");
-    if (!bubble || !chip || !words?.firstChild)
-      throw new Error("no bubble drawn");
+    // browser: layout, one line of words is a 29px bubble, its chip 5px from the corner
+    const { bubble, chip, words } = bubbleParts(canvasElement);
     const box = bubble.getBoundingClientRect();
-    const said = document.createRange();
-    said.selectNodeContents(words);
-    await expect(box.height).toBeCloseTo(54, 1);
-    await expect(chip.getBoundingClientRect().height).toBeCloseTo(20, 1);
-    await expect(said.getBoundingClientRect().left - box.left).toBeCloseTo(
-      8,
+    const name = chip.getBoundingClientRect();
+    await expect(box.height).toBeCloseTo(29, 1);
+    await expect(name.height).toBeCloseTo(20, 1);
+    await expect(name.top - box.top).toBeCloseTo(5, 1);
+    await expect(name.left - box.left).toBeCloseTo(5, 1);
+    await expect(words.getClientRects()[0]?.left).toBeGreaterThan(name.right);
+  },
+};
+
+// Words that wrap go on under the chip, as in any running text.
+export const Wrapped: Story = {
+  render: () => (
+    <div style={{ inlineSize: "18rem" }}>
+      <Voice kind="insight">
+        Mareike has not answered the proposal you sent last week. Check with
+        Tomas before you follow up with Ines.
+      </Voice>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the second line starts under the chip and every line is 18px
+    const { bubble, chip, words } = bubbleParts(canvasElement);
+    const lines = words.getClientRects();
+    await expect(lines.length).toBeGreaterThan(1);
+    await expect(lines[1]?.left).toBeLessThan(
+      chip.getBoundingClientRect().right,
+    );
+    await expect(bubble.getBoundingClientRect().height).toBeCloseTo(
+      11 + 18 * lines.length,
       1,
     );
   },
 };
 
-// A run of one message: the speaker is named on its first bubble only.
+// A run of one message: the chip stands on its first bubble only.
 export const Run: Story = {
   render: () => (
     <ul
@@ -64,16 +92,14 @@ export const Run: Story = {
     </ul>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, the speaker line sits above the words, on the first bubble only
+    // browser: layout, one chip, and every bubble of the run is one line high
     const run = await within(canvasElement).findByTestId("run");
-    const names = run.querySelectorAll(".voice-name");
-    await expect(names).toHaveLength(1);
-    const words = run.querySelector(".voice-words");
-    if (!(names[0] instanceof HTMLElement) || !(words instanceof HTMLElement))
-      throw new Error("the first bubble drew without its speaker or words");
-    await expect(names[0].getBoundingClientRect().bottom).toBeLessThanOrEqual(
-      words.getBoundingClientRect().top + 0.5,
+    await expect(run.querySelectorAll(".voice-name")).toHaveLength(1);
+    const heights = [...run.querySelectorAll(".voice-bubble")].map(
+      (bubble) => bubble.getBoundingClientRect().height,
     );
+    await expect(heights).toHaveLength(3);
+    for (const height of heights) await expect(height).toBeCloseTo(29, 1);
   },
 };
 
@@ -158,7 +184,7 @@ export const InlineInALink: Story = {
 export const Quiet: Story = {
   args: { quiet: true },
   play: async ({ canvasElement }) => {
-    // browser: layout, a quiet bubble draws its words with no speaker line
+    // browser: layout, a quiet bubble is one line high, with even ends
     const voice = canvasElement.querySelector(".voice");
     if (!(voice instanceof HTMLElement)) throw new Error("no voice drawn");
     await expect(voice.querySelector(".voice-name")).toBeNull();
@@ -169,11 +195,12 @@ export const Quiet: Story = {
       throw new Error("no bubble drawn");
     const box = bubble.getBoundingClientRect();
     const words = said.getBoundingClientRect();
-    await expect(words.top - box.top).toBeLessThan(8);
+    await expect(box.height).toBeCloseTo(29, 1);
+    await expect(words.left - box.left).toBeCloseTo(box.right - words.right, 0);
   },
 };
 
-// Every kind, as its speaker line names it.
+// Every kind, as its chip names it.
 export const Kinds: Story = {
   render: () => (
     <div data-testid="kinds" style={{ display: "grid", gap: "var(--space-2)" }}>
@@ -187,7 +214,7 @@ export const Kinds: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, four bubbles, each headed by its own kind
+    // browser: layout, four bubbles, each led by its own kind
     const kinds = await within(canvasElement).findByTestId("kinds");
     const names = [...kinds.querySelectorAll(".voice-name")].map(
       (name) => name.textContent,
@@ -217,24 +244,79 @@ export const Wide: Story = {
   },
 };
 
+// The chip keeps the first line to itself when the first word has no room there.
 export const NarrowColumn: Story = {
   render: () => (
-    <div data-testid="column" style={{ inlineSize: "12rem" }}>
+    <div data-testid="column" style={{ inlineSize: "10rem" }}>
       <Voice kind="insight">
         Vertriebsinfrastrukturmodernisierungsprojekt needs a signed scope.
       </Voice>
     </div>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, a long word wraps inside the bubble
+    // browser: layout, a long first word starts under the chip and stays inside
     const column = await within(canvasElement).findByTestId("column");
-    const bubble = column.querySelector(".voice-bubble");
-    if (!(bubble instanceof HTMLElement)) throw new Error("no bubble drawn");
+    const { bubble, chip, words } = bubbleParts(column);
+    await expect(chip.getBoundingClientRect().height).toBeCloseTo(20, 1);
+    await expect(words.getClientRects()[0]?.left).toBeLessThan(
+      chip.getBoundingClientRect().right,
+    );
     await expect(column.scrollWidth).toBeLessThanOrEqual(column.clientWidth);
     await expect(bubble.getBoundingClientRect().right).toBeLessThanOrEqual(
       column.getBoundingClientRect().right + 0.5,
     );
   },
+};
+
+// The longest labels the catalogs hold: the chip stays whole on its line.
+export const LongLabels: Story = {
+  render: () => (
+    <div
+      style={{ display: "grid", gap: "var(--space-2)", inlineSize: "14rem" }}
+    >
+      <LocaleProvider initial="de">
+        <Voice kind="summary">
+          Der Pilot läuft ab September in zwei Depots.
+        </Voice>
+        <Voice kind="insight">Tomas ist die Kontaktperson.</Voice>
+      </LocaleProvider>
+      <LocaleProvider initial="vi">
+        <Voice kind="insight">Khách hàng đã mở đề xuất hai lần.</Voice>
+        <Voice kind="update">Đã chuyển ngày chốt.</Voice>
+      </LocaleProvider>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, no chip wraps inside itself or leaves its bubble
+    const chips = canvasElement.querySelectorAll(".voice-name");
+    await expect(chips).toHaveLength(4);
+    for (const chip of chips) {
+      const name = chip.getBoundingClientRect();
+      const bubble = chip.parentElement?.getBoundingClientRect();
+      await expect(name.height).toBeCloseTo(20, 1);
+      await expect(name.right).toBeLessThanOrEqual(bubble?.right ?? 0);
+    }
+  },
+};
+
+// The three looks side by side: with its chip, inline, and quiet.
+export const SideBySide: Story = {
+  render: () => (
+    <div
+      style={{ display: "grid", gap: "var(--space-2)", justifyItems: "start" }}
+    >
+      <Voice kind="insight">Call Behamics about the retainer renewal</Voice>
+      <Voice inline>Call Behamics about the retainer renewal</Voice>
+      <Voice kind="insight" quiet>
+        Call Behamics about the retainer renewal
+      </Voice>
+    </div>
+  ),
+};
+
+export const SideBySideDark: Story = {
+  ...SideBySide,
+  globals: { theme: "dark" },
 };
 
 // An auto-width table column sizes to its widest word, never to one letter.

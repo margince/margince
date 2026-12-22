@@ -9,7 +9,7 @@ import "./voice.css";
 
 export type VoiceElement = "p" | "span" | "div" | "li" | "h2" | "h3" | "h4";
 
-// What the words are to the reader, named on the speaker line. A new kind is one
+// What the words are to the reader, named on the chip before them. A new kind is one
 // member here and one label key in each catalog.
 export type VoiceKind = "suggestion" | "summary" | "insight" | "update";
 
@@ -39,7 +39,7 @@ type Bubble = Said & {
 };
 
 // Words inside a line, a row, a link or a control: a small bubble of its own,
-// the mark before the words and no speaker line.
+// the mark before the words and no chip.
 type Inline = Said & {
   inline: true;
   as?: never;
@@ -57,7 +57,7 @@ const NOTE: ReadonlySet<VoiceElement> = new Set(["p", "div"]);
 
 /**
  * Words Margince wrote, or worked over with the connected AI, in a bubble whose
- * speaker line names what they are. The look changes through these props only.
+ * chip names what they are. The look changes through these props only.
  */
 export function Voice({
   children,
@@ -98,6 +98,7 @@ export function Voice({
           </span>
         )}
         {quiet && !follows && note && <span className="sr-only">{label}</span>}
+        {!follows && " "}
         <span className="voice-words">{children}</span>
       </span>
     </Element>

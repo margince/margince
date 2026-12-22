@@ -12,7 +12,6 @@
 /* Inline, so a voice stays valid and in the line inside a <p>, <button> or <a>. */
 span.voice {
   display: inline-flex;
-  vertical-align: middle;
 }
 
 .voice-bubble,
@@ -26,24 +25,21 @@ span.voice {
   overflow-wrap: break-word;
 }
 
+/* Set from the start in a centred holder too, or the chip leaves its corner. */
 .voice-bubble {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
   min-inline-size: 0;
-  padding: 6px 10px 6px 6px;
-}
-/* Stretched, not fitted: a fitted item is never narrower than its longest word. */
-.voice-bubble > .voice-words {
-  align-self: stretch;
-  padding-inline-start: 2px;
+  padding: 6px 10px 5px;
+  text-align: start;
 }
 
+/* The chip is a word of the first line. It is 20px on a line of 18, so it gives
+   a pixel back at each end, and hangs out to sit as near the edge as the top. */
 .voice-name {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
+  margin: -1px 3px -1px -5px;
+  vertical-align: top;
   /* Capitals sit half a pixel high in their line, so the word moves down by it
      and the mark, centred already, moves back. */
   padding: 4.5px 8px 3.5px;
@@ -83,7 +79,6 @@ span.voice {
   padding: 6px 10px 5px 7px;
   /* A holder that keeps its text on one line keeps the bubble on it too. */
   text-wrap-mode: inherit;
-  vertical-align: baseline;
 }
 /* The mark's slot is one line of words high, so it stays on the first line. */
 .voice[data-inline] > .voice-mark {

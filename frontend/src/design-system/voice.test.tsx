@@ -18,6 +18,26 @@ describe("Voice", () => {
     );
   });
 
+  it("parts the chip's word from the text with a space, read and copied alike", () => {
+    render(
+      <>
+        <Voice kind="insight" data-testid="named">
+          The pilot runs in two depots.
+        </Voice>
+        <Voice kind="insight" quiet data-testid="quiet">
+          The pilot runs in two depots.
+        </Voice>
+        <Voice kind="insight" follows data-testid="follows">
+          The pilot runs in two depots.
+        </Voice>
+      </>,
+    );
+    const read = (id: string) => screen.getByTestId(id).textContent;
+    expect(read("named")).toBe("Insights The pilot runs in two depots.");
+    expect(read("quiet")).toBe("Insights The pilot runs in two depots.");
+    expect(read("follows")).toBe("The pilot runs in two depots.");
+  });
+
   it("gives a list item, a heading or a span no role and hides its speaker", () => {
     render(
       <ul>
@@ -103,7 +123,7 @@ describe("Voice", () => {
     ).toBeTruthy();
   });
 
-  it("draws a quiet bubble without its speaker line, the speaker still read", () => {
+  it("draws a quiet bubble without its chip, the speaker still read", () => {
     render(
       <Voice kind="suggestion" quiet>
         Send the plan first.
@@ -120,7 +140,7 @@ describe("Voice", () => {
     ["summary", "Summary"],
     ["insight", "Insights"],
     ["update", "Update"],
-  ] as const)("names a %s on its speaker line as %s", (kind, label) => {
+  ] as const)("names a %s on its chip as %s", (kind, label) => {
     render(<Voice kind={kind}>The pilot runs in two depots.</Voice>);
     expect(
       screen.getByRole("note").querySelector(".voice-name")?.textContent,
