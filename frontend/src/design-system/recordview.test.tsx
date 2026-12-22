@@ -376,7 +376,8 @@ describe("the head on a phone", () => {
       function Probe() {
         const mark = useRef<HTMLSpanElement>(null);
         useLayoutEffect(() => {
-          hiddenAtCommit.push(mark.current?.closest("aside")?.hidden);
+          const details = mark.current?.closest("aside");
+          hiddenAtCommit.push(details?.hasAttribute("hidden"));
         });
         return <span ref={mark}>Details</span>;
       }
