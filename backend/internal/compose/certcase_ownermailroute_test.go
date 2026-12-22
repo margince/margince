@@ -98,8 +98,8 @@ func TestTheMailRouteGradesWhatTheReaderIsShown(t *testing.T) {
 	}
 }
 
-// A provider outage says nothing about the chain, so it voids the run instead
-// of counting as an abstention against every case that expects an answer.
+// A provider outage says nothing about the chain, so it voids the run. As an
+// abstention it would fail every case that expects an answer.
 func TestAFailedDecisionCallVoidsTheRouteRun(t *testing.T) {
 	c := routeCase(t, ownerAction, "Hi Sam,\n\nPlease approve the release plan by Friday.\n\nThanks,\nAda", mailActionYes)
 	if _, err := c.RunRoute(t.Context(), scriptedMail{failed: true}); !errors.Is(err, ai.ErrMailDecisionFailed) {
