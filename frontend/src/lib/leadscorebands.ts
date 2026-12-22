@@ -61,5 +61,6 @@ export function scoreFactorLabel(
   const key = factor.startsWith(buyer)
     ? `lead.signal.buyer_evidence.${factor.slice(buyer.length)}`
     : `lead.factor.${factor}`;
-  return isMessageKey(key) ? t(key) : factor;
+  const label = isMessageKey(key) ? t(key) : factor;
+  return label === key ? factor : label;
 }

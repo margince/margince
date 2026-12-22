@@ -6710,7 +6710,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.overrideReason": "Lý do",
   "lead.shortfall.lead": "Dữ liệu tính điểm:",
   "lead.shortfall.engagementMoves":
-    "Trao đổi hoặc họp cho thấy có tương tác. Hãy ghi lại điều người mua đã xác nhận.",
+    "Trao đổi hoặc họp cho thấy có tương tác. Hãy ghi lại điều bên mua đã xác nhận.",
   "lead.shortfall.noSource": "Chưa ghi nhận nguồn.",
   "lead.shortfall.noOrigin": "Chưa ghi nhận nguồn gốc.",
   "lead.shortfall.originPenalised": "Nguồn gốc “{origin}” làm giảm điểm.",
@@ -6733,20 +6733,20 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.factor.department_lead_title": "Trưởng bộ phận",
   "lead.factor.manager_title": "Quản lý",
   "lead.factor.decision_maker_title": "Chức danh có quyền quyết định",
-  "lead.signal.buyer_evidence": "Bằng chứng từ người mua",
-  "lead.signal.ask.buyer_evidence": "Người mua đã xác nhận điều gì?",
+  "lead.signal.buyer_evidence": "Bằng chứng từ bên mua",
+  "lead.signal.ask.buyer_evidence": "Bên mua đã xác nhận điều gì?",
   "lead.signal.buyer_evidence.interest":
     "Quan tâm đến việc mua hàng khi trao đổi",
   "lead.signal.buyer_evidence.need":
-    "Nhu cầu cụ thể mà chúng ta có thể đáp ứng",
+    "Nhu cầu cụ thể phù hợp với sản phẩm hoặc dịch vụ",
   "lead.signal.buyer_evidence.purchase":
     "Ý định mua và bước tiếp theo đã thống nhất",
   "lead.factor.inbound_message": "Tin nhắn đến",
   "lead.factor.readiness_limit": "Điều chỉnh theo mức có bằng chứng",
   "lead.buyerVerification":
-    "Chọn bằng chứng đã xác minh và mô tả điều người mua xác nhận.",
+    "Chọn bằng chứng đã xác minh và mô tả điều bên mua xác nhận.",
   "lead.scoreReadiness":
-    "Chỉ tính mốc cao nhất. Độ phù hợp điều chỉnh điểm trong từng mức. Từ 60 điểm cần bằng chứng đã xác minh từ người mua.",
+    "Chỉ tính mốc cao nhất. Độ phù hợp điều chỉnh điểm trong từng mức. Từ 60 điểm cần bằng chứng đã xác minh từ bên mua.",
   "lead.factor.reply": "Lead đã trả lời",
   "lead.factor.meeting_held": "Đã họp",
   "lead.factor.meeting_booked": "Đã đặt cuộc họp",

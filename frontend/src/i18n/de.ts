@@ -6907,7 +6907,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.overrideReason": "Grund",
   "lead.shortfall.lead": "Eingaben für den Score:",
   "lead.shortfall.engagementMoves":
-    "Ein Austausch oder ein Termin zeigt Kontakt. Halten Sie fest, was der Käufer bestätigt hat.",
+    "Ein Austausch oder ein Termin zeigt, dass Kontakt besteht. Halte fest, was der Lead bestätigt hat.",
   "lead.shortfall.noSource": "Keine Quelle hinterlegt.",
   "lead.shortfall.noOrigin": "Keine Herkunft hinterlegt.",
   "lead.shortfall.originPenalised": "Die Herkunft „{origin}“ senkt den Score.",
@@ -6930,19 +6930,19 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.factor.department_lead_title": "Bereichsleitung",
   "lead.factor.manager_title": "Managementposition",
   "lead.factor.decision_maker_title": "Titel des Entscheidungstragenden",
-  "lead.signal.buyer_evidence": "Käuferangaben",
-  "lead.signal.ask.buyer_evidence": "Was hat der Käufer bestätigt?",
+  "lead.signal.buyer_evidence": "Angaben des Leads",
+  "lead.signal.ask.buyer_evidence": "Was hat der Lead bestätigt?",
   "lead.signal.buyer_evidence.interest": "Geschäftliches Interesse im Gespräch",
   "lead.signal.buyer_evidence.need":
-    "Einen konkreten Bedarf, den wir decken können",
+    "Einen konkreten Bedarf, zu dem das Angebot passt",
   "lead.signal.buyer_evidence.purchase":
     "Kaufabsicht und einen vereinbarten nächsten Schritt",
   "lead.factor.inbound_message": "Eingehende Nachricht",
   "lead.factor.readiness_limit": "Anpassung an die belegte Stufe",
   "lead.buyerVerification":
-    "Wählen Sie die bestätigte Nachweisqualität und beschreiben Sie die Aussage des Käufers.",
+    "Wähle „Bestätigt“ und beschreibe, was der Lead bestätigt hat.",
   "lead.scoreReadiness":
-    "Nur der höchste belegte Schritt zählt. Die Eignung wirkt innerhalb der Stufe. Ab 60 Punkten sind bestätigte Käuferangaben nötig.",
+    "Nur der höchste belegte Schritt zählt. Die Eignung wirkt innerhalb der Stufe. Ab 60 Punkten sind bestätigte Angaben des Leads nötig.",
   "lead.factor.reply": "Lead hat geantwortet",
   "lead.factor.meeting_held": "Termin stattgefunden",
   "lead.factor.meeting_booked": "Termin gebucht",
