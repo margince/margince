@@ -16,15 +16,25 @@ func quietPriority(entry homeLeadEntry) int {
 		return 0
 	}
 	if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(entry.lead.AssessmentStatus)) || (d.LeadIntent != nil && *d.LeadIntent == crmcontracts.LeadIntentSpam) {
-		return 2
+		return 3
 	}
 	if d.LeadEngagement != nil {
 		switch *d.LeadEngagement {
-		case crmcontracts.LeadEngagementColleague, crmcontracts.LeadEngagementRejection, crmcontracts.LeadEngagementIrrelevant:
-			return 2
+		case crmcontracts.LeadEngagementRejection, crmcontracts.LeadEngagementIrrelevant:
+			return 3
 		}
 	}
+	if d.Why == "" {
+		return 2
+	}
 	return 1
+}
+
+func colleagueLeadRank(d crmcontracts.HomeDecision) int {
+	if d.LeadEngagement != nil && *d.LeadEngagement == crmcontracts.LeadEngagementColleague {
+		return 1
+	}
+	return 0
 }
 
 func previewBasis(entry homeLeadEntry) *crmcontracts.HomeQuietLeadPreviewBasis {

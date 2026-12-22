@@ -441,19 +441,30 @@ func TestHomeAndMyLeadsSharePotentialOrderBeforeThePageCut(t *testing.T) {
 	buyer.HasEmail = true
 	leads[0] = buyer
 	leads = append(leads, high)
+	if pending := ReviewLeadOrder(leads, day.asOf); pending[0].ID != high.ID {
+		t.Fatal("review missed the first lead on Home")
+	}
+	leads[2].Score = high.Score
 	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
 		{Obligation: "lead:" + buyer.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadEngagement: new(crmcontracts.LeadEngagementCommercial), Why: "Asked about a pilot."},
 		{Obligation: "lead:" + leads[1].ID.String(), Action: crmcontracts.HomeDecisionActionSkip, LeadEngagement: new(crmcontracts.LeadEngagementNetworking), Why: "Met at a conference."},
+		{Obligation: "lead:" + high.ID.String(), Action: crmcontracts.HomeDecisionActionSkip, LeadEngagement: new(crmcontracts.LeadEngagementColleague), Why: "A colleague made the introduction."},
 	}}
 	home := homeLeadSection(leads, day)
 	order := LeadOrder(leads, day.asOf, day.review)
-	if len(order) != len(leads) || order[0] != buyer.ID || order[1] != high.ID {
+	if len(order) != len(leads) || order[0] != buyer.ID || order[1] != high.ID || order[2] != leads[1].ID || order[3] != leads[2].ID {
 		t.Fatalf("unexpected lead order: %v", order)
 	}
 	if home.Folded == nil || home.Folded.Entries == nil || len(*home.Folded.Entries) < 3 {
 		t.Fatal("missing open leads")
 	}
+	if (*home.Folded.Entries)[1].AssessmentReason == nil || len(home.Rows) != 0 || home.Prospects == nil || len(*home.Prospects) != 1 {
+		t.Fatal("colleague context must remain visible without becoming a sales recommendation")
+	}
 	for i, row := range *home.Folded.Entries {
+		if i < 3 && row.AssessmentReason == nil {
+			t.Fatalf("missing explanation on card %d", i)
+		}
 		if ids.UUID(row.Id) != order[i] {
 			t.Fatalf("Home and My Leads disagree at %d", i)
 		}
