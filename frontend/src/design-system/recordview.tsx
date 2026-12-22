@@ -2,16 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowLeft } from "lucide-react";
-import {
-  type ReactNode,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { problemMessageOf } from "../lib/problem";
-import { usePhoneViewport } from "../lib/viewport";
 import { AppLink } from "./applink";
 import { useAwaitedArrivalFocus } from "./arrivalfocus";
 import { Avatar } from "./atoms";
@@ -19,12 +12,19 @@ import type { AvatarKind } from "./avatarfallback";
 import { ExpanderChevron } from "./disclosure";
 import { EditableValue } from "./editablevalue";
 import { useFieldEditor } from "./fieldeditdialog";
+import { useFocusHandoff } from "./focushandoff";
 import { useFocusHandBack } from "./fold";
 import { Heading } from "./heading";
 import { IconAction } from "./iconaction";
 import { NameDialog } from "./namedialog";
 import { FlatPanelHeads } from "./panel";
 import { RecordStory } from "./recordstory";
+import {
+  draws,
+  type FoldingPartName,
+  type HeadFold,
+  useHeadFold,
+} from "./recordview.fold";
 import type { TimelineEntry, TimelineGroup } from "./timelineentry";
 import "./pagepane.css";
 import "./recordview.css";
@@ -218,46 +218,6 @@ function usePublishedColumnHeight() {
   return column;
 }
 
-const FOLDING_PARTS = ["pulse", "meta", "badges", "aside"] as const;
-type FoldingPartName = (typeof FOLDING_PARTS)[number];
-
-type HeadFold = Readonly<{
-  foldable: boolean;
-  folded: boolean;
-  toggle: () => void;
-  idOf: (part: FoldingPartName) => string;
-  /** The ids of the parts this record draws, for the chevron's `aria-controls`. */
-  controls: string;
-}>;
-
-// A part with no content draws nothing, so the chevron must not name it.
-const draws = (content: ReactNode) => Boolean(content);
-
-// Not `useFold`: it moves the height over time, and the tab strip reads its
-// place in the commit that changes the tab.
-function useHeadFold(
-  identity: string,
-  pastOverview: boolean,
-  parts: Readonly<Record<FoldingPartName, ReactNode>>,
-): HeadFold {
-  const phone = usePhoneViewport();
-  const headId = useId();
-  const [head, setHead] = useState({ identity, opened: false });
-  if (head.identity !== identity) {
-    setHead({ identity, opened: false });
-  }
-  const idOf = (part: FoldingPartName) => `${headId}-${part}`;
-  const drawn = FOLDING_PARTS.filter((part) => draws(parts[part]));
-  const foldable = phone && pastOverview && drawn.length > 0;
-  return {
-    foldable,
-    folded: foldable && !head.opened,
-    toggle: () => setHead({ identity, opened: !head.opened }),
-    idOf,
-    controls: drawn.map(idOf).join(" "),
-  };
-}
-
 // Hidden, not unmounted: a refused verb takes its reason from a pill in here.
 // A hidden element still describes the control that points at it.
 function FoldingPart({
@@ -320,6 +280,7 @@ function RecordHead({
 > &
   Readonly<{ fold: HeadFold }>) {
   const { folded } = fold;
+  const head = useRef<HTMLElement>(null);
   const newest = latest && (
     <div key="latest" className="record-split-latest">
       {latest}
@@ -327,6 +288,7 @@ function RecordHead({
   );
   return (
     <header
+      ref={head}
       className="panel record-split-head"
       data-folded={folded || undefined}
     >
@@ -345,7 +307,12 @@ function RecordHead({
           {name}
         </RecordTitle>
       )}
-      {fold.foldable && <HeadChevron fold={fold} />}
+      {fold.foldable && (
+        <HeadChevron
+          fold={fold}
+          landing={() => head.current?.querySelector("h1") ?? null}
+        />
+      )}
       {(nameBadge || subtitle) && (
         <div className="record-split-lines">
           {nameBadge}
@@ -370,10 +337,17 @@ function RecordHead({
   );
 }
 
-function HeadChevron({ fold }: Readonly<{ fold: HeadFold }>) {
+// A page that leaves whole has already let go of `landing`, so focus is left for
+// the next page's own arrival rule.
+function HeadChevron({
+  fold,
+  landing,
+}: Readonly<{ fold: HeadFold; landing: () => HTMLElement | null }>) {
   const t = useT();
+  const box = useRef<HTMLDivElement>(null);
+  useFocusHandoff(box, landing, { preventScroll: true });
   return (
-    <div className="record-split-chevron">
+    <div className="record-split-chevron" ref={box}>
       <IconAction
         label={t("record.head.details")}
         icon={<ExpanderChevron />}

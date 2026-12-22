@@ -523,3 +523,43 @@ it("hands focus back to the control that opened a sheet the caller holds, on Esc
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(edit);
 });
+
+// A page part that closes under the popover opened from it, as a record's head
+// does when Back changes the tab.
+function TriggerInFoldingPart() {
+  const [folded, setFolded] = useState(false);
+  return (
+    <>
+      <button type="button" aria-expanded={!folded} aria-controls="part">
+        All details
+      </button>
+      <div id="part" hidden={folded}>
+        <Popover label="Stage" dialog>
+          <button type="button" onClick={() => setFolded(true)}>
+            Fold the page
+          </button>
+        </Popover>
+        <button type="button">In the part</button>
+      </div>
+      <button type="button">After the part</button>
+    </>
+  );
+}
+
+it.each([
+  ["Escape", "{Escape}", "All details"],
+  ["Shift+Tab", "{Shift>}{Tab}{/Shift}", "All details"],
+  ["Tab", "{Tab}", "After the part"],
+])(
+  "leaves a panel whose trigger's part closed on %s for a control on screen",
+  async (_key, keys, name) => {
+    const user = userEvent.setup();
+    render(<TriggerInFoldingPart />);
+    await user.click(screen.getByRole("button", { name: "Stage" }));
+    await user.click(screen.getByRole("button", { name: "Fold the page" }));
+
+    await user.keyboard(keys);
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name }));
+  },
+);
