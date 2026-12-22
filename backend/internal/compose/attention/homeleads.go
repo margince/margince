@@ -375,9 +375,9 @@ func sortFoldedLeads(folded []homeLeadEntry) {
 				return c
 			}
 		}
-		return cmp.Or(leadRank(reviewedProspect(a))-leadRank(reviewedProspect(b)),
-			quietEngagement(a.decision)-quietEngagement(b.decision),
-			newestFirst(a.lead.LastActivityAt, b.lead.LastActivityAt), cmp.Compare(b.lead.Score, a.lead.Score),
+		return cmp.Or(quietPriority(a)-quietPriority(b), cmp.Compare(b.lead.Score, a.lead.Score),
+			leadRank(a.decision.Why != "")-leadRank(b.decision.Why != ""),
+			newestFirst(a.lead.LastActivityAt, b.lead.LastActivityAt),
 			b.lead.CreatedAt.Compare(a.lead.CreatedAt), slices.Compare(a.lead.ID[:], b.lead.ID[:]))
 	})
 }

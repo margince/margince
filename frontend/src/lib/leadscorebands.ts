@@ -47,8 +47,6 @@ export function isEngagementFactor(factor: string): boolean {
   return ENGAGEMENT_FACTORS.has(factor);
 }
 
-// The message key for one §3 factor name, falling back to the raw name for
-// a factor the catalog does not know yet.
 export function scoreFactorLabel(
   factor: string,
   t: ReturnType<typeof useT>,

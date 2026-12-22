@@ -152,7 +152,7 @@ it("keeps the only open lead visible as outside sales", async () => {
   ).toBeTruthy();
 });
 
-it("summarizes quiet leads without featuring non-buyers or inventing assessments", async () => {
+it("explains each open lead in the order supplied by the server", async () => {
   answer(
     homeDeals([], [taskRow("t1", "Send scope")], {
       leads: {
@@ -191,8 +191,13 @@ it("summarizes quiet leads without featuring non-buyers or inventing assessments
   expect(
     await screen.findByText(/Without assessment: 2 · Outside sales: 1/),
   ).toBeTruthy();
-  expect(screen.queryByText("Guest host")).toBeNull();
-  expect(screen.queryByText("Old import")).toBeNull();
+  expect(screen.getByText("Guest host")).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Old import/ })).toHaveTextContent(
+    en["lead.assessment.reviewWhy"],
+  );
+  expect(document.querySelectorAll("#home-leads .daily-lead-say")).toHaveLength(
+    3,
+  );
   expect(screen.getByRole("link", { name: /Recent enquiry/ })).toBeTruthy();
   expect(screen.getByText(en["daily.leads.inquiry"])).toBeTruthy();
 });
@@ -218,7 +223,7 @@ it.each([
   },
 );
 
-it("opens a shared thread's lead without implying a reply or a sales score", async () => {
+it("opens a shared thread without implying a reply or commercial interest", async () => {
   const name = "Sam Example";
   answer(
     homeDeals([], [taskRow("t1", "Send scope")], {
@@ -306,10 +311,11 @@ it("shows networking context and open leads without suggesting a purchase", asyn
           count: 5,
           entries: [
             {
-              id: "c",
-              name: "Colleague",
-              score: 50,
-              lead_engagement: "colleague",
+              id: "first",
+              name: "Director",
+              score: 15,
+              title: "Director",
+              assessment_status: "review",
             },
             {
               id: "a",
@@ -338,7 +344,14 @@ it("shows networking context and open leads without suggesting a purchase", asyn
       document.querySelectorAll("#home-leads .daily-lead-name"),
       (node) => node.textContent,
     ),
-  ).toEqual(["Network contact", "One", "Two"]);
+  ).toEqual(["Director", "Network contact", "One"]);
+  expect(screen.getByRole("link", { name: /Director/ })).toHaveTextContent(
+    "The recorded role is Director. Check the conversation",
+  );
+  for (const card of document.querySelectorAll("#home-leads .daily-lead-card"))
+    expect(
+      card.querySelector(".daily-lead-say")?.textContent?.trim(),
+    ).toBeTruthy();
 });
 
 it.each([15, 20])(

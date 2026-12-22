@@ -28,10 +28,7 @@ import {
 import { StatusBadge } from "../../design-system/statusbadge";
 import { leadStatusLabel } from "../../format/leadstatus";
 import type { useLocale, useT } from "../../i18n";
-import {
-  leadAssessment,
-  unconfirmedReplyScore,
-} from "../../lib/leadassessment";
+import { leadAssessment } from "../../lib/leadassessment";
 import { leadIdentityName } from "../../lib/leadname";
 import { type LeadOrigin, originLabelFor } from "../../lib/leadorigins";
 import { LeadCompanyName } from "./leadcompany";
@@ -132,12 +129,8 @@ export function leadColumns(
     {
       key: "score",
       header: t("lead.potential"),
-      cell: (lead: Lead) =>
-        unconfirmedReplyScore(lead) && !lead.score_override_reason ? null : (
-          <LeadScoreMark lead={lead} />
-        ),
+      cell: (lead: Lead) => <LeadScoreMark lead={lead} />,
       sort: "score",
-
       sortValue: (lead: Lead) => lead.score,
       numeric: true,
       holds: "score",

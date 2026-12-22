@@ -426,3 +426,36 @@ func TestSpamKeepsOnlyTheTaskDueToday(t *testing.T) {
 		t.Fatalf("lost the real task: %+v", got.Rows)
 	}
 }
+
+func TestHomeAndMyLeadsSharePotentialOrderBeforeThePageCut(t *testing.T) {
+	day := leadDay()
+	owner := ids.NewV7()
+	recent := leadNow.AddDate(-1, 0, 0)
+	older := recent.AddDate(-1, 0, 0)
+	var leads []contacts.HomeLead
+	for range 60 {
+		leads = append(leads, contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Recent", LastActivityAt: &recent, AssessmentStatus: "review"})
+	}
+	high := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Director", LastActivityAt: &older, Score: 15, AssessmentStatus: "review"}
+	buyer := leads[0]
+	buyer.HasEmail = true
+	leads[0] = buyer
+	leads = append(leads, high)
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
+		{Obligation: "lead:" + buyer.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadEngagement: new(crmcontracts.LeadEngagementCommercial), Why: "Asked about a pilot."},
+		{Obligation: "lead:" + leads[1].ID.String(), Action: crmcontracts.HomeDecisionActionSkip, LeadEngagement: new(crmcontracts.LeadEngagementNetworking), Why: "Met at a conference."},
+	}}
+	home := homeLeadSection(leads, day)
+	order := LeadOrder(leads, day.asOf, day.review)
+	if len(order) != len(leads) || order[0] != buyer.ID || order[1] != high.ID {
+		t.Fatalf("unexpected lead order: %v", order)
+	}
+	if home.Folded == nil || home.Folded.Entries == nil || len(*home.Folded.Entries) < 3 {
+		t.Fatal("missing open leads")
+	}
+	for i, row := range *home.Folded.Entries {
+		if ids.UUID(row.Id) != order[i] {
+			t.Fatalf("Home and My Leads disagree at %d", i)
+		}
+	}
+}

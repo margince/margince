@@ -126,9 +126,7 @@ To name a lead's product in Margince, open the lead, press **Edit** in the **Abo
 Also called: lead product, the product a lead asks about.
 
 ### How do I see why a lead has its score?
-On **Home** and in **Leads**, hover over the circle to see **Potential** out of 100 and the main factor or the reason someone set the score by hand. A zero with **No signals** means no factor has counted yet.
-
-To see why a lead has its score in Margince, open the lead and look at its **Score** panel. Each factor lists what counted, and **{count} activities** on a factor opens **Activities behind this factor**. On the **Leads** table, point at a score to read its main reason. A lead with no signals yet shows no score there, not 0.
+To see why a lead has its score in Margince, open the lead and look at its **Score** panel. Each factor lists what counted, and **{count} activities** on a factor opens **Activities behind this factor**. On **Home** and in **Leads**, point at **Potential** to see the score out of 100 and its main reason. Zero with **No signals** means no factor has counted yet.
 Also called: lead score explained, why is this lead hot.
 
 ### Scoring

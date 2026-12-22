@@ -6880,12 +6880,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.assessment.dormantWhy":
     "Importierter Lead ohne erfasste Aktivität oder offene Aufgabe.",
   "lead.assessment.prospect": "Potenzieller Kunde",
-  "lead.assessment.prospectWhy": "Noch kein laufendes Gespräch.",
+  "lead.assessment.prospectWhy":
+    "Es gibt noch kein laufendes Gespräch. Prüfe vor einer Vorstellung, wie der Kontakt zustande kam.",
   "lead.assessment.review": "Prüfen",
+  "lead.assessment.roleWhy":
+    "Die erfasste Position ist {title}. Prüfe vor der Kontaktaufnahme, ob es eine Anfrage oder Vorstellung gab.",
   "lead.assessment.reviewWhy":
-    "Kein bestätigtes Kaufinteresse in der vorliegenden Einschätzung.",
+    "Es gibt kein bestätigtes Kaufinteresse. Prüfe die letzte Aktivität auf eine Anfrage oder einen Anlass für ein Gespräch.",
   "lead.assessment.waiting": "Antwort ausstehend",
-  "lead.assessment.waitingWhy": "Dein Team hat die letzte Nachricht gesendet.",
+  "lead.assessment.waitingWhy":
+    "Dein Team hat die letzte Nachricht gesendet. Prüfe die Vereinbarung, bevor du nachfasst.",
   "lead.assessment.failed": "Zustellung fehlgeschlagen",
   "lead.assessment.failedWhy":
     "Prüfe vor dem nächsten Versuch die E-Mail-Adresse.",

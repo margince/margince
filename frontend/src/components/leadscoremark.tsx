@@ -5,6 +5,7 @@ import type { components } from "../api/schema";
 import { ReadOnlyValue } from "../design-system/readonlyvalue";
 import { formatNumber } from "../format/format";
 import { type Translator, useLocale, useT } from "../i18n";
+import { unconfirmedReplyScore } from "../lib/leadassessment";
 import {
   isEngagementFactor,
   isFitFactor,
@@ -15,7 +16,11 @@ import "./leadscoremark.css";
 
 type Score = Pick<
   components["schemas"]["Lead"],
-  "score" | "score_reason" | "score_override_reason"
+  | "score"
+  | "score_reason"
+  | "score_override_reason"
+  | "assessment_status"
+  | "qualification_evidence"
 >;
 
 function scoreReason(lead: Score, t: Translator) {
@@ -39,6 +44,7 @@ export function LeadScoreMark({
 }: Readonly<{ lead: Score; pendingReason?: string }>) {
   const t = useT();
   const { locale } = useLocale();
+  if (!lead.score_override_reason && unconfirmedReplyScore(lead)) return null;
   const score = formatNumber(lead.score, locale);
   const band = leadBandOf(lead.score);
   const label = [
