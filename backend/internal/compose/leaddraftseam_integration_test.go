@@ -133,8 +133,10 @@ func TestFilteredRowsNewerThanTheLeadsMessageDoNotEmptyTheDraftHistory(t *testin
 			}
 		case 1:
 			ahead, text := now.AddDate(0, 0, 3+i), "Planned for later"
-			log(activities.LogActivityInput{Kind: "note", Body: &text, OccurredAt: &ahead,
-				SourceSystem: new("notes-sync"), SourceID: new(text + strconv.Itoa(i))})
+			log(activities.LogActivityInput{
+				Kind: "note", Body: &text, OccurredAt: &ahead,
+				SourceSystem: new("notes-sync"), SourceID: new(text + strconv.Itoa(i)),
+			})
 		case 2:
 			canceled, title := "canceled", "Called-off call"
 			log(activities.LogActivityInput{Kind: "meeting", Subject: &title, MeetingStatus: &canceled, OccurredAt: &at})

@@ -557,8 +557,8 @@ const (
 	// Raised by 123 for the narrowed classification review cases.
 	// Raised by 13 for the signature phone link test.
 	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher. It also carries the Default to Premium model upgrade.
-	// Raised by 357 for the reply re-classification of reviewed mail. Raised by 94 for the mail route tests. Raised by 53 for the checks on the stored deal topic answer schema and on the digest following an override. Raised by 85 for the stakeholder-mail cases and the synced-source fixtures of calls and notes logged ahead.
-	composeRootTestLines = 382_195
+	// Raised by 357 for the reply re-classification of reviewed mail. Raised by 94 for the mail route tests. Raised by 53 for the checks on the stored deal topic answer schema and on the digest following an override. Raised by 87 for the stakeholder-mail cases and the synced-source fixtures of calls and notes logged ahead.
+	composeRootTestLines = 382_197
 )
 
 // A read under these floors stopped early or read the wrong place, and would
