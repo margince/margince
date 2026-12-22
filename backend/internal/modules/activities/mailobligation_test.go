@@ -157,3 +157,30 @@ func TestOriginalMailClausePreservesTheSource(t *testing.T) {
 		}
 	}
 }
+
+func TestRequestWithUnreadImages(t *testing.T) {
+	at := time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC)
+	const clause = "Can you call the supplier?"
+	e := MailEvidence{At: at, Digest: "demo", Authored: clause, Origin: OriginHuman, BodyState: mailComplete, DocumentState: mailUnread, imagesOnly: true, Role: storekit.MailRoleProof{Role: mailDirect, Since: at}, Delivery: MailDelivery{Original: true, Direction: "inbound", Authenticated: true}}
+	w := MailWorkWindow{AsOf: at.Add(time.Hour), Digest: e.Digest, OwnerVisible: true, LifecycleKnown: true, Admission: CommitmentAdmissionEvidence{OccurredAt: at, ContextAssessed: true}}
+	ask := []MailAct{{Kind: "request", Actor: "counterparty", Target: "owner", Clause: clause, State: "open", Condition: "unconditional"}}
+	if got := CurrentMailSuggestions(e, ask, w); got != (MailSuggestions{Requests: 1}) {
+		t.Fatalf("standalone request: %+v", got)
+	}
+	for name, change := range map[string]func(*MailEvidence){
+		"missing file": func(m *MailEvidence) { m.imagesOnly = false },
+		"document":     func(m *MailEvidence) { m.businessFile = true },
+		"reference":    func(m *MailEvidence) { m.Authored += " See attached image." },
+		"subject":      func(m *MailEvidence) { m.Subject = "Attached photo" },
+		"forward":      func(m *MailEvidence) { m.Forwarded = true },
+		"excerpt":      func(m *MailEvidence) { m.Excerpt = true },
+		"unverified":   func(m *MailEvidence) { m.Delivery.Authenticated = false },
+		"copy":         func(m *MailEvidence) { m.Role.Role = "copy" },
+	} {
+		m := e
+		change(&m)
+		if got := CurrentMailSuggestions(m, ask, w); got != (MailSuggestions{Unresolved: 1}) {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+}

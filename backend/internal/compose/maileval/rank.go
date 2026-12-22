@@ -139,8 +139,11 @@ func (e OwnerEvidence) rank() Ranking {
 	if !e.Readable {
 		return r
 	}
+	if e.Flags["calendar"] || e.broadcast() && !e.listCorrespondence() {
+		r.Work = "no"
+	}
 	if e.broadcast() || e.Flags["calendar"] {
-		r.Work, r.ActionCandidate = "no", "no"
+		r.ActionCandidate = "no"
 	}
 	if e.indirect() {
 		r.ActionCandidate = "no"
@@ -156,6 +159,12 @@ func (e OwnerEvidence) rank() Ranking {
 
 func (e OwnerEvidence) indirect() bool {
 	return valid(e.Role, "shared", "multiple", "delegate", "copy")
+}
+
+// A list can carry a business reply, but cannot assign work to an individual.
+func (e OwnerEvidence) listCorrespondence() bool {
+	return e.Role == "list" && e.Direction == labelInbound && e.Flags["authenticated"] &&
+		!e.Flags.has("auto", "calendar", "sent", "forward")
 }
 
 func (e OwnerEvidence) broadcast() bool { return e.Flags["bulk"] || e.Role == "list" }

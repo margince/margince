@@ -192,8 +192,23 @@ func (e MailEvidence) CanCiteRequest() bool {
 		!e.Delivery.List && !e.Delivery.Sent && e.Wrapper == mailAutomation && e.Authored != "" && !e.HasContext
 }
 
+// An unread image may be a signature logo. Only a complete, independently
+// cited request can survive it. The rest of the message stays unresolved.
+func (e MailEvidence) CanVerifyAct() bool {
+	if !e.PartialMail() {
+		return e.CanCiteRequest()
+	}
+	d := e.Delivery
+	return e.imagesOnly && !e.businessFile && e.DocumentState == mailUnread && e.BodyState == mailComplete &&
+		!e.Excerpt && !e.Forwarded && e.Origin == OriginHuman && e.Role.Role == mailDirect &&
+		d.Original && d.Authenticated && !d.Sent && !d.Calendar && !d.List && !d.Document && d.Direction == "inbound" &&
+		!fileReference.MatchString(e.Subject) && !fileReference.MatchString(e.Authored)
+}
+
+var fileReference = regexp.MustCompile(`(?i)\b(attach(?:ed|ment|ments)?|enclosed|screenshot|image|photo|picture|anhang|anlage|anbei|bild|foto)\b|đính kèm|hình ảnh`)
+
 func (w MailWorkWindow) canReview(e MailEvidence) bool {
 	return w.OwnerVisible && w.LifecycleKnown && e.Digest != "" && e.Digest == w.Digest &&
 		w.Admission.OccurredAt.Equal(e.At) && w.Admission.ContextAssessed && AdmitAutomaticCommitment(w.Admission, w.AsOf, time.UTC, nil) == CommitmentCurrent &&
-		e.BodyState == mailComplete && !e.PartialMail() && !e.Forwarded && e.CanCiteRequest()
+		e.BodyState == mailComplete && !e.Forwarded && e.CanVerifyAct()
 }

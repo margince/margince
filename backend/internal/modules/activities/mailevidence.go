@@ -39,6 +39,7 @@ type MailDelivery struct {
 //nolint:tagliatelle // These keys participate in the persisted evidence digest.
 type MailSource struct {
 	Delivery                                                                    MailDelivery
+	ImagesOnly                                                                  bool `json:",omitempty"`
 	BusinessFile                                                                bool `json:",omitempty"`
 	serviceEvent                                                                mailServiceEvent
 	Tasks                                                                       []EarlierTask `json:",omitempty"`
@@ -93,6 +94,7 @@ type MailTaskFact struct {
 type MailEvidence struct {
 	Quoted                                         string
 	Delivery                                       MailDelivery
+	imagesOnly                                     bool
 	businessFile                                   bool
 	serviceEvent                                   mailServiceEvent
 	Tasks                                          []MailTaskFact
@@ -134,7 +136,7 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 	digest := sha256.Sum256(encoded)
 	e := MailEvidence{
 		Delivery:     s.Delivery,
-		serviceEvent: s.serviceEvent, businessFile: s.BusinessFile, Tasks: tasks, ContextCut: taskCut,
+		serviceEvent: s.serviceEvent, imagesOnly: s.ImagesOnly, businessFile: s.BusinessFile, Tasks: tasks, ContextCut: taskCut,
 		Digest: hex.EncodeToString(digest[:]), At: s.At, Role: s.Role, Origin: s.Origin,
 		Subject: credentialmask.MaskText(textcut.Runes(s.Subject, 256)), BodyState: s.BodyState, DocumentState: s.DocumentState,
 		Forwarded: mailsubject.IsForward(s.Subject),

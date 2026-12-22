@@ -160,3 +160,18 @@ func TestOwnerMailUsesTheRegisteredQuestionAndReviewForms(t *testing.T) {
 		}
 	}
 }
+
+func TestOwnerCitationRequiresCompleteCurrentText(t *testing.T) {
+	const request = "Please call the supplier."
+	for _, truncated := range []bool{true, false} {
+		e := activities.MailEvidence{Origin: activities.OriginHuman, Authored: request, Quoted: strings.Repeat("Prior correspondence. ", 50), Excerpt: truncated, BodyState: "complete", DocumentState: "none"}
+		p := ownerPass{input: ownerEvidence(e), authored: e.Authored}
+		if !p.input.Short.Excerpt {
+			t.Fatal("expected clipped history")
+		}
+		p.cite(request, &maileval.OwnerCheck{}, mailActionYes)
+		if (p.clause == request) == truncated {
+			t.Errorf("truncated current message %t, cited %q", truncated, p.clause)
+		}
+	}
+}
