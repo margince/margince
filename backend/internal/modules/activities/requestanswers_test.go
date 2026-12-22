@@ -8,10 +8,10 @@ import (
 	"errors"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -32,7 +32,7 @@ func (q *queryRecordingTx) Query(_ context.Context, query string, _ ...any) (pgx
 func TestAHiddenMailIsNeverAnOffThreadAnswerForSettlement(t *testing.T) {
 	rec := &queryRecordingTx{}
 	ctx := principal.SystemActing(context.Background(), "system:test")
-	_, err := OffThreadAnswersTx(ctx, rec, ids.NewV7(), time.Now(), 100, 5)
+	_, err := OffThreadAnswersTx(ctx, rec, ids.NewV7(), clocktest.Now(t), 100, 5)
 	if !errors.Is(err, errStopQuery) {
 		t.Fatalf("OffThreadAnswersTx = %v", err)
 	}
