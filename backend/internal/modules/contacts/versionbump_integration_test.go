@@ -243,8 +243,8 @@ func TestClearingAnOverrideRaisesTheVersionByOneWhenTheMachineScoreMoved(t *test
 	}
 }
 
-// A title edit under a band ceiling leaves the score where it was, yet the
-// series must name the new title: the explanation changed, the number did not.
+// A title edit under a band ceiling leaves the score where it was. The series
+// still gets an entry, because the evidence behind the number changed.
 func TestATitleEditAtABandCeilingRecordsTheNewEvidence(t *testing.T) {
 	t.Parallel()
 	ctx, store := newLeadScoreEnv(t)
