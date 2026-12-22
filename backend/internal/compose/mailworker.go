@@ -51,7 +51,7 @@ func drainOwnerMail(ctx context.Context, db *database.DB, owner completer, press
 }
 
 func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Service, store *activities.Store, owner completer, l capture.MailLease) error {
-	// Link one reader’s calls to the resulting audit entry without identifying the mail in the call log.
+	// Each attempt needs its own trace because the job context spans a batch.
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	start := time.Now()
 	reader := ctx

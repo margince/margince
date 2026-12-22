@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -26,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -318,7 +318,7 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	}
 	ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
 	e.WsExec(t, `UPDATE capture_import SET mail_due_at=now(), mail_review_digest=NULL, mail_review_lease=NULL WHERE activity_id=@id`, pgx.StrictNamedArgs{"id": id})
-	shared, err := pgxpool.NewWithConfig(ctx, e.Pool.Config())
+	shared, err := testdb.OwnPool(ctx, testdb.For(t).AppDSN)
 	if err != nil {
 		t.Fatal(err)
 	}

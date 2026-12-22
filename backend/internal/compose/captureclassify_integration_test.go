@@ -283,10 +283,14 @@ func TestSharedCalendarCopiesNeedNoModel(t *testing.T) {
 	}
 	other := seed("Calendar copy", "Calendar copy")
 	edited := seed("Human edit", "Original")
-	if err := pass.RunWorkspace(e.Admin(), 2); err != nil || brain.calls != 1 || strings.Contains(brain.prompts[0], "Calendar copy") {
+	forward := seed("Fwd: Event", "Fwd: Event")
+	inbound := seedDirectedEmail(t, e, "Incoming", "inbound", calendarevent.CopyDigest("Incoming", "body text"))
+	partial := seed("Partial", "Partial")
+	e.WsExec(t, `UPDATE activity SET body_completeness='partial' WHERE id=@id`, pgx.StrictNamedArgs{"id": partial})
+	if err := pass.RunWorkspace(e.Admin(), 5); err != nil || brain.calls != 1 || strings.Contains(brain.prompts[0], "Calendar copy") {
 		t.Fatalf("mixed pass: %v, prompts %v", err, brain.prompts)
 	}
-	for id, want := range map[ids.UUID]string{copyID: "meeting", other: "meeting", edited: "other"} {
+	for id, want := range map[ids.UUID]string{copyID: "meeting", other: "meeting", edited: "other", forward: "other", inbound: "other", partial: "other"} {
 		if l := labelOf(t, e, id); l == nil || *l != want {
 			t.Fatalf("label %v, want %s", l, want)
 		}

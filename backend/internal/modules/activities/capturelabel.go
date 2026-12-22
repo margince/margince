@@ -38,7 +38,7 @@ type UnlabeledMessage struct {
 	// but the same call also judges whether a REPLY was positive, and that
 	// question is only meaningful about a message somebody sent us.
 	Inbound      bool
-	CalendarCopy bool
+	CalendarCopy bool // Only an intact provider copy can bypass the shared model.
 	// Version is the row's version when it was read. SetCaptureLabel applies
 	// the verdict only to that version. Text that changed during the model
 	// call is classified again, not labelled from its previous text.
