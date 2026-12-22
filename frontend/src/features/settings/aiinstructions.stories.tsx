@@ -24,8 +24,7 @@ function Panel() {
 function render(saved: Record<string, unknown>) {
   return () => {
     installFetchStub({
-      "GET /me/ai-task-instructions/mail_assessment": () =>
-        jsonResponse(saved),
+      "GET /me/ai-task-instructions/mail_assessment": () => jsonResponse(saved),
     });
     return (
       <StoryProviders>
@@ -56,7 +55,7 @@ export const WithOwnInstructions: Story = {
     count_as_business: ["schedule"],
     count_as_not_business: ["marketing", "cold"],
     configuration: "3f9a1c0d5be2",
-    layers: ["core", "person"],
+    layers: ["core", "member"],
     updated_at: "2026-12-01T09:30:00Z",
   }),
 };

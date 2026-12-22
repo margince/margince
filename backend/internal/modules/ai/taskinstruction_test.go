@@ -10,7 +10,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-func TestInstructionCheckedRefusesWhatAPersonCannotSave(t *testing.T) {
+func TestInstructionCheckedRefusesWhatAMemberCannotSave(t *testing.T) {
 	for name, in := range map[string]Instruction{
 		"too long":        {Text: strings.Repeat("a", InstructionMaxRunes+1)},
 		"control chars":   {Text: "a\x00b"},
@@ -38,28 +38,28 @@ func TestInstructionCheckedNormalises(t *testing.T) {
 
 func TestFingerprintFollowsContentAndOrder(t *testing.T) {
 	var none *Guidance
-	if none.Fingerprint() != CoreConfiguration || NewGuidance(Layer{Source: LayerPerson}).Fingerprint() != CoreConfiguration {
+	if none.Fingerprint() != CoreConfiguration || NewGuidance(Layer{Source: LayerMember}).Fingerprint() != CoreConfiguration {
 		t.Fatal("no layer is core")
 	}
-	a := NewGuidance(Layer{Source: LayerPerson, Instruction: "one"})
-	same := NewGuidance(Layer{Source: LayerPerson, Instruction: "one"})
-	other := NewGuidance(Layer{Source: LayerPerson, Instruction: "two"})
-	kinds := NewGuidance(Layer{Source: LayerPerson, Instruction: "one", CountAsBusiness: []string{"cold"}})
+	a := NewGuidance(Layer{Source: LayerMember, Instruction: "one"})
+	same := NewGuidance(Layer{Source: LayerMember, Instruction: "one"})
+	other := NewGuidance(Layer{Source: LayerMember, Instruction: "two"})
+	kinds := NewGuidance(Layer{Source: LayerMember, Instruction: "one", CountAsBusiness: []string{"cold"}})
 	if a.Fingerprint() != same.Fingerprint() || a.Fingerprint() == other.Fingerprint() || a.Fingerprint() == kinds.Fingerprint() {
 		t.Fatal("fingerprint must change with text and kinds and only with them")
 	}
 	ws := Layer{Source: LayerWorkspace, Instruction: "w"}
-	me := Layer{Source: LayerPerson, Instruction: "p"}
+	me := Layer{Source: LayerMember, Instruction: "p"}
 	if NewGuidance(ws, me).Fingerprint() == NewGuidance(me, ws).Fingerprint() {
 		t.Fatal("layer order is part of the configuration")
 	}
-	if got := strings.Join(NewGuidance(ws, me).Sources(), ","); got != "core,workspace,person" {
+	if got := strings.Join(NewGuidance(ws, me).Sources(), ","); got != "core,workspace,member" {
 		t.Fatalf("sources %s", got)
 	}
 }
 
 func TestScrubbedDropsALayerTheScrubEmpties(t *testing.T) {
-	g := NewGuidance(Layer{Source: LayerPerson, Instruction: "secret"})
+	g := NewGuidance(Layer{Source: LayerMember, Instruction: "secret"})
 	if g.Scrubbed(func(string) string { return "" }) != nil {
 		t.Fatal("an emptied layer stays")
 	}
@@ -73,7 +73,7 @@ func TestScrubbedDropsALayerTheScrubEmpties(t *testing.T) {
 }
 
 func TestOnlyMailAssessmentTakesPersonalInstructions(t *testing.T) {
-	if checkPersonTask(TaskMailAssessment) != nil || checkPersonTask(Task("deal_verdict")) == nil {
+	if checkMemberTask(TaskMailAssessment) != nil || checkMemberTask(Task("deal_verdict")) == nil {
 		t.Fatal("task gate")
 	}
 }

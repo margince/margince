@@ -22,7 +22,7 @@ const TASK = "mail_assessment";
 const QUERY_KEY = ["me", "ai-task-instructions", TASK];
 const MAX_LENGTH = 600;
 
-// The kinds a person may count as business or not, in the order the assessment names them.
+// The kinds a member may count as business or not, in the order the assessment names them.
 const KINDS: readonly { kind: string; label: MessageKey }[] = [
   { kind: "business", label: "aiInstructions.kind.business" },
   { kind: "schedule", label: "aiInstructions.kind.schedule" },
@@ -205,7 +205,9 @@ export function AiInstructionsPanel({ toast }: Readonly<{ toast: Toast }>) {
       <PanelBody>
         <PanelIntro>{t("aiInstructions.help")}</PanelIntro>
         <QueryStates query={query} pendingLabel={t("aiInstructions.title")}>
-          {query.data?.configuration && <InstructionForm saved={query.data} toast={toast} />}
+          {query.data?.configuration && (
+            <InstructionForm saved={query.data} toast={toast} />
+          )}
         </QueryStates>
       </PanelBody>
     </Panel>

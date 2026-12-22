@@ -3,7 +3,7 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { ToastProvider, useToast } from "../../design-system/toast";
@@ -60,9 +60,9 @@ it("saves what the member typed and the kinds they ticked", async () => {
     "ignore notices",
   );
   await user.click(
-    screen.getByLabelText(en["aiInstructions.kind.marketing"], {
-      selector: "input",
-    }),
+    within(
+      screen.getByRole("group", { name: en["aiInstructions.businessLegend"] }),
+    ).getByLabelText(en["aiInstructions.kind.marketing"]),
   );
   await user.click(
     screen.getByRole("button", { name: en["aiInstructions.save"] }),
@@ -82,7 +82,7 @@ it("shows the refusal when the save is refused", async () => {
     "GET /me/ai-task-instructions/mail_assessment": () => jsonResponse(core),
     "PUT /me/ai-task-instructions/mail_assessment": () =>
       new Response(
-        JSON.stringify({ status: 403, code: "forbidden", detail: "No." }),
+        JSON.stringify({ status: 403, code: "permission_denied", detail: "No." }),
         {
           status: 403,
           headers: { "content-type": "application/problem+json" },

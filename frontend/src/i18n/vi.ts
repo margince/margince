@@ -19360,7 +19360,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.chatRemoved": "Đã gỡ tài khoản",
   "aiInstructions.title": "Hướng dẫn của bạn cho quyết định về thư",
   "aiInstructions.help":
-    "Thêm lời của bạn lên trên quyết định thư tiêu chuẩn. Chúng chỉ áp dụng cho hộp thư của bạn. Chúng không bao giờ đổi định dạng trả lời, quy tắc an toàn hay người được đọc thư.",
+    "Thêm lời của bạn lên trên quyết định thư tiêu chuẩn. Chúng chỉ áp dụng cho hộp thư của bạn. Chúng không bao giờ đổi định dạng trả lời, quy tắc an toàn hay ai được đọc thư.",
   "aiInstructions.textLabel": "Hướng dẫn của bạn",
   "aiInstructions.textHint":
     "Tối đa 600 ký tự. Để trống để dùng quyết định tiêu chuẩn.",

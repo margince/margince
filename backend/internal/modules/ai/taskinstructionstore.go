@@ -23,36 +23,36 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-// InstructionStore keeps each person's own decision instructions. Every entry
-// point reads the person off the signed-in principal: no argument names whose
+// InstructionStore keeps each member's own decision instructions. Every entry
+// point reads the member off the signed-in principal: no argument names whose
 // instructions are meant, so none can reach a colleague's.
 type InstructionStore struct{ db *database.DB }
 
 // NewInstructionStore binds the store to the installation's database.
 func NewInstructionStore(db *database.DB) *InstructionStore { return &InstructionStore{db: db} }
 
-// SavedInstruction is a person's stored instruction and when it last changed.
+// SavedInstruction is a member's stored instruction and when it last changed.
 type SavedInstruction struct {
 	Instruction
 	UpdatedAt *time.Time
 }
 
-// personTasks are the tasks a person may add instructions to.
-var personTasks = map[Task]bool{TaskMailAssessment: true}
+// memberTasks are the tasks a member may add instructions to.
+var memberTasks = map[Task]bool{TaskMailAssessment: true}
 
 type storedKinds struct {
 	Business    []string `json:"business"`
 	NotBusiness []string `json:"not_business"`
 }
 
-func checkPersonTask(task Task) error {
-	if !personTasks[task] {
+func checkMemberTask(task Task) error {
+	if !memberTasks[task] {
 		return &values.ParseError{Field: "task", Code: codeUnknown, Message: "this task takes no personal instructions"}
 	}
 	return nil
 }
 
-// ownReader is the person whose mail is being judged: a signed-in human, or the
+// ownReader is the member whose mail is being judged: a signed-in human, or the
 // product's own job acting for that one colleague.
 func ownReader(ctx context.Context) (ids.UUID, error) {
 	a, ok := principal.Actor(ctx)
@@ -62,7 +62,7 @@ func ownReader(ctx context.Context) (ids.UUID, error) {
 	return a.UserID, nil
 }
 
-// Layers answers the person layer for the caller's own mail. It needs the same
+// Layers answers the member layer for the caller's own mail. It needs the same
 // standing the assessment itself needs, so no one reads it who may not read the mail.
 func (s *InstructionStore) Layers(ctx context.Context, task Task) ([]Layer, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
@@ -84,7 +84,7 @@ func (s *InstructionStore) GetMine(ctx context.Context, task Task) (SavedInstruc
 }
 
 func (s *InstructionStore) read(ctx context.Context, task Task) (SavedInstruction, error) {
-	if err := checkPersonTask(task); err != nil {
+	if err := checkMemberTask(task); err != nil {
 		return SavedInstruction{}, err
 	}
 	user, err := ownReader(ctx)
@@ -128,7 +128,7 @@ func (s *InstructionStore) SaveMine(ctx context.Context, task Task, in Instructi
 	if err := auth.RequireHuman(ctx); err != nil {
 		return SavedInstruction{}, err
 	}
-	if err := checkPersonTask(task); err != nil {
+	if err := checkMemberTask(task); err != nil {
 		return SavedInstruction{}, err
 	}
 	in, err := in.Checked()
@@ -191,7 +191,7 @@ func nonNil(s []string) []string {
 }
 
 // auditInstruction records who changed what and when. The images hold the
-// configuration fingerprint and never the text, which is the person's own words.
+// configuration fingerprint and never the text, which is the member's own words.
 func auditInstruction(ctx context.Context, tx pgx.Tx, user ids.UUID, task Task, before, after Instruction) error {
 	field := string(task) + "_configuration"
 	auditID, err := storekit.Audit(ctx, tx, "update", "user", user,
@@ -203,9 +203,9 @@ func auditInstruction(ctx context.Context, tx pgx.Tx, user ids.UUID, task Task, 
 	return storekit.EmitEvent(ctx, tx, auditID, user, crmcontracts.PublicEventUserUpdated{By: openapi_types.UUID(user), UserId: openapi_types.UUID(user)})
 }
 
-// Fingerprint names the caller's configuration for a task: what a reviewed
-// re-run folds into its review token, so a review made under older
-// instructions cannot be activated under newer ones.
+// Fingerprint names the caller's configuration for a task. A reviewed re-run
+// folds it into its review token. A review made under older instructions then
+// cannot be activated under newer ones.
 func (s *InstructionStore) Fingerprint(ctx context.Context, task Task) (string, error) {
 	layers, err := s.Layers(ctx, task)
 	if err != nil {

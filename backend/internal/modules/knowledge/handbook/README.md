@@ -151,7 +151,7 @@ Records, deals and mail in Margince, by page:
   Margince closes a deal as lost when its customer stops answering, and how to
   undo it.
 - [Your email signature](email-signatures.md): plain text, personal HTML and the company template.
-- [Your own mail instructions](your-mail-instructions.md): add your own words to how Margince decides what mail is work for you.
+- [Your own mail notes](your-mail-instructions.md): add your own notes to how Margince decides what mail is work for you.
 - [Writing and sending mail](sending-mail.md): the composer, replying to one
   message in a thread, filing a send under a project, and drafting in your
   voice. The purpose picker and the consent check. What a send refuses and what
