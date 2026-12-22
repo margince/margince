@@ -424,8 +424,8 @@ describe("NotificationBell", () => {
     expect(await screen.findByText("A lead is past its deadline")).toBeTruthy();
     expect(screen.queryByText("An automation could not run")).toBeNull();
     expect(
-      screen.getByText(englishCopy["notifications.upToDate"]),
-    ).toBeTruthy();
+      screen.queryByText(englishCopy["notifications.upToDate"]),
+    ).toBeNull();
 
     await user.click(
       screen.getByRole("button", {

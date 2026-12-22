@@ -210,6 +210,45 @@ describe("undoing Mark all read", () => {
   });
 });
 
+describe("the line under the unread notices", () => {
+  const upToDate = () =>
+    screen.queryByText(englishCopy["notifications.upToDate"]);
+  const older = () => screen.queryByRole("button", { name: "Show 1 older" });
+
+  it("says the reader is up to date only while nothing is unread", async () => {
+    renderBell(
+      settlingRoutes([
+        ...TWO_WAITING,
+        notice("n3", "Read before", { read_at: "2026-09-14T10:00:00Z" }),
+      ]),
+    );
+    const user = userEvent.setup();
+    await user.click(await waitingBell(2));
+    await screen.findByText("A lead is past its deadline");
+    expect(upToDate()).toBeNull();
+    expect(older()).toBeTruthy();
+
+    await markAllRead(user);
+    await nothingWaits();
+    expect(upToDate()).toBeTruthy();
+    expect(older()).toBeTruthy();
+
+    await user.click(await button("common.undo"));
+    await waitingBell(2);
+    expect(upToDate()).toBeNull();
+    expect(older()).toBeTruthy();
+  });
+
+  it("draws no empty line when every notice is unread", async () => {
+    renderBell(settlingRoutes(TWO_WAITING));
+    const user = userEvent.setup();
+    await user.click(await waitingBell(2));
+    await screen.findByText("A lead is past its deadline");
+
+    expect(document.querySelector(".notifbell-end")).toBeNull();
+  });
+});
+
 describe("focus once Mark all read is gone", () => {
   it("goes to the centre's heading", async () => {
     renderBell(settlingRoutes(TWO_WAITING));

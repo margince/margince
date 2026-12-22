@@ -327,7 +327,7 @@ function DayGroups({
 }
 
 // Under the unread set, more unread further back is paged in. Once all of it is
-// here, the list ends with a short line and the way into the rest.
+// here, the list ends with the way into the rest.
 function UnreadEnd({
   query,
   unread,
@@ -357,9 +357,12 @@ function UnreadEnd({
             })}
       </Button>
     ) : null;
+  if (unread > 0 && more === null) {
+    return null;
+  }
   return (
     <p className="notifbell-end t-sub">
-      <span>{t("notifications.upToDate")}</span>
+      {unread === 0 && <span>{t("notifications.upToDate")}</span>}
       {more}
     </p>
   );
