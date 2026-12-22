@@ -193,6 +193,12 @@
   --aiMed: rgba(91, 97, 214, 0.3);
   --aiText: #3f45b0;
 
+  /* The Voice bubble's own colours. */
+  --voiceWash: #ebe0ff;
+  --voiceEdge: #d7ccfc;
+  --voiceInk: #19181b;
+  --voiceMark: #7c4dff;
+
   /* The Core's palette: the states of the agent orb, and nothing else in the
    * product. Read only through the Core's own --coreC1/2/3 triples
    * (margince-core.css); a button in --orbBright is a second accent.
@@ -994,6 +1000,10 @@
   --tealText: #66c0d9;
 
   --aiText: #a7adfe;
+  --voiceWash: rgba(124, 77, 255, 0.18);
+  --voiceEdge: rgba(124, 77, 255, 0.36);
+  --voiceInk: var(--textPrimary);
+  --voiceMark: #a98bff;
 
   /* The five states on a dark ground. Information keeps its light base, a hue
    * that reads on both papers; success steps yellower, apart from the teal.
@@ -1158,6 +1168,10 @@
     --tealText: #66c0d9;
 
     --aiText: #a7adfe;
+    --voiceWash: rgba(124, 77, 255, 0.18);
+    --voiceEdge: rgba(124, 77, 255, 0.36);
+    --voiceInk: var(--textPrimary);
+    --voiceMark: #a98bff;
 
     --info: #0485f7;
     --infoText: #62aaff;

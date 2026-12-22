@@ -114,7 +114,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
           {said && (
             <span className="daily-lead-say">
               {said.voice ? (
-                <Voice as="span" kind="insight">
+                <Voice as="span" kind="insight" wide>
                   {said.text}
                 </Voice>
               ) : (
@@ -296,7 +296,7 @@ function QuietLeads({
                   )}
                   {(shared || reason) && (
                     <span className="daily-lead-say">
-                      <Voice as="span" kind="insight">
+                      <Voice as="span" kind="insight" wide>
                         {reason
                           ? (assessment?.driver ?? reason)
                           : t("daily.leads.recipient")}

@@ -2,9 +2,9 @@
    classes in any other sheet, so a Voice changes only through its props. */
 
 .voice {
-  --voice-wash: color-mix(in srgb, var(--accentLight) 60%, transparent);
-  --voice-edge: var(--accentMed);
-  --voice-mark: var(--accent);
+  --voice-wash: var(--voiceWash);
+  --voice-edge: var(--voiceEdge);
+  --voice-mark: var(--voiceMark);
   display: flex;
   min-inline-size: 0;
   max-inline-size: 100%;
@@ -26,11 +26,11 @@ span.voice {
 
 .voice-bubble {
   min-inline-size: 0;
-  padding: calc(var(--space-3) / 2) var(--space-2) calc(var(--space-1) - 1px);
+  padding: calc(var(--space-3) / 2) var(--space-2) var(--space-1);
   border: 1px solid var(--voice-edge);
   border-radius: var(--r-sm);
   background: var(--voice-wash);
-  color: var(--textPrimary);
+  color: var(--voiceInk);
   font: var(--fontVoice);
   letter-spacing: -0.0075em;
   text-wrap: pretty;
@@ -42,9 +42,9 @@ span.voice {
   display: flex;
   align-items: center;
   gap: calc(var(--space-1) - 1px);
-  margin-block-end: 1px;
-  color: var(--textSecondary);
+  color: color-mix(in srgb, var(--voiceInk) 70%, transparent);
   font: var(--fontBodySmall);
+  font-weight: var(--fontWeightBold);
   user-select: none;
 }
 .voice-mark {
