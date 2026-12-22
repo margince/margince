@@ -17,7 +17,6 @@ import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { jsonResponse } from "../../testing/company.fixtures";
 import { project360 } from "../../testing/projects.fixtures";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { ProjectScreen } from "./project360";
 import { projectsBackend } from "./projects.testing";
 
@@ -44,9 +43,7 @@ function render(ui: ReactNode) {
   });
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <RecordShell>{ui}</RecordShell>
-      </LocaleProvider>
+      <LocaleProvider initial="en">{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
 }

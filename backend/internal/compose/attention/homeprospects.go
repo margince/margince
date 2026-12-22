@@ -7,14 +7,34 @@ import (
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
-func quietEngagement(d crmcontracts.HomeDecision) int {
-	if d.LeadIntent != nil && *d.LeadIntent == crmcontracts.LeadIntentSpam || d.LeadEngagement != nil &&
-		(*d.LeadEngagement == crmcontracts.LeadEngagementRejection || *d.LeadEngagement == crmcontracts.LeadEngagementIrrelevant) {
+func quietPriority(entry homeLeadEntry) int {
+	d := entry.decision
+	if reviewedProspect(entry) {
+		return 0
+	}
+	if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(entry.lead.AssessmentStatus)) || (d.LeadIntent != nil && *d.LeadIntent == crmcontracts.LeadIntentSpam) {
+		return 3
+	}
+	if d.LeadEngagement != nil {
+		switch *d.LeadEngagement {
+		case crmcontracts.LeadEngagementRejection, crmcontracts.LeadEngagementIrrelevant:
+			return 3
+		}
+	}
+	if d.Why == "" {
 		return 2
 	}
-	return leadRank(d.Why != "")
+	return 1
+}
+
+func colleagueLeadRank(d crmcontracts.HomeDecision) int {
+	if d.LeadEngagement != nil && *d.LeadEngagement == crmcontracts.LeadEngagementColleague {
+		return 1
+	}
+	return 0
 }
 
 func previewBasis(entry homeLeadEntry) *crmcontracts.HomeQuietLeadPreviewBasis {

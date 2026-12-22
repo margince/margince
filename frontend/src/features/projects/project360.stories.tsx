@@ -15,18 +15,9 @@ import {
 } from "../../testing/story-utils";
 import { ProjectScreen } from "./project360";
 
-// The project page, in the states a reader can meet it in: every section
-// present, two sections withheld from the reader's role, a closed project, and
-// the details pane folded away. The list that leads here is the other screen
-// and stays in `projects.stories.tsx`; this file is the page's only entry, so
-// the catalog cannot grow two readings of one screen.
-//
 // Every state is drawn from `projects.fixtures.ts`, the 360 the project suites
 // build from — a story that hand-rolled a second one would be a second answer
 // to what a project looks like, and the two would drift.
-//
-// What to read under the header is the ROW: the tab strip carries the details
-// switch at its end, which is where every other record page keeps it.
 
 const meta: Meta<typeof ProjectScreen> = {
   title: "Records/Project 360/Page",
@@ -68,9 +59,6 @@ function installPage(view: unknown, seat?: Parameters<typeof meRoute>[0]) {
   });
 }
 
-// The pane stands open here without a provider of its own: `StoryProviders`
-// mounts the shell's `RecordShell`, whose provider is already open. Only the
-// folded story is about the other setting, so only it carries its own.
 function page(view: unknown) {
   return () => {
     installPage(view);

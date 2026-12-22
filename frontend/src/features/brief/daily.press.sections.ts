@@ -20,10 +20,10 @@ import { meetingGuests, started } from "./brief.schedule";
 import { closeDateText, dealDetails, pipelineGroups } from "./daily.deals";
 import { entryWhen } from "./daily.entry";
 import {
-  contextLeads,
-  prospectCards,
+  quietCards,
   quietLeadLabel,
   quietLeadSay,
+  worthRevisit,
 } from "./daily.leads";
 import { dealSaid, entrySentence, type NextRow } from "./daily.model";
 import { groupOf, OTHER_GROUPS } from "./daily.other";
@@ -59,6 +59,7 @@ import {
 } from "./homeleadrow";
 
 type WorklistItem = HomeDeals["other_work"][number];
+type QuietLead = NonNullable<HomeDeals["leads"]["prospects"]>[number];
 
 /** Who a meeting is with, in the order its row on Home names them. */
 function guestLine(item: WorklistItem, words: PressWords): string {
@@ -224,6 +225,12 @@ export function dealsSection(
   };
 }
 
+/** A lead's score in words. A notice has none, because no reply earned it. */
+const potential = (row: HomeLeadRow | QuietLead, words: PressWords) =>
+  isLeadNotice(row)
+    ? undefined
+    : `${words.t("lead.potential")} ${count(row.score, words)}`;
+
 function leadStory(row: HomeLeadRow, words: PressWords): PressStory {
   const { t, locale, zone } = words;
   const entry = { key: `lead:${row.id}`, kind: "lead", lead: row } as const;
@@ -238,16 +245,13 @@ function leadStory(row: HomeLeadRow, words: PressWords): PressStory {
     text: entrySentence(entry, t)?.text,
     facts: [
       joined(
-        isLeadNotice(row) || nonBuyer(row)
-          ? leadAssessment(row, t)?.word
-          : `${t("lead.potential")} ${count(row.score, words)}`,
+        (isLeadNotice(row) || nonBuyer(row)) && leadAssessment(row, t)?.word,
+        potential(row, words),
         leadSourceText(row, t),
       ),
     ],
   };
 }
-
-type QuietLead = NonNullable<HomeDeals["leads"]["prospects"]>[number];
 
 function quietStory(
   row: QuietLead,
@@ -257,15 +261,13 @@ function quietStory(
   const { t, locale, zone } = words;
   return {
     title: row.name,
-    aside: prospect
-      ? `${t("lead.potential")} ${count(row.score, words)}`
-      : undefined,
+    aside: potential(row, words),
     meta: joined(
       row.title,
       row.company,
       leadArrival(row, t, locale, zone)?.text,
     ),
-    text: quietLeadSay(row, t)?.text,
+    text: quietLeadSay(row, t).text,
     facts: lines(
       prospect
         ? t("daily.leads.revisit")
@@ -283,14 +285,8 @@ export function leadsSection(
   const { t, plural } = words;
   const { rows, waiting = [], folded, dormant_count: dormant = 0 } = data.leads;
   const state = currency(data.sections.leads, rows.length, stale);
-  const quiet = state === "confirmed_empty" && !waiting.length;
-  const entries = contextLeads(true, quiet, folded);
-  const named = new Set(entries.map((row) => row.id));
-  const prospects = prospectCards(
-    quiet,
-    contextLeads(false, quiet, folded),
-    data.leads,
-  ).filter((row) => !named.has(row.id));
+  const prospects = data.leads.prospects ?? [];
+  const cards = quietCards(folded, prospects, true, false);
   return {
     key: "leads",
     title: t("daily.page.leads"),
@@ -304,18 +300,14 @@ export function leadsSection(
       },
       {
         title: folded && foldedLeadText(folded, words),
-        stories: [
-          ...entries.map((row) => quietStory(row, false, words)),
-          ...prospects.map((row) => quietStory(row, true, words)),
-        ],
+        stories: cards.map((row) =>
+          quietStory(row, worthRevisit(prospects, row.id), words),
+        ),
       },
     ],
     foot: lines(
       caveat(state, t),
-      folded &&
-        !entries.length &&
-        !prospects.length &&
-        foldedLeadText(folded, words),
+      folded && !cards.length && foldedLeadText(folded, words),
       dormant > 0 &&
         plural("home.leads.dormant", dormant, {
           count: count(dormant, words),
