@@ -220,3 +220,138 @@ func TestPartialCalendarPreservesProtectionWithoutReview(t *testing.T) {
 		t.Fatalf("protected calendar: %+v, %v", got, err)
 	}
 }
+
+func TestPrivateRepliesOnSharedMail(t *testing.T) {
+	for _, tc := range []struct {
+		subject, body string
+		private       bool
+	}{
+		{"Re: Payroll review", "Please see my comments below.", true},
+		{"Re: Severance", "Thanks for the revised figures.", true},
+		{"Re: Employee benefits", "View in browser. Unsubscribe here.", false},
+		{"Re: Salary guide", "See this year’s report.", false},
+		{"Re: Launch", "Looks good.", false},
+	} {
+		e := OwnerEvidence{Readable: true, Direction: labelInbound, Partial: true, Role: "list", Flags: Signals{"bulk": true, "marketing": true, "thread": true, "authenticated": true, "reply": true}}
+		r, err := SelectOwnerMail(e.WithCurrentText(tc.subject, tc.body), false, nil)
+		if err != nil || (r.Work == labelYes) != tc.private || (r.Protection == labelYes) != tc.private || r.ActionCandidate != "no" {
+			t.Errorf("%s: %+v %v", tc.subject, r, err)
+		}
+	}
+}
+
+func TestInvoiceAmountInTheCurrentReply(t *testing.T) {
+	e := OwnerEvidence{Readable: true, Direction: labelInbound, Role: roleDirect, Flags: Signals{"authenticated": true, "reply": true}}
+	for body, want := range map[string]bool{"The invoice now totals EUR 124.50.": true, "The invoice is ready.": false, "The quote is $27.": false, "See https://example.com/invoice/$12": false} {
+		got := e.WithCurrentText("Re: equipment", body).rank()
+		if (got.Protection == labelYes) != want {
+			t.Errorf("%s: %+v", body, got)
+		}
+	}
+}
+
+func TestRequestNeedsAnIndependentReview(t *testing.T) {
+	for _, tc := range []struct {
+		role, body string
+		want       bool
+	}{
+		{"direct", "Please review the attached draft.", true},
+		{"direct", "Xem giúp bản mới.", true},
+		{"multiple", "Can we reschedule the call to Friday?", true},
+		{"multiple", "Anna, can you change the logo?", false},
+		{"multiple", "Can we move the logo? Meeting at noon.", false},
+		{"copy", "Can we reschedule the call to Friday?", false},
+		{"multiple", "Please review the attached draft.", false},
+	} {
+		e := OwnerEvidence{Readable: true, Direction: labelInbound, Role: tc.role, Flags: Signals{"authenticated": true}}
+		e = e.WithCurrentText("Project", tc.body)
+		for _, approved := range []bool{true, false} {
+			got, err := SelectOwnerMail(e, false, func(stage, purpose OwnerStage) (OwnerVote, error) {
+				vote := OwnerVote{Work: labelYes, Protection: "no", Action: "no"}
+				if stage == CheckStage {
+					vote.Check = &OwnerCheck{Action: .95, Protection: .98, Absent: .9}
+					if approved {
+						vote.Action = labelYes
+						vote.Check.Absent = 0
+						vote.Check.Cited = true
+					}
+				}
+				return vote, nil
+			})
+			if err != nil || (got.ActionCandidate == labelYes) != (tc.want && approved) {
+				t.Errorf("%s (%s): %+v %v", tc.body, tc.role, got, err)
+			}
+		}
+	}
+}
+
+func TestWeakPrivacyVotesOnRequestNeedIndependentEvidence(t *testing.T) {
+	e := OwnerEvidence{Readable: true, Direction: labelInbound, Role: roleDirect, Flags: Signals{"reply": true, "authenticated": true}}
+	e = e.WithCurrentText("Re: file", "Please review this file.")
+	got, err := SelectOwnerMail(e, false, func(stage, purpose OwnerStage) (OwnerVote, error) {
+		switch stage {
+		case DecisionStage:
+			return OwnerVote{Work: labelYes, Protection: "no", Action: "no", Confidence: &OwnerConfidence{Work: .99, Action: .98, Protection: .6}}, nil
+		case CheckStage:
+			return OwnerVote{Work: labelYes, Protection: "no", Action: labelYes, Check: &OwnerCheck{Action: .98, Cited: true, Protection: .55}}, nil
+		case PrivacyStage:
+			return OwnerVote{Work: labelAbstain, Protection: labelYes, Action: labelAbstain}, nil
+		default:
+			return OwnerVote{}, errors.New("unexpected stage")
+		}
+	})
+	if err != nil || got.Protection != labelYes || got.ActionCandidate != labelYes {
+		t.Fatalf("weak privacy votes: %+v %v", got, err)
+	}
+}
+
+func TestRequestDisagreementsKeepTheFullReview(t *testing.T) {
+	for _, tc := range []struct{ role, body, work, action string }{
+		{"direct", "Please review the draft. Let me know if you have questions.", "yes", "no"},
+		{"multiple", "Could we move our meeting to Monday?", "no", "yes"},
+	} {
+		e := OwnerEvidence{Readable: true, Direction: labelInbound, Role: tc.role, Flags: Signals{"authenticated": true}}
+		e = e.WithCurrentText("Planning", tc.body)
+		got, err := SelectOwnerMail(e, false, func(stage, purpose OwnerStage) (OwnerVote, error) {
+			switch stage {
+			case DecisionStage:
+				return OwnerVote{Work: tc.work, Protection: "no", Action: tc.action}, nil
+			case CheckStage:
+				work := "no"
+				if tc.role == "multiple" {
+					work = labelYes
+				}
+				return OwnerVote{Work: work, Protection: "no", Action: tc.action, Check: &OwnerCheck{Action: .55, Absent: .95, Protection: .95}}, nil
+			case ReviewStage:
+				return OwnerVote{Work: labelYes, Protection: labelYes, Action: "no"}, nil
+			default:
+				return OwnerVote{}, errors.New("unexpected stage")
+			}
+		})
+		if err != nil || got != (Ranking{Work: labelYes, ActionCandidate: "no", Protection: labelYes}) {
+			t.Errorf("%s: %+v %v", tc.role, got, err)
+		}
+	}
+}
+
+func TestRestrictedOperationalMail(t *testing.T) {
+	for _, tc := range []struct {
+		role, subject, body string
+		flags               Signals
+		want                bool
+	}{
+		{roleAuthor, "Rechnungen", "Der Gesamtbetrag ist 300 €.", Signals{"sent": true}, true},
+		{roleAuthor, "Rechnungen", "Der Gesamtbetrag ist 300 €.", Signals{}, false},
+		{roleDirect, "TLS certificate renewal", "Please check your DNS record.", Signals{"authenticated": true, "auto": true}, true},
+		{roleDirect, "TLS certificate guide", "Read our latest news.", Signals{"authenticated": true, "auto": true}, false},
+	} {
+		e := OwnerEvidence{Readable: true, Role: tc.role, Flags: tc.flags, Direction: labelInbound}
+		if tc.role == roleAuthor {
+			e.Direction = labelOutbound
+		}
+		r := e.WithCurrentText(tc.subject, tc.body).rank()
+		if (r.Protection == labelYes) != tc.want {
+			t.Errorf("%s: %+v", tc.subject, r)
+		}
+	}
+}

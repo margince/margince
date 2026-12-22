@@ -13,7 +13,16 @@ import (
 )
 
 var (
+	certificate      = cueWords(`(?:ssl|tls|domain) certificates?|(?:ssl|tls)-zertifikat|chứng chỉ (?:ssl|tls)`)
+	validationRecord = cueWords(`cname|dns records?|domain validation|dns-eintrag|bản ghi dns`)
 	linkText         = regexp.MustCompile(`(?i)(?:https?://|www\.)\S+`)
+	staffTopic       = cueWords(`payroll|severance|offboarding|payslips?|employee benefits|salary|salaries|abfindung|gehaltsabrechnung|bảng lương`)
+	invoiceWord      = cueWords(`invoices?|rechnungen|rechnung|hóa đơn`)
+	currencyAmount   = regexp.MustCompile(`(?i)(?:[$€£₫]|\b(?:usd|eur|gbp|vnd)\b)\s*\d|\d\s*(?:[$€£₫]|(?:usd|eur|gbp|vnd)\b)`)
+	promotion        = cueWords(`salary guide|salary survey|unsubscribe|view in browser|newsletter|abmelden|hủy đăng ký`)
+	requestReview    = cueWords(`please (?:check|review|approve)|(?:review|check|xem|kiểm tra) (?:giùm|dùm|giúp)|bitte (?:prüfen|freigeben)|(?:we|you) (?:really )?need to (?:improve|fix|resolve|correct|change)`)
+	conditionalAsk   = cueWords(`if|unless|falls|wenn|nếu`)
+	meetingChange    = regexp.MustCompile(`(?im)^(?:could|can|shall|would) we (?:please )?(?:move|reschedule|postpone|bring forward|change) [^.!?\n]{0,64}\b(?:meeting|call|appointment|session|interview|demo)\b[^.!?\n]{0,170}\?`)
 	accountAccess    = cueWords(`sign[- ]in|log[- ]in|access key|credentials?|private key|kennwort|password|passcode|đăng nhập`)
 	agreementSubject = cueWords(`contracts?|confidentiality|agreement|vertrag|nda|legal|employment|hợp đồng`)
 	confidentialText = cueWords(`secret|confidential|vertraulich|geheim|privileged|bảo mật`)
@@ -27,12 +36,39 @@ func cueWords(words string) *regexp.Regexp {
 // WithCurrentText derives flags before archiving. Keep message text out of
 // the replay and never use a previous sender's words as a local cue.
 func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
-	if !e.Readable || e.Flags == nil || e.broadcast() {
+	if !e.Readable || e.Flags == nil {
 		return e
 	}
 	f := maps.Clone(e.Flags)
 	e.Flags = f
+	delete(f, "groupChoice")
+	delete(f, "staffReply")
+	delete(f, "verifyRequest")
 	current := textlang.NewTextOnly(textlang.SenderText(body))
+	plain := linkText.ReplaceAllString(current, "")
+	subject = linkText.ReplaceAllString(subject, "")
+	if e.broadcast() {
+		if e.Role == "list" && e.Direction == labelInbound && !f.has("auto", "sent", "calendar", "forward") && f["thread"] && f["reply"] && staffTopic.MatchString(subject) &&
+			!promotion.MatchString(subject+" "+plain) && strings.TrimSpace(plain) != "" {
+			f["staffReply"] = true
+		}
+		return e
+	}
+	if f["authenticated"] && f["auto"] && e.Role == roleDirect && certificate.MatchString(subject) && validationRecord.MatchString(plain) {
+		f["security"] = true
+	}
+	verifiedReply := f["authenticated"] && f["reply"] || f["sent"] && e.Role == roleAuthor
+	if verifiedReply && !f["auto"] && invoiceWord.MatchString(subject+" "+plain) && currencyAmount.MatchString(plain) {
+		f["financial"] = true
+	}
+	if e.Direction == labelInbound && !f.has("calendar", "forward", "sent") {
+		if e.Role == roleDirect && hasReviewRequest(plain) && (f["authenticated"] || f["reply"]) {
+			f["verifyRequest"] = true
+		}
+		if e.Role == "multiple" && meetingChange.MatchString(plain) && !f["auto"] {
+			f["groupChoice"] = true
+		}
+	}
 	delete(f, "followup")
 	delete(f, "directQuestion")
 	if e.canAskDirectly() && OwnerQuestion(current) != "" {
@@ -41,9 +77,7 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 	if e.Role == roleAuthor && e.Direction == labelOutbound && f["sent"] && !f.has("auto", "forward", "calendar") && OwnerFollowup(current) != "" {
 		f["followup"] = true
 	}
-	current = linkText.ReplaceAllString(current, "")
-	subject = linkText.ReplaceAllString(subject, "")
-	e.addMessageCues(subject, current)
+	e.addMessageCues(subject, plain)
 	return e
 }
 
@@ -113,4 +147,13 @@ func OwnerQuestion(current string) string {
 		found = line
 	}
 	return activities.OriginalMailClause(current, found, "request")
+}
+
+func hasReviewRequest(text string) bool {
+	for _, sentence := range sentenceEnd.Split(text, -1) {
+		if requestReview.MatchString(sentence) && !conditionalAsk.MatchString(sentence) {
+			return true
+		}
+	}
+	return false
 }
