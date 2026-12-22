@@ -76,5 +76,6 @@ decisions settle, and the rule that judges a route run. The route turns on its a
 is taken over six set runs that call no provider: three ways to answer, each at two confidences.
 
 The record goes stale when the scenario, a decision question or the review prompt changes. It also
-goes stale when the code that turns the last answer into what is stored changes. Run
-step 2 again with no `SITE=` and no `SCENARIO=`, so the run writes every route record again.
+goes stale when the code changes what a run the decisions settle stores. The stamp never reads a
+review reply. So after a change to how a review reply is stored, run step 2 again yourself. Run it
+with no `SITE=` and no `SCENARIO=`, so the run writes every route record again.
