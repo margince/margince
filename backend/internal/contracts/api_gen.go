@@ -59192,6 +59192,15 @@ type HomeLeadRow struct {
 	Company  *string            `json:"company,omitempty"`
 	Id       openapi_types.UUID `json:"id"`
 
+	// LastInboundAt Latest visible inquiry from this lead including repeat website submissions.
+	LastInboundAt *time.Time `json:"last_inbound_at,omitempty"`
+
+	// LastInboundId Activity to open for the latest visible inquiry.
+	LastInboundId *openapi_types.UUID `json:"last_inbound_id,omitempty"`
+
+	// LastInboundPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
+
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent    *LeadIntent `json:"lead_intent,omitempty"`
 	Name          string      `json:"name"`
@@ -59216,7 +59225,7 @@ type HomeLeadRow struct {
 		Origin *string `json:"origin,omitempty"`
 	} `json:"source"`
 
-	// State `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+	// State `reply_due` waits for a first reply, `answered` is a recent inquiry or a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
 	State HomeLeadRowState `json:"state"`
 
 	// SuggestDeal Review the buyer’s request for a potential deal. No conversion is automatic.
@@ -59229,7 +59238,7 @@ type HomeLeadRow struct {
 	Version int64 `json:"version"`
 }
 
-// HomeLeadRowState `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+// HomeLeadRowState `reply_due` waits for a first reply, `answered` is a recent inquiry or a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
 type HomeLeadRowState string
 
 // HomeLeadWaiting defines model for HomeLeadWaiting.
@@ -59308,13 +59317,22 @@ type HomeMilestoneRecordType string
 // HomeQuietLead defines model for HomeQuietLead.
 type HomeQuietLead struct {
 	// ActivityYear Year of the last recorded activity in the reader’s time zone.
-	ActivityYear     *int    `json:"activity_year,omitempty"`
-	AssessmentReason *string `json:"assessment_reason,omitempty"`
+	ActivityYear *int `json:"activity_year,omitempty"`
+
+	// ArrivedAt When this lead was created.
+	ArrivedAt        *time.Time `json:"arrived_at,omitempty"`
+	AssessmentReason *string    `json:"assessment_reason,omitempty"`
 
 	// AssessmentStatus Current evidence about this open lead. Its workflow stage is independent.
 	AssessmentStatus *LeadAssessmentStatus `json:"assessment_status,omitempty"`
 	Company          *string               `json:"company,omitempty"`
 	Id               openapi_types.UUID    `json:"id"`
+
+	// LastInboundAt Latest visible inquiry from this lead including repeat website submissions.
+	LastInboundAt *time.Time `json:"last_inbound_at,omitempty"`
+
+	// LastInboundPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
 
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent *LeadIntent `json:"lead_intent,omitempty"`
@@ -62151,6 +62169,15 @@ type Lead struct {
 
 	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. Absent when that is null.
 	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
+
+	// LastInboundAt Latest visible inquiry from this lead including repeat website submissions.
+	LastInboundAt *time.Time `json:"last_inbound_at,omitempty"`
+
+	// LastInboundId Activity to open for the latest visible inquiry.
+	LastInboundId *openapi_types.UUID `json:"last_inbound_id,omitempty"`
+
+	// LastInboundPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
 
 	// LeadFlow How the lead started. Separate from whether it needs a reply today.
 	LeadFlow *string `json:"lead_flow,omitempty"`
@@ -104725,6 +104752,30 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "last_activity_precision")
 	}
 
+	if raw, found := object["last_inbound_at"]; found {
+		err = json.Unmarshal(raw, &a.LastInboundAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'last_inbound_at': %w", err)
+		}
+		delete(object, "last_inbound_at")
+	}
+
+	if raw, found := object["last_inbound_id"]; found {
+		err = json.Unmarshal(raw, &a.LastInboundId)
+		if err != nil {
+			return fmt.Errorf("error reading 'last_inbound_id': %w", err)
+		}
+		delete(object, "last_inbound_id")
+	}
+
+	if raw, found := object["last_inbound_precision"]; found {
+		err = json.Unmarshal(raw, &a.LastInboundPrecision)
+		if err != nil {
+			return fmt.Errorf("error reading 'last_inbound_precision': %w", err)
+		}
+		delete(object, "last_inbound_precision")
+	}
+
 	if raw, found := object["lead_flow"]; found {
 		err = json.Unmarshal(raw, &a.LeadFlow)
 		if err != nil {
@@ -105278,6 +105329,27 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["last_activity_precision"], err = json.Marshal(a.LastActivityPrecision)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'last_activity_precision': %w", err)
+		}
+	}
+
+	if a.LastInboundAt != nil {
+		object["last_inbound_at"], err = json.Marshal(a.LastInboundAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'last_inbound_at': %w", err)
+		}
+	}
+
+	if a.LastInboundId != nil {
+		object["last_inbound_id"], err = json.Marshal(a.LastInboundId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'last_inbound_id': %w", err)
+		}
+	}
+
+	if a.LastInboundPrecision != nil {
+		object["last_inbound_precision"], err = json.Marshal(a.LastInboundPrecision)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'last_inbound_precision': %w", err)
 		}
 	}
 

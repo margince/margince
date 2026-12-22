@@ -80,8 +80,8 @@ const (
 	// Raised by 1 each for the promise audience adapter, shared dispatch, and the data task that merges colleagues added in Google to a booked meeting. Raised by 1 for the file that corrects a company name in a task read from meeting notes.
 	// Raised by 4 for the reader pass, its prompts, vote checks and certification adapter.
 	// Raised by 1 for the shared Home and Worklist read of current tasks and deals.
-	// Raised by 1 for the reviewed reply verdict repair.
-	composeRootProductionFiles = 1_454
+	// Raised by 1 for the reviewed reply verdict repair. Raised by 1 for the mail certification route case.
+	composeRootProductionFiles = 1_455
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -157,8 +157,8 @@ const (
 	// Raised by 1 for the demo Home writer and its reader, version and correction checks.
 	// Raised by 1 for the narrowed classification review cases.
 	// Raised by 1 for the upgrade that copies the Default decision model to Premium.
-	// Raised by 2 for the reply re-classification of reviewed mail.
-	composeRootTestFiles = 2_011
+	// Raised by 2 for the reply re-classification of reviewed mail. Raised by 1 for the mail route case tests.
+	composeRootTestFiles = 2_012
 	// Earlier raises below give production and test lines for private compose code.
 	// Shared figure floor (+107) and attention zone lookup import (+1).
 	// Two capture certification paths (+249, +62), health footer (+58 tests).
@@ -387,8 +387,8 @@ const (
 	// Raised by 24 for the narrowed classification review request.
 	// Raised by 47 so the mail certification case reads a fixture through the stored-mail projection and a signature phone link no longer withholds a message.
 	// Raised by 29 to carry the Premium decision model and each task's decision tier on the routing wire.
-	// Raised by 250 for the reply re-classification of reviewed mail, and by 3 to skip a hidden thread.
-	composeRootProductionLines = 242_128
+	// Raised by 250 for the reply re-classification of reviewed mail. Raised by 107 for the mail chain run in certification, and by 3 to skip a hidden thread.
+	composeRootProductionLines = 242_235
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -557,8 +557,8 @@ const (
 	// Raised by 123 for the narrowed classification review cases.
 	// Raised by 13 for the signature phone link test.
 	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher. It also carries the Default to Premium model upgrade.
-	// Raised by 357 for the reply re-classification of reviewed mail.
-	composeRootTestLines = 381_963
+	// Raised by 357 for the reply re-classification of reviewed mail. Raised by 94 for the mail route tests.
+	composeRootTestLines = 382_057
 )
 
 // A read under these floors stopped early or read the wrong place, and would

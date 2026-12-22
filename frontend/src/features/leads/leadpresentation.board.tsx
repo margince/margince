@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { ifMatch, requireVersion } from "../../api/version";
 import { LeadDealReview } from "../../components/leaddealreview";
+import { LeadArrival } from "../../components/leadinquiry";
 import type { ListQuery } from "../../components/listquery";
 import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -153,6 +154,7 @@ function LeadCard({
           </span>
         </span>
       )}
+      <LeadArrival lead={lead} />
       <span className="deal-flags">
         {(!unconfirmedReplyScore(lead) || lead.score_override_reason) && (
           <span>

@@ -4,6 +4,7 @@
 import { ArrowRight } from "lucide-react";
 import { useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
+import { LeadArrival } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
 import { AppLink } from "../../design-system/applink";
 import { SurfaceState } from "../../design-system/surfacestate";
@@ -99,6 +100,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
           )}
         </span>
         <span className="daily-lead-name">{row.name}</span>
+        <LeadArrival lead={row} />
         {(row.company || row.unassigned) && (
           <span className="daily-lead-company">
             {[row.company, row.unassigned && t("home.lead.unassigned")]
@@ -194,6 +196,7 @@ function ProspectCard({ row }: Readonly<{ row: Prospects[number] }>) {
           <CardScore score={row.score} />
         </span>
         <span className="daily-lead-name">{row.name}</span>
+        <LeadArrival lead={row} />
         <span className="daily-lead-company">
           {[row.title, row.company].filter(Boolean).join(" · ")}
         </span>
@@ -278,6 +281,7 @@ function QuietLeads({
                     !missingAssessment(row) && <CardScore score={row.score} />}
                 </span>
                 <span className="daily-lead-name">{row.name}</span>
+                <LeadArrival lead={row} />
                 {row.company && (
                   <span className="daily-lead-company">{row.company}</span>
                 )}

@@ -14343,7 +14343,9 @@ paths:
       summary: List leads (their OWN list, distinct from contacts; cursor-paginated).
       description: |
         Leads are segregated by construction: they never appear in /contacts.
-        Without an explicit `sort`, unanswered inquiries lead even without an SLA.
+        Without an explicit `sort`, the inbound view orders by latest visible inquiry
+        descending, using creation time when there is no inquiry. Other views
+        put unanswered inquiries first even without an SLA.
         A response target puts breached inquiries first, then those at risk.
         Score descending and oldest first break ties within each band.
         Explicit sort values retain their documented field ordering.
@@ -72315,6 +72317,9 @@ components:
       description: A thin, segregated prospect. Mirrors the `lead` table.
       required: [id, status, score, source, captured_by, created_at, updated_at]
       properties:
+        last_inbound_precision: { $ref: '#/components/schemas/OccurredPrecision', readOnly: true }
+        last_inbound_id: { type: string, format: uuid, readOnly: true, description: Activity to open for the latest visible inquiry. }
+        last_inbound_at: { type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions. }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
@@ -92967,6 +92972,9 @@ components:
       type: object
       required: [id, name, score]
       properties:
+        last_inbound_precision: { $ref: '#/components/schemas/OccurredPrecision', readOnly: true }
+        last_inbound_at: { type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions. }
+        arrived_at: { type: string, format: date-time, readOnly: true, description: When this lead was created. }
         id: { type: string, format: uuid }
         name: { type: string }
         company: { type: [string, 'null'] }
@@ -92984,6 +92992,9 @@ components:
       description: One open lead as a finished row.
       required: [id, version, name, state, rank, unassigned, new_since_brief, arrived_at, score, source, channels, action]
       properties:
+        last_inbound_precision: { $ref: '#/components/schemas/OccurredPrecision', readOnly: true }
+        last_inbound_id: { type: string, format: uuid, readOnly: true, description: Activity to open for the latest visible inquiry. }
+        last_inbound_at: { type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions. }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
@@ -92996,7 +93007,7 @@ components:
           type: string
           enum: [reply_due, answered, attempt_due]
           x-extensible-enum: true
-          description: '`reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.'
+          description: '`reply_due` waits for a first reply, `answered` is a recent inquiry or a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.'
         rank: { type: integer, minimum: 0, description: 'The place of this row in the order of the section, from 0.' }
         unassigned: { type: boolean, description: 'True for an unassigned lead whose first reply is overdue. The reader may take it.' }
         new_since_brief: { type: boolean }

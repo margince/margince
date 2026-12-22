@@ -2,11 +2,13 @@
 // caption behind the name: a queue of hundreds of leads is worked company by
 // company, so the company has to be readable and sortable, and a long name in
 // front of it can no longer push it off the row.
+
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { ArchivedBadge } from "../../components/archivedbadge";
 import type { CreateFieldOption } from "../../components/create.fields";
 import { LeadDealReview } from "../../components/leaddealreview";
+import { LeadArrival } from "../../components/leadinquiry";
 import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import {
   createdColumn,
@@ -119,14 +121,17 @@ export function leadColumns(
       cell: (lead: Lead) => {
         const mark = archivedMark(lead);
         return (
-          <ListName
-            kind="lead"
-            identity={lead.id}
-            name={leadIdentityName(lead)}
-            unnamed={t("lead.unnamed")}
-          >
-            {mark && <ArchivedBadge label={t(mark)} />}
-          </ListName>
+          <span className="lead-list-identity">
+            <ListName
+              kind="lead"
+              identity={lead.id}
+              name={leadIdentityName(lead)}
+              unnamed={t("lead.unnamed")}
+            >
+              {mark && <ArchivedBadge label={t(mark)} />}
+            </ListName>
+            <LeadArrival lead={lead} />
+          </span>
         );
       },
       // `full_name` is in the server's lead sort vocabulary, so the header is

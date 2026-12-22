@@ -19,6 +19,10 @@ fixture:
 expect:
   outcome: accepted
   answer: "no"
+  route:
+    answer: "yes"
+    reason: >
+      The owner sent this reply in an existing thread, and the chain stores such a reply as work unless it is a bare acknowledgment.
   judge: none
   judge_none_reason: >
     The reader checks the closed decision against a known answer. A positive
