@@ -1,10 +1,15 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { meFixture } from "../testing/mefixture";
-import { useRecordCarriesTags } from "./tags.queries";
+import { installFetchStub, jsonResponse } from "../testing/story-utils";
+import {
+  TagNotAppliedError,
+  useCreateAndApplyTag,
+  useRecordCarriesTags,
+} from "./tags.queries";
 
 const tag = { tag_id: "t-1", name: "Champion" };
 
@@ -83,5 +88,61 @@ describe("useRecordCarriesTags", () => {
         meFixture({ allow: { contact: ["read"], tag: ["read"] } }),
       ),
     ).toBe(false);
+  });
+});
+
+describe("useCreateAndApplyTag, asking who is signed in before the apply", () => {
+  const seat = (id: string) => {
+    const me = meFixture({ allow: { tag: ["read", "create"] } });
+    return { ...me, user: { ...me.user, id } };
+  };
+
+  /** A create by seat-a, whose cached /me stays; `probe` is the server's answer. */
+  async function createWith(probe: () => Response) {
+    const applied: unknown[] = [];
+    installFetchStub({
+      "GET /me": probe,
+      "POST /tags": () =>
+        jsonResponse({ id: "t-new", name: "Spring campaign" }, 201),
+      "POST /tags/t-new/apply": (body) => {
+        applied.push(body);
+        return new Response(null, { status: 204 });
+      },
+    });
+    const client = new QueryClient();
+    client.setQueryData(["me"], seat("seat-a"));
+    const wrapper = ({ children }: Readonly<{ children: ReactNode }>) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const onError = vi.fn();
+    const { result } = renderHook(
+      () => useCreateAndApplyTag("contact", "p-1", onError),
+      { wrapper },
+    );
+    act(() => result.current.mutate("Spring campaign"));
+    await waitFor(() => expect(result.current.isIdle).toBe(false));
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    return { applied, onError, result };
+  }
+
+  it("applies the tag while the same reader is signed in", async () => {
+    const { applied } = await createWith(() => jsonResponse(seat("seat-a")));
+    expect(applied).toEqual([{ entity_type: "contact", entity_id: "p-1" }]);
+  });
+
+  it.each<[string, () => Response]>([
+    ["another reader is signed in", () => jsonResponse(seat("seat-b"))],
+    ["no one is", () => jsonResponse({ code: "unauthorized" }, 401)],
+  ])("applies nothing and reports nothing once %s", async (_, probe) => {
+    const { applied, onError, result } = await createWith(probe);
+    expect(result.current.isError).toBe(true);
+    expect(applied).toEqual([]);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("applies nothing and says so when the server cannot tell who it is", async () => {
+    const { applied, onError } = await createWith(() => jsonResponse({}, 502));
+    expect(applied).toEqual([]);
+    expect(onError.mock.calls[0]?.[0]).toBeInstanceOf(TagNotAppliedError);
   });
 });
