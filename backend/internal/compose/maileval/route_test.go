@@ -605,3 +605,25 @@ func TestPaymentConfirmationNeedsAnInvoiceReference(t *testing.T) {
 		}
 	}
 }
+
+func TestEmploymentDisclosureProtectsEachVerifiedCopy(t *testing.T) {
+	for _, tc := range []struct {
+		role, body string
+		flags      Signals
+		private    bool
+	}{
+		{roleAuthor, "Alex is a former employee.", Signals{"sent": true, "reply": true}, true},
+		{"copy", "Alex is a former\nemployee.", Signals{"sent": true, "reply": true}, true},
+		{roleDirect, "Kim ist eine ehemalige Mitarbeiterin.", Signals{"authenticated": true, "reply": true}, true},
+		{"copy", "This is a former employee handbook.", Signals{"sent": true, "reply": true}, false},
+		{"copy", "Alex is a former employee.", Signals{"reply": true}, false},
+	} {
+		e := OwnerEvidence{Readable: true, Role: tc.role, Direction: labelInbound, Flags: tc.flags}
+		if tc.flags["sent"] {
+			e.Direction = labelOutbound
+		}
+		if r := e.WithCurrentText("Re: Handover", tc.body).rank(); (r.Protection == labelYes) != tc.private {
+			t.Errorf("%+v: %+v", tc, r)
+		}
+	}
+}

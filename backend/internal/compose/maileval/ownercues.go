@@ -33,6 +33,7 @@ var (
 	certificate      = cueWords(`(?:ssl|tls|domain) certificates?|(?:ssl|tls)-zertifikat|chứng chỉ (?:ssl|tls)`)
 	validationRecord = cueWords(`cname|dns records?|domain validation|dns-eintrag|bản ghi dns`)
 	linkText         = regexp.MustCompile(`(?i)(?:https?://|www\.)\S+`)
+	employmentStatus = regexp.MustCompile(`(?i)(?:^|[^\pL\pN])(?:(?:is|was) (?:a|an|our) (?:former |ex[- ])employee|(?:ist|war) (?:ein|eine|unser|unsere) (?:ehemaliger|ehemalige) mitarbeiter(?:in)?|no longer works here)(?:$|[.,;:!?)]| (?:of|at|bei|von) )`)
 	staffTopic       = cueWords(`payroll|severance|offboarding|payslips?|employee benefits|salary|salaries|abfindung|gehaltsabrechnung|bảng lương`)
 	invoiceWord      = cueWords(`invoices?|rechnungen|rechnung|hóa đơn`)
 	currencyAmount   = regexp.MustCompile(`(?i)(?:[$€£₫]|\b(?:usd|eur|gbp|vnd)\b)\s*\d|\d\s*(?:[$€£₫]|(?:usd|eur|gbp|vnd)\b)`)
@@ -125,6 +126,9 @@ func (e OwnerEvidence) canAskDirectly() bool {
 func (e OwnerEvidence) addMessageCues(subject, current string) {
 	f := e.Flags
 	if f["reply"] && !f["auto"] {
+		if (f["authenticated"] || f["sent"]) && !f.has("calendar", "forward") && employmentStatus.MatchString(strings.Join(strings.Fields(current), " ")) {
+			f["personnel"] = true
+		}
 		if f["sent"] && e.Role == roleAuthor && accountAccess.MatchString(current) {
 			f["security"] = true
 		}
