@@ -2,14 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Plus } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "../design-system/atoms";
 import {
   ListPopover,
   type ListPopoverOption,
 } from "../design-system/listpopover";
 import { TagPill } from "../design-system/tagpill";
-import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { useCan, useCanWrite } from "../lib/capability";
 import { problemMessageOf } from "../lib/problem";
@@ -22,6 +21,7 @@ import {
 } from "../lib/tags.queries";
 import { AddToShortlistDialog, useMayAddToShortlist } from "./addtoshortlist";
 import type { PickedTag } from "./bulktag";
+import { useLateRefusal } from "./laterefusal";
 import "./tagpicker.css";
 import { CreateTagWay, TagListFooter, useEmptyTagWords } from "./tagwayforward";
 
@@ -58,8 +58,6 @@ export function AddTagPicker({
   // Read on opening: the verb sits on every record a seat may write, and most
   // visits never open it.
   const vocabulary = useTagVocabulary(open);
-  const toast = useToast();
-  const mark = useRef<SVGSVGElement>(null);
   const refusalText = (error: Error) =>
     error instanceof TagNotAppliedError
       ? t("tags.createdNotApplied", {
@@ -67,14 +65,8 @@ export function AddTagPicker({
           reason: problemMessageOf(error.cause, t),
         })
       : problemMessageOf(error, t);
-  // The list shows a refusal itself, unless the dialog holding this picker has
-  // closed, or is playing its exit, by the time the server answers.
-  const refused = (error: Error) => {
-    if (!mark.current || mark.current.closest("[inert]")) {
-      toast.show(refusalText(error), { tone: "danger", sticky: true });
-    }
-  };
-  const apply = useApplyTag(entityType, entityID, refused);
+  const { anchor, refused } = useLateRefusal<SVGSVGElement>(refusalText);
+  const apply = useApplyTag(entityType, entityID, { onError: refused });
   const create = useCreateAndApplyTag(entityType, entityID, refused);
   const canCreate = useCan("tag", "create");
   const emptyWords = useEmptyTagWords(vocabulary, canCreate);
@@ -125,7 +117,7 @@ export function AddTagPicker({
       <ListPopover
         label={
           <>
-            <Plus ref={mark} aria-hidden /> {t("tags.add")}
+            <Plus ref={anchor} aria-hidden /> {t("tags.add")}
           </>
         }
         title={t("tags.add")}

@@ -128,20 +128,21 @@ async function applyTag(
 }
 
 /**
- * Apply one existing tag to one record. `onError` also hears a refusal that
+ * Apply one existing tag to one record. `outcome` also hears an answer that
  * lands after the caller has unmounted, which a `mutate` call's own does not.
  */
 export function useApplyTag(
   entityType: TaggableType,
   entityID: string,
-  onError?: (error: Error) => void,
+  outcome: Partial<MutationOutcome<string>> = {},
 ) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (tagID: string) => applyTag(entityType, entityID, tagID),
-    onError,
-    onSuccess: () => {
+    onError: outcome.onError,
+    onSuccess: (_, tagID) => {
       void invalidateTagged(queryClient, entityType, entityID);
+      outcome.onSuccess?.(tagID);
     },
   });
 }

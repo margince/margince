@@ -14,7 +14,7 @@ import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { useCanWrite, useCanWriteRecord } from "../lib/capability";
 import { useHealthScope } from "../lib/healthscope";
-import { throwProblem } from "../lib/problem";
+import { problemMessageOf, throwProblem } from "../lib/problem";
 import { useApplyTag, useRecordTags } from "../lib/tags.queries";
 import {
   BulkChangeDialog,
@@ -23,6 +23,7 @@ import {
 } from "./bulkchange";
 import type { PickedTag } from "./bulktag";
 import { useEmployerSummary } from "./contactemployersummary";
+import { useLateRefusal } from "./laterefusal";
 
 // A tag on a contact and the same tag on their company are separate facts, and
 // users who tag one usually want the other. These offers ask once, right after
@@ -53,7 +54,14 @@ export function EmployerTagOffer({
   const company = useEmployerSummary(employer.company_id);
   const canWrite = useCanWriteRecord("company", company.data ?? undefined);
   const tags = useRecordTags("company", employer.company_id);
-  const apply = useApplyTag("company", employer.company_id);
+  const words = { company: employer.company_name, tag: tag.name };
+  const { anchor, refused } = useLateRefusal<HTMLButtonElement>((error) =>
+    problemMessageOf(error, t),
+  );
+  const apply = useApplyTag("company", employer.company_id, {
+    onSuccess: () => toast.show(t("tags.offerCompanyDone", words)),
+    onError: refused,
+  });
   const carried = (tags.data?.data ?? []).some((on) => on.tag_id === tag.id);
   if (
     !canWrite ||
@@ -64,23 +72,16 @@ export function EmployerTagOffer({
   ) {
     return null;
   }
-  const words = { company: employer.company_name, tag: tag.name };
   return (
     <Callout
       title={t("tags.offerCompanyTitle", words)}
       dismiss={{ label: t("tags.offerDismiss"), onDismiss: onClose }}
       actions={
         <Button
+          ref={anchor}
           variant="primary"
           pending={apply.isPending}
-          onClick={() =>
-            apply.mutate(tag.id, {
-              onSuccess: () => {
-                toast.show(t("tags.offerCompanyDone", words));
-                onClose();
-              },
-            })
-          }
+          onClick={() => apply.mutate(tag.id, { onSuccess: onClose })}
         >
           {t("tags.offerCompanyAccept", words)}
         </Button>
