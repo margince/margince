@@ -47,7 +47,7 @@ To add a new contact in Margince, open **Contacts** in the sidebar and choose **
 3. For more, open **More details**. It holds **Salutation**, name parts, **More emails**, **More phones**, the source and custom fields.
 4. Choose **Create contact** to save and open the new contact. Choose **Create and add another** to save, clear the form, keep it open and see "{name} added" with **Open**.
 
-While **More details** is empty, the contact is saved as a quick capture: it needs only the name and one way to reach them. An email saved that way is stored as an address the contact told you, not as one seen in mail. Anything under **More details** saves the contact in full.
+While **More details** is empty, the contact is saved as a quick capture: it needs only the name and one way to reach them. Anything under **More details** saves the contact in full.
 
 The **Company** box lists the companies that match what you type: pick one to link it. A typed name links the company of that name, or creates one if there is none. Until you use the box, a work email in **Email** fills it with the company whose domain covers the address. Margince never makes up a company from a domain alone, so `dana@eu.example.com` finds `example.com` only if it exists. On a company's **Contacts** tab, **New contact** opens "New contact at" that company, without the box, and **Create contact** keeps you on that tab.
 

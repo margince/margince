@@ -268,3 +268,49 @@ func TestQuickCaptureRequiresAReachableContact(t *testing.T) {
 		t.Fatalf("expected the channel validation error, got %v", err)
 	}
 }
+
+func TestAnAddressTypedByHandCountsAsCorrespondence(t *testing.T) {
+	t.Parallel()
+	e := setupDedupe(t)
+	ctx := e.as()
+
+	quick, err := e.store.QuickCapture(ctx, QuickCaptureInput{
+		FullName: "Typed Quick", Email: new("typed-quick@example.test"),
+	})
+	if err != nil {
+		t.Fatalf("quick capture: %v", err)
+	}
+	created, err := e.store.CreateContact(ctx, CreateContactInput{
+		FullName: "Typed Full", Source: "manual",
+		Emails: []ContactEmailInput{{Email: "typed-full@example.test", EmailType: emailTypeWork, IsPrimary: true}},
+	})
+	if err != nil {
+		t.Fatalf("create contact: %v", err)
+	}
+	edited, err := e.store.CreateContact(ctx, CreateContactInput{FullName: "Typed Later", Source: "manual"})
+	if err != nil {
+		t.Fatalf("seed contact to edit: %v", err)
+	}
+	if _, err := e.store.UpdateContact(ctx, ids.From[ids.ContactKind](ids.UUID(edited.Id)), UpdateContactInput{
+		Emails: []ContactEmailInput{{Email: "typed-later@example.test", EmailType: emailTypeWork, IsPrimary: true}},
+	}); err != nil {
+		t.Fatalf("add an address: %v", err)
+	}
+
+	for route, contactID := range map[string]ids.UUID{
+		"quick capture":  ids.UUID(quick.Contact.Id),
+		"create contact": ids.UUID(created.Id),
+		"update contact": ids.UUID(edited.Id),
+	} {
+		var counts bool
+		if err := e.store.tx(ctx, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx,
+				`SELECT from_correspondence FROM contact_email WHERE contact_id = $1`, contactID).Scan(&counts)
+		}); err != nil {
+			t.Fatalf("%s: reading the stored address: %v", route, err)
+		}
+		if !counts {
+			t.Errorf("%s: from_correspondence = false, want true", route)
+		}
+	}
+}
