@@ -144,6 +144,7 @@ func TestCardPhotoReaderNamesWhyAPhotoWasNotRead(t *testing.T) {
 		"a format the lane lacks, JPEG carried": {&cardLane{carries: geminiLike}, gifPhoto, "format_not_carried", "image/gif photos. Save the photo as JPEG", true},
 		"a lane that carries nothing":           {&cardLane{}, cardPNG(t), "model_reads_no_photos", "a model that reads images", true},
 		"a lane that carries only PDF":          {&cardLane{carries: []string{"application/pdf"}}, cardPNG(t), "model_reads_no_photos", "a model that reads images", true},
+		"a format the lane lacks, PNG only":     {&cardLane{carries: []string{"image/png"}}, gifPhoto, "model_reads_no_photos", "a model that reads images", true},
 		"a reply that cannot be used":           {&cardLane{carries: []string{"image/png"}, reply: "not JSON"}, cardPNG(t), "not_readable", "Try a sharper photo", false},
 	}
 	for name, tc := range cases {

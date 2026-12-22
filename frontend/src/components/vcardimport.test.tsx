@@ -22,6 +22,7 @@ import { de } from "../i18n/de";
 import { en } from "../i18n/en";
 import type { Locale } from "../i18n/locale";
 import { ACCEPTED_ATTACHMENT_EXTENSIONS } from "../lib/attachmentupload";
+import { photoFault } from "../testing/cardphoto.fixture";
 import { meFixture, seedWriter } from "../testing/mefixture";
 import { UnsavedGuard, useHasUnsavedChanges } from "./unsaved";
 import { CompanyVCardImportAction, VCardImportDrawer } from "./vcardimport";
@@ -70,18 +71,6 @@ const VCARD = new File(
 );
 
 const DESK_PHOTO = new File(["jpeg"], "desk.jpg", { type: "image/jpeg" });
-
-// The wire shape of a refusal on the upload's `file` part.
-function photoFault(code: string) {
-  return {
-    status: 422,
-    code: "validation_error",
-    detail: "the server's own words",
-    details: {
-      errors: [{ field: "file", code, message: "the server's own words" }],
-    },
-  };
-}
 
 function fileInput(): HTMLInputElement {
   const input = screen
