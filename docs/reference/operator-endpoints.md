@@ -69,6 +69,11 @@ Served next to `/v1`:
   Think of the scrape interval when you pick that window. A rate needs many points, so a cluster
   that scrapes every `5m` needs `[30m]` or more.
 
+  The gauge `margince_home_reviews` counts live read grants for the personal review. Its `state`
+  tells what the saved proof allows. A `current` review can have no actions. A `previous` review
+  still has advice the reader can use. A `hidden` review needs a fresh check or new advice.
+  A `missing` review has no saved result. Home also checks the contents when it opens a review.
+
   The day stage section splits the time it takes to build one reader's day of work into its steps.
   Home and `/v1/worklist` both read that day:
 

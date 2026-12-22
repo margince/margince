@@ -31,7 +31,7 @@ Worklist snapshots and ranked search queries share the pool's read allowance in 
 
 Joining a snapshot shares its allowance and keeps its isolation and access checks. A single-connection pool can still run one large read. Ordinary snapshots and writes use the pool directly. Statement costs, process metrics and the morning load test count admission wait apart from pool checkout.
 
-The Worklist assembles its lanes in one database snapshot and reuses plans for that read. The waiting queue binds its scan cap so its statement text stays stable across pages, and it keeps named plans inside the snapshot. Outside that read, the waiting walk plans with each set of bound values so it can stop at the cap. The privacy notice queue uses a custom plan because its bound state list must be visible to the partial-index planner. The plan-mode scopes restore the mode they found before the next read.
+The Worklist assembles its lanes in one database snapshot and reuses plans for that read. The waiting queue binds its scan cap so its statement text stays stable across pages, and it keeps named plans inside the snapshot. The personal review also uses a snapshot for waiting mail. Outside those reads, the waiting walk plans with each set of bound values so it can stop at the cap. The privacy notice queue uses a custom plan because its bound state list must be visible to the partial-index planner. The plan-mode scopes restore the mode they found before the next read.
 
 An inbound message keeps `reply_settled_at`: when a newer message on its thread, or our reply that reached its sender, settled it. The owed check reads it before its full clause, so a settled message skips the costly thread and answer reads. Only the `reply_settled_stamp` job writes it, through the same SQL the full clause uses. Triggers on `activity`, `activity_participant` and `contact_email` clear it when a write can change it, so a missing or cleared stamp only costs time.
 
@@ -53,7 +53,7 @@ The audit keeps the order of actions and why an action left the last review. It 
 The Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
 Account owners can reuse routine briefs that day if the same cited evidence is over a week old. A new task on a different deal leaves that brief in place. A task on the same thread brings the deal back into the review. New deal activity replaces old advice even without a summary. Home keeps the last review time.
 
-When mail is removed, Home keeps advice only if its saved sources rule out that mail and the records made from it. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It can show an old review with its own time once the
+When mail is removed or a reader leaves the audience of a note or mail, Home keeps advice only if its saved sources rule out that mail and the records made from it. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It can show an old review with its own time once the
 worker checks the same facts and every record it read. If that fails, a reader or the worker can use the next available
 hour to replace missing advice. Both use the same [daily slots](../../backend/internal/compose/sellerday/slots.go).
 
