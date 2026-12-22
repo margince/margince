@@ -2,6 +2,7 @@
   "history.field.chat_source_changed": "Conversation source changed",
   "history.field.chat_source_deleted": "Conversation source removed",
   "history.field.kind": "Kind",
+  "history.field.hidden": "Hidden as not relevant",
   "history.field.thread_decision": "Decision about the conversation",
   "history.field.email_security": "Email security",
   "history.field.employee_range": "Employee count range",

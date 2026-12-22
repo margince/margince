@@ -444,8 +444,9 @@ func clearArchivedHidden(ctx context.Context, tx pgx.Tx, keys []string) error {
 	if err != nil {
 		return err
 	}
-	tag, err := tx.Exec(ctx, `UPDATE activity a SET hidden_at = NULL, hidden_by = NULL
-	  WHERE a.kind = 'email' AND a.archived_at IS NOT NULL AND a.thread_key = ANY($`+itoa(arg(keys))+`) AND (`+state+`)`, args...)
+	update := `UPDATE activity a SET hidden_at = NULL, hidden_by = NULL
+	  WHERE a.kind = 'email' AND a.archived_at IS NOT NULL AND a.thread_key = ANY($` + itoa(arg(keys)) + `) AND (` + state + `)`
+	tag, err := tx.Exec(ctx, update, args...)
 	if err != nil {
 		return err
 	}
