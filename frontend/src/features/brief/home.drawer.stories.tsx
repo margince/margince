@@ -6,7 +6,11 @@ import { useState } from "react";
 import { browserZone } from "../../format/timezone";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
-import { StoryProviders } from "../../testing/story-utils";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { HomeDial } from "./home.dial";
 import { HomeFocus } from "./home.focus";
 import { HomeNothingDue } from "./home.nothingdue";
@@ -45,6 +49,9 @@ const day = homeDeals(
 );
 
 function Drawer() {
+  installFetchStub({
+    "GET /me": meRoute({ deal: ["read"], activity: ["read"] }),
+  });
   const entries = buildQueue(day, NOW, "en", browserZone());
   const [key, setKey] = useState(entries[0]?.key);
   const entry = entries.find((e) => e.key === key);

@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent } from "storybook/test";
 import type { components } from "../../api/schema";
+import type { GrantSpec } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -51,9 +52,16 @@ const team = [
   { ...anna, id: "p-3", full_name: "Mira Hoang", title: null },
 ];
 
+// The employer rides on the edge and company grants, so a seat that is sent
+// one holds both.
+const READS_EMPLOYERS: GrantSpec = {
+  relationship: ["read"],
+  company: ["read"],
+};
+
 function renderTeam() {
   installFetchStub({
-    "GET /me": meRoute({ contact: ["read", "update"] }),
+    "GET /me": meRoute({ ...READS_EMPLOYERS, contact: ["read", "update"] }),
     "GET /contacts": () =>
       jsonResponse({
         data: team,
@@ -148,6 +156,25 @@ export const ContactsListCopyOnRowHover: Story = {
   },
 };
 
+/** A seat without the edge grant is sent no employer, so each one reads hidden. */
+export const ContactsListEmployerHidden: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({ contact: ["read"] }),
+      "GET /contacts": () =>
+        jsonResponse({
+          data: team.map((contact) => ({ ...contact, employer: undefined })),
+          page: { next_cursor: null, has_more: false },
+        }),
+    });
+    return (
+      <StoryProviders>
+        <ContactsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
 /** On a phone the title leaves the name for line two, ahead of the employer. */
 export const ContactsListPhone: Story = {
   render: renderTeam,
@@ -160,7 +187,10 @@ export const ContactsListPhone: Story = {
 function renderForWriter(data: readonly unknown[]) {
   return () => {
     installFetchStub({
-      "GET /me": meRoute({ contact: ["read", "create", "update"] }),
+      "GET /me": meRoute({
+        ...READS_EMPLOYERS,
+        contact: ["read", "create", "update"],
+      }),
       "GET /contacts": () =>
         jsonResponse({ data, page: { next_cursor: null, has_more: false } }),
     });

@@ -539,7 +539,7 @@ describe("PartnerTab — the margin tier", () => {
     expect(
       await screen.findByText(englishCopy["partner.marginTier.tier2"]),
     ).toBeTruthy();
-    expect(screen.queryByLabelText(englishCopy["rbac.masked"])).toBeNull();
+    expect(screen.queryByText(englishCopy["state.withheld"])).toBeNull();
   });
 
   it("reads a withheld tier as withheld, never as a partner with no tier", async () => {
@@ -552,7 +552,7 @@ describe("PartnerTab — the margin tier", () => {
     render(<PartnerTab companyId="o-1" />);
 
     expect(await screen.findByText("Margin tier")).toBeTruthy();
-    expect(screen.getByLabelText(englishCopy["rbac.masked"])).toBeTruthy();
+    expect(screen.getByText(englishCopy["state.withheld"])).toBeTruthy();
   });
 
   it("omits the row for a partner who agreed no tier", async () => {
@@ -562,7 +562,7 @@ describe("PartnerTab — the margin tier", () => {
 
     await screen.findByText("Renew certification");
     expect(screen.queryByText("Margin tier")).toBeNull();
-    expect(screen.queryByLabelText(englishCopy["rbac.masked"])).toBeNull();
+    expect(screen.queryByText(englishCopy["state.withheld"])).toBeNull();
   });
 });
 
@@ -631,7 +631,7 @@ describe("PartnersScreen", () => {
     ).toBeTruthy();
   });
 
-  it("shows each partner's margin tier, and a withheld tier as masked", async () => {
+  it("shows each partner's margin tier, and a withheld tier as hidden", async () => {
     stubFetch(async () =>
       jsonResponse({
         data: [
@@ -652,9 +652,7 @@ describe("PartnersScreen", () => {
       await screen.findByRole("columnheader", { name: "Margin tier" }),
     ).toBeTruthy();
     await waitFor(() => expect(screen.getByText("o-2")).toBeTruthy());
-    expect(screen.getAllByLabelText(englishCopy["rbac.masked"])).toHaveLength(
-      1,
-    );
+    expect(screen.getAllByText(englishCopy["state.withheld"])).toHaveLength(1);
   });
 
   it("says how to add a partner when there is none, on the empty line itself", async () => {

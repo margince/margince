@@ -18,18 +18,18 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func (r approvalPreviewReader) appendMailSignature(ctx context.Context, approval crmcontracts.Approval, in activities.SendEmailInput, out *crmcontracts.ApprovalPreview) error {
+func (r approvalPreviewReader) appendMailSignature(ctx context.Context, approval crmcontracts.Approval, in activities.SendEmailInput, out *crmcontracts.ApprovalPreview) (activities.SignOff, error) {
 	human, humanSend := strings.CutPrefix(approval.ProposedBy, "human:")
 	if !humanSend {
 		if strings.HasPrefix(approval.ProposedBy, "agent:") || strings.HasPrefix(approval.ProposedBy, "system:") || strings.HasPrefix(approval.ProposedBy, "connector:") {
 			*out.Effects = append(*out.Effects, "send_without_human_signature")
-			return nil
+			return activities.SignOff{}, nil
 		}
-		return apperrors.ErrInvalidArgument
+		return activities.SignOff{}, apperrors.ErrInvalidArgument
 	}
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.Type != principal.PrincipalHuman || actor.UserID.String() != human {
-		return r.privateSignatureConflict(ctx, out)
+		return activities.SignOff{}, r.privateSignatureConflict(ctx, out)
 	}
 	var language string
 	if err := r.db.Tx(ctx, func(tx pgx.Tx) error {
@@ -37,14 +37,14 @@ func (r approvalPreviewReader) appendMailSignature(ctx context.Context, approval
 		language, err = identity.BaseLanguageOf(ctx, tx)
 		return err
 	}); err != nil {
-		return err
+		return activities.SignOff{}, err
 	}
 	store := r.activities.WithSignature(signatureReader{store: contacts.NewStore(r.db)}).
 		WithSenderName(identityServiceFor(r.db)).
 		WithBaseLanguage(activities.BaseLanguageFunc(func(context.Context) string { return language }))
 	sign, err := store.PreviewMailSignOff(ctx, in.Body, in.Subject, in.SendingEntity)
 	if err != nil {
-		return err
+		return activities.SignOff{}, err
 	}
 	if sign.Text != "" {
 		*out.Details = append(*out.Details, previewDetail("signature_text", sign.Text))
@@ -52,7 +52,7 @@ func (r approvalPreviewReader) appendMailSignature(ctx context.Context, approval
 	if sign.HTML != "" {
 		*out.Details = append(*out.Details, previewDetail("signature_html", r.signatureMarkup(ctx, sign.HTML)))
 	}
-	return nil
+	return sign, nil
 }
 
 // signatureMarkup draws the sign-off's https images only for one approval's
@@ -66,10 +66,11 @@ func (r approvalPreviewReader) signatureMarkup(ctx context.Context, markup strin
 }
 
 func (r approvalPreviewReader) appendMailPresentation(ctx context.Context, approval crmcontracts.Approval, origin activities.SendOrigin, links []activities.ActivityLinkInput, in activities.SendEmailInput, out *crmcontracts.ApprovalPreview) error {
-	if err := r.appendMailSignature(ctx, approval, in, out); err != nil {
+	sign, err := r.appendMailSignature(ctx, approval, in, out)
+	if err != nil {
 		return err
 	}
-	return r.appendMailFooter(ctx, origin, links, in, out)
+	return r.appendMailFooter(ctx, origin, links, in, sign, out)
 }
 
 func (r approvalPreviewReader) privateSignatureConflict(ctx context.Context, out *crmcontracts.ApprovalPreview) error {

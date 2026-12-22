@@ -35,8 +35,16 @@ func TestAMessageWithMoreDocumentsThanTheCapCountsTheRest(t *testing.T) {
 	for _, name := range []string{"a.pdf", "invite.ics", "b.pdf", "c.pdf", "d.pdf"} {
 		files = append(files, ThreadDocument{Filename: name})
 	}
-	kept, omitted := threadDocuments(files)
+	kept, omitted := threadDocuments(files, false)
 	if len(kept) != MaxThreadDocuments || omitted != 1 {
 		t.Errorf("kept %d omitted %d, want %d and 1: the invitation is no document", len(kept), omitted, MaxThreadDocuments)
+	}
+}
+
+func TestMailReviewCountsCalendarFilesAgainstTheDocumentLimit(t *testing.T) {
+	files := []ThreadDocument{{Filename: "invite.ICS", ContentType: "text/plain"}, {Filename: "meeting", ContentType: "text/calendar; method=REPLY"}, {Filename: "sheet.pdf"}, {Filename: "budget.pdf"}}
+	kept, omitted := threadDocuments(files, true)
+	if len(kept) != MaxThreadDocuments || omitted != 1 || !kept[0].CalendarFile() || !kept[1].CalendarFile() {
+		t.Fatalf("calendar documents %+v omitted %d", kept, omitted)
 	}
 }

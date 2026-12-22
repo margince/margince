@@ -3,7 +3,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { components } from "../api/schema";
-import { mailbox, messengerUris, primaryPhone, telUri } from "./contacturi";
+import {
+  groupedPhone,
+  mailbox,
+  messengerUris,
+  primaryPhone,
+  telUri,
+} from "./contacturi";
 
 type ContactPhone = components["schemas"]["ContactPhone"];
 
@@ -105,6 +111,40 @@ describe("telUri", () => {
   it("refuses a value that is not a number", () => {
     for (const bad of ["ask reception", "12", "+", "555-CALL", ""]) {
       expect(telUri(bad), bad).toBeNull();
+    }
+  });
+});
+
+describe("groupedPhone", () => {
+  // The groups are joined by no-break spaces, so a cell wraps the number whole.
+  const spaced = (written: string) => written.replaceAll(" ", "\u00a0");
+
+  it("splits the country code off, then the rest in threes", () => {
+    expect(groupedPhone("+491596369485")).toBe(spaced("+49 159 636 9485"));
+    expect(groupedPhone("+84912345678")).toBe(spaced("+84 912 345 678"));
+  });
+
+  it("reads where the calling code ends from its digits", () => {
+    expect(groupedPhone("+14155550123")).toBe(spaced("+1 415 555 0123"));
+    expect(groupedPhone("+79161234567")).toBe(spaced("+7 916 123 4567"));
+    expect(groupedPhone("+353861234567")).toBe(spaced("+353 861 234 567"));
+  });
+
+  it("closes with fours, so no digit stands alone", () => {
+    expect(groupedPhone("+4930123456")).toBe(spaced("+49 3012 3456"));
+    expect(groupedPhone("+44207946095")).toBe(spaced("+44 207 946 095"));
+    expect(groupedPhone("+4420794609512")).toBe(spaced("+44 207 9460 9512"));
+    expect(groupedPhone("+35312345")).toBe(spaced("+353 12 345"));
+  });
+
+  it("keeps a number as written when its writer spaced it or it is not E.164", () => {
+    for (const written of [
+      "+49 30 1234567",
+      "030 1234567",
+      "ask reception",
+      "",
+    ]) {
+      expect(groupedPhone(written), written).toBe(written);
     }
   });
 });

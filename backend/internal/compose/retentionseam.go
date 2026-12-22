@@ -65,7 +65,7 @@ func NewRetentionServiceFor(db *database.DB, blob blobstore.Store, log *slog.Log
 		Name: "automation runs that changed nothing", Days: automation.NoEffectRunDays, Remove: automation.PruneNoEffectRunsTx,
 	}).
 		WithExtensions(ExtensionData()).
-		WithEdgeInvalidator(search.RecomputeEdgesForActivities)
+		WithEdgeInvalidator(search.RecomputeEdgesForActivities).WithEdgeWithdrawal(search.RecomputeEdgesForWithdrawnActivities)
 }
 
 // RawCapturePurgerFor is capture's purge, as the seam privacy erases through.
@@ -136,7 +136,7 @@ func (capturedTextPurger) ScrubDeliveryCopiesTx(ctx context.Context, tx pgx.Tx, 
 }
 
 func eraserWithGraph(db *database.DB) *privacy.Eraser {
-	return privacy.NewEraser(db).WithEdgeInvalidator(search.RecomputeEdgesForActivities).WithExtensions(ExtensionData())
+	return privacy.NewEraser(db).WithEdgeInvalidator(search.RecomputeEdgesForActivities).WithEdgeWithdrawal(search.RecomputeEdgesForWithdrawnActivities).WithExtensions(ExtensionData())
 }
 
 // ComposedEraser is the eraser an Art. 17 erasure runs through, with every

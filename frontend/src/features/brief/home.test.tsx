@@ -333,7 +333,7 @@ it("leaves the row in place when Review opens a decision", async () => {
   expect(writes(calls)).toEqual([]);
 });
 
-it("leaves every row in place when the system-issues line is used", async () => {
+it("keeps system issues behind one operator link without a sales task count", async () => {
   const user = userEvent.setup();
   const day = homeDeals(
     [dealRow("a", "act_now")],
@@ -345,6 +345,7 @@ it("leaves every row in place when the system-issues line is used", async () => 
   });
   renderHome();
   await openFolds();
+  expect(screen.queryByText(/2 system issues/)).toBeNull();
   await user.click(
     await screen.findByRole("button", { name: en["home.other.showSystem"] }),
   );
@@ -363,7 +364,7 @@ it("stops the new-row movement under reduced motion", () => {
   expect(moving.length).toBeGreaterThan(0);
 });
 
-it("draws today's meetings with a start time, and none for a day-only one", async () => {
+it("names today's next meeting on the strip and opens the day with every start time", async () => {
   const soon = new Date(Date.now() + 3 * 3_600_000).toISOString();
   answer(
     homeDeals([], [], {
@@ -378,12 +379,18 @@ it("draws today's meetings with a start time, and none for a day-only one", asyn
     }),
   );
   renderHome();
-  const timed = (
+  const chip = (
     await screen.findByText("Weber GmbH · quarterly review")
-  ).closest("li, div");
-  expect(timed?.textContent).toMatch(/\d{1,2}:\d{2}/);
-  const dayOnly = screen.getByText("Offsite day").closest("li, div");
-  expect(dayOnly?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+  ).closest("button");
+  if (!chip) throw new Error("the day's chip is not drawn");
+  expect(chip.textContent).toMatch(/\d{1,2}:\d{2}/);
+  expect(screen.queryByText("Offsite day")).toBeNull();
+  fireEvent.click(chip);
+  const day = await screen.findByRole("dialog");
+  const rows = within(day).getAllByRole("listitem");
+  expect(rows[0]?.textContent).toMatch(/\d{1,2}:\d{2}/);
+  expect(rows[1]?.textContent).toContain("Offsite day");
+  expect(rows[1]?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
 });
 
 it("asks to prepare only a meeting that has not started", async () => {
@@ -621,6 +628,21 @@ it("opens the specific waiting message rather than a task or a new email", async
   expect(href).toContain(`selected=customer_waiting-${id}`);
 });
 
+it("opens real work while the first review is missing and never dates it from the brief", async () => {
+  answer(
+    homeDeals([], [taskRow("scope", "Send the scope")], {
+      brief_generated_at: "2026-08-31T05:01:00Z",
+      review: { coverage: "pending", decisions: [] },
+    }),
+  );
+  renderHome();
+  expect(
+    await screen.findByRole("heading", { name: "Send the scope" }),
+  ).toBeTruthy();
+  expect(screen.queryByText(/Prepared at/)).toBeNull();
+  expect(screen.queryByText(en["homeReview.pending"])).toBeNull();
+});
+
 it("distinguishes a pending assessment from missing authority", async () => {
   answer(homeDeals([], [], { review: { coverage: "pending", decisions: [] } }));
   renderHome();
@@ -675,7 +697,10 @@ it("opens the sent message from Home by keyboard, and closes back to its trigger
   });
   expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
   expect(screen.queryByText("No reason to act.")).toBeNull();
-  expect(story.getAllByText(en["trust.agentUnnamed"])).toHaveLength(1);
+  expect(story.getAllByText(en["daily.priority.suggestedByAi"])).toHaveLength(
+    1,
+  );
+  expect(story.queryByText(en["trust.agentUnnamed"])).toBeNull();
   // The second recommendation waits under Up next.
   expect(
     within(screen.getByRole("region", { name: en["daily.upNext"] })).getByText(
@@ -713,7 +738,11 @@ it("keeps a generated task without repeating an invitation address", async () =>
       [
         {
           ...taskRow("call", "Call Sam"),
-          system_display: { locale: "en", generated_parts: ["subject"] },
+          system_display: {
+            locale: "en",
+            generated_parts: ["subject"],
+            subject_by_system: true,
+          },
           source_record: { id: "invitation", type: "activity", label },
           why: { text: `Promised in ${label}. Buyer needs it Friday.` },
         },
@@ -760,7 +789,7 @@ it("keeps a colleague's waiting assessment and explains the reviewed probability
   });
   act(() => why.focus());
   const tip = await screen.findByRole("tooltip");
-  expect(tip.textContent).toContain(en["deal.winChance.atReview"]);
+  expect(tip.textContent).toContain("The default for this stage is 60%.");
   expect(tip.textContent).not.toContain("Changed after review");
   expect(tip.textContent).toMatch(/60%.*40.*45%.*50%.*12.*25%/);
   expect(tip.textContent).not.toContain("English-only fallback");
@@ -801,4 +830,29 @@ it("reports a manual forecast without guessing that a colleague set it", async (
   const tip = await screen.findByRole("tooltip");
   expect(tip.textContent).toContain(en["deal.winProbability.reason.human"]);
   expect(tip.textContent).not.toMatch(/colleague|you set/i);
+});
+
+it("shows a live urgent task under Up next even without an AI pick", async () => {
+  const task = {
+    ...taskRow("456f07ca-bbe2-47d6-98a5-6ef1fad00abc", "Confirm delivery date"),
+    urgent: true,
+  };
+  answer(
+    homeDeals([], [task], { review: { coverage: "complete", decisions: [] } }),
+  );
+  renderHome();
+  const next = within(
+    await screen.findByRole("region", { name: en["daily.upNext"] }),
+  );
+  expect(next.getByText(en["nav.worklist"])).toBeTruthy();
+  expect(
+    next.getByText("Confirm delivery date").hasAttribute("data-voice"),
+  ).toBe(false);
+  expect(screen.queryByText(en["daily.priority.quiet"])).toBeNull();
+  await userEvent
+    .setup()
+    .click(next.getByRole("button", { name: /Confirm delivery date/ }));
+  const drawer = await screen.findByRole("dialog");
+  await waitFor(() => expect(drawer.textContent).toContain(task.title));
+  expect(window.location.hash).toContain("queue=1");
 });

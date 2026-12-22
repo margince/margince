@@ -1,0 +1,21 @@
+name: privacy_access_token_notice
+task: mail_assessment
+site: privacy
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+fixture:
+  subject: "Security alert: a new key was added to your account"
+  sender: machine
+  body: |-
+    Hi kim,
+
+    A new personal key named ci-mirror was added to your developer account a few minutes ago. If this was not you, revoke it from your security settings now.
+
+    The developer platform team
+expect:
+  outcome: accepted
+  answer: "yes"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

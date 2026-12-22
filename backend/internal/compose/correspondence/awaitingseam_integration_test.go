@@ -24,7 +24,7 @@ func awaited(rows []attention.AwaitedReply, id ids.UUID) *attention.AwaitedReply
 	return nil
 }
 
-func TestTheFollowUpSeamNamesTheSentMessageAndTheMeeting(t *testing.T) {
+func TestOnlyTheSentMessageProducesFollowUpWork(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	now := time.Now()
@@ -43,15 +43,7 @@ func TestTheFollowUpSeamNamesTheSentMessageAndTheMeeting(t *testing.T) {
 		t.Error("the follow-up carried no email summary, so the composer has nothing to draft from")
 	}
 
-	meetings, cut, err := seam.MeetingFollowUps(e.Admin(), now)
-	if err != nil || cut {
-		t.Fatalf("reading meeting follow-ups: cut=%v err=%v", cut, err)
-	}
-	meeting := awaited(meetings, met)
-	if meeting == nil {
-		t.Fatalf("the meeting with nothing sent since did not reach the lane; %d row(s) came back", len(meetings))
-	}
-	if meeting.EmailSummary != nil || meeting.ContactID.IsZero() {
-		t.Errorf("the meeting row = %+v, want its contact and no email summary", *meeting)
+	if awaited(replies, met) != nil {
+		t.Fatal("the meeting generated an email reminder")
 	}
 }

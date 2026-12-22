@@ -7,13 +7,13 @@ import { Button } from "../../../design-system/atoms";
 import { ErrorLine } from "../../../design-system/errorline";
 import { formatNumber } from "../../../format/format";
 import { type Locale, useLocale, usePlural, useT } from "../../../i18n";
+import { openDealTab } from "../../../lib/dealtab";
 import {
   problemCodeOf,
   problemMessageOf,
   throwProblem,
   unwrap,
 } from "../../../lib/problem";
-import { navigate } from "../../../lib/router";
 import type { Seat } from "./summary";
 
 /**
@@ -104,7 +104,7 @@ export function useCommitteeWrites(
     // promise an edit and deliver a label.
     change: () => {
       if (dealId) {
-        navigate({ screen: "deals", id: dealId });
+        openDealTab(dealId, "contacts");
       }
     },
     note: <WriteNote suggest={suggest} patch={patch} locale={locale} t={t} />,

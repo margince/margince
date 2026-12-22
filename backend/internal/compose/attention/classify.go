@@ -32,7 +32,6 @@ func classifyDay(day crmcontracts.Attention, asOf time.Time, money dayMoney) []r
 	rows := make([]ranked, 0, 64)
 	bar := materialBarOf(day, money)
 	rows = appendLane(rows, crmcontracts.WorklistItemSourceMeeting, day.Meetings, asOf, classifyMeeting)
-	rows = appendLane(rows, crmcontracts.WorklistItemSourceMeetingOutcome, day.MeetingsUnreported, asOf, classifyUnansweredMeeting)
 	admitted := admittedBriefItems(day, asOf)
 	rows = appendLane(rows, crmcontracts.WorklistItemSourceBriefItem, &admitted, asOf, func(item crmcontracts.AttentionItem, at time.Time) ranked {
 		return classifyBriefItem(item, at, money)
@@ -149,6 +148,7 @@ func base(
 		DueHasTime:  item.DueHasTime,
 		DueIntent:   item.DueIntent,
 		TaskType:    item.TaskType,
+		Move:        item.FollowUpMove,
 		Overdue:     item.Overdue,
 		// Carried rather than recomputed, for the reason the deadline itself
 		// is: the group was resolved against the assembly's own boundary and

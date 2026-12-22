@@ -90,7 +90,7 @@ backend|./internal/compose/contact360|TestAContactsReachIsReadFromItsOwnLinksAnd
 backend|./internal/compose/correspondence|*|0.641
 backend|./internal/compose/correspondence|TestAFloodOfMachineMailDoesNotHideAWaitingCustomer|1.21
 backend|./internal/compose/correspondence|TestFilteredRowsNewerThanTheLeadsMessageDoNotEmptyTheDraftHistory|13.45
-backend|./internal/compose/correspondence|TestTheFollowUpSeamNamesTheSentMessageAndTheMeeting|2.00
+backend|./internal/compose/correspondence|TestOnlyTheSentMessageProducesFollowUpWork|2.00
 backend|./internal/compose/correspondence|TestTheLeadDraftQuotesTheLeadNotTheNoticesAfterIt|5.83
 backend|./internal/compose/correspondence|TestTheWaitingSeamHandsNoRowForAMessageTheReaderCannotRead|1.19
 backend|./internal/compose/correspondence|TestWaitingDirectionUsesExistingRelationshipAndRelevanceFacts|6.41
@@ -3202,18 +3202,13 @@ backend|./internal/compose/weekly|TestTheWeeksSentenceIsWrittenAndReplaced|1.11
 backend|./internal/compose/weekly|TestTheWriterRefusesProseTheColumnCannotHold|1.44
 backend|./internal/compose/weekly|TestWeeklyCountsExcludeUnadoptedHistoricalAutomaticWork|3.05
 backend|./internal/compose/workmeetings|*|0.641
-backend|./internal/compose/workmeetings|TestABacklogDeeperThanThePageStillLeadsWithTheOldest|3.67
 backend|./internal/compose/workmeetings|TestABusyCalendarStillShowsTheSoonestMeetings|1.34
 backend|./internal/compose/workmeetings|TestABusyDayAtThePageLimitKeepsTheSoonestMeetings|3.06
 backend|./internal/compose/workmeetings|TestAFinishedOrCancelledMeetingLeavesTheLane|1.34
-backend|./internal/compose/workmeetings|TestAMeetingLeftUnansweredYesterdayIsStillAskedAbout|1.24
 backend|./internal/compose/workmeetings|TestAMeetingWithNoStatusIsStillWorthPreparingFor|2.01
 backend|./internal/compose/workmeetings|TestAPileOfPastMeetingsDoesNotPushTodaysOffTheLane|10.52
-backend|./internal/compose/workmeetings|TestAnAnsweredMeetingLeavesTheOutcomeLane|2.05
 backend|./internal/compose/workmeetings|TestCanceledMeetingsBeyondThePageDoNotHideTheNextBookedOne|2.07
 backend|./internal/compose/workmeetings|TestTheMeetingLaneCarriesOnlyWhatIsStillAheadToday|2.41
-backend|./internal/compose/workmeetings|TestTheOutcomeLaneReachesBackAFortnightAndNoFurther|1.40
-backend|./internal/compose/workmeetings|TestTheOutcomeLaneReadsTheOldestDebtAtAnyDepth|3.59
 backend|./internal/compose|*|0.641
 backend|./internal/compose|TestABacklogPastEveryScanCapIsWalkedToItsEnd|373.79
 backend|./internal/compose|TestABacklogTheModelWillNotCommitToStillEndsThePass|1.57

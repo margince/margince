@@ -85,19 +85,16 @@ func TestAnInvitationForAMeetingAlreadyHeldIsNeverOwedAReply(t *testing.T) {
 	if current, review := offeredOnTheRecord(t, e, held); current || review {
 		t.Errorf("the record offers an invitation for a held meeting: current %v, review %v", current, review)
 	}
-	// An outside invitation for a meeting ahead keeps its asks_us verdict. Its
-	// badge offers the RSVP, so the card's request read is where it shows.
-	if current, _ := offeredOnTheRecord(t, e, ahead); !current {
-		t.Error("an outside invitation judged asks_us for a meeting ahead is no longer a request, so the case above proves nothing")
+	if current, review := offeredOnTheRecord(t, e, ahead); current || review {
+		t.Error("a future invitation was offered as a sales request")
 	}
 }
 
-// A reminder the request pass filed before the invitation was known to be a
-// colleague's is retired by the next pass.
-func TestTheRequestPassRetiresAReminderForAColleaguesInvitation(t *testing.T) {
+// Capture can recover the calendar method after the first request pass.
+func TestTheRequestPassRetiresAReminderAfterRecoveringTheInvitationMethod(t *testing.T) {
 	t.Parallel()
 	e := setupLoad(t)
-	invitation := invitationAsking(t, e)
+	invitation := seedCalendarMail(t, e, "", OwedVerdictAsksUs)
 	pass := func() {
 		t.Helper()
 		if err := storeKnowing(e).CaptureEmailRequests(asClassifier(e), requestInstant.Add(time.Hour)); err != nil {
@@ -115,12 +112,12 @@ func TestTheRequestPassRetiresAReminderForAColleaguesInvitation(t *testing.T) {
 		return n
 	}
 	if openReminders() != 1 {
-		t.Fatal("the pass filed no reminder for an outside invitation judged asks_us, so the retire below proves nothing")
+		t.Fatal("plain mail with a request should first get a reminder")
 	}
-	e.exec(t, `UPDATE activity SET invitation_sender = $2 WHERE id = $1`, invitation, e.other)
+	setCalendarMethod(t, e, invitation, "REQUEST")
 	pass()
 	if n := openReminders(); n != 0 {
-		t.Errorf("%d reminders stay open for a colleague's invitation, want 0", n)
+		t.Errorf("%d reminders stay open for an invitation, want 0", n)
 	}
 }
 
@@ -152,9 +149,8 @@ func TestTheRecordOffersNoColleaguesMailAsARequest(t *testing.T) {
 	}
 }
 
-// A reminder for an invitation whose meeting has begun is retired too. So is
-// one for an invitation from our own domain that carries no seat stamp.
-func TestTheRequestPassRetiresRemindersForHeldAndOwnDomainInvitations(t *testing.T) {
+// Neither a synchronized meeting nor the domain list changes this rule.
+func TestTheRequestPassLeavesHeldAndOwnDomainInvitationsWithoutReminders(t *testing.T) {
 	t.Parallel()
 	e := setupLoad(t)
 	held := invitationAsking(t, e)
@@ -200,8 +196,8 @@ func TestTheSettlementPassJudgesNoInvitationThatIsNeverOwed(t *testing.T) {
 	if _, offered := candidates[held]; offered {
 		t.Error("the settlement pass offers an invitation for a meeting already held")
 	}
-	if _, offered := candidates[ahead]; !offered {
-		t.Error("an outside invitation for a meeting ahead is no longer offered, so the case above proves nothing")
+	if _, offered := candidates[ahead]; offered {
+		t.Error("a future invitation reached settlement")
 	}
 }
 
@@ -259,8 +255,8 @@ func TestACitedInvitationForAHeldMeetingIsSettled(t *testing.T) {
 	if !settled[held] {
 		t.Error("an invitation for a held meeting still reads as a question waiting for an answer")
 	}
-	if settled[ahead] {
-		t.Error("an outside invitation for a meeting ahead reads as settled, so the case above proves nothing")
+	if !settled[ahead] {
+		t.Error("a future invitation still requires a reply")
 	}
 }
 
@@ -289,8 +285,8 @@ func TestAnInvitationForAHeldOccurrenceOfASeriesIsNeverOwed(t *testing.T) {
 	if _, open := openInvitationsFor(t, e, e.rep, forHeld)[forHeld]; open {
 		t.Error("the held occurrence's invitation still offers an RSVP because a later occurrence exists")
 	}
-	if current, _ := offeredOnTheRecord(t, e, forAhead); !current {
-		t.Error("an outside invitation for an occurrence ahead is no longer a request, so the case above proves nothing")
+	if current, review := offeredOnTheRecord(t, e, forAhead); current || review {
+		t.Error("a future occurrence requires a written reply")
 	}
 }
 

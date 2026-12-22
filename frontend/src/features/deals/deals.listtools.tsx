@@ -1,3 +1,4 @@
+import { Columns3, Table2 } from "lucide-react";
 import {
   type Dispatch,
   type ReactNode,
@@ -195,6 +196,10 @@ export function dealViewDials({
         board: t("deals.viewBoard"),
         table: t("deals.viewTable"),
       }}
+      icons={{
+        board: <Columns3 strokeWidth={1.5} aria-hidden="true" />,
+        table: <Table2 strokeWidth={1.5} aria-hidden="true" />,
+      }}
     />
   );
   if (pipelines.length < 2) {
@@ -350,6 +355,8 @@ export function dealRowSelection({
         // reopen the stepper already refuses.
         selectable: (deal) =>
           deal.archived_at == null && deal.status === "open",
+        unselectableReason: (deal) =>
+          t(deal.archived_at ? "deals.archivedNoBulk" : "deals.closedNoBulk"),
         onChange: chosen.onChange,
         label: (deal) => t("bulk.selectRow", { name: deal.name }),
         bar: (

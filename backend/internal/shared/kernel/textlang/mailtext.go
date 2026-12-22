@@ -204,23 +204,27 @@ func WordsWritten(text string) int {
 	return words
 }
 
-// WrittenLines is text with the envelope headers and quoted lines dropped: the
-// lines somebody actually typed.
-//
-// It exists so that every question about "is there a message here" is asked of
-// the SAME text. Counting words after stripping headers while scoring stopwords
-// before stripping them let a bare "Subject: Update on the plan and the budget"
-// answer zero words and still clear the stopword bar on its own "the"s — which
-// is how a metadata line came to authorize cutting a whole quoted thread away.
+// WrittenLines excludes headers and quoted lines so a subject alone cannot
+// satisfy the language detector's word or stopword threshold.
 func WrittenLines(text string) []string {
+	return linesWithGaps(text, "")
+}
+
+func linesWithGaps(text, gap string) []string {
 	lines := strings.FieldsFunc(text, func(r rune) bool {
 		return r == '\n' || r == '\r'
 	})
 	written := lines[:0]
+	omitted := false
 	for _, line := range lines {
 		if IsMailHeader(line) || startsQuote([]rune(strings.TrimLeftFunc(line, unicode.IsSpace))) {
+			omitted = len(written) > 0
 			continue
 		}
+		if omitted && gap != "" {
+			written = append(written, gap)
+		}
+		omitted = false
 		written = append(written, line)
 	}
 	return written

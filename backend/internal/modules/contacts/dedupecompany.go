@@ -46,6 +46,9 @@ type CompanyCandidate struct {
 	// itself on every key it holds and masks every real rival behind a
 	// perfect self-score.
 	ExcludeID *ids.CompanyID
+	// ReadableByCaller keeps rows the caller's row scope hides out of the
+	// candidate set itself, so they cannot fill its limit ahead of visible ones.
+	ReadableByCaller bool
 }
 
 // CompanyMatch is PO-F-2's output.
@@ -226,6 +229,49 @@ func nameDomainClaimant(ctx context.Context, tx pgx.Tx, c CompanyCandidate) ([]C
 // table on every create. A NULL legal name makes its arm NULL rather than
 // true, which is the same answer coalesce would have produced.
 func fuzzyCompany(ctx context.Context, tx pgx.Tx, c CompanyCandidate) (CompanyMatch, error) {
+	rows, err := companyNameCandidates(ctx, tx, c)
+	if err != nil {
+		return CompanyMatch{}, err
+	}
+	var ranked []CompanyCandidateScore
+	for _, row := range rows {
+		score := bestCompanyNamePairing(c.DisplayName, c.LegalName, row.display, row.legal)
+		if score.Confidence >= dedupeReviewThreshold {
+			score.CompanyID = row.id
+			ranked = append(ranked, score)
+		}
+	}
+	if ranked, err = keepCorroborated(ctx, tx, c, ranked); err != nil {
+		return CompanyMatch{}, err
+	}
+	if len(ranked) == 0 {
+		return CompanyMatch{Decision: DecisionNoMatch}, nil
+	}
+	// Confidence first, then the lowest id: a total order, so the queue does
+	// not shuffle between runs.
+	slices.SortFunc(ranked, func(a, b CompanyCandidateScore) int {
+		if a.Confidence != b.Confidence {
+			return cmp.Compare(b.Confidence, a.Confidence)
+		}
+		return cmp.Compare(a.CompanyID.String(), b.CompanyID.String())
+	})
+	return CompanyMatch{
+		Decision:   DecisionFuzzyReview,
+		CompanyID:  ranked[0].CompanyID,
+		Confidence: ranked[0].Confidence,
+		Ranked:     ranked,
+	}, nil
+}
+
+// companyNameRow is one stored company the candidate query returned for scoring.
+type companyNameRow struct {
+	id             ids.CompanyID
+	display, legal string
+}
+
+// companyNameCandidates is the trigram-restricted candidate set both the
+// duplicate check and the spoken-name match score. It decides nothing.
+func companyNameCandidates(ctx context.Context, tx pgx.Tx, c CompanyCandidate) ([]companyNameRow, error) {
 	args := []any{c.ExcludeID}
 	// The BRAND is searched on as well as the whole name. A market that writes
 	// its legal form into the name makes the two very different strings, and the
@@ -238,11 +284,15 @@ func fuzzyCompany(ctx context.Context, tx pgx.Tx, c CompanyCandidate) (CompanyMa
 	// a name with no legal form to strip — adds no arms.
 	arms := companyAdmissionArms(&args, c)
 	if len(arms) == 0 {
-		return CompanyMatch{Decision: DecisionNoMatch}, nil
+		return nil, nil
 	}
 	ordering := c.DisplayName
 	if NormalizeCompanyName(ordering) == "" {
 		ordering = c.LegalName
+	}
+	scope, err := callerScopeClause(ctx, &args, c)
+	if err != nil {
+		return nil, err
 	}
 	args = append(args, ordering, dedupeCandidateRows)
 	order := "f_fold_apostrophes(lower($" + strconv.Itoa(len(args)-1) + "))"
@@ -258,7 +308,7 @@ func fuzzyCompany(ctx context.Context, tx pgx.Tx, c CompanyCandidate) (CompanyMa
 		   -- workspace's identity (ADR-0082/A127).
 		   AND NOT is_anchor
 		   AND ($1::uuid IS NULL OR id <> $1)
-		   AND (`+strings.Join(arms, " OR ")+`)
+		   AND (`+strings.Join(arms, " OR ")+`)`+scope+`
 		 ORDER BY greatest(
 		   similarity(f_fold_apostrophes(lower(display_name)), `+order+`),
 		   word_similarity(`+order+`, f_fold_apostrophes(lower(display_name))),
@@ -266,47 +316,22 @@ func fuzzyCompany(ctx context.Context, tx pgx.Tx, c CompanyCandidate) (CompanyMa
 		   word_similarity(`+order+`, f_fold_apostrophes(lower(legal_name)))) DESC, id
 		 LIMIT $`+strconv.Itoa(len(args)), args...)
 	if err != nil {
-		return CompanyMatch{}, fmt.Errorf("dedupe company candidate set: %w", err)
+		return nil, fmt.Errorf("dedupe company candidate set: %w", err)
 	}
 	defer rows.Close()
 
-	var ranked []CompanyCandidateScore
+	var out []companyNameRow
 	for rows.Next() {
-		var id ids.CompanyID
-		var name, rowLegal string
-		if err := rows.Scan(&id, &name, &rowLegal); err != nil {
-			return CompanyMatch{}, fmt.Errorf("scan company candidate: %w", err)
+		var row companyNameRow
+		if err := rows.Scan(&row.id, &row.display, &row.legal); err != nil {
+			return nil, fmt.Errorf("scan company candidate: %w", err)
 		}
-		score := bestCompanyNamePairing(
-			c.DisplayName, c.LegalName, name, rowLegal)
-		if score.Confidence >= dedupeReviewThreshold {
-			score.CompanyID = id
-			ranked = append(ranked, score)
-		}
+		out = append(out, row)
 	}
 	if err := rows.Err(); err != nil {
-		return CompanyMatch{}, fmt.Errorf("drain company candidates: %w", err)
+		return nil, fmt.Errorf("drain company candidates: %w", err)
 	}
-	if ranked, err = keepCorroborated(ctx, tx, c, ranked); err != nil {
-		return CompanyMatch{}, err
-	}
-	if len(ranked) == 0 {
-		return CompanyMatch{Decision: DecisionNoMatch}, nil
-	}
-	// Confidence first, then the lowest id — a total order, so the queue does
-	// not shuffle between runs.
-	slices.SortFunc(ranked, func(a, b CompanyCandidateScore) int {
-		if a.Confidence != b.Confidence {
-			return cmp.Compare(b.Confidence, a.Confidence)
-		}
-		return cmp.Compare(a.CompanyID.String(), b.CompanyID.String())
-	})
-	return CompanyMatch{
-		Decision:   DecisionFuzzyReview,
-		CompanyID:  ranked[0].CompanyID,
-		Confidence: ranked[0].Confidence,
-		Ranked:     ranked,
-	}, nil
+	return out, nil
 }
 
 // companyAdmissionArms are the conditions under which the fuzzy tier returns a

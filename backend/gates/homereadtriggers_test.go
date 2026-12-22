@@ -59,6 +59,16 @@ var (
 	homeCatalogTable   = regexp.MustCompile(`^public\.([a-z_][a-z0-9_]*) acl=`)
 	homeCatalogFence   = regexp.MustCompile(`^public\.([a-z_][a-z0-9_]*)\.home_read_fence_([a-z_]+) CREATE TRIGGER`)
 	homeCatalogMirror  = regexp.MustCompile(`^public\.([a-z_][a-z0-9_]*)\.home_day_version_fence_([a-z_]+) CREATE TRIGGER`)
+	homeCatalogForget  = regexp.MustCompile(`^public\.([a-z_][a-z0-9_]*)\.(forget_home_on_[a-z_]+) CREATE TRIGGER`)
+)
+
+// The scrub fence's day-version twin is the trigger that forgets Home's saved
+// reviews. forget_home_reviews() raises the day version of every seller in each
+// branch it takes on audit_log, so a home_day_version_fence_scrub twin would
+// bump the same counter twice.
+const (
+	homeScrubFence      = "audit_log.scrub"
+	homeScrubForgetTwin = "audit_log.forget_home_on_scrub"
 )
 
 func TestEveryTableHomeReadsRaisesTheDayVersion(t *testing.T) {
@@ -66,6 +76,9 @@ func TestEveryTableHomeReadsRaisesTheDayVersion(t *testing.T) {
 	catalog := headCatalogLines(t)
 	tables, triggered, fenced, mirrored := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, line := range catalog {
+		if m := homeCatalogForget.FindStringSubmatch(line); m != nil {
+			mirrored[m[1]+"."+m[2]] = true
+		}
 		if m := homeCatalogFence.FindStringSubmatch(line); m != nil && !homeFenceBookkeeping[m[1]] {
 			fenced[m[1]+"."+m[2]] = true
 		}
@@ -118,7 +131,7 @@ func TestEveryTableHomeReadsRaisesTheDayVersion(t *testing.T) {
 	// who may read what. Each needs its own home_day_version_fence_ twin on the
 	// same table, or a held tag outlives that narrowing.
 	for fence := range fenced {
-		if !mirrored[fence] {
+		if !mirrored[fence] && (fence != homeScrubFence || !mirrored[homeScrubForgetTwin]) {
 			table, suffix, _ := strings.Cut(fence, ".")
 			t.Errorf("trigger home_read_fence_%s on %s has no home_day_version_fence_%s twin. Mirror it in a migration, raising every seller", suffix, table, suffix)
 		}

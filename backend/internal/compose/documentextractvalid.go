@@ -20,6 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/modules/deals"
 )
 
 // documentShapeValid is the §5.2 validator: the closed field set respected, and
@@ -207,4 +208,26 @@ func wordTokens(quote string) []string {
 	return strings.FieldsFunc(strings.ToUpper(quote), func(r rune) bool {
 		return (r < 'A' || r > 'Z') && (r < '0' || r > '9')
 	})
+}
+
+// Weak schedule evidence omits one suggestion without discarding unrelated, grounded terms.
+func commercialEvidence(name, value, quote string) bool {
+	words := strings.ToLower(quote)
+	switch name {
+	case documentMonths:
+		return slices.Contains(numberTokens(quote), value) ||
+			(value == "12" && (strings.Contains(words, "twelve months") || strings.Contains(words, "one year"))) ||
+			(value == "24" && strings.Contains(words, "twenty-four month"))
+	case documentStart:
+		return len(value) >= 4 && strings.Contains(quote, value[:4])
+	case documentBilling:
+		return billingEvidence(words, value)
+	}
+	return true
+}
+
+func billingEvidence(words, value string) bool {
+	monthly := strings.Contains(words, "monthly") || strings.Contains(words, "monatlich") || strings.Contains(words, "hằng tháng") || strings.Contains(words, "hàng tháng")
+	once := strings.Contains(words, "one-time") || strings.Contains(words, "single payment") || strings.Contains(words, "einmalig") || strings.Contains(words, "một lần")
+	return monthly != once && monthly == (value == deals.BillingRecurring)
 }

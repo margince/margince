@@ -115,7 +115,7 @@ func (re *runnerEnv) colleague(t *testing.T, email string) ids.UserID {
 // test asks for a particular rep's own row.
 func (re *runnerEnv) asRep(user ids.UserID) context.Context {
 	return principal.WithActor(re.wsCtx, principal.Principal{
-		Type: principal.PrincipalHuman, ID: user.String(), UserID: user.UUID,
+		Type: principal.PrincipalHuman, ID: principal.HumanIDPrefix + user.String(), UserID: user.UUID,
 	})
 }
 

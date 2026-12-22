@@ -7,15 +7,24 @@
 // fact behind it, what waiting costs and what to do. They leave out how the row
 // ranks against the rest of the queue.
 
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
+import { openCitation } from "../../components/citationroute";
+import { type BriefSentence, SentenceList } from "../../components/citations";
 import { useCanAddSuggestedContacts } from "../../components/conversationsuggestions";
+import { WhyFrame } from "../../components/whyframe";
 import { Button } from "../../design-system/atoms";
 import { Eyebrow } from "../../design-system/eyebrow";
-import { Heading } from "../../design-system/heading";
-import { Panel, PanelBody } from "../../design-system/panel";
 import { formatActivityWhen } from "../../format/activitywhen";
+import { floorFigure } from "../../format/figure";
+import { formatNumber } from "../../format/format";
 import { listFormat } from "../../format/formatters";
-import { type Locale, type Translator, useLocale, useT } from "../../i18n";
+import {
+  type Locale,
+  type Translator,
+  useLocale,
+  usePlural,
+  useT,
+} from "../../i18n";
 import { useSourceOpener } from "../../lib/opensource";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
@@ -25,10 +34,16 @@ import {
   saidByTheWhenLine,
 } from "../../lib/worklistcopy";
 import { codedDetail } from "../../lib/worklistreader";
-import { TaskExplanationSections } from "./taskexplanation";
+import {
+  storyParts,
+  TaskExplanationSections,
+  useTaskExplanation,
+} from "./taskexplanation";
 import { WebsiteInquiryFacts } from "./websiteinquiryfacts";
+import { BatchReviewButton } from "./worklist.batchreview";
 import { useBriefAnswer, withFoldedBrief } from "./worklist.briefverbs";
 import { consequenceLine } from "./worklist.consequence";
+import { namedMembers } from "./worklist.destinations";
 import type { WorklistItem } from "./worklist.queries";
 import { inlineDecision, rowAnswer } from "./worklist.row.answer";
 import { saysOpen } from "./worklistask";
@@ -55,6 +70,9 @@ export function WorklistWhy({
   if (item.source === "task") {
     return <TaskWhy item={item} answer={answer} plain={plain} />;
   }
+  if (item.batch) {
+    return <BatchWhy item={item} plain={plain} />;
+  }
   return (
     <RowWhy
       item={item}
@@ -65,7 +83,64 @@ export function WorklistWhy({
   );
 }
 
+// A group has no subject, detail or verbs of its own: it names a few members
+// and leads to where they are answered.
+function BatchWhy({
+  item,
+  plain,
+}: Readonly<{ item: WorklistItem; plain: boolean }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const members = namedMembers(item);
+  const { count = 0, at_least } = item.batch ?? {};
+  const rest = count - members.length;
+  return (
+    <WhyFrame plain={plain}>
+      <div className="worklist-why">
+        {members.length > 0 && (
+          <WhySection
+            level={plain ? "h4" : "h3"}
+            heading={t("worklist.why.batch_members")}
+          >
+            <ul className="worklist-why-happened">
+              {members.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+            {rest > 0 && (
+              <p>
+                {plural("worklist.why.batch_more", rest, {
+                  count: floorFigure(
+                    formatNumber(rest, locale),
+                    !!at_least,
+                    rest,
+                  ),
+                })}
+              </p>
+            )}
+          </WhySection>
+        )}
+        <div className="form-actions">
+          <BatchReviewButton item={item} />
+        </div>
+      </div>
+    </WhyFrame>
+  );
+}
+
 // A task is explained from its own records, so no template speaks for it.
+function taskRequest(
+  item: WorklistItem,
+  t: Translator,
+  sentences: readonly BriefSentence[] | undefined,
+) {
+  if (!item.request_check) return null;
+  return sentences?.length && item.request_check.state === "text_not_checked"
+    ? t("worklist.ask.task_partial")
+    : todoLine(item, t, false);
+}
+
 function TaskWhy({
   item,
   answer,
@@ -77,7 +152,8 @@ function TaskWhy({
   const reasons = whyReasons(item, false, t, clock.locale, clock.zone);
   const open = saysOpen(item);
   const subLevel = plain ? "h4" : "h3";
-  const request = item.request_check ? todoLine(item, t, false) : null;
+  const explanation = useTaskExplanation(item.id);
+  const request = taskRequest(item, t, explanation.data?.sentences);
   return (
     <WhyFrame plain={plain}>
       <div className="worklist-why">
@@ -104,6 +180,41 @@ function TaskWhy({
         <WhyNow reasons={reasons} level={subLevel} />
       </div>
     </WhyFrame>
+  );
+}
+
+/**
+ * Home's fold under a task: what the story above it left unsaid, why it is
+ * due now, and the request the reader checks for themselves.
+ */
+export function TaskWhyFolded({
+  item,
+  factsOnly,
+}: Readonly<{ item: WorklistItem; factsOnly: boolean }>) {
+  const t = useT();
+  const clock = useHappenedClock();
+  const explanation = useTaskExplanation(item.id);
+  const openerFor = useSourceOpener();
+  const { rest } = storyParts(explanation.data?.sentences ?? [], factsOnly);
+  const reasons = whyReasons(item, false, t, clock.locale, clock.zone);
+  const request = taskRequest(item, t, explanation.data?.sentences);
+  return (
+    <div className="worklist-why">
+      {item.website_inquiry && (
+        <WebsiteInquiryFacts facts={item.website_inquiry} />
+      )}
+      {rest.length > 0 && (
+        <SentenceList
+          sentences={rest}
+          onOpenRecord={openCitation}
+          natures={false}
+          onOpenEmail={(id) => openerFor({ id, kind: "email" })?.()}
+        />
+      )}
+      <WhyNow reasons={reasons} level="h3" />
+      {saysOpen(item) && request && <p>{request}</p>}
+      <OurLastReply item={item} />
+    </div>
   );
 }
 
@@ -177,30 +288,6 @@ function RowWhy({
     </div>
   );
   return <WhyFrame plain={plain}>{sections}</WhyFrame>;
-}
-
-// The pane draws the reason as its first section; elsewhere it is a card.
-function WhyFrame({
-  plain,
-  children,
-}: Readonly<{ plain: boolean; children: ReactNode }>) {
-  const t = useT();
-  const headingId = useId();
-  if (plain) {
-    return (
-      <section className="worklist-why-plain" aria-labelledby={headingId}>
-        <Heading size="medium" as="h3" id={headingId}>
-          {t("worklist.why.title")}
-        </Heading>
-        {children}
-      </section>
-    );
-  }
-  return (
-    <Panel title={t("worklist.why.title")} tone="accent">
-      <PanelBody>{children}</PanelBody>
-    </Panel>
-  );
 }
 
 function WhySection({

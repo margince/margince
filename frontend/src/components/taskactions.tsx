@@ -11,7 +11,6 @@ import {
   useState,
 } from "react";
 import type { components } from "../api/schema";
-import { AppLink } from "../design-system/applink";
 import {
   Button,
   Checkbox,
@@ -20,16 +19,23 @@ import {
   PendingBody,
 } from "../design-system/atoms";
 import { focusableWithin } from "../design-system/dialogfocus";
+import { Disclosure } from "../design-system/disclosure";
 import { DrawerBody, DrawerHead } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
 import { MenuGroup } from "../design-system/overflowmenu";
+import { ProvenanceTag } from "../design-system/provenance";
+import { provenanceOf } from "../design-system/provenanceof";
 import { WriteRefused } from "../design-system/querystates";
 import { SourceEvidence } from "../design-system/sourceevidence";
-import { formatActivityWhen } from "../format/activitywhen";
+import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import { useCanWriteRecord } from "../lib/capability";
 import { isWebsiteInquiryTask } from "../lib/websiteinquiries";
-import { TaskAssignee } from "./taskassignee";
+import {
+  TaskHomeHead,
+  type TaskHomeLook,
+  TaskHomeVerbs,
+} from "./taskdetail.home";
 import { TaskDetailReading, TaskDetailTitle } from "./taskdetailtext";
 import "./taskactions.css";
 import { ErrorLine } from "../design-system/errorline";
@@ -37,14 +43,15 @@ import { useActivity } from "../lib/activityread";
 import { CallStartProvider } from "../lib/callstart";
 import type { SourceOpenerFor } from "../lib/opensource";
 import { useViewerId } from "../lib/session";
-import { taskContactId, useTaskContact } from "../lib/taskcontact";
-import { useViewerZone } from "../lib/viewerzone";
-import { type BriefedRecord, meetingBriefHref } from "../lib/worklistcopy";
+import { useTaskContact } from "../lib/taskcontact";
 import { CallLogInline, useCallLogFor } from "./calllog.host";
+import { HOLDER_REVIEW } from "./heldconversation";
 import { useCompleteTask } from "./taskcomplete";
+import { MeetingBriefLink, TaskDetailFootnote } from "./taskdetailfoot";
 import { TaskDetailMeta } from "./taskdetailmeta";
-import { TaskNextStepsPending, useTaskNextSteps } from "./tasknextsteps";
-import { FIRST_MEETING_PREP, taskOriginKey } from "./taskorigin";
+import { type TaskContactMode, useTaskDetailSteps } from "./taskdetailsteps";
+import { TaskNextStepsPending } from "./tasknextsteps";
+import { taskOriginKey } from "./taskorigin";
 import { TaskOutcomeForm } from "./taskoutcome";
 import { TaskQuickActions } from "./taskquickactions";
 import type { useTaskUpdate } from "./taskwrite";
@@ -164,6 +171,7 @@ type BodyProps = HeadProps & Readonly<{ ref?: Ref<HTMLDivElement> }>;
  */
 export function TaskDetailPanel({
   personal = false,
+  contactMode,
   activityId,
   readOnly,
   update,
@@ -174,8 +182,10 @@ export function TaskDetailPanel({
   Head,
   Body,
   ref,
+  home,
 }: Readonly<{
   personal?: boolean;
+  contactMode?: TaskContactMode;
   activityId: string;
   // An archived company takes no new activity, so the verbs below would only
   // be refused server-side — omitted here rather than disabled and left
@@ -192,6 +202,9 @@ export function TaskDetailPanel({
   Head: ComponentType<HeadProps>;
   Body: ComponentType<BodyProps>;
   ref?: Ref<TaskPanelHandle>;
+  // Home's drawer: the queue's title and deadline, the story, one filled verb,
+  // and the reasons and sources folded under them.
+  home?: TaskHomeLook;
 }>) {
   const t = useT();
   const query = useActivity(activityId);
@@ -229,15 +242,35 @@ export function TaskDetailPanel({
   };
   return (
     <CallStartProvider start={callLog.start}>
-      <Head className="task-detail-head">
-        <Heading size="medium" as="h2" id={titleId}>
-          {title ?? <TaskDetailTitle task={task} />}
-        </Heading>
+      <Head
+        className={home ? "task-detail-head task-home" : "task-detail-head"}
+      >
+        {home ? (
+          <TaskHomeHead task={task} look={home} titleId={titleId} />
+        ) : (
+          <Heading size="medium" as="h2" id={titleId}>
+            {title ?? <TaskDetailTitle task={task} />}
+          </Heading>
+        )}
         {task && (
           <>
-            <TaskDetailMeta task={task} update={update} canAct={canAct} />
-            {!logging && !elsewhere && (
+            {home?.story}
+            {!home && (
+              <TaskDetailMeta task={task} update={update} canAct={canAct} />
+            )}
+            {!logging && home && !elsewhere && (
+              <TaskHomeVerbs
+                contactMode={contactMode}
+                task={task}
+                canAct={canAct}
+                update={update}
+                own={own}
+                onLog={() => setLogging(true)}
+              />
+            )}
+            {!logging && !home && !elsewhere && (
               <TaskDetailVerbs
+                contactMode={contactMode}
                 task={task}
                 canAct={canAct}
                 update={update}
@@ -282,9 +315,15 @@ export function TaskDetailPanel({
                 onClose={callLog.close}
               />
             )}
-            {why}
-            <TaskDetailContext task={task} openerFor={openerFor} />
-            <TaskDetailFootnote task={task} />
+            {home ? (
+              <TaskHomeFolds task={task} look={home} openerFor={openerFor} />
+            ) : (
+              <>
+                {why}
+                <TaskDetailContext task={task} openerFor={openerFor} />
+                <TaskDetailFootnote task={task} />
+              </>
+            )}
           </div>
         )}
       </Body>
@@ -297,6 +336,7 @@ export function TaskDetailPanel({
  * in one order: log what happened, the other way to reach them, open them.
  */
 function TaskDetailVerbs({
+  contactMode,
   task,
   canAct,
   update,
@@ -306,12 +346,13 @@ function TaskDetailVerbs({
   task: Activity;
   canAct: boolean;
   update: ReturnType<typeof useTaskUpdate>;
+  contactMode?: TaskContactMode;
   own: React.RefObject<HTMLSpanElement | null>;
   onLog: () => void;
 }>) {
   const t = useT();
   // The type's own step is the panel's one filled verb, so Done steps back.
-  const next = useTaskNextSteps(task, false, true);
+  const next = useTaskDetailSteps(task, contactMode);
   if (!canAct && next.steps === null && !next.others) return null;
   return (
     <div className="task-detail-verbs">
@@ -321,7 +362,7 @@ function TaskDetailVerbs({
       {canAct && (
         <span ref={own} className="task-detail-own">
           <TaskQuickActions
-            showComplete={!next.pending}
+            showComplete={!next.pending && task.source_system !== HOLDER_REVIEW}
             completeLabel={
               isWebsiteInquiryTask(task) ? t("inquiry.markHandled") : undefined
             }
@@ -354,6 +395,62 @@ function TaskDetailVerbs({
   );
 }
 
+/**
+ * Home folds what the head does not say. First why the task is on the list
+ * and who made it; then its records, its note and who holds it.
+ */
+function TaskHomeFolds({
+  task,
+  look,
+  openerFor,
+}: Readonly<{
+  task: Activity;
+  look: TaskHomeLook;
+  openerFor: SourceOpenerFor;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const origin = taskOriginKey(task);
+  const agent = provenanceOf(task.captured_by);
+  const count = (look.sourceCount ?? 0) + (task.source_activity_id ? 1 : 0);
+  return (
+    <div className="task-home-folds">
+      {(look.why || origin || agent.kind === "agent") && (
+        <Disclosure summary={t("worklist.why.title")}>
+          {look.why}
+          {origin ? (
+            <p className="t-caption task-home-hint">{t(origin)}</p>
+          ) : (
+            agent.kind === "agent" && <ProvenanceTag provenance={agent} />
+          )}
+        </Disclosure>
+      )}
+      <Disclosure
+        summary={
+          <span className="task-home-count">
+            {t("worklist.why.sources")}
+            {count > 0 && (
+              <span className="t-num">{formatNumber(count, locale)}</span>
+            )}
+          </span>
+        }
+      >
+        {look.sources}
+        {task.body && <TaskDetailReading task={task} />}
+        {task.source_activity_id && (
+          <SourceEvidence
+            activityId={task.source_activity_id}
+            openerFor={openerFor}
+          />
+        )}
+        <MeetingBriefLink task={task} />
+      </Disclosure>
+      {/* Who holds the task stays in sight: a colleague's task shows no verbs. */}
+      <TaskDetailFootnote task={task} />
+    </div>
+  );
+}
+
 /** What the task came from: how it was made, its note, and its source. */
 function TaskDetailContext({
   task,
@@ -378,61 +475,5 @@ function TaskDetailContext({
       )}
       <MeetingBriefLink task={task} />
     </section>
-  );
-}
-
-/** A first meeting's preparation task opens that meeting's brief. */
-function MeetingBriefLink({ task }: Readonly<{ task: Activity }>) {
-  const t = useT();
-  const record = briefedRecord(task);
-  const meeting = task.source_activity_id;
-  if (task.source_system !== FIRST_MEETING_PREP || !record || !meeting) {
-    return null;
-  }
-  return (
-    <p className="t-body">
-      <AppLink href={meetingBriefHref(record, meeting)}>
-        {t("deal360.openBrief")}
-      </AppLink>
-    </p>
-  );
-}
-
-/** The guest a preparation task is filed under: their contact, else their lead. */
-function briefedRecord(task: Activity): BriefedRecord | undefined {
-  const contact = taskContactId(task);
-  if (contact) {
-    return { kind: "contact", id: contact };
-  }
-  const lead = task.links?.find((link) => link.entity_type === "lead");
-  return lead ? { kind: "lead", id: lead.entity_id } : undefined;
-}
-
-/** When the task was logged and who holds it, as the pane's last line. */
-function TaskDetailFootnote({ task }: Readonly<{ task: Activity }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const readerZone = useViewerZone();
-  return (
-    <p className="t-caption task-detail-foot">
-      <span>
-        {t("tasks.logged")}{" "}
-        {formatActivityWhen(
-          task.occurred_at,
-          task.occurred_precision,
-          locale,
-          readerZone,
-        )}
-      </span>
-      {/* A held task names its holder after a label, as Logged names its
-          time; an unheld one reads Unassigned alone. */}
-      {task.assignee_id ? (
-        <span>
-          {t("tasks.heldBy")} <TaskAssignee id={task.assignee_id} />
-        </span>
-      ) : (
-        <TaskAssignee id={task.assignee_id} />
-      )}
-    </p>
   );
 }

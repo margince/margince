@@ -63,6 +63,9 @@ func sharedMailboxPrincipal(name string) principal.Principal {
 				capturedContactObject:  {Read: true},
 				capturedLeadObject:     {Read: true},
 				"company":              {Read: true},
+				// A contact's current employer is a relationship edge. Without
+				// this read a deal link that needs the employer is never proposed.
+				"relationship": {Read: true},
 			},
 			RowScope: principal.RowScopeAll,
 		},

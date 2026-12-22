@@ -77,9 +77,7 @@ func (s *Store) CaptureEmailRequests(ctx context.Context, asOf time.Time) error 
 			outstandingRequestSQL+`
      AND `+storekit.AutomaticRequestIntentClause("a")+`
      AND a.occurred_at >= $`+fmt.Sprint(arg(asOf.AddDate(0, 0, -automaticRequestHorizonDays)))+`
-     AND (`+judgeableAudienceSQL("a", private)+` OR (`+storekit.SharedMailWorkOwnerSQL("a")+` IS NOT NULL AND a.restricted_at IS NULL))
-     AND NOT `+answerableInvitationSQL+`
-     AND NOT `+invitationNeverOwedSQL(fmt.Sprintf("$%d::timestamptz", arg(asOf)), fmt.Sprintf("$%d", arg(domains)))+`
+     AND (`+judgeableAudienceSQL("a", private)+` OR (`+storekit.SharedMailWorkOwnerSQL("a")+` IS NOT NULL AND a.restricted_at IS NULL AND a.hidden_at IS NULL))
      AND NOT EXISTS (SELECT 1 FROM activity task WHERE task.source_system = 'email_request' AND task.source_activity_id = a.id)
      AND (`+assigneeSQL+`) IS NOT NULL
      AND NOT `+readerSetAsideSQL("("+assigneeSQL+")", wake), neverRelaxed)
@@ -131,7 +129,7 @@ func (s *Store) tidyEmailRequests(ctx context.Context, tx pgx.Tx, asOf time.Time
 	if err != nil {
 		return nil, err
 	}
-	if err := s.retireNeverOwedReminders(ctx, tx, asOf, domains); err != nil {
+	if err := retirePristineRemindersTx(ctx, tx, asOf, calendarNoticeSQL, pgx.NamedArgs{}, "for a calendar notice"); err != nil {
 		return nil, err
 	}
 	return domains, s.rehomeSharedReminders(ctx, tx, asOf)

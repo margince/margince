@@ -29,6 +29,7 @@ import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
 import { addressFrom, paramsFor } from "./brief.view";
 import { DailyEdition, DailyHead } from "./daily";
+import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { useLinkedFocus } from "./home.focuslink";
 import { rowKey } from "./home.otherdue";
 import "./brief.css";
@@ -89,11 +90,6 @@ export function BriefScreen() {
 
 export { deckItems } from "../../lib/brief.decisions.items";
 
-/** Done for you, for a reader who may read deals. */
-function DoneBlock() {
-  return useCan("deal", "read") ? <DoneForYou /> : null;
-}
-
 // Home's morning from the one Home read. A row opens its details on demand:
 // a task, a meeting, a decision or the rest of the row's context.
 function HomeMorning({
@@ -103,6 +99,7 @@ function HomeMorning({
   dials: ReactNode;
   firstName: string | null;
 }>) {
+  const canReadDeals = useCan("deal", "read");
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [params] = useUrlParams();
   // A task named by the address, as a reminder notification opens it, opens in
@@ -125,7 +122,11 @@ function HomeMorning({
       <DailyEdition
         dials={dials}
         firstName={firstName}
-        doneForYou={<DoneBlock />}
+        doneForYou={
+          canReadDeals ? (
+            <DoneForYou compact={params.get(DAILY_PAGE_PARAM) !== "deals"} />
+          ) : null
+        }
         onOpenMeeting={setMeetingId}
       />
       {meetingId && (

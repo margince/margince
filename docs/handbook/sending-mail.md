@@ -251,38 +251,38 @@ You see "Email scheduled. It has not been sent yet." with a link to **Scheduled 
 Margince runs the send check when you schedule. If a recipient has no consent, the email stays in the composer and names the recipient and the reason. Correct it or keep a draft. Nothing is scheduled, and no exception can be recorded for a schedule that was never accepted. The check runs again at the send time.
 
 
-### How do I delete or reschedule a scheduled email?
-To delete or move a scheduled email in Margince, press the clock beside the bell in the top bar. Use **Reschedule**, **Edit** or **Delete** on the message.
-1. Press the clock, **Scheduled messages**. Its number counts waiting messages and those that need attention, and it changes colour when one needs attention.
-2. To move it, press **Reschedule**, then **Tomorrow morning**, **Tomorrow afternoon** or **Monday morning**. Or pick a day and type a time. The exact date, time and time zone show before you press **Reschedule** to confirm. A toast offers **Undo**. Reschedule changes only the time. An overdue message starts with no time chosen.
-3. To change the words or the recipients, press **Edit**. The composer opens with your message. Press **Send now** to send the edited copy at once, or **Reschedule** to send it at the chosen time. The original is deleted in the same step, so the two never both go out. If the original already went out, nothing is sent and the composer stays open. A message sent for a marketing purpose has no **Edit**; delete it and write it again.
-4. To remove it, press **Delete**, then **Delete email** in "Delete scheduled email?". The dialog says "This email won’t be sent."
+### How do I delete or reschedule a scheduled message?
+To delete or move a scheduled message in Margince, press the clock beside the bell in the top bar. Use **Reschedule** on the row, or **Edit** or **Delete** in its **⋯** menu.
+1. To move a message, press **Reschedule**, then **Tomorrow morning**, **Tomorrow afternoon** or **Monday morning**: it moves at once. Or pick a day and type a time, check the date, time and zone shown, and press **Save new time**. A toast offers **Undo**. Reschedule changes only the time. An overdue message starts with no time chosen.
+2. To change the words or the recipients, open **⋯** and press **Edit** to open your message in the composer. Press **Send now** to send the edited copy at once, or **Reschedule** to send it at the chosen time. The original is deleted in the same step, so the two never both go out. If the original already went out, nothing is sent. If **Edit** is refused, the dialog says why. A marketing message has no **Edit**: delete it and write it again.
+3. To remove it, open **⋯**, press **Delete**, then **Delete message** in "Delete scheduled message?". The dialog names the message and says "This message won’t be sent."
+4. To move several messages at once, tick their boxes on **Upcoming** or **Needs you**, then press **Reschedule** above the list. Pick one time, and every ticked message moves to it. A toast offers **Undo** for the messages that moved. Messages that could not move stay ticked, and the toast counts them. **Undo** does not restore an old time already past, and a held message stays released. On a keyboard, **J** and **K** move between rows, **X** ticks a row and **Enter** opens its **Reschedule**.
 
-The **Scheduled messages** page lists the messages you set for later. Only you can see them.
-It has no sidebar row. With none and a mailbox connected, **Write a message** opens Contacts.
-The toast after you set a send time links there, and so does the command palette (⌘K or Ctrl+K).
+The **Scheduled messages** page lists the messages you set for later. A **Private** badge means only you see the page.
+It has no sidebar row. The toast after you set a send time links there, and so does the command palette (⌘K or Ctrl+K).
 
-Three tabs split the page. The number on each tab is the number of rows under it. Times show in the time zone of your profile. A message set in another zone also shows its time there, in brackets, when the page can name that zone. Some zones are only a fixed number of hours from UTC. The page cannot name those, so their rows show no time in brackets.
-- **Upcoming** holds waiting messages, one block for each day, and messages already handed to delivery. A message that reads **Not sent yet** has not reached your mail provider. Press **Try again now** to try at once, or **Cancel sending** to put it back in your drafts. Once the provider may have it, only **Try again now** is offered. Trying again never sends it twice. A message you sent with **Send anyway** is not listed; if its delivery fails, it shows under **Needs attention**.
-- **Needs attention** holds held messages and failed deliveries. A failed delivery says what stopped it and who can fix it. Once that is fixed, press **Send again** to send the same message now, through the same checks. **Send again** works once. To give up on the message, press **Discard**. It moves to **History** as **Not sent**.
-- **History** holds sent and deleted messages, and those marked **Not sent**, the newest first. A row shows **Scheduled for**, the time you chose. A sent row also shows **Sent**, the real time, and **Open sent copy**. A deleted row shows neither. The sent email names the scheduled entry it came from.
+With none scheduled, press **Open contacts** to start a message. Without a connected mailbox, the button reads **Connect a mailbox**.
 
-**Reschedule** changes the time only. Margince checked the text itself, so to change the text, press **Edit**. A message without **Edit** has to be deleted and written again. **Delete** warns that the message will not be sent, nothing reaches the timeline, and sending it later means writing it again.
+Above the tabs, a notice counts the messages that need you. Press **Review** to open **Needs you**.
+
+Three tabs split the page. The number on each tab is the number of rows under it. A line above the list names the next message, its time and how long is left. Times show in the time zone of your profile. A message set in another zone also shows its time there, on its own line, when the page can name that zone.
+- **Upcoming** holds waiting messages, one block for each day, and messages on their way out. A waiting message offers **Reschedule**. A message that reads **Not sent yet** has not reached your mail provider. Press **Try again now**, or open **⋯** and press **Cancel sending** to put it back in your drafts. Once the provider may have it, only **Try again now** is offered. Trying again never sends it twice.
+- **Needs you** holds held messages and failed deliveries. A failed delivery says what stopped it and who can fix it. Once that is fixed, press **Send again**. It works once, through the same checks. To give up, open **⋯** and press **Discard**. The message moves to **History** as **Not sent**.
+- **History** holds sent and deleted messages, and those marked **Not sent**, grouped by week. A row shows one time, when the message was sent or deleted, beside its status. The subject of a sent message opens the sent copy.
 
 ### Held
-
-A scheduled message is **Held** (under **Needs attention**) when a check refused it, or when a recipient answered first. The
+A scheduled message is **Held** (under **Needs you**) when a check refused it, or when a recipient answered first. The
 reason says which, and what to do:
 
 - **A recipient withdrew their consent** after you set the send.
 - **A recipient stopped marketing** after you scheduled a marketing message. It is held at once.
 - **New mail came in from a recipient** after you scheduled a deal follow-up or a quote. Read it first.
 - **Your seat or mailbox changed**, so it cannot be sent as you.
-- **Its send time passed** while the system was not running, and it is now too late to send. Reschedule or delete it.
-- **The send job ran out of attempts.** Reschedule it to try again.
+- **Its send time passed** while Margince was off, and it is now too late to send. Reschedule or delete it.
+- **Margince used up all its attempts.** Reschedule it to try again.
 - **A check blocked it when it was due.** Nothing was sent. This includes a "Send anyway" approval that no longer matches the message because the recipients, the wording or the checks changed. Open the review and approve the message again.
 
-Rescheduling a held message only runs the same check again. The problem the row names still needs fixing, or the message is held again.
+Rescheduling a held message runs the checks again at the new time. The problem the row names still needs fixing, or the message is held again.
 
 When a check blocked a held message and you may still send it, the row offers **Send with a recorded exception**. The dialog asks when to send. **Send now** sends it at once. **At a later time** records your decision now and keeps the message waiting for the date and time you pick. The checks run again then, and your decision is used once.
 

@@ -10,7 +10,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 
 | Area | Tables | Columns | Inbound keys | Outbound keys | Outbound cascades |
 |---|--:|--:|--:|--:|--:|
-| [activities](activities.md) | 33 | 439 | 34 | 48 | 25 |
+| [activities](activities.md) | 34 | 457 | 34 | 49 | 26 |
 | [agents](agents.md) | 3 | 29 | 0 | 5 | 1 |
 | [ai](ai.md) | 12 | 190 | 0 | 2 | 0 |
 | [aiactivity](aiactivity.md) | 1 | 24 | 0 | 2 | 0 |
@@ -18,19 +18,19 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | [assignments](assignments.md) | 2 | 27 | 0 | 5 | 3 |
 | [assurance](assurance.md) | 9 | 83 | 0 | 7 | 5 |
 | [automation](automation.md) | 3 | 32 | 1 | 2 | 0 |
-| [capture](capture.md) | 25 | 298 | 8 | 29 | 14 |
+| [capture](capture.md) | 25 | 302 | 9 | 29 | 14 |
 | [chatlinks](chatlinks.md) | 11 | 150 | 0 | 9 | 6 |
 | [collections](collections.md) | 13 | 101 | 1 | 9 | 6 |
 | [commissions](commissions.md) | 1 | 18 | 0 | 2 | 2 |
 | [comms](comms.md) | 1 | 54 | 5 | 7 | 1 |
-| [compose](compose.md) | 47 | 417 | 12 | 33 | 29 |
+| [compose](compose.md) | 48 | 420 | 12 | 33 | 29 |
 | [consent](consent.md) | 23 | 314 | 2 | 44 | 20 |
-| [contacts](contacts.md) | 50 | 716 | 80 | 37 | 14 |
+| [contacts](contacts.md) | 50 | 717 | 80 | 37 | 14 |
 | [continuity](continuity.md) | 1 | 7 | 0 | 0 | 0 |
 | [contracts](contracts.md) | 1 | 29 | 2 | 3 | 0 |
 | [customfields](customfields.md) | 1 | 19 | 0 | 1 | 0 |
 | [dealrooms](dealrooms.md) | 8 | 93 | 0 | 8 | 1 |
-| [deals](deals.md) | 26 | 390 | 28 | 18 | 2 |
+| [deals](deals.md) | 26 | 391 | 28 | 18 | 2 |
 | [finance](finance.md) | 5 | 74 | 0 | 3 | 0 |
 | [forecasting](forecasting.md) | 4 | 87 | 1 | 2 | 0 |
 | [identity](identity.md) | 21 | 212 | 160 | 7 | 5 |

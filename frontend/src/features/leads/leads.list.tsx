@@ -2,6 +2,7 @@
 // page a row opens lives in leads.tsx; the presentation both share sits in
 // leadpresentation.tsx.
 
+import { Columns3, Table2 } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { usePageName } from "../../app/pagemeta";
@@ -10,15 +11,12 @@ import { BULK_MAX_ITEMS } from "../../components/bulkchangeapi";
 import { CreateAction } from "../../components/create";
 import { useObjectCustomFields } from "../../components/customfields.form";
 import { useRosterHint, useRosterPartial } from "../../components/entityref";
-import {
-  ListTable,
-  type QuickFilterSpec,
-  useListQuery,
-} from "../../components/listquery";
+import { ListTable, useListQuery } from "../../components/listquery";
 import {
   EmptyCreateLink,
   mineEmptyLine,
   ownerColumnUnlessOneOwner,
+  recordListOrder,
   standardViews,
   useOwnerTagChips,
 } from "../../components/recordlist";
@@ -29,7 +27,6 @@ import { useRowSelection } from "../../design-system/listselection";
 import { QueryGate } from "../../design-system/querystates";
 import { useOwnToast } from "../../design-system/toast";
 import { industryOptions } from "../../format/industry";
-import { leadStatusLabel } from "../../format/leadstatus";
 import { useLocale, useT } from "../../i18n";
 import { useCan, useCanWrite } from "../../lib/capability";
 import { salutationField, salutationFilter } from "../../lib/contactsalutation";
@@ -60,9 +57,14 @@ import {
   useRefusalOf,
   useWithheldLeadDials,
 } from "./leads.companydials";
+import {
+  LEAD_SLA_STATES,
+  leadFlowFilter,
+  leadQuickFilters,
+} from "./leads.filters";
 import { LEAD_IDENTITY_CREATE_FIELDS } from "./leads.form";
 import "./leads.css";
-import { LEAD_HOT_MIN_SCORE, LEAD_SCORE_BANDS } from "../../lib/leadscorebands";
+import { LEAD_SCORE_BANDS } from "../../lib/leadscorebands";
 import { useViewerZone } from "../../lib/viewerzone";
 import { leadPartnerCreateFields, useLeadPartnerOptions } from "./leadpartner";
 import {
@@ -70,6 +72,7 @@ import {
   fetchLeadsPage,
   UNASSIGNED_OWNER,
 } from "./leads.list.queries";
+import { bulkRefusal } from "./leadstanding";
 
 export { mapLeadBody, UNASSIGNED_OWNER } from "./leads.list.queries";
 
@@ -78,29 +81,6 @@ export type Lead = components["schemas"]["Lead"];
 const leadStatusFilterOptions = [
   ...LEAD_STATUS_FILTER_OPTIONS,
   { value: "dormant", label: "lead.assessment.dormant" },
-] as const;
-
-// A status is a lifecycle the Status filter and the board's columns already
-// cut by, so it is a quick filter rather than a tab. A quick filter whose dial
-// the list does not offer (Due soon, without a response target) is not drawn.
-const LEAD_QUICK_FILTERS: readonly QuickFilterSpec[] = [
-  { label: "lead.quickHot", filters: { min_score: LEAD_HOT_MIN_SCORE } },
-  { label: leadStatusLabel("new"), filters: { status: "new" } },
-  { label: "lead.sla.atRisk", filters: { sla_state: "at_risk" } },
-];
-
-function leadQuickFilters(showDormant: boolean): readonly QuickFilterSpec[] {
-  if (!showDormant) return LEAD_QUICK_FILTERS;
-  return [
-    ...LEAD_QUICK_FILTERS,
-    { label: "lead.assessment.dormant", filters: { status: "dormant" } },
-  ];
-}
-
-const LEAD_SLA_STATES = [
-  { value: "breached", label: "lead.sla.breached" },
-  { value: "at_risk", label: "lead.sla.atRisk" },
-  { value: "within_target", label: "lead.sla.withinTarget" },
 ] as const;
 
 export function LeadsScreen({
@@ -273,6 +253,7 @@ function LeadsWorkbench({
       bodyEmpty={!state.isPending && state.rows.length === 0}
       state={state}
       unit="unit.leads"
+      order={{ ...recordListOrder(t), unsorted: t("lead.queueOrder") }}
       emptyAction={
         <EmptyCreateLink
           screen="leads"
@@ -341,8 +322,10 @@ function LeadsWorkbench({
       selection={{
         selected: chosen.selected,
         limit: chosen.limit,
-        // A closed lead takes no writes (STATE-4a): no checkbox, no verb.
+        // An archived lead, closed or not, takes no writes (STATE-4a): no
+        // checkbox, no verb.
         selectable: (lead) => !lead.archived_at,
+        unselectableReason: (lead) => t(bulkRefusal(lead)),
         onChange: chosen.onChange,
         label: (lead) =>
           t("lead.bulkSelectRow", {
@@ -430,6 +413,7 @@ function LeadsWorkbench({
               },
             ]
           : []),
+        leadFlowFilter,
         {
           key: "origin",
           label: "lead.filterOrigin",
@@ -479,6 +463,10 @@ function LeadsWorkbench({
           labels={{
             board: t("deals.viewBoard"),
             table: t("deals.viewTable"),
+          }}
+          icons={{
+            board: <Columns3 strokeWidth={1.5} aria-hidden="true" />,
+            table: <Table2 strokeWidth={1.5} aria-hidden="true" />,
           }}
         />
       }

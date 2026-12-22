@@ -3,10 +3,6 @@
 
 package dealverdict
 
-// The dates and periods a cited activity's own words name. A close date the
-// model proposes applies only inside one of them. A mail cannot move a deal
-// to a date it does not state.
-
 import (
 	"regexp"
 	"strconv"
@@ -16,119 +12,62 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-// period is a span of calendar days, both ends included.
-type period struct{ start, end time.Time }
-
-func (p period) holds(day time.Time) bool { return !day.Before(p.start) && !day.After(p.end) }
-
-var (
-	isoDay     = regexp.MustCompile(`\b(\d{4})-(\d{2})-(\d{2})\b`)
-	dottedDay  = regexp.MustCompile(`\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b`)
-	monthName  = regexp.MustCompile(`(?i)\b(` + monthAlternation() + `)\.?(?:\s+(\d{4}))?\b`)
-	quarter    = regexp.MustCompile(`(?i)\bQ([1-4])(?:\s*/?\s*(\d{4}))?\b`)
-	nextMonths = regexp.MustCompile(`(?i)\b(next month|nächsten monat)\b`)
-	// "May" is also a verb, and "Jan" a first name. These two count only
-	// beside a day or a year.
-	mayOrJan = regexp.MustCompile(`\b(?:\d{1,2}(?:st|nd|rd|th)?\s+(May|Jan)\b\.?(?:\s+(\d{4}))?|(May|Jan)\.?\s+(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?(\d{4})\b|(May|Jan)\.?\s+\d{1,2}(?:st|nd|rd|th)?\b)`)
+// Match the commitment and day together. A deadline elsewhere in the same
+// message cannot supply the day, even when the model quotes only part of it.
+const (
+	decisionEN = `(?:we|I|our board|our committee)(?: will|['’]ll)? (?:sign(?: the (?:contract|agreement))?|decide|make (?:our |the )?(?:final )?decision) on`
+	decisionDE = `wir (?:(?:unterschreiben|unterzeichnen)(?: den vertrag)?|entscheiden|treffen (?:unsere |die )?entscheidung) am`
+	decisionVI = `(?:chúng tôi|tôi) (?:sẽ )?(?:ký hợp đồng|quyết định) (?:vào )?ngày`
+	exactDay   = `\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.\d{4}|\d{1,2}\.? \pL+\.? \d{4}|\pL+ \d{1,2},? \d{4}|\d{1,2} tháng \d{1,2} năm \d{4}`
 )
 
-func monthAlternation() string {
-	words := textlang.MonthWords()
-	for i, word := range words {
-		words[i] = regexp.QuoteMeta(word)
+var (
+	commitment = regexp.MustCompile(`(?i)(?:` + decisionEN + `|` + decisionDE + `|` + decisionVI + `) (` + exactDay + `)`)
+	// Leave questions, conditions and alternatives to the owner.
+	uncertain = regexp.MustCompile(`(?i)(?:^|[^\pL])(?:if|unless|subject to|pending|not|nothing|no|cannot|\pL*n['’]t|kein\pL*|ohne|unconfirmed|provisional|tentative|example|falls|wenn|vorbehaltlich|nicht|noch offen|nếu|chưa|không)(?:$|[^\pL])`)
+	leadIn    = regexp.MustCompile(`(?i)(?:^|[.!] |, so |^(?:hi|dear|hello|hallo|guten tag|chào)(?: [\pL-]+){0,3}, )$`)
+	ending    = regexp.MustCompile(`(?i)^(?: and (?:start|launch|begin) in (\pL+))?[.!]?(?: (?:thanks|thank you|best regards|regards|vielen dank|viele grüße|cảm ơn|trân trọng)[,!]?(?: [\pL-]+){0,2})?$`)
+	dateParts = strings.NewReplacer(".", " ", ",", " ", " tháng ", " ", " năm ", " ")
+)
+
+// DecisionQuote returns the source clause, never a model paraphrase. More
+// than one commitment needs a human to disambiguate it.
+func DecisionQuote(body string, day time.Time) string {
+	text := strings.Join(strings.Fields(textlang.OwnWords(body)), " ")
+	matches := commitment.FindAllStringSubmatchIndex(text, 2)
+	if len(matches) != 1 {
+		return ""
 	}
-	return strings.Join(words, "|")
+	m := matches[0]
+	tail := ending.FindStringSubmatch(text[m[1]:])
+	prefix := text[:m[0]]
+	if tail == nil || !leadIn.MatchString(prefix) || uncertain.MatchString(prefix) || !namesDay(text[m[2]:m[3]], day) {
+		return ""
+	}
+	if _, ok := textlang.MonthWord(strings.ToLower(tail[1])); tail[1] != "" && !ok {
+		return ""
+	}
+	return text[m[0]:m[1]]
 }
 
-// periodsIn reads every date and period the text names. A month or quarter
-// with no year is the next one on or after the day the text arrived.
-func periodsIn(text string, arrived time.Time) []period {
-	var out []period
-	for _, m := range isoDay.FindAllStringSubmatch(text, -1) {
-		out = appendDay(out, atoi(m[1]), atoi(m[2]), atoi(m[3]))
+func namesDay(words string, day time.Time) bool {
+	if words == day.Format(time.DateOnly) {
+		return true
 	}
-	for _, m := range dottedDay.FindAllStringSubmatch(text, -1) {
-		out = appendDay(out, atoi(m[3]), atoi(m[2]), atoi(m[1]))
+	parts := strings.Fields(dateParts.Replace(strings.ToLower(words)))
+	if len(parts) != 3 || parts[2] != strconv.Itoa(day.Year()) {
+		return false
 	}
-	for _, m := range monthName.FindAllStringSubmatch(text, -1) {
-		month, ok := textlang.MonthWord(strings.ToLower(m[1]))
-		if !ok {
-			continue
-		}
-		year := yearOrNext(m[2], int(month), arrived)
-		start := time.Date(year, month, 1, 0, 0, 0, 0, time.UTC)
-		out = append(out, period{start: start, end: start.AddDate(0, 1, -1)})
+	if _, ok := textlang.MonthWord(parts[0]); ok {
+		parts[0], parts[1] = parts[1], parts[0]
 	}
-	for _, m := range mayOrJan.FindAllStringSubmatch(text, -1) {
-		word, year := firstNonEmpty(m[1], m[3], m[5]), firstNonEmpty(m[2], m[4])
-		month := map[string]int{"May": 5, "Jan": 1}[word]
-		start := time.Date(yearOrNext(year, month, arrived), time.Month(month), 1, 0, 0, 0, 0, time.UTC)
-		out = append(out, period{start: start, end: start.AddDate(0, 1, -1)})
+	d, err := strconv.Atoi(parts[0])
+	if err != nil || d != day.Day() {
+		return false
 	}
-	for _, m := range quarter.FindAllStringSubmatch(text, -1) {
-		first := (atoi(m[1])-1)*3 + 1
-		year := yearOrNext(m[2], first+2, arrived)
-		start := time.Date(year, time.Month(first), 1, 0, 0, 0, 0, time.UTC)
-		out = append(out, period{start: start, end: start.AddDate(0, 3, -1)})
+	if month, ok := textlang.MonthWord(parts[1]); ok {
+		return month == day.Month()
 	}
-	if nextMonths.MatchString(text) {
-		start := time.Date(arrived.Year(), arrived.Month(), 1, 0, 0, 0, 0, time.UTC).AddDate(0, 1, 0)
-		out = append(out, period{start: start, end: start.AddDate(0, 1, -1)})
-	}
-	return out
-}
-
-func appendDay(out []period, year, month, day int) []period {
-	date := time.Date(year, time.Month(month), day, 0, 0, 0, 0, time.UTC)
-	if date.Day() != day || int(date.Month()) != month {
-		return out
-	}
-	return append(out, period{start: date, end: date})
-}
-
-// yearOrNext is the stated year, or the year in which the month whose number
-// is last is still ahead of the arrival.
-func yearOrNext(stated string, last int, arrived time.Time) int {
-	if stated != "" {
-		return atoi(stated)
-	}
-	if last < int(arrived.Month()) {
-		return arrived.Year() + 1
-	}
-	return arrived.Year()
-}
-
-func atoi(s string) int {
-	n, err := strconv.Atoi(s)
-	if err != nil {
-		return 0
-	}
-	return n
-}
-
-// dateInEvidence reports whether a cited activity's words name a date or
-// period the day falls in.
-func dateInEvidence(in Input, cited []string, day time.Time) bool {
-	known := in.activityByID()
-	for _, id := range cited {
-		activity, ok := known[id]
-		if !ok {
-			continue
-		}
-		for _, p := range periodsIn(activity.Subject+"\n"+activity.Body, activity.ArrivedAt) {
-			if p.holds(day) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if v != "" {
-			return v
-		}
-	}
-	return ""
+	month, err := strconv.Atoi(parts[1])
+	return err == nil && month == int(day.Month())
 }

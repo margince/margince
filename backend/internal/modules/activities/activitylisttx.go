@@ -70,6 +70,11 @@ func ListActivitiesTx(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) ([
 
 // finishListedRows fills a page with the facts its list asked for.
 func finishListedRows(ctx context.Context, tx pgx.Tx, in ListActivitiesInput, activities []crmcontracts.Activity) error {
+	if in.AuthorsOnly || in.FactsOnly {
+		if err := withOvernightEvidence(ctx, tx, activities, listClock(in)); err != nil {
+			return err
+		}
+	}
 	switch {
 	case in.AuthorsOnly:
 		if err := withCorrespondents(ctx, tx, activities); err != nil {
@@ -82,7 +87,7 @@ func finishListedRows(ctx context.Context, tx pgx.Tx, in ListActivitiesInput, ac
 		if err := WithEmailRowFacts(ctx, tx, activities, listClock(in)); err != nil {
 			return err
 		}
-		return AttachLinks(ctx, tx, activities)
+		return withTaskLinks(ctx, tx, activities, listClock(in))
 	default:
 		return FinishActivityRows(ctx, tx, in.Columns, activities, listClock(in))
 	}
@@ -97,7 +102,7 @@ func FinishActivityRows(ctx context.Context, tx pgx.Tx, columns CustomColumns, a
 	if err := WithEmailRowFacts(ctx, tx, activities, asOf); err != nil {
 		return err
 	}
-	if err := AttachLinks(ctx, tx, activities); err != nil {
+	if err := withTaskLinks(ctx, tx, activities, asOf); err != nil {
 		return err
 	}
 	if err := WithCreators(ctx, tx, activities); err != nil {
@@ -106,7 +111,13 @@ func FinishActivityRows(ctx context.Context, tx pgx.Tx, columns CustomColumns, a
 	if err := WithOffersEmail(ctx, tx, activities); err != nil {
 		return err
 	}
+	if err := WithFollowUpMail(ctx, tx, activities, asOf); err != nil {
+		return err
+	}
 	if err := WithCommitmentAdmissions(ctx, tx, activities); err != nil {
+		return err
+	}
+	if err := WithHeldAnswers(ctx, tx, activities); err != nil {
 		return err
 	}
 	if err := StampActivityAffordances(ctx, tx, activities, asOf); err != nil {
@@ -235,4 +246,11 @@ func readTimelinePage(
 		}
 	}
 	return sorted, paged, nil
+}
+
+func withTaskLinks(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity, asOf time.Time) error {
+	if err := AttachLinks(ctx, tx, page); err != nil {
+		return err
+	}
+	return withOvernightEvidence(ctx, tx, page, asOf)
 }

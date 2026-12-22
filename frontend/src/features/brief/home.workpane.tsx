@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { useSettledValue } from "../../design-system/debouncedsearch";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { drawerDeals } from "./home.drawerread";
 import { HomeFocus, HomeTaskViewFocus, HomeViewFocus } from "./home.focus";
 import { everySourceAnswered } from "./home.model";
 import { HomeNothingDue } from "./home.nothingdue";
@@ -134,7 +135,11 @@ function WorkPane({
   }
   return (
     <HomeFocus
-      queue={queue}
+      queue={
+        entry?.kind === "deal" && entry.reviewAction === "check"
+          ? drawerDeals(data, queue)
+          : queue
+      }
       entry={entry}
       settled={settledOf(data, held)}
       target={held && !panel.mail ? held.target : undefined}

@@ -15,9 +15,13 @@ import {
   CellGloss,
   CellStrip,
   type ListColumn,
+  ListName,
+  PendingCell,
+  WithheldCell,
 } from "../../design-system/listtable";
 import type { BoardMoneyColumn } from "../../design-system/pipelineboard";
-import { FieldGuard } from "../../design-system/rbac";
+import { StatusBadge } from "../../design-system/statusbadge";
+import { dealOutcomeKind } from "../../format/dealstatus";
 import { formatPercent } from "../../format/format";
 import { listDay, listMoney } from "../../format/listformat";
 import type { Locale, useT } from "../../i18n";
@@ -117,13 +121,21 @@ function companyCell(
   field: "company_id" | "partner_company_id",
 ): ReactNode {
   if (deal.masked_fields?.includes(field)) {
-    return <FieldGuard mode="masked" />;
+    return <WithheldCell />;
   }
   const id = deal[field];
   if (!id) {
     return <AbsentCell />;
   }
   return <EntityRef kind="company" id={id} asText />;
+}
+
+// A withheld company orders the row by nothing, as an absent one does.
+function companySortValue(
+  deal: Deal,
+  field: "company_id" | "partner_company_id",
+): string | null | undefined {
+  return deal.masked_fields?.includes(field) ? null : deal[field];
 }
 
 // The amount's three readings, in one place because both the list and the
@@ -136,7 +148,7 @@ function amountCell(
   t: ReturnType<typeof useT>,
 ): ReactNode {
   if (dealAmountWithheld(deal)) {
-    return <FieldGuard mode="masked" />;
+    return <WithheldCell />;
   }
   if (deal.amount_minor == null || !deal.currency) {
     return <AbsentCell />;
@@ -180,6 +192,30 @@ function amountCell(
   );
 }
 
+/** A stage as the table names it: its words, and whether it closes a deal. */
+export type StageLabel = Pick<Stage, "name" | "semantic">;
+
+// Every deal has a stage, so a name not loaded yet is a wait, not a dash. A
+// closing stage is a status badge, so Won and Lost do not read as one more step.
+function stageCell(
+  deal: Deal,
+  stageLabels: ReadonlyMap<string, StageLabel> | undefined,
+): ReactNode {
+  if (!deal.stage_id) {
+    return null;
+  }
+  if (!stageLabels) {
+    return <PendingCell />;
+  }
+  const stage = stageLabels.get(deal.stage_id);
+  if (!stage || stage.semantic === "open") {
+    return stage?.name;
+  }
+  return (
+    <StatusBadge kind={dealOutcomeKind(stage.semantic)} label={stage.name} />
+  );
+}
+
 /** The close day, led by the warning when an open deal is past it. */
 function closeCell(deal: Deal, locale: Locale, zone: string): ReactNode {
   const day = closeDayOf(deal);
@@ -204,7 +240,8 @@ export function dealColumns(
   t: ReturnType<typeof useT>,
   locale: Locale,
   recordZone: string,
-  stageName: Map<string, string>,
+  // Undefined while the pipeline's stages are still loading.
+  stageLabels: ReadonlyMap<string, StageLabel> | undefined,
   owner: readonly ListColumn<Deal>[] = [ownerColumn<Deal>(t)],
 ): ListColumn<Deal>[] {
   return [
@@ -212,10 +249,9 @@ export function dealColumns(
       key: "name",
       header: t("contacts.name"),
       cell: (deal) => (
-        <span className="avatar-row">
-          <span>{deal.name}</span>
+        <ListName kind="deal" identity={deal.id} name={deal.name}>
           {deal.archived_at && <ArchivedBadge />}
-        </span>
+        </ListName>
       ),
       // Alphabetical, which a list of deals had no way to offer until the
       // API's sort vocabulary took the columns this list draws.
@@ -236,8 +272,10 @@ export function dealColumns(
       key: "company",
       header: t("create.relatedCompany"),
       sort: "company_id",
+      sortValue: (deal) => companySortValue(deal, "company_id"),
       cell: (deal) => companyCell(deal, "company_id"),
       phone: "caption",
+      holds: "company",
     },
     {
       key: "stage",
@@ -246,8 +284,8 @@ export function dealColumns(
       // the funnel shuffled, which is never what somebody sorting by stage
       // means.
       sort: "stage_id",
-      // Every deal has a stage, so a name not loaded yet is a wait, not a dash.
-      cell: (deal) => (deal.stage_id && stageName.get(deal.stage_id)) || "",
+      sortValue: (deal) => deal.stage_id,
+      cell: (deal) => stageCell(deal, stageLabels),
       phone: "caption",
     },
     {
@@ -257,6 +295,8 @@ export function dealColumns(
       sortLabel: t("deals.amount"),
       numeric: true,
       sort: "amount_minor",
+      // The server orders by the base-currency figure, absent without a rate.
+      sortValue: (deal) => deal.amount_base_minor,
       cell: (deal) => amountCell(deal, locale, recordZone, t),
       phone: "end",
     },
@@ -283,6 +323,7 @@ export function dealColumns(
       header: t("deals.close"),
       holds: "flaggedDate",
       sort: "close_day",
+      sortValue: closeDayOf,
       phone: "caption",
       cell: (deal) => closeCell(deal, locale, recordZone),
     },
@@ -293,14 +334,20 @@ export function dealColumns(
       ...signalColumn<Deal>(
         t,
         recordZone,
-        (deal, now, zone) =>
-          dealRowSignal(
+        (deal, now, zone) => {
+          const signal = dealRowSignal(
             dealSignalFacts(deal),
             lastActivityMoment(deal),
             now,
             zone,
-          ),
-        { key: "last_signal", sort: "last_activity_at" },
+          );
+          // A won or lost deal asks nothing more of anyone, so an untouched one
+          // warns of nothing.
+          return signal.kind === "neverTouched" && deal.status !== "open"
+            ? null
+            : signal;
+        },
+        { key: "last_signal" },
       ),
       phone: "caption",
     },
@@ -315,7 +362,9 @@ export function dealColumns(
       initiallyHidden: true,
       header: t("deal.partnerCompany"),
       sort: "partner_company_id",
+      sortValue: (deal) => companySortValue(deal, "partner_company_id"),
       cell: (deal) => companyCell(deal, "partner_company_id"),
+      holds: "company",
     },
     { ...lastMailColumn(t, recordZone), initiallyHidden: true },
     {

@@ -4,9 +4,13 @@
 package homereview
 
 import (
+	"bytes"
+	"encoding/json"
+	"errors"
 	"slices"
-	"unicode/utf8"
+	"time"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
@@ -36,87 +40,87 @@ const termsRunes = 240
 // newestKept is how far down a history received words and notes count as new.
 const newestKept = 3
 
-// fit shortens the history until the evidence fits, then drops the calmest
-// facts, so a full day is reviewed in part instead of refused whole. An
-// obligation is never dropped.
-func (r *Review) fit(rows []Fact) []Fact {
-	for _, space := range rooms {
-		if sized := withRoom(rows, space); evidenceBytes(sized) <= EvidenceLimit {
-			return sized
+func (r *Review) selectFacts(in Input, now time.Time) ([]Fact, error) {
+	rows := make([]Fact, 0, len(in.Facts))
+	prior := in.leadAdvice(now)
+	r.dealEvidence = in.dealProofs()
+	briefs := r.priorBriefs()
+	r.input.Facts = make([]Fact, 0, len(in.Facts))
+	leadSlots := 24
+	for _, f := range in.Facts {
+		if _, ok := r.facts[f.ID]; ok || f.ID == "" {
+			return nil, errors.New("each source needs its own identifier")
 		}
+		if err := f.checkDates(); err != nil {
+			return nil, err
+		}
+		r.facts[f.ID] = f
+		if d, ok := briefs[f.ID]; ok && slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record == d.Evidence }) {
+			r.reused = append(r.reused, d)
+		} else if f.Kind != leadKind || !r.reuseLead(f, prior) {
+			if f.Kind == leadKind && !f.Obligation && f.Due == "" {
+				if leadSlots == 0 {
+					r.input.Partial = true
+					delete(r.leadEvidence, f.ID)
+					continue
+				}
+				leadSlots--
+			}
+			rows = append(rows, f)
+		}
+		r.input.Facts = append(r.input.Facts, f)
 	}
-	kept := slices.Clone(rows)
-	for {
-		// Cut again after each drop: a dropped fact may have held the text
-		// another copy pointed to.
-		sized := withRoom(kept, rooms[len(rooms)-1])
-		at := calmest(kept)
-		if evidenceBytes(sized) <= EvidenceLimit {
-			return sized
-		}
-		if at < 0 {
-			return tightest(kept)
-		}
-		r.drop(kept[at].ID)
-		kept = slices.Delete(kept, at, at+1)
-	}
+	return rows, nil
 }
 
-func tightest(rows []Fact) []Fact {
-	var sized []Fact
-	for _, space := range lastRooms {
-		if sized = withRoom(rows, space); evidenceBytes(sized) <= EvidenceLimit {
-			break
+// Budget six bytes per alias without issuing labels for dropped records.
+func (f Fact) labelSavings() int {
+	saved := max(0, len(f.ID)-6)
+	for _, id := range f.sources() {
+		if _, err := ids.Parse(id); err == nil {
+			saved += len(id) - 6
 		}
 	}
-	return sized
+	return saved
 }
 
-func evidenceBytes(rows []Fact) int {
-	size := 0
+// Cut again after a drop so another copy gets the text of a dropped message.
+func (r *Review) fit(rows []Fact) ([]Fact, error) {
+	limit := EvidenceLimit
 	for _, f := range rows {
-		size += factBytes(f)
+		limit += f.labelSavings()
 	}
-	return size
-}
-
-// factBytes is a fact's share of the evidence: its text, plus the keys around it
-// and the short labels its record ids are sent as.
-func factBytes(f Fact) int {
-	size := 160 + jsonLen(f.Kind) + jsonLen(f.Summary) + jsonLen(f.Owner) + jsonLen(f.Recipient) + jsonLen(f.Due) + jsonLen(f.WaitingUntil)
-	if f.AsksNothing {
-		size += len(`,"asks_nothing":true`)
-	}
-	for _, words := range f.BuyerEvidence {
-		size += jsonLen(words) + 3
-	}
-	for _, e := range f.Entries {
-		size += 45 + jsonLen(e.Head) + jsonLen(e.Text)
-	}
-	return size
-}
-
-// jsonLen is how many bytes encoding/json writes for s, quotes left out. A
-// quote or line break takes two, and an HTML character or other control six.
-func jsonLen(s string) int {
-	n := 0
-	for _, r := range s {
-		switch {
-		case r == '"' || r == '\\' || r == '\n' || r == '\r' || r == '\t':
-			n += 2
-		case r < 0x20 || r == '<' || r == '>' || r == '&' || r == '\u2028' || r == '\u2029' || r == utf8.RuneError:
-			n += 6
-		default:
-			n += utf8.RuneLen(r)
+	beside := besideWork(rows)
+	var sized []Fact
+	var body bytes.Buffer
+	encoder := json.NewEncoder(&body)
+	for i, space := range slices.Concat(rooms, lastRooms) {
+		for {
+			sized = withRoom(rows, space, beside)
+			body.Reset()
+			if err := encoder.Encode(sized); err != nil || body.Len() <= limit {
+				return sized, err
+			}
+			at := calmest(rows, beside)
+			if at < 0 {
+				break
+			}
+			dropHistory := i == 2 && rows[at].HistoryOnly && len(rows) > 1
+			if i != len(rooms)-1 && !dropHistory {
+				break
+			}
+			limit -= rows[at].labelSavings()
+			r.drop(rows[at].ID)
+			rows = slices.Delete(rows, at, at+1)
 		}
 	}
-	return n
+	return sized, nil
 }
 
 // withRoom cuts each entry's text to space and gives a message its text once:
 // in its own fact, or else where it first stands.
-func withRoom(rows []Fact, space room) []Fact {
-	own, shown, beside := map[string]bool{}, map[string]bool{}, besideWork(rows)
+func withRoom(rows []Fact, space room, beside map[string]bool) []Fact {
+	own, shown := map[string]bool{}, map[string]bool{}
 	widest := map[string]int{}
 	for _, f := range rows {
 		for j, e := range f.Entries {
@@ -164,24 +168,28 @@ func entryRoom(f Fact, j int, space room, beside map[string]bool) int {
 	return space.rest
 }
 
-// besideWork names the facts that share a record or thread with an obligation.
-// Without them the reader is told to do work whose terms nobody can see.
+func (f Fact) sources() []string {
+	keys := []string{f.Record, f.Thread, f.SourceActivity}
+	for _, e := range f.Entries {
+		keys = append(keys, e.Record)
+	}
+	return keys
+}
+
+// Preserve terms behind obligations even if the task only links the message.
 func besideWork(rows []Fact) map[string]bool {
 	work := map[string]bool{}
 	for _, f := range rows {
-		if !f.Obligation {
-			continue
-		}
-		work[f.Record], work[f.Thread] = true, true
-		for _, e := range f.Entries {
-			work[e.Record] = true
+		if f.Obligation {
+			for _, id := range f.sources() {
+				work[id] = true
+			}
 		}
 	}
 	delete(work, "")
 	beside := map[string]bool{}
 	for _, f := range rows {
-		beside[f.ID] = work[f.Record] || work[f.Thread] ||
-			slices.ContainsFunc(f.Entries, func(e Entry) bool { return work[e.Record] })
+		beside[f.ID] = slices.ContainsFunc(f.sources(), func(id string) bool { return work[id] })
 	}
 	return beside
 }
@@ -191,8 +199,8 @@ func besideWork(rows []Fact) map[string]bool {
 // work, the latest listed first. A lead with a date waits for us, and one who
 // wrote to us may, so neither is quiet. What belongs to an obligation goes after
 // all of these. It answers -1 when only obligations are left.
-func calmest(rows []Fact) int {
-	at, rank, beside := -1, 0, besideWork(rows)
+func calmest(rows []Fact, beside map[string]bool) int {
+	at, rank := -1, 0
 	for i, f := range slices.Backward(rows) {
 		if n := calmRank(f, beside[f.ID]); n > rank {
 			at, rank = i, n
@@ -207,6 +215,8 @@ func calmRank(f Fact, beside bool) int {
 		return 0
 	case beside:
 		return 1
+	case f.HistoryOnly:
+		return 6
 	case f.Owner != "me":
 		return 5
 	case f.Kind == leadKind && f.Due == "" && len(f.BuyerEvidence) == 0:
@@ -222,4 +232,20 @@ func (r *Review) drop(id string) {
 	r.input.Partial = true
 	delete(r.leadEvidence, id)
 	r.input.Facts = slices.DeleteFunc(r.input.Facts, func(f Fact) bool { return f.ID == id })
+}
+
+func (f Fact) checkDates() error {
+	if f.WaitingUntil != "" {
+		if _, err := time.Parse(time.DateOnly, f.WaitingUntil); err != nil {
+			return errors.New("invalid pause date")
+		}
+	}
+	if f.Due != "" {
+		if _, err := time.Parse(time.RFC3339, f.Due); err != nil {
+			if _, dateErr := time.Parse(time.DateOnly, f.Due); dateErr != nil {
+				return errors.New("invalid obligation deadline")
+			}
+		}
+	}
+	return nil
 }

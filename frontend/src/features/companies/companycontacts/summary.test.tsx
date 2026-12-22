@@ -938,3 +938,24 @@ test.each([
     expect(screen.queryByRole("dialog")).toBeNull();
   },
 );
+
+// The seat's role is edited in the deal's stakeholder panel, which is on the
+// deal's Contacts tab.
+test("Change role opens the deal on its Contacts tab", async () => {
+  stub({}, { calls: [] });
+  const user = userEvent.setup();
+  render(
+    <CommitteeBoard
+      coverage={coverageBody({
+        ...suggestedCoverage(),
+        deals: [{ deal_id: "d-1", name: "Retrofit 2026" }],
+      })}
+      accountName="Brandt GmbH"
+      companyId="o-1"
+      pickedDeal="d-1"
+      onDeal={() => {}}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: /^Change role$/ }));
+  expect(window.location.hash).toBe("#/deals/d-1?tab=contacts");
+});

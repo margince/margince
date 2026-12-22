@@ -8,9 +8,16 @@ import { amountOf, dealStateWord } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { itemTitle } from "../../lib/worklistcopy";
 import { byStart, started } from "./brief.schedule";
-import type { DailyFront } from "./daily.model";
+import {
+  type DailyAdvice,
+  type DailyFront,
+  nextRows,
+  quietWords,
+} from "./daily.model";
 import { conciseDealName } from "./daily.pipeline";
 import { foldedLeadText, leadsInHomeOrder } from "./homeleadrow";
+
+type Section = HomeDeals["sections"]["deals"];
 
 /** A row of a printed column: its name, then one line under it. */
 export type PressRow = readonly [title: string, detail: string];
@@ -77,33 +84,41 @@ function table(
   return [{ title, count, heads, rows }];
 }
 
+/** A section that did not answer whole is never printed as empty. */
+const answered = (section: Section) => section.state === "loaded";
+
+/** The review's caveat under the lead, when it could not read everything. */
+const reviewNote = (advice: DailyAdvice, t: Translator) =>
+  advice.state === "reviewed" && advice.partial
+    ? t("homeReview.partial")
+    : undefined;
+
+/**
+ * The leads column lists the leads and those waiting on a reply. With none,
+ * it prints what is later and what is parked, one line each. A read that
+ * failed prints nothing as empty.
+ */
 function leadColumn(
   data: HomeDeals,
-  rows: readonly PressRow[],
+  listed: readonly PressRow[],
   words: PressWords,
 ): PressColumn {
   const { t, plural, locale } = words;
-  const { folded, dormant_count, waiting } = data.leads;
   const title = t("daily.page.leads");
-  if (data.sections.leads.state !== "loaded")
-    return { title, rows, empty: t("state.partial") };
-  if (rows.length) return { title, rows, empty: "" };
+  if (!answered(data.sections.leads))
+    return { title, rows: [], empty: t("daily.press.unread") };
+  if (listed.length) return { title, rows: listed, empty: "" };
+  const { folded, dormant_count: dormant = 0 } = data.leads;
   const summary: PressRow[] = [];
   if (folded) summary.push([foldedLeadText(folded, words), ""]);
-  if (dormant_count)
+  if (dormant > 0)
     summary.push([
-      plural("home.leads.dormant", dormant_count, {
-        count: formatNumber(dormant_count, locale),
+      plural("home.leads.dormant", dormant, {
+        count: formatNumber(dormant, locale),
       }),
       "",
     ]);
-  return {
-    title,
-    rows: summary,
-    empty: t(
-      waiting?.length ? "daily.drawer.empty.leads" : "daily.leads.empty",
-    ),
-  };
+  return { title, rows: summary, empty: t("daily.leads.empty") };
 }
 
 /**
@@ -116,10 +131,11 @@ export function pressEdition(
   front: DailyFront,
   words: PressWords,
 ): PressEdition {
-  const { t, locale, zone, now } = words;
+  const { t, plural, locale, zone, now } = words;
   const { advice } = front;
   const first = advice.state === "reviewed" ? advice.first : undefined;
-  const upNext = advice.state === "reviewed" ? advice.upNext : [];
+  const upNext = nextRows(front, t, locale);
+  const stale = advice.state === "reviewed" && advice.stale;
   const meetings = byStart([...data.meetings]);
   const clock = (item: (typeof meetings)[number]) =>
     item.due_at
@@ -131,14 +147,18 @@ export function pressEdition(
         ) ?? "")
       : "";
   const next = meetings.find((item) => !started(item, now));
+  const calendar = answered(data.sections.meetings);
+  const noMeeting = !calendar
+    ? t("daily.press.unread")
+    : meetings.length > 0
+      ? t("daily.press.noMoreMeetings")
+      : t("daily.week.none");
   const deals = [...data.deals].sort((a, b) => a.rank - b.rank);
   const leads = leadsInHomeOrder(data.leads.rows).map(
     (row): PressRow => [row.name, row.company ?? ""],
   );
-  const noMeetings = t(
-    data.sections.meetings.state === "loaded"
-      ? "daily.week.none"
-      : "state.partial",
+  const waiting = (data.leads.waiting ?? []).map(
+    (lead): PressRow => [lead.name, t("home.lead.replySent")],
   );
   const dealRows = deals.map((row) => [
     conciseDealName(row.name),
@@ -157,40 +177,36 @@ export function pressEdition(
           amountText(first.deal, locale),
         )
       : (first?.lead?.name ?? ""),
-    headline: first?.title ?? t("daily.priority.quiet"),
-    dek: first?.more ?? "",
+    headline: first?.title ?? quietWords(t, plural, locale, data, front, stale),
+    dek: [first?.more, reviewNote(advice, t)].filter(Boolean).join(" "),
     feature: next
       ? {
           label: t("co.strip.nextMeeting"),
           title: itemTitle(next, t, locale),
           detail: clock(next),
         }
-      : {
-          label: t("daily.week.label"),
-          title: noMeetings,
-          detail: "",
-        },
+      : { label: t("daily.week.label"), title: noMeeting, detail: "" },
     columns: [
       {
         title: t("daily.upNext"),
-        empty: t("daily.priority.quiet"),
+        empty: quietWords(t, plural, locale, data, front, stale),
         rows: upNext.map((rec) => [
           rec.title,
-          rec.deal?.name ?? rec.lead?.name ?? "",
+          rec.worklist
+            ? t("nav.worklist")
+            : (rec.deal?.name ?? rec.lead?.name ?? ""),
         ]),
       },
       {
         title: t("daily.week.label"),
-        empty: noMeetings,
+        empty: calendar ? t("daily.week.none") : t("daily.press.unread"),
         rows: meetings.map((item) => [itemTitle(item, t, locale), clock(item)]),
       },
       {
         title: t("daily.page.deals"),
-        empty: t(
-          data.sections.deals.state === "loaded"
-            ? "daily.deals.empty"
-            : "state.partial",
-        ),
+        empty: answered(data.sections.deals)
+          ? t("daily.deals.empty")
+          : t("daily.press.unread"),
         rows: deals.map((row) => [
           conciseDealName(row.name),
           joined(
@@ -200,7 +216,7 @@ export function pressEdition(
           ),
         ]),
       },
-      leadColumn(data, leads, words),
+      leadColumn(data, [...leads, ...waiting], words),
     ],
     tables: [
       ...table(

@@ -96,7 +96,7 @@ function useProjectChronology(
   // The change feed loads inside the chronology; the hook looks again on
   // every draw until the change's row is there.
   useScrollToHistoryEntry(useHistoryChange(), true);
-  const [openEmail, setOpenEmail] = useOpenEmail();
+  const [openEmail, setOpenEmail, emailFocus] = useOpenEmail();
   const history = useRecordChronology({
     onOpenEmail: setOpenEmail,
     kind: "project",
@@ -156,6 +156,7 @@ function useProjectChronology(
         <OpenEmailDrawer
           activityId={openEmail}
           zone={readerZone}
+          focus={emailFocus}
           onClose={() => setOpenEmail(null)}
         />
       </>

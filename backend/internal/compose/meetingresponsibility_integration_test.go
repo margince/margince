@@ -215,11 +215,11 @@ func TestAMeetingIsHeldOnlyOnceItsOutcomeSaysSo(t *testing.T) {
 	if got := meetingRowsOf(t, e, e.Rep1, now, ahead); got["meeting_follow_up"] != 0 || got["meeting_outcome"] != 0 || got["meeting"] != 1 {
 		t.Errorf("a booked meeting ahead reads %v, want only the meeting to prepare", got)
 	}
-	if got := meetingRowsOf(t, e, e.Rep1, now, unreported); got["meeting_outcome"] != 1 || got["meeting_follow_up"] != 0 {
-		t.Errorf("a past meeting with no outcome reads %v, want exactly one outcome question", got)
+	if got := meetingRowsOf(t, e, e.Rep1, now, unreported); got["meeting_outcome"] != 0 || got["meeting_follow_up"] != 0 {
+		t.Errorf("a past meeting with no outcome reads %v, want no inferred work", got)
 	}
-	if got := meetingRowsOf(t, e, e.Rep1, now, held); got["meeting_follow_up"] != 1 || got["meeting_outcome"] != 0 {
-		t.Errorf("a held meeting reads %v, want the follow-up path only", got)
+	if got := meetingRowsOf(t, e, e.Rep1, now, held); got["meeting_follow_up"] != 0 || got["meeting_outcome"] != 0 {
+		t.Errorf("a held meeting reads %v, want no automatic follow-up", got)
 	}
 }
 

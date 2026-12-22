@@ -19,6 +19,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+const entityTypeAttachment = "attachment"
+
 // subjectAttachmentsWhere selects the attachments Art. 17 erasure removes for
 // a contact: those hung off the contact and those on the contact's destroyable
 // subject-only activities (floor-shielded correspondence keeps its
@@ -64,7 +66,7 @@ func eraseAttachments(ctx context.Context, tx pgx.Tx, blob blobstore.Store, reas
 	if err != nil {
 		return err
 	}
-	return tombstoneCollateralScrubs(ctx, tx, "attachment", scrubbed, reason, cause)
+	return tombstoneCollateralScrubs(ctx, tx, entityTypeAttachment, scrubbed, reason, cause)
 }
 
 // soleHeldObjects locks the matched rows and answers the objects only they

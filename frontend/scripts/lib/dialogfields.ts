@@ -29,6 +29,7 @@ export const FIELD_ROWS = new Map([
 // Design-system controls that draw their own label and are not form rows.
 export const NOT_ROWS = new Map([
   ["ChipValueList", "picks a list filter's values"],
+  ["PageSelectBox", "a list header's select-all box, its label hidden"],
   [
     "ListSearch",
     "a list's search box, a label around its input in the toolbar",

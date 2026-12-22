@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/api/ai-tasks.yaml backend/internal/modules/ai/router.go backend/internal/modules/ai/decideroute.go backend/internal/modules/ai/budget.go backend/internal/modules/ai/routeplan.go backend/internal/modules/ai/interactivelimits.go backend/internal/modules/ai/usage.go backend/internal/modules/ai/providerregistry.go backend/internal/compose/jobs_aibudget.go -->
+<!-- describes: backend/api/ai-tasks.yaml backend/internal/modules/ai/router.go backend/internal/modules/ai/decideroute.go backend/internal/modules/ai/budget.go backend/internal/modules/ai/routeplan.go backend/internal/modules/ai/siteoverride.go backend/internal/modules/ai/interactivelimits.go backend/internal/modules/ai/usage.go backend/internal/modules/ai/providerregistry.go backend/internal/compose/jobs_aibudget.go -->
 # The AI runtime: tasks, tiers, routing, and the one gate
 
 How every AI call in Margince is *named*, *routed*, *metered*, *traced*, and *certified*. This is the
@@ -72,7 +72,17 @@ tasks:
   other profile a tier is whatever model the routing binds. Most presets in `config/presets/` bind
   `local_small` to a hosted cloud model. Only the presets for an own server keep it local.
 - `cheap_cloud` is fast and cheap and hosted. `premium` is strong hosted reasoning.
-  `frontier` is the strongest a deployment will pay for; `signal_extract` uses it.
+  `frontier` is the strongest a deployment will pay for.
+- `home_review` uses the `frontier` model by default. To choose a different
+  tier, set `task_ladders.home_review` to `[premium]`.
+- For a single tier, Home uses the level set on the model. It asks for high thinking on
+  `claude-sonnet-5-5` and low on other models when no level is set. A task setting comes
+  first. Set both tiers in the task order to have a second provider try.
+- `signal_extract` uses `premium`. Both tasks keep their tier when the budget is low
+  and wait when it runs out.
+- For a custom setup, bind `premium` to a provider approved to read threads.
+  A saved `signal_extract: [frontier]` entry no longer selects a model. If `premium` is absent,
+  the router warns at startup and refuses `signal_extract`. Home can still run on `frontier`.
 - A task's ladder is its **order to fall back**. The Router starts at the first tier, and walks to the
   next on a provider error or a failed schema check. So a short failure moves down a step, and does not
   drop the call.
@@ -309,9 +319,13 @@ with generated text. A task whose contract says `decision: true` (`site_triage` 
 verdict tasks) has a second form of each site. That form is a question and one test per label, built from the
 same inputs as its prompt (see [ai-prompts.md](../reference/ai-prompts.md)).
 
-The routing config may bind one `decisions:` lane beside `embeddings:`, with the same `provider` /
-`model` / `base_url` shape. When it is not bound, every call uses the ladder alone. When it is bound,
-`Router.Decide` asks the lane first, inside the same call and rail entry. It falls back to the task's own
+The routing config may bind two decision lanes beside `embeddings:`, `decisions:` and
+`premium_decisions:`. Each has the same `provider` / `model` / `base_url` shape. A task asks the lane
+its contract names (`decision_tier` in `ai-tasks.yaml`), or the one `task_decisions` sets for it.
+Without a model on that lane, the task uses its own ladder. An empty `premium_decisions:` never takes
+the model of `decisions:`.
+
+When the lane is bound, `Router.Decide` asks it first, inside the same call and rail entry. It falls back to the task's own
 ladder and prompt unless every check passes, in this order:
 
 1. **The answer stands.** The state has its secrets stripped and is capped at 48,000 bytes. The call
@@ -327,7 +341,7 @@ warning at start and at each routing save. It names the model and the sites. A f
 attempt: `decision_state_too_large`, `decision_error`, `decision_off_enum` or
 `decision_below_floor`.
 
-A decision attempt is its own `ai_call` row (`kind = decision`, tier `decide`), priced on the `decisions`
+A decision attempt is its own `ai_call` row (`kind = decision`, tier `decide` or `decide_premium`), priced on the `decisions`
 rate lane. It keeps its answer (`decision_choice`, `decision_confidence`) whether or not the answer was used.
 That is because floors are set from real cases of falling back, `no_payload` tasks too. `GET /v1/ai/usage` counts
 `decisions` per call.
@@ -511,6 +525,23 @@ The full steps: [how-to/certify-an-ai-model.md](../how-to/certify-an-ai-model.md
 [how-to/add-an-ai-task.md](../how-to/add-an-ai-task.md); writing the case that certifies one:
 [how-to/write-a-certification-case.md](../how-to/write-a-certification-case.md).
 
+## Overrides from a unit
+
+A unit may change the system text of one site of a core task, and add optional answer fields. It states this as
+data in its file `ai-task-overrides.yaml`.
+
+`gen-composition` checks each entry when it builds. The site must say `overridable: true`, the entry needs a
+reason, and only one unit may change a site. A task with `decision: true` may not mark a site that way. Its decision
+model is asked first, and no override reaches it.
+
+The boot registers the entries. The router applies one to a request that names the same task and site. It does so
+before the cache key and the provider call.
+
+The user message, the parser, the floors and the routing stay core's. A call to a changed site logs the unit, the
+content hash and the reason. If an entry cannot be applied, the call keeps the core request.
+
+How to write one: [override-a-core-ai-site.md](../how-to/override-a-core-ai-site.md).
+
 ## Reference
 
 | What | Where |
@@ -519,8 +550,9 @@ The full steps: [how-to/certify-an-ai-model.md](../how-to/certify-an-ai-model.md
 | Site census (which sites this build ships, and the case that certifies each) | `internal/compose/aitaskregistry.go` (`NewTaskCensus`) · `internal/compose/aitasks` |
 | The runtime binding (tier → provider and model, profile) | the `ai.routing` setting, seeded from `seeds.ai_routing`, changed under Settings → AI. Shape declared under `$defs.aiRouting` in `config/margince.schema.json` |
 | BYOK keys | one stored secret setting per provider (`ai.provider_keys_<provider>`), sealed in the key vault and set under Settings → AI → AI models → Providers. The usual environment values (`GEMINI_API_KEY`, `GEMINI_VERTEX_SA_JSON`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENAI_COMPATIBLE_API_KEY`, `TYPESAFE_API_KEY`, `JEV_COMPATIBLE_API_KEY`) win over the vault and lock the key; they are never sealed |
+| Site overrides | `internal/modules/ai/siteoverride.go` · `siteoverrideschema.go` |
 | The gate | `internal/modules/ai`: `ai.Router` / `ai.NewLocalRouter`; `--ai-fake` flag |
-| Decision lane | `decisions:` in the routing setting · `Router.Decide` (`decideroute.go`) · certified rows in `decisioncert_gen.go` |
+| Decision lanes | `decisions:` and `premium_decisions:` in the routing setting · `Router.Decide` (`decideroute.go`) · certified rows in `decisioncert_gen.go` |
 | Certification shown per task | the AI admin screen reads each task's grade and each candidate's verdict from `taskgrades_gen.go` through `ai.CertificationFor`, the rule `make e2e-ai-report` prints. `make gen` writes the table from the committed records. A binding is never refused for its verdict |
 | Providers | `anthropic`, `openai`, `gemini`, `gemini_vertex` (built in; `gemini_vertex` is the `gemini` wire on Vertex AI, bound by `location`), `azure_openai` (the OpenAI wire on an Azure resource, bound by an Azure region) · `ollama`, `vllm`, `openai_compatible` · `fake` · decision lane only: `jev`, `jev_compatible`, `gemini_decision` (`providerregistry.go`) |
 | Tracing | `ai_call` / `ai_call_payload` / `ai_call_config` (migrations `0088`, `0089`, `0100`, `0102`) |

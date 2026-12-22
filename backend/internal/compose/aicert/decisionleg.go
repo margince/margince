@@ -20,28 +20,14 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/ports/decision"
 )
 
-// decisionLane is the lane a run certifies decisions on: a routed run's own
-// `decisions:` block. A MODEL= run names one chat model and no lane.
-func (c RunnerConfig) decisionLane() *ai.DecisionsConfig {
+func (c RunnerConfig) decisionLane(task ai.Task) *ai.DecisionsConfig {
 	if c.Routing == nil {
 		return nil
 	}
-	return c.Routing.Decisions
-}
-
-// refuseInvalidDecisionLane holds the lane to the rule a parsed config meets,
-// under the profile its records are filed under, before a paid call.
-func refuseInvalidDecisionLane(cfg RunnerConfig) error {
-	lane := cfg.decisionLane()
-	if lane == nil {
-		return nil
-	}
-	if err := ai.ValidateDecisionsLane(cfg.recordProfile(), *lane); err != nil {
-		return fmt.Errorf("the routing's decisions lane cannot be certified: %w", err)
-	}
-	return nil
+	return c.Routing.PlanFor(task).Decisions
 }
 
 // decisionLeg is one task's decision certification: the scenarios, the chat
@@ -59,15 +45,14 @@ type decisionLeg struct {
 }
 
 // decisionRouter is the router the leg asks: the candidate's config with the
-// lane bound, which answers every decision site as production's does.
+// lane bound on the task's decision tier, as production asks it.
 func (leg decisionLeg) decisionRouter() (*ai.Router, *traceRecorder, error) {
-	cfg, err := ladderForTask("candidate (the rung MARGINCE_AICERT_ROUTING resolved)", leg.candidate,
-		candidateRole.profileFor(leg.profile), leg.task)
+	cfg, err := candidateRole.ladder(leg.candidate, leg.profile, leg.task, &leg.lane)
 	if err != nil {
 		return nil, nil, err
 	}
 	lane := leg.lane
-	cfg.Decisions = &lane
+	cfg = cfg.WithDecisionsOn(cfg.DecisionTierOf(leg.task), &lane)
 	rec := newTraceRecorder()
 	opts := []ai.LocalOption{ai.WithoutResultCache(), ai.WithCallStore(rec)}
 	if leg.hooks != nil {
@@ -161,7 +146,13 @@ func (leg decisionLeg) askScenario(ctx context.Context, router *ai.Router, rec *
 		traceCalls(ctx, trace, "decision", leg.task, sc, i+1, 1, calls, log)
 		run := decisionRun{probe: probe, calls: calls}
 		if probe.Decided {
-			run.outcome = dc.EvaluateDecision(probe.Answer)
+			if group, ok := dc.(interface {
+				EvaluateGroup(decision.Response) aitasks.Outcome
+			}); ok {
+				run.outcome = group.EvaluateGroup(probe.Response)
+			} else {
+				run.outcome = dc.EvaluateDecision(probe.Answer)
+			}
 		}
 		runs = append(runs, run)
 	}
@@ -170,11 +161,12 @@ func (leg decisionLeg) askScenario(ctx context.Context, router *ai.Router, rec *
 
 // certifyDecisionsFor runs task's decision leg when the run binds a lane, and
 // writes each site's record beside the LLM record llm. The LLM record is
-// already written: a decision leg that fails costs its own records only.
+// already written: a decision leg that fails costs its own records only. A
+// failed write returns the records written before it.
 func certifyDecisionsFor(ctx context.Context, cfg RunnerConfig, task ai.Task, scenarios []Scenario, candidate ai.ProviderConfig,
 	llm Record, hooks *certifyHooks, log *slog.Logger,
 ) ([]Record, error) {
-	lane := cfg.decisionLane()
+	lane := cfg.decisionLane(task)
 	if lane == nil {
 		return nil, nil
 	}
@@ -192,9 +184,9 @@ func certifyDecisionsFor(ctx context.Context, cfg RunnerConfig, task ai.Task, sc
 	if err != nil {
 		return nil, err
 	}
-	for _, rec := range records {
+	for i, rec := range records {
 		if err := WriteRecord(cfg.RecordDir, rec); err != nil {
-			return nil, fmt.Errorf("task %s: writing the decision record for site %s: %w", task, rec.Site, err)
+			return records[:i], fmt.Errorf("task %s: writing the decision record for site %s: %w", task, rec.Site, err)
 		}
 		log.InfoContext(ctx, "aicert: decision record", "task", string(task), "site", rec.Site,
 			"verdict", rec.Verdict, "kept_wrong", rec.Decision.KeptWrong, "fallback_rate", rec.Decision.FallbackRate)

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { browserZone } from "../../format/timezone";
 import type { HomeDeals } from "../../lib/homedeals";
 import {
@@ -9,6 +10,7 @@ import {
   dailyQuiet,
   dailyUnreviewed,
 } from "../../testing/daily.fixtures";
+import { meeting } from "../../testing/meetingfixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -18,6 +20,7 @@ import {
 import { NewTask } from "./brief.newtask";
 import { DailyEdition } from "./daily";
 import { DailyPlate } from "./daily.art";
+import { DailyCalendar } from "./daily.calendar";
 import { DailyCity } from "./daily.city";
 import { DailyDeals } from "./daily.deals";
 import { DailyRoundHead } from "./daily.drawer";
@@ -30,6 +33,7 @@ import { DailyOther } from "./daily.other";
 import { DailyPress } from "./daily.press";
 import { DailyPriority } from "./daily.priority";
 import { SectionHead } from "./daily.section";
+import { UpNext } from "./daily.upnext";
 import { DailyWeek } from "./daily.week";
 import { DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
@@ -200,7 +204,6 @@ export const Won: Story = {
           ...day,
           progress: day.progress?.map((event) => ({ ...event, kind: "won" })),
         }}
-        reads={false}
       />
     </div>
   ),
@@ -225,6 +228,86 @@ export const MorningStrip: Story = {
     </div>
   ),
 };
+
+// Three meetings on the next working day: two overlap, one has a long title.
+const peekDay = () => {
+  const day = new Date();
+  do day.setDate(day.getDate() + 1);
+  while (day.getDay() === 0 || day.getDay() === 6);
+  return (hours: number, minutes: number) =>
+    new Date(day.setHours(hours, minutes, 0, 0)).toISOString();
+};
+const busyDay = () => {
+  const at = peekDay();
+  return [
+    meeting(
+      "00000000-0000-4000-8000-000000000081",
+      at(10, 0),
+      "Pilot review",
+      "booked",
+    ),
+    meeting(
+      "00000000-0000-4000-8000-000000000082",
+      at(10, 15),
+      "Contract walkthrough with the buyer's legal team and procurement",
+      "booked",
+    ),
+    meeting(
+      "00000000-0000-4000-8000-000000000083",
+      at(14, 0),
+      "Pricing call",
+      "booked",
+    ),
+  ];
+};
+
+/** A day with three meetings opens a peek whose rows are each a fingertip high. */
+export const DayPeek: Story = {
+  beforeEach: () => {
+    installFetchStub({
+      "GET /me": meRoute({}),
+      "GET /activities": () =>
+        jsonResponse({ data: busyDay(), page: { has_more: false } }),
+    });
+  },
+  render: ({ day }) => (
+    <div className="daily">
+      <DailyWeek
+        meetings={[]}
+        section={day.sections.meetings}
+        read={read}
+        onOpenMeeting={() => {}}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the peek opens from the day's chip, which no arg presses
+    const trigger = await waitFor(() => {
+      const chip = canvasElement.querySelector<HTMLElement>(
+        "button.daily-cal-chip[aria-haspopup='dialog']",
+      );
+      if (!chip) throw new Error("no day shows more than one meeting");
+      return chip;
+    });
+    await expect(trigger).not.toHaveAttribute("title");
+    await userEvent.click(trigger);
+    const peek = await within(document.body).findByRole("dialog");
+    const rows = peek.querySelectorAll<HTMLElement>(
+      ".daily-cal-peek-row, .daily-cal-peek-all",
+    );
+    await expect(peek.querySelectorAll(".daily-cal-peek-row").length).toBe(3);
+    for (const row of rows)
+      await expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+        44,
+      );
+    await expect(within(peek).getAllByText(/overlap/i).length).toBeGreaterThan(
+      0,
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveFocus());
+  },
+};
+export const DayPeekPhone: Story = { ...DayPeek, tags: ["uat-phone"] };
 
 function InterruptedRound() {
   const when = useEntryWhen();
@@ -277,6 +360,114 @@ export const ClearWithArtwork: Story = {
 };
 export const PrintEdition: Story = {
   render: ({ day }) => (
-    <DailyPress data={day} firstName="Sam" onClose={() => {}} />
+    <DailyPress data={day} firstName="Sam" stale={false} onClose={() => {}} />
+  ),
+};
+
+// The review also weighed three deals, so they follow the lead as Up next.
+const reviewedDay: HomeDeals = {
+  ...dailyDay,
+  review: dailyDay.review && {
+    ...dailyDay.review,
+    decisions: [
+      ...dailyDay.review.decisions,
+      ...dailyDay.deals.slice(1, 4).map((row) => ({
+        obligation: `deal:${row.id}`,
+        action: "act" as const,
+        why: row.sentence?.text ?? row.name,
+      })),
+    ],
+  },
+};
+
+/** The review's other recommendations, after the one the lead names. */
+export const UpNextList: Story = {
+  render: () => {
+    const { advice } = dailyFront(reviewedDay, queue);
+    return (
+      <div className="daily">
+        {advice.state === "reviewed" && <UpNext recs={advice.upNext} />}
+      </div>
+    );
+  },
+};
+
+/** More recommendations than fit, so the list folds behind "Show more". */
+export const UpNextFolded: Story = {
+  play: async ({ canvasElement }) => {
+    // browser: layout, Up next folds after its limit and opens on "Show more"
+    const rows = [
+      ...canvasElement.querySelectorAll<HTMLElement>(".daily-next-list > li"),
+    ];
+    const shown = () => rows.filter((row) => row.checkVisibility()).length;
+    await expect(shown()).toBeLessThan(rows.length);
+    const more = [
+      ...canvasElement.querySelectorAll<HTMLElement>(".daily-next-more"),
+    ].find((button) => button.checkVisibility());
+    if (!more) throw new Error("Up next folds rows but offers no Show more");
+    await userEvent.click(more);
+    await waitFor(() => expect(shown()).toBe(rows.length));
+  },
+  render: () => {
+    const { advice } = dailyFront(reviewedDay, queue);
+    const recs = advice.state === "reviewed" ? advice.upNext : [];
+    const twice = [
+      ...recs,
+      ...recs.map((rec) => ({ ...rec, obligation: `${rec.obligation}:again` })),
+    ];
+    return (
+      <div className="daily">
+        <UpNext recs={twice} />
+      </div>
+    );
+  },
+};
+
+// Eight meetings over the next four days, so the page always has them in range.
+const comingMeetings = [
+  "Pilot review",
+  "Rollout planning",
+  "Contract walkthrough with the buyer's legal team and procurement",
+  "Security questionnaire",
+  "Pricing call",
+  "Onboarding kickoff",
+  "Quarterly business review",
+  "Renewal check-in",
+].map((title, n) =>
+  meeting(
+    `00000000-0000-4000-8000-0000000000${91 + n}`,
+    new Date(Date.now() + (n + 1) * 12 * 3_600_000).toISOString(),
+    title,
+    "booked",
+  ),
+);
+
+/** The Meetings page: the strip's other days, from the same range read. */
+export const MeetingsCalendar: Story = {
+  beforeEach: () => {
+    installFetchStub({
+      "GET /me": meRoute({}),
+      "GET /activities": () =>
+        jsonResponse({ data: comingMeetings, page: { has_more: true } }),
+    });
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout, the Meetings page shows every meeting, none folded away
+    const canvas = within(canvasElement);
+    const rows = await canvas.findAllByRole("button", {
+      name: /Pilot review|Renewal check-in|Pricing call/,
+    });
+    await expect(rows).toHaveLength(3);
+    const all = canvasElement.querySelectorAll<HTMLElement>(".daily-next-row");
+    await expect(all).toHaveLength(comingMeetings.length);
+    for (const row of all) {
+      await expect(row).toBeVisible();
+      await expect(row.tabIndex).toBe(0);
+    }
+  },
+  render: () => (
+    <div className="daily">
+      <DailyCalendar meetings={[]} onOpenMeeting={() => {}} />
+    </div>
   ),
 };

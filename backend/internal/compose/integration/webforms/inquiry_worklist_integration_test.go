@@ -104,3 +104,92 @@ func TestWebsiteInquiryWorklistShowsAcceptedWorkBeforeItsDeadline(t *testing.T) 
 		})
 	}
 }
+
+func TestWebsiteInquiryWithoutPlanOpensTheLead(t *testing.T) {
+	t.Parallel()
+	e := setupFormsApp(t)
+	form := createForm(t, e, integration.AnyMap{"name": "Direct inquiries", "owner_id": adminID(t, e), "sender": "browser", "allowed_origins": []string{siteOrigin}})
+	if answer := browserPost(t, e, form.FormKey, url.Values{"email": {"hello@visitor.example"}, "message": {"Please call"}}, siteOrigin); answer.Status != http.StatusAccepted {
+		t.Fatalf("submission: %d", answer.Status)
+	}
+	var page struct {
+		Data []crmcontracts.Lead `json:"data"`
+	}
+	if status := e.Call(t, "GET", "/v1/leads?lead_flow=inbound", nil, nil, &page); status != http.StatusOK || len(page.Data) != 1 {
+		t.Fatalf("inbound: %d %+v", status, page)
+	}
+	lead := page.Data[0]
+	if lead.ReplyDue == nil || !*lead.ReplyDue || lead.LeadFlow == nil || *lead.LeadFlow != "inbound" {
+		t.Fatal("inquiry missing reply or direction")
+	}
+	for scope, want := range map[string]int{"mine": 1, "all": 1, "unassigned": 0} {
+		var work crmcontracts.Worklist
+		if status := e.Call(t, "GET", "/v1/worklist?scope="+scope+"&view=today&filter=website_inquiries", nil, nil, &work); status != http.StatusOK || len(work.Queue) != want || want == 1 && (work.Queue[0].Source != "lead_response" || work.Queue[0].Subject == nil || work.Queue[0].Subject.Id.String() != lead.Id.String()) {
+			t.Fatalf("%s worklist: %d %+v", scope, status, work)
+		}
+	}
+}
+
+func TestRepeatInquiryReturnsToFrontOfInbound(t *testing.T) {
+	t.Parallel()
+	e := setupFormsApp(t)
+	form := createForm(t, e, integration.AnyMap{"name": "Repeat inquiries", "owner_id": adminID(t, e), "sender": "browser", "allowed_origins": []string{siteOrigin}})
+	post := func(email, message string) {
+		t.Helper()
+		if res := browserPost(t, e, form.FormKey, url.Values{"email": {email}, "message": {message}}, siteOrigin); res.Status != http.StatusAccepted {
+			t.Fatalf("submission: %d", res.Status)
+		}
+	}
+	page := func(query string) crmcontracts.LeadListResponse {
+		t.Helper()
+		var rows crmcontracts.LeadListResponse
+		if status := e.Call(t, "GET", "/v1/leads?lead_flow=inbound&limit=1"+query, nil, nil, &rows); status != http.StatusOK || len(rows.Data) != 1 {
+			t.Fatalf("inbound: %d %+v", status, rows)
+		}
+		return rows
+	}
+	const returning = "returning@visitor.example"
+	post(returning, "What do you offer?")
+	original := page("").Data[0]
+	post("another@visitor.example", "Please call")
+	other := page("").Data[0]
+	if other.Id == original.Id {
+		t.Fatal("new inquiry did not come first")
+	}
+	post(returning, "Can we meet?")
+	first := page("")
+	latest := first.Data[0]
+	if latest.Id != original.Id || !latest.CreatedAt.Equal(original.CreatedAt) || latest.LastInboundAt == nil || other.LastInboundAt == nil || !latest.LastInboundAt.After(*other.LastInboundAt) || latest.LastInboundId == nil || original.LastInboundId == nil || *latest.LastInboundId == *original.LastInboundId {
+		t.Fatalf("missing repeat inquiry: %+v", latest)
+	}
+	note := integration.AnyMap{
+		"kind": "note", "body": "Internal review", "source": "manual", "occurred_at": latest.LastInboundAt,
+		"links": []integration.AnyMap{{"entity_type": "lead", "entity_id": other.Id}},
+	}
+	if status := e.Call(t, "POST", "/v1/activities", note, nil, nil); status != http.StatusCreated {
+		t.Fatalf("internal note: %d", status)
+	}
+	if first.Page.NextCursor == nil {
+		t.Fatal("no cursor")
+	}
+	second := page("&cursor=" + url.QueryEscape(*first.Page.NextCursor))
+	if second.Data[0].Id != other.Id || second.Page.HasMore || second.Data[0].LastInboundAt == nil || !second.Data[0].LastInboundAt.Equal(*other.LastInboundAt) {
+		t.Fatal("cursor repeated or skipped an inquiry")
+	}
+	var mine crmcontracts.LeadListResponse
+	path := "/v1/leads?limit=1&owner_id=" + adminID(t, e)
+	if status := e.Call(t, "GET", path, nil, nil, &mine); status != http.StatusOK || len(mine.Data) != 1 || mine.Data[0].Id != latest.Id || mine.Page.NextCursor == nil {
+		t.Fatalf("personal queue: %d %+v", status, mine)
+	}
+	var next crmcontracts.LeadListResponse
+	if status := e.Call(t, "GET", path+"&cursor="+url.QueryEscape(*mine.Page.NextCursor), nil, nil, &next); status != http.StatusOK || len(next.Data) != 1 || next.Data[0].Id != other.Id {
+		t.Fatalf("personal continuation: %d %+v", status, next)
+	}
+	var work crmcontracts.Worklist
+	if status := e.Call(t, "GET", "/v1/worklist?scope=mine&view=today&filter=website_inquiries", nil, nil, &work); status != http.StatusOK || len(work.Queue) != 2 || work.Queue[0].Id != latest.Id.String() {
+		t.Fatalf("worklist: %d %+v", status, work)
+	}
+	if page("&sort=-created_at").Data[0].Id != other.Id {
+		t.Fatal("inbound overrode explicit creation order")
+	}
+}

@@ -70,16 +70,21 @@ func (f attentionDealFacts) Figures(
 // reader is whose reminder the row may be, zero for none. A row whose content
 // is withheld is never raised, as the reminder read leaves it out.
 func taskFromActivity(row crmcontracts.Activity, reader ids.UUID, asOf time.Time) attention.Task {
+	title, _ := activities.ReaderWords(row)
+	if title == "" {
+		title = subjectOfActivity(row)
+	}
 	linkType, linkID := primaryLink(row)
 	task := attention.Task{
 		LeadResponseEscalation: row.SourceSystem != nil && *row.SourceSystem == leadSLATaskSource, Commitment: row.SourceSystem != nil && *row.SourceSystem == activities.CommitmentTaskSource,
 		ID:            ids.UUID(row.Id),
-		Subject:       subjectOfActivity(row),
+		Subject:       title,
 		SystemDisplay: row.SystemDisplay,
 		DueAt:         row.DueAt,
 		DueHasTime:    row.DueHasTime != nil && *row.DueHasTime,
 		DueIntent:     row.DueIntent,
 		TaskType:      row.TaskType,
+		FollowUpMove:  row.FollowUpMove,
 		LinkType:      linkType,
 		LinkID:        linkID,
 		Takeable:      activities.TakeableTask(row),
@@ -87,11 +92,16 @@ func taskFromActivity(row crmcontracts.Activity, reader ids.UUID, asOf time.Time
 	}
 	if row.SourceSystem != nil && row.SourceId != nil {
 		task.WebsiteInquiry = provenance.IsWebsiteInquiryTask(*row.SourceSystem, *row.SourceId)
+		task.OvernightReview = *row.SourceSystem == provenance.OvernightReconcileSource
+		task.HolderReview = *row.SourceSystem == provenance.HolderReviewTaskSource
+		if row.HeldConversationAnswers != nil {
+			task.HeldAnswers = *row.HeldConversationAnswers
+		}
 	}
 	if contentReadable(row) {
 		task.Why = attention.TaskGrounds(row)
 	}
-	if row.SourceActivityId != nil {
+	if row.SourceActivityId != nil && (!task.OvernightReview || row.AssigneeId != nil && ids.UUID(*row.AssigneeId) == reader) {
 		task.SourceActivityID = new(ids.UUID(*row.SourceActivityId))
 	}
 	// Who holds it, already on the row the store returned and dropped here.

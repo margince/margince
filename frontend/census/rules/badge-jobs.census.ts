@@ -158,8 +158,8 @@ export const readLedger = (text: string): Ledger =>
 // The sum of the ledger's counts. It may only fall: a module that names its
 // jobs lowers its line and this number in the same change. That change also
 // rewrites the line directly below this one (pinned-count.ts says why).
-// Moved by the notification centre, whose rows name the job of each badge.
-export const JOBLESS_BADGES = 482;
+// Moved by the commitment review count, whose badge names its job.
+export const JOBLESS_BADGES = 478;
 
 export function ledgerFindings(
   jobless: ReadonlyMap<string, readonly number[]>,

@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package homereview
+
+import (
+	"crypto/sha256"
+	"fmt"
+	"log/slog"
+	"regexp"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
+)
+
+var handoffWords = struct{ Check, Refusal, Thread, FollowUp langcopy.Phrase }{Thread: langcopy.Phrase{
+	En: "this email thread", De: "diesem E-Mail-Verlauf", Vi: "chuỗi email này",
+}, Check: langcopy.Phrase{
+	En: "Check the task assignment before asking a colleague to take over.",
+	De: "Prüfe die Zuständigkeit für die Aufgabe, bevor du sie weitergibst.",
+	Vi: "Kiểm tra người phụ trách công việc trước khi nhờ đồng nghiệp tiếp nhận.",
+}, FollowUp: langcopy.Phrase{
+	En: "Check the thread before following up.",
+	De: "Prüfe vor dem Nachfassen den Nachrichtenverlauf.",
+	Vi: "Kiểm tra cuộc trao đổi trước khi liên hệ lại.",
+}, Refusal: langcopy.Phrase{
+	En: "Check the latest message for a refusal or a request to stop contact. Look for any question still open.",
+	De: "Prüfe die letzte Nachricht auf eine Absage oder einen Kontaktstopp. Ist noch eine Frage offen?",
+	Vi: "Kiểm tra tin nhắn mới nhất xem khách có từ chối hay yêu cầu ngừng liên hệ không. Còn câu hỏi nào chưa được trả lời không?",
+}}
+
+const shortestFirstName = 3
+
+// ambiguousFirstNames are first names that are also everyday words. A reason
+// that writes one of them is not taken as naming that colleague.
+var ambiguousFirstNames = map[string]bool{
+	"will": true, "may": true, "mark": true, "hope": true, "bill": true, "grace": true, "rose": true, "april": true,
+	"june": true, "august": true, "dawn": true, "faith": true, "joy": true, "summer": true, "ray": true, "rob": true,
+	"don": true, "jean": true, "pat": true, "sue": true, "art": true, "gene": true, "max": true, "mai": true,
+	"hoa": true, "lan": true, "van": true, "an": true, "anh": true,
+}
+
+type roster struct {
+	full  map[string]bool
+	first map[string]int
+}
+
+func (in Input) roster() roster {
+	var names roster
+	if in.MembersPartial {
+		return names
+	}
+	names = roster{map[string]bool{}, map[string]int{}}
+	add := func(name string) {
+		if name = fold(name); name != "" && !names.full[name] {
+			names.full[name] = true
+			first, _, _ := strings.Cut(name, " ")
+			names.first[first]++
+		}
+	}
+	for _, member := range in.Members {
+		add(member)
+	}
+	for _, fact := range in.Facts {
+		if name, ok := strings.CutPrefix(fact.Owner, "colleague "); ok {
+			add(name)
+		}
+	}
+	return names
+}
+
+func fold(name string) string { return strings.ToLower(strings.Join(strings.Fields(name), " ")) }
+
+// RosterDigest identifies the complete roster a review was checked against, so
+// a renamed colleague makes the next review run again.
+func (in Input) RosterDigest() string {
+	names := make([]string, 0, len(in.Members))
+	for _, member := range in.Members {
+		names = append(names, fold(member))
+	}
+	slices.Sort(names)
+	return fmt.Sprintf("%x/%t", sha256.Sum256([]byte(strings.Join(names, "\n"))), in.MembersPartial)
+}
+
+var nameWord = regexp.MustCompile(`[\pL\p{Nd}]+`)
+
+func (names roster) otherMemberNamed(why string, f Fact) bool {
+	if f.Kind != taskKind || len(names.full) == 0 {
+		return false
+	}
+	holder := fold(strings.TrimPrefix(f.Owner, "colleague "))
+	grounded := evidenceText(f)
+	lower := strings.ToLower(why)
+	for name := range names.full {
+		if name != holder && !ambiguousFirstNames[name] && containsWord(lower, name) && !containsWord(grounded, name) {
+			return true
+		}
+	}
+	return names.otherFirstName(why, holder, grounded)
+}
+
+func (names roster) otherFirstName(why, holder, grounded string) bool {
+	// A first name alone needs a unique match and a capital inside a sentence.
+	for _, span := range nameWord.FindAllStringIndex(why, -1) {
+		word := why[span[0]:span[1]]
+		first := strings.ToLower(word)
+		if names.first[first] != 1 || names.full[first] || ambiguousFirstNames[first] ||
+			strings.HasPrefix(holder, first+" ") || utf8.RuneCountInString(word) < shortestFirstName {
+			continue
+		}
+		initial, _ := utf8.DecodeRuneInString(word)
+		before, _ := utf8.DecodeLastRuneInString(strings.TrimRight(why[:span[0]], " \t\"'“‘(["))
+		if unicode.IsUpper(initial) && before != utf8.RuneError && !strings.ContainsRune(".!?\n:", before) && !containsWord(grounded, first) {
+			return true
+		}
+	}
+	return false
+}
+
+func evidenceText(f Fact) string {
+	var b strings.Builder
+	b.WriteString(f.Summary)
+	for _, entry := range f.Entries {
+		b.WriteString("\n" + entry.Head + "\n" + entry.Text)
+	}
+	return strings.ToLower(b.String())
+}
+
+func containsWord(text, word string) bool {
+	for start := 0; ; {
+		at := strings.Index(text[start:], word)
+		if at < 0 {
+			return false
+		}
+		at += start
+		start = at + 1
+		left, _ := utf8.DecodeLastRuneInString(text[:at])
+		right, _ := utf8.DecodeRuneInString(text[at+len(word):])
+		if !unicode.IsLetter(left) && !unicode.IsDigit(left) && !unicode.IsLetter(right) && !unicode.IsDigit(right) {
+			return true
+		}
+	}
+}
+
+// A disputed handoff cannot postpone an obligation. Keep a recorded pause,
+// and bring a due task back for a check without inventing a new owner.
+func (r *Review) recordedTask(d Decision, f Fact) Decision {
+	if f.WaitingUntil <= r.input.Day {
+		d.Review = ""
+		if d.Action == routineAction && f.Obligation && r.dueReached(f) {
+			d.Action = checkFirst
+		}
+	}
+	title, recorded := r.input.TaskTitles[f.ID]
+	if !recorded {
+		title = f.Summary
+	}
+	d.Why = textcut.RunesMarked(strings.Join(strings.Fields(title), " "), longestReason, "…")
+	err := r.validateDecision(d, f)
+	slog.Info("Home replaced an unverified task handoff", "used_title", err == nil)
+	if err != nil {
+		d.Why = langcopy.For(r.input.Language).Say(handoffWords.Check)
+	}
+	return d
+}
+
+// Home already names the deal owner. Only drop a complete ownership clause
+// that matches the record and leaves a separate explanation.
+// A trailing cross-reference in a supporting note need not force a
+// new ranking. Leave any other label for the ordinary leak check.
+func (r *Review) supportingNote(d Decision, f Fact) string {
+	why := d.dealBrief(f)
+	if f.Thread == "" || f.Obligation || (d.Action != routineAction && d.Action != skipAction) {
+		return why
+	}
+	text := strings.TrimSuffix(why, ".")
+	at := strings.LastIndexByte(text, ' ') + 1
+	if at > 0 {
+		id, ok := r.ids.ID(text[at:])
+		if ok && id != f.ID && r.facts[id].Thread == f.Thread {
+			return text[:at] + langcopy.For(r.input.Language).Say(handoffWords.Thread) + why[len(text):]
+		}
+	}
+	return why
+}
+
+func (d Decision) dealBrief(f Fact) string {
+	owner, colleague := strings.CutPrefix(f.Owner, "colleague ")
+	if !colleague || owner == "" || f.Kind != dealKind || d.Action != routineAction {
+		return d.Why
+	}
+	label, body, ok := strings.Cut(d.Why, "; ")
+	body = strings.TrimSpace(body)
+	if !ok || body == "" {
+		return d.Why
+	}
+	switch label {
+	case "Owned by " + owner, owner + " owns this deal", owner + " holds this deal":
+		first, size := utf8.DecodeRuneInString(body)
+		return string(unicode.ToUpper(first)) + body[size:]
+	}
+	return d.Why
+}

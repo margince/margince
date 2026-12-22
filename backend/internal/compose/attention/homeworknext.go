@@ -21,10 +21,12 @@ const (
 	workNextPlanned = 48 * time.Hour
 )
 
-// needsReaderNow says a row is a buyer signal that counts for today.
 func needsReaderNow(row crmcontracts.HomeDealRow) bool {
-	if !row.CountsForToday {
+	if row.PauseEndsAt != nil || !row.CountsForToday {
 		return false
+	}
+	if row.PrivateCheck != nil && *row.PrivateCheck {
+		return true
 	}
 	switch row.State {
 	case crmcontracts.HomeDealRowStateActNow, crmcontracts.HomeDealRowStateSuggested, crmcontracts.HomeDealRowStateReview:

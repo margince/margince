@@ -413,9 +413,6 @@ func readMeetingLanes(ctx context.Context, store *activities.Store, at time.Time
 		if _, _, err := (workmeetings.Meetings{Store: store}).Today(ctx, window, 5, scope, owner); err != nil {
 			return err
 		}
-		if _, err := (workmeetings.AwaitingOutcome{Store: store}).Since(ctx, window, 5, scope, owner); err != nil {
-			return err
-		}
 	}
 	_, _, err := (attentionMeetingHorizon{store: store}).NextCustomerMeeting(ctx, window)
 	return err

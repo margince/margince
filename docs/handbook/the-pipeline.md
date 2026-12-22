@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/deals backend/internal/modules/deals/deal_advance.go backend/internal/modules/deals/lossreason.go backend/internal/modules/deals/pipeline.go backend/internal/modules/deals/stages.go backend/internal/modules/deals/stagemoveverdict.go backend/internal/modules/deals/closedatesweep.go backend/internal/modules/deals/health.go -->
+<!-- describes: frontend/src/features/deals frontend/src/design-system/dealcard.tsx backend/internal/modules/deals/deal_advance.go backend/internal/modules/deals/lossreason.go backend/internal/modules/deals/pipeline.go backend/internal/modules/deals/stages.go backend/internal/modules/deals/stagemoveverdict.go backend/internal/modules/deals/closedatesweep.go backend/internal/modules/deals/health.go -->
 # The pipeline: how a deal moves
 
 The pipeline in Margince is the ladder of stages every deal moves through. Deals live under **Deals** in the sidebar. That screen lists them as a **Table**, or shows them as a **Board** with one column per stage. The **Pipeline** picker on that screen names which ladder you are looking at. See [Deal billing](deal-billing.md) for start dates and payment months.
@@ -16,9 +16,9 @@ To move a deal to another stage in Margince, open the deal from **Deals** and pr
 The move is saved at once, with no save button. The note names the stage and the probability the deal now has ("Moved to Proposal · probability now 40%"). **Undo** on the note moves the deal back to the stage it came from. The menu works with the keyboard and on a touch screen. Also called: advance a deal, change deal stage, progress an opportunity.
 
 ### How do I move several deals to a stage at once?
-To move many deals at once, tick them on the **Deals** list and use **Move to stage** in the bar that appears.
+To move many deals at once, tick them on the **Deals** list and pick a stage in the bar that appears.
 1. On **Deals**, tick the box of each deal.
-2. Choose **Move to stage**, then **Pick a stage**, then **Move**.
+2. Pick an open stage under **Choose stage**, then choose **Move**.
 
 This offers open stages only, and skips deals already on that stage. A note then says how many moved and how many were already there. When every ticked deal is already there, nothing moves and the ticks stay. You cannot win or lose many deals at once: close each one on its own page. Only open deals that are not archived have a box to tick. Also called: bulk edit, mass update deal stage.
 
@@ -51,7 +51,7 @@ On **Board**, dragging a won or lost card onto an open column opens the same dia
 
 ### How do I bring back a deal that went cold?
 A deal that went cold is still open unless someone closed it. Margince marks an open deal **stalled** after more than 60 days with no activity, and real activity brings it back. A meeting booked for later keeps the deal off stalled until it starts or is called off.
-1. On **Deals**, press the **Stalled** quick filter to find them.
+1. On **Deals**, open **Filters** and press the **Stalled** quick filter to find them.
 2. Open the deal and send a mail, or use **Log activity** for a call, meeting or note.
 3. If the buyer asked you to wait, edit the deal and set **Wait until** to a later date. The mark stays hidden until then.
 
@@ -68,7 +68,7 @@ To add, rename, reorder or remove stages, open the account menu → **Settings**
 7. To delete a stage, open the **…** menu on its row and choose **Remove** → **Remove stage**. Move its deals off it first. While it holds deals you can see, **Remove** cannot be chosen and says how many.
 8. To see what a deal must show to leave a stage, press the arrow at the end of its row. It opens the stage's **Exit criteria** under the row. **Add criterion** adds one, here or in the **…** menu. You name it with a label; Margince makes its internal key. A condition of the kind **Legal approved** holds a deal at the stage until legal approves it; see [Legal review](legal-review.md).
 
-A stage whose win probability is lower than the stage above it is marked, but the order is still saved. A role that cannot edit pipelines sees "Read-only settings" at the top of the page.
+A stage whose win probability is lower than the stage above it is marked, but the order is still saved. A role that cannot edit pipelines sees "Read-only settings" at the top of the page. To change what Margince calls the deals it opens, see [Deal names](deal-names.md).
 
 An agent acting for someone who may edit pipelines can do the same. It cannot add a won or lost stage or change what a stage means. While a move runs by itself on the pipeline, it cannot change the stages or **Exit criteria** either. Also called: deal stages, sales process, customise the pipeline, reorder stages.
 
@@ -365,9 +365,9 @@ A deal is single-threaded when you have exchanged messages with only one contact
 
 ## What a deal card shows
 
-A deal card leads with the deal's name, with the company's name under it, then the owner's picture and the **…** menu. The picture is left out when every deal on the board has one owner, as on **Mine**. Next comes the deal's value with its win probability. A value you may not see shows as dots.
+A deal card leads with the deal's name, with the company's name under it, then the owner's picture and the **…** menu. The picture is left out when every deal on the board has one owner, as on **Mine**. Next comes the deal's value with its win probability. A value or company you may not see shows a sign with a line through it, as a list does. Hold the mouse over it to read "Hidden for your role".
 
-At the end of that line is one warning, or the close date. A stalled deal shows the days since its last activity, such as "Stalled · 64d idle". Else a deal past its close date shows the days since that date, such as "Overdue 5d". Else the card shows the day the deal is expected to close. An open deal with no close date shows nothing there.
+At the end of that line is one warning, or the close date. A stalled deal shows the days since its last activity, such as "Stalled, idle 64 days". Else a deal past its close date shows the days since that date, such as "Overdue 5 days". Else the card shows the day the deal is expected to close. An open deal with no close date shows nothing there.
 
 A line of flags follows only when something needs you: **single-threaded**, and when mail last moved. Last, under a line, comes the one contact to reach. It shows the name, **+N** for more contacts on the deal, their buying role, and a button to write an email. The contact is the deal's champion first, then the economic buyer, then other roles; you see only contacts you may see. **Deal summary** and **Add task** are in the **…** menu.
 

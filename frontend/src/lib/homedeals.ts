@@ -8,6 +8,7 @@
 import {
   keepPreviousData,
   queryOptions,
+  useMutation,
   useQueries,
   useQuery,
 } from "@tanstack/react-query";
@@ -213,4 +214,11 @@ export function useHomeDealRows(dealIds: readonly string[]): HomeDealRowsRead {
       for (const query of queries) if (query.isError) void query.refetch();
     },
   };
+}
+
+export function useRefreshHomeReview() {
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST("/home/review/refresh")),
+    retry: false,
+  });
 }

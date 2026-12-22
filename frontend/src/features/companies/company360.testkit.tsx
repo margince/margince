@@ -5,7 +5,6 @@ import { vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { meFixture, READS_RECORDS } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { CompanyScreen } from "./companies";
 import type { SuggestionAction } from "./company360";
 import { type CompanyOverviewProps, CompanyReading } from "./companyreading";
@@ -215,18 +214,13 @@ export function stub(
   return fetched;
 }
 
-// The context column belongs to the shell, and the record fills it through a
-// portal. So this render carries the real region. A stand-in column would prove
-// nothing about the product's one, and the context cards would have nowhere to go.
 export function render(ui: ReactNode): RenderResult {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <RecordShell>{ui}</RecordShell>
-      </LocaleProvider>
+      <LocaleProvider initial="en">{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
 }

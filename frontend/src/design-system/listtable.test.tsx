@@ -73,6 +73,25 @@ describe("sorting", () => {
     expect(onChange).toHaveBeenCalledWith("-value");
   });
 
+  // The arrow is faint until the column sorts; it shows on hover and focus.
+  it("an unsorted header's arrow points the way its first press sorts", () => {
+    render(
+      <ListTable
+        rows={testRows(1)}
+        columns={columns}
+        rowKey={(row) => row.id}
+        unit="rows"
+        sort={{ value: "", onChange: () => {} }}
+      />,
+    );
+    const arrow = (name: string) =>
+      screen
+        .getByRole("button", { name: `Sort by ${name}` })
+        .querySelector(".lt-arrow");
+    expect(arrow("Name")).toHaveClass("up");
+    expect(arrow("Value")).not.toHaveClass("up");
+  });
+
   it("a column with no sort field renders an inert header", () => {
     render(
       <ListTable

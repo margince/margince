@@ -276,3 +276,13 @@ it("credits commitments and answered leads ahead of meeting volume", () => {
     say(week({ leads_answered_in_target: 1, meetings_held: 12 })),
   ).toContain("1 lead got a first response");
 });
+
+it("credits sent mail on an otherwise quiet week and puts deal outcomes first", () => {
+  const daily_activity = [
+    { day: "2026-08-31", emails_sent: 2, meetings_held: 0, calls_logged: 0 },
+  ];
+  expect(say({ ...week({}), daily_activity })).toBe("You sent 2 emails.");
+  expect(say({ ...week({ deals_won: 1 }), daily_activity })).not.toContain(
+    "emails",
+  );
+});

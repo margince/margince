@@ -17,6 +17,7 @@ import {
   activityHasBegun,
   activityHasHappened,
   activityIsAhead,
+  activityStartReading,
   activityStartsIn,
   activityTimeOfDay,
   activityTimeSpan,
@@ -321,5 +322,33 @@ describe("activityAgeParts", () => {
         "UTC",
       ),
     ).toEqual({ unit: "hour", count: 5 });
+  });
+});
+
+describe("activityStartReading", () => {
+  const now = new Date("2026-12-17T10:00:00Z");
+  const read = (
+    at: string,
+    locale: "en" | "de" | "vi",
+    precision: OccurredPrecision = "instant",
+  ) => activityStartReading(at, precision, locale, "UTC", now);
+
+  it.each([
+    ["en", "Tue 3 Mar, 14:30"],
+    ["de", "Di., 3. März, 14:30"],
+    ["vi", "Thứ 3, 3 thg 3, 14:30"],
+  ] as const)(
+    "writes the weekday, day and month in %s order, with the clock",
+    (locale, want) => {
+      expect(read("2026-03-03T14:30:00Z", locale)).toBe(want);
+    },
+  );
+
+  it("adds the year only outside the reference year", () => {
+    expect(read("2027-03-03T14:30:00Z", "en")).toBe("Wed, 3 Mar 2027, 14:30");
+  });
+
+  it("leaves the clock off a day entry", () => {
+    expect(read("2026-03-03", "en", "day")).toBe("Tue 3 Mar");
   });
 });

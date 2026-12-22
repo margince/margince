@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, screen, within } from "@testing-library/react";
+import "@testing-library/jest-dom/vitest";
+import { act, cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { formatTimeOfDay } from "../../format/format.dates";
-import { browserZone } from "../../format/timezone";
+import { armHoverIntent } from "../../design-system/hoverintent-testing";
+import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
+import { browserZone, UTC_ZONE } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { jsonResponse, stubApi } from "../../testing/brief.testkit";
 import { homeDeals, taskRow } from "../../testing/home.fixtures";
@@ -75,7 +78,7 @@ it("answers an empty Meetings page with a band back to the front page", async ()
   const band = title.closest<HTMLElement>(".daily-strip");
   if (!band) throw new Error("the band is not drawn");
   expect(
-    within(band).getByRole("button", { name: en["daily.page.front"] }),
+    within(band).getByRole("button", { name: en["daily.page.back"] }),
   ).toBeTruthy();
 });
 
@@ -96,7 +99,13 @@ it("shows why a contact is non-sales and distinguishes a lead with no saved asse
               lead_intent: "non_sales",
               assessment_reason: "An invitation to speak.",
             },
-            { id: "b", name: "Other", score: 0, assessment_status: "review" },
+            {
+              id: "b",
+              name: "Other",
+              score: 0,
+              assessment_status: "review",
+              activity_year: 2024,
+            },
           ],
         },
       },
@@ -107,17 +116,49 @@ it("shows why a contact is non-sales and distinguishes a lead with no saved asse
   expect(host.getAttribute("href")).toContain("leads/a");
   expect(host.textContent).toContain("An invitation to speak.");
   expect(screen.getByRole("link", { name: /Other/ }).textContent).toContain(
-    en["daily.leads.unassessed"],
+    "2024",
   );
 });
 
-it("summarizes quiet leads without featuring non-buyers or inventing assessments", async () => {
+it("keeps the only open lead visible as outside sales", async () => {
   answer(
     homeDeals([], [taskRow("t1", "Send scope")], {
       leads: {
         rows: [],
         folded: {
-          count: 2,
+          count: 1,
+          entries: [
+            {
+              id: "a",
+              name: "Guest host",
+              score: 50,
+              assessment_status: "review",
+              lead_intent: "non_sales",
+              assessment_reason: "An invitation to speak.",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  expect(await screen.findByText(/Outside sales: 1/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Guest host/ })).toHaveTextContent(
+    "An invitation to speak.",
+  );
+  expect(screen.queryByText("Old import")).toBeNull();
+  expect(
+    screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
+  ).toBeTruthy();
+});
+
+it("explains each open lead in the order supplied by the server", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 3,
           entries: [
             {
               id: "a",
@@ -129,7 +170,15 @@ it("summarizes quiet leads without featuring non-buyers or inventing assessments
             },
             {
               id: "b",
-              name: "Imported",
+              name: "Old import",
+              score: 25,
+              assessment_status: "review",
+            },
+            {
+              id: "c",
+              preview: true,
+              name: "Recent enquiry",
+              preview_basis: "inquiry",
               score: 15,
               assessment_status: "review",
             },
@@ -140,8 +189,249 @@ it("summarizes quiet leads without featuring non-buyers or inventing assessments
   );
   renderHome();
   expect(
-    await screen.findByText(/Without assessment: 1 · Outside sales: 1/),
+    await screen.findByText(/Without assessment: 2 · Outside sales: 1/),
   ).toBeTruthy();
-  expect(screen.queryByText("Guest host")).toBeNull();
-  expect(screen.queryByText("Imported")).toBeNull();
+  expect(screen.getByText("Guest host")).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Old import/ })).toHaveTextContent(
+    en["lead.assessment.reviewWhy"],
+  );
+  expect(document.querySelectorAll("#home-leads .daily-lead-say")).toHaveLength(
+    3,
+  );
+  expect(screen.getByRole("link", { name: /Recent enquiry/ })).toBeTruthy();
+  expect(screen.getByText(en["daily.leads.inquiry"])).toBeTruthy();
 });
+
+it.each([
+  ["connected", true, null],
+  ["not_connected", false, en["daily.week.notConnected"]],
+  ["unreadable", false, en["daily.week.unread"]],
+] as const)(
+  "calls a clear day's calendar clear only when it is connected (%s)",
+  async (calendar, clear, notice) => {
+    stubApi({
+      "GET /home/deals": () => jsonResponse(homeDeals()),
+      "GET /activities": () =>
+        jsonResponse({ data: [], page: { has_more: false }, calendar }),
+    });
+    renderHome();
+    await screen.findByRole("heading", { name: en["daily.clear.title"] });
+    const note = document.querySelector(".daily-clear-note");
+    if (notice) expect(await screen.findByText(notice)).toBeTruthy();
+    else await screen.findByText(new RegExp(en["daily.clear.calendar"]));
+    expect(note?.textContent?.includes(en["daily.clear.calendar"])).toBe(clear);
+  },
+);
+
+it("opens a shared thread without implying a reply or commercial interest", async () => {
+  const name = "Sam Example";
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        dormant_count: 1000,
+        prospects: [
+          { id: "a", name, score: 15 },
+          { id: "b", name: "Older example", score: 15, activity_year: 2024 },
+        ],
+        folded: {
+          count: 1,
+          entries: [
+            {
+              id: "a",
+              name,
+              score: 15,
+              assessment_status: "review",
+              preview: true,
+              shared_email_precision: "day",
+              shared_email_at: "2026-12-10T12:00:00Z",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  const card = await screen.findByRole("link", { name: /Sam Example/ });
+  expect(card.getAttribute("href")).toContain("#/leads/a");
+  expect(card.textContent).toContain(
+    formatDayMonth("2026-12-10T12:00:00Z", "en", UTC_ZONE),
+  );
+  expect(within(card).getByText(en["daily.leads.recipient"])).toBeTruthy();
+  expect(within(card).getByRole("img", { name: /Potential 15/ })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /Older example/ })).toBeNull();
+});
+
+it("only recommends reviewed commercial history and explains the suggested action", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        dormant_count: 1000,
+        prospects: [
+          {
+            id: "older",
+            name: "Ari Example",
+            title: "VP Sales",
+            score: 15,
+            assessment_status: "review",
+            lead_engagement: "commercial",
+            assessment_reason:
+              "They asked about a pilot. Ask if it is still planned.",
+          },
+          {
+            id: "ignored",
+            name: "Title only",
+            score: 99,
+            assessment_status: "dormant",
+          },
+        ],
+      },
+    }),
+  );
+  renderHome();
+  const card = await screen.findByRole("link", { name: /Ari Example/ });
+  expect(card.getAttribute("href")).toContain("#/leads/older");
+  expect(card.textContent).toContain(en["daily.leads.revisit"]);
+  expect(card.textContent).toContain("VP Sales");
+  expect(card.textContent).toContain("Ask if it is still planned.");
+  expect(screen.queryByText("Title only")).toBeNull();
+});
+
+it("shows networking context and open leads without suggesting a purchase", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      sections: {
+        ...homeDeals().sections,
+        leads: { state: "partial", failed_sources: ["mail"] },
+      },
+      leads: {
+        rows: [],
+        folded: {
+          count: 5,
+          entries: [
+            {
+              id: "first",
+              name: "Director",
+              score: 15,
+              title: "Director",
+              assessment_status: "review",
+            },
+            {
+              id: "a",
+              name: "Network contact",
+              score: 0,
+              lead_engagement: "networking",
+              assessment_reason: "Met at a conference.",
+            },
+            ...["One", "Two", "Three"].map((name) => ({
+              id: name,
+              name,
+              score: 15,
+            })),
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  const link = await screen.findByRole("link", { name: /Network contact/ });
+  expect(link).toHaveTextContent(en["daily.leads.reconnect"]);
+  expect(link).toHaveTextContent("Met at a conference.");
+  expect(screen.queryByText(en["daily.leads.revisit"])).toBeNull();
+  expect(
+    Array.from(
+      document.querySelectorAll("#home-leads .daily-lead-name"),
+      (node) => node.textContent,
+    ),
+  ).toEqual(["Director", "Network contact", "One"]);
+  expect(screen.getByRole("link", { name: /Director/ })).toHaveTextContent(
+    en["lead.assessment.reviewWhy"],
+  );
+  for (const card of document.querySelectorAll("#home-leads .daily-lead-card"))
+    expect(
+      card.querySelector(".daily-lead-say")?.textContent?.trim(),
+    ).toBeTruthy();
+});
+
+it("keeps the vendor and waiting labels when a review mentions networking", async () => {
+  const contact = {
+    score: 15,
+    lead_engagement: "networking",
+    assessment_reason: "Met at a conference.",
+  } as const;
+  answer(
+    homeDeals([], [], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 2,
+          entries: [
+            {
+              ...contact,
+              id: "a",
+              name: "Morgan",
+              assessment_status: "review",
+              lead_intent: "vendor",
+            },
+            {
+              ...contact,
+              id: "b",
+              name: "Taylor",
+              assessment_status: "waiting",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  expect(await screen.findByRole("link", { name: /Morgan/ })).toHaveTextContent(
+    en["lead.intent.vendor"],
+  );
+  expect(screen.getByRole("link", { name: /Taylor/ })).toHaveTextContent(
+    en["lead.assessment.waiting"],
+  );
+  expect(screen.queryByText(en["daily.leads.reconnect"])).toBeNull();
+});
+
+it.each([false, true])(
+  "explains the Home score without loading the record (keyboard %s)",
+  async (focus) => {
+    const user = userEvent.setup();
+    armHoverIntent();
+    answer(
+      homeDeals([], [], {
+        leads: {
+          rows: [],
+          folded: {
+            count: 2,
+            entries: [
+              { id: "b", name: "Robin", score: 0, score_hidden: true },
+              {
+                id: "a",
+                name: "Morgan",
+                score: 15,
+                score_reason: "decision_maker_title",
+              },
+            ],
+          },
+        },
+      }),
+    );
+    renderHome();
+    const label = "Potential 15/100 · Fit · Decision-maker title";
+    const ring = await screen.findByRole("img", { name: label });
+    expect(
+      within(screen.getByRole("link", { name: /Robin/ })).queryByRole("img"),
+    ).toBeNull();
+    if (focus) {
+      const link = screen.getByRole("link", { name: /Morgan/ });
+      act(() => link.focus());
+      expect(within(link).getByRole("status")).toHaveTextContent(label);
+    } else {
+      await user.hover(ring);
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(label);
+    }
+  },
+);

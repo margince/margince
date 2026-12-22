@@ -8,11 +8,7 @@
 package gates
 
 // The root compose package may not grow.
-//
-// It is one Go package that imports every module, so every lint, vet and test
-// run analyses all of it after a change anywhere below. Its test files are most
-// of that cost, so they are held as well. New feature code goes in a subpackage
-// under internal/compose. A change that moves code out lowers these ceilings.
+// A change in any module rebuilds compose and its tests. Keep feature code in subpackages.
 
 import (
 	"bytes"
@@ -34,15 +30,7 @@ import (
 
 const composeRootDir = "internal/compose"
 
-// Lower a ceiling whenever a change moves code out. A branch that grows a
-// measure raises its ceiling by at least the growth and ends the reason on
-// the line directly above it. Two such branches then edit the same lines in
-// different ways, and git stops the second at a conflict.
-//
-// The ceilings below hold develop and main together: each side's additions
-// stayed under its own ceilings, and the two sets of additions sum to these.
-// Recovery fixtures use the private tool registry. Owner notices bind the
-// private intake and mail-worker wiring; their tests need those same bindings.
+// Lower ceilings when code moves out. Explain growth above each ceiling so concurrent raises conflict.
 const (
 	// Raised by 1 for the history-narrowing fleet worker, which binds each
 	// workspace through this package's unexported job helpers. Raised by 1 for
@@ -56,9 +44,7 @@ const (
 	// Raised by 1 for the seat-bound deal reads a unit asks as its own user.
 	// Raised by the files develop's import, analytics and release fixes added,
 	// met with main's in the back-sync.
-	// Raised by 1 for the WhatsApp Embedded Signup start and callback, which bind
-	// the unexported state signer and nonce cookie; the held grant lives in
-	// compose/whatsappsignup.
+	// Raised by 1 for WhatsApp signup to bind the private state signer and nonce cookie.
 	// Provider callbacks bind private Server state; shared engines live in subpackages.
 	// Raised by 4 when the files that hold each composition's own state met
 	// main's in the merge.
@@ -88,8 +74,14 @@ const (
 	// Raised by 1 for the notice a mailbox owner gets when a thread check ran out of tries.
 	// Raised by 2 for the personal Home runner and its certification case.
 	// Raised by 1 for the seam that runs a holder's approved share inside the approval's transaction.
-	// Raised by 1 for the file that names the records a handover left behind.
-	composeRootProductionFiles = 1_435
+	// Raised by 1 for the file that names the records a handover left behind. Raised by 1 for the data task that merges a booked meeting's calendar copies.
+	// Raised by 3 for the reader worker, model route and its recorded replay.
+	// Raised by 1 each for the promise audience adapter, shared dispatch, and the data task that merges colleagues added in Google to a booked meeting. Raised by 1 for the file that corrects a company name in a task read from meeting notes.
+	// Raised by 4 for the reader pass, its prompts, vote checks and certification adapter.
+	// Raised by 1 for the shared Home and Worklist read of current tasks and deals.
+	// Raised by 1 for the reviewed reply verdict repair. Raised by 1 for the mail certification route case.
+	// Personal reviews use the private API metric writer.
+	composeRootProductionFiles = 1_447
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -147,8 +139,7 @@ const (
 	// Raised by 1 for the reader-language cases of the sales assessment, which drive the unexported service.
 	// Raised by 1 for the cases of the notification centre's copy and the chat hand-off's holder authority.
 	// Raised by 1 for the cases of a lead that changes between the morning mail's words and its send.
-	// Raised by 1 for the departed member's stand-in cases, which drive the unexported thread decision.
-	// Raised by 1 for the stand-in scope, agent and retirement cases.
+	// Raised by 2 for the departed member's stand-in cases, which drive the unexported thread decision, and the stand-in scope, agent and retirement cases.
 	// Raised by 1 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 1 for the cases of the invented-link refusal on every drafting surface, which drive the unexported reply drafter.
 	// Raised by 2 for the retry schedule and failure-cause cases of the thread check.
@@ -156,36 +147,29 @@ const (
 	// Raised by 2 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
 	// Raised by 1 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
 	// Raised by 2 for the Home certification case and the Home review's cost budget.
-	composeRootTestFiles = 1_936
-	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
-	// by 1 for the import that binds one zone lookup to each attention read.
-	// Raised by 249 production and 62 test lines for the full-path certification
-	// cases of two capture sites, which drive private engine code that cannot
-	// leave this package. Raised by 58 test lines for the system health footer
-	// cases, which read this package's unexported health sources. Raised by 29
-	// test lines for the data reset cases of a timed-out job drain. Raised by 72
-	// test lines for the extension mail-file and purge receipt cases. Raised by 30
-	// production and 21 test lines for the approvals adapter and server option that
-	// confirm a call in the conversation. Raised by 191 test lines for the
-	// team-request mail cases, which drive this package's unexported mail worker
-	// and send basis. Raised by 2 production and 52 test lines for the booking length
-	// card cases, which drive the unexported bookingCard and the booking page fixtures.
-	// Raised by 140 production and 269 test lines for the series-split fold and
-	// repair task. Their cases drive the unexported Home meeting lane and fold.
-	// Raised by 43 test lines for the refold cases of a transaction still open,
-	// which drive the unexported clock refold worker.
-	// Raised by 7 production lines for the team request reword and the paused
-	// team link's title on Home. Raised by 64 test lines for the team-link mail
-	// case, which drives the unexported mail worker over two team links.
-	// Raised by 2 production lines for the stage-evidence prompt rule on a
-	// document a criterion asks to be sent, which is the site's own prompt text.
-	// Raised by 7 production and 106 test lines for the route answer that keeps
-	// its field errors, and the route cases that read the unexported verb shapes.
-	// Raised by 9 production and 17 test lines for the company status rename,
-	// whose webhook and preview keys sit in this package's unexported maps.
-	// Raised by 30 production and 363 test lines for lists over a removed
-	// extension kind and the failing-report directory. The cases drive the
-	// unexported Live List check, the list export and the report directory.
+	// Raised by 3 for the capture replay, route and revision integration cases.
+	// Raised by 2 for the overnight writer and its direct and approved evidence checks.
+	// Raised by 2 for the overnight query bound and the conversation across deal and mail stores.
+	// Raised by 2 for the follow-up task that names its mail and the promise audience integration test.
+	// Raised by 2 for dispatch and queue polling. Raised by 1 each for the deal name template cases and the held-thread batch's unreached keys. Raised by 1 for the integration cases of that correction. Raised by 1 for the closing-mail case, which needs the shared mailbox fixture of this package. Raised by 1 for the colleague test lead integration cases.
+	// Raised by 2 for the reader history and live dispatch checks. Raised by 2 for delivery and refusal regression tests.
+	// Raised by 1 for the demo Home writer and its reader, version and correction checks.
+	// Raised by 1 for the narrowed classification review cases.
+	// Raised by 1 for the upgrade that copies the Default decision model to Premium.
+	// Raised by 2 for the reply re-classification of reviewed mail. Raised by 1 for the mail route case tests. Raised by 1 for the check that the deal topic answer schema stored for overrides matches the one sent.
+	// Check the private gauge writer.
+	composeRootTestFiles = 1_963
+	// Earlier raises below give production and test lines for private compose code.
+	// Shared figure floor (+107) and attention zone lookup import (+1).
+	// Two capture certification paths (+249, +62), health footer (+58 tests).
+	// Timed-out drain resets (+29 tests) and extension mail purge receipts (+72 tests).
+	// Approvals adapter and call confirmation (+30, +21), team request mail worker (+191 tests).
+	// Booking length card and fixtures (+2, +52), series split fold and repair (+140, +269).
+	// Refold worker with an open transaction (+43 tests).
+	// Team request and paused link title (+7), two-link mail worker (+64 tests).
+	// Stage evidence prompt for a requested document (+2).
+	// Route field errors and verb shapes (+7, +106), company webhook and preview keys (+9, +17).
+	// Removed extension lists, export and failing report directory (+30, +363).
 	// Raised by 12 production and 73 test lines for the reading refusal that
 	// names its cause per question. Its cases drive the unexported document
 	// extractor and transcript proposer.
@@ -386,8 +370,25 @@ const (
 	// Raised by 8 for the field masks on lead and deal names in Home milestones.
 	// Raised by 3 for the shared lead review reader on HTTP and agent surfaces.
 	// Raised by 1 so the Home day-version fold carries the access counter.
-	// Raised by 227 for the Home certification case, the reviewer's "Not right" read, the Deal Room source name and the review's priced output.
-	composeRootProductionLines = 238_057
+	// Raised by 6 for the held-conversation answers on the task seam and the question's close in the thread-audience decision.
+	// Raised by 192 for the data task that merges a booked meeting's calendar copies and the fold seam that serves it.
+	// Raised by 25 for independent daily mail retention and the outcome of a superseded Home review.
+	// Reader scheduling and the two stages measured by the mail case.
+	// Raised by 31 for the chat hook rows of the extension inventory.
+	// Raised by 7 for the overnight writer and its direct and approved evidence checks.
+	// Raised by 25 for projecting live task permissions onto Home and attention rows and by 1 for the approval sign-off.
+	// Raised by 40 for the follow-up task that names its mail and the read that tells a promise owed outside the company from one between colleagues.
+	// Raised by 153 for the data task that merges colleagues added in Google to a booked meeting. Raised by 117 for the held-thread batch decision, its handler and its partial answer. Raised by 21 for the booked-copy fold that rechecks the copy under the pair locks and the data task's paging by original.
+	// Raised by 14 to connect the signed-in reader to the Home scheduler. Raised by 399 for the stored-names block and the company-name correction of a task read from meeting notes. Raised by 21 for the daily sweep step that closes colleague test leads and the data task's rule. Raised by 29 for review outcomes and the refresh limit response. Raised by 9 to carry sender authentication and detect truncated deal evidence.
+	// Raised by 962 for the private mail worker, model adapters, date task and certification cases.
+	// Raised by 7 so a promise the claim writer cannot ground is refused, not the whole pass failed.
+	// Raised by 9 for Home delivery checks and task settlement. Raised by 40 for the shared Home and Worklist read of current tasks and deals.
+	// Raised by 24 for the narrowed classification review request.
+	// Raised by 47 so the mail certification case reads a fixture through the stored-mail projection and a signature phone link no longer withholds a message.
+	// Raised by 29 to carry the Premium decision model and each task's decision tier on the routing wire.
+	// Raised by 250 for the reply re-classification of reviewed mail. Raised by 107 for the mail chain run in certification. Raised by 15 for the deal topic site name, the boot call that registers a unit's site overrides and the override in the digest. Raised by 11 to skip a hidden thread. Raised by 9 for the repair queue and current reply checks. Raised by 23 so the mail fixture can state a recorded direction and an unknown role, and a failed decision call voids a route run. Raised by 36 for mail review questions and the check for a shared request.
+	// 42 lines bind the scheduler context and write the gauge. Raised by 7 to add the next check time to pending Home reviews.
+	composeRootProductionLines = 240_289
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -523,8 +524,7 @@ const (
 	// Raised by 38 for a focused reading whose only focus is an empty notice, and a reminder rendered as sent.
 	// Raised by 174 for the cases of a lead that changes between the morning mail's words and its send.
 	// Raised by 22 for a buyer's mail or message a colleague logged, which is no colleague touch on Home.
-	// Raised by 409 for the stand-in cases of a departed member's held mail.
-	// Raised by 59 for the cases that trip each arm of the stand-in rule alone.
+	// Raised by 468 for the stand-in cases of a departed member's held mail and the cases that trip each arm of the stand-in rule alone.
 	// Raised by 226 for the stand-in scope, agent and retirement cases.
 	// Raised by 152 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 135 for the invented-link cases of the reply drafter and the per-surface refusal census.
@@ -542,7 +542,23 @@ const (
 	// Raised by 74 for the replay, cap and unreadable-record cases of the handover list.
 	// Raised by 10 for reuse and rejection of saved Home reads.
 	// Raised by 260 for the Home certification case, its answer keys and the Home review's cost budget.
-	composeRootTestLines = 371_034
+	// Raised by 6 for the census line that leaves a retired task source to its own repair test.
+	// Raised by 24 to exercise sender checks and retention against the same mail.
+	// Reader permissions, revision races and offline routing comparisons.
+	// Raised by 28 for the chat hook case of the extension inventory.
+	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
+	// Raised by 265 for review freshness, overnight read costs and send concurrency across stores.
+	// Raised by 241 test lines for the follow-up task that names its mail, the promise audience cases and the source-line label.
+	// Raised by 196 for queue, idle and recovery tests. Raised by 109 for the deal name template cases. Raised by 96 for the held-thread batch cases. Raised by 251 for the cases of that correction. Raised by 99 for the closing-mail case on the badge, the follow-up lane and Contact 360. Raised by 101 for the delivery, edit, reassignment and Undo cases of the follow-up. Raised by 241 for the colleague test lead integration cases and the report exclusion case. Raised by 70 for the refresh response and confirmed replies on a shared offer. Raised by 47 to test buyer evidence, receipts and expired dates through the verdict pass. Raised by 10 for the buyer-mail citation in the two receipt-source tests.
+	// Raised by 985 for the reader, delivery and concurrent privacy checks.
+	// Raised by 43 to verify carried, mixed and over-budget read proofs through the Home runner.
+	// Raised by 235 for delivery and refusal regression tests.
+	// Raised by 225 for the demo Home writer and its reader, version and correction checks.
+	// Raised by 123 for the narrowed classification review cases. Raised by 13 for the signature phone link test.
+	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher. It also carries the Default to Premium model upgrade.
+	// Raised by 357 for the reply re-classification of reviewed mail. Raised by 94 for the mail route tests. Raised by 53 for the checks on the stored deal topic answer schema and on the digest following an override. Raised by 31 for repair visibility, queue and citation tests. Raised by 14 for the route test of a failed decision call. Raised by 13 to verify a review request survives a second question.
+	// 28 lines check all four states, including zero. Raised by 30 to replay Home reads after lead reuse and proof overflow.
+	composeRootTestLines = 375_397
 )
 
 // A read under these floors stopped early or read the wrong place, and would

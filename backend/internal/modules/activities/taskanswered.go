@@ -7,18 +7,23 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
+
+const followUpEvidence = "follow_up_guard"
 
 const taskAnsweredBy = "task_answered_by"
 
@@ -37,63 +42,137 @@ func (s *Store) CompleteContactTasksAnsweredByTx(ctx context.Context, tx pgx.Tx,
 	if err := auth.RequireSystem(ctx); err != nil {
 		return 0, err
 	}
-	var stamp string
-	var sender *ids.UUID
+	bounced, chat, err := lockDeliveryTx(ctx, tx, email)
+	if err != nil {
+		return 0, err
+	}
+	if bounced {
+		if chat {
+			return s.settleBusinessChatTx(ctx, tx, nil, email.UUID, time.Time{}, true)
+		}
+		return s.reopenTasksTx(ctx, tx, email, func(args *schedulingArgs, mail ids.ActivityID) string {
+			return answeredLastSQL("said.id=" + args.add(mail) + " AND said.kind='email'")
+		})
+	}
+	var human string
+	var guard *crmcontracts.FollowUpGuard
 	args := schedulingArgs{}
-	query := `SELECT sent.captured_by,` + answeringSenderSQL("sent") + ` FROM activity sent WHERE sent.id=` + args.add(email) + ` AND ` + answeringMailSQL("sent")
-	if err := tx.QueryRow(ctx, query, args...).Scan(&stamp, &sender); errors.Is(err, pgx.ErrNoRows) {
+	query := `SELECT ` + answeringSenderSQL("sent") + `,
+ ` + replyGuardSQL("sent") + `
+ FROM activity sent WHERE sent.id=` + args.add(email) + ` AND ` + answeringMailSQL("sent")
+	if err := tx.QueryRow(ctx, query, args...).Scan(&human, &guard); errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
 	} else if err != nil {
 		return 0, err
 	}
-	human := answeringHuman(stamp, sender)
 	if human == "" {
 		return 0, nil
 	}
-	tasks, err := tasksAnsweredByTx(ctx, tx, email, human, nil)
+	if guard != nil {
+		return s.completeGuardedReviewTx(ctx, tx, email, human, guard)
+	}
+	task, err := mailAnswerTx(ctx, tx, email, human, nil)
 	if err != nil {
 		return 0, err
 	}
-	return s.closeAnsweredTasksTx(ctx, tx, email, tasks, nil)
+	return s.completeAnswerTx(ctx, tx, email, task, UpdateActivityInput{})
+}
+
+// Serialize a receipt with its bounce. Both mail and chat can have an
+// undo on the way while the provider is confirming the original send.
+func lockDeliveryTx(ctx context.Context, tx pgx.Tx, message ids.ActivityID) (bounced, chat bool, err error) {
+	err = tx.QueryRow(ctx, `SELECT coalesce(bool_or(bounced_at IS NOT NULL),false),
+   coalesce(bool_or(channel_user_id IS NOT NULL),false)
+ FROM (SELECT bounced_at,channel_user_id FROM comms_outbound
+ WHERE activity_id=@outboundActivity ORDER BY id FOR UPDATE) deliveries`,
+		pgx.NamedArgs{"outboundActivity": message}).Scan(&bounced, &chat)
+	return bounced, chat, err
+}
+
+func replyGuardSQL(sent string) string {
+	return `(SELECT logged.evidence->'` + followUpEvidence + `' FROM audit_log logged
+ WHERE logged.entity_type='activity' AND logged.entity_id=` + sent + `.id AND logged.action='create'
+ AND logged.evidence ? '` + followUpEvidence + `' LIMIT 1)`
+}
+
+// A guarded send answers one verified review, even when only the deal
+// is linked. A later edit or Undo must survive a delayed or repeated receipt.
+func (s *Store) completeGuardedReviewTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, guard *crmcontracts.FollowUpGuard) (int, error) {
+	var task ids.UUID
+	err := tx.QueryRow(ctx, `SELECT task.id FROM activity task
+ WHERE task.id=@review AND task.version=@revision AND task.assignee_id::text=@reviewOwner
+ AND task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.restricted_at IS NULL
+ AND EXISTS (SELECT 1 FROM comms_outbound receipt WHERE receipt.activity_id=@sentActivity
+   AND receipt.user_id=task.assignee_id AND receipt.status='sent' AND receipt.bounced_at IS NULL AND receipt.answers_activity_id IS NOT NULL)
+ AND `+overnightReviewSQL("task")+` FOR UPDATE`, pgx.NamedArgs{"sentActivity": email, "review": guard.TaskId, "revision": guard.TaskVersion, "reviewOwner": human}).Scan(&task)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return s.completeAnswerTx(ctx, tx, email, task, UpdateActivityInput{})
 }
 
 // answeringMailSQL is the mail side of the rule: our own attested, delivered,
 // one-to-one mail.
 func answeringMailSQL(sent string) string {
-	return sent + `.kind='email' AND ` + sent + `.direction='outbound' AND ` + sent + `.archived_at IS NULL
- AND ` + sent + `.counterparty_outbound_attested AND NOT ` + sent + `.bulk_mail_attested
- AND ` + replyWentSQL(sent)
+	return sent + `.kind='email' AND ` + sent + `.archived_at IS NULL AND ` + relstrength.WrittenByHumanSQL(sent) + ` AND ` + deliveredOutreachSQL(sent)
 }
 
-// answeringSenderSQL names the seat that sent the mail. A guessed mailbox
-// owner names nobody, and answeringHuman then falls back to the capture stamp.
+func deliveredOutreachSQL(sent string) string {
+	return relstrength.WeWroteSQL(sent) + ` AND ` + replyWentSQL(sent) + `
+ AND (` + sent + `.kind<>'email' OR ` + sent + `.counterparty_outbound_attested)
+ AND (` + sent + `.kind<>'message' OR NOT ` + sent + `.sender_is_machine)`
+}
+
+// Prefer the confirmed sender over the mailbox capture stamp.
 func answeringSenderSQL(sent string) string {
-	return `coalesce((SELECT d.user_id FROM comms_outbound d WHERE d.activity_id=` + sent + `.id AND d.status='sent' ORDER BY d.id LIMIT 1),(SELECT p.user_id FROM activity_participant p WHERE p.activity_id=` + sent + `.id AND p.role='from' AND p.user_id IS NOT NULL AND ` + auth.ParticipantStandsSQL("p", sent) + ` ORDER BY p.id LIMIT 1),` + sent + `.sent_by_colleague)`
+	seat := `coalesce((SELECT d.user_id FROM comms_outbound d WHERE d.activity_id=` + sent + `.id AND d.status='sent' ORDER BY d.id LIMIT 1),(SELECT p.user_id FROM activity_participant p WHERE p.activity_id=` + sent + `.id AND p.role='from' AND p.user_id IS NOT NULL AND ` + auth.ParticipantStandsSQL("p", sent) + ` ORDER BY p.id LIMIT 1),` + sent + `.sent_by_colleague)`
+	return `coalesce((` + seat + `)::text,` + actingHumanSQL(sent+".captured_by") + `,'')`
 }
 
-func answeringHuman(stamp string, sender *ids.UUID) string {
-	if sender != nil {
-		return sender.String()
-	}
-	return actingHumanOf(stamp)
+// Website inquiries can be answered before anyone assigns a more specific task type.
+func taskAcceptsAnswerSQL(task string, kinds ...crmcontracts.TaskType) string {
+	return `(` + storekit.TaskTypeSQL(task) + ` IN (` + storekit.TextLiterals(kinds...) + `)
+ OR (` + task + `.task_type IS NULL AND ` + task + `.source_system='` + provenance.WebsiteInquirySource + `'))`
 }
 
-// answeredTaskSQL is the task side of the rule. The task is open, assigned to
-// the sender, created before the mail's day and linked to a contact the mail
-// was sent to. A task a user reopened after the rule closed it stays theirs.
-func answeredTaskSQL(task, sent, human string) string {
-	return task + `.kind='task' AND NOT ` + task + `.is_done AND ` + task + `.archived_at IS NULL
- AND ` + mailAnswersTaskSQL(task, sent, human) + `
- AND NOT ` + reopenedAfterAnswerSQL(task)
+// A review has a deal link only. Sending outside its drawer must still
+// reach the original buyer on that deal's thread, never just the same company.
+func answersDealReviewSQL(task, sent string) string {
+	return overnightReviewSQL(task) + ` AND ` + task + `.captured_by='` + provenance.OvernightSweep + `'
+ AND EXISTS (SELECT 1 FROM activity origin
+ JOIN activity_link filing ON filing.activity_id=origin.id AND filing.deal_id IS NOT NULL
+ JOIN activity_link review ON review.deal_id=filing.deal_id AND review.activity_id=` + task + `.id
+ JOIN deal d ON d.id=filing.deal_id AND d.owner_id=` + task + `.assignee_id AND d.archived_at IS NULL
+ WHERE origin.id=` + task + `.source_activity_id AND origin.restricted_at IS NULL
+ AND ` + task + `.source_id=` + provenance.FollowUpSourceSQL("d.id", "origin.id") + `
+ AND ` + relstrength.WeWroteSQL("origin") + ` AND ` + relstrength.DealEvidenceSQL("origin", "d.id") + `
+ AND ` + correspondence.ThreadSQL(sent, "origin") + `)`
 }
 
-// mailAnswersTaskSQL is the part of the reply rule that holds whether or not
-// the task is still open. The human holds the task and it predates the mail's
-// day. It is linked to a contact the mail was sent to.
+// A direct send stores its primary address on the mail. Capture can instead
+// supply raw header addresses, or a contact alongside the header.
+func reviewBuyersSQL(task, sent, aggregate string) string {
+	return `(SELECT ` + aggregate + `(CASE WHEN nullif(trim(buyer.address),'') IS NULL THEN
+   buyer.contact_id IS NOT NULL AND coalesce(` + recipientAddressedSQL(sent, "buyer.contact_id", "'to'") + `,false)
+ ELSE coalesce(` + sent + `.counterparty_email=lower(trim(buyer.address)) AND NOT EXISTS
+   (SELECT 1 FROM activity_participant hidden WHERE hidden.activity_id=` + sent + `.id AND hidden.role IN ('cc','bcc')
+   AND lower(trim(hidden.address))=lower(trim(buyer.address))),false)
+ OR EXISTS (SELECT 1 FROM activity_participant addressed WHERE addressed.activity_id=` + sent + `.id
+ AND addressed.role='to' AND lower(trim(addressed.address))=lower(trim(buyer.address))) END)
+ FROM activity_participant buyer WHERE buyer.activity_id=` + task + `.source_activity_id AND buyer.role='to') IS TRUE`
+}
+
 func mailAnswersTaskSQL(task, sent, human string) string {
-	return task + `.assignee_id::text=` + human + ` AND ` + occurredday.FromSQL(sent, task+".created_at + interval '1 microsecond'") + `
+	// A reviewed reply belongs only to its selected task, even on historical replay.
+	return ` CROSS JOIN LATERAL (SELECT ` + answersDealReviewSQL(task, sent) + ` AS matches) offer
+ WHERE ` + mailChannelSQL(task) + ` AND ` + replyGuardSQL(sent) + ` IS NULL AND ` + sent + `.restricted_at IS NULL
+ AND ` + task + `.assignee_id::text=` + human + ` AND ` + occurredday.FromSQL(sent, task+".created_at + interval '1 microsecond'") + `
+ AND ((` + taskAcceptsAnswerSQL(task, writingTaskTypes...) + `
  AND EXISTS (SELECT 1 FROM activity_link target WHERE target.activity_id=` + task + `.id AND target.contact_id IS NOT NULL
-   AND ` + recipientAddressedSQL(sent, "target.contact_id", "'to'") + `)`
+   AND ` + recipientAddressedSQL(sent, "target.contact_id", "'to'") + `)) OR offer.matches)`
 }
 
 // reopenedAfterAnswerSQL holds whichever mail closed the task: once a user
@@ -105,18 +184,19 @@ func reopenedAfterAnswerSQL(task string) string {
  WHERE answered.entity_type='activity' AND answered.entity_id=` + task + `.id AND answered.evidence ? '` + taskAnsweredBy + `')`
 }
 
-func tasksAnsweredByTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, only *ids.UUID) ([]ids.UUID, error) {
+func mailAnswerTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, recheck *ids.UUID) (ids.UUID, error) {
 	args := schedulingArgs{}
-	query := `SELECT task.id FROM activity task JOIN activity sent ON sent.id=` + args.add(email) + `
- WHERE ` + answeredTaskSQL("task", "sent", args.add(human))
-	if only != nil {
-		query += ` AND task.id=` + args.add(*only)
+	query := `JOIN activity sent ON sent.id=` + args.add(email) + mailAnswersTaskSQL("task", "sent", args.add(human))
+	// A colleague-only reply can settle its own task. Protect partial buyer
+	// replies and edited reviews from falling through to another task.
+	edited := "task.version<>1"
+	if recheck != nil {
+		// The reopen path already verified that no user edited this task.
+		edited += " AND task.id<>" + args.add(*recheck)
 	}
-	rows, err := tx.Query(ctx, query+` ORDER BY task.id FOR UPDATE OF task`, args...)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+	query += ` AND (NOT offer.matches OR ` + edited + ` OR ` + reviewBuyersSQL("task", "sent", "bool_or") + `)`
+	veto := `offer.matches AND (` + edited + ` OR NOT ` + reviewBuyersSQL("task", "sent", "bool_and") + `)`
+	return uniqueAnswerTx(ctx, tx, "sent", query, veto, args, recheck)
 }
 
 // answerableTaskSQL is the task side the meeting and chat doors share. It is
@@ -124,29 +204,10 @@ func tasksAnsweredByTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, hum
 // madeBefore names. It is linked to a record that onRecord admits over link
 // alias t. A task a user reopened after an automatic answer stays theirs.
 func answerableTaskSQL(args *schedulingArgs, madeBefore, holder, onRecord string) string {
-	return `task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.created_at < ` + madeBefore + `
+	return `task.created_at < ` + madeBefore + `
  AND task.assignee_id=` + holder + `
  AND NOT (` + systemWorkSQL("task", args.add(systemTaskSources)) + ` AND ` + systemCapturedSQL("task", args.add(systemCapturedBy), args.add(systemCapturedByPattern)) + `)
- AND EXISTS (SELECT 1 FROM activity_link t WHERE t.activity_id=task.id AND (` + onRecord + `))
- AND NOT ` + reopenedAfterAnswerSQL("task")
-}
-
-// closeAnsweredTasksTx completes the tasks with the evidence row as their
-// answer. extra adds evidence keys of the door's own, such as a chat's line.
-func (s *Store) closeAnsweredTasksTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, tasks []ids.UUID, extra map[string]any) (int, error) {
-	at := s.now()
-	for _, id := range tasks {
-		evidence := map[string]any{taskAnsweredBy: email.String()}
-		maps.Copy(evidence, extra)
-		_, err := updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), UpdateActivityInput{
-			IsDone: new(true), recordedAt: &at, recordZone: s.recordZone,
-			Trail: storekit.AuditTrail{Evidence: evidence},
-		})
-		if err != nil {
-			return 0, err
-		}
-	}
-	return len(tasks), nil
+ AND EXISTS (SELECT 1 FROM activity_link t WHERE t.activity_id=task.id AND (` + onRecord + `))`
 }
 
 // TaskEvidence is what kind of row answered a task.
@@ -174,8 +235,6 @@ type TaskCompletion struct {
 	// not read that chat now. DueAt is the task's due day.
 	Quote string
 	DueAt *time.Time
-	// quoteLine is the index of that line in the chat, -1 when none is stored.
-	quoteLine int
 }
 
 // RecentTaskCompletions returns the caller's tasks a mail, booking or chat
@@ -192,43 +251,43 @@ func (s *Store) RecentTaskCompletions(ctx context.Context, since time.Time, limi
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		args := schedulingArgs{}
 		arg := func(value any) int { args = append(args, value); return len(args) }
-		readable, err := auth.ActivityContentClause(ctx, "a", arg)
+		line := args.add(taskAnswerLine)
+		readable, err := auth.ContentReadableActivitiesSQL(ctx, `SELECT entity_id FROM receipts
+ UNION ALL SELECT proof FROM receipts WHERE evidence ? `+line, arg)
 		if err != nil {
 			return err
 		}
-		contactScope := "false"
-		if auth.ReadGranted(ctx, "contact") {
-			contactScope, err = auth.ScopeClauseFor(ctx, "contact", "p", arg)
-			if err != nil {
-				return err
-			}
-			if contactScope == "" {
-				contactScope = sqlTrue
-			}
+		contactScope, err := readableScope(ctx, auth.ReadGranted(ctx, "contact"), "contact", "p", arg)
+		if err != nil {
+			return err
 		}
-		leadScope := "false"
-		if auth.ReadGranted(ctx, "lead") {
-			leadScope, err = auth.ScopeClauseFor(ctx, "lead", "ld", arg)
-			if err != nil {
-				return err
-			}
-			if leadScope == "" {
-				leadScope = sqlTrue
-			}
+		leadScope, err := readableScope(ctx, auth.ReadGranted(ctx, "lead"), "lead", "ld", arg)
+		if err != nil {
+			return err
+		}
+		zone, err := s.zoneOf(ctx, tx)
+		if err != nil {
+			return err
 		}
 		answered, moved := args.add(taskAnsweredBy), args.add(taskMovedBy)
 		evidence := `coalesce(trail.evidence->>` + answered + `, trail.evidence->>` + moved + `)::uuid`
-		query := `SELECT a.id, trail.id, ` + evidence + `,
+		query := `WITH receipts AS MATERIALIZED (
+ SELECT trail.id, trail.entity_id, trail.occurred_at, trail.evidence, ` + evidence + ` AS proof
+ FROM audit_log trail JOIN activity a ON a.id=trail.entity_id
+ WHERE trail.entity_type='activity' AND (trail.evidence ? ` + answered + ` OR trail.evidence ? ` + moved + `)
+ AND trail.occurred_at>=` + args.add(since) + ` AND a.assignee_id=` + args.add(actor.UserID) + `
+ AND a.kind='task' AND a.is_done<>(trail.evidence ? ` + moved + `) AND a.archived_at IS NULL
+ ), permitted AS MATERIALIZED (` + readable + `)
+ SELECT a.id, trail.id, trail.proof,
     coalesce(a.subject,''), coalesce(c.full_name, lead_name.full_name, ''), trail.occurred_at, a.version, sent.occurred_at,
     CASE sent.kind WHEN 'meeting' THEN CASE WHEN sent.captured_by=` + args.add(publicBookingActor) + ` THEN ` + args.add(EvidenceBooking) + ` ELSE ` + args.add(EvidenceMeeting) + ` END WHEN 'message' THEN ` + args.add(EvidenceChat) + ` ELSE ` + args.add(EvidenceMail) + ` END,
-    trail.evidence ? ` + moved + `, coalesce((trail.evidence->>` + args.add(taskAnswerLine) + `)::int, -1), ` + storekit.TaskDueSQL("a") + `
-    FROM audit_log trail JOIN activity a ON a.id=trail.entity_id
- JOIN activity sent ON sent.id=` + evidence + `
+    trail.evidence ? ` + moved + `, coalesce((trail.evidence->>` + line + `)::int, -1), ` + storekit.TaskDueSQL("a") + `,
+    CASE WHEN sent.kind='message' AND trail.evidence ? ` + line + ` AND sent.archived_at IS NULL AND ` + auth.ContentReadableMember("sent.id", "permitted") + ` THEN sent.body END
+    FROM receipts trail JOIN activity a ON a.id=trail.entity_id
+    JOIN activity sent ON sent.id=trail.proof
     LEFT JOIN LATERAL (SELECT p.full_name FROM activity_link l JOIN contact p ON p.id=l.contact_id WHERE l.activity_id=a.id AND p.archived_at IS NULL AND (` + contactScope + `) ORDER BY p.id LIMIT 1) c ON true
     LEFT JOIN LATERAL (SELECT ld.full_name FROM activity_link l JOIN lead ld ON ld.id=l.lead_id WHERE l.activity_id=a.id AND ld.archived_at IS NULL AND (` + leadScope + `) ORDER BY ld.id LIMIT 1) lead_name ON true
-    WHERE trail.entity_type='activity' AND (trail.evidence ? ` + answered + ` OR trail.evidence ? ` + moved + `)
-      AND trail.occurred_at >= ` + args.add(since) + ` AND a.assignee_id=` + args.add(actor.UserID) + `
-      AND a.kind='task' AND a.is_done <> (trail.evidence ? ` + moved + `) AND a.archived_at IS NULL AND (` + readable + `)
+    WHERE ` + auth.ContentReadableMember("a.id", "permitted") + `
       AND NOT EXISTS (SELECT 1 FROM audit_log later WHERE later.entity_type='activity' AND later.entity_id=a.id AND (later.occurred_at,later.id)>(trail.occurred_at,trail.id)
         AND (later.after ? 'is_done' OR (trail.evidence ? ` + moved + ` AND later.after ? 'due_at')))
     ORDER BY trail.occurred_at DESC,trail.id DESC LIMIT ` + args.add(limit)
@@ -236,16 +295,9 @@ func (s *Store) RecentTaskCompletions(ctx context.Context, since time.Time, limi
 		if err != nil {
 			return err
 		}
-		candidates, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (TaskCompletion, error) {
-			var one TaskCompletion
-			err := row.Scan(&one.ID, &one.AuditID, &one.EvidenceID, &one.Subject, &one.Contact, &one.At, &one.Version, &one.WrittenAt,
-				&one.Evidence, &one.Moved, &one.quoteLine, &one.DueAt)
-			return one, err
+		out, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (TaskCompletion, error) {
+			return scanTaskCompletion(row, zone)
 		})
-		if err != nil {
-			return err
-		}
-		out, err = s.readableTaskCompletions(ctx, tx, candidates)
 		return err
 	})
 	if err != nil {
@@ -270,52 +322,23 @@ func (s *Store) markWritableCompletions(ctx context.Context, out []TaskCompletio
 	return nil
 }
 
-// chatQuote is the chat line a receipt rests on, read from the live chat only
-// when the reader may read it. An archived, restricted or erased chat, or one
-// the reader may not see, leaves the receipt without its quote.
-func chatQuote(ctx context.Context, tx pgx.Tx, one TaskCompletion) (string, error) {
-	if one.Evidence != EvidenceChat || one.quoteLine < 0 {
-		return "", nil
+func scanTaskCompletion(row pgx.CollectableRow, zone *time.Location) (TaskCompletion, error) {
+	var one TaskCompletion
+	var body *string
+	var quoteLine int
+	err := row.Scan(&one.ID, &one.AuditID, &one.EvidenceID, &one.Subject, &one.Contact, &one.At, &one.Version, &one.WrittenAt,
+		&one.Evidence, &one.Moved, &quoteLine, &one.DueAt, &body)
+	if err != nil {
+		return TaskCompletion{}, err
 	}
-	chat, err := readActivityContent(ctx, tx, ids.From[ids.ActivityKind](one.EvidenceID), storekit.LiveOnly)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
-		return "", nil
+	one.WrittenAt = one.WrittenAt.In(zone)
+	if one.DueAt != nil {
+		one.DueAt = new(one.DueAt.In(zone))
 	}
-	if err != nil || chat.Body == nil {
-		return "", err
-	}
-	lines := ChatLines(*chat.Body)
-	if one.quoteLine >= len(lines) {
-		return "", nil
-	}
-	return lines[one.quoteLine], nil
-}
-
-func (s *Store) readableTaskCompletions(ctx context.Context, tx pgx.Tx, candidates []TaskCompletion) ([]TaskCompletion, error) {
-	out := []TaskCompletion{}
-	var err error
-	zone := time.UTC
-	if s.recordZone != nil {
-		zone, err = s.recordZone(ctx, tx)
-		if err != nil {
-			return nil, err
+	if body != nil && quoteLine >= 0 {
+		if lines := ChatLines(*body); quoteLine < len(lines) {
+			one.Quote = lines[quoteLine]
 		}
 	}
-	for _, one := range candidates {
-		one.WrittenAt = one.WrittenAt.In(zone)
-		if one.DueAt != nil {
-			due := one.DueAt.In(zone)
-			one.DueAt = &due
-		}
-		if _, err := readActivityContent(ctx, tx, ids.From[ids.ActivityKind](one.ID), storekit.LiveOnly); errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
-			continue
-		} else if err != nil {
-			return nil, err
-		}
-		if one.Quote, err = chatQuote(ctx, tx, one); err != nil {
-			return nil, err
-		}
-		out = append(out, one)
-	}
-	return out, nil
+	return one, nil
 }

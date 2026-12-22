@@ -170,3 +170,127 @@ func TestInitialLeadBatchKeepsObligationsAndOnlySendsTheRemainderNextTime(t *tes
 		t.Fatalf("unexpected next batch: %+v", rows)
 	}
 }
+
+func TestOnlyACitedLeadRefusalCanReleaseItsOwnReply(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		kind, intent, quote string
+		ok                  bool
+	}{
+		{"lead", "opt_out", "no more email", true},
+		{"lead", "declined", "chose another supplier", true},
+		{"lead", "non_sales", "no more email", false},
+		{"lead", "opt_out", "no more", false},
+		{"lead", "opt_out", "send a quote for 40 seats", false},
+		{"lead", "opt_out", "Not interested", false},
+		{"lead", "opt_out", "do not email me", true},
+		{"lead", "declined", "obsolete request", false},
+		{"task", "declined", "chose another supplier", false},
+	} {
+		in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "today", Facts: []Fact{{Kind: tc.kind, ID: "subject", Summary: "Overdue", Obligation: true, BuyerEvidence: []string{"We chose another supplier, no more email.", "obsolete request"}}}}
+		switch tc.quote {
+		case "do not email me":
+			in.Facts[0].BuyerEvidence = []string{"Please do not email me again."}
+		case "Not interested":
+			in.Facts[0].BuyerEvidence = []string{"Not interested in the basic plan. Please send a quote for 40 seats."}
+		case "send a quote for 40 seats":
+			in.Facts[0].BuyerEvidence = []string{"Please send a quote for 40 seats"}
+		}
+		r, err := Prepare(in, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := r.Accept(json.RawMessage(fmt.Sprintf(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"Declined.","review":"","lead_intent":%q,"deal_quote":%q}]}`, tc.intent, tc.quote)))
+		if (err == nil) != tc.ok || tc.ok && (len(got.Decisions) != 1 || got.Decisions[0].LeadIntent != "non_sales" || got.Decisions[0].SuggestDeal) {
+			t.Errorf("%+v: %+v, %v", tc, got, err)
+		}
+	}
+}
+
+func TestPartialRefusalKeepsTheConversationAvailableForReview(t *testing.T) {
+	for _, intent := range []string{"opt_out", "declined"} {
+		f := Fact{ID: "lead", Kind: leadKind, Obligation: true, BuyerEvidence: []string{"Please cancel my order. Do not email me."}, Entries: []Entry{{Head: "RECEIVED", Record: "message"}}}
+		raw := json.RawMessage(fmt.Sprintf(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"","lead_intent":%q,"deal_quote":"Do not email me."}]}`, intent))
+		got, err := taskReview(t, Input{Language: "en", Facts: []Fact{f}}).Accept(raw)
+		if err != nil || len(got.Decisions) != 1 || got.Partial {
+			t.Fatalf("review lost: %+v %v", got, err)
+		}
+		d := got.Decisions[0]
+		if d.Action != routineAction || d.LeadIntent != unclearIntent || d.SuggestDeal || !strings.Contains(d.Why, "latest message") {
+			t.Fatalf("lost open request: %+v", d)
+		}
+		f.Obligation = false
+		quiet, err := taskReview(t, Input{Facts: []Fact{f}}).Accept(raw)
+		if err != nil || len(quiet.Decisions) != 1 || quiet.Decisions[0].Action != skipAction {
+			t.Fatalf("unexpected work: %+v %v", quiet, err)
+		}
+	}
+}
+
+func TestLeadReasonProtectsEveryPartOfTheExplanation(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 9, 9, 14, 0, 0, 0, time.UTC)
+	in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "first", Facts: []Fact{{ID: "lead:history", Kind: "lead", HistoryOnly: true}}}
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"next_step", "what_happened"} {
+		for _, value := range []string{"Call f1", strings.Repeat("x", longestReason)} {
+			raw := fmt.Sprintf(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"They met.",%q:%q}]}`, field, value)
+			if _, err := review.Accept(json.RawMessage(raw)); err == nil {
+				t.Errorf("accepted invalid %s", field)
+			}
+		}
+	}
+	out, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"They declined.","lead_engagement":"rejection","what_happened":"A seller called.","next_step":"No action."}]}`))
+	if err != nil || len(out.Decisions) != 1 || out.Decisions[0].Action != "skip" || out.Decisions[0].Engagement != "rejection" {
+		t.Fatalf("lost the refusal: %+v, %v", out, err)
+	}
+}
+
+func TestCommercialHistoryNeedsAQuoteFromThatLead(t *testing.T) {
+	t.Parallel()
+	f := Fact{Kind: leadKind, HistoryOnly: true, Entries: []Entry{{Text: "Asked for a rollout plan in July."}}}
+	m := modelDecision{DealQuote: "please send pricing", Action: actNow, Engagement: "commercial", SuggestDeal: true}
+	if d := m.grounded(&f, "en"); d.Engagement != "uncertain" || d.Action != routineAction || d.SuggestDeal {
+		t.Fatalf("unsupported: %+v", d)
+	}
+	m.DealQuote = "Asked for a rollout plan"
+	if d := m.grounded(&f, "en"); d.Engagement != "uncertain" {
+		t.Fatal("our outbound offer was treated as buyer interest")
+	}
+	f.Entries[0].Keep = true
+	if d := m.grounded(&f, "en"); d.Engagement != "commercial" || d.Action != routineAction || d.SuggestDeal {
+		t.Fatalf("supported: %+v", d)
+	}
+}
+
+func TestAnExpiredLeadWaitReplacesItsNextStepWithoutAnotherModelCall(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "one", Language: "en", Facts: []Fact{{ID: "lead:casey", Kind: leadKind}}}
+	first, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := first.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"wait","review":"2026-06-16","why":"Casey requested time to review the quote.","next_step":"No action until June 16."}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tomorrow := now.AddDate(0, 0, 1)
+	in.Prior, in.Day = &saved, tomorrow.Format(time.DateOnly)
+	review, err := Prepare(in, tomorrow)
+	if err != nil || review.NeedsModel() {
+		t.Fatalf("unchanged lead needed another assessment: %v", err)
+	}
+	result, err := review.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
+	if err != nil || len(result.Decisions) != 1 {
+		t.Fatalf("missing follow-up: %v", err)
+	}
+	d := result.Decisions[0]
+	if d.Action != checkFirst || d.Review != "" || !strings.Contains(d.NextStep, "Check") || strings.Contains(d.LeadReason(), "No action") || !strings.Contains(d.LeadReason(), "Casey") {
+		t.Fatalf("expired advice: %+v", d)
+	}
+}

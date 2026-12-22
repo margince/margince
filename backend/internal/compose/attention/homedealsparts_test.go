@@ -133,3 +133,41 @@ func TestHomeReviewReordersLeadsWithoutRemovingRoutineWork(t *testing.T) {
 		t.Fatalf("wrong lead order: %+v", rows)
 	}
 }
+
+func TestHomeCarriesOnlyTheRepresentedTasksConversation(t *testing.T) {
+	task := openapi_types.UUID(ids.NewV7())
+	mail := openapi_types.UUID(ids.NewV7())
+	other := openapi_types.UUID(ids.NewV7())
+	action := &crmcontracts.HomeDealAction{TaskId: &task, Kind: crmcontracts.HomeDealActionKindOpenTask}
+	move := &crmcontracts.WorklistMove{TaskId: &task, ActivityId: &mail, Basis: &crmcontracts.WorkEvidenceBasis{SourceActivityId: mail}, Action: crmcontracts.WorklistMoveActionDraftReply}
+	deals := []crmcontracts.HomeDealRow{{Action: action}}
+	queue := []crmcontracts.WorklistItem{
+		{Id: task.String(), Source: sourceTask, Move: move, Title: new("Send proposal")},
+		{Id: other.String(), Source: sourceTask, Move: &crmcontracts.WorklistMove{TaskId: &other}},
+	}
+	carryReviewMoves(deals, queue)
+	if action.FollowUpMove != move || action.TaskSubject == nil || *action.TaskSubject != "Send proposal" {
+		t.Fatal("deal lost the represented task's conversation")
+	}
+	deals[0].PrivateCheck = new(true)
+	action.FollowUpMove = nil
+	carryReviewMoves(deals, queue)
+	if action.FollowUpMove != nil {
+		t.Fatal("internal check offered a customer reply")
+	}
+}
+
+func TestUrgentTaskKeepsItsDrawerControlsAndCountsOnce(t *testing.T) {
+	task := openapi_types.UUID(ids.NewV7())
+	deal := ids.NewV7()
+	rows := []crmcontracts.HomeDealRow{{State: crmcontracts.HomeDealRowStateActNow, CountsForToday: true, Action: &crmcontracts.HomeDealAction{TaskId: &task, Kind: crmcontracts.HomeDealActionKindOpenTask}}}
+	queue := []crmcontracts.WorklistItem{
+		{Source: sourceTask, Id: task.String(), Subject: aboutRecord(subjectDeal, deal), Urgent: new(true)},
+		{Source: sourceTask, Id: "call", Subject: aboutRecord(subjectLead, ids.NewV7()), Urgent: new(true)},
+	}
+	other, _, _ := sortHomeDay(queue, map[ids.UUID]bool{deal: true}, map[string]bool{task.String(): true})
+	counts := homeCounts(rows, other, 0, 0, time.Time{}, time.UTC)
+	if len(other) != 2 || counts.OtherThings != 1 || counts.WorkThrough != 2 {
+		t.Fatalf("lost or double-counted task: %+v, %+v", other, counts)
+	}
+}

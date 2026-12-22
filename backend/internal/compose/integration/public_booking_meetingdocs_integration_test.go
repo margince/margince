@@ -12,6 +12,7 @@ package integration
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -50,11 +51,28 @@ type bookedMeeting struct {
 // host's calendar. The host's company owns example.com, the host's domain.
 func bookAndDeliver(t *testing.T) bookedMeeting {
 	t.Helper()
+	e, provider, deliver := openBookingPage(t)
+	return heldBooking(t, e, provider, bookOnPage(t, e, bookingSlug(t, e), deliver))
+}
+
+// openBookingPage sets up the host's booking page on the host's Google
+// calendar and starts the delivery worker. deliver runs one delivery pass.
+func openBookingPage(t *testing.T) (*apptest.AppEnv, *apptest.BookingProvider, func()) {
+	t.Helper()
 	e, provider := setupBookingProvider(t)
 	e.BootstrapWorkspace(t)
 	apptest.EnableGoogleBookingPage(t, e)
 	claimOwnDomain(t, e, "example.com")
-	deliver := startMeetingDelivery(t, e, provider)
+	if err := parkCalendarSyncs(e, clocktest.Now(t)); err != nil {
+		t.Fatal(err)
+	}
+	return e, provider, startMeetingDelivery(t, e, provider)
+}
+
+// bookOnPage books the next Monday's ten o'clock on the page with the slug as
+// an anonymous guest, delivers it, and answers the invitation's id.
+func bookOnPage(t *testing.T, e *apptest.AppEnv, slug string, deliver func()) string {
+	t.Helper()
 	start := nextMonday().Add(time.Hour)
 	booking := AnyMap{
 		"start": start, "end": start.Add(30 * time.Minute), "subject": "Intro call",
@@ -62,18 +80,23 @@ func bookAndDeliver(t *testing.T) bookedMeeting {
 		"consent": AnyMap{"policy_version": "2026-01", "wording": "Contact me about this meeting."},
 	}
 	var booked bookedInvitation
-	if status := publicCall(t, e, "POST", "/v1/public/booking/"+bookingSlug(t, e), booking, nil, &booked); status != http.StatusCreated {
+	if status := publicCall(t, e, "POST", "/v1/public/booking/"+slug, booking, nil, &booked); status != http.StatusCreated {
 		t.Fatalf("booking → %d", status)
 	}
 	deliver()
-	// A booking is for a future slot, and notes land only on a meeting that has
-	// begun. So the booked meeting is moved into the past, as the days passing
-	// would. Its calendar event keeps the booked slot.
+	return booked.Invitation.ID
+}
+
+// heldBooking reads the booked meeting and moves it into the past, as the days
+// passing would. Notes land only on a meeting that has begun. Its calendar
+// event keeps the booked slot.
+func heldBooking(t *testing.T, e *apptest.AppEnv, provider *apptest.BookingProvider, invitation string) bookedMeeting {
+	t.Helper()
 	held := clocktest.Now(t).UTC().Add(-4 * time.Hour).Truncate(time.Minute)
-	out := bookedMeeting{e: e, provider: provider, invitation: booked.Invitation.ID, start: held, after: held.Add(2 * time.Hour)}
+	out := bookedMeeting{e: e, provider: provider, invitation: invitation, start: held, after: held.Add(2 * time.Hour)}
 	if err := e.Owner.QueryRow(context.Background(), `
 		SELECT a.id, i.host_user_id, coalesce(a.subject, '') FROM activity a JOIN meeting_invitation i ON i.activity_id = a.id
-		 WHERE i.activity_id = $1`, booked.Invitation.ID).Scan(&out.meeting, &out.host, &out.subject); err != nil {
+		 WHERE i.activity_id = $1`, invitation).Scan(&out.meeting, &out.host, &out.subject); err != nil {
 		t.Fatalf("reading the booked meeting: %v", err)
 	}
 	if _, err := e.Owner.Exec(context.Background(), `UPDATE activity SET occurred_at = $1 WHERE id = $2`, held, out.meeting); err != nil {
@@ -135,17 +158,43 @@ func bookedDriveFile(id, title string) map[string]any {
 // the booking page delivered through, after the call.
 func (b bookedMeeting) syncCalendar(t *testing.T) {
 	t.Helper()
-	registry := compose.NewCaptureRegistry(b.e.Pool, b.e.Vault, compose.CaptureConfig{Now: func() time.Time { return b.after }})
-	google := &http.Client{Transport: b.provider}
-	registry.Register(gcal.New(gcal.NewOAuth(gcal.OAuthConfig{ClientID: "calendar-fixture", ClientSecret: "calendar-fixture", HTTPClient: google}), gcal.NewAPI(google, "")))
-	var connection ids.UUID
-	if err := b.e.Owner.QueryRow(context.Background(),
-		`SELECT id FROM capture_connection WHERE user_id = $1 AND provider = 'gcal'`, b.host).Scan(&connection); err != nil {
-		t.Fatalf("reading the host's calendar connection: %v", err)
-	}
-	if err := registry.SyncOnce(context.Background(), connection); err != nil {
+	if err := syncCalendarOf(b.e, b.provider, b.after, b.host, bookingAdminEmail); err != nil {
 		t.Fatalf("syncing the host's calendar: %v", err)
 	}
+}
+
+// syncCalendarOf runs one capture sync of user's Google calendar connection as
+// the account's owner reads the calendar, at the time now.
+func syncCalendarOf(e *apptest.AppEnv, provider *apptest.BookingProvider, now time.Time, user ids.UUID, account string) error {
+	provider.SetCalendar(account)
+	defer provider.SetCalendar(bookingAdminEmail)
+	registry := compose.NewCaptureRegistry(e.Pool, e.Vault, compose.CaptureConfig{Now: func() time.Time { return now }})
+	google := &http.Client{Transport: provider}
+	registry.Register(gcal.New(gcal.NewOAuth(gcal.OAuthConfig{ClientID: "calendar-fixture", ClientSecret: "calendar-fixture", HTTPClient: google}), gcal.NewAPI(google, "")))
+	var connection ids.UUID
+	if err := e.Owner.QueryRow(context.Background(),
+		`SELECT id FROM capture_connection WHERE user_id = $1 AND provider = 'gcal'`, user).Scan(&connection); err != nil {
+		return fmt.Errorf("reading the calendar connection: %w", err)
+	}
+	if err := registry.SyncOnce(context.Background(), connection); err != nil {
+		return err
+	}
+	return parkCalendarSyncs(e, now)
+}
+
+// parkCalendarSyncs schedules the next background pull of every Google
+// calendar a year after from, the frozen time the services read.
+// The test worker files an event with a plain sink.
+// A pull between a test's own syncs would add a second meeting the product never makes.
+func parkCalendarSyncs(e *apptest.AppEnv, from time.Time) error {
+	_, err := e.Owner.Exec(context.Background(), `
+		INSERT INTO capture_sync_state (connection_id, next_sync_at)
+		SELECT id, $1::timestamptz FROM capture_connection WHERE provider = 'gcal'
+		ON CONFLICT (connection_id) DO UPDATE SET next_sync_at = EXCLUDED.next_sync_at`, from.AddDate(1, 0, 0))
+	if err != nil {
+		return fmt.Errorf("parking the background calendar pulls: %w", err)
+	}
+	return nil
 }
 
 // readDocs connects the host's Google Docs on the calendar's account and runs

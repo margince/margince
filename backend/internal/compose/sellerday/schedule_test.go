@@ -4,6 +4,7 @@
 package sellerday
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -71,7 +72,7 @@ func TestDealReviewDoesNotMistakeAColleagueForABuyerReply(t *testing.T) {
 		Kind: crmcontracts.ActivityKindEmail, Direction: &direction,
 		Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &name}},
 	}
-	fact := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
+	fact := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(fact, "SENT") || !strings.Contains(fact, "by Sam (colleague)") || strings.Contains(fact, entryReceived) {
 		t.Fatalf("internal reply attributed to a customer: %q", fact)
 	}
@@ -150,7 +151,7 @@ func TestANewEnquiryOwedAReplyIsReviewedAheadOfOldQuietLeads(t *testing.T) {
 	leads = append(leads, enquiry)
 	in := homereview.Input{Reader: "rep", Revision: "1", Day: "2026-01-06", Subjects: &model.Subjects{}}
 	includeLeads(&in, leads, reader, now, time.UTC)
-	if len(in.Facts) <= 25 || slices.ContainsFunc(in.Facts, func(f homereview.Fact) bool { return f.Obligation }) {
+	if len(in.Facts) <= 25 || in.Facts[0].Record != enquiry.ID.String() || slices.ContainsFunc(in.Facts, func(f homereview.Fact) bool { return f.Obligation }) {
 		t.Fatalf("%d leads are visible, some may be obligations, so the review's lead room is never reached", len(in.Facts))
 	}
 	review, err := homereview.Prepare(in, now)
@@ -281,11 +282,11 @@ func TestAccountBriefSeparatesDatesActorsAndEvidence(t *testing.T) {
 		other:   {Activities: []crmcontracts.Activity{appointment}},
 	}
 	in := homereview.Input{Subjects: &model.Subjects{}}
-	filings := dealFilings(&in, []ids.UUID{deal.ID, other}, touches)
+	filings := dealFilings(&in, []ids.UUID{deal.ID, other}, touches, nil)
 	if len(in.Subjects.Activities) != 3 {
 		t.Fatalf("expected three distinct activities: %v", in.Subjects.Activities)
 	}
-	fact := reviewDeal(deal, reader, now, touches[deal.ID].Activities, filings, nil, time.UTC)
+	fact := reviewDeal(deal, reader, now, touches[deal.ID].Activities, filings, nil, time.UTC, time.UTC)
 	nameDealOwner(&fact, deal, map[ids.UUID]string{owner: "Sam Doe"})
 	text := factText(fact)
 	if fact.ReaderRole != "account_owner" || fact.Owner != "colleague Sam Doe" || fact.Due != "" || fact.Obligation {
@@ -305,9 +306,19 @@ func TestAColleaguesDatedCallbackDoesNotBelongToTheDealOwner(t *testing.T) {
 	reader := ids.NewV7()
 	due := time.Date(2026, 1, 5, 8, 0, 0, 0, time.UTC)
 	task := crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, OccurredAt: due.AddDate(0, -2, 0), DueAt: &due, AssigneeId: new(openapi_types.UUID(ids.NewV7())), IsDone: new(false)}
-	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []crmcontracts.Activity{task}, nil, nil, time.UTC)
+	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []crmcontracts.Activity{task}, nil, nil, time.UTC, time.UTC)
 	if !strings.Contains(factText(fact), "another seller, done=false, due 2026-01-05") || fact.Obligation || fact.Due != "" {
 		t.Fatal(fact)
+	}
+	deal := deals.HomeDeal{ID: ids.NewV7(), OwnerID: &reader}
+	history := map[ids.UUID]activities.DealActivityList{deal.ID: {Activities: []crmcontracts.Activity{task}}}
+	for name, want := range map[string]string{"Sam Doe": "colleague Sam Doe", "sam@example.org": "another seller"} {
+		input := homereview.Input{Subjects: &model.Subjects{}}
+		filings := dealFilings(&input, []ids.UUID{deal.ID}, history, map[ids.UUID]string{ids.UUID(*task.AssigneeId): name})
+		text := factText(reviewDeal(deal, reader, due, history[deal.ID].Activities, filings, nil, time.UTC, time.UTC))
+		if !strings.Contains(text, "assigned to "+want) || strings.Contains(text, "@") {
+			t.Fatalf("task assignee: %s", text)
+		}
 	}
 }
 
@@ -342,6 +353,9 @@ func TestReviewKeepsTaskDateAcrossTimeZones(t *testing.T) {
 	reader := ids.NewV7()
 	now := due.In(time.FixedZone("viewer", 7*3600))
 	task := activities.OpenTask{DueAt: &due}
+	if text := reviewTask(task, reader, now, record).Summary; !strings.Contains(text, "due at end of day") {
+		t.Fatalf("date-only task lost its timing: %s", text)
+	}
 	if got := reviewTask(task, reader, now, record).Due; got != "2026-01-05" {
 		t.Fatalf("record date %s", got)
 	}
@@ -366,5 +380,164 @@ func TestReviewDeferralAfterErasureIsBounded(t *testing.T) {
 	end := start.Add(10 * time.Minute)
 	if cleanupActive(end, &start, &end) {
 		t.Fatal("cleanup starved review")
+	}
+}
+
+func TestReviewRefusalUsesTheActualRemainingWaitAndTheLocalDay(t *testing.T) {
+	t.Parallel()
+	zone, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := time.Date(2026, 3, 29, 1, 58, 0, 0, zone)
+	day := reviewDay{local: last.Add(8 * time.Minute), lastRequest: &last, extras: []string{"one", "two"}, requested: 1}
+	check := func(daily bool, want time.Time) {
+		t.Helper()
+		_, err := day.extra()
+		limit, ok := err.(*RefreshLimit)
+		if !ok || limit.Daily != daily || limit.RetryAfter != want.Sub(day.local) {
+			t.Fatalf("wanted limit daily=%t until %s, got %#v", daily, want, err)
+		}
+	}
+	check(false, last.Add(10*time.Minute))
+	day.local = last.Add(10 * time.Minute)
+	if got, err := day.extra(); err != nil || got != "two" {
+		t.Fatalf("at cooldown boundary: %s %v", got, err)
+	}
+	day.requested = 2
+	reset := time.Date(2026, 3, 30, 0, 0, 0, 0, zone)
+	check(true, reset)
+	day.local = last.Add(14 * time.Minute)
+	check(true, reset)
+	day.requested = 1
+	last = reset.Add(-4 * time.Minute)
+	day.local = last.Add(time.Minute)
+	check(false, reset)
+}
+
+func TestHiddenReviewSharesTheRemainingHoursWithTheReader(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC)
+	last, manual := now.Add(-time.Hour), now.Add(-14*time.Minute)
+	for _, onShift := range []bool{false, true} {
+		for _, used := range []int{2, 5, reviewsPerDay} {
+			day := reviewDay{local: now, last: &last, lastRequest: &manual, onShift: onShift, used: used, triggers: dayTriggers("day"), manualHours: dayTriggers("day/manual"), extras: []string{"a", "b", "c"}, requested: 3, lastSucceeded: true}
+			var hidden reviewStamp
+			visible := reviewStamp{revision: ids.NewV7(), valid: true}
+			if _, err := day.manual(visible); err == nil {
+				t.Fatal("a visible review exceeded the manual limit")
+			}
+			key, err := day.manual(hidden)
+			if used == reviewsPerDay {
+				if err == nil || day.automatic(hidden) != "" {
+					t.Fatal("recovery exceeded the daily budget")
+				}
+				continue
+			}
+			if err != nil || key != day.manualHours[used] {
+				t.Fatalf("next hour %d: %q, %v", used, key, err)
+			}
+			day.used++
+			day.latest = key
+			day.last = &now
+			if !day.requestedRun(key) || day.requestedRun(day.manualHours[used-1]) || day.admits(day.triggers[used-1], hidden) {
+				t.Fatalf("unexpected admission for hour %d on shift %t", used, onShift)
+			}
+			if _, err := day.manual(hidden); err == nil {
+				t.Fatal("spent a second hour immediately")
+			}
+		}
+	}
+}
+
+func TestChangedAccessDropsPriorLeadAdviceBeforeReview(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	var prior publication
+	prior.Reader, prior.Day = "rep", now.Format(time.DateOnly)
+	prior.UsedTools, prior.LeadSources = true, true
+	prior.Reads = []homereview.ReadProof{{Ref: "r1", Kind: "activity", Digest: "original"}}
+	prior.LeadEvidence = map[string]string{"lead:1": "old"}
+	body, err := json.Marshal(prior)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, changed := range []bool{false, true} {
+		stamp := reviewStamp{}
+		if changed {
+			stamp.access[0] = 1
+		}
+		in := homereview.Input{Reader: "rep", Day: prior.Day}
+		if err := bindReview(&in, stamp, now, body); err != nil {
+			t.Fatal(err)
+		}
+		if (in.Prior == nil) != changed {
+			t.Fatalf("changed=%t prior=%+v", changed, in.Prior)
+		}
+	}
+}
+
+func TestHiddenHomeCanRecoverAfterTheLastWorkingHourSlot(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 4, 6, 15, 0, 0, 0, time.UTC)
+	last := now.Add(-20 * time.Minute)
+	day := reviewDay{local: now, last: &last, onShift: true, lastSucceeded: true, used: reviewsPerDay}
+	day.keys("Monday")
+	hidden := reviewStamp{revision: ids.NewV7()}
+	hidden.access[0] = 1
+	if got := day.automatic(hidden); got != day.recovery[0] {
+		t.Fatalf("no recovery after final slot: %q", got)
+	}
+	hidden.proof.Access = hidden.access
+	hidden.proof.Advice = true
+	if day.automatic(hidden) != "" {
+		t.Fatal("spent a recovery on readable advice")
+	}
+}
+
+func TestHistoricalLeadNotesAreReviewedOnceWithoutCreatingWork(t *testing.T) {
+	now := time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC)
+	reader, note := ids.NewV7(), ids.NewV7()
+	old := now.AddDate(-1, 0, 0)
+	lead := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, Source: "import", Name: "Casey", AssessmentStatus: "review", ActivityIDs: []ids.UUID{note}, LastActivityAt: &old}
+	dormant := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, Source: "import", AssessmentStatus: "dormant"}
+	in := homereview.Input{Reader: reader.String(), Day: now.Format(time.DateOnly), Revision: "review", Subjects: &model.Subjects{}}
+	includeLeads(&in, []contacts.HomeLead{dormant, lead}, reader, now, time.UTC)
+	if len(in.Facts) != 1 || !in.Facts[0].HistoryOnly || in.Facts[0].Obligation || in.Facts[0].Record != lead.ID.String() {
+		t.Fatalf("historical evidence: %+v", in.Facts)
+	}
+	a := crmcontracts.Activity{Id: openapi_types.UUID(note), OccurredAt: old, Kind: "note", Body: new("Alex met Casey at the conference. They agreed to stay in touch.")}
+	addLeadEntries(&in.Facts[0], lead, map[ids.UUID]crmcontracts.Activity{note: a}, now, nil)
+	review, err := homereview.Prepare(in, now)
+	if err != nil || !strings.Contains(review.Evidence, "stay in touch") {
+		t.Fatalf("missing note: %v", err)
+	}
+	result, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","lead_intent":"prospect","lead_engagement":"colleague","what_happened":"Alex met Casey last October.","why":"They agreed to stay in touch.","next_step":"Ask Alex about further contact."}]}`))
+	if err != nil || len(result.Decisions) != 1 {
+		t.Fatalf("review: %+v %v", result, err)
+	}
+	in.Prior = &result
+	next := now.AddDate(0, 0, 1)
+	in.Day = next.Format(time.DateOnly)
+	lead.Score, lead.ScoreReason = 10, new("department_lead_title")
+	lead.Version++
+	in.Facts = nil
+	in.Subjects = &model.Subjects{}
+	includeLeads(&in, []contacts.HomeLead{dormant, lead}, reader, next, time.UTC)
+	if len(in.Facts) != 1 {
+		t.Fatalf("rescoring added unrelated leads to the review: %+v", in.Facts)
+	}
+	addLeadEntries(&in.Facts[0], lead, map[ids.UUID]crmcontracts.Activity{note: a}, next, nil)
+	cached, err := homereview.Prepare(in, next)
+	if err != nil || cached.NeedsModel() {
+		t.Fatalf("unchanged history was not reused: %v", err)
+	}
+	saved, err := cached.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
+	if err != nil || len(saved.Decisions) != 1 || saved.Decisions[0].Engagement != "colleague" || saved.Decisions[0].LeadReason() != "Alex met Casey last October. They agreed to stay in touch. Ask Alex about further contact." || saved.First != "" {
+		t.Fatalf("cached advice: %+v %v", saved, err)
+	}
+	in.Facts[0].Entries[0].Text = "Casey wants a quote."
+	changed, err := homereview.Prepare(in, next)
+	if err != nil || !changed.NeedsModel() {
+		t.Fatalf("change missed: %v", err)
 	}
 }

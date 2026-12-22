@@ -35,6 +35,7 @@ import {
   businessReplyTitle,
 } from "./worklist.businessreply";
 import { DepartedOwnerCaption } from "./worklist.departedowner";
+import { namedMembers } from "./worklist.destinations";
 import {
   OneRowWrite,
   PutDownByThumb,
@@ -68,11 +69,6 @@ import { PreparationNote } from "./worklist.ready";
 import { type RowPlacement, rowAnswer } from "./worklist.row.answer";
 import { Rank, RowLead, RowText, titleLinks } from "./worklist.row.cells";
 import { RowTaskStep } from "./worklist.rowstep";
-
-// Preserve server order while naming each group member once.
-function namedMembers(item: WorklistItem): string[] {
-  return [...new Set(item.batch?.sample ?? [])];
-}
 
 export { OneRowWrite };
 

@@ -50,12 +50,7 @@ type AwaitingReply struct {
 	ContactID        ids.UUID
 	CompanyID        ids.UUID
 	DealID           ids.UUID
-	// Recipients is who a meeting follow-up goes to, best first; ContactID is
-	// the first of them. Empty on a sent message.
-	Recipients []ids.UUID
-	// Precision is how to read SentAt: a logged day email or a meeting dated
-	// only by day names its date, not a moment.
-	Precision string
+	Precision        string
 }
 
 // AwaitingReplies answers which messages the reader sent that are still the
@@ -256,7 +251,7 @@ func awaitingRepliesStatement(
 		return "", nil, err
 	}
 	at := fmt.Sprintf("$%d", instant)
-	sentBy := sentByReaderSQL(fmt.Sprintf("$%d", reader), fmt.Sprintf("$%d", addresses))
+	sentBy := mailAttentionScope(ctx, sentByReaderSQL(fmt.Sprintf("$%d", reader), fmt.Sprintf("$%d", addresses)), reader)
 	customer := salesLinkSQL("a", g.customer)
 	direct := scopeNothing
 	if includeCommitments {
@@ -287,7 +282,7 @@ const (
 // may not read decides nothing. A calendar copy asks nobody a question. A
 // thread key is chosen by the sender, so a later message counts only when
 // filed under the same record. Id order only picks which of our two mails waits.
-// Mail that never reached them waits on nobody.
+// Mail that never reached them, or whose own words only close the thread, waits on nobody.
 func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) string {
 	// A chat message statement gates its later rows inline, so a second use of
 	// that gate would plan it twice. A meeting answers mail, not a chat.
@@ -304,6 +299,7 @@ func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) stri
 	   AND NOT ` + calendarCopySQL + `
 	   AND ` + sentByReader + `
 	   AND NOT ` + undeliveredSQL("a") + `
+	   AND a.closes_thread IS NOT TRUE
 	   AND NOT EXISTS (SELECT 1 FROM activity later
 	                    WHERE later.archived_at IS NULL
 	                      AND ` + laterContent + `
@@ -415,7 +411,7 @@ func awaitingNeedSQL() string {
 	                WHERE sent.activity_id = c.id AND sent.contact_id IS NOT NULL OFFSET 0) sent
 	         GROUP BY 1) recipient
 	   CROSS JOIN LATERAL ` + contactLinksSQL("recipient.contact_id", "heard") + `
-	   JOIN activity later ON later.id = heard.activity_id AND later.restricted_at IS NULL
+	   JOIN activity later ON later.id = heard.activity_id AND later.restricted_at IS NULL AND later.hidden_at IS NULL
 	    AND later.occurred_at >= recipient.since -- occurred_at raw: the statement's own after-the-mail order, which this set may not narrow
 `
 }
@@ -474,27 +470,20 @@ var awaitingRepliesSQL = `
 	 ORDER BY a.occurred_at DESC, a.id DESC
 	 LIMIT %[12]d`
 
-// promiseKeptSQL is true when the reader completed a task derived from the
-// mail on alias a and has none of them open. The task stood for the follow-up
-// on the worklist, so completing it completes the reminder too.
-func promiseKeptSQL(reader string) string {
-	derived := `SELECT 1 FROM activity promise
-	    WHERE promise.source_activity_id = a.id AND promise.kind = 'task' AND ` + readersPromiseSQL("promise", reader)
-	return `(EXISTS (` + derived + ` AND promise.is_done) AND NOT EXISTS (` + derived + ` AND NOT promise.is_done))`
-}
-
-// readersPromiseSQL is a live row the reader holds. A task matched to a mail
-// by its source_activity_id is then that mail's promise. The Worklist fold
-// (attention.ownPromise) takes a task by the same terms.
-func readersPromiseSQL(alias, reader string) string {
-	return alias + `.archived_at IS NULL AND ` + alias + `.assignee_id = ` + reader
-}
-
 // threadNeedSQL names each of candidates and the live rows on its thread. A
 // statement gates that set once when its later-message and snooze-lift tests
 // read the same thread; both match by correspondence.ThreadSQL. candidates
 // names a relation with an activity's id, thread_key, kind and channel_provider.
 func threadNeedSQL(candidates string) string {
 	return `SELECT c.id FROM ` + candidates + ` c
-	 UNION SELECT t.id FROM ` + candidates + ` c JOIN activity t ON ` + correspondence.ThreadSQL("t", "c") + ` AND t.restricted_at IS NULL`
+	 UNION SELECT t.id FROM ` + candidates + ` c JOIN activity t ON ` + correspondence.ThreadSQL("t", "c") + ` AND t.restricted_at IS NULL AND t.hidden_at IS NULL`
+}
+
+// promiseKeptSQL is true when the reader completed a task derived from the
+// mail on alias a and has none of them open. The task stood for the follow-up
+// on the worklist, so completing it completes the reminder too.
+func promiseKeptSQL(reader string) string {
+	derived := `SELECT 1 FROM activity promise
+	    WHERE promise.restricted_at IS NULL AND promise.hidden_at IS NULL AND promise.source_activity_id = a.id AND promise.kind = 'task' AND ` + readersPromiseSQL("promise", reader)
+	return `(EXISTS (` + derived + ` AND promise.is_done) AND NOT EXISTS (` + derived + ` AND NOT promise.is_done))`
 }

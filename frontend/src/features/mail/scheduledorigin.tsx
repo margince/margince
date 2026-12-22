@@ -7,6 +7,7 @@ import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { deliveryUnconfirmed } from "../../lib/deliveryreason";
 import { useViewerZone } from "../../lib/viewerzone";
+import "./scheduledsends.css";
 import { ZoneAside } from "./scheduledmoment";
 import {
   SCHEDULED_SCREEN,
@@ -42,9 +43,11 @@ export function ScheduledOrigin({
   if (isUndelivered(entry)) {
     return (
       <div>
-        <UndeliveredLine send={entry} className="t-caption" />
+        <UndeliveredLine send={entry} />
         {offersTryAgain(entry) && (
-          <UndeliveredVerbs send={entry} subject={entry.subject} />
+          <div className="scheduledsends-verbs">
+            <UndeliveredVerbs send={entry} subject={entry.subject} />
+          </div>
         )}
       </div>
     );
@@ -65,7 +68,9 @@ export function ScheduledOrigin({
   return (
     <div>
       {line}
-      <UndeliveredVerbs send={entry} subject={entry.subject} />
+      <div className="scheduledsends-verbs">
+        <UndeliveredVerbs send={entry} subject={entry.subject} />
+      </div>
     </div>
   );
 }

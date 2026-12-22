@@ -17,6 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -154,5 +155,19 @@ func TestAnonymousImportedInteractionsDoNotStampTheImporter(t *testing.T) {
 		if count != 0 {
 			t.Fatalf("%s stamps %d importer participants", kind, count)
 		}
+	}
+}
+
+func TestMeetingNotesDoNotOccupyASecondSlot(t *testing.T) {
+	t.Parallel()
+	e := setupSend(t)
+	meeting := e.logMeeting(t, "", nil, storekit.SourceAuthorInput{})
+	note := e.logMeeting(t, "", nil, storekit.SourceAuthorInput{})
+	if _, err := e.owner.Exec(context.Background(), `UPDATE activity SET source_system=$2,source_id=id::text,source_activity_id=$3,meeting_status=NULL WHERE id=$1`, note, meetingoutcome.TranscriptSourceSystem, meeting); err != nil {
+		t.Fatal(err)
+	}
+	got := e.onMeetingsOf(t, e.rep)
+	if !got[meeting] || got[note] {
+		t.Fatalf("meeting list includes the wrong rows: %v", got)
 	}
 }

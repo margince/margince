@@ -162,3 +162,8 @@
   vertical-align: middle;
   margin-inline-start: var(--space-1);
 }
+
+/* The tab strip's focus holder adds no box of its own to the row it sits in. */
+.deal-tabs-focus {
+  display: contents;
+}

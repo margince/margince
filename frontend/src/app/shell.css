@@ -681,6 +681,13 @@
   z-index: var(--z-overlay);
 }
 
+/* A cap on the dark tip: the light chip of the page would hide its letter. */
+.rail .navtip .kbd {
+  background: var(--bgInkField);
+  color: var(--textOnInkField);
+  border-color: var(--textOnInkFieldQuiet);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rail .railhead,
   .rail :is(.ws-name, .ws-company, .navlabel, .navheading, .navlead) {

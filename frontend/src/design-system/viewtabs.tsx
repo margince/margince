@@ -42,7 +42,7 @@ export function ViewTabs({
   const shown = indexed.filter((tab) => !tucked.includes(tab));
   return (
     <fieldset
-      className={clippedClass("lt-views", edges)}
+      className={clippedClass("lt-views segmented", edges)}
       ref={rail}
       aria-label={label}
     >

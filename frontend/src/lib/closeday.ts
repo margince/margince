@@ -22,9 +22,8 @@ export function closeDayOf(deal: CloseFields): string | null | undefined {
   return decided(deal) ? deal.closed_at : deal.expected_close_date;
 }
 
-/** Whether closeDayOf names an instant or a calendar date. */
-export function closePrecisionOf(
-  deal: CloseFields,
-): components["schemas"]["OccurredPrecision"] {
-  return decided(deal) ? "instant" : "day";
-}
+/**
+ * Whether closeDayOf names an instant rather than a calendar date. Callers
+ * spell the precision beside the day they hand on, so it traces to that day.
+ */
+export const closeDayIsInstant = decided;

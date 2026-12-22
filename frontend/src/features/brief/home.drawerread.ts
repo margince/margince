@@ -48,7 +48,7 @@ export function drawerDeals(
   return [...active, ...previews];
 }
 
-export function useDailyRead() {
+function useDailyRead() {
   const query = useHomeDeals();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -61,27 +61,24 @@ export function useDailyRead() {
   // A cache patch moves dataUpdatedAt, so the age comes from the server's own read time.
   const staleSince =
     query.isRefetchError && data ? Date.parse(data.as_of) : undefined;
-  const day = calendarDay(new Date(now), zone);
+  const date = calendarDay(new Date(now), zone);
+  // An earlier round cannot outrank a newly published review on the same day.
+  const publication = data?.review?.revision ?? data?.review?.as_of;
+  const day = publication ? `${date}/${publication}` : date;
   const start = useRoundStart(day);
   const stale = staleSince !== undefined;
   const front = useMemo(
     () => dailyFront(data, queue, stale),
     [data, queue, stale],
   );
+  const complete = !!data && !stale && everySourceAnswered(data.sections);
   return {
     data,
     queue,
-    query,
-    front,
     now,
     staleSince,
-    round: focusRound(
-      start,
-      front.round,
-      queue,
-      !!data && !stale && everySourceAnswered(data.sections),
-    ),
-    proposal: front.round,
+    round: focusRound(start, front.round, queue, complete),
+    proposal: complete ? front.round : [],
     day,
   };
 }
@@ -95,7 +92,10 @@ export function useDrawerRead() {
     () => [
       ...queue.filter(awaitsReply),
       ...deals.filter(
-        (entry) => entry.kind === "deal" && entry.deal.state === "waiting",
+        (entry) =>
+          entry.kind === "deal" &&
+          entry.deal.state === "waiting" &&
+          entry.reviewAction !== "check",
       ),
     ],
     [queue, deals],
@@ -122,7 +122,9 @@ export function rowsOf(
     case "deals":
       return read.deals;
     case "leads":
-      return queue.filter((entry) => entry.kind === "lead");
+      return queue
+        .filter((entry) => entry.kind === "lead")
+        .sort((a, b) => a.lead.rank - b.lead.rank);
     case "decisions":
       return queue.filter(isDecision);
     case "waiting":

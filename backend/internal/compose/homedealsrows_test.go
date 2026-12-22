@@ -10,10 +10,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -104,5 +108,63 @@ func TestABuyersWordsLoggedByAColleagueAreNoColleagueTouch(t *testing.T) {
 	}
 	if by, ok := homeColleagueBy(logged(crmcontracts.ActivityKindCall, crmcontracts.ActivityDirectionInbound), ids.UUID{}); !ok || by != logger {
 		t.Errorf("a call the colleague took is credited to %v, want the colleague", by)
+	}
+}
+
+func TestHomePrivateCheckOpensOnlyItsVisibleSupportingTask(t *testing.T) {
+	deal, task, rep, assignee := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
+	why := "Ask the owner to confirm the date."
+	priority := attention.PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{
+		{ID: "deal:" + deal.String(), Action: "check", Why: why, Evidence: task.String()},
+	}}, true)
+	d := deals.HomeDeal{ID: deal, OwnerID: &rep}
+	f := homeFacts{
+		reader: rep, now: signalsNow, priorities: priority, deals: []deals.HomeDeal{d},
+		users:   map[ids.UUID]string{assignee: "Kim"},
+		sources: map[ids.UUID]activities.HomeSource{task: {ID: task, FollowUpMove: &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveActionDraftReply}, Kind: "task", TaskTitle: new("Confirm date"), TaskAssignee: &assignee, CreatedAt: signalsNow}},
+	}
+	if ids := homeCited(f); len(ids) != 1 || ids[0] != task {
+		t.Fatalf("wrong supporting activities %v", ids)
+	}
+	row := homeRowOf(f, d)
+	if row.Action != nil && row.Action.FollowUpMove != nil {
+		t.Fatal("private check offered a customer reply")
+	}
+	s := row.Source
+	if row.Sentence.Text != why || s.Ref == nil || ids.UUID(s.Ref.Id) != task || s.Kind != crmcontracts.HomeDealSourceKindTask || s.TaskAssigneeId == nil || ids.UUID(*s.TaskAssigneeId) != assignee || s.TaskAssignee == nil || *s.TaskAssignee != "Kim" || !row.CountsForToday || row.Action != nil {
+		t.Fatalf("private check: %+v, source: %+v", row, s)
+	}
+	f.reader = assignee
+	if self := homeRowOf(f, d); self.Source.TaskAssigneeId != nil {
+		t.Fatal("private check addressed to the reader")
+	}
+	f.reader = rep
+	delete(f.users, assignee)
+	if hidden := homeRowOf(f, d); hidden.Source.TaskAssigneeId != nil || hidden.Source.TaskAssignee != nil {
+		t.Fatal("hidden assignee was disclosed")
+	}
+	delete(f.sources, task)
+	if hidden := homeRowOf(f, d); hidden.Source.Ref != nil || hidden.Source.TaskTitle != nil {
+		t.Fatal("hidden task was disclosed")
+	}
+	f.sources[task] = activities.HomeSource{ID: task, Kind: "task", TaskDone: true}
+	f.priorities.ReconcileChecks(f.sources)
+	if settled := homeRowOf(f, d); settled.PrivateCheck != nil || settled.Sentence.Text == why || f.priorities.Review.Decisions[0].Action != crmcontracts.HomeDecisionActionUnknown {
+		t.Fatalf("closed task still prompts a check: %+v", settled)
+	}
+}
+
+func TestAnAdvisoryCitationCannotRetargetALiveAction(t *testing.T) {
+	deal, mail, other := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	f := homeFacts{priorities: attention.PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{
+		{ID: "deal:" + deal.String(), Action: "act", Why: "Reply on the original thread.", Evidence: other.String()},
+	}}, true), sources: map[ids.UUID]activities.HomeSource{other: {ID: other, Kind: "email"}}}
+	original := &crmcontracts.AttentionSubject{Id: openapi_types.UUID(mail), Type: crmcontracts.AttentionSubjectTypeActivity}
+	for _, kind := range []crmcontracts.HomeDealActionKind{crmcontracts.HomeDealActionKindEmail, crmcontracts.HomeDealActionKindCall, crmcontracts.HomeDealActionKindOpenTask, crmcontracts.HomeDealActionKindOpenMeetingBrief} {
+		row := crmcontracts.HomeDealRow{Id: openapi_types.UUID(deal), Source: crmcontracts.HomeDealSource{Kind: crmcontracts.HomeDealSourceKindRequest, Ref: original}, Action: &crmcontracts.HomeDealAction{Kind: kind}}
+		citeDealAdvice(f, &row)
+		if row.Source.Ref != original || row.Source.Kind != crmcontracts.HomeDealSourceKindRequest {
+			t.Fatalf("%s moved to %+v", kind, row.Source)
+		}
 	}
 }

@@ -5,6 +5,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { stubClipboard } from "../../design-system/clipboard-testing";
 import { messageText } from "../../design-system/richtext-testing";
 import { en } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
@@ -31,7 +32,8 @@ import {
 } from "../../testing/home.fixtures";
 import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
 import { BriefScreen } from "./brief";
-import { focusRound } from "./daily.round";
+import { beginRound, focusRound } from "./daily.round";
+import { DailyMoved } from "./daily.win";
 // The drawer loads on first open; a module transform outlasts the fake clock's wait.
 import "./home.drawer";
 
@@ -146,6 +148,9 @@ async function openPriority() {
   // The Daily's own row behind the drawer carries the same name.
   const drawer = await screen.findByRole("dialog");
   expect(
+    within(drawer).queryByRole("button", { name: en["daily.check.copy"] }),
+  ).toBeNull();
+  expect(
     await within(drawer).findByRole("heading", { name: "Deal a" }),
   ).not.toBeNull();
   return user;
@@ -165,6 +170,17 @@ it("opens the priority's own entry and asks for no draft on the way", async () =
   expect(
     screen.queryByRole("region", { name: en["home.draft.title"] }),
   ).toBeNull();
+});
+
+it("replaces a saved round when a new review arrives on the same day", async () => {
+  beginRound("2026-08-31", [`deal:${B}`]);
+  stubMorning();
+  await openPriority();
+  expect(
+    within(screen.getByRole("dialog"))
+      .getByRole("button", { name: new RegExp(en["daily.drawer.focus"]) })
+      .getAttribute("aria-pressed"),
+  ).toBe("true");
 });
 
 it("drafts once, and only when the reader asks for it", async () => {
@@ -285,7 +301,7 @@ it("asks the model for nothing when a lead opens, on a tab switch, or when the r
   ).toBeNull();
   await user.click(
     within(drawer).getByRole("button", {
-      name: new RegExp(`^${en["home.lead.verb.reply"]}`),
+      name: `${en["home.lead.verb.reply"]}: Ruth Calloway`,
     }),
   );
   await vi.advanceTimersByTimeAsync(1_000);
@@ -312,9 +328,12 @@ it("offers no customer draft for a recommendation to check a deal", async () => 
     </ChannelReplyHost>,
   );
   await user.click(
-    await screen.findByRole("button", { name: en["daily.check.private"] }),
+    await screen.findByRole("button", { name: en["task.next.reviewDeal"] }),
   );
   const drawer = await screen.findByRole("dialog");
+  expect(
+    within(drawer).queryByRole("button", { name: en["daily.check.copy"] }),
+  ).toBeNull();
   expect(
     await within(drawer).findByRole("heading", { name: "Deal a" }),
   ).not.toBeNull();
@@ -467,6 +486,10 @@ it("withholds round progress while missing rows may be a read failure", () => {
 it("offers a combined private note only for checks naming the same colleague", async () => {
   const rows = [A, B].map((id, rank) =>
     dealRow(id, "review", {
+      counts_for_today: false,
+      action: rank
+        ? { kind: "create_task", label: { verb: "create_task", object: "Ana" } }
+        : undefined,
       name: rank ? "Second opportunity" : "First opportunity",
       rank,
       sentence: {
@@ -474,11 +497,19 @@ it("offers a combined private note only for checks naming the same colleague", a
         made_by: "model",
         made_at: "2026-08-31T05:00:00Z",
       },
+      private_check: true,
+      source: rank
+        ? { kind: "meeting" }
+        : {
+            kind: "task",
+            task_assignee_id: uuid(8),
+            task_assignee: "Pat Reed",
+            task_title: "Confirm timing",
+          },
       colleague: {
-        last_contact: {
-          by: { id: uuid(8), name: "Pat Reed" },
-          kind: "call",
-          at: "2026-08-31T05:00:00Z",
+        answering: {
+          id: rank ? uuid(8) : uuid(9),
+          name: rank ? "Pat Reed" : "Alex Lee",
         },
       },
     }),
@@ -501,10 +532,67 @@ it("offers a combined private note only for checks naming the same colleague", a
     await screen.findByRole("button", { name: "Check with Pat Reed" }),
   );
   const drawer = within(await screen.findByRole("dialog"));
+  const clipboard = stubClipboard("accepts");
+  const first = drawer.getByRole("textbox", { name: en["daily.check.copy"] });
+  expect(first).toHaveProperty(
+    "value",
+    "Pat Reed, any update on “Confirm timing” for First opportunity? What’s the next step?",
+  );
+  await user.clear(first);
+  await user.type(first, "Any news yet?");
+  const both = await drawer.findByRole("button", {
+    name: en["daily.check.both"],
+  });
+  await user.click(both);
+  expect(clipboard.written).toEqual([
+    "Any news yet?\n\nPat Reed, where do things stand on Second opportunity? What’s the next step?",
+  ]);
+});
+
+it("keeps a verified deal attachment separate from milestones and active follow-ups", () => {
+  const sent = {
+    ...sentFollowUp(),
+    email_summary: {
+      activity_id: S,
+      subject: "Service quote",
+      preview: "See attached",
+      occurred_at: "2026-08-23T06:30:00Z",
+      occurred_precision: "instant",
+      direction: "outbound",
+      counterparty: "Ana",
+      attachment_count: 1,
+      move: "waiting_for_them",
+      display_status: "team",
+      version: 1,
+    },
+  } as const;
+  const day = homeDeals([], [sent, sent]);
+  const { rerender } = render(<DailyMoved data={day} />);
+  expect(screen.getAllByText("Service quote")).toHaveLength(1);
+  expect(screen.getByText(en["daily.moved.awaiting"])).toBeTruthy();
+  expect(screen.queryByText(en["daily.moved.title"])).toBeNull();
   expect(
-    await drawer.findByRole("button", { name: en["daily.check.both"] }),
-  ).toBeTruthy();
-  expect(
-    drawer.getByText("Ask Pat Reed for scope.", { selector: "p" }),
-  ).toBeTruthy();
+    screen
+      .getByRole("link", { name: en["daily.moved.mail"] })
+      .getAttribute("href"),
+  ).toContain(S);
+  rerender(<DailyMoved data={{ ...day, review: reviewFirst(`sent:${S}`) }} />);
+  expect(screen.queryByText("Service quote")).toBeNull();
+  for (const mail of [
+    { attachment_count: 0 },
+    { display_status: "withheld" as const },
+    { direction: "inbound" as const },
+    { occurred_at: "2026-06-01T00:00:00Z" },
+    { occurred_at: "2026-09-01T00:00:00Z" },
+  ]) {
+    rerender(
+      <DailyMoved
+        data={homeDeals(
+          [],
+          [{ ...sent, email_summary: { ...sent.email_summary, ...mail } }],
+        )}
+      />,
+    );
+    expect(screen.queryByText("Service quote")).toBeNull();
+  }
 });

@@ -28,9 +28,10 @@ import {
   EmptyCreateLink,
   lastActivityColumn,
   ownerColumn,
+  recordListOrder,
 } from "../../components/recordlist";
 import { Badge } from "../../design-system/atoms";
-import { ABSENT } from "../../format/absent";
+import { ListName, WithheldCell } from "../../design-system/listtable";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
@@ -87,20 +88,13 @@ async function fetchProjectsPage(
 // A null company_id is a hidden customer only when masked_fields says so;
 // otherwise the project has none, as on the project page. The desktop cell
 // sits outside the row's link, so it links to the company.
-function ProjectCompanyCell({
-  project,
-  none,
-  asText,
-}: Readonly<{ project: Project; none: ReactNode; asText?: boolean }>) {
-  const t = useT();
+function projectCompanyCell(project: Project, asText = false): ReactNode {
   if (project.company_id) {
     return <EntityRef kind="company" id={project.company_id} asText={asText} />;
   }
   return project.masked_fields?.includes("company_id") ? (
-    <span data-testid="project-company-withheld">{t("state.withheld")}</span>
-  ) : (
-    none
-  );
+    <WithheldCell />
+  ) : null;
 }
 
 /**
@@ -182,6 +176,7 @@ export function ProjectsScreen({
         title={pageName}
         state={state}
         unit="unit.projects"
+        order={recordListOrder(t)}
         action={createAction}
         searchHint="project.searchHint"
         emptyAction={
@@ -194,13 +189,16 @@ export function ProjectsScreen({
         columns={[
           {
             key: "name",
-            header: t("project.name"),
+            header: t("contacts.name"),
             cell: (project: Project) => (
-              <span className="project-name-cell">
-                <strong>{project.name}</strong>
+              <ListName
+                kind="project"
+                identity={project.id}
+                name={project.name}
+              >
                 {project.key && <ProjectKeyTag projectKey={project.key} />}
                 {project.archived_at && <ArchivedBadge />}
-              </span>
+              </ListName>
             ),
             sort: "name",
             fixed: true,
@@ -208,20 +206,14 @@ export function ProjectsScreen({
           {
             key: "company",
             header: t("project.company"),
-            cell: (project: Project) => (
-              <ProjectCompanyCell
-                project={project}
-                none={<span data-testid="project-company-none">{ABSENT}</span>}
-              />
-            ),
+            cell: (project: Project) => projectCompanyCell(project),
             // By the company's NAME. One outside this reader's scope orders
             // the page by nothing rather than by a name it withholds.
             sort: "company_id",
+            sortValue: (project: Project) => project.company_id,
+            holds: "company",
             phone: "caption",
-            // A project with no company leaves the phone caption, not a dash.
-            folded: (project: Project) => (
-              <ProjectCompanyCell project={project} none={null} asText />
-            ),
+            folded: (project: Project) => projectCompanyCell(project, true),
           },
           {
             key: "phase",

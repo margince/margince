@@ -151,6 +151,8 @@ export const ACTION_ICONS = {
   viewDetails: Eye,
   ready: CircleCheckBig,
   meetingHeld: CalendarCheck,
+  meetingNoShow: UserRoundX,
+  meetingRescheduled: CalendarClock,
   meetingCanceled: CalendarX2,
   createCompany: Building2,
   keepAsVendor: Store,

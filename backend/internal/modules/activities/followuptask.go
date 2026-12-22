@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -145,7 +146,10 @@ func prepareLoggedActivity(ctx context.Context, tx pgx.Tx, in *LogActivityInput)
 		return err
 	}
 	if err := prepareFollowUpSource(ctx, tx, in); err != nil {
-		return err
+		if !optionalReviewEvidence(*in, err) {
+			return err
+		}
+		in.SourceActivityID = nil
 	}
 	if err := admitTaskTime(in); err != nil {
 		return err
@@ -190,4 +194,17 @@ func (s *Store) writeOutcomeFollowUp(ctx context.Context, tx pgx.Tx, meeting crm
 	followUp.SourceActivityID = new(ids.UUID(meeting.Id))
 	_, _, err = s.logActivityAndReadTranscript(ctx, tx, followUp)
 	return err
+}
+
+// The review still belongs to its holder if access changes before approval.
+// Its deal link and dedupe key stand independently of the evidence.
+func optionalReviewEvidence(in LogActivityInput, err error) bool {
+	if in.SourceSystem == nil || *in.SourceSystem != provenance.OvernightReconcileSource ||
+		in.Source != provenance.OvernightReconcileSource || in.Kind != string(crmcontracts.ActivityKindTask) || in.SourceActivityID == nil ||
+		len(in.Links) != 1 || in.Links[0].EntityType != linkEntityDeal {
+		return false
+	}
+	var field *followUpFieldError
+	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) ||
+		errors.Is(err, apperrors.ErrPermissionDenied) || errors.As(err, &field) && field.Field == fieldAssignee
 }

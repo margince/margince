@@ -294,12 +294,11 @@ func (c *Connector) HealthCheck(ctx context.Context, auth connector.Auth) error 
 	if err := json.Unmarshal(auth, &creds); err != nil {
 		return fmt.Errorf("imap: malformed auth bundle: %w", err)
 	}
-	client, _, err := c.dial(ctx, creds)
+	_, _, end, err := c.boundedSession(ctx, creds, pullDeadline)
 	if err != nil {
 		return err
 	}
-	//craft:ignore swallowed-errors best-effort close of the health probe session — the login answered the question
-	_ = client.Close()
+	end()
 	return nil
 }
 
@@ -382,8 +381,8 @@ func boundedWindow(requested int) uint32 {
 // \Noselect mailboxes are dropped. They are hierarchy nodes rather than places
 // mail sits — a folder that cannot be opened cannot hold a message to exclude —
 // and offering one gives somebody a choice that excludes nothing.
-// Never truncated: LIST "" "*" is one command for the whole account, so this
-// walk has no budget to run out of.
+// Never truncated: a listing past the session's time or read budget fails
+// rather than answering part of the account.
 func (c *Connector) ListContainers(
 	ctx context.Context, auth connector.Auth,
 ) ([]connector.NamedContainer, bool, error) {
@@ -391,12 +390,11 @@ func (c *Connector) ListContainers(
 	if err := json.Unmarshal(auth, &creds); err != nil {
 		return nil, false, fmt.Errorf("imap: malformed auth bundle: %w", err)
 	}
-	client, _, err := c.dial(ctx, creds)
+	client, _, end, err := c.boundedSession(ctx, creds, pullDeadline)
 	if err != nil {
 		return nil, false, err
 	}
-	//craft:ignore swallowed-errors best-effort close of the listing session — the LIST below answered the question
-	defer func() { _ = client.Close() }()
+	defer end()
 
 	mailboxes, err := client.List("", "*", nil).Collect()
 	if err != nil {

@@ -56,7 +56,11 @@ func (s *Store) GetEmailPresentation(ctx context.Context, id ids.ActivityID, thr
 	}
 	var out crmcontracts.EmailPresentation
 	err := s.tx(ctx, func(tx pgx.Tx) (err error) {
-		out, err = readEmailPresentation(ctx, tx, id, threadCursor, s.now())
+		asOf := s.now()
+		out, err = readEmailPresentation(ctx, tx, id, threadCursor, asOf)
+		if err == nil && out.Access.ContentState == crmcontracts.EmailAccessContentStateAvailable {
+			err = privateMailAttention(ctx, tx, id.UUID, asOf, &out)
+		}
 		return err
 	})
 	return out, err

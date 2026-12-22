@@ -133,6 +133,7 @@ type ActivityFields struct {
 
 // MailEnvelope is what one mail's headers and body say, before any judgement.
 type MailEnvelope struct {
+	AttestedFrom string `json:"-"`
 	// DirectRecipients preserves To separately from copied readers.
 	DirectRecipients []string
 	CopyRecipients   []string

@@ -403,9 +403,3 @@ func (w Waiting) CardsAmong(
 	}
 	return served, nil
 }
-
-// init binds the own-domain list for the activities reads that have no store.
-// The History mail badge then tests a colleague's invitation as the Worklist does.
-func init() {
-	activities.UseColleagueDomains(capture.TrustedColleagueDomainsTx)
-}

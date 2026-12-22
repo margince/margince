@@ -97,6 +97,7 @@ func TestEveryJudgelessCaseFailsTheWrongAnswerItsJudgeCaught(t *testing.T) {
 	maps.Copy(proofs, semanticProofs(t, scenarios))
 	maps.Copy(proofs, lifecycleProofs(t, scenarios))
 	maps.Copy(proofs, homeProofs(t, scenarios))
+	maps.Copy(proofs, ownerMailProofs(t, scenarios))
 	for name, sc := range scenarios {
 		if _, proven := proofs[name]; !sc.Expect.Judged() && !proven {
 			t.Errorf("%s declares judge: none and has no proof here that its check refuses a wrong answer", name)
@@ -155,6 +156,55 @@ func judgelessProofs() map[string]judgelessProof {
 		extractionProofs(), emptyAnswerProofs(), blankPageProofs(), stageClaimProofs(), tagSuggestProofs(), settlementProofs(), classifyReplyProofs(),
 	} {
 		maps.Copy(proofs, set)
+	}
+	return proofs
+}
+
+// ownerMailProofs derives each mail case's proof from its site and expected
+// answer. An action case names the sentence a model would cite, because a cited
+// clause must be a sentence of that very message.
+func ownerMailProofs(t *testing.T, scenarios map[string]aicert.Scenario) map[string]judgelessProof {
+	t.Helper()
+	const work = `{"work":"yes","protection":"no","action":"no","topic":"business","kind":"none","clause":""}`
+	const skip = `{"work":"no","protection":"no","action":"no","topic":"other","kind":"none","clause":""}`
+	clauses := map[string]string{
+		"action_check_specific":                "Please approve the release plan by Friday.",
+		"action_check_ordinary":                "No reply needed.",
+		"action_check_outbound_promise":        "I know you head back soon, so I'll speak with the colleagues involved and update you by the end of today.",
+		"action_check_outbound_asks_buyer":     "Could you send me two or three dates in the first half of the month that suit your team?",
+		"action_check_supplier_pitch_question": "Does your team have a current or upcoming need for this type of product?",
+		"action_check_vietnamese_request":      "Anh gửi giúp em báo giá gói triển khai trước thứ Sáu nhé.",
+		"passage_specific":                     "Could you send your feedback by Thursday?",
+		"passage_ordinary":                     "No reply needed.",
+		"passage_long_newsletter":              "A warehouse robotics startup closed a large round this week and plans to expand into three new markets next year, according to sources close to the round.",
+		"passage_long_mail_last_line":          "One question before the steering meeting: could you confirm whether your technician can be on site on 14 January for the go-live?",
+	}
+	proofs := make(map[string]judgelessProof)
+	for name, sc := range scenarios {
+		if sc.Task != "mail_assessment" {
+			continue
+		}
+		yes, no := work, skip
+		switch sc.Site {
+		case "privacy":
+			yes, no = "1", "0"
+		case "action_check", "passage":
+			clause, ok := clauses[name]
+			if !ok {
+				t.Errorf("%s: name the sentence a model would cite", name)
+				continue
+			}
+			kind := "request"
+			if strings.Contains(name, "outbound") {
+				kind = "promise"
+			}
+			yes = mustJSON(map[string]string{"work": "yes", "protection": "no", "action": "yes", "topic": "business", "kind": kind, "clause": clause})
+		}
+		if fixtureValue[string](t, sc.Expect.Answer) == "yes" {
+			proofs[name] = judgelessProof{correct: literal(yes), wrong: literal(no), wantWrong: aitasks.OutcomeWrongAnswer}
+		} else {
+			proofs[name] = judgelessProof{correct: literal(no), wrong: literal(yes), wantWrong: aitasks.OutcomeWrongAnswer}
+		}
 	}
 	return proofs
 }
@@ -575,7 +625,7 @@ func documentReading(fields []string, stated map[string]string) func([]string) s
 // blankPageProofs covers the readings of a page that holds nothing asked for,
 // each against the most plausible thing to invent from it.
 func blankPageProofs() map[string]judgelessProof {
-	dealFacts := []string{"name", "amount", "currency", "expected_close_date"}
+	dealFacts := []string{"name", "amount", "currency", "expected_close_date", "work_starts_on", "billing_months", "billing_model"}
 	chat := []string{"chat_text", "counterparty_name", "counterparty_phone"}
 	return map[string]judgelessProof{
 		"attached_document_states_none_of_them": {

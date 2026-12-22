@@ -97,6 +97,8 @@ function mountWith(
   );
 }
 
+const ROW_MENU = { name: "Actions for The renewal quote" };
+
 const attemptLine =
   "Not sent yet. Margince will try again (3 of 10 attempts made).";
 
@@ -111,6 +113,7 @@ afterEach(() => {
 });
 
 it("says on the queue row that a message has not reached the provider, with both actions", async () => {
+  const user = userEvent.setup();
   stubQueue([FIRED]);
   mountWith(<ScheduledSendsScreen />);
   expect(await screen.findByText(attemptLine)).toBeTruthy();
@@ -120,8 +123,9 @@ it("says on the queue row that a message has not reached the provider, with both
       name: `${en["sched.retryNow"]}: The renewal quote`,
     }),
   ).toBeTruthy();
+  await user.click(screen.getByRole("button", ROW_MENU));
   expect(
-    screen.getByRole("button", {
+    await screen.findByRole("button", {
       name: `${en["sched.cancelSending"]}: The renewal quote`,
     }),
   ).toBeTruthy();
@@ -143,11 +147,7 @@ it("keeps the handed-over line, and offers only Try again, once the handover sta
       name: `${en["sched.retryNow"]}: The renewal quote`,
     }),
   ).toBeTruthy();
-  expect(
-    screen.queryByRole("button", {
-      name: new RegExp(en["sched.cancelSending"]),
-    }),
-  ).toBeNull();
+  expect(screen.queryByRole("button", ROW_MENU)).toBeNull();
 });
 
 it("offers no action on a channel reply once the handover started", async () => {
@@ -196,6 +196,11 @@ it("stops the delivery from the queue row and says the message is back in drafts
   mountWith(<ScheduledSendsScreen />);
   await user.click(
     await screen.findByRole("button", {
+      name: "Actions for The renewal quote",
+    }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
       name: new RegExp(en["sched.cancelSending"]),
     }),
   );
@@ -227,6 +232,11 @@ it("shows the server's sentence when the message is already on its way", async (
   mountWith(<ScheduledSendsScreen />);
   await user.click(
     await screen.findByRole("button", {
+      name: "Actions for The renewal quote",
+    }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
       name: new RegExp(en["sched.cancelSending"]),
     }),
   );
@@ -234,6 +244,7 @@ it("shows the server's sentence when the message is already on its way", async (
 });
 
 it("says on the thread's origin line that the message has not left, with both actions", async () => {
+  const user = userEvent.setup();
   stubQueue([FIRED]);
   mountWith(<ScheduledOrigin activityId={COPY} />);
   expect(await screen.findByText(attemptLine)).toBeTruthy();
@@ -242,8 +253,9 @@ it("says on the thread's origin line that the message has not left, with both ac
       name: `${en["sched.retryNow"]}: The renewal quote`,
     }),
   ).toBeTruthy();
+  await user.click(screen.getByRole("button", ROW_MENU));
   expect(
-    screen.getByRole("button", {
+    await screen.findByRole("button", {
       name: `${en["sched.cancelSending"]}: The renewal quote`,
     }),
   ).toBeTruthy();
@@ -253,7 +265,7 @@ it("keeps the sent-from line on the thread, with only Try again, once the handov
   stubQueue([HANDED_OVER]);
   mountWith(<ScheduledOrigin activityId={COPY} />);
   expect(
-    await screen.findByText(/^Sent from the scheduled email for/),
+    await screen.findByText(/^Sent from the scheduled message for/),
   ).toBeTruthy();
   expect(screen.queryByText(attemptLine)).toBeNull();
   expect(
@@ -261,11 +273,7 @@ it("keeps the sent-from line on the thread, with only Try again, once the handov
       name: `${en["sched.retryNow"]}: The renewal quote`,
     }),
   ).toBeTruthy();
-  expect(
-    screen.queryByRole("button", {
-      name: new RegExp(en["sched.cancelSending"]),
-    }),
-  ).toBeNull();
+  expect(screen.queryByRole("button", ROW_MENU)).toBeNull();
 });
 
 it("stops the delivery from the thread's origin line", async () => {
@@ -277,6 +285,11 @@ it("stops the delivery from the thread's origin line", async () => {
       }),
   });
   mountWith(<ScheduledOrigin activityId={COPY} />);
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Actions for The renewal quote",
+    }),
+  );
   await user.click(
     await screen.findByRole("button", {
       name: new RegExp(en["sched.cancelSending"]),
@@ -295,22 +308,14 @@ it("keeps the not-sent-yet line but offers no action on a message the server wil
   expect(
     screen.queryByRole("button", { name: new RegExp(en["sched.retryNow"]) }),
   ).toBeNull();
-  expect(
-    screen.queryByRole("button", {
-      name: new RegExp(en["sched.cancelSending"]),
-    }),
-  ).toBeNull();
+  expect(screen.queryByRole("button", ROW_MENU)).toBeNull();
 });
 
 it("keeps the not-sent-yet line on the thread but offers no action the server refuses", async () => {
   stubQueue([AGENT_WROTE]);
   mountWith(<ScheduledOrigin activityId={COPY} />);
   expect(await screen.findByText(attemptLine)).toBeTruthy();
-  expect(
-    screen.queryByRole("button", {
-      name: new RegExp(en["sched.cancelSending"]),
-    }),
-  ).toBeNull();
+  expect(screen.queryByRole("button", ROW_MENU)).toBeNull();
 });
 
 it("reads the stopped message's body again, so an open drawer drops the archived copy", async () => {
@@ -326,6 +331,11 @@ it("reads the stopped message's body again, so an open drawer drops the archived
   });
   client.setQueryData(emailPresentationKey(COPY), { body: "archived" });
   mountWith(<ScheduledOrigin activityId={COPY} />, client);
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Actions for The renewal quote",
+    }),
+  );
   await user.click(
     await screen.findByRole("button", {
       name: new RegExp(en["sched.cancelSending"]),

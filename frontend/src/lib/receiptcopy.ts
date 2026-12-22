@@ -55,9 +55,12 @@ export function receiptSummary(
 function dateSummaryKey(receipt: Receipt): MessageKey {
   const reversed = receipt.review?.reversed || receipt.undo?.reversed;
   if (receipt.kind === VERDICT_DATE) {
-    return reversed
-      ? "home.receipt.verdictDateReverted"
-      : "home.receipt.verdictDate";
+    if (reversed) return "home.receipt.verdictDateReverted";
+    if (receipt.review?.can_accept === false)
+      return "home.receipt.previousDate";
+    return receipt.customer_quote
+      ? "home.receipt.verdictDate"
+      : "home.receipt.date";
   }
   if (reversed) return "home.receipt.dateReverted";
   return receipt.review?.accepted

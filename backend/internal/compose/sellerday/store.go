@@ -24,29 +24,82 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+type savedReview struct {
+	Access [sha256.Size]byte
+	Advice bool
+}
+
 type reviewStamp struct {
+	proof                      savedReview
 	reader, passport, revision ids.UUID
-	cursor, access             [sha256.Size]byte
+	cursor, access, saved      [sha256.Size]byte
 	valid                      bool
 	canQualify                 bool
 	next                       int64
 }
 
-// Content changes request another review. Access changes also hide the last one.
-const reviewStampSQL = `
- SELECT g.passport_id, ` + homeDayCounterSQL + `,
-    (SELECT COALESCE(sum(access_version),0) FROM home_day_version_everyone),
-    COALESCE((SELECT min(expires_at) FROM record_grant WHERE expires_at > $3
-      AND ((subject_type='user' AND subject_id=$1) OR
-           (subject_type='team' AND subject_id=ANY($4::uuid[])))), 'epoch'),
-    COALESCE(r.revision,'00000000-0000-0000-0000-000000000000'),
-    COALESCE((extract(epoch FROM r.next_at)*1000000)::bigint,0), r.cursor_hash, coalesce(r.next_at > $3,false), CASE WHEN $5 THEN r.result END
+// Reuse the same cursor for a single read and the entire scheduling pass.
+// Older publications use this byte format including microseconds at expiry.
+const reviewCursorSQL = `sha256(convert_to(concat_ws('/',g.user_id,g.passport_id,
+    (` + homeDayCounterSQL + `)::bigint, (extract(epoch FROM expiry.until)*1000000)::bigint),'UTF8'))`
+
+const reviewNowParam = "now"
+
+const reviewGrantSQL = `
  FROM agent_standing_grant g
  JOIN passport p ON p.id=g.passport_id AND p.on_behalf_of=g.user_id
  LEFT JOIN home_review r ON r.user_id=g.user_id
- WHERE g.user_id=$1 AND g.agent_spec=$2 AND g.state='granted'
- AND p.revoked_at IS NULL AND p.expires_at>greatest($3,clock_timestamp())
+ CROSS JOIN LATERAL (
+    SELECT COALESCE(min(expires_at),'epoch') AS until FROM record_grant
+    WHERE expires_at > @now AND ((subject_type='user' AND subject_id=g.user_id)
+      OR (subject_type='team' AND subject_id=ANY(`
+
+const liveReviewSQL = `)))) expiry
+ WHERE g.agent_spec=@spec AND g.state='granted'
+ AND p.revoked_at IS NULL AND p.expires_at>greatest(@now,clock_timestamp())
  AND 'read'=ANY(p.scopes)`
+
+const reviewColumnsSQL = `
+ SELECT g.user_id, g.passport_id, ` + reviewCursorSQL + `,
+    (SELECT COALESCE(sum(access_version),0) FROM home_day_version_everyone), expiry.until,
+    COALESCE(r.revision,'00000000-0000-0000-0000-000000000000'),
+    COALESCE((extract(epoch FROM r.next_at)*1000000)::bigint,0), r.cursor_hash, coalesce(r.next_at > @now,false),
+    COALESCE(r.proof, home_review_proof(r.result), '{}'::jsonb),
+    CASE WHEN @withResult THEN r.result END
+ `
+
+const reviewStampSQL = reviewColumnsSQL + reviewGrantSQL + `@teams::uuid[]` + liveReviewSQL + ` AND g.user_id=@reader`
+
+const fleetGrantSQL = reviewGrantSQL + `ARRAY(
+   SELECT m.team_id FROM team_membership m JOIN team t ON t.id=m.team_id
+   WHERE m.user_id=g.user_id AND t.archived_at IS NULL)
+ ` + liveReviewSQL
+
+type reviewSeat struct {
+	UserID     ids.UserID
+	PassportID ids.PassportID
+}
+
+// This selects work only. seedReview authenticates each candidate again.
+func (s Scheduler) dueReviews(ctx context.Context, now time.Time, spec string) ([]reviewSeat, error) {
+	if err := auth.RequireSystem(ctx); err != nil {
+		return nil, err
+	}
+	// A team array lets the grant subject index serve both branches.
+	const query = `SELECT g.user_id,g.passport_id` + fleetGrantSQL + `
+ AND (r.next_at IS NULL OR r.next_at<=@now OR r.cursor_hash<>` + reviewCursorSQL + `)
+ ORDER BY g.user_id`
+	var seats []reviewSeat
+	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, query, pgx.NamedArgs{reviewNowParam: now, "spec": spec})
+		if err != nil {
+			return err
+		}
+		seats, err = pgx.CollectRows(rows, pgx.RowToStructByPos[reviewSeat])
+		return err
+	})
+	return seats, err
+}
 
 // Read holds the grant and publication from the same snapshot.
 type Read struct {
@@ -61,24 +114,33 @@ func (r *Read) Queue(ctx context.Context, batch *pgx.Batch, now time.Time, withR
 		(actor.ActsAsItsUser() && !actor.Scopes.Has(principal.ScopeRead)) {
 		return
 	}
-	batch.Queue(reviewStampSQL, actor.UserID, runner.HomeReviewSpec().Name, now, actor.TeamIDs, withResult).QueryRow(func(row pgx.Row) error {
-		var cursor []byte
-		var counter, access int64
-		var until time.Time
-		stamp := reviewStamp{reader: actor.UserID, canQualify: auth.Allows(ctx, "lead", principal.ActionUpdate) && auth.Allows(ctx, "contact", principal.ActionCreate) && auth.Allows(ctx, "deal", principal.ActionCreate)}
-		err := row.Scan(&stamp.passport, &counter, &access, &until, &stamp.revision, &stamp.next, &cursor, &stamp.valid, &r.body)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
+	batch.Queue(reviewStampSQL, pgx.NamedArgs{"reader": actor.UserID, "spec": runner.HomeReviewSpec().Name, reviewNowParam: now, "teams": actor.TeamIDs, "withResult": withResult}).QueryRow(func(row pgx.Row) error {
+		if err := r.scan(row); err != nil {
+			return err
 		}
-		if err != nil {
-			return fmt.Errorf("read Home review version: %w", err)
-		}
-		stamp.cursor = sha256.Sum256(fmt.Appendf(nil, "%s/%s/%d/%d", stamp.reader, stamp.passport, counter, until.UnixMicro()))
-		stamp.access = sha256.Sum256(fmt.Appendf(nil, "%s/%s/%d/%d", stamp.reader, stamp.passport, access, until.UnixMicro()))
-		stamp.valid = stamp.valid && bytes.Equal(cursor, stamp.cursor[:])
-		r.stamp = stamp
+		r.stamp.canQualify = auth.Allows(ctx, "lead", principal.ActionUpdate) && auth.Allows(ctx, "contact", principal.ActionCreate) && auth.Allows(ctx, "deal", principal.ActionCreate)
 		return nil
 	})
+}
+
+func (r *Read) scan(row pgx.Row) error {
+	var cursor, current []byte
+	var access int64
+	var until time.Time
+	var stamp reviewStamp
+	err := row.Scan(&stamp.reader, &stamp.passport, &current, &access, &until, &stamp.revision, &stamp.next, &cursor, &stamp.valid, &stamp.proof, &r.body)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("read Home review version: %w", err)
+	}
+	copy(stamp.cursor[:], current)
+	copy(stamp.saved[:], cursor)
+	stamp.access = sha256.Sum256(fmt.Appendf(nil, "%s/%s/%d/%d", stamp.reader, stamp.passport, access, until.UnixMicro()))
+	stamp.valid = stamp.valid && bytes.Equal(cursor, stamp.cursor[:])
+	r.stamp = stamp
+	return nil
 }
 
 func readReviewStamp(ctx context.Context, tx pgx.Tx, now time.Time, withResult bool) (reviewStamp, []byte, error) {
@@ -103,6 +165,16 @@ type publication struct {
 	Access [sha256.Size]byte
 }
 
+// Legacy advice without an access proof is valid only for the exact snapshot.
+func (s reviewStamp) authorized() bool {
+	access := s.proof.Access
+	return !s.revision.IsZero() && (access == s.access || (access == [sha256.Size]byte{} && s.valid))
+}
+
+func (s reviewStamp) readable() bool {
+	return s.authorized() && (s.valid || s.proof.Advice)
+}
+
 // Result can still display the last review while its replacement is pending.
 func (r Read) Result() (homereview.Result, bool, error) {
 	if !r.Granted() || len(r.body) == 0 {
@@ -115,11 +187,7 @@ func (r Read) Result() (homereview.Result, bool, error) {
 	if result.Reader != r.stamp.reader.String() || result.Revision != r.stamp.revision.String() {
 		return homereview.Result{}, false, nil
 	}
-	// Older publications have only the exact snapshot check.
-	if result.Access != r.stamp.access && (result.Access != [sha256.Size]byte{} || !r.Current()) {
-		return homereview.Result{}, false, nil
-	}
-	if !r.Current() && len(result.Decisions) == 0 {
+	if !result.SourcesKnown() || !r.stamp.readable() || result.Access != r.stamp.proof.Access {
 		return homereview.Result{}, false, nil
 	}
 	if !r.stamp.canQualify {
@@ -147,7 +215,7 @@ func (s reviewStamp) check(ctx context.Context, tx pgx.Tx, now time.Time) error 
 	return nil
 }
 
-func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.Result, now, next time.Time) error {
+func (s reviewStamp) lockPublication(ctx context.Context, tx pgx.Tx, result homereview.Result, now time.Time) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !actor.ActsAsItsUser() || actor.PassportID != s.passport || actor.UserID != s.reader ||
 		result.Reader != s.reader.String() {
@@ -161,7 +229,29 @@ func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.R
 	if _, err := tx.Exec(ctx, `LOCK TABLE home_review IN ROW EXCLUSIVE MODE`); err != nil {
 		return err
 	}
-	if err := s.check(ctx, tx, now); err != nil {
+	return s.check(ctx, tx, now)
+}
+
+// A verified publication with unchanged access only needs a fresh cursor.
+// Leave the prepared time, forecast and stored model response untouched.
+func (s reviewStamp) confirm(ctx context.Context, tx pgx.Tx, result homereview.Result, now time.Time) error {
+	if err := s.lockPublication(ctx, tx, result, now); err != nil {
+		return err
+	}
+	tag, err := tx.Exec(ctx, `UPDATE home_review SET cursor_hash=$1
+	WHERE user_id=$2 AND passport_id=$3 AND revision=$4 AND cursor_hash=$5`,
+		s.cursor[:], s.reader, s.passport, s.revision, s.saved[:])
+	if err != nil {
+		return fmt.Errorf("confirm Home review: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return apperrors.ErrConflict
+	}
+	return s.recordPublication(ctx, tx, result, nil)
+}
+
+func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.Result, prior *homereview.Result, now, next time.Time) error {
+	if err := s.lockPublication(ctx, tx, result, now); err != nil {
 		return err
 	}
 	revision, err := ids.Parse(result.Revision)
@@ -174,8 +264,8 @@ func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.R
    ON CONFLICT (user_id) DO UPDATE SET revision=excluded.revision,passport_id=excluded.passport_id,
     cursor_hash=excluded.cursor_hash,reviewed_at=excluded.reviewed_at,next_at=excluded.next_at,
     result=excluded.result WHERE home_review.revision=$8
-    AND (home_review.cursor_hash,home_review.revision,home_review.next_at)
-        IS DISTINCT FROM (excluded.cursor_hash,excluded.revision,excluded.next_at)`,
+    AND (home_review.cursor_hash,home_review.revision,home_review.next_at,home_review.reviewed_at)
+        IS DISTINCT FROM (excluded.cursor_hash,excluded.revision,excluded.next_at,excluded.reviewed_at)`,
 		s.reader, revision, s.passport, s.cursor[:], result.At, next, publication{Result: result, Access: s.access}, s.revision)
 	if err != nil {
 		return fmt.Errorf("publish Home review: %w", err)
@@ -183,6 +273,10 @@ func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.R
 	if tag.RowsAffected() != 1 {
 		return apperrors.ErrConflict
 	}
+	return s.recordPublication(ctx, tx, result, prior)
+}
+
+func (s reviewStamp) recordPublication(ctx context.Context, tx pgx.Tx, result homereview.Result, prior *homereview.Result) error {
 	const object = "home_review"
 	action := "update"
 	before := map[string]string{"revision": s.revision.String()}
@@ -191,9 +285,50 @@ func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.R
 		before = nil
 	}
 	image := map[string]string{"revision": result.Revision}
-	audit, err := storekit.Audit(ctx, tx, action, object, s.reader, before, image)
+	audit, err := storekit.AuditWithEvidence(ctx, tx, action, object, s.reader, before, image, result.PriorityHistory(prior))
 	if err != nil {
 		return err
 	}
 	return storekit.Emit(ctx, tx, audit, "reporting.changed", object, s.reader, crmcontracts.InternalEventReportingChanged{Object: object, Action: "published"})
+}
+
+// ReviewCounts describes publication proofs for live grants. A scrape never
+// loads the private advice or runs evidence checks.
+type ReviewCounts struct {
+	Current, Previous, Hidden, Missing int
+}
+
+// ReviewCounts uses the same access proof as Home so a delayed refresh need not count as lost advice.
+func (s Scheduler) ReviewCounts(ctx context.Context, now time.Time) (ReviewCounts, error) {
+	if err := auth.RequireSystem(ctx); err != nil {
+		return ReviewCounts{}, err
+	}
+	var counts ReviewCounts
+	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, reviewColumnsSQL+fleetGrantSQL, pgx.NamedArgs{
+			reviewNowParam: now, "spec": runner.HomeReviewSpec().Name, "withResult": false,
+		})
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var r Read
+			if err := r.scan(rows); err != nil {
+				return err
+			}
+			switch {
+			case r.stamp.revision.IsZero():
+				counts.Missing++
+			case !r.stamp.readable():
+				counts.Hidden++
+			case r.Current():
+				counts.Current++
+			default:
+				counts.Previous++
+			}
+		}
+		return rows.Err()
+	})
+	return counts, err
 }

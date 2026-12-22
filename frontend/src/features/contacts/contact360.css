@@ -274,18 +274,6 @@
   max-width: 22rem;
 }
 
-/* The contact tab's two ways to start a meeting, under its figures. */
-.pe-meetings-toolbar {
-  display: grid;
-  gap: var(--space-3);
-}
-.pe-meetings-verbs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--gapActions);
-}
-
 /* An invitation still waiting on the contact has no date to hang a page on (a
    personal link offers no times at all), so it is the meeting row without
    one, its offered times as a strip of labels. */
@@ -303,6 +291,12 @@
   padding: 0;
   list-style: none;
 }
+.pe-proposal-verbs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--gapActions);
+}
 .pe-proposal-notice {
   grid-column: 1 / -1;
 }
@@ -319,17 +313,13 @@
   user-select: all;
 }
 
-/* A phone's width: an invitation takes its verbs under it, and the two ways
-   to start a meeting each take a full line. */
+/* A phone's width: an invitation takes its verbs under it. */
 @container (max-width: 34rem) {
   .pe-proposal {
     grid-template-columns: minmax(0, 1fr);
   }
-  .pe-proposal .meetingrows-verbs {
-    grid-column: 1;
-  }
-  .pe-meetings-verbs > * {
-    flex: 1 1 100%;
+  .pe-proposal-verbs {
+    justify-content: flex-start;
   }
 }
 

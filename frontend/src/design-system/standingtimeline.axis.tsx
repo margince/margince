@@ -51,6 +51,7 @@ export function Axis({
   canvasPx,
   stops,
   measure,
+  anchors,
 }: Readonly<{
   axis: TimelineAxis;
   nowPct: number;
@@ -64,6 +65,8 @@ export function Axis({
   canvasPx: number;
   stops: readonly Stop[];
   measure: MeasureCaption;
+  // Where a stop's chip stands, by the stop's key, when that is not its own day.
+  anchors: ReadonlyMap<string, number>;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -93,15 +96,30 @@ export function Axis({
       ? lateFrom
       : undefined;
   };
-  const pxOf = (stop: Stop) =>
-    ((lineOf(stop) ??
-      (stop.tone === "gap" ? 0 : axisPct(placed(stop, record), axis))) /
-      100) *
-    canvasPx;
+  const pxOf = (stop: Stop) => {
+    const line = lineOf(stop);
+    return (
+      (line === undefined ? anchors.get(stop.key) : undefined) ??
+      ((line ??
+        (stop.tone === "gap" ? 0 : axisPct(placed(stop, record), axis))) /
+        100) *
+        canvasPx
+    );
+  };
+  // A silence that ended keeps its words between its two days while they fit.
+  const endPx =
+    gap?.to === undefined
+      ? todayPx
+      : (Math.min(pctOf(gap.to), nowPct) / 100) * canvasPx;
   const named = nameStops(
     stops,
     pxOf,
-    (stop) => (lineOf(stop) === undefined ? undefined : todayPx - WORD_AIR_PX),
+    (stop) => {
+      if (lineOf(stop) === undefined) {
+        return undefined;
+      }
+      return (stop.tone === "gap" ? endPx : todayPx) - WORD_AIR_PX;
+    },
     canvasPx,
     measure,
   );

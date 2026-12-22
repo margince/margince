@@ -420,10 +420,9 @@ describe("Prepare meeting on the company page", () => {
       }),
     );
 
+    // The brief is titled with the meeting the account's read names.
     expect(
-      await screen.findByRole("heading", {
-        name: englishCopy["contact.meeting.title"],
-      }),
+      await screen.findByRole("dialog", { name: "Renewal review" }),
     ).toBeTruthy();
     await waitFor(() =>
       expect(seen.some((s) => s.url === "/activities/a-1/meeting-brief")).toBe(

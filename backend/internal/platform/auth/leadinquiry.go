@@ -4,6 +4,7 @@
 package auth
 
 import (
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -13,15 +14,40 @@ func WebFormInquirySQL(alias string) string {
 	return "(" + alias + ".kind = 'note' AND " + alias + ".source_system = '" + provenance.WebFormSource + "')"
 }
 
+// UnattributedMailSQL preserves the first-response clock for hand-logged
+// enquiries with no addresses. A missing sender never earns score points.
+func UnattributedMailSQL(alias string) string {
+	return "(" + alias + ".counterparty_email IS NULL AND NOT EXISTS (SELECT 1 FROM activity_participant contact_party WHERE contact_party.activity_id=" + alias + ".id AND contact_party.address IS NOT NULL))"
+}
+
+// LeadIsColleagueTestSQL holds for a lead a colleague's website form post made.
+// Every list of work, every score and every response clock leaves such a lead out.
+func LeadIsColleagueTestSQL(alias string) string {
+	return alias + ".colleague_test_at IS NOT NULL"
+}
+
 // LiveLeadInquiryClause excludes imported history and requires an incoming
 // message before automatic intake work can claim a first-response obligation.
 // An inbound email and the note a website form writes are both the lead
 // writing in. Only the website lander can spell that note's source system.
+// A colleague's test post is never an inquiry.
 func LiveLeadInquiryClause(alias string) string {
-	return "NOT starts_with(COALESCE(" + alias + ".source_system, ''), '" + provenance.ReservedSourceSystemPrefix + "') AND EXISTS (SELECT 1 FROM activity_link incoming" +
+	return liveInquiry(alias, "((request.kind = 'email' AND "+relstrength.InboundReplySQL("request")+" AND ("+correspondence.LeadPartySQL(alias, "request")+" OR "+UnattributedMailSQL("request")+"))"+
+		" OR "+WebFormInquirySQL("request")+")")
+}
+
+// UnplannedWebsiteInquiryClause keeps a completed submission closed while
+// allowing a later submission with a different receipt.
+func UnplannedWebsiteInquiryClause(alias string) string {
+	return liveInquiry(alias, WebFormInquirySQL("request")+` AND NOT EXISTS (
+ SELECT 1 FROM activity planned WHERE planned.kind='task'
+ AND planned.source_system='`+provenance.WebsiteInquirySource+`' AND planned.source_id=request.source_id)`)
+}
+
+func liveInquiry(alias, condition string) string {
+	return "NOT " + LeadIsColleagueTestSQL(alias) + " AND NOT starts_with(COALESCE(" + alias + ".source_system, ''), '" + provenance.ReservedSourceSystemPrefix + "') AND EXISTS (SELECT 1 FROM activity_link incoming" +
 		" JOIN activity request ON request.id = incoming.activity_id WHERE incoming.lead_id = " + alias + ".id" +
-		" AND ((request.kind = 'email' AND " + relstrength.InboundReplySQL("request") + ")" +
-		" OR " + WebFormInquirySQL("request") + ")" +
+		" AND " + condition +
 		" AND request.archived_at IS NULL AND request.restricted_at IS NULL" +
 		" AND NOT starts_with(COALESCE(request.source_system, ''), '" + provenance.ReservedSourceSystemPrefix + "'))"
 }

@@ -126,7 +126,7 @@ func (s *Store) DelayCaptureLabel(ctx context.Context, id ids.UUID, readVersion 
 		tag, err := tx.Exec(ctx, `
 			UPDATE activity SET capture_label_retry_at = now() + make_interval(secs => $3)
 			WHERE id = $1 AND version = $2 AND capture_label IS NULL
-			  AND restricted_at IS NULL AND archived_at IS NULL`, id, readVersion, backoff.Seconds())
+			  AND restricted_at IS NULL AND hidden_at IS NULL AND archived_at IS NULL`, id, readVersion, backoff.Seconds())
 		if err != nil {
 			return fmt.Errorf("activities: delaying a message whose labelling call failed: %w", err)
 		}
@@ -169,7 +169,7 @@ func (s *Store) markDeclined(ctx context.Context, id ids.UUID, stamp declineStam
 		tag, err := tx.Exec(ctx, `
 			UPDATE activity SET `+at+` = now(), `+rulesetCol+` = $2
 			WHERE id = $1 AND `+stamp.offeredSQL("", "$2")+versionClause+`
-			  AND restricted_at IS NULL AND archived_at IS NULL`, args...)
+			  AND restricted_at IS NULL AND hidden_at IS NULL AND archived_at IS NULL`, args...)
 		if err != nil {
 			return fmt.Errorf("activities: recording that the models declined the %s: %w", stamp.question, err)
 		}

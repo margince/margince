@@ -127,7 +127,7 @@ func TestALoggedMeetingRefusesAnAttendeeWhoIsNotAnActiveColleague(t *testing.T) 
 	} {
 		subject := "Refused " + name
 		_, err := e.logMeetingWithColleagues(t, contact, subject, e.Rep2, attendee)
-		var refusal *activities.AttendeeColleagueError
+		var refusal *activities.AttendeeListError
 		if !errors.As(err, &refusal) || refusal.Code != "not_a_colleague" {
 			t.Fatalf("%s: err = %v, want a not_a_colleague refusal", name, err)
 		}

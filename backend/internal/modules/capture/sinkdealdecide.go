@@ -166,7 +166,7 @@ func undeclinedDeals(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals 
 	var args []any
 	arg := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
 	mailArg, dealsArg := arg(mail), arg(deals)
-	query := `SELECT d FROM unnest(` + dealsArg + `::uuid[]) d WHERE NOT ` + provenance.DealDeclinedSQL(mailArg, "d") + ` ORDER BY d`
+	query := `SELECT d FROM unnest(` + dealsArg + `::uuid[]) d WHERE NOT ` + declinedSQL(mailArg, "d") + ` ORDER BY d`
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading the deals a colleague declined: %w", err)
@@ -178,11 +178,21 @@ func undeclinedDeals(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals 
 	return kept, nil
 }
 
+// declinedSQL is true when a colleague declined the deal for the mail itself,
+// or for the mail's whole proven conversation. Both
+// arguments are compile-time SQL expressions.
+func declinedSQL(mail, deal string) string {
+	return `(` + provenance.DealDeclinedSQL(mail, deal) + ` OR EXISTS (
+		SELECT 1 FROM activity this JOIN activity earlier ON ` + correspondence.ConversationSQL("earlier", "this") + `
+		 WHERE this.id = ` + mail + ` AND ` + correspondence.ProvenSQL("this") + ` AND earlier.id <> this.id AND earlier.restricted_at IS NULL
+		   AND ` + provenance.ConversationDeclinedSQL("earlier.id", deal) + `))`
+}
+
 // dealDeclined answers whether a colleague said the mail is not about deal.
 func dealDeclined(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deal ids.UUID) (bool, error) {
 	var args []any
 	arg := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
-	query := `SELECT ` + provenance.DealDeclinedSQL(arg(mail), arg(deal)+"::uuid")
+	query := `SELECT ` + declinedSQL(arg(mail), arg(deal)+"::uuid")
 	var declined bool
 	if err := tx.QueryRow(ctx, query, args...).Scan(&declined); err != nil {
 		return false, fmt.Errorf("capture: reading whether a colleague declined the deal: %w", err)

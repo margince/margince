@@ -21,6 +21,15 @@ export type ColumnSize = Readonly<{
   // Taken from the room past every minimum before any other column grows, so a
   // narrow page spends its spare pixels on what tells rows apart. Columns carrying it split it.
   first?: number;
+  // Its first room and its cap stop at the widest value on screen. A page of
+  // short values hands the rest to the columns beside it.
+  fitsContent?: boolean;
+  // Its widest value on screen, up to this, is met before the other columns
+  // grow first. So its common short values read whole beside a long name.
+  fitsFirst?: number;
+  // Once figures are measured, its floor is theirs and its header's, even under
+  // `min`. So a column of short counts gives its room to the text beside it.
+  floorsMeasured?: boolean;
 }>;
 
 // The minimums let the seven default columns of Contacts or Companies, German
@@ -29,16 +38,34 @@ const COLUMN_SIZES = {
   identity: { share: 2.4, min: 180, first: 400 },
   // A deal's title, "Kraftwerk-solutions 22 – Expansion EMEA", read whole.
   longName: { share: 2.4, min: 250, first: 440 },
-  numeric: { share: 0.9, min: 110, max: 200 },
+  numeric: { share: 0.9, min: 110, max: 200, floorsMeasured: true },
   // "28. Sept. 2027" in German, the longest abbreviated date this tree ships.
   date: { share: 0.8, min: 120, max: 150 },
-  // A date led by a warning badge, "Überfällig seit 12 T" in German before it.
-  flaggedDate: { share: 0.8, min: 210, max: 290 },
-  // A row's live signal: "Touched 13d ago", or a warning badge such as
-  // "Antwort überfällig seit 12 T", the longest in German.
+  // A date a warning badge may lead, "Overdue 40 days 7 Nov 2026" in 216px.
+  // Squeezed, the badge stays whole: "120 Tage überfällig" takes 148px.
+  flaggedDate: {
+    share: 0.8,
+    min: 150,
+    max: 290,
+    first: 290,
+    fitsContent: true,
+    fitsFirst: 220,
+  },
+  // A row's live signal: "Touched 210 days ago", or a warning badge such as
+  // "Antwort 12 Stunden überfällig", 163 to 169px in English and German.
   // It grows beside the name before the name takes all the room it could:
   // "13 Dec · Send the pricing sheet" is read whole.
-  signal: { share: 1.2, min: 140, max: 280, first: 280 },
+  signal: {
+    share: 1.2,
+    min: 140,
+    max: 280,
+    first: 280,
+    fitsContent: true,
+    fitsFirst: 180,
+  },
+  // A company's name, "Zentrum für Robotik Aachen", read whole beside the
+  // record's own name before the plain columns grow.
+  company: { share: 1.3, min: 120, first: 220 },
   // A 20px avatar beside a full name.
   colleague: { share: 1, min: 150, max: 240 },
   // A score of up to three digits under a one-word header and its sort arrow.
@@ -106,8 +133,9 @@ function kindSize(column: SizedColumn): ColumnSize {
 
 /**
  * The `narrowHidden` columns that start unticked so the shown columns fit
- * `available` at their smallest widths. So a column goes only where the table
- * would scroll sideways, and the name keeps its floor. `choices` are the
+ * `available` at their smallest widths, or at the width a column's short
+ * values ask first. So a column goes only where the table would scroll
+ * sideways or cut those values, and the name keeps its floor. `choices` are the
  * reader's own ticks: they decide what is shown, and a ticked column stays.
  * Nothing is given up before the box has been measured.
  */
@@ -119,7 +147,10 @@ export function crowdedOut(
   const drawn = columns.filter(
     (column) => !(choices[column.key] ?? column.initiallyHidden),
   );
-  const room = (column: SizedColumn) => sizeOf(column).min;
+  const room = (column: SizedColumn) => {
+    const size = sizeOf(column);
+    return Math.max(size.min, size.fitsFirst ?? 0);
+  };
   let needed = drawn.reduce((sum, column) => sum + room(column), 0);
   const out: string[] = [];
   for (const column of givingWayOrder(drawn, choices)) {

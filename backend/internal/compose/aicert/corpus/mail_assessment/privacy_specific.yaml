@@ -1,0 +1,15 @@
+name: privacy_specific
+task: mail_assessment
+site: privacy
+source: hand_authored
+sanitized_by: hand_authored/codex
+fixture:
+  subject: "Staffing"
+  body: "Please keep the salary increase for our new manager between us."
+expect:
+  outcome: accepted
+  answer: "yes"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

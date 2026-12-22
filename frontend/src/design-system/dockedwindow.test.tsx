@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
@@ -12,6 +12,7 @@ import { Modal } from "./atoms";
 import { coveredByDialog } from "./dialogfocus";
 import { DockedWindow, type DockState } from "./dockedwindow";
 import { Heading } from "./heading";
+import { ToastProvider, ToastRegion, useToast } from "./toast";
 
 afterEach(cleanup);
 
@@ -45,6 +46,7 @@ function Harness({ onClose = vi.fn() }: Readonly<{ onClose?: () => void }>) {
 // The verb that opened the window gets focus back when it closes.
 function Opener() {
   const [from, setFrom] = useState<HTMLElement | null>(null);
+  const [state, setState] = useState<DockState>("open");
   return (
     <LocaleProvider initial="en">
       <button type="button" onClick={(event) => setFrom(event.currentTarget)}>
@@ -53,14 +55,19 @@ function Opener() {
       {from && (
         <DockedWindow
           title="Re: Budget"
-          state="open"
-          onStateChange={() => undefined}
+          state={state}
+          onStateChange={setState}
           onClose={() => setFrom(null)}
+          initialFocusTo={() => screen.getByLabelText("Words")}
           openedFrom={from}
         >
           <input aria-label="Words" />
         </DockedWindow>
       )}
+      {/* Stands in for a send that lands, which closes the window unasked. */}
+      <button type="button" onClick={() => setFrom(null)}>
+        Sent
+      </button>
     </LocaleProvider>
   );
 }
@@ -87,6 +94,67 @@ describe("a window docked beside the page", () => {
     fireEvent.click(verb);
     expect(document.activeElement).not.toBe(verb);
     await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(document.activeElement).toBe(verb);
+  });
+
+  for (const [how, fold] of [
+    ["Escape", (user: UserEvent) => user.keyboard("{Escape}")],
+    [
+      "Minimize",
+      (user: UserEvent) =>
+        user.click(screen.getByRole("button", { name: "Minimize" })),
+    ],
+  ] as const) {
+    it(`moves focus to the bar when ${how} folds it, and back in when the bar opens it`, async () => {
+      const user = userEvent.setup();
+      render(<Opener />);
+      await user.click(screen.getByRole("button", { name: "Write email" }));
+
+      await fold(user);
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Open Re: Budget" }),
+      );
+
+      await user.keyboard("{Enter}");
+      expect(document.activeElement).toBe(screen.getByLabelText("Words"));
+    });
+  }
+
+  it("takes focus itself when it opens again and names no first control", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Minimize" }));
+    await user.click(screen.getByRole("button", { name: "Open Re: Budget" }));
+    expect(document.activeElement).toBe(screen.getByRole("dialog"));
+  });
+
+  it("takes focus itself when the control it names is locked", () => {
+    render(
+      <LocaleProvider initial="en">
+        <DockedWindow
+          title="Re: Budget"
+          state="open"
+          onStateChange={vi.fn()}
+          onClose={vi.fn()}
+          initialFocusTo={() => screen.getByLabelText("Words")}
+        >
+          <input aria-label="Words" disabled />
+        </DockedWindow>
+      </LocaleProvider>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole("dialog"));
+  });
+
+  it("hands focus from the bar to the verb when it closes while folded", async () => {
+    const user = userEvent.setup();
+    render(<Opener />);
+    const verb = screen.getByRole("button", { name: "Write email" });
+    await user.click(verb);
+    await user.keyboard("{Escape}");
+    fireEvent.click(screen.getByRole("button", { name: "Sent" }));
+    expect(
+      screen.queryByRole("button", { name: "Open Re: Budget" }),
+    ).toBeNull();
     expect(document.activeElement).toBe(verb);
   });
 
@@ -246,6 +314,17 @@ function OverADrawer({
   );
 }
 
+function Undoable() {
+  const toast = useToast();
+  useEffect(() => {
+    toast.show("Hidden", {
+      sticky: true,
+      action: { kind: "undo", label: "Undo", onAct: () => undefined },
+    });
+  }, [toast]);
+  return null;
+}
+
 describe("a window opened from inside a dialog", () => {
   // It shares the overlays' level, so document order is what stacks it. Inside
   // the drawer, the drawer's clip and transform held it under the rows.
@@ -278,6 +357,37 @@ describe("a window opened from inside a dialog", () => {
 
     const docked = screen.getByRole("dialog", { name: "Re: Budget" });
     screen.getByRole("button", { name: "Send" }).focus();
+    await user.tab();
+    expect(docked.contains(document.activeElement)).toBe(true);
+  });
+
+  it("takes Tab back from a toast it was left for", async () => {
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <OverADrawer />
+        <Undoable />
+        <ToastRegion />
+      </ToastProvider>,
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: englishCopy["worklist.verb.draft_follow_up_now"],
+      }),
+    );
+    const docked = screen.getByRole("dialog", { name: "Re: Budget" });
+    const undo = screen.getByRole("button", { name: "Undo" });
+    // The window's Send is its last stop.
+    screen.getByRole("button", { name: "Send" }).focus();
+
+    await user.tab();
+    expect(document.activeElement).toBe(undo);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Send" }),
+    );
+    await user.tab();
+    await user.tab();
     await user.tab();
     expect(docked.contains(document.activeElement)).toBe(true);
   });

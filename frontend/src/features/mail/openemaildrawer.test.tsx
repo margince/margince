@@ -507,7 +507,7 @@ describe("a message that did not arrive", () => {
     ).toBeTruthy();
     expect(screen.queryByText("channel refused the file")).toBeNull();
     expect(await screen.findByText(/^Not sent: scheduled for/)).toBeTruthy();
-    expect(screen.queryByText(/^Sent from the scheduled email/)).toBeNull();
+    expect(screen.queryByText(/^Sent from the scheduled message/)).toBeNull();
     expect(
       screen.getByRole("link", { name: englishCopy["sched.openQueue"] }),
     ).toBeTruthy();
@@ -559,7 +559,7 @@ describe("a message that did not arrive", () => {
         jsonResponse([{ ...SCHEDULED, delivery_status: "sent" }]),
     });
     expect(
-      await screen.findByText(/^Sent from the scheduled email/),
+      await screen.findByText(/^Sent from the scheduled message/),
     ).toBeTruthy();
     expect(screen.queryByText(englishCopy["email.notDelivered"])).toBeNull();
   });

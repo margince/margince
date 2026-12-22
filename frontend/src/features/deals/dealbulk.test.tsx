@@ -264,6 +264,32 @@ describe("the bulk bar's stage move", () => {
     return screen.findByRole("dialog");
   }
 
+  it("arms Move as the bar's filled verb once a stage is picked, as Assign owner is", async () => {
+    stubMove({});
+    const user = userEvent.setup();
+    renderBar(
+      <DealBulkBar
+        deals={[DEAL]}
+        stages={[STAGE, OTHER_STAGE]}
+        onDone={() => {}}
+      />,
+    );
+
+    const move = screen.getByRole("button", { name: en["deals.bulkMove"] });
+    expect(move).toHaveClass("btn-ghost");
+    expect(move).toBeDisabled();
+    await user.click(
+      screen.getByRole("combobox", { name: en["deals.bulkStage"] }),
+    );
+    await user.click(
+      within(screen.getByRole("listbox")).getByRole("option", {
+        name: OTHER_STAGE.name,
+      }),
+    );
+    expect(move).toHaveClass("btn-primary");
+    expect(move).toBeEnabled();
+  });
+
   it("previews, then changes once with each deal's version and the preview's token", async () => {
     const writes = stubMove({});
     const onDone = vi.fn();

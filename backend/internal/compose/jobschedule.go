@@ -71,7 +71,10 @@ func schedulesOf(cfg JobRunnerConfig) *ScheduleBook {
 // opts_owner: caller, and this periodic insert is that caller.
 func periodicInsertOpts(args river.JobArgs) *river.InsertOpts {
 	opts := sweepInsertOpts()
-	opts = jobs.SessionInsertOpts(args, opts)
+	// Extension dispatchers share the default queue. Their child owns the unit's pool.
+	if _, extension := args.(extJobDispatcherArgs); !extension {
+		opts = jobs.QueuedAsArgs(args, opts)
+	}
 	// A stale running tick must not suppress later recovery windows.
 	if _, admission := args.(CaptureBackfillReconcileArgs); admission {
 		opts.UniqueOpts.ByPeriod = time.Second
@@ -80,18 +83,7 @@ func periodicInsertOpts(args river.JobArgs) *river.InsertOpts {
 	if _, owned := args.(river.JobArgsWithInsertOpts); !owned {
 		opts.MaxAttempts = periodicPassMaxAttempts
 	}
-	// A FLEET-WIDE tick carries the sweep tag, because since ADR-0103 this row
-	// IS the fleet pass. The tag used to go on the CHILDREN a dispatcher
-	// enqueued — one workspace's share each — and the sweep gauges count tagged
-	// rows; collapsing the pair left the gauges with nothing tagged to count,
-	// and left a one-off enqueue of the same kind indistinguishable from a
-	// scheduled pass. Tagging here restores both: what the gauges read is a
-	// pass that ran, and an untagged row of a fleet-wide kind is somebody's
-	// one-off, which is exactly what it meant before.
-	//
-	// Only FLEET-WIDE. A periodic kind that owns a tenant, or answers for the
-	// installation without walking it, is not a fleet pass and tagging it would
-	// put a row in the gauges that covers no workspaces.
+	// Sweep metrics distinguish scheduled fleet passes from manual runs.
 	if _, fleet := args.(jobs.FleetWide); fleet {
 		opts.Tags = append(slices.Clone(opts.Tags), jobs.SweepTag)
 	}
@@ -185,8 +177,7 @@ func placedSchedules(cfg JobRunnerConfig) []*river.PeriodicJob {
 		periodicFor(cfg, ReportScheduleSweepArgs{}),
 		periodicFor(cfg, RiskVerdictSweepArgs{}),
 		periodicFor(cfg, TimeScanArgs{}),
-		periodicFor(cfg, VoiceBuildRetryArgs{}),
-		periodicFor(cfg, AIBudgetResumeArgs{}),
+		periodicFor(cfg, RoutineDueArgs{}),
 		periodicFor(cfg, IdempotencyRetentionArgs{}),
 		periodicFor(cfg, StoredObjectReapArgs{}),
 		periodicFor(cfg, SuppressionJournalArgs{}),
@@ -203,12 +194,12 @@ func placedSchedules(cfg JobRunnerConfig) []*river.PeriodicJob {
 		periodicFor(cfg, PastActivityClockRefoldArgs{}),
 		periodicFor(cfg, ApprovalNoticeReconcileArgs{}),
 		periodicFor(cfg, IntroExpiryArgs{}),
-		periodicFor(cfg, ApprovalAutoApplyArgs{}),
 		periodicFor(cfg, CaptureAutoEnrichSweepArgs{}),
 		periodicFor(cfg, CaptureClassifyArgs{}),
 		periodicFor(cfg, OwedVerdictArgs{}),
 		periodicFor(cfg, CaptureEnrichArgs{}),
 		periodicFor(cfg, CounterpartyVerdictArgs{}),
+		periodicFor(cfg, CaptureRetentionArgs{}),
 		periodicFor(cfg, ConfidentialityVerdictArgs{}),
 		periodicFor(cfg, CaptureTraceSweepArgs{}),
 		periodicFor(cfg, ChatClarificationSweepArgs{}),
@@ -216,7 +207,6 @@ func placedSchedules(cfg JobRunnerConfig) []*river.PeriodicJob {
 		periodicFor(cfg, CapturedDealRefileSweepArgs{}),
 		periodicFor(cfg, CompanyNamePromotionArgs{}),
 		periodicFor(cfg, CaptureBackfillReconcileArgs{}),
-		periodicFor(cfg, CaptureHistoryNarrowingArgs{}),
 		periodicFor(cfg, BriefGenerateArgs{}),
 		periodicFor(cfg, NotificationDigestArgs{}),
 		periodicFor(cfg, WeeklyReviewGenerateArgs{}),

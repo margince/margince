@@ -42,7 +42,9 @@ func TestOnlyALaterCalendarEntryWithTheSameVisibleSenderQualifiesTheAdvice(t *te
 	filed.Links = &[]crmcontracts.ActivityLink{link, {EntityType: crmcontracts.ActivityLinkEntityTypeDeal, EntityId: openapi_types.UUID(ids.NewV7())}}
 	hidden := meeting
 	hidden.ContentState = new(crmcontracts.ActivityContentStateWithheld)
-	for _, row := range []crmcontracts.Activity{older, other, filed, hidden, sameDay} {
+	cancelled := meeting
+	cancelled.MeetingStatus = new(crmcontracts.ActivityMeetingStatusCanceled)
+	for _, row := range []crmcontracts.Activity{older, other, filed, hidden, sameDay, cancelled} {
 		in := homereview.Input{Subjects: &model.Subjects{}}
 		var f homereview.Fact
 		addLaterMeeting(&in, &f, []crmcontracts.Activity{email}, contactMeetings([]crmcontracts.Activity{row}, time.UTC), time.UTC)
@@ -53,7 +55,7 @@ func TestOnlyALaterCalendarEntryWithTheSameVisibleSenderQualifiesTheAdvice(t *te
 	in := homereview.Input{Subjects: &model.Subjects{}}
 	var f homereview.Fact
 	addLaterMeeting(&in, &f, []crmcontracts.Activity{email}, contactMeetings([]crmcontracts.Activity{meeting, older}, time.UTC), time.UTC)
-	if !strings.Contains(f.Summary, "2026-01-07") || !strings.Contains(f.Summary, "Outcome unknown") || strings.Contains(f.Summary, "private") || f.Obligation || f.Due != "" {
+	if !strings.Contains(f.Summary, "2026-01-07") || !strings.Contains(f.Summary, "Context only") || strings.Contains(f.Summary, "private") || f.Obligation || f.Due != "" {
 		t.Fatal(f)
 	}
 	if len(in.Subjects.Activities) != 1 || in.Subjects.Activities[0] != ids.UUID(meeting.Id) || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != ids.UUID(contact) {
@@ -66,7 +68,7 @@ func TestAPastForecastIsEvidenceWithoutAnObligation(t *testing.T) {
 	today := time.Date(2026, 1, 5, 0, 0, 0, 0, time.FixedZone("reader", 7*3600))
 	for offset := -1; offset <= 1; offset++ {
 		date := today.AddDate(0, 0, offset)
-		f := reviewDeal(deals.HomeDeal{ForecastClose: &date, OwnerID: &reader}, reader, today, nil, nil, nil, time.UTC)
+		f := reviewDeal(deals.HomeDeal{ForecastClose: &date, OwnerID: &reader}, reader, today, nil, nil, nil, time.UTC, today.Location())
 		if strings.Contains(f.Summary, "[past forecast]") != (offset < 0) || f.Obligation || f.Due != "" {
 			t.Fatalf("offset %d: %+v", offset, f)
 		}

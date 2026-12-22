@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -483,5 +484,35 @@ func TestGuestAppearanceIsNotSalesEngagement(t *testing.T) {
 	e.mustExec(t, `UPDATE activity SET body=$2 WHERE id=$1`, call.UUID, "Thanks for being a guest on our podcast last month. We need a CRM for 40 users and would like a demo.")
 	if proof, score, engaged := e.readEngagementThreeWays(t, other); proof != TriggerMeetingBooked || score != "meeting_booked" || !engaged {
 		t.Fatalf("purchase: %q %q %t", proof, score, engaged)
+	}
+}
+
+func TestOnlyTheNamedSenderEarnsReplyCredit(t *testing.T) {
+	t.Parallel()
+	for _, role := range []string{"from", "cc", "to"} {
+		t.Run(role, func(t *testing.T) {
+			e := setupPromoteConsent(t)
+			const address = "buyer@evidence.test"
+			now := clocktest.Now(t)
+			lead := e.assessmentLead(t, address, "manual", now.Add(-time.Hour))
+			reply := e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: now.Add(-time.Minute)})
+			e.mustExec(t, `INSERT INTO activity_participant (activity_id,address,role) VALUES ($1,$2,$3)`, reply, address, role)
+			if role != "from" {
+				// The recorded sender outranks even a matching counterparty fallback.
+				e.mustExec(t, `INSERT INTO activity_participant (activity_id,address,role) VALUES ($1,'other@evidence.test','from')`, reply)
+			}
+			proof, score, engaged := e.readEngagementThreeWays(t, lead)
+			row := e.assessmentHome(e.assessmentReader(t, now), t, now)[lead.UUID]
+			if row.OwesReply != (role == "from") || (row.LastInboundAt != nil) != (role == "from") {
+				t.Fatalf("%s: incorrect Home reply or first-response clock: %+v", role, row)
+			}
+			if role == "from" {
+				if proof != TriggerInboundReply || score != "reply" || !engaged {
+					t.Fatalf("sender: %q %q %t", proof, score, engaged)
+				}
+			} else if proof != "" || score != "" || engaged {
+				t.Fatalf("%s: %q %q %t", role, proof, score, engaged)
+			}
+		})
 	}
 }

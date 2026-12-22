@@ -60,9 +60,25 @@ it("names how many are waiting and how many are held, so the count is not left t
   ]);
   expect(
     await screen.findByRole("button", {
-      name: "Scheduled messages, 2 waiting, 1 needing attention",
+      name: /^Scheduled messages, 2 waiting, 1 needing attention, next /,
     }),
   ).toBeInTheDocument();
+});
+
+it("says when the next message goes, in its name and its tooltip", async () => {
+  mount([
+    { ...base, id: "a", status: "scheduled" },
+    {
+      ...base,
+      id: "b",
+      status: "scheduled",
+      scheduled_at: "2026-09-02T07:00:00Z",
+    },
+  ]);
+  const button = await screen.findByRole("button", {
+    name: /^Scheduled messages, 2 waiting, next .+/,
+  });
+  expect(button).toHaveAttribute("title", button.getAttribute("aria-label"));
 });
 
 it("draws no figure when nothing is queued, and still offers the way in", async () => {
@@ -78,7 +94,7 @@ it("opens the queue", async () => {
   mount([{ ...base, id: "a", status: "scheduled" }]);
   await user.click(
     await screen.findByRole("button", {
-      name: "Scheduled messages, 1 waiting",
+      name: /^Scheduled messages, 1 waiting, next /,
     }),
   );
   expect(globalThis.location.hash).toBe("#/scheduled");

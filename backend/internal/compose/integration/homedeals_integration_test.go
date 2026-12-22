@@ -9,6 +9,7 @@ package integration_test
 
 import (
 	"maps"
+	"strings"
 	"testing"
 	"time"
 
@@ -201,5 +202,35 @@ func TestHomeDealsKeepsADecisionAboutTheReadersDealInOtherWork(t *testing.T) {
 	}
 	if out.Counts.OtherThings < 1 {
 		t.Errorf("other things = %d, want the decision counted today", out.Counts.OtherThings)
+	}
+}
+
+func TestHomeForecastUsesTheDealOwnersDay(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	account := e.SeedCompany(t, "Account", &e.Rep1)
+	deal := e.SeedDeal(t, "Proposal", pipeline, open, &e.Rep3)
+	now := time.Date(2026, 6, 15, 20, 0, 0, 0, time.UTC)
+	e.WsExec(t, `UPDATE deal SET company_id = $1, expected_close_date = $2, close_date_provisional = false WHERE id = $3`, account, now, deal)
+	for _, tc := range []struct {
+		reader, owner string
+		past          bool
+	}{
+		{"Asia/Tokyo", "America/New_York", false},
+		{"America/New_York", "Asia/Tokyo", true},
+	} {
+		e.WsExec(t, `UPDATE app_user SET timezone = $1 WHERE id = $2`, tc.reader, e.Rep1)
+		e.WsExec(t, `UPDATE app_user SET timezone = $1 WHERE id = $2`, tc.owner, e.Rep3)
+		row := homeRowsOf(homeDealsAt(t, e, allRowsPerms(), now))[deal]
+		if row.ExpectedCloseDate == nil {
+			t.Fatal("missing forecast on the colleague's deal")
+		}
+		if row.ExpectedClosePast == nil || *row.ExpectedClosePast != tc.past {
+			t.Errorf("reader %s, owner %s: want close label past %t", tc.reader, tc.owner, tc.past)
+		}
+		if got := strings.Contains(row.Sentence.Text, "has passed"); got != tc.past {
+			t.Errorf("reader %s, owner %s: %q, want past %t", tc.reader, tc.owner, row.Sentence.Text, tc.past)
+		}
 	}
 }

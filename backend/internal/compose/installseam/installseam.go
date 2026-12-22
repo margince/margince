@@ -44,7 +44,8 @@ import (
 // Deals is the installation seam the deals module reads through.
 func Deals() deals.Installation {
 	return deals.Installation{
-		Name: identity.NameOf,
+		ReconcileRequests: activities.ReconcileDealRequestsTx,
+		Name:              identity.NameOf,
 		// contacts owns `company` and its provenance sidecar, so the "has a
 		// human confirmed what this installation is called" read lives there
 		// and the edge is injected here.

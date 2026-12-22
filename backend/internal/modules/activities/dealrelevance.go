@@ -38,6 +38,9 @@ const (
 type dealMark struct {
 	relevance, source  string
 	decision, evidence map[string]any
+	// force writes the mark even when the link already carries it, so a
+	// decline that widens to the conversation is recorded.
+	force bool
 }
 
 // SetDealRelevance records a colleague's word that the activity is, or is not,
@@ -65,7 +68,7 @@ func (s *Store) SetDealRelevance(ctx context.Context, id ids.ActivityID, deal id
 			return err
 		}
 		if relevance == relstrength.DealUnrelated {
-			decline, err := declineDealTx(ctx, tx, id, deal)
+			decline, err := declineDealTx(ctx, tx, id, deal, declineMessage)
 			if err == nil && !decline.linked {
 				return apperrors.ErrNotFound
 			}
@@ -146,7 +149,7 @@ func writeDealMarkTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, deal ids
 	if mark.source == relstrength.RelevanceByClassifier && source != nil && *source == relstrength.RelevanceByHuman {
 		return false, nil
 	}
-	if relevance != nil && source != nil && *relevance == mark.relevance && *source == mark.source {
+	if !mark.force && relevance != nil && source != nil && *relevance == mark.relevance && *source == mark.source {
 		return false, nil
 	}
 	if _, err := tx.Exec(ctx, `UPDATE activity_link SET deal_relevance = $3, relevance_source = $4

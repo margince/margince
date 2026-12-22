@@ -57,7 +57,7 @@ func TestImporterDefaultsDoNotAssignMeetingsOrHistoricalCredit(t *testing.T) {
 		owner ids.UUID
 		want  int
 	}{
-		{"all", ids.Nil, 3}, {"all", e.Rep1, 0}, {"unassigned", ids.Nil, 3},
+		{"all", ids.Nil, 2}, {"all", e.Rep1, 0}, {"unassigned", ids.Nil, 2},
 	} {
 		page, err := feed.Worklist(reader, selection.scope, "all", selection.owner, 100, "")
 		if err != nil {
@@ -67,6 +67,9 @@ func TestImporterDefaultsDoNotAssignMeetingsOrHistoricalCredit(t *testing.T) {
 		for _, row := range page.Queue {
 			if row.Subject == nil || !slices.Contains(targets, ids.UUID(row.Subject.Id)) {
 				continue
+			}
+			if ids.UUID(row.Subject.Id) == past {
+				t.Fatal("past meeting created work")
 			}
 			count++
 			if row.Host != nil {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { ArrowRight } from "lucide-react";
 import {
   type RefObject,
   useEffect,
@@ -184,11 +185,12 @@ function DrawerSkip({
   return (
     <div className="home-drawer-skip">
       <Button
-        variant="ghost"
+        variant="link"
         disabled={!next}
         onClick={() => next && onSkip(next)}
       >
         {t("daily.drawer.skip")}
+        <ArrowRight aria-hidden="true" />
       </Button>
       <span className="t-caption">{t("daily.drawer.keys")}</span>
     </div>
@@ -326,6 +328,14 @@ function usePhoneSteps(
     setViewKey(null);
     setPicked(entry.key);
     setStep("detail");
+    // The row pressed is hidden now, so focus goes to the item it opened.
+    requestAnimationFrame(() =>
+      root.current
+        ?.querySelector<HTMLElement>(
+          '.home-focus h2[tabindex="-1"], .home-focus-back',
+        )
+        ?.focus({ preventScroll: true }),
+    );
   };
   const back = () => {
     panel.leave();
@@ -349,7 +359,8 @@ function outsideDeal(
   selected: QueueEntry | undefined,
   queue: readonly QueueEntry[],
 ) {
-  if (selected?.kind !== "deal") return undefined;
+  if (selected?.kind !== "deal" || selected.reviewAction === "check")
+    return undefined;
   return queue.some((entry) => entry.key === selected.key)
     ? undefined
     : selected.deal;

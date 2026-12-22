@@ -2,23 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { useId } from "react";
+import { dealConversation } from "../../components/homedealaction";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
-import { Button, PendingBody } from "../../design-system/atoms";
+import { Badge, Button, PendingBody } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
-import { ProvenanceTag } from "../../design-system/provenance";
 import { formatNumber } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
 import { useNow } from "../../format/now";
-import {
-  type Locale,
-  type PluralTranslator,
-  type Translator,
-  useLocale,
-  usePlural,
-  useT,
-} from "../../i18n";
+import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import {
   amountOf,
   dealHref,
@@ -35,12 +28,18 @@ import { subjectHref } from "../../lib/worklistcopy";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
 import { DailyStrip } from "./daily.empty";
-import { useEntryWhen } from "./daily.entry";
 import { Kicker } from "./daily.kicker";
-import type { DailyAdvice, DailyFront, Recommendation } from "./daily.model";
+import {
+  type DailyAdvice,
+  type DailyFront,
+  nextRows,
+  quietWords,
+  type Recommendation,
+} from "./daily.model";
+import { UpNext } from "./daily.upnext";
 import { HOME_DAY_TIMING } from "./elementtiming";
 import { checkLabel } from "./home.check";
-import { everySourceAnswered } from "./home.model";
+import { HomeForecast } from "./home.forecast";
 import type { QueueEntry } from "./home.queue";
 import { leadHref } from "./homeleadrow";
 
@@ -77,14 +76,15 @@ function DealSource({
   );
 }
 
-/**
- * The way into a recommendation. Its Worklist entry when it has one, opened
- * there; otherwise the record, message or task it names. Opening it
- * sends nothing and drafts nothing.
- */
 function RecommendationGo({ rec }: Readonly<{ rec: Recommendation }>) {
   const t = useT();
   const openSource = useOpenSource();
+  if (rec.entry?.kind === "deal" && rec.entry.reviewAction !== "check") {
+    const conversation = dealConversation(rec.entry.deal, (id) =>
+      openQueue(`task:${id}`),
+    );
+    if (conversation) return conversation;
+  }
   if (rec.entry) {
     const { key } = rec.entry;
     return (
@@ -123,11 +123,50 @@ function RecommendationGo({ rec }: Readonly<{ rec: Recommendation }>) {
   }
 }
 
+/** The lead deal's stage, value and forecast, beside the story on a wide paper. */
+function LeadFacts({ deal }: Readonly<{ deal: HomeDealRow }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const amount = amountOf(deal, locale);
+  return (
+    <aside className="daily-lead-facts" aria-label={deal.name}>
+      <AppLink className="daily-lead-facts-deal" href={dealHref(deal)}>
+        {deal.name}
+      </AppLink>
+      <dl>
+        {deal.stage_label && (
+          <div>
+            <dt>{t("daily.lead.stage")}</dt>
+            <dd>{deal.stage_label}</dd>
+          </div>
+        )}
+        {amount?.kind === "amount" && (
+          <div>
+            <dt>{t("daily.lead.value")}</dt>
+            <dd className="t-num">{amount.text}</dd>
+          </div>
+        )}
+        {deal.win_probability != null && (
+          <div>
+            <dt>{t("daily.lead.probability")}</dt>
+            <dd>
+              <HomeForecast row={deal} compact />
+            </dd>
+          </div>
+        )}
+      </dl>
+    </aside>
+  );
+}
+
 /**
  * The front page's lead: Margince's first recommendation, its reason, and the
  * way into it.
  */
-function LeadStory({ rec }: Readonly<{ rec: Recommendation }>) {
+function LeadStory({
+  rec,
+  nextAvailable,
+}: Readonly<{ rec: Recommendation; nextAvailable: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -140,69 +179,59 @@ function LeadStory({ rec }: Readonly<{ rec: Recommendation }>) {
   const titleId = useId();
   return (
     <article className="daily-lead" aria-labelledby={titleId}>
-      <div className="daily-lead-top">
-        <Kicker rec={rec} />
-        {amount?.kind === "amount" && (
-          <span className="daily-lead-amount t-num">{amount.text}</span>
+      <div>
+        <div className="daily-lead-top">
+          <div className="daily-lead-context">
+            {nextAvailable && (
+              <span className="daily-lead-next">
+                {t("daily.priority.nextAvailable")}
+              </span>
+            )}
+            <Kicker rec={rec} />
+            <Badge job="category" tone="ai">
+              {t("daily.priority.suggestedByAi")}
+            </Badge>
+          </div>
+          {amount?.kind === "amount" && (
+            <span className="daily-lead-amount t-num">{amount.text}</span>
+          )}
+        </div>
+        <Heading
+          size="large"
+          as="h2"
+          id={titleId}
+          className="daily-lead-title t-voice-headline"
+          data-voice
+          elementtiming={HOME_DAY_TIMING}
+        >
+          {rec.title}
+        </Heading>
+        {rec.more && (
+          <p className="daily-lead-dek t-voice-story" data-voice>
+            {rec.more}
+          </p>
         )}
+        <div className="daily-lead-go">
+          <RecommendationGo rec={rec} />
+          {rec.suggestDeal && lead && <LeadDealReview lead={lead} />}
+          {deal && <DealSource deal={deal} words={{ t, locale, zone, now }} />}
+        </div>
       </div>
-      <Heading
-        size="large"
-        as="h2"
-        id={titleId}
-        className="daily-lead-title t-voice-lead"
-        data-voice
-        elementtiming={HOME_DAY_TIMING}
-      >
-        <ProvenanceTag provenance={{ kind: "agent" }} /> {rec.title}
-      </Heading>
-      {rec.more && (
-        <p className="daily-lead-dek t-voice" data-voice>
-          {rec.more}
-        </p>
-      )}
-      <div className="daily-lead-go">
-        <RecommendationGo rec={rec} />
-        {rec.suggestDeal && lead && <LeadDealReview lead={lead} />}
-        {deal && <DealSource deal={deal} words={{ t, locale, zone, now }} />}
-      </div>
+      {deal && <LeadFacts deal={deal} />}
     </article>
   );
-}
-
-/** The quiet lead's title: why nothing is marked first, in the order that matters. */
-function quietWords(
-  t: Translator,
-  plural: PluralTranslator,
-  locale: Locale,
-  data: HomeDeals | undefined,
-  advice: DailyAdvice,
-  stale: boolean,
-): string {
-  if (stale || !data || !everySourceAnswered(data.sections))
-    return t("home.sentence.unread");
-  if (advice.state === "pending") return t("homeReview.pending");
-  if (advice.state === "unavailable") return t("homeReview.unavailable");
-  const unassessed = data.deals.filter((row) => row.assessment_pending).length;
-  if (unassessed > 0)
-    return plural("daily.priority.unassessed", unassessed, {
-      count: formatNumber(unassessed, locale),
-    });
-  const bounced = data.deals.find((row) => row.source.delivery_issue);
-  if (bounced) return t("daily.priority.undelivered", { name: bounced.name });
-  return t("daily.priority.quiet");
 }
 
 /** What stands in the lead's place when no recommendation leads, with the way to the list. */
 function QuietLead({
   data,
-  advice,
+  front,
   pending,
   stale,
   work,
 }: Readonly<{
   data: HomeDeals | undefined;
-  advice: DailyAdvice;
+  front: DailyFront;
   pending: boolean;
   /** The last refresh failed, so what shows may be out of date. */
   stale: boolean;
@@ -222,8 +251,7 @@ function QuietLead({
   return (
     <DailyStrip
       titleId="brief-today"
-      title={quietWords(t, plural, locale, data, advice, stale)}
-      note={work > 0 ? t("daily.priority.inWorklist") : undefined}
+      title={quietWords(t, plural, locale, data, front, stale)}
       action={
         work > 0 && (
           <>
@@ -248,155 +276,17 @@ function QuietLead({
   );
 }
 
-/** Titles past this length take two lines in the list, so only three are shown. */
-const LONG_TITLE = 60;
-
-/**
- * One more recommendation as its clickable headline. A deadline stays only
- * once it has passed; the rest of the context shows when it is opened.
- */
-function UpNextRow({
-  rec,
-  when,
-}: Readonly<{ rec: Recommendation; when: ReturnType<typeof useEntryWhen> }>) {
-  const due = rec.entry ? when(rec.entry) : undefined;
-  const title = (
-    <>
-      <span className="daily-entry-name t-voice" data-voice>
-        {rec.title}
-      </span>
-      {due?.urgent && due.text && (
-        <span className="daily-entry-due t-num" data-urgent>
-          {due.text}
-        </span>
-      )}
-    </>
-  );
-  if (rec.entry) {
-    const { key } = rec.entry;
-    return (
-      <button
-        type="button"
-        className="daily-next-row"
-        onClick={() => openQueue(key, "focus")}
-      >
-        {title}
-      </button>
-    );
-  }
-  return <UpNextLink rec={rec}>{title}</UpNextLink>;
-}
-
-/** A recommendation with no Worklist entry opens what it names. */
-function UpNextLink({
-  rec,
-  children,
-}: Readonly<{ rec: Recommendation; children: ReactNode }>) {
-  const openSource = useOpenSource();
-  const href =
-    rec.kind === "deal"
-      ? dealHref({ id: rec.id })
-      : rec.kind === "lead"
-        ? leadHref({ id: rec.id })
-        : rec.kind === "mail"
-          ? waitingMessageHref(rec.id)
-          : rec.kind === "activity"
-            ? taskHref(rec.id)
-            : undefined;
-  if (href)
-    return (
-      <AppLink className="daily-next-row" href={href}>
-        {children}
-      </AppLink>
-    );
-  return (
-    <button
-      type="button"
-      className="daily-next-row"
-      aria-haspopup="dialog"
-      disabled={!openSource}
-      onClick={() => openSource?.(rec.id)}
-    >
-      {children}
-    </button>
-  );
-}
-
-/**
- * The other recommendations, in the review's order; hidden when there are
- * none. Five show when the column has room and the titles are short, three
- * otherwise, and "Show N more" opens the rest in place.
- */
-function UpNext({ recs }: Readonly<{ recs: readonly Recommendation[] }>) {
-  const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const when = useEntryWhen();
-  const titleId = useId();
-  const listId = useId();
-  const [open, setOpen] = useState(false);
-  const long = recs.slice(0, 5).some((rec) => rec.title.length > LONG_TITLE);
-  const limit = long ? 3 : 5;
-  const more = (at: "wide" | "narrow", hidden: number) =>
-    hidden > 0 && (
-      <button
-        type="button"
-        className="link-button daily-next-more"
-        data-at={at}
-        aria-expanded={open}
-        aria-controls={listId}
-        onClick={() => setOpen(!open)}
-      >
-        {open
-          ? t("daily.upNext.less")
-          : plural("daily.upNext.more", hidden, {
-              count: formatNumber(hidden, locale),
-            })}
-      </button>
-    );
-  return (
-    <section className="daily-next" aria-labelledby={titleId}>
-      <div className="daily-next-head">
-        <Heading
-          size="small"
-          as="h2"
-          id={titleId}
-          className="daily-next-title t-editorial"
-        >
-          {t("daily.upNext")}
-        </Heading>
-        <button
-          type="button"
-          className="link-button daily-arrow-link"
-          onClick={() => openQueue(undefined, "focus")}
-        >
-          {t("home.workThrough")}
-          <ArrowRight aria-hidden="true" />
-        </button>
-      </div>
-      <ol
-        className="daily-next-list"
-        id={listId}
-        data-limit={limit}
-        data-open={open || undefined}
-      >
-        {recs.map((rec) => (
-          <li key={rec.obligation}>
-            <UpNextRow rec={rec} when={when} />
-          </li>
-        ))}
-      </ol>
-      {more("wide", recs.length - limit)}
-      {more("narrow", recs.length - 3)}
-    </section>
-  );
-}
-
 /** What the advice stands on: a review being redone, a partial one, or an old answer. */
 function AdviceNote({
   advice,
   staleAsOf,
-}: Readonly<{ advice: DailyAdvice; staleAsOf?: string }>) {
+  led,
+}: Readonly<{
+  advice: DailyAdvice;
+  staleAsOf?: string;
+  /** A recommendation leads, so a healthy review needs no line under it. */
+  led: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -414,6 +304,7 @@ function AdviceNote({
             staleAsOf &&
             t("state.staleAsOf", { when: staleAsOf }),
         ].filter(Boolean);
+  if (led && notes.length === 0) return null;
   return (
     <p className="daily-front-note">
       {notes.join(" ")}
@@ -444,25 +335,29 @@ export function DailyPriority({
 }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const t = useT();
   const { advice } = front;
   const first = advice.state === "reviewed" ? advice.first : undefined;
-  const upNext = advice.state === "reviewed" ? advice.upNext : [];
+  const upNext = nextRows(front, t, locale);
   const staleAsOf = data ? formatDateTime(data.as_of, locale, zone) : undefined;
   return (
     <div className="daily-front" data-single={upNext.length === 0 || undefined}>
       <div className="daily-front-lead">
         {first ? (
-          <LeadStory rec={first} />
+          <LeadStory
+            rec={first}
+            nextAvailable={advice.state === "reviewed" && advice.nextAvailable}
+          />
         ) : (
           <QuietLead
             data={data}
-            advice={advice}
+            front={front}
             pending={pending}
             stale={stale}
             work={front.round.length}
           />
         )}
-        <AdviceNote advice={advice} staleAsOf={staleAsOf} />
+        <AdviceNote advice={advice} staleAsOf={staleAsOf} led={!!first} />
       </div>
       {upNext.length > 0 && <UpNext recs={upNext} />}
     </div>

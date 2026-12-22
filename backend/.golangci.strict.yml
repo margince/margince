@@ -18,6 +18,7 @@ run:
     - integration
     - livesmoke
     - bench
+    - browser
     - e2e_llm
     - voicelive
     - rolesweep

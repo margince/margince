@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 import { projectOwnerField } from "./projectownerfield";
 
-const t = (key: string) => `<${key}>`;
+const t = (key: string, params?: Record<string, string | number>) =>
+  params ? `<${key} ${Object.values(params).join(" ")}>` : `<${key}>`;
 const owners = [
   { value: "u-other", label: "Omar Haddad" },
   { value: "u-me", label: "Jane Doe" },
@@ -21,11 +22,11 @@ function field(
 describe("projectOwnerField", () => {
   // A create that names nobody is owned by its creator. So the reader is the
   // blank value, which is also the default.
-  it("offers every colleague at birth with the creator first as the blank", () => {
+  it("offers every colleague at birth with the creator first, marked as you, as the blank", () => {
     const [owner] = field({ owners, me: "u-me" }, "create");
     expect(owner?.required).toBeUndefined();
     expect(owner?.options).toEqual([
-      { value: "", label: "Jane Doe" },
+      { value: "", label: "<create.ownerYou Jane Doe>" },
       { value: "u-other", label: "Omar Haddad" },
       { value: "u-third", label: "Lena Brandt" },
     ]);

@@ -33,9 +33,7 @@ const (
 	// call, bodies truncated, fits the light tier's window.
 	classifyBatchSize = 10
 	// classifyBodyLimit truncates each body for the prompt (AIRT-PARAM-35).
-	classifyBodyLimit = 1500
-	// classifyConfidenceFloor: below it the item is re-asked SOLO rather than
-	// guessed in-batch.
+	classifyBodyLimit       = 1500
 	classifyConfidenceFloor = 0.7
 	// classifierUnreported stands where a provider named no model. Spelled out
 	// rather than left empty so a stored row says "we do not know what judged
@@ -45,32 +43,22 @@ const (
 
 var classifyLabels = map[string]bool{"commitment": true, "meeting": true, capturekind.Other: true}
 
-// replyVerdicts is this site's second closed set. Its members are the module's
-// own constants rather than three more string literals, so the prompt's
-// vocabulary and the column's CHECK constraint cannot drift into disagreeing.
-//
-// Held by: TestTheReplyVerdictVocabularyIsSpelledOnceEverywhere
-// (backend/gates/replyverdictvocabulary_test.go)
+// The prompt and the column constraint share the module’s vocabulary.
 var replyVerdicts = map[string]bool{
 	activities.ReplyVerdictPositive: true,
 	activities.ReplyVerdictNegative: true,
 	activities.ReplyVerdictNeutral:  true,
 }
 
-// CaptureClassifier drives the batched label pass for every workspace.
-// The label columns are the activities module's; this engine reads and
-// writes them only through its store.
+// CaptureClassifier batches shared labels and reply verdicts.
 type CaptureClassifier struct {
-	pool  *pgxpool.Pool
 	store captureLabelStore
 	caps  *capture.PassCaps
 	brain completer
 	log   *slog.Logger
 }
 
-// captureLabelStore is the part of the activities store the pass reads and
-// writes. The certification case stands an in-memory backlog behind it, so the
-// pass it certifies is the one that ships, folds and floors included.
+// Certification runs the same pass with an in-memory backlog.
 type captureLabelStore interface {
 	UnlabeledCaptureMessages(ctx context.Context, ruleset string, limit, bodyLimit int) ([]unlabeledMessage, error)
 	SetCaptureLabel(ctx context.Context, id ids.UUID, label string, readVersion int64) (bool, error)
@@ -88,30 +76,20 @@ type unusableClassifyAnswer struct{ err error }
 func (e *unusableClassifyAnswer) Error() string { return e.err.Error() }
 func (e *unusableClassifyAnswer) Unwrap() error { return e.err }
 
-// NewCaptureClassifier builds the engine over the pool and one model lane.
 func NewCaptureClassifier(pool *pgxpool.Pool, brain completer, log *slog.Logger) *CaptureClassifier {
 	db := InstallationDB(pool)
 	return &CaptureClassifier{
-		pool: pool, store: activities.NewStore(db), caps: capture.NewPassCaps(db), brain: brain, log: log,
+		store: activities.NewStore(db), caps: capture.NewPassCaps(db), brain: brain, log: log,
 	}
 }
 
-// unlabeledMessage is one backlog row as the prompt sees it.
 type unlabeledMessage = activities.UnlabeledMessage
 
-// classifyResult is one model verdict.
 type classifyResult struct {
 	ID         string            `json:"id"`
 	Label      string            `json:"label"`
 	Confidence schema.Confidence `json:"confidence"`
-	// Reply is whether an INBOUND message was a positive, negative or neutral
-	// answer, and is empty on an outbound one — a message we sent is not a reply
-	// anybody gave us.
-	//
-	// It rides this call rather than taking one of its own. The pass has already
-	// been handed the text and already paid for the tokens, so a second question
-	// about the same message costs a field rather than a call; a separate reply
-	// pass would double the per-message cost to re-read what this one was given.
+	// Judge inbound replies in the same call to avoid reading the body twice.
 	Reply string `json:"reply,omitempty"`
 }
 
@@ -119,19 +97,8 @@ type classifyPayload struct {
 	Results []classifyResult `json:"results"`
 }
 
-// RunWorkspace drains up to cap backlog messages in the workspace already
-// bound in ctx. A budget stop, or no provider bound, ends the pass cleanly — the
-// remainder requeues implicitly (it is simply still unlabeled). A message the
-// models decline or stay unsure about is stamped and leaves the backlog
-// (classifyEach). One whose call fails for any other reason waits out
-// verdictRetryBackoff, and the rest of its batch is asked alone. A store error
-// fails the pass. The pass is bounded by the model calls it makes as well as
-// by rows settled (sweepCalls).
-//
-// The cap is PER WORKSPACE, matching capture_counterparty_verdict, whose own
-// counter is declared inside its workspace loop for a stated reason: a shared
-// counter lets one large backlog consume the whole budget and starve every
-// workspace after it.
+// RunWorkspace caps calls and settled rows per workspace so one backlog cannot starve another.
+// A budget stop leaves unfinished messages eligible for the next pass.
 func (c *CaptureClassifier) RunWorkspace(ctx context.Context, maxLabels int) error {
 	if maxLabels <= 0 {
 		var err error
@@ -149,7 +116,22 @@ func (c *CaptureClassifier) RunWorkspace(ctx context.Context, maxLabels int) err
 		if len(batch) == 0 {
 			return nil
 		}
-		n, err := c.classifyBatch(ctx, batch, calls)
+		before := settled
+		pending := batch[:0]
+		for _, msg := range batch {
+			if !msg.CalendarCopy {
+				pending = append(pending, msg)
+				continue
+			}
+			applied, err := c.store.SetCaptureLabel(ctx, msg.ID, "meeting", msg.Version)
+			if err != nil {
+				return err
+			}
+			if applied {
+				settled++
+			}
+		}
+		n, err := c.classifyBatch(ctx, pending, calls)
 		settled += n
 		if sweepPaused(err) {
 			// ≥100% band or no model: non-interactive work stops for this
@@ -162,7 +144,7 @@ func (c *CaptureClassifier) RunWorkspace(ctx context.Context, maxLabels int) err
 			// failed call never gets here: classifyOne delays its message.
 			return fmt.Errorf("classify: draining the backlog: %w", err)
 		}
-		if n == 0 {
+		if before == settled {
 			// Nothing was labeled or stamped, so the same rows would be read
 			// again: another pass labeled them first, or their text changed.
 			c.log.InfoContext(ctx, "capture classify: batch made no progress, moving on")
@@ -172,79 +154,28 @@ func (c *CaptureClassifier) RunWorkspace(ctx context.Context, maxLabels int) err
 	return nil
 }
 
-// classifyBatch labels one batch with ONE model call and commits the
-// labels — the per-call commit IS the checkpoint (AIRT-PARAM-35). Items
-// below the confidence floor are re-asked solo. A batch the models decline, or
-// whose call fails, is asked message by message. So the one message at fault is
-// stamped or delayed, and the rest proceed. Returns how many rows were labeled,
-// stamped or delayed.
+// Split weak or failed batches to isolate each sender. A singleton already has that isolation.
 func (c *CaptureClassifier) classifyBatch(ctx context.Context, batch []unlabeledMessage, calls *sweepCalls) (int, error) {
+	solo := func(msg unlabeledMessage) (bool, error) { return c.classifyOne(ctx, msg) }
+	if len(batch) <= 1 {
+		return sweepEach(calls, batch, solo)
+	}
 	if !calls.take() {
 		return 0, nil
 	}
 	verdicts, judge, err := c.ask(ctx, batch)
 	if declinedByTheModels(err) || modelFault(ctx, err) {
-		return c.classifyEach(ctx, batch, calls)
+		return sweepEach(calls, batch, solo)
 	}
 	if err != nil {
 		return 0, err
 	}
-	settled := 0
-	var retry []unlabeledMessage
-	byID := indexByID(batch)
-	// A message with no usable answer is retried alone like a below-floor one.
-	// Left out of the pass instead, a batch of bad answers at the front of the
-	// backlog would be read again first, forever.
-	answered := make(map[string]bool, len(verdicts))
-	for _, v := range verdicts {
-		msg, ok := byID[v.ID]
-		if !ok {
-			continue // validator guarantees this cannot happen; belt and braces
-		}
-		answered[v.ID] = true
-		if v.Confidence < classifyConfidenceFloor {
-			retry = append(retry, msg)
-			continue
-		}
-		applied, err := c.commitLabel(ctx, msg, v, judge)
-		if err != nil {
-			return settled, err
-		}
-		if applied {
-			settled++
-		}
-	}
-	for _, msg := range batch {
-		if !answered[msg.ID.String()] {
-			retry = append(retry, msg)
-		}
-	}
-	solo, err := c.classifyEach(ctx, retry, calls)
-	return settled + solo, err
+	return settleBatch(calls, batch, verdicts,
+		func(msg unlabeledMessage) string { return msg.ID.String() },
+		func(msg unlabeledMessage, v classifyResult) (bool, error) { return c.commitLabel(ctx, msg, v, judge) }, solo)
 }
 
-// classifyEach asks about each message in its own call and commits a label
-// above the floor. A call starts at the first rung and moves up only after a
-// provider error or two refused answers. A message every rung declines stays
-// unlabeled and is stamped. So does one whose solo answer is still below the
-// floor. The stamp keeps it out of the backlog until the prompt changes. A
-// message whose call fails waits out verdictRetryBackoff instead.
-func (c *CaptureClassifier) classifyEach(ctx context.Context, msgs []unlabeledMessage, calls *sweepCalls) (int, error) {
-	settled := 0
-	for _, msg := range msgs {
-		if !calls.take() {
-			return settled, nil
-		}
-		applied, err := c.classifyOne(ctx, msg)
-		if err != nil {
-			return settled, err
-		}
-		if applied {
-			settled++
-		}
-	}
-	return settled, nil
-}
+func (r classifyResult) confident() bool { return r.Confidence >= classifyConfidenceFloor }
 
 // classifyOne is one solo call and the one write its outcome takes. That is a
 // label, or the stamp for a decline or an answer below the floor.
@@ -265,7 +196,7 @@ func (c *CaptureClassifier) classifyOne(ctx context.Context, msg unlabeledMessag
 	if err != nil {
 		return false, err
 	}
-	if len(solo) != 1 || solo[0].Confidence < classifyConfidenceFloor {
+	if len(solo) != 1 || !solo[0].confident() {
 		return c.store.MarkCaptureLabelUnsure(ctx, msg.ID, capturelabel.Ruleset, msg.Version)
 	}
 	return c.commitLabel(ctx, msg, solo[0], soloJudge)
@@ -282,12 +213,7 @@ func modelFault(ctx context.Context, err error) bool {
 		!errors.As(err, &unusable) && ctx.Err() == nil
 }
 
-// commitLabel writes one label and the reply verdict this call also produced,
-// in one transaction. A label that did not apply takes no reply verdict,
-// because both are about the text read. The reply rides the label's confidence,
-// so a message below the floor stores neither. A mail with no words of its own
-// answers nothing, and takes no reply verdict whatever the model said. Nor does
-// a chat line, read without the line it answers.
+// A reply is valid only for the same version as its label.
 func (c *CaptureClassifier) commitLabel(ctx context.Context, msg unlabeledMessage, v classifyResult, judge string) (bool, error) {
 	if v.Reply == "" || msg.Body == "" || msg.IsChat() {
 		return c.store.SetCaptureLabel(ctx, msg.ID, v.Label, msg.Version)
@@ -470,12 +396,4 @@ func classifySchema(requested []string) json.RawMessage {
 		},
 		"results",
 	))
-}
-
-func indexByID(batch []unlabeledMessage) map[string]unlabeledMessage {
-	out := make(map[string]unlabeledMessage, len(batch))
-	for _, m := range batch {
-		out[m.ID.String()] = m
-	}
-	return out
 }

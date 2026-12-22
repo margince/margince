@@ -20,6 +20,24 @@ describe("splitFirstRoom", () => {
     expect(widths.get("name")).toBe(400);
   });
 
+  it("meets a column's short value ahead of the even split", () => {
+    const short = { ...signal, ahead: 167 };
+    const widths = splitFirstRoom([name, short], 460);
+    expect(widths.get("signal")).toBe(183.5);
+    expect(widths.get("name")).toBe(276.5);
+  });
+
+  it("splits a short room between the values asked ahead", () => {
+    const close = { key: "close", min: 150, first: 290, ahead: 216 };
+    const widths = splitFirstRoom(
+      [name, { ...signal, ahead: 167 }, close],
+      610,
+    );
+    expect(widths.get("signal")).toBe(167);
+    expect(widths.get("close")).toBe(183);
+    expect(widths.get("name")).toBe(260);
+  });
+
   it("holds every column at its minimum when the room is short", () => {
     const widths = splitFirstRoom([name, signal], 300);
     expect(widths.get("name")).toBe(260);

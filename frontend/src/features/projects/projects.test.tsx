@@ -14,7 +14,6 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ABSENT } from "../../format/absent";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { jsonResponse } from "../../testing/company.fixtures";
@@ -65,7 +64,9 @@ describe("ProjectsScreen", () => {
     expect(await screen.findByText("CRM rollout")).toBeTruthy();
     // An empty cell carries the same mark as an empty Company cell.
     const fleet = screen.getByRole("link", { name: /Fleet retrofit/ });
-    expect(fleet.closest("tr")?.textContent).toContain(ABSENT);
+    expect(fleet.closest("tr")?.textContent).toContain(
+      englishCopy["field.unset"],
+    );
     // The tab and the phase say one word for one fact.
     expect(screen.getAllByText("Delivering").length).toBeGreaterThan(1);
     expect(screen.queryByText("In delivery")).toBeNull();
@@ -79,6 +80,33 @@ describe("ProjectsScreen", () => {
     expect(
       screen.getByRole("link", { name: /CRM rollout/ }).getAttribute("href"),
     ).toBe("/#/projects/pr-1");
+  });
+
+  it("names the order the rows are in, not a column no row has a value in", async () => {
+    projectsBackend({
+      projects: [
+        project({ id: "pr-1", name: "CRM rollout", last_activity_at: null }),
+        project({ id: "pr-2", name: "Fleet retrofit", last_activity_at: null }),
+      ],
+    });
+    render(<ProjectsScreen />);
+    expect(
+      await screen.findByText(
+        `2 projects · ${englishCopy["table.newestFirst"]}`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names the sorted column once a project has activity", async () => {
+    projectsBackend({
+      projects: [project({ id: "pr-1", name: "CRM rollout" })],
+    });
+    render(<ProjectsScreen />);
+    expect(
+      await screen.findByText(
+        `1 result · ${englishCopy["table.sortedBy"].replace("{column}", englishCopy["list.lastActivity"])}`,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("narrows to one phase through the server", async () => {
@@ -298,7 +326,7 @@ describe("ProjectsScreen", () => {
 });
 
 describe("ProjectsScreen — the customer column", () => {
-  it("says a hidden customer is hidden and a missing one is a dash", async () => {
+  it("says a hidden customer is hidden and a missing one is not set", async () => {
     projectsBackend({
       projects: [
         project({
@@ -312,11 +340,16 @@ describe("ProjectsScreen — the customer column", () => {
     });
     render(<ProjectsScreen />);
     await screen.findByText("Hidden one");
-    expect(screen.getAllByTestId("project-company-withheld")).toHaveLength(1);
-    expect(screen.getAllByTestId("project-company-none")).toHaveLength(1);
+    expect(customerCellOf("Hidden one")).toHaveTextContent(
+      englishCopy["state.withheld"],
+    );
+    expect(customerCellOf("Bare one")).toHaveTextContent(
+      englishCopy["field.unset"],
+    );
   });
 
-  it("names a hidden customer on a phone row and draws nothing for a missing one", async () => {
+  // A phone row has no column for a mark to hold.
+  it("leaves a hidden customer out of a phone row", async () => {
     stubWindowWidth(390);
     projectsBackend({
       projects: [
@@ -330,7 +363,7 @@ describe("ProjectsScreen — the customer column", () => {
     });
     render(<ProjectsScreen />);
     const row = await phoneRowOf("Hidden one");
-    expect(row.caption).toEqual([englishCopy["state.withheld"]]);
+    expect(row.caption).toEqual([]);
   });
 });
 
@@ -365,3 +398,13 @@ describe("ProjectsScreen — a row on a phone", () => {
     expect(row.row).not.toHaveTextContent("—");
   });
 });
+
+// The Customer cell of the row that names `project`.
+function customerCellOf(project: string): Element | undefined {
+  const row = screen.getByText(project).closest("tr");
+  const headers = screen.getAllByRole("columnheader");
+  const customer = headers.findIndex(
+    (th) => th.textContent === englishCopy["project.company"],
+  );
+  return row?.children[customer];
+}

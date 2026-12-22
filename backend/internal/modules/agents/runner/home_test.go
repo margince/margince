@@ -44,26 +44,75 @@ func TestHomeOnlyReadsOfferedRecordsBeforeTheLastTurn(t *testing.T) {
 	}
 }
 
-func TestHomeCanFinishThePortfolioOnItsFirstTurn(t *testing.T) {
+func TestHomeCanFinishImmediatelyOrAfterAClippedAnswer(t *testing.T) {
 	now := time.Date(2026, 3, 10, 9, 0, 0, 0, time.UTC)
 	review, err := homereview.Prepare(homereview.Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "now", Check: func(context.Context) error { return nil }, Facts: []homereview.Fact{{ID: "sent", Kind: "sent"}}}, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := &portfolioBrain{}
+	for _, clipped := range []bool{false, true} {
+		b := &portfolioBrain{clipFirst: clipped}
+		spec := HomeReviewSpec()
+		res, err := New(&fakeSurface{}, b).Run(t.Context(), Job{Goal: spec.Goal, Tools: []string{"read_record"}, Home: review, Budget: spec.Budget})
+		want := 1
+		if clipped {
+			want++
+		}
+		if err != nil || res.Outcome != OutcomeCompleted || res.StepsUsed != want || b.limit != spec.Budget.MaxOutputTokens/2 {
+			t.Fatalf("first answer: %v steps=%d budget=%d error=%v", res.Outcome, res.StepsUsed, b.limit, err)
+		}
+	}
+}
+
+func TestHomeProtectsTheFinalAnswerIncludingReasoning(t *testing.T) {
+	t.Parallel()
+	b := HomeReviewSpec().Budget
+	if b.MaxOutputTokens != 49_152 {
+		t.Fatalf("unexpected output budget %d", b.MaxOutputTokens)
+	}
+	for _, tc := range []struct{ budget, step, left, turn, limit int }{
+		{49_152, 1, 49_152, 1, 24_576},
+		{49_152, 2, 38_152, 3, 13_576},
+		{49_152, 2, 36_000, 3, 36_000},
+		{49_152, 3, 25_000, 3, 25_000},
+		{HomeOutputFloor, 1, HomeOutputFloor, 3, HomeOutputFloor},
+	} {
+		b.MaxOutputTokens = tc.budget
+		if turn, limit := b.homeTurn(tc.step, tc.left); turn != tc.turn || limit != tc.limit {
+			t.Fatalf("%+v: turn %d, limit %d", tc, turn, limit)
+		}
+	}
+}
+
+func TestHomeLengthStopLeavesAReservedFinalAndReportsExhaustion(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 3, 10, 9, 0, 0, 0, time.UTC)
+	review, err := homereview.Prepare(homereview.Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "now", Check: func(context.Context) error { return nil }, Facts: []homereview.Fact{{ID: "sent", Kind: "sent"}}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := &cutOffBrain{cutOffCalls: 2}
 	spec := HomeReviewSpec()
-	res, err := New(&fakeSurface{}, b).Run(t.Context(), Job{Goal: spec.Goal, Tools: []string{"read_record"}, Home: review, Budget: spec.Budget})
-	if err != nil || res.Outcome != OutcomeCompleted || res.StepsUsed != 1 || b.limit != spec.Budget.MaxOutputTokens {
-		t.Fatalf("first answer: %v steps=%d budget=%d error=%v", res.Outcome, res.StepsUsed, b.limit, err)
+	result, err := New(&fakeSurface{}, b).Run(t.Context(), Job{Home: review, Goal: spec.Goal, Tools: []string{"read_record"}, Budget: spec.Budget})
+	if err != nil || result.DegradeReason != reasonOutputTokenBudgetExhausted || len(b.requests) != 2 || result.OutputTokens != spec.Budget.MaxOutputTokens {
+		t.Fatalf("unexpected outcome %q spent %d across %d requests: %v", result.DegradeReason, result.OutputTokens, len(b.requests), err)
+	}
+	if !strings.Contains(lastMessage(b.requests[1]), "Return final now") {
+		t.Fatal("another read could spend the final answer budget")
 	}
 }
 
 type portfolioBrain struct {
 	flooredWindow
-	limit int
+	clipFirst bool
+	limit     int
 }
 
 func (b *portfolioBrain) Complete(_ context.Context, req model.Request) (model.Response, Meta, error) {
+	if b.clipFirst {
+		b.clipFirst = false
+		return model.Response{Text: `{"final":`, OutputTokens: req.MaxTokens, FinishReason: "length"}, Meta{}, nil
+	}
 	b.limit = req.MaxTokens
 	return model.Response{Text: `{"final":{"first":"","decisions":[{"id":"f1","action":"skip","why":"","review":""}]}}`, OutputTokens: perCallOutputCeiling + 1, FinishReason: "stop"}, Meta{}, nil
 }
@@ -109,5 +158,40 @@ func TestTheHomeBillCountsADenseCallAtTwoBytesAToken(t *testing.T) {
 	}
 	if billed, dense := HomeBilledInput(1), len(text)/2; billed < dense {
 		t.Errorf("one call is billed %d tokens; at two bytes a token it can hold %d", billed, dense)
+	}
+}
+
+func TestQualificationOnlyTravelsWithVisibleLeads(t *testing.T) {
+	now := time.Date(2026, 3, 10, 9, 0, 0, 0, time.UTC)
+	for _, kind := range []string{"deal", "lead"} {
+		review, err := homereview.Prepare(homereview.Input{Reader: "rep", Day: now.Format(time.DateOnly), Revision: "first", Facts: []homereview.Fact{{ID: "item", Kind: kind}}, Check: func(context.Context) error { return nil }}, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		spec := HomeReviewSpec()
+		job := Job{Goal: spec.Goal, Home: review, Budget: spec.Budget}
+		w := newWindow(job, nil, nil)
+		for _, step := range []int{1, spec.Budget.MaxSteps} {
+			req, err := job.request(t.Context(), w, spec.Budget.MaxOutputTokens, 1<<20, step)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := kind == "lead"
+			if strings.Contains(req.Messages[0].Content, "lead_intent") != want || strings.Contains(string(req.ResponseSchema), "lead_intent") != want {
+				t.Fatalf("lead guidance mismatch for %s at step %d", kind, step)
+			}
+		}
+	}
+}
+
+func TestEveryGoalThatWritesAboutRecordsCarriesTheStoredNameRule(t *testing.T) {
+	specs := append(Catalog(), HomeReviewSpec())
+	for _, spec := range specs {
+		if !strings.Contains(spec.Goal, storedNameRule) {
+			t.Errorf("%s: goal lost the stored-name rule", spec.Name)
+		}
+	}
+	if !strings.Contains(storedNameRule, "only by the name in its fact") {
+		t.Error("the stored-name rule no longer says to use the stored name")
 	}
 }

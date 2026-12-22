@@ -7,10 +7,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 )
@@ -109,5 +112,97 @@ func TestHomeStopsAtTheReaderBoundary(t *testing.T) {
 	out, err := runHome(t, now, in, orderReview)
 	if !errors.Is(err, revoked) || !out.Partial {
 		t.Fatalf("revocation %+v: %v", out, err)
+	}
+}
+
+func TestRefreshTellsHomeWhichLimitAndWhenItEnds(t *testing.T) {
+	t.Parallel()
+	wait := 90 * time.Second
+	for _, daily := range []bool{true, false} {
+		server := Server{refreshReview: func(context.Context) error { return &sellerday.RefreshLimit{Daily: daily, RetryAfter: wait} }}
+		rec := httptest.NewRecorder()
+		server.RefreshHomeReview(rec, httptest.NewRequest(http.MethodPost, "/v1/home/review/refresh", nil))
+		var problem struct {
+			Details struct {
+				Daily      *bool `json:"daily_limit"`
+				RetryAfter int64 `json:"retry_after_ms"`
+			} `json:"details"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &problem); err != nil || rec.Code != http.StatusConflict || problem.Details.Daily == nil || *problem.Details.Daily != daily || problem.Details.RetryAfter != wait.Milliseconds() {
+			t.Fatalf("wrong refresh response: %d %s", rec.Code, rec.Body)
+		}
+	}
+}
+
+func TestHomeCarriesLeadReadProofThroughAnUnrelatedTaskUpdate(t *testing.T) {
+	now, in := reviewMorning()
+	in.Facts = append(in.Facts, homereview.Fact{ID: "scope", Kind: "lead", Summary: "Buyer needs scope by noon"})
+	read := `{"tool":"read_record","args":{"id":"r1","record_type":"deal"}}`
+	prior, err := runHome(t, now, in, read, leadReview)
+	if err != nil || len(prior.Reads) != 1 {
+		t.Fatalf("first review: %+v %v", prior, err)
+	}
+	in.Prior = &prior
+	in.Revision = "draft changed"
+	in.Facts[1].Summary = "Review revised draft"
+	in.Facts[1].Record = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01"
+	updated, err := runHome(t, now.Add(time.Minute), in, orderReview)
+	if err != nil || !updated.UsedTools || !slices.Equal(prior.Reads, updated.Reads) || len(updated.Decisions) != 3 {
+		t.Fatalf("updated review: %+v %v", updated, err)
+	}
+	second := `{"tool":"read_record","args":{"id":"r2","record_type":"deal"}}`
+	mixed, err := runHome(t, now.Add(time.Minute), in, second, orderReview)
+	if err != nil || len(mixed.Reads) != 2 || mixed.Reads[0] != prior.Reads[0] || mixed.Reads[1].Ref != "r2" {
+		t.Fatalf("combined proofs: %+v %v", mixed, err)
+	}
+	in.Prior = &mixed
+	var proofs []homereview.ReadProof
+	if !in.CanDisplay(now.Add(2*time.Minute), func(reads []homereview.ReadProof) bool { proofs = reads; return true }) || !slices.Equal(proofs, mixed.Reads) {
+		t.Fatalf("incomplete verification: %+v", proofs)
+	}
+	confirmed, err := runHome(t, now.Add(2*time.Minute), in)
+	if err != nil || !confirmed.At.Equal(mixed.At) {
+		t.Fatalf("could not revalidate both sources: %+v %v", confirmed, err)
+	}
+	in.Revision = "third record"
+	in.Facts[1].Record = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d02"
+	third := `{"tool":"read_record","args":{"id":"r3","record_type":"deal"}}`
+	fresh, err := runHome(t, now.Add(3*time.Minute), in, third, leadReview)
+	if err != nil || !fresh.UsedTools || len(fresh.Reads) != 1 || fresh.Reads[0].Ref != "r3" || fresh.First != "scope" || !in.CanPublish(fresh) {
+		t.Fatalf("expected a fresh lead assessment with its own read: %+v %v", fresh, err)
+	}
+	in.Prior = &fresh
+	restored, err := runHome(t, now.Add(4*time.Minute), in)
+	if err != nil || !restored.At.Equal(fresh.At) {
+		t.Fatalf("fresh proof could not be replayed: %+v %v", restored, err)
+	}
+	incomplete := fresh
+	incomplete.Reads = nil
+	if in.CanPublish(incomplete) {
+		t.Fatal("accepted advice with a missing proof")
+	}
+}
+
+func TestHomeReplaysARecordVisibleOnlyInAReusedLead(t *testing.T) {
+	t.Parallel()
+	now, in := reviewMorning()
+	in.Facts = append(in.Facts, homereview.Fact{ID: "scope", Kind: "lead", Record: "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01", Summary: "Buyer needs scope by noon"}, homereview.Fact{ID: "other", Kind: "lead", Summary: "Unrelated offer"})
+	const read = `{"tool":"read_record","args":{"id":"r2","record_type":"lead"}}`
+	const both = `{"final":{"first":"f3","decisions":[{"id":"f3","action":"act","why":"Confirm the buyer deadline."},{"id":"f4","action":"skip","why":"Unrelated offer."},{"id":"f1","action":"act","why":"Deliver the signed order today."},{"id":"f2","action":"routine","why":"Review the independent draft."}]}}`
+	first, err := runHome(t, now, in, read, both)
+	if err != nil || len(first.Reads) != 1 || len(first.LeadEvidence) != 1 {
+		t.Fatalf("single read of lead: %+v %v", first, err)
+	}
+	in.Prior = &first
+	in.Revision = "task changed"
+	in.Facts[1].Summary = "Review revised draft"
+	updated, err := runHome(t, now.Add(time.Minute), in, leadReview)
+	if err != nil || len(updated.LeadEvidence) != 2 || !slices.Equal(updated.Reads, first.Reads) {
+		t.Fatalf("inherited proof: %+v %v", updated, err)
+	}
+	in.Prior = &updated
+	same, err := runHome(t, now.Add(time.Hour), in)
+	if err != nil || !same.At.Equal(updated.At) {
+		t.Fatalf("unchanged portfolio triggered another assessment: %+v %v", same, err)
 	}
 }

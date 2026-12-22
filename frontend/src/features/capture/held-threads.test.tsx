@@ -2,15 +2,26 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { heldThreadList } from "../../testing/heldthreads.fixtures";
+import {
+  heldThreadList,
+  heldThreadPresentation,
+} from "../../testing/heldthreads.fixtures";
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
@@ -106,46 +117,10 @@ async function renderCard(
       // on a body with no access block; what the drawer draws from it is
       // emaildetail's contract, tested there.
       if (key.endsWith("/email-presentation")) {
-        return new Response(
-          JSON.stringify({
-            id: "01a05500-0000-7000-8000-0000000000b1",
-            lifecycle: "delivered",
-            occurred_at: "2026-08-29T15:40:00Z",
-            summary: {
-              activity_id: "01a05500-0000-7000-8000-0000000000b1",
-              occurred_at: "2026-08-29T15:40:00Z",
-              version: 1,
-              subject: "Entwurf Aufhebungsvertrag",
-              display_status: "participants",
-              move: "none",
-              attachment_count: 0,
-            },
-            body: "…",
-            thread_key: "t-legal",
-            from: [],
-            to: [],
-            cc: [],
-            bcc: [],
-            bcc_withheld: false,
-            attachments: [],
-            links: [],
-            thread: { members: [], next_cursor: null },
-            access: {
-              content_state: "available",
-              audience: "participants",
-              selected_members: [],
-              display_status: "participants",
-              can_change: true,
-              change_mode: "thread_contribution",
-              held_by_others: false,
-            },
-            can_reply: false,
-            can_forward: true,
-            can_relink: false,
-            version: 1,
-          }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        );
+        return new Response(JSON.stringify(heldThreadPresentation(JUDGED)), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
       }
       if (
         key === "GET /capture/senders" ||
@@ -161,6 +136,42 @@ async function renderCard(
           status: 200,
           headers: { "Content-Type": "application/json" },
         });
+      }
+      if (key === "POST /activities/threads/audience") {
+        const asked: (typeof batches)[number] = JSON.parse(
+          String(init?.body ?? (await request?.text())),
+        );
+        batches.push(asked);
+        if (batches.length === 1) {
+          await firstBatchHeld;
+        }
+        if (batchFails) {
+          return new Response(JSON.stringify({ title: "Unavailable" }), {
+            status: 503,
+            headers: { "Content-Type": "application/problem+json" },
+          });
+        }
+        // A keep that stops part way decides its first thread only.
+        const stops = keepStops && !asked.share;
+        const reached = stops ? asked.threads.slice(0, 1) : asked.threads;
+        return new Response(
+          JSON.stringify({
+            decided: reached.map((thread) => ({
+              thread_key: thread.thread_key,
+              outcome: {
+                messages: 1,
+                shared: true,
+                held_by_others: 0,
+                activity_ids: [],
+              },
+            })),
+            skipped: [],
+            unfinished: stops
+              ? asked.threads.slice(1).map((thread) => thread.thread_key)
+              : [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
       }
       if (key.startsWith("POST /activities/threads/")) {
         return new Response(JSON.stringify(share ?? { shared: true }), {
@@ -180,7 +191,10 @@ async function renderCard(
   const ui: ReactNode = (
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <ConnectionOutcomesCard />
+        <ToastProvider>
+          <ConnectionOutcomesCard />
+          <ToastRegion />
+        </ToastProvider>
       </LocaleProvider>
     </QueryClientProvider>
   );
@@ -203,7 +217,24 @@ async function renderCard(
   return user;
 }
 
+// Every batch decision the drawer sent, in order.
+let batches: Array<{ share: boolean; threads: Array<{ thread_key: string }> }> =
+  [];
+
+// When set, the batch write answers with a server failure.
+let batchFails = false;
+
+// When set, a batch keep stops after its first thread.
+let keepStops = false;
+
+// The first batch answers only once this settles.
+let firstBatchHeld: Promise<void> = Promise.resolve();
+
 afterEach(() => {
+  batches = [];
+  batchFails = false;
+  keepStops = false;
+  firstBatchHeld = Promise.resolve();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -216,21 +247,21 @@ describe("mail sharing corrections", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(JUDGED.subject ?? "")).toBeNull();
     expect(
-      screen.queryByRole("button", { name: en["heldThreads.standInShare"] }),
+      screen.queryByRole("button", { name: en["heldThreads.share"] }),
     ).toBeNull();
     expect(screen.getAllByText(en["heldThreads.sub"]).length).toBeGreaterThan(
       0,
     );
   });
-  it("browses reasons without offering a share action on each row", async () => {
+  it("offers both answers on every row", async () => {
     await renderCard([PENDING, JUDGED]);
     expect(await screen.findByText("Legal")).toBeInTheDocument();
     expect(
-      screen.getAllByRole("button", { name: en["heldThreads.preview"] }),
+      screen.getAllByRole("button", { name: en["heldThreads.share"] }),
     ).toHaveLength(2);
     expect(
-      screen.queryByRole("button", { name: en["heldThreads.standInShare"] }),
-    ).toBeNull();
+      screen.getAllByRole("button", { name: en["heldThreads.keep"] }),
+    ).toHaveLength(2);
   });
   it("omits retained holds without a readable message", async () => {
     await renderCard([
@@ -239,13 +270,13 @@ describe("mail sharing corrections", () => {
     ]);
     expect(screen.queryByText("Legal")).toBeNull();
     expect(
-      screen.queryByRole("button", { name: en["heldThreads.preview"] }),
+      screen.queryByRole("button", { name: en["heldThreads.share"] }),
     ).toBeNull();
   });
   it("opens the selected message for preview and its existing access editor", async () => {
     const user = await renderCard([JUDGED]);
     await user.click(
-      screen.getByRole("button", { name: en["heldThreads.preview"] }),
+      screen.getByRole("button", { name: /Entwurf Aufhebungsvertrag/ }),
     );
     await waitFor(() =>
       expect(
@@ -266,7 +297,7 @@ describe("mail sharing corrections", () => {
       activity_ids: [],
     });
     await user.click(
-      screen.getByRole("button", { name: en["heldThreads.preview"] }),
+      screen.getByRole("button", { name: /Entwurf Aufhebungsvertrag/ }),
     );
     await user.click(
       await screen.findByRole("button", { name: en["compose.threadShare"] }),
@@ -283,5 +314,215 @@ describe("mail sharing corrections", () => {
       next_pass_at: "2026-08-30T09:20:00Z",
     });
     expect(screen.queryByTestId("verdict-pass-threads")).toBeNull();
+  });
+});
+
+describe("sorting many held threads", () => {
+  it("shares every ticked row in one request", async () => {
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select Angebot Q4" }),
+    );
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "Select Entwurf Aufhebungsvertrag",
+      }),
+    );
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
+    const bar = screen.getByText("2 selected").parentElement as HTMLElement;
+    await user.click(
+      within(bar).getByRole("button", { name: en["heldThreads.share"] }),
+    );
+    await waitFor(() => expect(batches).toHaveLength(1));
+    expect(batches[0]).toEqual({
+      share: true,
+      threads: [{ thread_key: "t-pending" }, { thread_key: "t-legal" }],
+    });
+  });
+  it("keeps a single row private through the same request", async () => {
+    const user = await renderCard([JUDGED]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.keep"] }),
+    );
+    await waitFor(() => expect(batches).toHaveLength(1));
+    expect(batches[0]).toEqual({
+      share: false,
+      threads: [{ thread_key: "t-legal" }],
+    });
+    // The list still answers with the kept thread; the drawer drops it anyway.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: en["heldThreads.keep"] }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+  it("reviews one thread at a time and answers from the keyboard", async () => {
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.review"] }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Angebot Q4" }),
+    ).toBeInTheDocument();
+    await user.keyboard("s");
+    await waitFor(() => expect(batches).toHaveLength(1));
+    expect(batches[0]).toEqual({
+      share: true,
+      threads: [{ thread_key: "t-pending" }],
+    });
+    expect(
+      await screen.findByRole("heading", { name: "Entwurf Aufhebungsvertrag" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{ArrowRight}");
+    expect(
+      await screen.findByText(en["heldThreads.reviewDone"]),
+    ).toBeInTheDocument();
+    expect(batches).toHaveLength(1);
+  });
+  it("puts a thread the server did not decide back in front of the review", async () => {
+    batchFails = true;
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.review"] }),
+    );
+    await screen.findByRole("heading", { name: "Angebot Q4" });
+    await user.keyboard("s");
+    await waitFor(() => expect(batches).toHaveLength(1));
+    expect(
+      await screen.findByRole("heading", { name: "Angebot Q4" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("0 sorted")).toBeInTheDocument();
+    expect(
+      await screen.findByText(en["heldThreads.notSaved"]),
+    ).toBeInTheDocument();
+  });
+  it("finishes the review only once every answer has landed", async () => {
+    let release = () => {};
+    firstBatchHeld = new Promise((resolve) => {
+      release = resolve;
+    });
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.review"] }),
+    );
+    await screen.findByRole("heading", { name: "Angebot Q4" });
+    await user.keyboard("s");
+    await screen.findByRole("heading", { name: "Entwurf Aufhebungsvertrag" });
+    await user.keyboard("k");
+    expect(await screen.findByText("1 sorted")).toBeInTheDocument();
+    expect(screen.queryByText(en["heldThreads.reviewDone"])).toBeNull();
+    release();
+    expect(
+      await screen.findByText(en["heldThreads.reviewDone"]),
+    ).toBeInTheDocument();
+  });
+  it("keeps the table locked while an earlier review answer is on its way", async () => {
+    let release = () => {};
+    firstBatchHeld = new Promise((resolve) => {
+      release = resolve;
+    });
+    const LATER = {
+      ...JUDGED,
+      thread_key: "t-later",
+      subject: "Rahmenvertrag",
+    };
+    const user = await renderCard([PENDING, JUDGED, LATER]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.review"] }),
+    );
+    await screen.findByRole("heading", { name: "Angebot Q4" });
+    await user.keyboard("s");
+    await screen.findByRole("heading", { name: "Entwurf Aufhebungsvertrag" });
+    await user.keyboard("k");
+    expect(await screen.findByText("1 sorted")).toBeInTheDocument();
+    await user.click(
+      screen.getAllByRole("button", { name: en["heldThreads.reviewBack"] })[0],
+    );
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select Rahmenvertrag" }),
+    );
+    const bar = screen.getByText("1 selected").parentElement as HTMLElement;
+    const bulkKeep = within(bar).getByRole("button", {
+      name: en["heldThreads.keep"],
+    });
+    const rowAnswers = () =>
+      [en["heldThreads.share"], en["heldThreads.keep"]].flatMap((name) =>
+        screen.getAllByRole("button", { name }).filter((b) => !bar.contains(b)),
+      );
+    expect(bulkKeep).toBeDisabled();
+    expect(rowAnswers().length).toBeGreaterThan(0);
+    for (const answer of rowAnswers()) {
+      expect(answer).toBeDisabled();
+    }
+    release();
+    await waitFor(() => expect(bulkKeep).toBeEnabled());
+    for (const answer of rowAnswers()) {
+      expect(answer).toBeEnabled();
+    }
+  });
+  it("ignores a held key so each thread needs a press of its own", async () => {
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.review"] }),
+    );
+    await screen.findByRole("heading", { name: "Angebot Q4" });
+    fireEvent.keyDown(document, { key: "s", repeat: true });
+    expect(batches).toHaveLength(0);
+    expect(screen.getByRole("heading", { name: "Angebot Q4" })).toBeVisible();
+  });
+  it("leaves a key typed into another modal to that modal", async () => {
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.review"] }),
+    );
+    await screen.findByRole("heading", { name: "Angebot Q4" });
+    const preview = document.createElement("div");
+    preview.setAttribute("aria-modal", "true");
+    const close = document.createElement("button");
+    preview.append(close);
+    document.body.append(preview);
+    fireEvent.keyDown(close, { key: "s" });
+    preview.remove();
+    expect(batches).toHaveLength(0);
+  });
+  it("reports an undo that stopped part way and retries the rest", async () => {
+    keepStops = true;
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select Angebot Q4" }),
+    );
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "Select Entwurf Aufhebungsvertrag",
+      }),
+    );
+    const bar = screen.getByText("2 selected").parentElement as HTMLElement;
+    await user.click(
+      within(bar).getByRole("button", { name: en["heldThreads.share"] }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: en["common.undo"] }),
+    );
+    await waitFor(() => expect(batches).toHaveLength(2));
+    await user.click(
+      await screen.findByRole("button", { name: en["common.retry"] }),
+    );
+    await waitFor(() => expect(batches).toHaveLength(3));
+    expect(batches[2]).toEqual({
+      share: false,
+      threads: [{ thread_key: "t-legal" }],
+    });
+  });
+  it("names a reason for every held thread, judged or not", async () => {
+    await renderCard([
+      { ...JUDGED, thread_key: "t-unsure", status: "unsure", kind: undefined },
+      { ...JUDGED, thread_key: "t-new-kind", kind: "a_kind_from_tomorrow" },
+      { ...JUDGED, thread_key: "t-undated", occurred_at: undefined },
+    ]);
+    expect(
+      await screen.findByText(en["heldThreads.kind.unsure"]),
+    ).toBeInTheDocument();
+    expect(screen.getByText(en["heldThreads.kind.other"])).toBeInTheDocument();
+    expect(screen.getByText("—")).toBeInTheDocument();
   });
 });

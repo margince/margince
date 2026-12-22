@@ -86,9 +86,8 @@ func TestAWaitWithoutABookingStillCountsItsDays(t *testing.T) {
 	}
 }
 
-// An unanswered invitation books the meeting it asks about. That booking does
-// not demote it: answering it is today's work, and no reply is drafted.
-func TestAnUnansweredInvitationStaysTodaysWork(t *testing.T) {
+// A legacy invitation carries no extra urgency over the meeting it booked.
+func TestAnInvitationDoesNotCompeteWithItsBookedMeeting(t *testing.T) {
 	start := rankInstant.Add(48 * time.Hour)
 	waiting := WaitingCustomer{
 		ActivityID:       ids.MustParse("01a05500-0000-7000-8000-0000000000d3"),
@@ -104,8 +103,8 @@ func TestAnUnansweredInvitationStaysTodaysWork(t *testing.T) {
 
 	row := classifyWaiting(waiting, rankInstant)
 
-	if row.item.Level != levelWaiting || bandOfItem(row.item) != bandNow {
-		t.Fatalf("an unanswered invitation sits at level %d, want today's live-wait band", row.item.Level)
+	if row.item.Level == levelWaiting {
+		t.Fatalf("an invitation claims level %d above its meeting", row.item.Level)
 	}
 	if row.item.Move == nil || row.item.Move.Action != crmcontracts.WorklistMoveActionNone {
 		t.Fatalf("an invitation's move is %+v, want none: it is answered, not replied to", row.item.Move)

@@ -35,6 +35,9 @@ func NewTaskCensus() (*aitasks.Registry, error) {
 		register(ai.SiteKindMultiTurn, task, variant, c)
 	}
 
+	for _, owner := range ownerCases() {
+		oneShot(ai.TaskMailAssessment, owner.site, owner)
+	}
 	oneShot(ai.TaskCaptureClassify, "classify", captureClassifyCases{})
 	oneShot(ai.TaskCaptureClassify, "deal_topic", dealTopicCases{})
 	oneShot(ai.TaskOwedVerdict, "owed", owedVerdictCases{})

@@ -196,12 +196,15 @@ export function RefusedCallout({
 // reports another page.
 export function LoadMoreButton({
   query,
+  label,
 }: Readonly<{
   query: Readonly<{
     hasNextPage: boolean;
     isFetchingNextPage: boolean;
     fetchNextPage: () => unknown;
   }>;
+  // A list that pages over something named can say what comes next.
+  label?: string;
 }>) {
   const t = useT();
   if (!query.hasNextPage) {
@@ -213,7 +216,7 @@ export function LoadMoreButton({
       pending={query.isFetchingNextPage}
       onClick={() => query.fetchNextPage()}
     >
-      {t("list.loadMore")}
+      {label ?? t("list.loadMore")}
     </Button>
   );
 }

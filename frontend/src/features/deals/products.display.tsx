@@ -69,7 +69,7 @@ export function ProductPrice({ product }: Readonly<{ product: Product }>) {
   );
 }
 
-// Only a status that differs from the usual one has a name.
+// The status that differs from the usual one; null for an active product.
 export function productStatus(product: Product): MessageKey | null {
   if (product.archived_at) {
     return "product.archived";
@@ -80,5 +80,11 @@ export function productStatus(product: Product): MessageKey | null {
 export function ProductStatus({ product }: Readonly<{ product: Product }>) {
   const t = useT();
   const status = productStatus(product);
-  return status === null ? null : <Badge>{t(status)}</Badge>;
+  // Active is every product's usual state: quiet words, so the exceptions'
+  // badges stand out down the column.
+  return status === null ? (
+    <span className="t-caption">{t("product.active")}</span>
+  ) : (
+    <Badge>{t(status)}</Badge>
+  );
 }

@@ -11,7 +11,7 @@ import (
 // jobContractHash is the sha256 of api/jobs.yaml this file was generated
 // from — the same fingerprint jobs.JobContractHash carries, so a stale
 // half of the pair is visible without diffing the two tables.
-const jobContractHash = "bfd51a143fadcbbc027f62ffb4ef3b9057c9aca6ff4837b33cbcb5d3bd656b38"
+const jobContractHash = "1b919a39cb4769e3e348ec362631c28c82d899875cd2751772d2a2c8d48fa241"
 
 // declaredJobArgs requires the generated registration marker for the exact args type.
 // Handwritten markers are refused by the registration census.
@@ -45,6 +45,7 @@ func (CounterpartyVerdictArgs) declaredJobType(CounterpartyVerdictArgs)         
 func (CaptureEnrichArgs) declaredJobType(CaptureEnrichArgs)                           {}
 func (CaptureHistoryNarrowingArgs) declaredJobType(CaptureHistoryNarrowingArgs)       {}
 func (CapturePartSlimArgs) declaredJobType(CapturePartSlimArgs)                       {}
+func (CaptureRetentionArgs) declaredJobType(CaptureRetentionArgs)                     {}
 func (CaptureSyncArgs) declaredJobType(CaptureSyncArgs)                               {}
 func (CaptureTraceSweepArgs) declaredJobType(CaptureTraceSweepArgs)                   {}
 func (CapturedDealRefileArgs) declaredJobType(CapturedDealRefileArgs)                 {}
@@ -120,6 +121,7 @@ func (ProviderRunSubmitArgs) declaredJobType(ProviderRunSubmitArgs)             
 func (ReplySettledStampArgs) declaredJobType(ReplySettledStampArgs)                   {}
 func (ReportScheduleSweepArgs) declaredJobType(ReportScheduleSweepArgs)               {}
 func (RiskVerdictSweepArgs) declaredJobType(RiskVerdictSweepArgs)                     {}
+func (RoutineDueArgs) declaredJobType(RoutineDueArgs)                                 {}
 func (SignalScanArgs) declaredJobType(SignalScanArgs)                                 {}
 func (SiteDeepReadArgs) declaredJobType(SiteDeepReadArgs)                             {}
 func (StageEvidenceReadArgs) declaredJobType(StageEvidenceReadArgs)                   {}
@@ -173,6 +175,7 @@ var (
 	_ jobs.FleetWide = CounterpartyVerdictArgs{}
 	_ jobs.FleetWide = CaptureEnrichArgs{}
 	_ jobs.FleetWide = CaptureHistoryNarrowingArgs{}
+	_ jobs.FleetWide = CaptureRetentionArgs{}
 	_ jobs.FleetWide = CaptureTraceSweepArgs{}
 	_ jobs.FleetWide = CapturedDealRefileSweepArgs{}
 	_ jobs.FleetWide = ChannelCredentialReapArgs{}
@@ -210,6 +213,7 @@ var (
 	_ jobs.FleetWide = ReplySettledStampArgs{}
 	_ jobs.FleetWide = ReportScheduleSweepArgs{}
 	_ jobs.FleetWide = RiskVerdictSweepArgs{}
+	_ jobs.FleetWide = RoutineDueArgs{}
 	_ jobs.FleetWide = SignalScanArgs{}
 	_ jobs.FleetWide = StoredObjectReapArgs{}
 	_ jobs.FleetWide = SuppressionJournalArgs{}

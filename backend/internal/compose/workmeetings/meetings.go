@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Package workmeetings reads upcoming meetings and unresolved outcomes for the worklist.
+// Package workmeetings reads upcoming meetings for the worklist.
 package workmeetings
 
 // The meetings lane's seam over the activities store. It answers two questions
@@ -203,53 +203,6 @@ func meetingIDs[M any](meetings []M, id func(M) ids.UUID) []ids.UUID {
 		out = append(out, id(meeting))
 	}
 	return out
-}
-
-// AwaitingOutcome reads the meetings that already started and
-// whose result nobody has recorded, through the same gated list.
-//
-// Oldest first in SQL, at the lane's limit. The meeting waiting longest has
-// had a wrong record longest, and an ascending read keeps it on the page
-// however deep the backlog is. A full page is the lane's cap, which
-// boundedSources reports as more to come.
-type AwaitingOutcome struct{ Store *activities.Store }
-
-// Since returns the oldest meetings still awaiting an outcome in the window.
-func (m AwaitingOutcome) Since(
-	ctx context.Context, window attention.MeetingWindow, limit int,
-	scope attention.TaskScope, owner ids.UUID,
-) ([]attention.MeetingAwaitingOutcome, error) {
-	kind := string(crmcontracts.ActivityKindMeeting)
-	in := activities.ListActivitiesInput{
-		Kind: &kind, OccurredAfter: &window.From, OccurredBefore: &window.Until, DayDates: dayDatesOf(window),
-		AwaitingOutcomeAsOf: &window.Until, Limit: &limit, Sort: &soonestFirst, ReadableOnly: true,
-	}
-	if !applyMeetingScope(ctx, &in, scope, owner) {
-		return nil, nil
-	}
-	rows, err := listMeetings(ctx, m.Store, in)
-	if err != nil {
-		return nil, err
-	}
-	over := make([]attention.MeetingAwaitingOutcome, 0, len(rows))
-	for _, row := range rows {
-		if !meetingReadable(row) {
-			continue
-		}
-		over = append(over, attention.MeetingAwaitingOutcome{
-			ID: ids.UUID(row.Id), Subject: subjectOfMeeting(row), StartedAt: row.OccurredAt, Precision: row.OccurredPrecision,
-			Version: row.Version, HostUserID: hostOfMeeting(row), CalendarManaged: row.CalendarManaged != nil && *row.CalendarManaged,
-			ReadOnly: row.Writable == nil || !*row.Writable,
-		})
-	}
-	with, err := m.Store.MeetingCounterparties(ctx, meetingIDs(over, func(meeting attention.MeetingAwaitingOutcome) ids.UUID { return meeting.ID }))
-	if err != nil {
-		return nil, err
-	}
-	for i := range over {
-		over[i].ContactID = with[over[i].ID]
-	}
-	return over, nil
 }
 
 // NextCustomerMeeting is the meetings lane's own read moved past today, by the

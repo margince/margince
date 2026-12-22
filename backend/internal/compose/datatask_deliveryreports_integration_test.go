@@ -47,8 +47,8 @@ func (f reportFixture) lead(t *testing.T, name string) ids.UUID {
 	t.Helper()
 	lead := ids.NewV7()
 	if _, err := integration.OwnerConn(t).Exec(context.Background(),
-		`INSERT INTO lead (id, full_name, status, source, captured_by, owner_id)
-		 VALUES ($1, $2, 'new', 'inbound', 'human:x', $3)`, lead, name, f.e.Rep1); err != nil {
+		`INSERT INTO lead (id, full_name, status, source, captured_by, owner_id, email)
+		 VALUES ($1, $2, 'new', 'inbound', 'human:x', $3, CASE WHEN strpos($2,'@') > 0 THEN $2 END)`, lead, name, f.e.Rep1); err != nil {
 		t.Fatal(err)
 	}
 	if err := contacts.NewStore(f.e.DB()).RecomputeLeadScore(f.system, ids.From[ids.LeadKind](lead), clocktest.Now(t)); err != nil {
@@ -165,7 +165,7 @@ func TestTheDeliveryReportTaskStepsAnEngagedLeadBackAndKeepsEverythingElse(t *te
 		t.Fatal(err)
 	}
 
-	answered := f.lead(t, "Answered Lead")
+	answered := f.lead(t, "answered@client.test")
 	answeredBounce := f.file(t, answered, "bounce-3", "bounces-12@client.test", importer)
 	reply := f.file(t, answered, "reply-3", "answered@client.test", importer)
 
@@ -270,7 +270,7 @@ func TestTheDeliveryReportTaskPagesOverRowsItKeepsAndRollsBackWithItsBatch(t *te
 	t.Parallel()
 	f := newReportFixture(t)
 	importer := new("mirror:hubspot")
-	lead := f.lead(t, "Paged Lead")
+	lead := f.lead(t, "paged@client.test")
 	first := f.file(t, lead, "reply-a", "paged@client.test", importer)
 	second := f.file(t, lead, "bounce-a", "postmaster@client.test", importer)
 	step := deliveryReportsDataTask(f.e.Pool, func() time.Time { return clocktest.Now(t) }).Steps[0]
@@ -315,7 +315,7 @@ func TestTheDeliveryReportTaskPagesOverRowsItKeepsAndRollsBackWithItsBatch(t *te
 func TestAnImportedBounceNoticeIsRefusedAtTheWriteDoorAndLeavesTheLeadAlone(t *testing.T) {
 	t.Parallel()
 	f := newReportFixture(t)
-	lead := f.lead(t, "Door Lead")
+	lead := f.lead(t, "door@client.test")
 	_, baseline := f.state(t, lead)
 	post := func(from, id string) (int, crmcontracts.Activity) {
 		return postActivity(f.ctx, t, f.e, crmcontracts.CreateActivityRequest{

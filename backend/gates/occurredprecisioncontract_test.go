@@ -52,6 +52,8 @@ const storedClock = "stored clock without a precision column, issue #8910"
 // place, each with the reason. Keyed "<spec> <schema path>.<property>" as the
 // census prints it.
 var precisionlessTimes = gatekit.Waive(map[string]string{
+	"api/crm.yaml HomeLeadRow.arrived_at":                                 "the lead row's own creation stamp, a server instant and not an activity time",
+	"api/crm.yaml HomeQuietLead.arrived_at":                               "the lead row's own creation stamp, a server instant and not an activity time",
 	"api/crm.yaml HomeDealRow.pause_ends_at":                              "the instant the deal pause expires, set on the deal independently of any activity time",
 	"api/crm.yaml HomeMilestone.occurred_at":                              "the server instant when a stage change or lead qualification was recorded, independent of any activity date",
 	"api/crm.yaml HomeSystemIssue.occurred_at":                            "when a health condition began to fail or last failed, a server instant and not an activity time",
@@ -66,6 +68,8 @@ var precisionlessTimes = gatekit.Waive(map[string]string{
 	"api/crm.yaml MessengerAttempt.retry_at":                              "earliest retry instant from provider backoff, never a source activity time",
 	"api/crm.yaml GoogleDirectoryStatus.last_checked_at":                  "when the newest Google directory check ran, a server instant and not an activity time",
 	"api/crm.yaml CustomerPayments.last_synced_at":                        "when the accounting import finished; always an instant, never an activity date",
+	"api/crm.yaml MailHideThread.last_at":                                 "the newest email in a mail thread, which a connector dates to the second; a day entry is never an email",
+	"api/crm.yaml MailHideThread.hidden_at":                               "when a colleague hid the thread, a server instant and not an activity time",
 	"api/crm.yaml LicenseTrial.ends_at":                                   "when an unlicensed installation's trial ends, a server instant derived from the workspace's creation, not an activity time",
 	"api/crm.yaml EmailCalendarChange.ends_at":                            "a meeting's end, read with the same starts_precision: an all-day meeting's end is a date as its start is",
 	"api/crm.yaml EmailCalendarBefore.ends_at":                            "the earlier send's end, read with the same starts_precision as EmailCalendarChange.ends_at",
@@ -220,7 +224,7 @@ var instantTimeNames = gatekit.Waive(map[string]string{
 
 	"sent_at": actStamp, "answered_at": actStamp, "accepted_at": actStamp, "approved_at": actStamp, "applied_at": actStamp, "decided_at": actStamp,
 	"resolved_at": actStamp, "closed_at": actStamp, "submitted_at": actStamp, "requested_at": actStamp,
-	"delivered_at": actStamp, "read_at": actStamp, "assigned_at": actStamp, "routed_at": actStamp,
+	"delivered_at": actStamp, "read_at": actStamp, "assigned_at": actStamp, "routed_at": actStamp, "colleague_test_at": actStamp,
 	"promoted_at": actStamp, "qualified_at": actStamp, "taken_at": actStamp, "issued_at": actStamp,
 	"paid_at": actStamp, "disposed_at": actStamp, "signed_in_at": actStamp, "visited_at": actStamp,
 	"previous_visit_at": actStamp, "baseline_at": actStamp, "asked_at": actStamp,

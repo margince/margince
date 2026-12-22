@@ -276,10 +276,11 @@ function withFill(
   values: Record<string, string>,
   setValue: (next: string, latest: Record<string, string>) => void,
 ) {
-  if (!field.fill) return field.hint;
+  const hint = field.hintFor?.(values) ?? field.hint;
+  if (!field.fill) return hint;
   return (
     <>
-      {field.hint}
+      {hint}
       <FillButton fill={field.fill} values={values} setValue={setValue} />
     </>
   );

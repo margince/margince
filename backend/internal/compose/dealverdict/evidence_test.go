@@ -22,12 +22,14 @@ func TestChangesNeedTheBuyersOwnCurrentWords(t *testing.T) {
 			in.Activities[0].Kind, in.Activities[0].Direction, in.Activities[0].Body = c.kind, c.direction, c.body
 			probability := probabilityAction(20)
 			probability.QuotedWords = c.quote
-			decisions, err := Decide(in, guardState(), Payload{Actions: []Action{probability, amountAction(1000, "EUR", c.quote)}}, fixedRates{})
+			raise := probabilityAction(60)
+			raise.QuotedWords = c.quote
+			decisions, err := Decide(in, guardState(), Payload{Actions: []Action{probability, raise, amountAction(1000, "EUR", c.quote)}}, fixedRates{})
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(decisions) != 2 {
-				t.Fatalf("decisions=%d, want both actions judged", len(decisions))
+			if len(decisions) != 3 {
+				t.Fatalf("decisions=%d, want both probability directions and the price checked", len(decisions))
 			}
 			for _, decision := range decisions {
 				if decision.Outcome != c.want {

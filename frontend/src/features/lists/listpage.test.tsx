@@ -159,7 +159,7 @@ describe("an opened list", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows each Live List member's filter fields as columns, a hidden value named hidden, and no Why", async () => {
+  it("shows each Live List member's filter fields as columns, a hidden value marked hidden, and no Why", async () => {
     installFetchStub({
       "GET /me": listsMe(true),
       [`GET /lists/${LIVE_ID}`]: () => jsonResponse(liveList),
@@ -181,9 +181,7 @@ describe("an opened list", () => {
     expect(
       await within(row).findByText(en["industry.manufacturing"]),
     ).toBeInTheDocument();
-    expect(
-      within(row).getByText(en["lists.members.hidden"]),
-    ).toBeInTheDocument();
+    expect(within(row).getByText(en["state.withheld"])).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /why/i })).toBeNull();
   });
 

@@ -3,13 +3,15 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
-import { EmptyState } from "../../design-system/atoms";
+import { EmptyState, StatCard } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { PanelBody, PanelGroupHead } from "../../design-system/panel";
 import { Popover } from "../../design-system/popover";
+import { StatStrip } from "../../design-system/statstrip";
 import { formatNumber, formatPercent } from "../../format/format";
 import { type Locale, useLocale, useT } from "../../i18n";
+import { DECIDE_PREMIUM_RUNG, DECIDE_RUNG } from "../../lib/ai-tier-label";
 import { attemptReasonLabel } from "./ai-decision-labels";
 import { TaskName } from "./ai-task-name";
 
@@ -72,20 +74,49 @@ function rate(part: number, whole: number, locale: Locale): string {
   return whole === 0 ? "—" : formatPercent(part / whole, locale);
 }
 
+type UsageLine =
+  components["schemas"]["AiUsage"]["days"][number]["tasks"][number];
+const privateMail = "mail_assessment";
+
+// DecideMail returns undecided without a fallback. Only a separate review
+// can spend on a language model.
+function mailCounts(lines: readonly UsageLine[]) {
+  let decisions = 0;
+  let reviews = 0;
+  let cached = 0;
+  for (const line of lines) {
+    if (line.task !== privateMail) continue;
+    if (line.tier === DECIDE_RUNG || line.tier === DECIDE_PREMIUM_RUNG) {
+      decisions += line.calls;
+    } else {
+      reviews += line.calls;
+      cached += line.cached_hits ?? 0;
+    }
+  }
+  return { decisions, reviews, cached };
+}
+
 // The decision model's pass and fallback rates per task. Each count is of
 // logical calls, which the server reads from the call trace — the spend table's
 // calls count attempts, and a decision that fell back is two of those.
 export function DecisionSummary({
   decisions,
+  usage = [],
   taskName,
   taskSummary,
 }: Readonly<{
-  decisions: DecisionRate[];
+  decisions: DecisionRate[] | undefined;
+  usage?: readonly UsageLine[];
   taskName: (task: string) => string;
   taskSummary: (task: string) => string | undefined;
 }>) {
   const t = useT();
   const { locale } = useLocale();
+  const automatic = decisions?.filter((row) => row.task !== privateMail);
+  const mailDecisions = decisions?.find((row) => row.task === privateMail);
+  const mail = mailCounts(usage);
+  const hasMail =
+    mail.decisions + mail.reviews > 0 || (mailDecisions?.asked ?? 0) > 0;
   const columns: DataTableColumn<DecisionRate>[] = [
     {
       key: "task",
@@ -123,24 +154,64 @@ export function DecisionSummary({
   ];
   return (
     <>
-      <PanelGroupHead title={t("aiTier.decide")} level="h3" />
-      {decisions.length === 0 ? (
-        <PanelBody>
-          <EmptyState>{t("aiusage.decisions.empty")}</EmptyState>
-        </PanelBody>
-      ) : (
-        <DataTable
-          bleed
-          stickyFirst
-          label={t("aiTier.decide")}
-          columns={columns}
-          rows={decisions}
-          rowKey={(row) => row.task}
-        />
+      {automatic && (automatic.length > 0 || !hasMail) && (
+        <>
+          <PanelGroupHead title={t("aiTier.decide")} level="h3" />
+          {automatic.length === 0 ? (
+            <PanelBody>
+              <EmptyState>{t("aiusage.decisions.empty")}</EmptyState>
+            </PanelBody>
+          ) : (
+            <DataTable
+              bleed
+              stickyFirst
+              label={t("aiTier.decide")}
+              columns={columns}
+              rows={automatic}
+              rowKey={(row) => row.task}
+            />
+          )}
+          <PanelBody>
+            <p className="t-caption">{t("aiusage.decisions.note")}</p>
+          </PanelBody>
+        </>
       )}
-      <PanelBody>
-        <p className="t-caption">{t("aiusage.decisions.note")}</p>
-      </PanelBody>
+      {hasMail && (
+        <>
+          <PanelGroupHead title={taskName(privateMail)} level="h3" />
+          <PanelBody>
+            <StatStrip density="compact" label={taskName(privateMail)}>
+              <StatCard
+                narrow="row"
+                label={t("aiusage.mail.decisions")}
+                value={formatNumber(mail.decisions, locale)}
+              />
+              {mailDecisions && (
+                <StatCard
+                  narrow="row"
+                  label={t("aiusage.mail.answered")}
+                  value={rate(
+                    mailDecisions.decided,
+                    mailDecisions.asked,
+                    locale,
+                  )}
+                />
+              )}
+              <StatCard
+                narrow="row"
+                label={t("aiusage.mail.reviews")}
+                value={formatNumber(mail.reviews, locale)}
+              />
+              <StatCard
+                narrow="row"
+                label={t("aiusage.mail.cached")}
+                value={formatNumber(mail.cached, locale)}
+              />
+            </StatStrip>
+            <p className="t-caption">{t("aiusage.mail.note")}</p>
+          </PanelBody>
+        </>
+      )}
     </>
   );
 }

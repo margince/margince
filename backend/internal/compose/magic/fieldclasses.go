@@ -57,6 +57,7 @@ var syntheticAuditFields = setOf(
 	"closed_at",
 	"cohort_linked",
 	"cohort_promoted",
+	"colleague_test_at",
 	"commercial_mode",
 	"commercial_revision",
 	"commitment_admission",
@@ -105,6 +106,7 @@ var syntheticAuditFields = setOf(
 	"guests_left_out",
 	"guests_retired",
 	"handling_automation_id",
+	"hidden",
 	"host_user_id",
 	"hosting_provider",
 	"impersonation_warning_carried",
@@ -143,6 +145,7 @@ var syntheticAuditFields = setOf(
 	"meeting_documents_removed",
 	"meeting_documents_restored",
 	"meeting_guests_removed",
+	"meeting_work_carried",
 	"members",
 	"merged_from_id",
 	"merged_into_id",
@@ -258,7 +261,7 @@ var syntheticAuditFields = setOf(
 // create or an archive as its own line, never as a changed field. The address
 // columns travel in an image as the contract's one `address` object.
 var sharedInternalColumns = setOf(append(lifecycleStamps,
-	"id", "captured_by", "search_tsv", "body_own_end", "legal_hold",
+	"id", "captured_by", "search_tsv", "body_own_end", "closes_thread", "original_mail_context", "legal_hold",
 	"source_author_id", "source_author_name", "source_id", "source_system",
 	"address_city", "address_country", "address_line1", "address_line2",
 	"address_postal_code", "address_region",
@@ -293,7 +296,7 @@ var internalColumns = map[string]map[string]bool{
 		"logo_source", "name_source",
 	),
 	typeLead: setOf(
-		"arrival_origin", "arrival_owner_id", "company_id", "disqualify_note", "disqualify_reason_id",
+		"arrival_origin", "arrival_owner_id", "colleague_test_at", "company_id", "disqualify_note", "disqualify_reason_id",
 		"email_domain_folded", "first_response_at", "first_response_marked_by", "from_contact_id", "partner_accepted_at",
 		"partner_accepted_by", "promoted_at", "promoted_contact_id", "qualified_deal_id", "routed_at",
 		"score_computed", "sla_breached_at", "status_set_by",
@@ -310,7 +313,7 @@ var internalColumns = map[string]map[string]bool{
 		// The chosen local clocks surface as the due, remind and meeting intent objects.
 		"due_wall", "due_zone", "meeting_wall", "meeting_zone", "remind_wall", "remind_zone",
 		"done_at", "duration_seconds", "foreign_link", "forwarded_to_self", "has_calendar_part", "host_user_id",
-		"inbound_sender_authenticated", "internal_mail_authorization", "invitation_sender", "kind",
+		"hidden_at", "hidden_by", "inbound_sender_authenticated", "internal_mail_authorization", "invitation_sender", "kind",
 		"language", "legal_entity_id", "origin", "owed_ask", "owed_verdict_at", "owed_verdict_declined_at",
 		"owed_verdict_declined_ruleset", "raw", "raw_capture_id", "redacted_fields", "reply_settled_at", "reply_verdict_at",
 		"restricted_at", "restricted_reason", "restricted_until", "retention_class",

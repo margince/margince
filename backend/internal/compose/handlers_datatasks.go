@@ -25,6 +25,8 @@ import (
 
 type dataTaskHandlers struct {
 	classifier *OwedClassifier
+	// replyBrain is the capture-classification lane that judges reply verdicts.
+	replyBrain completer
 	pool       *pgxpool.Pool
 	clock      func() time.Time
 	// lossDealPage is the most deals one loss-mapping run changes; zero is

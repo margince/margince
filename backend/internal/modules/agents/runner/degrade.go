@@ -12,6 +12,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
+// ReasonReviewSuperseded lets the reader distinguish a stale answer from a model failure.
+const ReasonReviewSuperseded = "Records or access changed during this review. Check Home for the latest recommendations."
+
 // The degrade reasons are a CLOSED vocabulary, and closed is a security
 // property rather than a style: agent_run.degrade_reason is read by the ordinary
 // human the run acted for (GET /me/agent-activity), and a wrapped cause from
@@ -35,6 +38,7 @@ const (
 		"the next scheduled occurrence starts clean"
 	reasonStepTooLong = "model answer was longer than one step allows — " +
 		"the next scheduled run starts clean"
+	reasonInvalidHomeReview          = "The AI review failed validation. Refresh the review to try again."
 	reasonStepBudgetExhausted        = "step budget exhausted"
 	reasonOutputTokenBudgetExhausted = "output token budget exhausted"
 )

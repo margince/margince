@@ -118,6 +118,8 @@ var emailRenderers = map[string]bool{
 var emailPassthroughs = gatekit.Waive(map[string]string{
 	"features/mail/dealstakeholderoffer.tsx":     "reads the parties' contact and seat ids to offer the mail's contacts as deal stakeholders; it draws no part of the message",
 	"features/booking/booking-context.ts":        "reads the inbound counterparty id to choose a booking email reason; it renders no message content",
+	"features/brief/daily.sentfiles.ts":          "picks the files the reader sent lately from Other work, for DailyMoved to draw through EmailReference; it draws no part of the message",
+	"features/worklist/taskexplanation.tsx":      "asks whether a cited source carries an email summary, to hand a mail to Citations, which draws it; it draws no part of the message",
 	"lib/worklistemailrow.ts":                    "asks whether a worklist row carries an email summary, to decide whether the message names the row; it draws no part of the message",
 	"design-system/activitytimeline.tsx":         "maps an Activity onto a TimelineEntry, email_summary included, for timeline.tsx to draw; it builds the entry and renders nothing",
 	"design-system/timelinethreadheading.ts":     "reads an email summary's counterparty to name who a thread was with, the same name timelinethread.tsx draws on the row; it draws no part of the message",
@@ -129,7 +131,6 @@ var emailPassthroughs = gatekit.Waive(map[string]string{
 	"features/worklist/worklistask.ts":           "reads whether a row is an invitation to pick the sentence asking for an RSVP; it draws no part of the message",
 	"lib/worklisteyebrow.ts":                     "reads whether a row is an invitation to name it one; it draws no part of the message",
 	"lib/openemail.ts":                           "the drawer controller: it reads emailSummary only to decide an entry HAS a message to open, and holds no part of one",
-	"features/records/recordchronology.tsx":      "wires onOpenEmail onto the entries it hands to the timeline; the rendering is timeline.tsx's",
 	"components/citations.chips.tsx":             "emailOf hands a citation's email summary on to citations.list.tsx, which draws it through EmailReference; this file builds chips and renders no message",
 	"features/worklist/worklist.pane.tsx":        "reads the message's activity id to choose which thread the details read; worklist.pane.conversation.tsx draws that thread through ThreadState",
 	"features/contacts/contactmemory.rows.ts":    "maps a memory row onto the card's row model, the email summary included, for contactmemory.tsx to draw through EmailEntry; its subject and preview fill only the filter text and the fallback row",

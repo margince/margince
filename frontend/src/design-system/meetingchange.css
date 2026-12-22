@@ -12,27 +12,53 @@
   min-width: 0;
 }
 
-.meetingchange__date {
+/* DateTile: a meeting's day as a small calendar page, here and on a record's
+   Meetings tab. Its look says what became of the meeting. */
+.datetile {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   min-width: 3.25rem;
   padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--borderSubtle);
   border-radius: var(--r-sm);
-  background: var(--accentLight);
-  color: var(--accentText);
+  background: var(--bgField);
   text-align: center;
 }
-.meetingchange__date--off {
+.datetile__edge {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.datetile__day {
+  font: var(--fontHeadingSmall);
+}
+.datetile[data-look="accent"] {
+  border-color: transparent;
+  background: var(--accentLight);
+}
+.datetile[data-look="accent"],
+.datetile[data-look="accent"] .datetile__edge {
+  color: var(--accentText);
+}
+.datetile[data-look="off"] {
+  border-color: transparent;
   background: var(--bgInset);
   color: var(--textSecondary);
 }
-.meetingchange__date-edge {
-  font: var(--fontBodySmall);
+.datetile[data-look="off"] .datetile__day {
+  text-decoration: line-through;
 }
-.meetingchange__day {
-  font: var(--fontHeadingSmall);
+.datetile[data-look="missed"] {
+  border-color: var(--warningBorder);
+  background: var(--warningSurface);
+}
+.datetile--large {
+  min-width: 4rem;
+  padding: var(--space-2) var(--space-3);
+}
+.datetile--large .datetile__day {
+  font: var(--fontHeadingMedium);
 }
 
 .meetingchange__body {

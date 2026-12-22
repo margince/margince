@@ -2,15 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Minus, Plus } from "lucide-react";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
+import { GeneratedText } from "../../design-system/generatedtext";
 import { Heading } from "../../design-system/heading";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { calendarDay } from "../../format/calendarday";
 import { formatDate, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { useActivity } from "../../lib/activityread";
 import { useCompanyZone } from "../../lib/companyzone";
 import { recordRoute } from "../../lib/entity";
 import {
@@ -23,6 +24,7 @@ import {
   isUrgent,
   ownerText,
   type RowWords,
+  readersOwn,
   softNotes,
   sourceText,
 } from "../../lib/homedealrow";
@@ -30,19 +32,16 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { DealGo, DealName } from "./daily.dealactions";
+import { useShownDeals } from "./daily.deals.shown";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { dealGroups, dealSaid, recommendations } from "./daily.model";
 import { pipelineValue } from "./daily.pipeline";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
-import { useLinkedDeal } from "./home.focuslink";
 import { HomeForecast } from "./home.forecast";
 import { activeDecisions, dealReviewAction } from "./home.queue";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
-
-/** How many deals the front page lists, the reader's own first, before "See all". */
-const DEALS_ON_FRONT = 5;
 
 const TONE: Partial<Record<HomeDealRow["state"], "accent" | "ai">> = {
   act_now: "accent",
@@ -110,24 +109,66 @@ function CloseDate({
   const companyZone = useCompanyZone();
   const close = row.expected_close_date;
   if (!close) return null;
-  const past = close < calendarDay(new Date(words.now), companyZone);
+  const past = row.expected_close_past;
   return (
     <span data-urgent={past || undefined}>
-      {words.t(past ? "daily.deals.past" : "daily.deals.close", {
-        date: formatDate(close, words.locale, companyZone),
-      })}
+      {words.t(
+        !past
+          ? "daily.deals.close"
+          : readersOwn(row)
+            ? "daily.deals.past"
+            : "daily.deals.pastOwner",
+        {
+          date: formatDate(close, words.locale, companyZone),
+        },
+      )}
     </span>
   );
 }
 
+/** The row's deadline and the control that opens what the face leaves out. */
+function DealMeta({
+  row,
+  kit,
+  open,
+  opens,
+  controls,
+}: Readonly<{
+  row: HomeDealRow;
+  kit: RowKit;
+  open: boolean;
+  opens: boolean;
+  controls: string;
+}>) {
+  const { t, now } = kit.words;
+  const due = dueText(row, kit.words);
+  return (
+    <p className="daily-deal-meta">
+      <CloseDate row={row} words={kit.words} />
+      {due && <span data-urgent={isUrgent(row, now) || undefined}>{due}</span>}
+      {opens && (
+        <button
+          type="button"
+          className="link-button daily-deal-more"
+          aria-expanded={open}
+          aria-controls={open ? controls : undefined}
+          onClick={() => kit.toggle(row.id)}
+        >
+          {t("daily.deals.details")}
+          {open ? <Minus aria-hidden="true" /> : <Plus aria-hidden="true" />}
+        </button>
+      )}
+    </p>
+  );
+}
+
 function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
-  const { words } = kit;
-  const { t, now } = words;
+  const { t } = kit.words;
   const details = kit.facts.get(row.id) ?? [];
-  const open = details.length > 0 && kit.opened.has(row.id);
-  const detailsId = useId();
   const said = dealSaid(row, t);
-  const due = dueText(row, words);
+  const opens = details.length > 0;
+  const open = opens && kit.opened.has(row.id);
+  const detailsId = useId();
   const state = displayState(row);
   return (
     <li
@@ -150,34 +191,26 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
         </p>
         {said && (
           <p
-            className={`daily-deal-say${said.voice ? " t-voice" : ""}`}
+            className={`daily-deal-say${said.voice ? " t-voice-story" : ""}`}
             data-voice={said.voice || undefined}
           >
-            {said.text}
+            {(!row.sentence.text ||
+              row.sentence.text === row.source.task_title) &&
+            row.action?.kind === "open_task" &&
+            row.action.task_id ? (
+              <TaskTitle id={row.action.task_id} title={said.text} />
+            ) : (
+              said.text
+            )}
           </p>
         )}
-        <p className="daily-deal-meta">
-          <CloseDate row={row} words={words} />
-          {due && (
-            <span data-urgent={isUrgent(row, now) || undefined}>{due}</span>
-          )}
-          {details.length > 0 && (
-            <button
-              type="button"
-              className="link-button daily-deal-more"
-              aria-expanded={open}
-              aria-controls={open ? detailsId : undefined}
-              onClick={() => kit.toggle(row.id)}
-            >
-              {t("daily.deals.details")}
-              {open ? (
-                <Minus aria-hidden="true" />
-              ) : (
-                <Plus aria-hidden="true" />
-              )}
-            </button>
-          )}
-        </p>
+        <DealMeta
+          row={row}
+          kit={kit}
+          open={open}
+          opens={opens}
+          controls={detailsId}
+        />
         {open && (
           <ul className="daily-deal-details" id={detailsId}>
             {details.map((fact) => (
@@ -192,34 +225,26 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
 }
 
 function DealGroup({
+  group,
   title,
   rows,
-  portfolio,
-  current,
+  total,
   kit,
   tools,
 }: Readonly<{
+  /** The reader's own deals, or the deals at companies they own. */
+  group: "mine" | "other";
   title: string;
   rows: readonly HomeDealRow[];
-  portfolio: readonly HomeDealRow[];
-  current: HomeDeals | undefined;
+  total: number;
   kit: RowKit;
   tools?: ReactNode;
 }>) {
   const plural = usePlural();
   const { locale } = useLocale();
-  const zone = useCompanyZone();
-  if (portfolio.length === 0) return null;
-  const total = portfolio.length;
-  const value = current && pipelineValue(current, portfolio, locale, plural);
-  const today = calendarDay(new Date(kit.words.now), zone);
-  const past =
-    current &&
-    portfolio.filter(
-      (r) => r.expected_close_date && r.expected_close_date < today,
-    ).length;
+  if (rows.length === 0) return null;
   return (
-    <div className="daily-deal-group">
+    <div className="daily-deal-group" data-group={group}>
       <div className="daily-deal-group-head">
         <Heading size="xxsmall" as="h3">
           {title}
@@ -231,31 +256,21 @@ function DealGroup({
                 })
               : formatNumber(total, locale)}
           </span>
-          {value && <span className="daily-count t-num">{value}</span>}
-          {!!past && (
-            <span className="daily-count t-num">
-              {plural("daily.deals.pastCount", past, {
-                count: formatNumber(past, locale),
-              })}
-            </span>
-          )}
         </Heading>
         {tools}
       </div>
-      {rows.length > 0 && (
-        <ul className="daily-deal-list">
-          {rows.map((row) => (
-            <DealRow key={row.id} row={row} kit={kit} />
-          ))}
-        </ul>
-      )}
+      <ul className="daily-deal-list">
+        {rows.map((row) => (
+          <DealRow key={row.id} row={row} kit={kit} />
+        ))}
+      </ul>
     </div>
   );
 }
 
 /**
  * The rows' shared reading and which of them are open. The section's command
- * opens every row that has facts, or closes every row, whatever each was.
+ * opens every row with more to say, or closes every row, whatever each was.
  */
 function useRowKit(
   active: ReturnType<typeof activeDecisions>,
@@ -269,11 +284,11 @@ function useRowKit(
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   const words: RowWords = { t, locale, zone, now };
   const facts = new Map(rows.map((row) => [row.id, dealDetails(row, words)]));
-  const withFacts = rows
+  const expandable = rows
     .filter((row) => (facts.get(row.id)?.length ?? 0) > 0)
     .map((row) => row.id);
   const allOpen =
-    withFacts.length > 0 && withFacts.every((id) => opened.has(id));
+    expandable.length > 0 && expandable.every((id) => opened.has(id));
   const toggle = (id: string) => {
     const next = new Set(opened);
     if (!next.delete(id)) next.add(id);
@@ -282,20 +297,10 @@ function useRowKit(
   const kit: RowKit = { active, words, facts, opened, toggle, linked };
   return {
     kit,
-    anyFacts: withFacts.length > 0,
+    anyFacts: expandable.length > 0,
     allOpen,
-    toggleAll: () => setOpened(new Set(allOpen ? [] : withFacts)),
+    toggleAll: () => setOpened(new Set(allOpen ? [] : expandable)),
   };
-}
-
-/** The front page's few rows, plus the row a mailed link names when it is further down. */
-function withLinked(
-  shown: readonly HomeDealRow[],
-  all: readonly HomeDealRow[],
-  linked: string | undefined,
-): readonly HomeDealRow[] {
-  const row = linked ? all.find((deal) => deal.id === linked) : undefined;
-  return row && !shown.includes(row) ? [...shown, row] : shown;
 }
 
 function pipelineGroups(data: HomeDeals | undefined) {
@@ -354,61 +359,50 @@ export function DailyDeals({
   const titleId = useId();
   const deals = data?.deals ?? [];
   const { mine, others, background } = pipelineGroups(data);
-  const linked = useLinkedDeal();
-  const shownMine = full
-    ? mine
-    : withLinked(mine.slice(0, DEALS_ON_FRONT), mine, linked);
-  const shownOthers = full
-    ? others
-    : withLinked(
-        others
-          .filter((row) => !background.has(row.id))
-          .slice(0, Math.max(0, DEALS_ON_FRONT - shownMine.length)),
-        others,
-        linked,
-      );
-  useEffect(() => {
-    if (!linked) return;
-    document
-      .querySelector('.daily-deal[aria-current="true"]')
-      ?.scrollIntoView?.({ block: "center" });
-  }, [linked]);
+  const { linked, shownMine, shownOthers } = useShownDeals(
+    mine,
+    others,
+    full,
+    background,
+  );
   const { kit, anyFacts, allOpen, toggleAll } = useRowKit(
     activeDecisions(data?.review),
     [...shownMine, ...shownOthers],
     linked,
   );
   const view = useSectionView(data?.sections.deals, deals.length, read);
-  const current = view.currency === "current" ? data : undefined;
-  const side = !full && aside;
+  const value =
+    data &&
+    view.currency === "current" &&
+    pipelineValue(data, mine, locale, plural);
   const detailsToggle = anyFacts && (
     <button type="button" className="link-button" onClick={toggleAll}>
       {allOpen ? t("daily.deals.hideDetails") : t("daily.deals.allDetails")}
     </button>
   );
   const none = view.currency === "confirmed_empty";
-  if (none && full)
-    return (
-      <DailyStrip
-        title={t("daily.deals.empty")}
-        note={t("daily.deals.emptyNote")}
-        action={<DailyAdd kind="deal" />}
-      />
-    );
   return (
     <section
       className="daily-section"
       id="home-deals"
       aria-labelledby={titleId}
+      data-full={full || undefined}
     >
-      <SectionHead id={titleId} title={t("daily.page.deals")} />
-      <div className={side ? "daily-deals-cols" : undefined}>
+      <div className={aside ? "daily-deals-cols" : undefined}>
         <div className="daily-deals-main">
+          <SectionHead
+            id={titleId}
+            title={t("daily.page.deals")}
+            more={
+              value && (
+                <span className="daily-foot t-num">
+                  {t("daily.deals.mine")} · {value}
+                </span>
+              )
+            }
+          />
           {none ? (
-            <DailyEmptyLine
-              text={t("daily.deals.empty")}
-              action={<DailyAdd kind="deal" />}
-            />
+            <EmptyDeals full={full} />
           ) : (
             <SurfaceState
               state={view.state}
@@ -417,18 +411,18 @@ export function DailyDeals({
               detail={view.detail}
             >
               <DealGroup
+                group="mine"
                 title={t("daily.deals.mine")}
                 rows={shownMine}
-                portfolio={mine}
-                current={current}
+                total={mine.length}
                 kit={kit}
                 tools={shownMine.length > 0 && detailsToggle}
               />
               <DealGroup
+                group="other"
                 title={t("daily.deals.others")}
                 rows={shownOthers}
-                portfolio={others}
-                current={current}
+                total={others.length}
                 kit={kit}
                 tools={shownMine.length === 0 && detailsToggle}
               />
@@ -445,15 +439,39 @@ export function DailyDeals({
             </SurfaceState>
           )}
         </div>
-        {side && (
+        {aside && (
           <aside
             className="daily-deals-side"
-            aria-label={t("daily.deals.side")}
+            aria-label={t(full ? "brief.done.title" : "daily.deals.side")}
           >
-            {side}
+            {aside}
           </aside>
         )}
       </div>
     </section>
+  );
+}
+
+function EmptyDeals({ full }: Readonly<{ full: boolean }>) {
+  const t = useT();
+  const title = t("daily.deals.empty");
+  const action = <DailyAdd kind="deal" />;
+  return full ? (
+    <DailyStrip
+      title={title}
+      note={t("daily.deals.emptyNote")}
+      action={action}
+    />
+  ) : (
+    <DailyEmptyLine text={title} action={action} />
+  );
+}
+
+function TaskTitle({ id, title }: Readonly<{ id: string; title: string }>) {
+  const { data } = useActivity(id);
+  return (
+    <GeneratedText inline activityId={id} display={data?.system_display}>
+      {title}
+    </GeneratedText>
   );
 }

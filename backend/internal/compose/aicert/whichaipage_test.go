@@ -77,6 +77,7 @@ type whichAISetup struct {
 		NotReliableYet int `json:"not_supported"`
 	} `json:"bands"`
 	NotMeasured int `json:"untested"`
+	Unbound     int `json:"unbound"`
 	Tasks       []struct {
 		Task  string `json:"task"`
 		Label string `json:"label"`
@@ -186,18 +187,18 @@ func writeWhichAIModels(p *strings.Builder, cert whichAICert, handbook bool) {
 		best, cert.Presets[features].Bands.Ready, len(cert.Presets[features].Tasks))
 	p.WriteString("Also called: which model should I use, best model, recommended model, which LLM, " +
 		"which provider, model tiers.\n\n")
-	p.WriteString("| Model setup | Where your data goes | Ready | Usable with care | Not reliable yet | Not measured |\n")
-	p.WriteString("|---|---|---:|---:|---:|---:|\n")
+	p.WriteString("| Model setup | Where your data goes | Ready | Usable with care | Not reliable yet | Not measured | Off |\n")
+	p.WriteString("|---|---|---:|---:|---:|---:|---:|\n")
 	for _, s := range cert.Presets {
-		fmt.Fprintf(p, "| %s | %s | %d | %d | %d | %d |\n", s.Title, s.WhereDataGoes,
-			s.Bands.Ready, s.Bands.UsableWithCare, s.Bands.NotReliableYet, s.NotMeasured)
+		fmt.Fprintf(p, "| %s | %s | %d | %d | %d | %d | %d |\n", s.Title, s.WhereDataGoes,
+			s.Bands.Ready, s.Bands.UsableWithCare, s.Bands.NotReliableYet, s.NotMeasured, s.Unbound)
 	}
 	writeWhichAIRecheck(p, cert, handbook)
 	p.WriteString("\n### What does a grade of a Margince AI feature mean?\n")
 	fmt.Fprintf(p, "A grade of a Margince AI feature says how often it was right. **Ready** means right in at least "+
 		"%d of every 100 tries: turn it on. **Usable with care** means right in most tries: have someone look over "+
 		"what it makes. **Not reliable yet** means wrong too often: leave it off. **Not measured** means nobody "+
-		"has tested that feature on that model yet.\n", aicert.CertifiedPassPercent)
+		"has tested that feature on that model yet. **Off** means the setup has no model for the feature.\n", aicert.CertifiedPassPercent)
 	p.WriteString("Also called: grade, rating, certified, how reliable is the AI.\n\n")
 	if !handbook {
 		writeWhichAINotReliable(p, cert)

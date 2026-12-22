@@ -768,6 +768,7 @@
     "POST /v1/me/linkedin-connections": "import_linkedin_connections",
     "POST /v1/notices": "raise_notice",
     "POST /v1/notices/read-all": "mark_all_notices_read",
+    "POST /v1/notices/read-all/{id}/undo": "undo_mark_all_notices_read",
     "POST /v1/notices/{id}/read": "mark_notice_read",
     "POST /v1/offer-templates": "create_record",
     "POST /v1/offers/{id}/accept": "accept_offer",
@@ -846,6 +847,7 @@
     "PUT /v1/activities/{id}/calendar-response": "answer_calendar_invitation",
     "PUT /v1/activities/{id}/deal-relevance": "set_activity_deal_relevance",
     "PUT /v1/activities/{id}/disposition": "set_activity_disposition",
+    "PUT /v1/activities/{id}/mail-attention": "set_mail_attention",
     "PUT /v1/ai/price-sync": "set_ai_price_sync",
     "PUT /v1/analytics/framework": "publish_reporting_framework",
     "PUT /v1/analytics/initiatives/{id}/members": "replace_sales_initiative_members",
@@ -3591,6 +3593,10 @@
       "id",
       "request_body"
     ],
+    "set_mail_attention": [
+      "id",
+      "request_body"
+    ],
     "set_thread_audience": [
       "request_body",
       "thread_key"
@@ -3654,6 +3660,9 @@
       "request_body"
     ],
     "undo_import_run": [
+      "id"
+    ],
+    "undo_mark_all_notices_read": [
       "id"
     ],
     "undo_meeting_ready": [

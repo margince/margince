@@ -10,7 +10,10 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestPersonalReviewNeverConvertsAnInternalCheckIntoBuyerOutreach(t *testing.T) {
@@ -20,11 +23,16 @@ func TestPersonalReviewNeverConvertsAnInternalCheckIntoBuyerOutreach(t *testing.
 	input := homereview.Result{At: signalsNow, First: first, Revision: "revision", Partial: true, Decisions: []homereview.Decision{{ID: first, Action: "check", Why: "Check with the owner first."}}}
 	priorities := PersonalPriorities(input, true)
 	priorities.Describe(&check, time.Time{})
-	if check.CountsForToday || check.Contact != nil || check.Action != nil || check.Sentence.Text != input.Decisions[0].Why {
+	if !check.CountsForToday || check.PrivateCheck == nil || !*check.PrivateCheck || check.Contact != nil || check.Action != nil || check.Sentence.Text != input.Decisions[0].Why {
 		t.Fatalf("internal check offered the wrong contact: %+v", check)
 	}
 	if priorities.Review.First == nil || *priorities.Review.First != first || priorities.Review.Coverage != crmcontracts.HomeReviewCoveragePartial {
 		t.Fatalf("first action or coverage was lost: %+v", priorities.Review)
+	}
+	check.State = crmcontracts.HomeDealRowStateWaiting
+	totals := homeCounts([]crmcontracts.HomeDealRow{check}, nil, 0, 0, signalsNow, time.UTC)
+	if totals.DealsNeedYou != 1 || totals.WorkThrough != 1 || totals.ByState.Waiting != 1 {
+		t.Fatalf("buyer waits but seller owes a check: %+v", totals)
 	}
 	rows := []crmcontracts.HomeDealRow{{Id: openapi_types.UUID{2}}, check}
 	priorities.Order(rows)
@@ -256,10 +264,6 @@ func TestRoutineContextDoesNotTurnAccountOwnershipIntoOutreach(t *testing.T) {
 		t.Fatalf("routine advice prompted outreach: %+v", row)
 	}
 	p.Review.Coverage = crmcontracts.HomeReviewCoveragePending
-	p.Describe(&updated, signalsNow.Add(time.Minute))
-	if updated.Action == nil || !updated.CountsForToday {
-		t.Fatalf("stale assessment cleared newer work: %+v", updated)
-	}
 	p.Describe(&pending, time.Time{})
 	if pending.Sentence.Text != why || pending.CountsForToday || pending.Contact != nil || pending.Action != nil {
 		t.Fatalf("pending advice prompted outreach: %+v", pending)
@@ -270,6 +274,10 @@ func TestRoutineContextDoesNotTurnAccountOwnershipIntoOutreach(t *testing.T) {
 	p.Describe(&row, time.Time{})
 	if row.Sentence.Text != why || !row.CountsForToday || row.Action == nil || row.Action.TaskId == nil {
 		t.Fatalf("lost task or deal context: %+v", row)
+	}
+	p.Describe(&updated, signalsNow.Add(time.Minute))
+	if updated.Sentence.Text != "" || updated.Action == nil || !updated.CountsForToday {
+		t.Fatalf("stale assessment cleared newer work: %+v", updated)
 	}
 }
 
@@ -295,5 +303,149 @@ func TestACalmMailLeftOutKeepsTheReviewComplete(t *testing.T) {
 	review.Partial = true
 	if got := PersonalPriorities(review, true).Review.Coverage; got != crmcontracts.HomeReviewCoveragePartial {
 		t.Fatalf("a partial review read %s", got)
+	}
+}
+
+func TestADealPauseStopsTheReadersCheckOnAColleaguesDeal(t *testing.T) {
+	row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, ReaderRole: crmcontracts.HomeDealRowReaderRoleAccountOwner, State: crmcontracts.HomeDealRowStateWaiting}
+	key := reviewKey(row)
+	priorities := PersonalPriorities(homereview.Result{At: signalsNow, First: key, Decisions: []homereview.Decision{{ID: key, Action: "check", Why: "Ask the owner privately."}}}, true)
+	priorities.Describe(&row, time.Time{})
+	if !needsReaderNow(row) || row.PrivateCheck == nil || !*row.PrivateCheck {
+		t.Fatalf("missing personal check: %+v", row)
+	}
+	row.PauseEndsAt = new(signalsNow.Add(time.Hour))
+	row.Sentence.Text = "Paused"
+	priorities.Describe(&row, time.Time{})
+	if row.Sentence.Text != "Paused" || row.PrivateCheck != nil || row.CountsForToday || len(ReviewedRanks(&priorities.Review)) != 0 {
+		t.Fatalf("paused check remained active: %+v, %+v", row, priorities.Review)
+	}
+	if first := priorities.Review.First; first == nil || *first != key || priorities.Review.Decisions[0].Action != crmcontracts.HomeDecisionActionUnknown {
+		t.Fatalf("the paused first lost its mark, so the next action cannot take its place: %+v", priorities.Review)
+	}
+}
+
+func TestOnlyChecksStillPresentInTheReviewReadTheirSources(t *testing.T) {
+	task := ids.NewV7()
+	p := HomePriorities{evidence: map[string]ids.UUID{"deal:gone": task}}
+	if got := p.CheckSources(); len(got) != 0 {
+		t.Fatalf("orphaned evidence: %v", got)
+	}
+	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{task: {TaskDone: true}})
+	if len(p.Review.Decisions) != 0 {
+		t.Fatalf("orphaned decision: %+v", p.Review)
+	}
+}
+
+func TestAReviewExplainsOnlyTheWorkAndMessageItRead(t *testing.T) {
+	t.Parallel()
+	id := ids.NewV7()
+	key := "activity:" + id.String()
+	move := &crmcontracts.WorklistMove{TaskVersion: new(int64(2)), Basis: &crmcontracts.WorkEvidenceBasis{SourceActivityId: openapi_types.UUID(ids.NewV7()), SourceVersion: new(int64(7))}}
+	result := homereview.Result{First: key, WorkVersions: map[string]string{key: activities.ReviewVersion(move)}, Decisions: []homereview.Decision{{ID: key, Action: "act", Why: "Follow up on pricing."}}}
+	check := func(current bool) {
+		t.Helper()
+		p := PersonalPriorities(result, true)
+		p.Review.Coverage = crmcontracts.HomeReviewCoveragePending
+		p.ReconcileChecks(map[ids.UUID]activities.HomeSource{id: {FollowUpMove: move}})
+		active := p.Review.Decisions[0].Action == crmcontracts.HomeDecisionActionAct
+		if p.Review.First == nil || active != current || (p.Review.Decisions[0].Why != "") != current {
+			t.Fatalf("current=%t, review=%+v", current, p.Review)
+		}
+	}
+	move.Basis.EvaluatedAt = move.Basis.EvaluatedAt.Add(time.Hour)
+	check(true)
+	move.Basis.SourceVersion = new(int64(8))
+	check(false)
+	move.Basis.SourceVersion = new(int64(7))
+	move.TaskVersion = new(int64(3))
+	check(false)
+	move.TaskVersion = new(int64(2))
+	move.Blocker = new("no_longer_waiting")
+	check(false)
+}
+
+func TestRepeatedQuietDealTextKeepsSpecificAdviceAndTasks(t *testing.T) {
+	t.Parallel()
+	const phrase = "No decision recorded."
+	results := homereview.Result{At: signalsNow}
+	rows := make([]crmcontracts.HomeDealRow, 11)
+	for i := range rows {
+		rows[i].Id = openapi_types.UUID{byte(i + 1)}
+		rows[i].Company = &struct {
+			Id   openapi_types.UUID `json:"id"` //nolint:staticcheck // the generated contract type spells it Id
+			Name string             `json:"name"`
+		}{Id: openapi_types.UUID{42}}
+		rows[i].ReaderRole = crmcontracts.HomeDealRowReaderRoleAccountOwner
+		results.Decisions = append(results.Decisions, homereview.Decision{ID: reviewKey(rows[i]), Action: "routine", Why: phrase})
+	}
+	rows[0].Name, rows[1].Name = "Oak", "Birch"
+	for i := range 2 {
+		results.Decisions[i].Why = rows[i].Name + ": " + phrase
+	}
+	rows[2].ReaderRole = crmcontracts.HomeDealRowReaderRoleDealOwner
+	rows[3].Source.Kind = crmcontracts.HomeDealSourceKindTask
+	results.Decisions[4].Evidence = ids.NewV7().String()
+	results.Decisions[5].Why = "Customs clearance is needed before signing."
+	results.Decisions[6].Action = "check"
+	rows[7].Name, rows[8].Name = "Oak", "Birch"
+	results.Decisions[7].Why = "Oakland approved a trial."
+	results.Decisions[8].Why = "Birchland approved a trial."
+	rows[9].Company.Id = openapi_types.UUID{43}
+	rows[10].Company = nil
+	results.Decisions[0], results.Decisions[1] = results.Decisions[1], results.Decisions[0]
+	p := PersonalPriorities(results, true)
+	for i := range rows {
+		p.Describe(&rows[i], time.Time{})
+	}
+	p.Order(rows)
+	for i := range rows {
+		index := int(rows[i].Id[0]) - 1
+		want := results.Decisions[index].Why
+		if index == 0 {
+			want = "Oak: " + phrase
+		}
+		if index == 1 {
+			want = ""
+		}
+		if rows[i].Sentence.Text != want {
+			t.Errorf("row %d got %q, want %q", i, rows[i].Sentence.Text, want)
+		}
+	}
+	if p.Review.Coverage != crmcontracts.HomeReviewCoverageComplete || len(p.Review.Decisions) != len(rows) {
+		t.Fatal("lost review coverage")
+	}
+}
+
+func TestReviewRetiresClosedDealsAndManualTasksBetweenModelRuns(t *testing.T) {
+	t.Parallel()
+	task, deal, open := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	result := homereview.Result{At: signalsNow, First: "activity:" + task.String(), Decisions: []homereview.Decision{
+		{ID: "activity:" + task.String(), Action: "act", Why: "Send the offer."},
+		{ID: "deal:" + deal.String(), Action: "check", Why: "Confirm timing."},
+		{ID: "deal:" + open.String(), Action: "act", Why: "Verify scope."},
+	}}
+	p := PersonalPriorities(result, true)
+	if got := p.CheckSources(); len(got) != 1 || got[0] != task {
+		t.Fatalf("manual task not rechecked: %v", got)
+	}
+	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{task: {TaskDone: true}})
+	p.ReconcileDeals([]deals.HomeDeal{{ID: open}}, signalsNow)
+	ranks := ReviewedRanks(&p.Review)
+	if len(ranks) != 1 || ranks["deal:"+open.String()] == 0 {
+		t.Fatalf("expected only the open deal: %v", ranks)
+	}
+}
+
+func TestLeadHeadlineNamesTheNextStep(t *testing.T) {
+	t.Parallel()
+	d := homereview.Decision{ID: "lead:" + ids.NewV7().String(), Action: "check", Happened: "Alex spoke to Casey.", Why: "They asked for a quote.", NextStep: "Ask Alex for the scope."}
+	priorities := PersonalPriorities(homereview.Result{At: signalsNow, First: d.ID, Revision: "review", Decisions: []homereview.Decision{d}}, true)
+	if len(priorities.Review.Decisions) != 1 {
+		t.Fatal("lead missing")
+	}
+	row := priorities.Review.Decisions[0]
+	if row.Headline == nil || *row.Headline != d.NextStep || row.Why != d.LeadReason() {
+		t.Fatalf("lost the next step or its context: %+v", row)
 	}
 }

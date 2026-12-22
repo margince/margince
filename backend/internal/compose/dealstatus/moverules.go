@@ -11,7 +11,6 @@ type moveRule string
 
 const (
 	rulePrepareMeeting  moveRule = "prepare_meeting"
-	ruleMeetingFollowUp moveRule = "meeting_follow_up"
 	ruleOpenTask        moveRule = "open_task"
 	ruleOpenReview      moveRule = "open_review"
 	ruleRequestReminder moveRule = "request_reminder"
@@ -31,7 +30,6 @@ type moveRuleDefinition struct {
 
 var moveRules = map[moveRule]moveRuleDefinition{
 	rulePrepareMeeting:  {ActionOpenMeetingBrief, sameCurrentBasis},
-	ruleMeetingFollowUp: {ActionDraftEmail, sameCurrentBasis},
 	ruleOpenTask:        {ActionOpenTask, sameCurrentBasis},
 	ruleOpenReview:      {ActionOpenTask, sameCurrentBasis},
 	ruleRequestReminder: {ActionDraftEmail, sameCurrentBasis},

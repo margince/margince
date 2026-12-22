@@ -1,8 +1,10 @@
+import type { BriefMeeting } from "../../components/meetingbrief/facts";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { CONTACT_TABS, type ContactTab } from "../../lib/contacttab";
 import { useHiddenCoreFeatures, type Withheld } from "../../lib/corefeatures";
+import type { OpenEmail } from "../../lib/openemail";
 import { useWriteRefusal } from "./contactactions";
 import { ContactDealsTab } from "./contactdeals";
 import { Employers } from "./contactemployers";
@@ -108,9 +110,9 @@ export function ContactTabPanel({
   tab: ContactTab;
   contactId: string;
   view: Contact360;
-  onBriefMeeting: (activityId: string) => void;
+  onBriefMeeting: BriefMeeting;
   /** Opens one message in the record's drawer, which the page owns. */
-  onOpenEmail?: (activityId: string) => void;
+  onOpenEmail?: OpenEmail;
   // The page's one action loop, which every moment action opens through. It
   // serves the tab whose moment carries a verb: the Meetings tab's agenda button.
   onAction?: (action: ContactMomentAction) => void;
@@ -184,7 +186,7 @@ function NetworkTab({
 }: Readonly<{
   contactId: string;
   view: Contact360;
-  onOpenEmail?: (activityId: string) => void;
+  onOpenEmail?: OpenEmail;
   onWrite?: () => void;
 }>) {
   const refused = useWriteRefusal(tab.view) !== undefined;

@@ -4,7 +4,7 @@
 import type { components } from "../api/schema";
 import { routeHash } from "./router";
 import { hashWithParams, type UrlParams } from "./urlstate";
-import { viewOfFilter } from "./worklistviews";
+import { viewOfFilter, type WorklistView } from "./worklistviews";
 
 type Worklist = components["schemas"]["Worklist"];
 export const WORKLIST_FILTER_PARAM = "filter";
@@ -44,6 +44,16 @@ export function worklistLaneHref(
 export const WORKLIST_SECTION_PARAM = "queue_at";
 /** The Change history panel, last on the Worklist. */
 export const CHANGE_HISTORY_SECTION = "history";
+
+/** The reader's own Worklist screen on one view, not Home's drawer over today's folded rows. */
+export function worklistViewTarget(view: WorklistView) {
+  const params = new Map<string, string>([
+    ["queue", "1"],
+    ["queue_scope", "mine"],
+  ]);
+  if (view !== "today") params.set(WORKLIST_VIEW_PARAM, view);
+  return { route: { screen: "home" } as const, params };
+}
 
 /** The Worklist, opened on its Change history panel. */
 export function worklistHistoryHref() {

@@ -104,3 +104,28 @@ func ConversationAnchorTx(ctx context.Context, tx pgx.Tx, message, seat ids.UUID
 	}
 	return anchor, true, nil
 }
+
+// HolderConversationTx names the conversation a question to holder is about,
+// and says whether holder imported it. A mailbox seat's conversation is its
+// ConversationAnchorTx. For the colleague who works a shared mailbox it is the
+// oldest message of the conversation that a shared mailbox imported. That
+// colleague imported nothing. A mail with no thread is its own.
+func HolderConversationTx(ctx context.Context, tx pgx.Tx, message, holder ids.UUID) (anchor ids.UUID, imported bool, err error) {
+	anchor, imported, err = ConversationAnchorTx(ctx, tx, message, holder)
+	if err != nil || imported {
+		return anchor, imported, err
+	}
+	err = tx.QueryRow(ctx, `
+		SELECT a.id FROM activity a, activity m
+		 WHERE m.id = $1 AND a.archived_at IS NULL AND a.restricted_at IS NULL
+		   AND EXISTS (SELECT 1 FROM capture_import i WHERE i.activity_id = a.id AND i.user_id IS NULL)
+		   AND (a.id = m.id OR (m.thread_key <> '' AND a.thread_key = m.thread_key))
+		 ORDER BY a.occurred_at, a.id LIMIT 1`, message).Scan(&anchor)
+	if err == pgx.ErrNoRows {
+		return message, false, nil
+	}
+	if err != nil {
+		return ids.Nil, false, fmt.Errorf("activities: finding the conversation of a shared mailbox's message: %w", err)
+	}
+	return anchor, false, nil
+}

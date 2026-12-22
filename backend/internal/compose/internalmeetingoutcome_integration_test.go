@@ -9,9 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	"github.com/margince/margince/backend/internal/compose/workmeetings"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -19,7 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func TestInternalMeetingOutcomeEligibilityAgreesOnListsAndDetails(t *testing.T) {
+func TestMeetingRecordStillAllowsManualOutcomes(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	trustOwnDomain(t, e)
@@ -58,22 +56,13 @@ func TestInternalMeetingOutcomeEligibilityAgreesOnListsAndDetails(t *testing.T) 
 		}
 		meetings[ids.UUID(row.Id)] = tc.expected
 	}
-	lane := workmeetings.AwaitingOutcome{Store: e.Activities.WithClock(func() time.Time { return now })}
-	rows, err := lane.Since(e.Admin(), attention.MeetingWindow{From: now.Add(-24 * time.Hour), Until: now}, 20, attention.TasksVisible, ids.Nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	shown := map[ids.UUID]bool{}
-	for _, row := range rows {
-		shown[row.ID] = true
-	}
 	for id, want := range meetings {
 		row, err := e.Activities.WithClock(func() time.Time { return now }).GetActivity(e.Admin(), ids.From[ids.ActivityKind](id), storekit.LiveOnly)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if row.AwaitingOutcome == nil || *row.AwaitingOutcome != want || shown[id] != want {
-			t.Fatalf("meeting %s: detail=%v listed=%t want=%t", id, row.AwaitingOutcome, shown[id], want)
+		if row.AwaitingOutcome == nil || *row.AwaitingOutcome != want {
+			t.Fatalf("meeting %s: detail=%v want=%t", id, row.AwaitingOutcome, want)
 		}
 	}
 }

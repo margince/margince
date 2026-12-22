@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarPlus, ClipboardCheck } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import type { components } from "../api/schema";
 import { Skeleton } from "../design-system/atoms";
@@ -10,16 +10,22 @@ import { CallAction, linkVerb } from "../design-system/callaction";
 import { CopyAction } from "../design-system/clipboardcopy";
 import { primaryPhone } from "../format/contacturi";
 import { useT } from "../i18n";
-import type { MessageKey } from "../i18n/en";
 import { intentAbout } from "../lib/compose.intent";
 import { ENTITY } from "../lib/entity";
-import { valueFor } from "../lib/labelfor";
-import { type Route, routeHash } from "../lib/router";
+import { routeHash } from "../lib/router";
+import { salesActions, taskPanel } from "../lib/salesactions";
 import { useTaskContact } from "../lib/taskcontact";
 import { type TaskType, taskTypeOf } from "../lib/tasktype";
 import { useWriteTo } from "../lib/writeto";
-import { mostSpecificFirst } from "./recordlinks";
+import { HOLDER_REVIEW, heldConversationParts } from "./heldconversation";
 import "./tasknextsteps.css";
+import {
+  FollowUpDraft,
+  isOvernightFollowUp,
+  type ReviewRecord,
+  ReviewStep,
+  reviewRecord,
+} from "./tasknextsteps.review";
 import {
   CallVerb,
   EmailVerb,
@@ -84,10 +90,14 @@ export function useTaskNextSteps(
   task: Activity | undefined,
   offerOpen: boolean,
   folded = false,
+  menuOnly = false,
 ): Steps {
   const { contact, pending } = useTaskContact(task);
   const writeTo = useWriteTo();
   if (!task || task.source_system === "business_chat_reply") return NO_STEP;
+  if (task.source_system === HOLDER_REVIEW) {
+    return { ...heldConversationParts(task), fills: true, pending: false };
+  }
   const ways = taskWays(task, {
     contact,
     pending,
@@ -95,16 +105,17 @@ export function useTaskNextSteps(
     folded,
     composes: writeTo !== null,
   });
-  const shown = shownWays(ways);
+  const shown: readonly Way[] = menuOnly ? [] : shownWays(ways);
   const target = task.email_target;
   const mail = !shown.includes("mail") && Boolean(target && !target.refusal);
   const call = !shown.includes("call") && ways.phone !== undefined;
   const open = folded ? contact : undefined;
+  const review = isOvernightFollowUp(task) ? reviewRecord(task) : undefined;
   return {
-    ...typedSteps(ways),
-    pending: pending && CONTACT_STEPS.has(taskTypeOf(task)),
+    ...(menuOnly ? NO_STEP : typedSteps(ways)),
+    pending: !menuOnly && pending && CONTACT_STEPS.has(taskTypeOf(task)),
     others:
-      mail || call || open ? (
+      mail || call || open || review ? (
         <OtherWays
           task={task}
           contact={ways.reachable}
@@ -112,6 +123,7 @@ export function useTaskNextSteps(
           mail={mail}
           menu={folded}
           open={open}
+          review={review}
         />
       ) : null,
   };
@@ -143,6 +155,7 @@ function taskWays(
     reachable,
     mailFills: Boolean(target && (composes || target.refusal)),
     mailWorks: Boolean(target && composes && !target.refusal),
+    composes,
     phone: reachable && primaryPhone(reachable.phones) ? reachable : undefined,
   };
 }
@@ -163,6 +176,8 @@ function shownWays(ways: Ways): readonly Way[] {
 
 function typeWays(ways: Ways): readonly Way[] {
   const { task } = ways;
+  // Its draft is the task's own step, so the menu does not offer it twice.
+  if (isOvernightFollowUp(task)) return ["mail"];
   switch (taskTypeOf(task)) {
     case "reply":
       if (task.reply_channel === "email") return ["mail"];
@@ -189,15 +204,16 @@ function reachOutWays(ways: Ways): readonly Way[] {
 
 function typedSteps(ways: Ways): TypedStep {
   const { task, reachable } = ways;
-  switch (taskTypeOf(task)) {
-    case "reply":
-    case "reach_out":
+  switch (taskPanel(taskTypeOf(task))) {
+    case "conversation":
       return conversationSteps(ways);
-    case "meet":
+    case "appointment":
       return reachable
         ? { steps: <MeetStep contactId={reachable.id} />, fills: true }
         : NO_STEP;
-    case "review": {
+    case "work": {
+      if (taskTypeOf(task) !== "review") return NO_STEP;
+      if (isOvernightFollowUp(task)) return followUpSteps(ways);
       const record = reviewRecord(task);
       return record
         ? { steps: <ReviewStep record={record} />, fills: true }
@@ -208,6 +224,10 @@ function typedSteps(ways: Ways): TypedStep {
   }
 }
 
+function followUpSteps({ task, composes }: Ways): TypedStep {
+  return { steps: <FollowUpDraft task={task} />, fills: composes };
+}
+
 // The types whose step reads the task's contact, so whether it fills waits on it.
 const CONTACT_STEPS: ReadonlySet<TaskType> = new Set([
   "reply",
@@ -215,7 +235,7 @@ const CONTACT_STEPS: ReadonlySet<TaskType> = new Set([
   "meet",
 ]);
 
-type Steps = Readonly<{
+export type Steps = Readonly<{
   steps: ReactNode;
   fills: boolean;
   /** A read that decides `fills` is still out, so Done holds its place. */
@@ -237,6 +257,7 @@ type Ways = Readonly<{
   mailFills: boolean;
   // A refused mail still holds its slot, but Call is then the verb that works.
   mailWorks: boolean;
+  composes: boolean;
   phone: Contact | undefined;
 }>;
 
@@ -282,6 +303,7 @@ function OtherWays({
   mail,
   menu,
   open,
+  review,
 }: Readonly<{
   task: Activity;
   // The contact that can still be reached: an archived one offers no mail.
@@ -291,6 +313,7 @@ function OtherWays({
   menu: boolean;
   // In a menu, the contact to open: archived or not, it can still be read.
   open: Contact | undefined;
+  review: ReviewRecord | undefined;
 }>) {
   const t = useT();
   const openGlyph = useActionGlyph("open");
@@ -317,7 +340,7 @@ function OtherWays({
         <CallAction
           appearance="button"
           bare={menu}
-          label={t("record.verb.call")}
+          label={t(salesActions.call.label)}
           number={number}
           record={{ entityType: "contact", entityId: phone.id }}
         />
@@ -328,6 +351,7 @@ function OtherWays({
           openGlyph,
           t("task.next.openContact"),
         )}
+      {review && linkVerb(routeHash(review.route), null, t(review.verb))}
     </>
   );
 }
@@ -397,7 +421,7 @@ function CallSteps({
       <CallAction
         appearance="button"
         filled={filled}
-        label={t("record.verb.call")}
+        label={t(salesActions.call.label)}
         number={number}
         record={record}
       />
@@ -412,40 +436,6 @@ function MeetStep({ contactId }: Readonly<{ contactId: string }>) {
     routeHash({ screen: "book", id: `contact-${contactId}` }),
     <CalendarPlus aria-hidden="true" />,
     t("scheduling.bookContact"),
-    undefined,
-    "btn btn-primary",
-  );
-}
-
-const REVIEW_VERBS: Readonly<
-  Record<components["schemas"]["ActivityLink"]["entity_type"], MessageKey>
-> = {
-  lead: "task.next.reviewLead",
-  deal: "task.next.reviewDeal",
-  project: "task.next.reviewProject",
-  contact: "task.next.reviewContact",
-  company: "task.next.reviewCompany",
-};
-
-type ReviewRecord = Readonly<{ verb: MessageKey; route: Route }>;
-
-/** The most specific record the task is filed on, the one to check. */
-function reviewRecord(task: Activity): ReviewRecord | undefined {
-  const record = mostSpecificFirst(task.links ?? [])[0];
-  if (!record) return undefined;
-  const verb = valueFor(REVIEW_VERBS, record.entity_type, undefined);
-  const entity = valueFor(ENTITY, record.entity_type, undefined);
-  return verb && entity
-    ? { verb, route: entity.route(record.entity_id) }
-    : undefined;
-}
-
-function ReviewStep({ record }: Readonly<{ record: ReviewRecord }>) {
-  const t = useT();
-  return linkVerb(
-    routeHash(record.route),
-    <ClipboardCheck aria-hidden="true" />,
-    t(record.verb),
     undefined,
     "btn btn-primary",
   );

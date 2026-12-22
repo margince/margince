@@ -68,6 +68,14 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "features/worklist/taskdetail.home.test.tsx",
+    why: "A date-only deadline set in Honolulu is read on the company's day: a zone behind Berlin stores an instant still ahead when that day has ended.",
+  },
+  {
+    file: "features/brief/daily.week.test.ts",
+    why: "The strip groups meetings by the viewer's own day: a fixed zone makes the day boundaries exact.",
+  },
+  {
     file: "app/noticewhen.test.ts",
     why: "A notice's day group is cut at the reader's midnight: UTC makes the boundaries exact, and Berlin shows the same instant on the next day.",
   },
@@ -613,10 +621,6 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The story hand-renders a member row and passes the formatter's required zone directly — a story has no installation read to take it from, and a zone read off the runner would draw a different date column on every machine the catalog builds on.",
   },
   {
-    file: "components/pageaside.stories.tsx",
-    why: "The story hand-renders a RecordView around the details pane and passes the view's required zone; nothing in it renders a date, so the zone is the shape being satisfied, not a rendering under review.",
-  },
-  {
     file: "features/records/recordconversations.stories.tsx",
     why: "The story passes the component's required zone prop directly — a story has no installation read to take it from, and a zone read off the runner would draw a different date column on every machine the catalog builds on.",
   },
@@ -868,6 +872,18 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "features/mail/scheduledorigin.sentanyway.test.tsx",
     why: "The member's stored zone is served by the provider, and a mail set in another named zone must name it; both must differ from the host's.",
+  },
+  {
+    file: "features/mail/scheduledsends.bulk.test.tsx",
+    why: "One choice is asserted in the zone every ticked message shares, and in the reader's zone when two named zones differ.",
+  },
+  {
+    file: "features/mail/scheduledsends.bulk.stories.tsx",
+    why: "The bulk picker's mixed-zone note needs a row in a zone NOT the host's, so it picks whichever of two named zones differs.",
+  },
+  {
+    file: "features/mail/scheduledsends.reschedule.test.tsx",
+    why: "A preset past the end of summer time is asserted in a zone that has one, so the picker's zone caption is read where an offset would contradict a preset.",
   },
   {
     file: "features/mail/scheduledtimeline.test.ts",
