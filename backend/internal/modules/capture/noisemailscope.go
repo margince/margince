@@ -34,12 +34,12 @@ import "time"
 //
 //   - Never linked to a contact the message is WITH, and never for an address a
 //     contact EXISTS for. A linked message belongs to somebody's record; and once
-//     a live contact holds the address, live and with from_correspondence set,
-//     the sender is a counterparty and a stale disposition has no authority
-//     over their mail.
-//     Linkage alone is not enough: a manually created contact backfills no
-//     activity_link. A contact filed under only because they were COPIED does not
-//     count either: capture files a message under every participant it resolves
+//     a live contact holds the address in a live row with from_correspondence
+//     set, the sender is a counterparty and a stale disposition has no authority
+//     over their mail. Linkage alone is not enough: mail captured before the
+//     contact is linked only after the contact's own event, and not if it is
+//     already linked to another. A contact filed under only because they were
+//     COPIED does not count either: capture files a message under every participant it resolves
 //     (sinkmaillinks.go), so a newsletter naming one contact in Cc would carry a
 //     contact link forever, and a sender judged noise afterwards could never be
 //     hidden or redacted.

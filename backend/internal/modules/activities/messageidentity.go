@@ -432,7 +432,7 @@ func archiveAbsorbedEcho(ctx context.Context, tx pgx.Tx, survivorID, echoID ids.
 	// no ground left to take this row off the timeline for.
 	//
 	// archived_at is coalesced: a row a noise disposition already hid keeps the
-	// moment it was hidden, which is the fact its undo window is measured from.
+	// moment it was hidden, the earliest its undo window can start.
 	//
 	// source_id alone is cleared, and source_system deliberately stays. The key
 	// this row is giving up is uq_activity_source, which is PARTIAL on both

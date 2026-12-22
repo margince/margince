@@ -459,7 +459,7 @@ path that later deletes content, and only after the undo window.
 | `PendingDeferralDomainCap` | 50 | Most open questions from one sender domain, so one domain cannot use up all 500 |
 | `verdictConfidenceFloor` | 0.7 | Below this: ask again, then keep the decision as `unsure` |
 | `PendingMaxAttempts` | 2 | Verdict retries before the row becomes `unsure` |
-| `NoiseUndoWindow` | 7 days | How long mail the engine hides can still come back before it is erased |
+| `NoiseUndoWindow` | 7 days | How long mail the engine hides can still come back before it is erased. The time starts when the mail is hidden, or later, when a contact loses its address |
 | `UnsureReviewWindow` | 30 days | How long an `unsure` sender uses its ledger slot |
 | `noiseVerdictReach` | 14 days | How far back a `noise` decision applies to later mail |
 | Claim time / claim size / cap | `45m` / 8 / 200 | How long a claim holds, rows per claim, senders decided per run |
