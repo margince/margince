@@ -172,7 +172,75 @@ test.describe("a record tab opened from a link on a phone", () => {
       await expect(chevron).toHaveAttribute("aria-expanded", "false");
       await expect(details).toBeHidden();
     });
+
+    test(`AC-record-head-phone: Back returns a ${name}'s tab to its place under the head left open`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(route);
+      await page.waitForLoadState("networkidle");
+      const chevron = page.getByRole("button", {
+        name: de["record.head.details"],
+      });
+      await chevron.tap();
+      const contentTop = () =>
+        page
+          .locator(".record-split-feed")
+          .evaluate((feed) => feed.getBoundingClientRect().top);
+      const opened = await contentTop();
+      await page.mouse.move(195, 600);
+      await page.mouse.wheel(0, 200);
+      await expect.poll(contentTop).toBeLessThan(opened - 100);
+      const left = await contentTop();
+
+      await page.evaluate(() => {
+        globalThis.location.hash = "#/contacts";
+      });
+      await expect(chevron).toHaveCount(0);
+      await page.goBack();
+      await expect(chevron).toHaveAttribute("aria-expanded", "true");
+      await expect
+        .poll(async () => Math.abs((await contentTop()) - left))
+        .toBeLessThanOrEqual(1);
+    });
   }
+
+  test("AC-record-head-phone: Escape hands focus to the chevron when Back folded the dialog's opener away", async ({
+    page,
+  }) => {
+    // Only a reader who may change the contact is offered its Edit controls.
+    await servePrincipal(
+      page,
+      meFixture({ allow: { contact: ["read", "update"] } }),
+    );
+    await page.goto("/#/contacts/p-anna/meetings");
+    const chevron = page.getByRole("button", {
+      name: de["record.head.details"],
+    });
+    await expect(chevron).toBeVisible();
+    await page.evaluate(() => {
+      globalThis.location.hash = "#/contacts/p-anna";
+    });
+    await expect(chevron).toHaveCount(0);
+    await page
+      .locator(".record-aside")
+      .getByRole("button", {
+        name: de["record.details.editSection"].replace(
+          "{section}",
+          de["record.reach.label"],
+        ),
+      })
+      .tap();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+
+    await page.goBack();
+    await expect(page.locator(".record-aside")).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(chevron).toBeFocused();
+  });
 });
 
 // J and K move a focus ring through the rows, and Enter opens one. On the

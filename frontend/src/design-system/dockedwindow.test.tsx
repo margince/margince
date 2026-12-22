@@ -72,7 +72,52 @@ function Opener() {
   );
 }
 
+// The part of the page the verb stands in closes while the window is up.
+function OpenerInFoldingPart() {
+  const [from, setFrom] = useState<HTMLElement | null>(null);
+  const [folded, setFolded] = useState(false);
+  return (
+    <LocaleProvider initial="en">
+      <button
+        type="button"
+        aria-expanded={!folded}
+        aria-controls="part"
+        onClick={() => setFolded(!folded)}
+      >
+        All details
+      </button>
+      <div id="part" hidden={folded}>
+        <button type="button" onClick={(event) => setFrom(event.currentTarget)}>
+          Write email
+        </button>
+      </div>
+      {from && (
+        <DockedWindow
+          title="Re: Budget"
+          state="open"
+          onStateChange={() => undefined}
+          onClose={() => setFrom(null)}
+          openedFrom={from}
+        >
+          <input aria-label="Words" />
+        </DockedWindow>
+      )}
+    </LocaleProvider>
+  );
+}
+
 describe("a window docked beside the page", () => {
+  it("hands focus to the control that opens the part its verb is folded into", async () => {
+    const user = userEvent.setup();
+    render(<OpenerInFoldingPart />);
+    await user.click(screen.getByRole("button", { name: "Write email" }));
+    const details = screen.getByRole("button", { name: "All details" });
+    await user.click(details);
+    await user.click(screen.getByLabelText("Words"));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(document.activeElement).toBe(details);
+  });
+
   it("hands focus back to the verb that opened it when it closes", async () => {
     const user = userEvent.setup();
     render(<Opener />);

@@ -7,6 +7,7 @@ import { holdsEveryWord, searchWords } from "../format/collate";
 import { useT } from "../i18n";
 import { isImeCommit } from "../lib/imecommit";
 import { type PopupFrame, selectPopupBox } from "./anchoredpopup";
+import { focusTrigger } from "./fold";
 import { besideTheTrigger } from "./portalfocus";
 import type { SelectOption } from "./select";
 import type { Listbox } from "./selectlistbox";
@@ -198,7 +199,11 @@ function FilteredPopup({
       }
       event.stopPropagation();
       listbox.onKeyDown(event);
-      (next ?? listbox.trigger.current)?.focus();
+      if (next) {
+        next.focus();
+      } else {
+        focusTrigger(listbox.trigger);
+      }
       return;
     }
     listbox.onKeyDown(event);
