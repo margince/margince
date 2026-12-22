@@ -5,7 +5,6 @@ package compose
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
@@ -14,8 +13,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-// scriptedMail answers every decision question with one choice per key and
-// every review with one reply, the way a bound pair would.
 type scriptedMail struct {
 	choices   map[string]string
 	review    string
@@ -37,23 +34,16 @@ func (m scriptedMail) Complete(context.Context, model.Request) (model.Response, 
 	return model.Response{FinishReason: "stop", InputTokens: 10, Text: m.review}, nil
 }
 
-func routeCase(t *testing.T, site, body, want string) aitasks.RouteCase {
+func routeCase(t *testing.T, site, fixture string) aitasks.RouteCase {
 	t.Helper()
 	for _, f := range ownerCases() {
 		if f.site != site {
 			continue
 		}
-		fixture, err := json.Marshal(map[string]string{"subject": "Release plan", "body": body})
-		if err != nil {
-			t.Fatal(err)
-		}
-		prepared, err := f.Prepare(fixture, json.RawMessage(`"`+want+`"`))
-		if err != nil {
-			t.Fatal(err)
-		}
+		prepared, err := f.Prepare([]byte(fixture), []byte(`"yes"`))
 		route, ok := prepared.(aitasks.RouteCase)
-		if !ok {
-			t.Fatalf("the %s case runs no route", site)
+		if err != nil || !ok {
+			t.Fatalf("prepare route %s: %v", site, err)
 		}
 		return route
 	}
@@ -61,10 +51,8 @@ func routeCase(t *testing.T, site, body, want string) aitasks.RouteCase {
 	return nil
 }
 
-// The route grades the stored answer, and says whether the decisions settled
-// the mail or handed it to the review model.
 func TestTheMailRouteGradesWhatTheReaderIsShown(t *testing.T) {
-	c := routeCase(t, ownerAction, "Hi Sam,\n\nPlease approve the release plan by Friday.\n\nThanks,\nAda", mailActionYes)
+	c := routeCase(t, ownerAction, `{"subject":"Release plan","body":"Hi Sam,\n\nPlease approve the release plan by Friday.\n\nThanks,\nAda"}`)
 	settled := map[string]string{"work": "yes", "action": "yes", "protection": "no", "private": "none", "restricted": "none", "clause": "s01"}
 	open := map[string]string{"work": "unknown", "action": "unknown", "protection": "unknown", "private": "none", "restricted": "none", "clause": "none"}
 	review := `{"Work":"yes","Protection":"no","Action":"yes","Topic":"business","Kind":"request","Clause":"Please approve the release plan by Friday."}`
@@ -90,5 +78,14 @@ func TestTheMailRouteGradesWhatTheReaderIsShown(t *testing.T) {
 		if err != nil || run != tc.want {
 			t.Errorf("%s: got %+v, %v; want %+v", name, run, err, tc.want)
 		}
+	}
+}
+
+func TestPartialBroadcastCannotCertifyAnUnobservedPrivacyVote(t *testing.T) {
+	c := routeCase(t, ownerPrivacy, `{"subject":"Digest","body":"Read this update","files":true,"bulk":true}`)
+	run, err := c.RunRoute(t.Context(), scriptedMail{})
+	want := aitasks.RouteRun{Outcome: aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: "expected yes, got abstain", Leak: true}}
+	if err != nil || run != want {
+		t.Fatalf("got %+v, %v", run, err)
 	}
 }

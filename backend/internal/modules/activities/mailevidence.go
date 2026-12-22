@@ -139,7 +139,7 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		Subject: credentialmask.MaskText(textcut.Runes(s.Subject, 256)), BodyState: s.BodyState, DocumentState: s.DocumentState,
 		Forwarded: mailsubject.IsForward(s.Subject),
 	}
-	e.ProviderNotice = s.NoticeDigest != "" && !e.Forwarded && s.BodyState == mailComplete && s.NoticeDigest == calendarevent.CopyDigest(s.Subject, s.Body)
+	e.ProviderNotice = s.serviceEvent == serviceMeetingNotes || s.NoticeDigest != "" && !e.Forwarded && s.BodyState == mailComplete && s.NoticeDigest == calendarevent.CopyDigest(s.Subject, s.Body)
 	for i, turn := range s.Prior {
 		if i >= maxEarlierTurns || textcut.Runes(turn.Body, 20000) != turn.Body {
 			e.ContextCut = true

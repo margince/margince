@@ -19,6 +19,8 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 const (
@@ -49,6 +51,8 @@ func drainOwnerMail(ctx context.Context, db *database.DB, owner completer, press
 }
 
 func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Service, store *activities.Store, owner completer, l capture.MailLease) error {
+	// Link one reader’s calls to the resulting audit entry without identifying the mail in the call log.
+	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	start := time.Now()
 	reader := ctx
 	var snapshot activities.MailSnapshot
@@ -110,7 +114,8 @@ func logMailResult(ctx context.Context, l capture.MailLease, start time.Time, st
 			cause = fmt.Sprintf("%T", err)
 		}
 	}
-	slog.Log(ctx, level, "mail assessment", "cause", cause, "result", stop, "queue_seconds", start.Sub(l.Imported).Seconds(), "latency_ms", time.Since(start).Milliseconds())
+	trace, _ := principal.CorrelationID(ctx)
+	slog.Log(ctx, level, "mail assessment", "correlation_id", trace, "cause", cause, "result", stop, "queue_seconds", start.Sub(l.Imported).Seconds(), "latency_ms", time.Since(start).Milliseconds())
 }
 
 func mailAccessDenied(err error) bool {

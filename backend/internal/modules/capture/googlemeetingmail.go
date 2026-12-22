@@ -18,6 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
+	"github.com/margince/margince/backend/internal/shared/kernel/geminiwording"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -34,7 +35,7 @@ var googleMeetingSenders = []string{
 // The senders of the two mails Google sends about a recorded meeting: the notes
 // Gemini wrote, and the list of the meeting's records in Drive.
 const (
-	geminiNotesSender    = "gemini-notes@google.com"
+	geminiNotesSender    = geminiwording.NotesSender
 	meetingRecordsSender = "meetings-noreply@google.com"
 )
 

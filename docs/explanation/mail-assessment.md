@@ -63,7 +63,9 @@ passage. Neither a gap nor a link marker can appear in that quote.
    is trustworthy or the request is still open at the service. Existing work, settlement,
    later unread workspace mail in the thread or a reader correction takes precedence.
    A matching subject in another thread cannot prove completion. A suggestion creates
-   no task and grants no access.
+   no task and grants no access. An intact, authenticated Gemini notes message to one proven
+   reader counts as a notice when its subject names a meeting. Its text stays available for
+   meeting and privacy review. A reader's correction still wins.
    Quoted history cannot create a promise. A direct request from a human sender needs an
    exact authored clause and supporting evidence. The same text in a copy or a conditional offer
    cannot produce a reminder. A forward needs a separate note above the original header.
@@ -155,6 +157,8 @@ contains a masked excerpt of the current message and at most 640 characters of t
 history quoted below it, so the first decision can already see earlier mail. A longer review
 sees all the quoted history the evidence keeps. Earlier records and task text stay local. Both model calls declare the
 activity for the processing restriction check. The router records usage without the payload.
+Each queue attempt has its own correlation ID. It links the calls to the worker result and,
+when a prediction is saved, to the audit entry through the outbox event. A retry gets a new ID.
 
 The [mail route](../../backend/internal/modules/ai/mailbinding.go) asks the model on the
 Premium decision tier, or the tier set for `mail_assessment` under **AI tasks**. It writes
