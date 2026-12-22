@@ -4,6 +4,8 @@
 
 Margince decides for each mail in your mailbox whether it is work for you and what it asks of you. You can add your own words on top of that decision.
 
+## Add your own words
+
 <!-- opens: settings/account -->
 Open Settings → **Account** and find the **Your mail decision instructions** card.
 

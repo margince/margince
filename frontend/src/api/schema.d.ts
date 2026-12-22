@@ -44907,9 +44907,11 @@ export interface components {
             instruction: string;
             count_as_business: string[];
             count_as_not_business: string[];
-            /** @description The configuration the task runs under for this member. `core` with nothing added,
+            /**
+             * @description The configuration the task runs under for this member. `core` with nothing added,
              *     otherwise a fingerprint that changes with any change of text or kinds. A reviewed
-             *     re-run names it and folds it into its review version. */
+             *     re-run names it and folds it into its review version.
+             */
             configuration: string;
             /** @description The layers that apply, core first. A decision can show them as the reason it went this way. */
             layers: string[];

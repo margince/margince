@@ -6,7 +6,6 @@ package ai
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"slices"
 	"strings"
 	"unicode"
@@ -14,9 +13,14 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
+const (
+	kindOther   = "other"
+	codeUnknown = "unknown"
+)
+
 // The layers a task's decision instructions are built from, outermost first.
-// Core is the product's own rules and is never stored; a later layer may add to
-// or narrow what an earlier one says and never removes a rule of core.
+// Core is the product's own rules and is never stored. A later layer may add to
+// or narrow an earlier one, and never removes a rule of core.
 const (
 	LayerCore      = "core"
 	LayerWorkspace = "workspace"
@@ -35,7 +39,7 @@ const CoreConfiguration = "core"
 // person may name some as business or as not business for their own mailbox.
 var MailKinds = []string{
 	"business", "schedule", "delivered", "assignment", "legal", "finance", "personnel",
-	"personal", "security", "notification", "marketing", "cold", "social", "other",
+	"personal", "security", "notification", "marketing", "cold", "social", kindOther,
 }
 
 // Layer is what one layer above core adds to a call. It is data: the model reads
@@ -74,13 +78,14 @@ func (g *Guidance) Fingerprint() string {
 	if g == nil {
 		return CoreConfiguration
 	}
-	raw, err := json.Marshal(g.Layers)
-	if err != nil {
-		// Strings and string lists always encode; a failure is a broken build.
-		panic(err)
+	h := sha256.New()
+	for _, l := range g.Layers {
+		// A unit separator between parts keeps "a","bc" apart from "ab","c".
+		for _, part := range [][]string{{l.Source, l.Instruction}, l.CountAsBusiness, l.CountAsNotBusiness} {
+			h.Write([]byte(strings.Join(part, "\x1f") + "\x1e"))
+		}
 	}
-	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:])
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 // Sources lists the layers that apply, core first, for a screen to show.
@@ -94,7 +99,7 @@ func (g *Guidance) Sources() []string {
 	return out
 }
 
-// Scrubbed returns the guidance with clean applied to every free text, which is
+// Scrubbed returns the guidance with clean applied to every free text. That is
 // how the caller keeps links, numbers and secrets out of a model request. A
 // scrub that empties a layer drops it.
 func (g *Guidance) Scrubbed(clean func(string) string) *Guidance {
@@ -133,9 +138,9 @@ func (i Instruction) Layer() Layer {
 	return Layer{Source: LayerPerson, Instruction: i.Text, CountAsBusiness: i.CountAsBusiness, CountAsNotBusiness: i.CountAsNotBusiness}
 }
 
-// Checked trims the text and refuses what a person cannot save: an over-long
-// text, control characters, a kind outside the vocabulary or a kind named on
-// both sides. Kinds come back sorted and without repeats, so equal choices
+// Checked trims the text and refuses what a person cannot save. That is an
+// over-long text, control characters, a kind outside the vocabulary or a kind
+// named on both sides. Kinds come back sorted and without repeats, so equal choices
 // fingerprint equally.
 func (i Instruction) Checked() (Instruction, error) {
 	i.Text = strings.TrimSpace(i.Text)
@@ -166,7 +171,7 @@ func checkedKinds(field string, kinds []string) ([]string, error) {
 	out = slices.Compact(out)
 	for _, k := range out {
 		if !slices.Contains(MailKinds, k) {
-			return nil, &values.ParseError{Field: field, Code: "unknown", Message: "choose kinds of mail the assessment knows"}
+			return nil, &values.ParseError{Field: field, Code: codeUnknown, Message: "choose kinds of mail the assessment knows"}
 		}
 	}
 	return out, nil

@@ -125,11 +125,14 @@ function InstructionForm({
         label={t("aiInstructions.textLabel")}
         hint={t("aiInstructions.textHint")}
       >
-        <Textarea
-          value={text}
-          maxLength={MAX_LENGTH}
-          onChange={(e) => setText(e.target.value)}
-        />
+        {(control) => (
+          <Textarea
+            {...control}
+            value={text}
+            maxLength={MAX_LENGTH}
+            onChange={(e) => setText(e.target.value)}
+          />
+        )}
       </Field>
       <KindList
         legend="aiInstructions.businessLegend"
@@ -202,7 +205,7 @@ export function AiInstructionsPanel({ toast }: Readonly<{ toast: Toast }>) {
       <PanelBody>
         <PanelIntro>{t("aiInstructions.help")}</PanelIntro>
         <QueryStates query={query} pendingLabel={t("aiInstructions.title")}>
-          {query.data && <InstructionForm saved={query.data} toast={toast} />}
+          {query.data?.configuration && <InstructionForm saved={query.data} toast={toast} />}
         </QueryStates>
       </PanelBody>
     </Panel>

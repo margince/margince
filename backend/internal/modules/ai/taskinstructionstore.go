@@ -47,7 +47,7 @@ type storedKinds struct {
 
 func checkPersonTask(task Task) error {
 	if !personTasks[task] {
-		return &values.ParseError{Field: "task", Code: "unknown", Message: "this task takes no personal instructions"}
+		return &values.ParseError{Field: "task", Code: codeUnknown, Message: "this task takes no personal instructions"}
 	}
 	return nil
 }
