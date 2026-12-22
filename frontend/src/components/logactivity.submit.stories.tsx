@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { browserZone } from "../format/timezone";
 import { freshDraft } from "../lib/activitybody";
 import { LogSubmit } from "./logactivity.submit";
 
@@ -11,7 +12,10 @@ const meta: Meta<typeof LogSubmit> = {
   args: {
     formId: "log",
     label: "Log",
-    draft: { ...freshDraft("UTC", "meeting"), subject: "Pricing review" },
+    draft: {
+      ...freshDraft(browserZone(), "meeting"),
+      subject: "Pricing review",
+    },
     noAttendee: true,
     noChannel: false,
     filing: { blocked: false },

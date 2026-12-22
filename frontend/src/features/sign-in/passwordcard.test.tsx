@@ -148,7 +148,11 @@ describe("ChangePasswordCard", () => {
       </QueryClientProvider>,
     );
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByLabelText(/current password/i)).toBeTruthy();
+    expect(
+      within(dialog).getByLabelText(
+        new RegExp(englishCopy["password.current"]),
+      ),
+    ).toBeTruthy();
     // An operator can force a change on an account already in use, and the
     // change still ends its other sessions, grants and passports.
     expect(

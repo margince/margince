@@ -4,6 +4,7 @@ import { Button, Textarea, TextInput } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { useFieldFaults } from "../../design-system/savepage";
+import { foldForMatch } from "../../format/collate";
 import { ordinalNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -314,12 +315,11 @@ export function brandFromLegalName(legalName: string, legalForm = ""): string {
   const name = legalName.trim();
   const forms = [legalForm.trim(), ...LEGAL_FORM_SUFFIXES].filter(Boolean);
   for (const form of forms) {
-    if (name.toLowerCase().endsWith(form.toLowerCase())) {
-      const rest = name
-        .slice(0, name.length - form.length)
-        .replace(/[\s,]+$/u, "");
+    const before = name.length - form.length;
+    if (before > 0 && foldForMatch(name.slice(before)) === foldForMatch(form)) {
+      const rest = name.slice(0, before).replace(/[\s,]+$/u, "");
       // Only a whole word: "Vintage" does not end in the form "AG".
-      if (rest !== "" && rest.length < name.length - form.length) {
+      if (rest !== "" && rest.length < before) {
         return rest;
       }
     }

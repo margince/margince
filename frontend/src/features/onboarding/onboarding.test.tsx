@@ -354,7 +354,9 @@ async function completeManualInterview() {
   expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(
     "Gradion",
   );
-  await userEvent.click(screen.getByRole("button", { name: /Next question/ }));
+  await userEvent.click(
+    screen.getByRole("button", { name: englishCopy["ob.manualNext"] }),
+  );
   await answerManual("Revenue software for manufacturers");
   await answerManual("Mid-market manufacturers");
   await skipManual();

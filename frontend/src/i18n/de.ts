@@ -8700,7 +8700,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "task.next.draftIntent": "zu dieser Aufgabe schreiben",
   "task.next.noAddress": "Dieser Kontakt hat keine E-Mail-Adresse.",
   "task.next.noNumber":
-    "Dieser Kontakt hat noch keine Telefonnummer. Trag eine ein, um von hier anzurufen.",
+    "Dieser Kontakt hat noch keine Telefonnummer. Trage eine ein, um von hier anzurufen.",
   "task.next.noLeadAddress": "Dieser Lead hat keine E-Mail-Adresse.",
   "task.type.reply": "Antworten",
   "task.type.reachOut": "Kontakt aufnehmen",
@@ -10640,7 +10640,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.submit": "Antwort speichern",
   "forecast.question": "Prognose für den Zeitraum",
   "forecast.nothingDue":
-    "In diesem Zeitraum soll kein offener Deal abschließen. Ein Deal ohne erwartetes Abschlussdatum zählt in keiner Prognose mit. Trag eins am Deal ein, damit er zählt.",
+    "In diesem Zeitraum soll kein offener Deal abschließen. Ein Deal ohne erwartetes Abschlussdatum zählt in keiner Prognose mit. Trage eins am Deal ein, damit er zählt.",
   "forecast.answerWithCall":
     "Einschätzung: {call}. Gewonnene plus wahrscheinliche Deals: {evidence}.",
   "forecast.answerNoCall":
