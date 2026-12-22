@@ -89,6 +89,11 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
   // 2. Attach through the company/project group in the deal's Details drawer,
   // which the head's overflow menu opens.
   await page.goto("/#/deals/d-fleet");
+  // The project's page stays drawn until the deal's code has loaded, and its
+  // head has a menu of the same name.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Fleet retrofit" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Weitere Aktionen" }).click();
   await page.getByRole("button", { name: "Details bearbeiten" }).click();
   await page

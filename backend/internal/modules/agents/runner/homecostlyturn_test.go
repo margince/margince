@@ -6,6 +6,7 @@ package runner
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -142,6 +143,31 @@ func TestHomeReportsAnInvalidLastAnswerWithoutDisclosingIt(t *testing.T) {
 		}
 		if !strings.Contains(res.DegradeCause, cause) || strings.Contains(res.DegradeCause, "customer") || strings.Contains(string(res.Final), cause) {
 			t.Fatalf("operator cause %q, public answer %s", res.DegradeCause, res.Final)
+		}
+	}
+}
+
+func TestHomeDoesNotUseARefusedRecordAsEvidence(t *testing.T) {
+	t.Parallel()
+	const read = `{"tool":"read_record","args":{"record_type":"activity","id":"r1"}}`
+	for _, surface := range []*fakeSurface{
+		{errs: map[string]error{"read_record": errors.New("private detail")}},
+		{results: map[string]json.RawMessage{"read_record": json.RawMessage(`{"body":"private detail` + strings.Repeat("a", 16000) + `"}`)}},
+	} {
+		review := costlyReview(t)
+		b := &costlyBrain{replies: []model.Response{{Text: read, OutputTokens: 50}, {Text: costlyFinal, OutputTokens: 200}}}
+		spec := HomeReviewSpec()
+		res, err := New(surface, b).Run(t.Context(), Job{Goal: spec.Goal, Tools: []string{"read_record"}, Home: review, Budget: spec.Budget})
+		if err != nil || res.Outcome != OutcomeCompleted || len(b.requests) != 2 || len(surface.calls) != 1 || len(res.Steps) != 1 || res.Steps[0].Admission != AdmissionRefused {
+			t.Fatalf("refusal: %+v, %v", res, err)
+		}
+		messages, err := json.Marshal(b.requests[1].Messages)
+		if err != nil || strings.Contains(string(messages), "private detail") || !strings.Contains(string(messages), "Record unavailable") {
+			t.Fatalf("unexpected model input: %s %v", messages, err)
+		}
+		saved, err := review.Accept(res.Final)
+		if err != nil || saved.UsedTools || len(saved.Reads) != 0 || saved.Partial != (surface.errs != nil) {
+			t.Fatalf("refused read left a dependency: %+v %v", saved.Reads, err)
 		}
 	}
 }

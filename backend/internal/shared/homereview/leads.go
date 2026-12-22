@@ -20,16 +20,18 @@ import (
 // NeedsModel excludes leads whose current evidence has already been assessed.
 func (r *Review) NeedsModel() bool { return len(r.input.Facts) > len(r.reused) }
 
-// VerifyLeadReads replays yesterday's tool reads with their original aliases before carrying
-// any advice that could depend on them into a new day.
+// VerifyLeadReads checks aliases that may change even within one day.
 func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(context.Context, time.Time, Input) func([]ReadProof) bool) Input {
 	p := in.Prior
-	if check == nil || p == nil || p.Day == in.Day || p.Reader != in.Reader || !p.SourcesKnown() || p.At.After(now) ||
-		len(p.LeadEvidence) == 0 || !p.UsedTools || len(p.Reads) == 0 {
+	if check == nil || p == nil || p.Reader != in.Reader || !p.SourcesKnown() || p.At.After(now) ||
+		len(p.LeadEvidence) == 0 || !p.UsedTools || !p.replayable() || len(p.Reads) >= MaxReadProofs {
 		return in
 	}
-	in.verifiedLeadReads = true
-	verify := check(ctx, now, in)
+	// Verification needs all current facts, including leads that would
+	// disappear from the prompt if we treated the proof as valid already.
+	replay := in
+	replay.Prior = &Result{Reader: p.Reader, Day: in.Day, Labels: Labels{Records: p.Labels.Records}}
+	verify := check(ctx, now, replay)
 	in.verifiedLeadReads = verify != nil && verify(p.Reads)
 	return in
 }
@@ -39,8 +41,11 @@ func (in Input) leadAdvice(now time.Time) map[string]Decision {
 	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.At.After(now) || len(p.LeadEvidence) == 0 {
 		return nil
 	}
-	// A record alias can point to a different subject after the day rolls over.
-	if p.Day != in.Day && !in.verifiedLeadReads && (p.UsedTools || len(p.Reads) != 0) {
+	// Never carry unverifiable prose or crowd out the new review's record.
+	if !p.replayable() || len(p.Reads) >= MaxReadProofs {
+		return nil
+	}
+	if p.UsedTools && !in.verifiedLeadReads {
 		return nil
 	}
 	out := make(map[string]Decision, len(p.LeadEvidence))

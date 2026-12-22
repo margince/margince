@@ -38,7 +38,7 @@ func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 	leadID := e.SeedID(t, `INSERT INTO lead (id, full_name, email, title, status, source, origin, score, captured_by)
 	                     VALUES ($1, 'Vera VP', 'vera@buyer.example', 'VP Sales', 'contacted', 'inbound', 'website', 0, 'human:x')`)
 
-	// An inbound email linked to the lead = one fresh reply (+25).
+	// An inbound email linked to the lead is one-way evidence.
 	subject := "Re: your offer"
 	direction := "inbound"
 	occurred := time.Now().UTC().Add(-1 * time.Minute)
@@ -56,9 +56,9 @@ func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 
 	eventID := ids.NewV7()
 	dispatchActivityCaptured(t, engine, e.WS, eventID, ids.UUID(reply.Id))
-	// fit 35 + one fresh reply ≈ 25 (one minute of decay is noise).
-	if got := currentLeadScore(t, e, leadID); got != 60 {
-		t.Fatalf("score after reply = %d, want 60 (fit 35 + fresh reply 25)", got)
+	// A message in only one direction cannot establish an exchange.
+	if got := currentLeadScore(t, e, leadID); got != 39 {
+		t.Fatalf("score after reply = %d, want 39 (one-way message)", got)
 	}
 
 	// Redelivery of the SAME event applies nothing twice: one run row,
@@ -66,7 +66,20 @@ func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 	dispatchActivityCaptured(t, engine, e.WS, eventID, ids.UUID(reply.Id))
 	assertRecomputeRanExactlyOnce(t, e)
 
-	// A held meeting adds +30 on the next event.
+	out := "outbound"
+	sent, _, err := store.LogActivity(ctx, activities.LogActivityInput{
+		Kind: "email", Subject: &subject, Direction: &out, OccurredAt: &occurred, CounterpartyEmail: "vera@buyer.example",
+		Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: leadID}}, Source: "manual",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dispatchActivityCaptured(t, engine, e.WS, ids.NewV7(), ids.UUID(sent.Id))
+	if got := currentLeadScore(t, e, leadID); got != 49 {
+		t.Fatalf("two-way exchange = %d, want 49", got)
+	}
+
+	// Attendance alone does not establish commercial intent.
 	meetingSubject := "Demo"
 	meetingAt := time.Now().UTC().Add(-30 * time.Second)
 	meeting, _, err := store.LogActivity(ctx, activities.LogActivityInput{
@@ -82,8 +95,8 @@ func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 		t.Fatal(err)
 	}
 	dispatchActivityCaptured(t, engine, e.WS, ids.NewV7(), ids.UUID(meeting.Id))
-	if got := currentLeadScore(t, e, leadID); got != 90 {
-		t.Fatalf("score after held meeting = %d, want 90 (60 + 30)", got)
+	if got := currentLeadScore(t, e, leadID); got != 59 {
+		t.Fatalf("score after held meeting = %d, want 59", got)
 	}
 
 	// An activity with NO lead link changes nothing.
@@ -95,7 +108,7 @@ func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 		t.Fatal(err)
 	}
 	dispatchActivityCaptured(t, engine, e.WS, ids.NewV7(), ids.UUID(note.Id))
-	if got := currentLeadScore(t, e, leadID); got != 90 {
+	if got := currentLeadScore(t, e, leadID); got != 59 {
 		t.Fatalf("unlinked activity moved the score to %d", got)
 	}
 
@@ -106,8 +119,8 @@ func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 		   AND envelope->'payload'->'changed_fields'->'delta' ? 'score'`).Scan(&events); err != nil {
 		t.Fatal(err)
 	}
-	if events != 2 {
-		t.Fatalf("lead.updated score events = %d, want 2 (reply, meeting)", events)
+	if events != 3 {
+		t.Fatalf("lead.updated score events = %d, want 3 (inbound, exchange, meeting)", events)
 	}
 }
 

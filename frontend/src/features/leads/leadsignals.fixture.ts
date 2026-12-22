@@ -1,9 +1,36 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-/** What `/lead-signal-catalog` serves: the three factors with their bands. */
+/** What `/lead-signal-catalog` serves: the factors with their bands. */
 export const SIGNAL_CATALOG = {
   factors: [
+    {
+      factor: "buyer_evidence",
+      company_field: null,
+      bands: [
+        {
+          id: "interest",
+          points: 60,
+          min: null,
+          max: null,
+          company_size_bands: [],
+        },
+        {
+          id: "need",
+          points: 80,
+          min: null,
+          max: null,
+          company_size_bands: [],
+        },
+        {
+          id: "purchase",
+          points: 95,
+          min: null,
+          max: null,
+          company_size_bands: [],
+        },
+      ],
+    },
     {
       factor: "web_traffic",
       company_field: null,

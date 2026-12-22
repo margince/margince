@@ -6788,7 +6788,7 @@ export const en = {
   "lead.overrideReason": "Reason",
   "lead.shortfall.lead": "Score inputs:",
   "lead.shortfall.engagementMoves":
-    "A reply or a meeting raises the score most.",
+    "An exchange or a meeting shows engagement. Record what the buyer confirmed to show purchase intent.",
   "lead.shortfall.noSource": "No source on record.",
   "lead.shortfall.noOrigin": "No origin on record.",
   "lead.shortfall.originPenalised": "Origin “{origin}” lowers the score.",
@@ -6797,8 +6797,6 @@ export const en = {
   "lead.factor.high_intent_source": "High-intent origin",
   "lead.factor.low_intent_source": "Low-intent origin",
   "lead.shortfall.noTitle": "No job title on record.",
-  "lead.shortfall.titleNotSenior":
-    "“{title}” is not a senior title the model recognizes.",
   "lead.scoreReplyUnconfirmed":
     "The saved score counts a reply that the latest evidence does not confirm.",
   "lead.scoreNotStoredYet":
@@ -6813,6 +6811,19 @@ export const en = {
   "lead.factor.department_lead_title": "Department leadership role",
   "lead.factor.manager_title": "Manager role",
   "lead.factor.decision_maker_title": "Decision-maker title",
+  "lead.signal.buyer_evidence": "Buyer evidence",
+  "lead.signal.ask.buyer_evidence": "What did the buyer confirm?",
+  "lead.signal.buyer_evidence.interest":
+    "Commercial interest in a conversation",
+  "lead.signal.buyer_evidence.need": "A specific need the offer meets",
+  "lead.signal.buyer_evidence.purchase":
+    "Intent to buy and an agreed next step",
+  "lead.factor.inbound_message": "Inbound message",
+  "lead.factor.readiness_limit": "Adjustment to stay in the evidence range",
+  "lead.buyerVerification":
+    "Choose Verified under Evidence quality and describe what the buyer confirmed.",
+  "lead.scoreReadiness":
+    "Only the strongest milestone counts. Fit adjusts the score within its range. Scores of 60 or more require verified buyer evidence.",
   "lead.factor.reply": "Lead replied",
   "lead.factor.meeting_held": "Meeting held",
   "lead.factor.meeting_booked": "Meeting booked",
@@ -8449,7 +8460,9 @@ export const en = {
   "vcardImport.photoRefused.tooLarge":
     "The photo is too large to read. Send a smaller photo.",
   "vcardImport.photoRefused.notReadable":
-    "The photo could not be read. Try a sharper photo of the cards. If no photo can be read, ask an admin to set up a model that reads images.",
+    "The photo could not be read. Try a sharper photo of the cards.",
+  "vcardImport.photoRefused.formatNotCarried":
+    "The AI model cannot read this photo’s format. Save the photo as JPEG, then upload that.",
   "vcardImport.photoRefused.tooManyCards":
     "The photo shows more than {max} cards. Photograph fewer cards at a time.",
   "vcardImport.photoRefused.noCards":
@@ -24736,8 +24749,6 @@ export const en = {
   "lead.card.askedQuote": "“{text}”",
   "lead.signal.notAsked": "Not asked yet",
   "lead.signal.setBy": "Set by",
-  "lead.scoreHalves":
-    "Meeting points halve every 60 days. Other activity points halve every 14 days.",
   "lead.dims.fit": "Fit",
   "lead.dims.engagement": "Engagement",
   "lead.dims.notRead": "Not read",
@@ -27637,6 +27648,7 @@ export const en = {
   "home.refresh.grant": "Check Review access under Account in Settings.",
   "home.refresh.failed":
     "Request unconfirmed. Check Home again in a few minutes.",
+  "home.meta.retry": "AI review on hold · Next slot from {time}",
   "home.meta.prepared": "Prepared at {time}",
   "daily.priority.undelivered": "A mail on {name} was not delivered.",
   "daily.deals.emptyNote": "Add a deal to track its value and next step.",

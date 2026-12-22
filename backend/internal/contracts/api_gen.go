@@ -18780,15 +18780,18 @@ func (e LeadIntent) Valid() bool {
 
 // Defines values for LeadManualSignalFactor.
 const (
-	LeadManualSignalFactorBudgetHint LeadManualSignalFactor = "budget_hint"
-	LeadManualSignalFactorEmployees  LeadManualSignalFactor = "employees"
-	LeadManualSignalFactorWebTraffic LeadManualSignalFactor = "web_traffic"
+	LeadManualSignalFactorBudgetHint    LeadManualSignalFactor = "budget_hint"
+	LeadManualSignalFactorBuyerEvidence LeadManualSignalFactor = "buyer_evidence"
+	LeadManualSignalFactorEmployees     LeadManualSignalFactor = "employees"
+	LeadManualSignalFactorWebTraffic    LeadManualSignalFactor = "web_traffic"
 )
 
 // Valid indicates whether the value is a known member of the LeadManualSignalFactor enum.
 func (e LeadManualSignalFactor) Valid() bool {
 	switch e {
 	case LeadManualSignalFactorBudgetHint:
+		return true
+	case LeadManualSignalFactorBuyerEvidence:
 		return true
 	case LeadManualSignalFactorEmployees:
 		return true
@@ -62501,7 +62504,7 @@ type LeadManualSignal struct {
 	Band       string   `json:"band"`
 	Confidence *float32 `json:"confidence,omitempty" maximum:"1" minimum:"0"`
 
-	// Factor The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+	// Factor The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 	Factor LeadManualSignalFactor `json:"factor"`
 
 	// Points The band→points mapping. May be negative.
@@ -62520,7 +62523,7 @@ type LeadManualSignal struct {
 	SupersededBy *string `json:"superseded_by,omitempty"`
 }
 
-// LeadManualSignalFactor The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+// LeadManualSignalFactor The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 type LeadManualSignalFactor string
 
 // LeadManualSignalKind `fact`: the rep knows this. `assumption`: a working estimate.
@@ -62670,7 +62673,7 @@ type LeadScoreExplanation struct {
 // BEFORE the rounding and clamping that produce the stored score, so the rows sum to
 // `raw_sum`, never, on their own, to `score_computed`.
 type LeadScoreFactor struct {
-	// BasePoints The undecayed points per event. Meeting points halve every 60 days and other activity points every 14 days. Null for a fit or manual factor, which do not decay.
+	// BasePoints Original points for a historical time-weighted activity. Current readiness uses the strongest milestone once, regardless of age.
 	BasePoints *float32 `json:"base_points,omitempty"`
 
 	// Factor The named factor: a fit term (`decision_maker_title`, `department_lead_title`,
@@ -62732,7 +62735,7 @@ type LeadSignalBand struct {
 	// Min Inclusive lower bound, null when the band has no numeric range.
 	Min *int `json:"min"`
 
-	// Points What the band adds to the score. May be negative.
+	// Points Base points before readiness limits. May be negative.
 	Points int `json:"points"`
 }
 
@@ -62749,7 +62752,7 @@ type LeadSignalCatalogFactor struct {
 	// CompanyField The company field the factor can be read from, null when only a rep supplies it.
 	CompanyField *string `json:"company_field"`
 
-	// Factor The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+	// Factor The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 	Factor LeadManualSignalFactor `json:"factor"`
 }
 
@@ -75217,7 +75220,7 @@ type SetLeadManualSignalRequest struct {
 	Band       string   `json:"band"`
 	Confidence *float32 `json:"confidence,omitempty" maximum:"1" minimum:"0"`
 
-	// Factor The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+	// Factor The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 	Factor LeadManualSignalFactor `json:"factor"`
 
 	// Reason Required and non-empty: a scoring input nobody can account for is the thing this feature exists to end.

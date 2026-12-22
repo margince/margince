@@ -18,16 +18,30 @@ afterEach(() => {
 function header(
   coverage: "pending" | "unavailable" | "complete",
   as_of?: string,
+  next_review?: string,
 ) {
   return (
     <DailyHead
       page="front"
       firstName={null}
       dials={null}
-      data={homeDeals([], [], { review: { coverage, as_of, decisions: [] } })}
+      data={homeDeals([], [], {
+        review: { coverage, as_of, next_review, decisions: [] },
+      })}
     />
   );
 }
+it("shows a future slot only while waiting for the first readable review", () => {
+  const slot = "2099-12-17T07:30:00Z";
+  const view = render(header("pending", undefined, slot));
+  expect(screen.getByText(/Next slot from/).textContent).toMatch(/17/);
+  view.rerender(header("pending", "2026-12-17T07:00:00Z", slot));
+  expect(screen.getByText(/Prepared at/)).toBeTruthy();
+  view.rerender(header("pending", undefined, "2001-01-01T00:00:00Z"));
+  expect(screen.queryByText(/Next slot from/)).toBeNull();
+  view.rerender(header("unavailable", undefined, slot));
+  expect(screen.queryByText(/Next slot from/)).toBeNull();
+});
 it("requests one review in the time's place and reopens the glyph when the new edition arrives", async () => {
   const user = userEvent.setup();
   const calls = stubApi({

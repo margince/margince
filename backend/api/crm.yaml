@@ -1985,10 +1985,13 @@ paths:
         JPEG, PNG, GIF and WebP are accepted. HEIC and HEIF are refused with `422` and code
         `unsupported_type`; the photo must be saved as JPEG or PNG first. A photo larger than
         8,388,608 bytes is refused with `413` before it is read. The reading runs inside
-        the request. `422` with code `no_cards` means the photo shows no business card, and `422`
-        with `not_readable` means the configured model cannot read photos or the reply could not
-        be used. `501` means the installation has no model configured. `503` means the model did
-        not read it: `ai_allowance_used_up` when the monthly AI allowance is spent, a
+        the request. `422` with code `no_cards` means the photo shows no business card.
+        `422` with `not_readable` means the model's reply could not be used.
+        `422` with `format_not_carried` means the model reads JPEG, but not this photo's format.
+        Save the photo as JPEG and upload that. `422` with `model_reads_no_photos` means the
+        configured model reads no JPEG photos. Ask an administrator to configure a model that
+        reads images. `501` means the installation has no model configured. `503` means the
+        model did not read it: `ai_allowance_used_up` when the monthly AI allowance is spent, a
         `provider_*` code when the AI provider is blocked, and `assistant_unavailable` otherwise.
       x-mcp-tool: { verb: read_card_photo, router: run_research, action: read_card_photo, tier: auto_execute, scope: enrich, served_by: route, egress: false }
       requestBody:
@@ -73524,7 +73527,7 @@ components:
             `low_intent_source`), a behavioral kind (`reply`, `meeting_held`,
             `meeting_booked`), or a human-provided one (`manual:<factor>`).
         points: { type: number, description: 'Contribution after decay. May be negative (low_intent_source).' }
-        base_points: { type: [number, 'null'], description: 'The undecayed points per event. Meeting points halve every 60 days and other activity points every 14 days. Null for a fit or manual factor, which do not decay.' }
+        base_points: { type: [number, 'null'], description: 'Original points for a historical time-weighted activity. Current readiness uses the strongest milestone once, regardless of age.' }
         source_activity_ids:
           type: array
           items: { type: string, format: uuid }
@@ -73577,16 +73580,16 @@ components:
 
     LeadManualSignalFactor:
       type: string
-      enum: [web_traffic, employees, budget_hint]
+      enum: [web_traffic, employees, budget_hint, buyer_evidence]
       x-extensible-enum: true
-      description: The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+      description: The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 
     LeadSignalBand:
       type: object
       required: [id, points, min, max, company_size_bands]
       properties:
         id: { type: string }
-        points: { type: integer, description: 'What the band adds to the score. May be negative.' }
+        points: { type: integer, description: 'Base points before readiness limits. May be negative.' }
         min: { type: [integer, 'null'], description: 'Inclusive lower bound, null when the band has no numeric range.' }
         max: { type: [integer, 'null'], description: 'Inclusive upper bound, null when open-ended or without a numeric range.' }
         company_size_bands:
