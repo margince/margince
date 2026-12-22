@@ -219,6 +219,7 @@ export function SentenceList({
   leadWithJudgement = false,
   natures = true,
   sourcesOnce = false,
+  quiet = false,
 }: Readonly<{
   // What the block is to the reader, named once on its first bubble.
   kind: VoiceKind;
@@ -258,6 +259,8 @@ export function SentenceList({
   // lines. The meeting brief sets it on every panel, multi-record ones too. A
   // short panel reads better with each chip once, at the first line citing it.
   sourcesOnce?: boolean;
+  // Drops the speaker chip where the panel's own heading already marks the text.
+  quiet?: boolean;
 }>) {
   const [lead, ...rest] = leadWithJudgement
     ? judgementFirst(sentences)
@@ -281,12 +284,13 @@ export function SentenceList({
     <ul className="co-brief-lines">
       {lines.map((sentence, index) => (
         // Indexed: two sentences may read the same, and a text key merges them.
-        // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced wholesale on every read, never reordered in place
         <Voice
+          // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced wholesale on every read, never reordered in place
           key={index}
           as="li"
           kind={kind}
           follows={Boolean(lead) || index > 0}
+          quiet={quiet}
         >
           {natures && <NatureBadge sentence={sentence} />}
           {sentence.text}
@@ -306,7 +310,7 @@ export function SentenceList({
       <div className="co-brief-lead">
         {/* No nature word: being set apart is the lead's mark; the lines
             under it need theirs to tell a suggestion from a fact. */}
-        <Voice as="div" kind={kind}>
+        <Voice as="div" kind={kind} quiet={quiet}>
           {lead.text}
           {citations === "per-sentence" && citationsFor(leadShown ?? [])}
         </Voice>

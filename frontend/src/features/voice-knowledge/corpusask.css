@@ -104,13 +104,13 @@
   gap: var(--space-2);
 }
 
-/* Indigo, because a citation is a claim about PROVENANCE: it says this sentence
+/* Violet, because a citation is a claim about PROVENANCE: it says this sentence
  * came from a passage a model read, and pressing it is how a reader checks
- * that. Text on --aiLight takes --aiText, which is the pair that passes AA. */
+ * that. */
 .ask-cite {
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightBold);
-  color: var(--aiText);
+  color: var(--ai);
   background: var(--aiLight);
   border: 1px solid var(--aiMed);
   border-radius: var(--r-sm);
@@ -125,7 +125,7 @@
 }
 
 .ask-cite-on {
-  color: var(--textOnAccent);
+  color: var(--textOnAi);
   background: var(--ai);
   border-color: var(--ai);
 }

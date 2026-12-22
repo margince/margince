@@ -60,6 +60,22 @@ export const Named: Story = {
   ),
 };
 
+// A panel whose heading already marks the text: the bubbles carry no chip.
+export const Quiet: Story = {
+  render: () => (
+    <StoryProviders>
+      <SentenceList
+        quiet
+        kind="summary"
+        sentences={[
+          sentence("They asked for pilot slots before the review.", []),
+          sentence("The renewal is the account's largest open deal.", []),
+        ]}
+      />
+    </StoryProviders>
+  ),
+};
+
 export const Unnamed: Story = {
   render: () => (
     <StoryProviders>

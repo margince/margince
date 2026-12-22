@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { Heading } from "../../design-system/heading";
+import { SparksGlyph } from "../../design-system/sparksmark";
 import { Voice } from "../../design-system/voice";
 import { isoWeekOf } from "../../format/calendarday";
 import {
@@ -172,7 +172,7 @@ export function GlanceFactsLine({
       <GlanceWhen view={view} now={at} week={week} />
       {briefedAt && (
         <p className="glance-briefed">
-          <Sparkles size={12} aria-hidden="true" />
+          <SparksGlyph size={12} />
           <BriefedAt at={briefedAt} now={at} />
         </p>
       )}

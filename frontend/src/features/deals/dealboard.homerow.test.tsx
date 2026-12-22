@@ -116,8 +116,8 @@ it("draws the state, sentence, source, due time and action of Home's row", () =>
   const mine = within(card("d1"));
   expect(mine.getByText("Act now")).toBeInTheDocument();
   expect(
-    mine.getByText("The buyer's request is due today."),
-  ).toBeInTheDocument();
+    mine.getByText("The buyer's request is due today.").closest("[data-voice]"),
+  ).toHaveAttribute("data-inline");
   expect(mine.getByText(/^Request from Mira Keller/)).toBeInTheDocument();
   expect(mine.getByText(/^Mira asked:/)).toBeInTheDocument();
   expect(mine.getByRole("link", { name: /^Call Mira/ })).toBeInTheDocument();

@@ -136,7 +136,7 @@
 
 .home-chip[data-mark="suggested"] {
   background: var(--aiChip);
-  color: var(--aiText);
+  color: var(--ai);
 }
 
 .home-focus-title {

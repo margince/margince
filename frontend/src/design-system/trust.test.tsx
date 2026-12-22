@@ -50,7 +50,7 @@ describe("ConfidenceMeter", () => {
   });
 });
 
-// The badge a label renders in. Its tone is the provenance claim: indigo says a
+// The badge a label renders in. Its tone is the provenance claim: violet says a
 // model wrote it, and every other arm is the neutral badge.
 function badgeReading(text: string): HTMLElement {
   const badge = screen.getByText(text).closest<HTMLElement>(".badge");

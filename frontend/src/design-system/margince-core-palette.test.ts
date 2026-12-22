@@ -15,6 +15,7 @@ import {
   CORE_POINTS_FRAG,
   CORE_POINTS_VERT,
 } from "./margince-core-shader";
+import { themes } from "./tokens-testing";
 
 // The regression this guards: a shader that holds its palette as GLSL
 // literals cannot be repainted by tokens.css at all, and the shader alone
@@ -57,7 +58,7 @@ describe("the Core's palette, as uniforms", () => {
 describe("the tokens the palette reads", () => {
   const tokensCss = readFileSync(join(here, "tokens.css"), "utf8");
   const tokens = [
-    "--ai",
+    "--orbBody",
     "--orbGlow",
     "--orbMid",
     "--orbAmber",
@@ -73,6 +74,23 @@ describe("the tokens the palette reads", () => {
       expect(tokensCss).toMatch(declared);
     },
   );
+});
+
+describe("the orb in both themes", () => {
+  it("draws its body in the light theme's --ai", () => {
+    expect(themes.light["--orbBody"]).toBe(themes.light["--ai"]);
+  });
+
+  it("keeps every tone of its own when the theme turns dark", () => {
+    const orb = Object.keys(themes.light).filter((name) =>
+      name.startsWith("--orb"),
+    );
+    expect(orb.length).toBeGreaterThanOrEqual(8);
+    for (const name of orb) {
+      expect(themes.dark[name], name).toBe(themes.light[name]);
+    }
+    expect(themes.dark["--ai"]).not.toBe(themes.light["--ai"]);
+  });
 });
 
 describe("the palette reaching the renderer", () => {
@@ -104,7 +122,7 @@ describe("the palette reaching the renderer", () => {
   }
 
   it("hands the renderer five work stops and two body stops, matching the tokens", () => {
-    setToken("--ai", "#112233");
+    setToken("--orbBody", "#112233");
     setToken("--orbGlow", "#445566");
     setToken("--orbMid", "#667788");
     setToken("--orbAmber", "#778899");

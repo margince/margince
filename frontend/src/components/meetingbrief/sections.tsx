@@ -50,6 +50,7 @@ export function GlanceLine({ brief }: Readonly<{ brief: MeetingBrief }>) {
   }
   return (
     <SentenceList
+      quiet
       kind="summary"
       natures={false}
       citations="none"
@@ -85,6 +86,7 @@ export function ContextRows({
             {t(`contact.meeting.${section.kind}`)}
           </Heading>
           <SentenceList
+            quiet
             kind="summary"
             natures={false}
             sourcesOnce
@@ -125,6 +127,7 @@ export function Background({
       <div className="form-stack mb-background">
         {context && (
           <SentenceList
+            quiet
             kind="summary"
             natures={false}
             sourcesOnce

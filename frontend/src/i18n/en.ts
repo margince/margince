@@ -13705,7 +13705,7 @@ export const en = {
     "The import status is not available right now. New emails still come in.",
   "backfill.queuedTitle": "Import starts soon",
   "backfill.runningTitle": "Importing old emails",
-  // The pill beside a live title: the indigo on the card is a claim that a
+  // The pill beside a live title: the violet on the card is a claim that a
   // machine is doing the reading, and this is the same claim in words.
   "backfill.readingBadge": "Reading",
   "backfill.doneTitle": "Old emails imported",

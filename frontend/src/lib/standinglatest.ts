@@ -19,7 +19,7 @@ type Activity = components["schemas"]["Activity"];
 /** The newest thing said on a record, in the words of the row that said it. */
 export type StandingLatest = Readonly<{
   id: string;
-  // Margince wrote it, so the line wears the indigo source badge.
+  // Margince wrote it, so the line wears the violet source badge.
   byMargince: boolean;
   kind: string;
   // Who it was from or to, when the row names them.

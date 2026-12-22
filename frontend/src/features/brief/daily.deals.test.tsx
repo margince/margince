@@ -99,6 +99,9 @@ it.each([false, true])(
     render(<DailyDeals data={homeDeals([row])} read={read} full={full} />);
     const advice = screen.getByText(/Ask the buyer to confirm/);
     expect(advice.textContent).toBe(text);
+    expect(advice.closest("[data-voice]")?.hasAttribute("data-inline")).toBe(
+      true,
+    );
     expect(advice.hasAttribute("data-clamp")).toBe(false);
     expect(detailsButtons()).toHaveLength(0);
   },

@@ -23,7 +23,7 @@ import {
 // can be compared side by side, and because a component the catalog's capture
 // gate cannot render is a component nobody checks.
 //
-// Both themes. The evidence chips sit on `--aiLight` with `--aiText` ink and the
+// Both themes. The evidence chips sit on `--aiLight` with `--ai` ink and the
 // clamped body fades into the card's own ground — every one of those is a
 // `color-mix()` that re-resolves on the flip.
 const meta: Meta = {

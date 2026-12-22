@@ -43,7 +43,7 @@ export const Variants: Story = {
 - Soft has a tone hairline, primary none; add no border, caps or pill class.
 - Don't make a badge interactive: a pressable fact is \`Chip\`, a filter is
   \`FilterPills\`, a verb is \`Button\`.
-- No new colours. \`ai\` (always with Sparkles) means an agent proposed it, and
+- No new colours. \`ai\` (always with the sparks) means an agent proposed it, and
   \`discovery\` means something new rather than something going well.`),
   render: () => (
     <div style={stack}>
@@ -62,7 +62,9 @@ export const Variants: Story = {
 };
 
 export const WithIcon: Story = {
-  parameters: badgeDocs("A glyph names the kind of status; ai's is Sparkles."),
+  parameters: badgeDocs(
+    "A glyph names the kind of status; ai's is the sparks.",
+  ),
   render: () => (
     <div style={stack}>
       {BADGE_VARIANTS.map((variant) => (

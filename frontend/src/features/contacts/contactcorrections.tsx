@@ -72,7 +72,7 @@ export function EnrichedFields({
     return null;
   }
   return (
-    // Indigo is the claim that a machine produced what is inside: every value
+    // Violet is the claim that a machine produced what is inside: every value
     // in this panel was read out of a page or a signature by the enrichment
     // pass, and the verdict controls exist because a reader may disagree with
     // one. The tone says who wrote the body, not that the panel leads the page.

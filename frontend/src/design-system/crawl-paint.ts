@@ -83,8 +83,8 @@ export function drawCrawl(
     }
     ctx.globalAlpha = 1;
     // A page cools from the agent's colour to a resting grey once it is read:
-    // indigo marks what is happening NOW, and a graph where everything stays
-    // indigo says the whole site is being read at once.
+    // violet marks what is happening NOW, and a graph where everything stays
+    // violet says the whole site is being read at once.
     ctx.fillStyle = i === 0 || age < 1.2 ? ink : dim;
     ctx.beginPath();
     ctx.arc(node.x, node.y, node.r * span(age, POP_S), 0, Math.PI * 2);

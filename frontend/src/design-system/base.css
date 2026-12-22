@@ -183,10 +183,11 @@
   block-size: var(--controlIcon);
   flex: none;
 }
-/* The AI mark is solid wherever it is drawn. A property here beats lucide's
-   `fill="none"` attribute, so no call site has to ask. */
-.lucide-sparkles {
-  fill: currentColor;
+/* The AI mark fills its box to the edge, where a line icon keeps air around it,
+   so at the same size it would shout over the label. */
+.btn .sparks-mark {
+  inline-size: 12px;
+  block-size: 12px;
 }
 /* The filled tones are FLAT: a fill and its ink, no shadow under it and no
    lift on hover. A button that casts a shadow sits above the pane it belongs
@@ -225,12 +226,10 @@
   filter: brightness(1.06);
 }
 /* The agent's own verb as the one filled control of its screen, panel or
-   card. --ai does not lift in dark, so the ink is --textOnAccent, the light
-   ink every fill that stays put takes: the dark --textOnAccentControl reads
-   3.73:1 on it. The sparkle takes the label's ink. */
+   card. The spark takes the label's ink. */
 .btn-ai {
   --btnFill: var(--ai);
-  --btnInk: var(--textOnAccent);
+  --btnInk: var(--textOnAi);
   background: var(--btnFill);
   color: var(--btnInk);
 }
@@ -239,9 +238,9 @@
 }
 /* Every other agent verb is a ghost that also carries this class (see
    `faceClass` in button.tsx), so a row of verbs reads as one volume, and only
-   the sparkle in --aiText says the press starts a model. */
-.btn-aiQuiet .lucide-sparkles {
-  color: var(--aiText);
+   the spark in --ai says the press starts a model. */
+.btn-aiQuiet .sparks-mark {
+  color: var(--ai);
 }
 
 /* The outlined verb: a control face with a hairline, in the primary
@@ -421,8 +420,8 @@
   transform: none;
   filter: none;
 }
-.btn-aiQuiet[aria-disabled="true"]:not([aria-busy="true"]) .lucide-sparkles {
-  color: color-mix(in srgb, var(--aiText) 50%, transparent);
+.btn-aiQuiet[aria-disabled="true"]:not([aria-busy="true"]) .sparks-mark {
+  color: color-mix(in srgb, var(--ai) 50%, transparent);
 }
 /* Another company's mark is faded, never recoloured. */
 .btn-federated[aria-disabled="true"]:not([aria-busy="true"]) > .provider-mark {
@@ -464,7 +463,7 @@
   border-color: var(--borderSubtle);
 }
 /* Refused for this reader (`reason`/`reasonId`): locked, not faded. A filled
-   green or indigo face at half strength read as broken; an unfilled face in
+   green or violet face at half strength read as broken; an unfilled face in
    full ink with a lock reads as kept from them on purpose. */
 .btn:disabled:has(> .btn-lock) {
   opacity: 1;

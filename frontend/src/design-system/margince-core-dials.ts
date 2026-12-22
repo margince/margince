@@ -23,7 +23,7 @@ const CHANNELS = [0, 1, 2] as const;
 // In the order the shader's uWork and uBody arrays expect: ribbon stops A to D,
 // amber the one warm note, then the highlight tint.
 const WORK_TOKENS = [
-  "--ai",
+  "--orbBody",
   "--orbGlow",
   "--orbMid",
   "--orbAmber",

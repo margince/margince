@@ -6,14 +6,14 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  type LucideIcon,
-  Sparkles,
   Table2,
   TrendingUp,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge, Button, Card, Disclosure } from "../../design-system/atoms";
+import type { Glyph } from "../../design-system/materialsymbols";
 import { Panel, PanelBody } from "../../design-system/panel";
+import { SparksGlyph } from "../../design-system/sparksmark";
 import {
   type SectionState,
   SurfaceState,
@@ -139,7 +139,7 @@ function WeeklyNarrative({ review }: Readonly<{ review: WeeklyReview }>) {
   }
   return (
     <Card as="div" className="brief-report-narrative">
-      <Sparkles role="img" aria-label={t("co.assistant.aiTag")} />
+      <SparksGlyph label={t("co.assistant.aiTag")} />
       <p>{review.narrative}</p>
     </Card>
   );
@@ -210,7 +210,7 @@ type Section = Readonly<{
   key: string;
   title: MessageKey;
   // A section that brings its own card, as the plan does, has none.
-  icon?: LucideIcon;
+  icon?: Glyph;
   aside?: ReactNode;
   footer?: ReactNode;
   body: ReactNode;
@@ -261,7 +261,7 @@ function reportSections(review: WeeklyReview): readonly Section[] {
       : []),
     ...optional(learnings?.items.length, {
       key: "observations",
-      icon: Sparkles,
+      icon: SparksGlyph,
       title: "brief.report.chapter.observations",
       aside: <AiTag />,
       body: <LearningsPanel learnings={learnings} />,

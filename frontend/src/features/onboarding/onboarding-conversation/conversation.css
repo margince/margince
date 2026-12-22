@@ -29,7 +29,7 @@
   place-items: center;
   border-radius: var(--r-full);
   background: var(--aiLight);
-  color: var(--aiText);
+  color: var(--ai);
 }
 
 /* Live narration reveals word by word. The animated copy is aria-hidden
@@ -89,7 +89,7 @@
 .ob-conv-confirm header svg {
   inline-size: var(--space-4);
   block-size: var(--space-4);
-  color: var(--aiText);
+  color: var(--ai);
 }
 
 .ob-conv-confirm h2 {
@@ -191,7 +191,7 @@
 .ob-conv-confirm-missing-row input:focus,
 .ob-conv-confirm-missing-row textarea:focus {
   outline: var(--focus-ring-forced);
-  border-color: var(--aiText);
+  border-color: var(--ai);
   box-shadow: var(--focus-field-ai);
 }
 
@@ -598,7 +598,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--aiText);
+  color: var(--ai);
 }
 
 .ob-distill-pulse {
@@ -696,7 +696,7 @@
 }
 
 /* The eye's anchors in a line, not findings: the accent pair rather than the
-   agent's indigo, because nothing has been decided about these words. */
+   agent's violet, because nothing has been decided about these words. */
 .ob-distill-evidence mark {
   padding-inline: var(--space-1);
   border-radius: var(--r-sm);
@@ -712,7 +712,7 @@
 
 /* What the agent has heard so far — its reading, so its colour. */
 .ob-distill-hears b {
-  color: var(--aiText);
+  color: var(--ai);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -806,7 +806,7 @@
    between; `outline: 0` is deliberately NOT set, so the ring is additive to
    whatever the platform draws rather than a replacement for it. */
 .ob-voice-paste-area:focus-visible {
-  border-color: var(--aiText);
+  border-color: var(--ai);
   box-shadow: var(--focus-field-ai);
 }
 
@@ -2270,7 +2270,7 @@
 }
 
 /* The fill says HOW FAR the job has got, which is a fact about the run rather
-   than about who authored it — indigo is provenance, and a progress bar wearing
+   than about who authored it — violet is provenance, and a progress bar wearing
    it claimed a model had decided the figure. */
 .ob-conv-meter-bar span {
   display: block;
@@ -2332,10 +2332,10 @@
 
 @keyframes ob-conv-pulse {
   0% {
-    box-shadow: 0 0 0 3px var(--aiText);
+    box-shadow: 0 0 0 3px var(--ai);
   }
   25% {
-    box-shadow: 0 0 0 3px var(--aiText);
+    box-shadow: 0 0 0 3px var(--ai);
   }
   100% {
     box-shadow: 0 0 0 3px transparent;
@@ -2347,7 +2347,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ob-conv-pulse {
     animation: none;
-    box-shadow: 0 0 0 2px var(--aiText);
+    box-shadow: 0 0 0 2px var(--ai);
   }
 }
 

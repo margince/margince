@@ -13,7 +13,7 @@ import { momentDrafts } from "./contactpage.drawers";
 type Contact360 = components["schemas"]["Contact360"];
 type ContactMomentAction = components["schemas"]["ContactMomentAction"];
 
-// The bar has one filled verb, its lead; indigo when the model writes it.
+// The bar has one filled verb, its lead; violet when the model writes it.
 function verbVariant(drafts: boolean, lead: boolean): ButtonVariant {
   if (lead) return drafts ? "ai" : "primary";
   return drafts ? "aiQuiet" : "ghost";

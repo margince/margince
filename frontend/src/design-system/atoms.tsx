@@ -1,4 +1,4 @@
-import { type LucideIcon, Sparkles } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type {
   CSSProperties,
   ElementType,
@@ -6,6 +6,7 @@ import type {
   ReactNode,
 } from "react";
 import { Heading, type HeadingElement, type HeadingSize } from "./heading";
+import { SparksGlyph } from "./sparksmark";
 import { useWaited } from "./waited";
 import "./badge.css";
 import "./atoms.css";
@@ -74,7 +75,7 @@ type BadgeVariant<Job> = [Extract<Job, "category">] extends [never]
   : "soft";
 
 // One leading mark, a glyph, the `live` dot or a caller's own `mark` (a tag's
-// tone dot); an `ai` badge's is Sparkles. Every mark sits outside the label, so
+// tone dot); an `ai` badge's is the sparks. Every mark sits outside the label, so
 // the badge's gap spaces it and a truncating label never clips it.
 type NoMark = { icon?: never; live?: never; dot?: never; mark?: never };
 type BadgeMark =
@@ -106,7 +107,7 @@ export function Badge<Job extends BadgeJob | undefined = undefined>({
 >) {
   // `live` is true AS THE PAGE IS READ: the one place motion is a fact.
   const provenance = tone === "ai";
-  const Icon = provenance ? Sparkles : icon;
+  const Icon = provenance ? SparksGlyph : icon;
   const classes = [
     "badge",
     variant === "primary" && "badge-primary",

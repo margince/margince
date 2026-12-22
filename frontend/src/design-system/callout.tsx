@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { BusyMark } from "./button";
 import { useScrolledIntoDialogView } from "./errorline";
@@ -14,6 +14,7 @@ import {
   Lightbulb2Filled,
   WarningFilled,
 } from "./materialsymbols";
+import { SparksGlyph } from "./sparksmark";
 import "./callout.css";
 
 // Callout: what a surface says about itself, not content. Each tone is a claim,
@@ -53,13 +54,13 @@ const TONE_ICONS: Readonly<Record<CalloutTone, Glyph>> = {
   warning: WarningFilled,
   danger: ErrorFilled,
   success: CheckCircleFilled,
-  // Something the reader has not met yet. Deliberately NOT a Sparkle: that
+  // Something the reader has not met yet. Deliberately NOT the sparks: that
   // family is the AI mark, and a notice about a new capability drawn in it
   // would claim a machine wrote the notice.
   discovery: Lightbulb2Filled,
   // The product's one mark for "a machine did this", the same glyph the
   // provenance tags and the AI badge wear.
-  ai: Sparkles,
+  ai: SparksGlyph,
 };
 
 /** With no `live`, a failed outcome is an alert and other outcomes and events a

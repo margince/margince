@@ -2,8 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Bot, Mail } from "lucide-react";
 import { expect, within } from "storybook/test";
-import { SparksMark } from "./sparksmark";
+import { Button } from "./atoms";
+import { SparksGlyph, SparksMark } from "./sparksmark";
 
 const meta: Meta<typeof SparksMark> = {
   title: "Components/AI and provenance/Sparks mark",
@@ -42,6 +44,60 @@ export const Sizes: Story = {
       ))}
     </span>
   ),
+};
+
+/** In a slot between two line icons: the slots match, so the words line up, and
+ *  the mark weighs what its neighbours do. */
+export const InASlot: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: "var(--space-2)" }}>
+      {[
+        { Icon: Bot, words: "Agents" },
+        { Icon: SparksGlyph, words: "AI models" },
+        { Icon: Mail, words: "Capture" },
+      ].map(({ Icon, words }) => (
+        <span
+          key={words}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "var(--space-2)",
+          }}
+        >
+          <Icon size={16} aria-hidden="true" />
+          {words}
+        </span>
+      ))}
+    </div>
+  ),
+};
+
+export const InASlotDark: Story = { ...InASlot, globals: { theme: "dark" } };
+
+/** On the two AI verbs, filled and quiet, where the button sizes it. */
+export const OnAButton: Story = {
+  render: () => (
+    <span style={{ display: "flex", gap: "var(--space-2)" }}>
+      <Button variant="ai">Draft reply</Button>
+      <Button variant="aiQuiet">Shorter</Button>
+    </span>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the mark is 12px in every button and centred on its label
+    for (const button of within(canvasElement).getAllByRole("button")) {
+      const mark = button.querySelector(".sparks-mark");
+      if (!(mark instanceof SVGElement)) throw new Error("no mark drawn");
+      const box = button.getBoundingClientRect();
+      const drawn = mark.getBoundingClientRect();
+      await expect([drawn.width, drawn.height]).toEqual([12, 12]);
+      await expect(drawn.top + drawn.height / 2).toBe(box.top + box.height / 2);
+    }
+  },
+};
+
+export const OnAButtonDark: Story = {
+  ...OnAButton,
+  globals: { theme: "dark" },
 };
 
 export const DefaultDark: Story = { ...Default, globals: { theme: "dark" } };

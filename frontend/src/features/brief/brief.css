@@ -73,7 +73,7 @@
   content: "\00a0·";
 }
 /* When Margince wrote the brief, as plain caption text. Only the glyph carries
-   the agent's indigo. */
+   the agent's violet. */
 .glance-briefed {
   display: inline-flex;
   align-items: center;
@@ -81,7 +81,7 @@
 }
 .glance-briefed > svg {
   flex: none;
-  color: var(--aiText);
+  color: var(--ai);
 }
 
 /* ── The readings band ─────────────────────────────────────────────────────
@@ -496,7 +496,7 @@
 .brief-done-chips:empty {
   display: none;
 }
-/* The steps: a dot per change on a hairline spine. The dot is indigo while
+/* The steps: a dot per change on a hairline spine. The dot is violet while
    the change waits, since Margince made it, and grey once it is settled. */
 .brief-done-changes {
   position: relative;

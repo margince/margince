@@ -136,7 +136,7 @@ type Story = StoryObj<typeof WeeklySection>;
 // five outcomes read across as one comparison, the other five figures as a list
 // under them, and the week's closed deals last.
 //
-// The indigo edge is around the SENTENCE alone, and the AI badge sits beside the
+// The violet edge is around the SENTENCE alone, and the AI badge sits beside the
 // frozen mark rather than replacing it. Everything below that sentence is a
 // deterministic pass over a closed week, so a tinted panel head would claim a
 // model wrote the figures.
@@ -146,7 +146,7 @@ export const NarratedWeek: Story = {
   ),
 };
 
-// The same week in the dark theme, where `--aiText` over `--aiLight` is the
+// The same week in the dark theme, where `--ai` over `--aiLight` is the
 // pair the dark accent lift moves first.
 export const NarratedWeekDark: Story = {
   globals: { theme: "dark" },

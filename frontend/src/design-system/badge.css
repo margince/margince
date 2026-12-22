@@ -86,7 +86,7 @@
 .badge-ai {
   background: var(--aiLight);
   border-color: var(--aiMed);
-  color: var(--aiText);
+  color: var(--ai);
 }
 .badge-accent {
   background: var(--accentLight);
@@ -137,12 +137,9 @@
   background: var(--discoveryText);
   color: var(--textOnStatusControl);
 }
-/* --ai does not lift in dark, so its ink is --textOnAccent, the light ink
- * shared by every fill that stays put: the dark --textOnAccentControl would
- * read 3.73:1 on it. */
 .badge-primary.badge-ai {
   background: var(--ai);
-  color: var(--textOnAccent);
+  color: var(--textOnAi);
 }
 
 /* The three jobs keep the 20px floor, so mixed jobs share one height. They sit

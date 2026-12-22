@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowDown, ArrowUp, ChevronRight, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight } from "lucide-react";
 import {
   Badge,
   Button,
@@ -10,6 +10,7 @@ import {
   SegmentedControl,
 } from "../design-system/atoms";
 import { Eyebrow } from "../design-system/eyebrow";
+import { SparksGlyph } from "../design-system/sparksmark";
 import type { Translator } from "../i18n";
 import { useT } from "../i18n";
 import {
@@ -127,7 +128,7 @@ export function PaletteAskDocuments({
         onClick={onAsk}
       >
         <span className="palette-tile palette-tile-ai">
-          <Sparkles aria-hidden />
+          <SparksGlyph />
         </span>
         <span className="palette-text">
           <span className="label">{t("corpusAsk.title")}</span>

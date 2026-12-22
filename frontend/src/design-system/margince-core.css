@@ -11,7 +11,7 @@
  * changing what one means is one line.
  *
  * State DOES change the hue here, and the change is the design rather than a
- * drift: the agent's work lifecycle is the AI indigo (idle, ingest, working),
+ * drift: the agent's work lifecycle is the AI violet (idle, ingest, working),
  * which is the same claim --ai makes everywhere else and here it is the agent
  * itself making it; a problem it cannot resolve alone is amber, and a failed run
  * is the one red in the product. The two that stop keep their own hues because
@@ -20,7 +20,7 @@
  * `.core-shell` (`.core-rim` + `.core-glass`) is the STATIC DRESS: what a host
  * without WebGL2 shows, and what a lost GL context falls back to. It is the
  * shader's lens held still: the purple body, soft ribbon fans crossing at a
- * glowing heart, the amber-to-indigo rim and the key highlight, on the same
+ * glowing heart, the amber-to-violet rim and the key highlight, on the same
  * footprint.
  */
 
@@ -88,7 +88,7 @@
  * distinguishes it lives in the shader. A state needing a rule here beyond
  * three colours would be a state restyling the primitive.
  */
-/* ingest: pulling in captured calls, mail and meetings. The mid indigo leads,
+/* ingest: pulling in captured calls, mail and meetings. The mid violet leads,
    a step cooler and darker than working's bright one. */
 .core[data-core-state="ingest"] {
   --coreC1: var(--orbMid);
@@ -263,7 +263,7 @@
   filter: blur(calc(var(--coreGlass) * 0.02));
 }
 /* The heart, in the state's light: bright white-violet working, the cooler mid
-   indigo for intake, amber or red when it stopped. */
+   violet for intake, amber or red when it stopped. */
 .core-glass::after {
   content: "";
   position: absolute;

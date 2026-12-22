@@ -10,8 +10,10 @@
   min-width: 0;
 }
 
+/* A flex line, so the bubble fits its words and adds no line space of its own. */
 .deal-card .deal-home-say {
-  align-self: stretch;
+  display: flex;
+  min-inline-size: 0;
 }
 
 .deal-card .deal-home-meta {

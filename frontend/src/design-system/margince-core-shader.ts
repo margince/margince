@@ -198,7 +198,7 @@ void main(){
   float hot = exp(-4.6 * r2) * 1.9 + exp(-1.4 * r2) * 0.3;
   float a = vAlpha * mix(hot, 1.55 * exp(-2.5 * r2), uSoft);
   /* alpha carries the gold ribbon's own light, so the composite can keep its
-     hue where the indigo ribbons add over it */
+     hue where the violet ribbons add over it */
   outColor = vec4(vColor * a, a * vGold * dot(vColor, vec3(0.2126, 0.7152, 0.0722)));
 }`;
 
@@ -311,7 +311,7 @@ void main(){
        folds run hot without clipping flat */
     vec3 body = pow(vec3(1.0) - exp(-acc * expo), vec3(1.45));
     /* the gold cluster keeps its hue at its brightness: the tonemap and the
-       indigo over it would otherwise wash it to cream */
+       violet over it would otherwise wash it to cream */
     vec3 goldCol = mix(uWork[3], uTintCol, uTint);
     vec3 goldLit = min(goldCol * (dot(body, LUMA) / max(dot(goldCol, LUMA), 1e-3)), vec3(1.0));
     body = mix(body, goldLit, smoothstep(0.1, 0.55, goldShare) * 0.95);

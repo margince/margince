@@ -56,10 +56,13 @@ const canonical: Record<string, string> = {
   "--borderStrong": "#D1D8D4",
   "--teal": "#0E7490",
   "--bgInkField": "#13231D",
-  "--ai": "#5B61D6",
-  "--aiLight": "rgba(91,97,214,.08)",
-  "--aiMed": "rgba(91,97,214,.30)",
-  "--aiText": "#3F45B0",
+  "--ai": "#673DE6",
+  "--aiLight": "rgba(123,102,255,.102)",
+  "--aiChip": "rgba(123,102,255,.18)",
+  "--aiMed": "rgba(123,102,255,.35)",
+  "--textOnAi": "#fff",
+  "--voiceWash": "var(--aiLight)",
+  "--voiceMark": "var(--ai)",
   // The five states, light. Only the BASE of each is a choice; every other
   // member is derived from it, and the derivation itself is asserted further
   // down rather than repeated here — this table is the pin that says a value
@@ -454,7 +457,7 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
         ),
         "--segmentPressed": ["--textPrimary"],
         "--accent": ["--textOnAccentControl"],
-        "--ai": ["--textOnAccent"],
+        "--ai": ["--textOnAi"],
         "--textPrimary": ["--bgPage", "--textInverse"],
       };
       const failures: string[] = [];
@@ -483,7 +486,7 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
       // family left off this list is a contrast pair nothing measures.
       const pairs = [
         ["--accentText", "--accentLight"],
-        ["--aiText", "--aiLight"],
+        ["--ai", "--aiLight"],
         ...states.map((state) => [`--${state}Text`, `--${state}Bg`]),
         // --bgChip is the NEUTRAL member, whose ink its family does not fix:
         // it carries whatever the chip's rule sets, so every role that lands
@@ -509,6 +512,18 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
         }
       }
       expect(failures.join("\n")).toBe("");
+    });
+
+    // The AI chip carries words on a pane, and on a pane inside one.
+    it("reads the AI ink on its own chip, both themes", () => {
+      for (const [theme, pal] of Object.entries(themes)) {
+        for (const ground of ["--ladder1Solid", "--ladder2", "--ladder3"]) {
+          expect(
+            contrastOf(pal["--ai"], composite(pal["--aiChip"], pal[ground])),
+            `${theme} on ${ground}`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
     });
 
     // Tinted grounds known to hold a field, named by hand: which box holds a

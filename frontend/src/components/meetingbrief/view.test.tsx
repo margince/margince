@@ -58,6 +58,12 @@ describe("the prepared brief", () => {
     ]);
   });
 
+  it("repeats no speaker chip under its own headings", () => {
+    mount({ kind: "ready", brief: briefWithPlan });
+    expect(document.querySelector("[data-voice]")).not.toBeNull();
+    expect(document.querySelector(".voice-name")).toBeNull();
+  });
+
   it("draws no heading for a section the server did not send", () => {
     const sparse = {
       ...briefReady,

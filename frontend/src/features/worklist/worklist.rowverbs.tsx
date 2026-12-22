@@ -4,7 +4,6 @@
 // The main answer and menu align across rows.
 // Less common actions stay in the menu.
 
-import { Sparkles } from "lucide-react";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { ActionGlyph } from "../../design-system/actionicons";
 import { AppLink } from "../../design-system/applink";
@@ -12,6 +11,7 @@ import { Button, OverflowMenu } from "../../design-system/atoms";
 import { faceClass } from "../../design-system/button";
 import { ErrorLine } from "../../design-system/errorline";
 import { MenuGroup } from "../../design-system/overflowmenu";
+import { SparksMark } from "../../design-system/sparksmark";
 import {
   atRegionVolume,
   QuietVerbs,
@@ -316,7 +316,7 @@ function BatchVerb({ onReview }: Readonly<{ onReview: () => void }>) {
 
 // The step the product already worked out, offered where the reader stands.
 //
-// Indigo only where the press makes the model write. That is the composer,
+// Violet only where the press makes the model write. That is the composer,
 // which drafts on arrival, and the meeting brief, assembled on open. Where the
 // row's answer is this reply, that control already carries the move.
 function PreparedMove({
@@ -386,7 +386,7 @@ function PreparedMove({
       </Button>
     );
   }
-  // Home's card keeps its one indigo verb for the drafting move, so the
+  // Home's card keeps its one violet verb for the drafting move, so the
   // meeting brief stands there plain, and still leads as the card's answer.
   const plainBrief =
     framed === true && item.move?.action === "open_meeting_brief";
@@ -408,7 +408,7 @@ function PreparedMove({
           check.mutate({ receipt, operand: { href: move, from: fromHere() } });
         }}
       >
-        {modelWrites && <Sparkles aria-hidden="true" />}
+        {modelWrites && <SparksMark />}
         {moveLabel(item, t)}
       </AppLink>
       <ErrorLine error={check.error} />

@@ -13,7 +13,7 @@ import { FoundMove, TodoRow } from "./today";
 //
 // The stories show the two row shapes: a found move with its own byline, and
 // the record's own to-dos. The rows sit in the Tasks list (`co-tasklist`).
-// Check both themes, since every indigo is a color-mix() that lifts on dark.
+// Check both themes, since every violet is a color-mix() that lifts on dark.
 
 const meta: Meta<typeof FoundMove> = {
   title: "Records/Record 360/What needs you",

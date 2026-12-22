@@ -42,7 +42,7 @@ export const BylineOnly: Story = {
   args: { evidence: { head: "Meeting · Demo Admin · 18 Nov" } },
 };
 
-/** Margince wrote it, so the line wears the indigo source badge. */
+/** Margince wrote it, so the line wears the violet source badge. */
 export const ByMargince: Story = {
   args: {
     evidence: {

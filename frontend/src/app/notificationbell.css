@@ -176,7 +176,7 @@
   outline-offset: -2px;
 }
 
-/* An agent wrote it: the row stands on the indigo ground the claim needs. */
+/* An agent wrote it: the row stands on the violet ground the claim needs. */
 .notifrow-agent {
   background-image: linear-gradient(var(--aiLight), var(--aiLight));
 }
@@ -223,7 +223,7 @@
 }
 .notifrow-mark[data-tone="ai"] {
   background: var(--aiChip);
-  color: var(--aiText);
+  color: var(--ai);
 }
 
 /* One column of lines, except that Show more ends the meta line rather than

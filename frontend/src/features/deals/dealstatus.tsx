@@ -246,7 +246,7 @@ function cardHead(
     ) : undefined,
     receiptIds: lead?.evidence.map((cited) => cited.entity_id),
     standing: card.verdict.standing,
-    // The indigo pill claims a model wrote the call; the structured fallback
+    // The violet pill claims a model wrote the call; the structured fallback
     // wrote this one when it did not.
     sources:
       card.generated_by === "model"

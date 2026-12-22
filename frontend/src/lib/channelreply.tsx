@@ -29,7 +29,7 @@ export type ChannelReplyProps = Readonly<{
   // it is not a REPLY: calling it one claims access to the message answered.
   contentWithheld?: boolean;
   /**
-   * This reply is the move a rule PREPARED. The button is indigo because the
+   * This reply is the move a rule PREPARED. The button is violet because the
    * press has the model write: the composer drafts on open from `intent`.
    * `label` is the caller's, since the word belongs to the ranking surface.
    * The timelines leave it out: nothing proposed their replies.

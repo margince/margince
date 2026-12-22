@@ -189,6 +189,7 @@ broken
 broker
 brought
 browser
+bubble
 budget
 bug
 build
@@ -739,7 +740,6 @@ inc
 include
 indents
 indicators
-indigo
 industry
 inert
 inference
@@ -1213,7 +1213,6 @@ ran
 range
 rank
 rare
-rarest
 rate
 raw
 raycast
@@ -1673,6 +1672,7 @@ view
 viewer's
 viewport
 violation
+violet
 visible
 visit
 visual

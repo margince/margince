@@ -1111,7 +1111,7 @@
 .palette-tile-ai {
   border-color: var(--borderNoticeAi);
   background-image: linear-gradient(var(--aiLight), var(--aiLight));
-  color: var(--aiText);
+  color: var(--ai);
 }
 /* Held in place on every row, so statuses line up; shown on the active one. */
 .palette-chevron {

@@ -195,10 +195,10 @@ export function TodayPanel({
   const t = useT();
   return (
     <Panel
-      // Indigo, the band the Brief's Focus panel wears and a
+      // Violet, the band the Brief's Focus panel wears and a
       // record's "what needs you today" pane before it. These rows
       // are the agent's reading of the day: what it ranked and what
-      // it prepared. Indigo is the one claim the product makes about
+      // it prepared. Violet is the one claim the product makes about
       // who did that. The same panel is drawn on this page and in
       // the queue drawer, so the claim reads the same in both.
       tone="ai"

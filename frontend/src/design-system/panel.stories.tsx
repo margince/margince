@@ -394,21 +394,21 @@ export const StateTones: Story = {
 // tone="ai": the panel a MACHINE wrote or read. It is the same lead geometry
 // again, in the --ai family, and it says something different from the other
 // two: not "this is the ask" or "this is the bad news" but "Margince produced
-// this". That is why it is not a third accent — indigo carries one meaning
+// this". That is why it is not a third accent — violet carries one meaning
 // across the whole product, so a panel takes it only when a machine really did
 // write or read what is inside.
 //
-// The two halves of the indigo vocabulary in one head, because they answer
+// The two halves of the violet vocabulary in one head, because they answer
 // different questions and a surface usually needs both: `tone="ai"` says a
 // machine wrote the BODY, and the `Badge tone="ai"` in the band says this panel
 // offers an AI verb — the "AI-assisted" tag the assistant surface carries, in
 // the header rather than beside the rows, so a reader finds it in the same place
 // on every such panel. The verb itself is `aiQuiet` and not `ai`: on ground the
-// family has already tinted, a filled indigo control reads as the panel's call
+// family has already tinted, a filled violet control reads as the panel's call
 // to action when it is its footnote.
 //
-// Check it in both themes. --aiText lifts on dark (a pale indigo) while
-// --aiLight and --aiMed stay the same translucent indigo, so the title's
+// Check it in both themes. --ai lifts on dark (a pale violet) and --aiLight
+// and --aiMed take a larger share of theirs, so the title's
 // contrast against the band — and the badge's against the same band — is the
 // thing to look at twice.
 export const AiTone: Story = {
@@ -431,7 +431,7 @@ export const AiTone: Story = {
 
 // A tone TINTS, and nothing else: put this beside `WithTitleAction` and the two
 // bands are the same height and the two titles the same size. What differs is
-// the ground, the hairline's colour and the title's colour — the indigo head
+// the ground, the hairline's colour and the title's colour — the violet head
 // used to hug its own content and so stood at a height of its own on a page of
 // panels.
 export const AiToneRowsOnly: Story = {

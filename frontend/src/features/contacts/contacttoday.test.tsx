@@ -558,7 +558,7 @@ describe("the face of the move's verb", () => {
     },
   };
 
-  it("wears indigo where the press has the model draft the mail", () => {
+  it("wears violet where the press has the model draft the mail", () => {
     show(VIEW, FOLLOW_UP);
 
     const draft = screen.getByRole("button", { name: "Draft a follow-up" });

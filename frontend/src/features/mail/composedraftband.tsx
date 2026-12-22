@@ -1,10 +1,10 @@
-import { Sparkles } from "lucide-react";
 import { memo, type ReactNode, useId } from "react";
 import type { components } from "../../api/schema";
 import { ActionRow } from "../../design-system/actionrow";
 import { Badge, Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { Heading } from "../../design-system/heading";
+import { SparksGlyph } from "../../design-system/sparksmark";
 import { identifierNumber } from "../../format/format";
 import { useT } from "../../i18n";
 import { useOpenEmail } from "../../lib/openemail";
@@ -79,7 +79,7 @@ export function DraftBand({
   return (
     <div className="compose-band-body">
       <div className="compose-band-line">
-        <Sparkles aria-hidden="true" />
+        <SparksGlyph />
         <p className="compose-band-text">
           <Heading as="span" size="xsmall" role="heading" aria-level={3}>
             {t("compose.aiDisclosureTitle")}

@@ -73,7 +73,7 @@ export type FocusEvidence = Readonly<{
   head?: ReactNode;
   // Its words, held to two lines.
   quote?: string;
-  // Margince wrote it, so the line wears the indigo source badge.
+  // Margince wrote it, so the line wears the violet source badge.
   byMargince?: boolean;
   // The row it quotes, so a receipt naming only that row is not said twice.
   activityId?: string;

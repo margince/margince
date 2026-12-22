@@ -28,11 +28,11 @@
   background: color-mix(in srgb, var(--ai) 14%, var(--bgField));
 }
 /* The AI family's focus on both boxes, as the onboarding fields draw it: the
-   edge in --aiText, which clears 3:1 in both themes, and the glow around it. */
+   edge in --ai, which clears 3:1 in both themes, and the glow around it. */
 .mw-aistat-btn:focus-visible {
   outline: var(--focus-ring-forced);
   outline-offset: 2px;
-  border-color: var(--aiText);
+  border-color: var(--ai);
   box-shadow: var(--focus-glow-ai);
 }
 /* The caret is the only thing that says this opens. It turns with the popover, so
@@ -41,7 +41,7 @@
   width: 12px;
   height: 12px;
   flex: none;
-  color: var(--aiText);
+  color: var(--ai);
   transition: transform var(--dur-state) var(--ease-in-out);
 }
 .mw-aistat-btn[aria-expanded="true"] .mw-aistat-caret {
@@ -52,11 +52,11 @@
   width: 6px;
   height: 6px;
   border-radius: var(--r-full);
-  background: var(--aiText);
+  background: var(--ai);
 }
 
 .mw-aistat-btn strong {
-  color: var(--aiText);
+  color: var(--ai);
   font-variant-numeric: tabular-nums;
 }
 
@@ -79,7 +79,7 @@
 }
 .mw-aistat-pop:focus-visible {
   outline: var(--focus-ring-forced);
-  border-color: var(--aiText);
+  border-color: var(--ai);
   box-shadow: var(--focus-glow-ai);
 }
 @keyframes mw-aistat-in {
@@ -98,7 +98,7 @@
 /* The popover's subject is the machine, so its header reads the AI family
    rather than the neutral meta role — the same distinction the chip makes. */
 .mw-aistat-h {
-  color: var(--aiText);
+  color: var(--ai);
 }
 
 .mw-aistat-f {

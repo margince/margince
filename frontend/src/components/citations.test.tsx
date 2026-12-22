@@ -613,4 +613,23 @@ describe("SentenceList voice", () => {
     ).not.toBeNull();
     expect(voiceOf("Bring the CFO.")?.querySelector(".voice-name")).toBeNull();
   });
+
+  it("draws no chip on any bubble when quiet, the led one included", () => {
+    const { container } = render(
+      <LocaleProvider initial="en">
+        <SentenceList
+          kind="summary"
+          sentences={[line("Win the pilot."), line("Bring the CFO.")]}
+          leadWithJudgement
+          quiet
+        />
+      </LocaleProvider>,
+    );
+    expect(container.querySelectorAll("[data-voice]")).toHaveLength(2);
+    expect(container.querySelector(".voice-name")).toBeNull();
+    // The lead is a note, so its speaker is still read.
+    expect(screen.getByRole("note").textContent).toContain(
+      englishCopy["voiceKind.summary"],
+    );
+  });
 });

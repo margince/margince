@@ -20,7 +20,7 @@ import type { BriefSentence } from "./brief.sentence";
 // Same construction rule as the morning's `briefSentence`, and for the same
 // reason: it is built from the very figures the strip below draws, so the
 // sentence cannot say something those figures contradict, and no pass has to
-// have run before the page can speak. It carries no agent tag — indigo means
+// have run before the page can speak. It carries no agent tag — violet means
 // Margince decided, and a client-composed sentence marked that way would claim
 // an authorship that is not true.
 //

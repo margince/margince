@@ -117,7 +117,7 @@ export function DossierPanel({
       </span>
       <Button
         // The writer's own verb, inside a panel already tinted for it: quiet
-        // rather than filled, because a filled indigo control on indigo ground
+        // rather than filled, because a filled violet control on violet ground
         // reads as the panel's call to action when it is its footnote.
         variant="aiQuiet"
         onClick={() => rewrite.mutate()}

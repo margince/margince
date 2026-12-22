@@ -13,8 +13,7 @@ function face(name: string): string[] {
 
 function marked(name: string): boolean {
   return (
-    screen.getByRole("button", { name }).querySelector(".lucide-sparkles") !==
-    null
+    screen.getByRole("button", { name }).querySelector(".sparks-mark") !== null
   );
 }
 

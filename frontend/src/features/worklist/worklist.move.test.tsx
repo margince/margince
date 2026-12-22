@@ -55,7 +55,7 @@ function aDayWith(item: ReturnType<typeof aQuietDeal>) {
 
 /** The agent's mark: the ✦ a control draws when its press makes the model write. */
 function wearsMark(control: Element): boolean {
-  return control.querySelector(".lucide-sparkles") !== null;
+  return control.querySelector(".sparks-mark") !== null;
 }
 
 describe("a deal row carrying a decided next step", () => {

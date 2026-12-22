@@ -145,7 +145,7 @@
   padding-inline: 0;
 }
 /* The paper's section tabs: serif words, the open one in accent and Bold,
-   on a 44px target, its rule as wide as the tab. */
+   on a 44px touch target, its rule as wide as the tab. */
 .daily-tabs .recordtabs-strip {
   --recordtabs-face: calc(44px - var(--recordtabs-band));
   --recordtabs-pad: var(--space-4);
@@ -729,6 +729,10 @@
 .daily-deal-say {
   white-space: pre-line;
   margin: 0;
+}
+/* A flex line, so the bubble fits its words and adds no line space of its own. */
+div.daily-deal-say {
+  display: flex;
 }
 .daily-deal-meta {
   display: flex;

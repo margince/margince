@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -14,6 +13,7 @@ import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
 import { Panel, PanelBody } from "../../design-system/panel";
+import { SparksGlyph } from "../../design-system/sparksmark";
 import { Voice } from "../../design-system/voice";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
@@ -244,7 +244,7 @@ export function AssessmentPanel({
   );
 }
 
-// The outlook's name as a small AI label: the sparkle says Margince wrote it,
+// The outlook's name as a small AI label: the spark says Margince wrote it,
 // so the column needs no tinted frame to say so.
 function OutlookTitle({
   id,
@@ -252,7 +252,7 @@ function OutlookTitle({
 }: Readonly<{ id: string; children: ReactNode }>) {
   return (
     <Heading as="h2" size="xxsmall" id={id} className="analytics-outlook-title">
-      <Sparkles aria-hidden="true" />
+      <SparksGlyph />
       {children}
     </Heading>
   );

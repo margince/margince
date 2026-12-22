@@ -169,7 +169,7 @@
 }
 
 /* Margince's own line about why this meeting is worth reading ahead of: the
-   agent's row, tinted in the indigo the product keeps for its own work. */
+   agent's row, tinted in the violet the product keeps for its own work. */
 .meetingrows-agent {
   display: flex;
   align-items: flex-start;
@@ -181,10 +181,10 @@
 }
 .meetingrows-agent svg {
   margin-top: var(--space-1);
-  color: var(--aiText);
+  color: var(--ai);
 }
 .meetingrows-agent-by {
-  color: var(--aiText);
+  color: var(--ai);
   font-weight: var(--fontWeightMedium);
 }
 

@@ -153,7 +153,7 @@ describe("Badge", () => {
     expect(label.parentElement).toHaveClass("badge");
   });
 
-  it("marks an ai badge with Sparkles in both variants, and nothing else", () => {
+  it("marks an ai badge with the sparks in both variants, and nothing else", () => {
     // A tone that arrives as an expression may still be ai.
     const arriving: readonly ("ai" | "success")[] = ["ai"];
     render(
@@ -184,7 +184,7 @@ describe("Badge", () => {
       "Arriving",
     ]) {
       const [glyph, text, ...rest] = [...badgeFor(label).children];
-      expect(glyph, label).toHaveClass("lucide-sparkles");
+      expect(glyph, label).toHaveClass("sparks-mark");
       expect(glyph, label).toHaveAttribute("aria-hidden", "true");
       expect(text, label).toHaveClass("badge-label");
       expect(rest, label).toEqual([]);

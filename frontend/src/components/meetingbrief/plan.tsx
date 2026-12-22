@@ -3,11 +3,11 @@
 // One surface, no panels. The outcome to earn is the headline and what they
 // asked for sits under it. The moves follow as one numbered run.
 
-import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { Badge } from "../../design-system/atoms";
 import { Heading, type HeadingElement } from "../../design-system/heading";
+import { SparksGlyph } from "../../design-system/sparksmark";
 import { Voice, type VoiceKind } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
@@ -37,6 +37,7 @@ function Claim({
 }: Opens & Readonly<{ kind: VoiceKind; sentence: BriefSentence }>) {
   return (
     <SentenceList
+      quiet
       kind={kind}
       sentences={[sentence]}
       onOpenRecord={onOpenRecord}
@@ -46,7 +47,7 @@ function Claim({
   );
 }
 
-// A part's small label. Indigo with the ✦ where the model wrote the part, so the
+// A part's small label. Violet with the ✦ where the model wrote the part, so the
 // claim of authorship rides the label instead of a tinted box around it.
 export function Mark({
   children,
@@ -63,7 +64,7 @@ export function Mark({
       as={as}
       className={tone ? `mb-mark mb-mark-${tone}` : "mb-mark"}
     >
-      {tone === "ai" && <Sparkles aria-hidden="true" />}
+      {tone === "ai" && <SparksGlyph />}
       {children}
     </Heading>
   );
@@ -109,6 +110,7 @@ export function Headline({
       </Mark>
       <div className="mb-headline-text">
         <SentenceList
+          quiet
           kind="suggestion"
           natures={false}
           sourcesOnce
@@ -144,6 +146,7 @@ export function About({ brief }: Readonly<{ brief: MeetingBrief }>) {
       {plan?.intent && (
         <div className="mb-statement">
           <SentenceList
+            quiet
             kind="summary"
             sentences={[plan.intent.sentence]}
             natures={false}
