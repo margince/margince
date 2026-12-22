@@ -27,7 +27,7 @@ overrides:
 - `task` and `site` name a site of a core task. Only a site marked `overridable: true` in
   `backend/api/ai-tasks.yaml` takes an entry. The build error lists them.
 - `system` is the text to add, or to use in place of core's. `replace` swaps core's instructions for yours but keeps
-  core's data-boundary sentence, so the boundary remains. Write out what else the model needs.
+  core's rule about data that is not trusted, so that rule still applies. Write out what else the model needs.
 - `reason` is required, 10 to 300 characters. It is kept in the unit manifest and the process log.
 - `answer_schema` adds fields to the schema core builds for the call. List a new field in `required` so a strict
   provider accepts it. Write "may be absent" as a value or null. The parser skips a field it does not read.
