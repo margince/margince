@@ -27,17 +27,17 @@ type SectionRead = Parameters<typeof useSectionView>[2];
 
 type Held = ReadonlyMap<string, Readonly<{ item: WorklistItem; at: number }>>;
 
-const GROUPS = [
+export const OTHER_GROUPS = [
   "tasks",
   "waiting",
   "decisions",
   "outcomes",
   "cleanup",
 ] as const;
-type Group = (typeof GROUPS)[number];
+type Group = (typeof OTHER_GROUPS)[number];
 
 /** Which fold a row of other work sits in: a decision, a reply the reader waits for, or a task. */
-function groupOf(item: WorklistItem): Group {
+export function groupOf(item: WorklistItem): Group {
   const group = housekeeping(item);
   if (group) return group;
   if (viewOfCategory(item.category) === "decisions") return "decisions";
@@ -159,7 +159,7 @@ export function DailyOther({
         detail={view.detail}
       >
         <ul className="daily-folds">
-          {GROUPS.map((group) => {
+          {OTHER_GROUPS.map((group) => {
             const inGroup = rows.filter((item) => groupOf(item) === group);
             return inGroup.length > 0 ? (
               <OtherFold

@@ -3,7 +3,16 @@
 
 import { useId } from "react";
 import type { HomeDeals } from "../../lib/homedeals";
-import { SCENES, type Scene, type Shape, type Tone } from "./daily.scenes";
+import {
+  PLATE,
+  RAYS,
+  SCENES,
+  type Scene,
+  type Shape,
+  STARS,
+  SUN,
+  type Tone,
+} from "./daily.scenes";
 
 type Milestone = NonNullable<HomeDeals["progress"]>[number];
 
@@ -16,20 +25,7 @@ const SERIES: Partial<Record<Milestone["kind"], readonly Scene[]>> = {
   won: ["bridge", "arch", "cup"],
 };
 
-/** Where the morning sun stands behind each scene. */
-const SUN: Record<Scene, number> = {
-  advance: 70,
-  funicular: 47,
-  viaduct: 99,
-  flight: 86,
-  beacon: 66,
-  post: 86,
-  bridge: 86,
-  arch: 85,
-  cup: 86,
-};
-
-const RAYS = Array.from({ length: 23 }, (_, index) => index);
+const RAY_KEYS = Array.from({ length: RAYS }, (_, index) => index);
 
 /** A milestone's plate: the same event always draws the same one of its three. */
 export function sceneOf(
@@ -87,7 +83,11 @@ export function DailyPlate({ scene }: Readonly<{ scene: Scene }>) {
   const hatch = `daily-hatch-${useId().replace(/:/g, "")}`;
   const sun = SUN[scene];
   return (
-    <svg className="daily-win-plate" viewBox="0 0 170 110" aria-hidden="true">
+    <svg
+      className="daily-win-plate"
+      viewBox={`0 0 ${PLATE.width} ${PLATE.height}`}
+      aria-hidden="true"
+    >
       <defs>
         <pattern
           id={hatch}
@@ -106,7 +106,7 @@ export function DailyPlate({ scene }: Readonly<{ scene: Scene }>) {
       <g>
         <circle cx={sun} cy="54" r="32" style={{ fill: "var(--artSun)" }} />
         <g style={{ stroke: "var(--artGold)", strokeWidth: 1.3 }}>
-          {RAYS.map((ray) => (
+          {RAY_KEYS.map((ray) => (
             <path
               key={ray}
               transform={`rotate(${ray * 8 - 88} ${sun} 54)`}
@@ -119,10 +119,7 @@ export function DailyPlate({ scene }: Readonly<{ scene: Scene }>) {
         // biome-ignore lint/suspicious/noArrayIndexKey: a plate's shapes are fixed by position
         <ShapeOf key={index} shape={shape} hatch={hatch} />
       ))}
-      <path
-        style={{ fill: "var(--artGold)" }}
-        d="M23 8q0 11 9 11-9 0-9 11 0-11-9-11 9 0 9-11m118 13q0 8 7 8-7 0-7 8 0-8-7-8 7 0 7-8"
-      />
+      <path style={{ fill: "var(--artGold)" }} d={STARS} />
     </svg>
   );
 }

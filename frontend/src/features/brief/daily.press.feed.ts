@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { PressInks } from "./daily.press.sheet";
-import { PAGE } from "./daily.press.sheet";
-
-/** How long the sheet takes to leave the press, in ms. */
-export const FEED_MS = 3600;
+import { PAGE, type PressInks } from "./daily.press.pen";
 
 const W = 320;
 const H = (W * PAGE.height) / PAGE.width;
@@ -20,6 +16,28 @@ const PASSES = [
 ] as const;
 const DISCHARGE_AT = 2460;
 const DISCHARGE_MS = 440;
+const FAN_MS = 700;
+/** The front page on its own: its passes, its discharge and the fan. */
+const FRONT_MS = DISCHARGE_AT + DISCHARGE_MS + FAN_MS;
+// The inner pages run off first, faster the more there are.
+const INNER_MS = 520;
+const INNER_ALL_MS = 3000;
+/** How long after the page above it each inner page fans out. */
+const FAN_LAG = 110;
+/** A pile taller than this shows no further page, so no further one is drawn. */
+const PILE = 9;
+
+/** When each part of a run starts: the inner pages, then the front, then the fan. */
+function timing(inner: number) {
+  const each = inner ? Math.min(INNER_MS, INNER_ALL_MS / inner) : 0;
+  const front = each * inner;
+  const end = front + FRONT_MS + Math.max(0, inner - 1) * FAN_LAG;
+  return { each, front, end };
+}
+
+/** How long an edition of this many pages takes to leave the press, in ms. */
+export const feedMs = (pages: number): number =>
+  timing(Math.min(pages - 1, PILE)).end;
 
 const clamp = (x: number) => Math.max(0, Math.min(x, 1));
 const ease = (x: number) => {
@@ -298,30 +316,41 @@ function lip(stage: Stage, feed: number, flex: number) {
 
 type Pose = Readonly<{ feed: number; flex: number; fan: number }>;
 
-/** The front page leaving the slot, and once it is out the page behind it fanned beside it. */
-function sheets(
+/** A printed page at rest on the pile, or fanned out from under the front by `fan`. */
+function resting(
   stage: Stage,
-  front: HTMLCanvasElement,
-  second: HTMLCanvasElement | null,
-  { feed, flex, fan }: Pose,
+  page: HTMLCanvasElement,
+  at: Readonly<{ place: number; inner: number; fan: number }>,
 ) {
   const { g } = stage;
-  if (second && fan > 0) {
-    g.save();
-    g.globalAlpha = ease(fan * 4);
-    g.translate(23 * fan, H / 2 + 4 * fan);
-    g.rotate(0.093 * fan);
-    g.translate(0, -H / 2);
-    sheet(stage, second, { flex: 0, lift: 0, lean: 0 });
-    g.restore();
-  }
-  if (feed <= 0) return;
+  const { place, inner, fan } = at;
+  // One page behind opens to its full angle; more share a wider fan.
+  const open = (place / inner) * (1 + 0.16 * (inner - 1));
+  // A pile is never square: each page lies a hair off the one under it.
+  const askew = (place % 2 ? 1 : -1) * 0.004 * place * (1 - fan);
   g.save();
-  g.translate(second ? -12 * fan : 0, H / 2);
-  g.rotate((second ? -0.047 : -0.018) * fan);
+  g.translate(23 * open * fan, H / 2 + 4 * open * fan);
+  g.rotate(0.093 * open * fan + askew);
+  g.translate(0, -H / 2);
+  sheet(stage, page, { flex: 0, lift: 0, lean: 0 });
+  g.restore();
+}
+
+/** A page on its way out of the slot, bowed by the feed until it is clear of it. */
+function leaving(
+  stage: Stage,
+  page: HTMLCanvasElement,
+  { feed, flex, fan }: Pose,
+  turned: Readonly<{ x: number; angle: number }>,
+) {
+  if (feed <= 0) return;
+  const { g } = stage;
+  g.save();
+  g.translate(turned.x * fan, H / 2);
+  g.rotate(turned.angle * fan);
   g.translate(0, -H / 2);
   const lift = (1 - ease((feed - 0.955) / 0.117)) * ease(feed / 0.11);
-  sheet(stage, front, { flex, lift, lean: 0.45 + 0.22 * flex });
+  sheet(stage, page, { flex, lift, lean: 0.45 + 0.22 * flex });
   g.restore();
 }
 
@@ -338,20 +367,22 @@ function fitStage(canvas: HTMLCanvasElement, ratio: number): boolean {
 }
 
 /**
- * The edition leaving a press slot, pass by pass, then the front page and the
- * page behind it fanned out on the table. Returns a function that draws the
- * frame at `ms`, so the caller owns the clock and can jump to the end.
+ * The edition leaving a press slot: the inner pages one after another, the last
+ * one first, then the front page pass by pass on top of them, and the whole
+ * paper fanned out on the table. Returns a function that draws the frame at
+ * `ms`, so the caller owns the clock and can jump to `feedMs`.
  */
 export function paperFeed(
   canvas: HTMLCanvasElement,
   inks: PressInks,
-  proof: HTMLCanvasElement,
-  verso?: HTMLCanvasElement,
+  pages: readonly HTMLCanvasElement[],
 ): (ms: number) => void {
   const g = canvas.getContext("2d");
-  if (!g) return () => {};
+  const [proof, ...others] = pages;
+  if (!g || !proof) return () => {};
   const front = stock(proof);
-  const second = verso ? stock(verso) : null;
+  const inner = others.slice(0, PILE).map(stock);
+  const time = timing(inner.length);
   const stage: Stage = {
     g,
     inks,
@@ -359,18 +390,40 @@ export function paperFeed(
     flat: shadow(tint(inks.ink, 0.24), 7, 4),
   };
   const ratio = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1));
+  const turned = inner.length
+    ? { x: -12, angle: -0.047 }
+    : { x: 0, angle: -0.018 };
+  const spare = Math.max(0, inner.length - 1);
   return (ms) => {
     if (!fitStage(canvas, ratio)) return;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.clearRect(0, 0, w, h);
-    g.imageSmoothingQuality = ms >= FEED_MS ? "high" : "low";
+    g.imageSmoothingQuality = ms >= time.end ? "high" : "low";
     const zoom = Math.min(w / 410, h / 605);
     const gate = (h + H * zoom) / 2 + 0.054 * h;
-    const { feed, flex } = feedAt(ms, 1 + (0.054 * h) / (H * zoom));
-    const fan = ease((ms - DISCHARGE_AT - DISCHARGE_MS) / 700);
-    const scale = mix(zoom, Math.min(w / 440, h / 536), fan);
+    const rest = 1 + (0.054 * h) / (H * zoom);
+    const onFront = ms - time.front;
+    // How many inner pages lie on the pile, and how far out the next one is.
+    const run = time.each ? Math.min(ms / time.each, inner.length) : 0;
+    const done = Math.floor(run);
+    const part = run - done;
+    const moving: Pose =
+      onFront < 0
+        ? {
+            feed: rest * ease(part / 0.9),
+            flex: 0.8 * Math.sin(Math.PI * clamp(part / 0.9)),
+            fan: 0,
+          }
+        : { ...feedAt(onFront, rest), fan: 0 };
+    const opened = onFront - DISCHARGE_AT - DISCHARGE_MS;
+    const fan = ease(opened / FAN_MS);
+    const scale = mix(
+      zoom,
+      Math.min(w / (440 + 26 * spare), h / (536 + 13 * spare)),
+      fan,
+    );
     const slot = 1 - ease(fan / 0.48);
     const atGate = (draw: () => void) => {
       if (slot <= 0) return;
@@ -381,15 +434,35 @@ export function paperFeed(
       draw();
       g.restore();
     };
+    // Every page stands where its own feed has brought it; at rest that is the pile.
+    const onTable = (feed: number, draw: () => void) => {
+      g.save();
+      g.beginPath();
+      g.rect(0, 0, w, gate + (h - gate) * fan);
+      g.clip();
+      g.translate(w / 2, gate - H * feed * zoom - (H * (scale - zoom)) / 2);
+      g.scale(scale, scale);
+      draw();
+      g.restore();
+    };
     atGate(() => throat(stage));
-    g.save();
-    g.beginPath();
-    g.rect(0, 0, w, gate + (h - gate) * fan);
-    g.clip();
-    g.translate(w / 2, gate - H * feed * zoom - (H * (scale - zoom)) / 2);
-    g.scale(scale, scale);
-    sheets(stage, front, second, { feed, flex, fan });
-    g.restore();
-    atGate(() => lip(stage, feed, flex));
+    onTable(rest, () => {
+      for (let at = 0; at < done; at++) {
+        const place = inner.length - at;
+        const page = inner[place - 1];
+        if (page)
+          resting(stage, page, {
+            place,
+            inner: inner.length,
+            fan: ease((opened - (place - 1) * FAN_LAG) / FAN_MS),
+          });
+      }
+    });
+    const next = onFront < 0 ? inner[inner.length - 1 - done] : front;
+    if (next)
+      onTable(moving.feed, () =>
+        leaving(stage, next, { ...moving, fan }, turned),
+      );
+    atGate(() => lip(stage, moving.feed, moving.flex));
   };
 }

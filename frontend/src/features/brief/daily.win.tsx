@@ -101,8 +101,11 @@ export function milestoneAmount(
  * Home answer. A record the reader may not read comes without a name and is
  * named by its kind. So no milestone sends a read of its own.
  */
-function useMilestoneRecord(milestone: Milestone, data: HomeDeals | undefined) {
-  const { locale } = useLocale();
+function milestoneRecord(
+  milestone: Milestone,
+  data: HomeDeals | undefined,
+  locale: Locale,
+) {
   const id = milestone.record_id;
   if (milestone.record_type !== "deal") {
     const lead = data?.leads.rows.find((l) => l.id === id);
@@ -151,6 +154,29 @@ const stagesOf = (milestone: Milestone, t: Translator) =>
         to: milestone.to_stage,
       })
     : undefined;
+
+/** A milestone in words: its record, what became of it, and the facts beside it. */
+export function milestoneWords(
+  milestone: Known,
+  data: HomeDeals | undefined,
+  {
+    t,
+    locale,
+    zone,
+  }: Readonly<{ t: Translator; locale: Locale; zone: string }>,
+) {
+  const record = milestoneRecord(milestone, data, locale);
+  const stages = stagesOf(milestone, t);
+  const kind = t(milestone.words.kind);
+  return {
+    ...headline(milestone, record.name, t),
+    href: record.href,
+    amount: record.amount,
+    when: formatDayMonth(milestone.occurred_at, locale, zone),
+    stages,
+    step: milestone.kind === "advanced" ? (stages ?? kind) : kind,
+  };
+}
 
 /**
  * Every milestone the Home answer holds for this record, oldest first: what
@@ -268,6 +294,15 @@ const viewWord = (milestone: Milestone, t: Translator) =>
     ? t("daily.win.viewDeal")
     : t("daily.win.viewLead");
 
+/** The milestone a printed front page carries: the newest win, else the newest step, unless the reader closed it. */
+export function printedMilestone(data: HomeDeals): Known | undefined {
+  const kept = readStoredJson(STORAGE_KEYS.dailyMilestones, keptOf) ?? {};
+  const open = newestFirst(data.progress ?? []).filter(
+    (story) => kept[story.event_id] !== "closed",
+  );
+  return open.find((story) => story.kind === "won") ?? open[0];
+}
+
 /**
  * The newest verified milestone, between the week and the lead: a small
  * engraving, the sentence, its date. The reader folds it to one line or closes
@@ -316,9 +351,7 @@ function WinStrip({
   useEffect(() => markSeen(id), [id]);
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const record = useMilestoneRecord(milestone, data);
-  const said = headline(milestone, record.name, t);
-  const when = formatDayMonth(milestone.occurred_at, locale, zone);
+  const said = milestoneWords(milestone, data, { t, locale, zone });
   return (
     <section
       className="daily-win"
@@ -336,17 +369,15 @@ function WinStrip({
         </p>
         {!folded && (
           <p className="daily-win-proof">
-            {[when, stagesOf(milestone, t), record.amount]
-              .filter(Boolean)
-              .join(" · ")}
+            {[said.when, said.stages, said.amount].filter(Boolean).join(" · ")}
             <WinStory
               milestone={milestone}
               data={data}
               said={said}
-              href={record.href}
+              href={said.href}
             />
-            {record.href && (
-              <AppLink className="daily-arrow-link" href={record.href}>
+            {said.href && (
+              <AppLink className="daily-arrow-link" href={said.href}>
                 {viewWord(milestone, t)}
                 <ArrowRight aria-hidden="true" />
               </AppLink>
@@ -391,18 +422,28 @@ function WinStrip({
 /** How many milestones the Deals column looks back on. */
 const MOVED_ROWS = 3;
 
+/** What the look back holds: the newest milestones, or the files sent when there are none. */
+export function recentWork(
+  data: HomeDeals | undefined,
+  locale: Locale,
+  zone: string,
+) {
+  const recent = newestFirst(data?.progress ?? []).slice(0, MOVED_ROWS);
+  const files = recent.length
+    ? []
+    : sentFiles(data, locale, zone).slice(0, MOVED_ROWS);
+  return { recent, files };
+}
+
 /** The look back beside the deals: the newest milestones, each linked to its record. */
 export function DailyMoved({
   data,
 }: Readonly<{ data: HomeDeals | undefined }>) {
   const t = useT();
-  const recent = newestFirst(data?.progress ?? []).slice(0, MOVED_ROWS);
   const titleId = useId();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const files = recent.length
-    ? []
-    : sentFiles(data, locale, zone).slice(0, MOVED_ROWS);
+  const { recent, files } = recentWork(data, locale, zone);
   if (!recent.length && !files.length) return null;
   return (
     <section className="daily-moved" aria-labelledby={titleId}>
@@ -455,25 +496,18 @@ function MovedRow({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const record = useMilestoneRecord(milestone, data);
-  const said = headline(milestone, record.name, t);
+  const said = milestoneWords(milestone, data, { t, locale, zone });
   return (
     <li>
       <p className="daily-moved-when t-num">
-        {[formatDayMonth(milestone.occurred_at, locale, zone), record.amount]
-          .filter(Boolean)
-          .join(" · ")}
+        {[said.when, said.amount].filter(Boolean).join(" · ")}
       </p>
       <p className="daily-moved-line">
         <b>{said.name}</b>
-        <span className="daily-moved-kind">
-          {milestone.kind === "advanced"
-            ? (stagesOf(milestone, t) ?? t(milestone.words.kind))
-            : t(milestone.words.kind)}
-        </span>
+        <span className="daily-moved-kind">{said.step}</span>
       </p>
-      {record.href && (
-        <AppLink className="daily-arrow-link" href={record.href}>
+      {said.href && (
+        <AppLink className="daily-arrow-link" href={said.href}>
           {viewWord(milestone, t)}
           <ArrowRight aria-hidden="true" />
         </AppLink>

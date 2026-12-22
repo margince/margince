@@ -4,7 +4,7 @@
 import { AppLink } from "../../design-system/applink";
 import { activityDay } from "../../format/activitywhen";
 import { formatDateAbbrev } from "../../format/format.dates";
-import { useLocale, useT } from "../../i18n";
+import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { recordRoute } from "../../lib/entity";
 import { dealHref } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
@@ -30,23 +30,48 @@ export function Kicker({ rec }: Readonly<{ rec: Recommendation }>) {
   return item ? <ItemKicker item={item} /> : null;
 }
 
-/** A piece of work on its own: who it is with, or its subject, and when it was sent. */
+/** Who a piece of work on its own is with, or its subject, and when it was sent. */
+export function itemKicker(item: WorklistItem, locale: Locale, zone: string) {
+  return {
+    label: item.contact?.label ?? item.subject?.label,
+    sent:
+      item.source === "awaiting_reply" && item.occurred_at
+        ? activityDay(
+            item.occurred_at,
+            item.occurred_precision,
+            locale,
+            zone,
+            formatDateAbbrev,
+          )
+        : undefined,
+  };
+}
+
+/** The lead's own line: its company, where it came from and the day it arrived. */
+export function leadKicker(
+  lead: HomeLeadRow,
+  t: Translator,
+  locale: Locale,
+  zone: string,
+) {
+  return {
+    source: leadSourceText(lead, t),
+    arrived: activityDay(
+      lead.arrived_at,
+      "instant",
+      locale,
+      zone,
+      formatDateAbbrev,
+    ),
+  };
+}
+
 function ItemKicker({ item }: Readonly<{ item: WorklistItem }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
   const subject = item.subject;
   const href = subject ? subjectHref({ subject }) : undefined;
-  const label = item.contact?.label ?? subject?.label;
-  const sent =
-    item.source === "awaiting_reply" && item.occurred_at
-      ? activityDay(
-          item.occurred_at,
-          item.occurred_precision,
-          locale,
-          zone,
-          formatDateAbbrev,
-        )
-      : undefined;
+  const { label, sent } = itemKicker(item, locale, zone);
   if (!label && !sent) return null;
   return (
     <p className="daily-kicker">
@@ -88,13 +113,7 @@ function LeadKicker({ lead }: Readonly<{ lead: HomeLeadRow }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const arrived = activityDay(
-    lead.arrived_at,
-    "instant",
-    locale,
-    zone,
-    formatDateAbbrev,
-  );
+  const { source, arrived } = leadKicker(lead, t, locale, zone);
   return (
     <p className="daily-kicker">
       <AppLink href={leadHref(lead)}>{lead.name}</AppLink>
@@ -109,7 +128,7 @@ function LeadKicker({ lead }: Readonly<{ lead: HomeLeadRow }>) {
       <span className="daily-kicker-rule" aria-hidden="true">
         /
       </span>
-      <span>{leadSourceText(lead, t)}</span>
+      <span>{source}</span>
       <span className="daily-kicker-rule" aria-hidden="true">
         /
       </span>

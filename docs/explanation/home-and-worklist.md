@@ -551,7 +551,7 @@ The Daily has one page and three tabs for more detail.
 - **Other work** holds tasks and meetings with no open deal and all decisions that wait on the reader. It groups them under **Other tasks**, **Decisions** and **Waiting**. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
 
   A decision about the reader's own deal is here too, because a deal row has no place for it. A decision counts as due today: its date is when it expires.
-- The foot has **Back to the top**, **Open the Worklist** and **Get newspaper PDF**. The browser draws A4 pages (`daily.press*.ts`) and offers **Download PDF** and **Print again**. The pages are pictures, so their text cannot be selected. The file leaves out hidden values.
+- The foot has **Back to the top**, **Open the Worklist** and **Get newspaper PDF**. The browser draws A4 pages (`daily.press*.ts`) and offers **Download PDF** and **Print again**. The front page opens on every section, and the pages after it print each section in full, from the same reads and the same word functions as the screen. The press waits up to six seconds for the calendar, **Done for you** and **Customer payments**, then prints a missing one as not read. The pages are pictures, so their text cannot be selected. The file leaves out hidden values.
 
 Home says "Your day is clear." only when all sources answered and the reader has no work or other items. It shows the time of the check and **Add task**. An empty tab offers its next step.
 

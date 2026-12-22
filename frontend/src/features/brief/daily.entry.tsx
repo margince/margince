@@ -3,10 +3,11 @@
 
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
-import { isUrgent, whenText } from "../../lib/homedealrow";
+import { useCompanyZone } from "../../lib/companyzone";
+import { isUrgent, type RowWords, whenText } from "../../lib/homedealrow";
 import { useViewerZone } from "../../lib/viewerzone";
 import { entryHeadline, type Said } from "./daily.model";
-import { useWhen } from "./home.otherdue";
+import { otherDue } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";
 import { leadDueText, replyOverdue } from "./homeleadrow";
 import "./daily.css";
@@ -35,34 +36,42 @@ export function Voiced({
 }
 
 /** An entry's deadline as one line of words, and whether it has passed. */
+export function entryWhen(
+  entry: QueueEntry,
+  words: RowWords,
+  companyZone: string,
+): { text: string | undefined; urgent: boolean; at?: string | null } {
+  const { now } = words;
+  if (entry.kind === "lead")
+    return {
+      text: leadDueText(entry.lead, words),
+      urgent: replyOverdue(entry.lead, now),
+    };
+  if (entry.kind === "deal") {
+    const due = entry.deal.due;
+    return {
+      text: due ? whenText(due.at, due.has_time, words) : undefined,
+      urgent: isUrgent(entry.deal, now),
+    };
+  }
+  // An undated task has no deadline to show, so the line leaves it out.
+  const undated = entry.item.source === "task" && !entry.item.due_at;
+  return {
+    text: undated ? undefined : otherDue(entry.item, words, companyZone),
+    urgent: entry.item.overdue === true,
+    at: entry.item.due_at ?? null,
+  };
+}
+
+/** `entryWhen` for a component: the reader's words and zones are read here. */
 export function useEntryWhen() {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const whenOther = useWhen();
-  const words = { t, locale, zone, now };
-  return (entry: QueueEntry) => {
-    if (entry.kind === "lead")
-      return {
-        text: leadDueText(entry.lead, words),
-        urgent: replyOverdue(entry.lead, now),
-      };
-    if (entry.kind === "deal") {
-      const due = entry.deal.due;
-      return {
-        text: due ? whenText(due.at, due.has_time, words) : undefined,
-        urgent: isUrgent(entry.deal, now),
-      };
-    }
-    // An undated task has no deadline to show, so the line leaves it out.
-    const undated = entry.item.source === "task" && !entry.item.due_at;
-    return {
-      text: undated ? undefined : whenOther(entry.item, now),
-      urgent: entry.item.overdue === true,
-      at: entry.item.due_at ?? null,
-    };
-  };
+  const companyZone = useCompanyZone();
+  return (entry: QueueEntry) =>
+    entryWhen(entry, { t, locale, zone, now }, companyZone);
 }
 
 /** The record an entry is about, in a few words under its headline. */

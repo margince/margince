@@ -16,7 +16,6 @@ import { Heading } from "../../design-system/heading";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { calendarDay } from "../../format/calendarday";
 import { formatDayLong } from "../../format/format";
-import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
@@ -31,7 +30,7 @@ import { DailyCalendar } from "./daily.calendar";
 import { DailyDeals } from "./daily.deals";
 import { DailyClearDay, DailyStrip } from "./daily.empty";
 import { DailyLeads } from "./daily.leads";
-import { dailyFront, isClearDay } from "./daily.model";
+import { dailyFront, isClearDay, preparedText } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
@@ -401,20 +400,8 @@ function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const at = data.review?.as_of;
-  if (!at || data.review?.coverage === "unavailable") return null;
-  const today =
-    calendarDay(new Date(now), zone) === calendarDay(new Date(at), zone);
-  const clock = formatTimeOfDay(at, locale, zone);
-  return (
-    <span>
-      {t("home.meta.prepared", {
-        time: today
-          ? clock
-          : [formatDayMonth(at, locale, zone), clock].join(" · "),
-      })}
-    </span>
-  );
+  const text = preparedText(data, { t, locale, zone, now });
+  return text ? <span>{text}</span> : null;
 }
 
 // The press and its PDF load on the first press of their link, not with Home.

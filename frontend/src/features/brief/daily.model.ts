@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { calendarDay } from "../../format/calendarday";
 import { formatNumber } from "../../format/format";
+import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
 import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import { looksLikeEmail } from "../../lib/emailshape";
-import { actionText, dealSentence } from "../../lib/homedealrow";
+import { actionText, dealSentence, type RowWords } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { subjectByMargince } from "../../lib/systemdisplay";
 import { isUuid } from "../../lib/uuid";
@@ -369,6 +371,21 @@ export function dealSaid(row: HomeDealRow, t: Translator): Said | undefined {
   const text = dealSentence(row, t);
   if (!text) return undefined;
   return { text, voice: !!row.sentence.text && !row.source.email_excerpt };
+}
+
+/** When the morning's review was made: its hour, after its day when that is not today. */
+export function preparedText(
+  data: HomeDeals,
+  { t, locale, zone, now }: RowWords,
+): string | undefined {
+  const at = data.review?.as_of;
+  if (!at || data.review?.coverage === "unavailable") return undefined;
+  const today =
+    calendarDay(new Date(now), zone) === calendarDay(new Date(at), zone);
+  const clock = formatTimeOfDay(at, locale, zone);
+  return t("home.meta.prepared", {
+    time: today ? clock : [formatDayMonth(at, locale, zone), clock].join(" · "),
+  });
 }
 
 /** Advice that leaves nothing to say: no review, or a whole, current one with no recommendation. */

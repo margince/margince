@@ -203,6 +203,22 @@ export const dailyDay: HomeDeals = withLeads(
   { count: 5, next_due_at: "2026-12-18T09:00:00Z" },
 );
 
+/** The review also weighed three deals, so they follow the lead as Up next. */
+export const dailyReviewed: HomeDeals = {
+  ...dailyDay,
+  review: dailyDay.review && {
+    ...dailyDay.review,
+    decisions: [
+      ...dailyDay.review.decisions,
+      ...dailyDay.deals.slice(1, 4).map((row) => ({
+        obligation: `deal:${row.id}`,
+        action: "act" as const,
+        why: row.sentence?.text ?? row.name,
+      })),
+    ],
+  },
+};
+
 /** The same morning with no review: the queue's own order leads. */
 export const dailyUnreviewed: HomeDeals = { ...dailyDay, review: undefined };
 

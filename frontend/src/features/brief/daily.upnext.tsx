@@ -17,7 +17,7 @@ import type { NextRow } from "./daily.model";
 import { leadHref } from "./homeleadrow";
 
 /** Where an Up next row's work sits, worded as the Worklist words its entry. */
-function contextOf(rec: NextRow): string | undefined {
+export function contextOf(rec: NextRow): string | undefined {
   if (rec.entry) return entryAbout(rec.entry, rec.title);
   if (rec.deal)
     return [rec.deal.company?.name, rec.deal.name].filter(Boolean).join(" · ");

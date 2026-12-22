@@ -9,7 +9,7 @@ import {
   formatDayMonth,
   formatTimeOfDay,
 } from "../../format/format";
-import { type Locale, useLocale, useT } from "../../i18n";
+import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { Receipt } from "../../lib/handled";
 import { headlineUnder, receiptReason } from "../../lib/receiptcopy";
 import { isOpenReceipt } from "../../lib/receiptstate";
@@ -34,12 +34,7 @@ export function ChangeRow({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  // A closure is the deal under its linked name, so it says only what
-  // happened to it. A closure with no reason the reader may read says so.
-  const closed = receipt.kind === CLOSE_LOST;
-  const reason =
-    receiptReason(receipt, t, locale) ??
-    (closed && receipt.headline ? t("brief.done.noReason") : null);
+  const reason = changeReason(receipt, t, locale);
   return (
     <li className="brief-done-change" data-state={changeState(receipt)}>
       {showHeadline && (
@@ -71,6 +66,32 @@ export function ChangeRow({
   );
 }
 
+/** Why Margince made the change. A closure with no reason the reader may read says so. */
+export function changeReason(
+  receipt: Receipt,
+  t: Translator,
+  locale: Locale,
+): string | null {
+  return (
+    receiptReason(receipt, t, locale) ??
+    (receipt.kind === CLOSE_LOST && receipt.headline
+      ? t("brief.done.noReason")
+      : null)
+  );
+}
+
+/** What one change moved. A closure stands under its deal's name, so it says only that. */
+export function changeWhat(
+  receipt: Receipt,
+  t: Translator,
+  locale: Locale,
+  zone: string,
+): string {
+  return receipt.kind === CLOSE_LOST && receipt.headline
+    ? t("brief.done.markedLost")
+    : headlineUnder(receipt, t, locale, zone);
+}
+
 /** What one change moved, without the deal it moved it on. */
 export function ChangeWhat({
   receipt,
@@ -79,13 +100,10 @@ export function ChangeWhat({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  if (receipt.kind === CLOSE_LOST && receipt.headline) {
-    return inline
-      ? t("brief.done.markedLostInline")
-      : t("brief.done.markedLost");
-  }
-  const headline = headlineUnder(receipt, t, locale, zone);
-  return inline ? <>· {headline}</> : headline;
+  if (inline && receipt.kind === CLOSE_LOST && receipt.headline)
+    return t("brief.done.markedLostInline");
+  const what = changeWhat(receipt, t, locale, zone);
+  return inline ? <>· {what}</> : what;
 }
 
 // The dot a change wears on the deal's line: it stands, was undone, or a
@@ -97,7 +115,7 @@ function changeState(receipt: Receipt): string {
 
 // The hour for a change from today, the day for an older one: the list spans
 // as many days as changes have waited.
-function changeWhen(
+export function changeWhen(
   iso: string,
   asOf: string | undefined,
   locale: Locale,

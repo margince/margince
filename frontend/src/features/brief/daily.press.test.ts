@@ -11,34 +11,189 @@ import {
   translatePlural,
 } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
+import { itemTitle } from "../../lib/worklistcopy";
 import { meetingRow } from "../../testing/brief.fixtures";
+import { dailyDay } from "../../testing/daily.fixtures";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
+import {
+  pressDone,
+  pressLongDay,
+  pressPayments,
+} from "../../testing/press.fixtures";
 import { dailyFront } from "./daily.model";
+import { conciseDealName } from "./daily.pipeline";
 import { pressEdition } from "./daily.press.edition";
+import { feedMs } from "./daily.press.feed";
 import { pdfOf } from "./daily.press.pdf";
 import { drawEdition } from "./daily.press.sheet";
+import type { PressReads } from "./daily.press.words";
 import { buildQueue } from "./home.queue";
 
 const t: Translator = (key, params) => translate("en", key, params);
 const plural: PluralTranslator = (key, count, params) =>
   translatePlural("en", key, count, params);
 
-const editionOf = (data: HomeDeals, stale = false) =>
-  pressEdition(
+const NOW = Date.parse(dailyDay.as_of);
+const none: PressReads = {
+  range: { meetings: [], cutAt: undefined, diary: "connected", stale: false },
+  done: undefined,
+  payments: undefined,
+};
+/** Everything Home reads beside its main answer, each with something in it. */
+const full: PressReads = {
+  range: {
+    meetings: [
+      {
+        id: "next-day",
+        at: new Date(NOW + 24 * 3_600_000).toISOString(),
+        precision: "instant",
+        title: "Site visit tomorrow",
+        minutes: 30,
+      },
+    ],
+    cutAt: undefined,
+    diary: "connected",
+    stale: false,
+  },
+  done: { data: pressDone, stale: false },
+  payments: { summary: pressPayments, failed: false },
+};
+
+const editionOf = (
+  data: HomeDeals,
+  { stale = false, reads = none, now = 0 } = {},
+) => {
+  const zone = browserZone();
+  const queue = buildQueue(data, now, "en", zone);
+  return pressEdition(
     data,
-    dailyFront(data, buildQueue(data, 0, "en", browserZone()), stale),
+    dailyFront(data, queue, stale),
+    reads,
+    { work: queue.length, stale },
     {
       t,
       plural,
       locale: "en",
-      zone: browserZone(),
-      now: 0,
+      zone,
+      companyZone: zone,
+      viewer: undefined,
+      operator: false,
+      now,
       date: "Monday, 31 August 2026",
       edition: "Your edition",
     },
   );
+};
+
+const columnOf = (edition: ReturnType<typeof editionOf>, section: string) =>
+  edition.front.columns.find((column) => column.section === section);
+
+const titles = (edition: ReturnType<typeof editionOf>, key: string) =>
+  edition.sections
+    .find((section) => section.key === key)
+    ?.groups.flatMap((group) => group.stories.map((story) => story.title));
 
 describe("pressEdition", () => {
+  it("prints every section Home shows, in Home's order", () => {
+    const edition = editionOf(pressLongDay, { reads: full, now: NOW });
+    expect(edition.sections.map((section) => section.key)).toEqual([
+      "meetings",
+      "next",
+      "deals",
+      "done",
+      "moved",
+      "payments",
+      "leads",
+      "other",
+    ]);
+    expect(edition.front.days.some((day) => day.today)).toBe(true);
+    expect(edition.front.milestone?.name).toBeTruthy();
+  });
+
+  it("prints every row of a list, however long", () => {
+    const edition = editionOf(pressLongDay, { reads: full, now: NOW });
+    expect(titles(edition, "deals")).toHaveLength(pressLongDay.deals.length);
+    expect(titles(edition, "deals")).toEqual(
+      expect.arrayContaining(
+        pressLongDay.deals.map((row) => conciseDealName(row.name)),
+      ),
+    );
+    expect(titles(edition, "leads")).toEqual(
+      expect.arrayContaining(pressLongDay.leads.rows.map((row) => row.name)),
+    );
+    expect(titles(edition, "other")).toHaveLength(
+      pressLongDay.other_work.length,
+    );
+    const receipts = pressDone.deals.flatMap((deal) => deal.receipts);
+    expect(titles(edition, "done")).toHaveLength(
+      receipts.length + (pressDone.other_deal_changes?.length ?? 0),
+    );
+    expect(titles(edition, "payments")).toEqual(
+      expect.arrayContaining(
+        pressPayments.customers.map((customer) => customer.company_name),
+      ),
+    );
+    expect(titles(edition, "meetings")).toEqual(
+      expect.arrayContaining([
+        "Site visit tomorrow",
+        ...pressLongDay.meetings.map((item) => itemTitle(item, t, "en")),
+      ]),
+    );
+  });
+
+  it("lists a meeting of today once when the calendar holds it too", () => {
+    const today = meetingRow("m1", true, new Date(NOW).toISOString());
+    const edition = editionOf(homeDeals([], [], { meetings: [today] }), {
+      now: NOW,
+      reads: {
+        ...none,
+        range: {
+          meetings: [
+            {
+              id: "m1",
+              at: new Date(NOW).toISOString(),
+              precision: "instant",
+              title: "The same meeting",
+              minutes: 30,
+            },
+          ],
+          cutAt: undefined,
+          diary: "connected",
+          stale: false,
+        },
+      },
+    });
+    expect(titles(edition, "meetings")).toHaveLength(1);
+  });
+
+  it("says a read that failed was not read, and leaves out an empty section", () => {
+    const edition = editionOf(homeDeals(), {
+      reads: {
+        range: "failed",
+        done: { data: undefined, stale: false },
+        payments: { summary: pressPayments, failed: true },
+      },
+      now: NOW,
+    });
+    const foot = (key: string) =>
+      edition.sections.find((section) => section.key === key)?.foot;
+    expect(foot("done")).toEqual([t("daily.press.unread")]);
+    expect(foot("payments")).toEqual([t("daily.press.unread")]);
+    expect(titles(edition, "payments")).toEqual([]);
+    expect(foot("meetings")).toEqual([t("daily.week.unread")]);
+    expect(foot("deals")).toBeUndefined();
+    expect(foot("other")).toBeUndefined();
+  });
+
+  it("says payments still loading when the press ran were not read", () => {
+    const edition = editionOf(homeDeals(), {
+      reads: { ...none, payments: "unread" },
+    });
+    expect(
+      edition.sections.find((section) => section.key === "payments")?.foot,
+    ).toEqual([t("daily.press.unread")]);
+  });
+
   it("prints a masked amount as nothing at all", () => {
     const edition = editionOf(
       homeDeals([
@@ -46,85 +201,102 @@ describe("pressEdition", () => {
         dealRow("hidden", "waiting", { amount_masked: true }),
       ]),
     );
-    const deals = edition.columns[2]?.rows ?? [];
+    const deals = columnOf(edition, "deals")?.rows ?? [];
     expect(deals.find(([name]) => name === "Deal open")?.[1]).toContain("€");
     expect(deals.find(([name]) => name === "Deal hidden")?.[1]).not.toMatch(
       /€|\d/,
     );
-  });
-
-  it("adds a table only for a list longer than its column", () => {
-    const few = editionOf(homeDeals([dealRow("a", "waiting")]));
-    expect(few.tables).toEqual([]);
-    const many = editionOf(
-      homeDeals(["a", "b", "c", "d", "e"].map((id) => dealRow(id, "waiting"))),
-    );
-    expect(many.tables.map((table) => table.title)).toEqual([
-      t("daily.page.deals"),
-    ]);
-    expect(many.tables[0]?.rows).toHaveLength(5);
+    const story = edition.sections
+      .find((section) => section.key === "deals")
+      ?.groups.flatMap((group) => group.stories)
+      .find((row) => row.title === "Deal hidden");
+    expect(story).toBeDefined();
+    expect(story?.aside).toBeUndefined();
   });
 
   it("distinguishes leads with nothing due from a failed read", () => {
     const day = homeDeals([], [], {
       leads: { rows: [], folded: { count: 12 }, dormant_count: 45 },
     });
-    expect(editionOf(day).columns[3]?.rows).toEqual([
+    expect(columnOf(editionOf(day), "leads")?.rows).toEqual([
       ["12 more leads, nothing due", ""],
       ["45 dormant leads", ""],
     ]);
-    const failed = editionOf({
-      ...day,
-      sections: { ...day.sections, leads: { state: "failed" } },
-    });
-    expect(failed.columns[3]?.empty).toBe(t("daily.press.unread"));
-    expect(failed.columns[3]?.rows).toEqual([]);
+    const failed = columnOf(
+      editionOf({
+        ...day,
+        sections: { ...day.sections, leads: { state: "failed" } },
+      }),
+      "leads",
+    );
+    expect(failed?.empty).toBe(t("daily.press.unread"));
+    expect(failed?.rows).toEqual([]);
   });
 
   it("prints a failed refresh of a quiet review as unread, not quiet", () => {
     const quiet = homeDeals([], [], {
       review: { coverage: "complete", decisions: [] },
     });
-    const edition = editionOf(quiet, true);
-    expect(edition.headline).toBe(t("home.sentence.unread"));
-    expect(edition.columns[0]?.empty).toBe(t("home.sentence.unread"));
+    const edition = editionOf(quiet, { stale: true });
+    expect(edition.front.headline).toBe(t("home.sentence.unread"));
+    expect(columnOf(edition, "next")?.empty).toBe(t("home.sentence.unread"));
   });
 
-  it("leads with the quiet line and says so when nothing is planned", () => {
+  it("leads with the clear day and says so when nothing is planned", () => {
     const edition = editionOf(
       homeDeals([], [], { review: { coverage: "complete", decisions: [] } }),
     );
-    expect(edition.headline).toBe(t("daily.priority.quiet"));
-    expect(edition.feature.title).toBe(t("daily.week.none"));
-    expect(edition.columns.map((column) => column.rows.length)).toEqual([
+    expect(edition.front.headline).toBe(t("daily.clear.title"));
+    expect(edition.front.feature.title).toBe(t("daily.week.none"));
+    expect(edition.front.columns.map((column) => column.rows.length)).toEqual([
       0, 0, 0, 0,
     ]);
+    expect(edition.sections).toEqual([]);
   });
 });
 
+/** Stands in for a path, which happy-dom has none of; the press only fills it. */
+class NoPath {
+  arc() {}
+  roundRect() {}
+}
+
 /**
- * The words the press draws. jsdom has no canvas, so a context that records
- * each fillText stands in at that boundary; every glyph is five points wide.
+ * The words the press draws, page by page. happy-dom has no canvas, so a
+ * context that records each fillText stands in at that boundary; every glyph
+ * is five points wide.
  */
-function drawnWords(data: HomeDeals): string {
-  const said: string[] = [];
-  const context = {
-    font: "",
-    fillStyle: "",
-    textAlign: "left",
-    scale: () => undefined,
-    fillRect: () => undefined,
-    measureText: (words: string) => ({ width: words.length * 5 }),
-    fillText: (words: string) => {
-      said.push(words);
-    },
-  };
+function drawnPages(
+  data: HomeDeals,
+  options?: Parameters<typeof editionOf>[1],
+): string[][] {
+  const pages = new Map<HTMLCanvasElement, string[]>();
+  const nothing = () => undefined;
+  vi.stubGlobal("Path2D", NoPath);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    () => context as unknown as CanvasRenderingContext2D,
+    function (this: HTMLCanvasElement) {
+      const said = pages.get(this) ?? [];
+      pages.set(this, said);
+      const context = {
+        scale: nothing,
+        translate: nothing,
+        rotate: nothing,
+        save: nothing,
+        restore: nothing,
+        fill: nothing,
+        stroke: nothing,
+        fillRect: nothing,
+        measureText: (words: string) => ({ width: words.length * 5 }),
+        fillText: (words: string) => {
+          said.push(words);
+        },
+      };
+      return context as unknown as CanvasRenderingContext2D;
+    },
   );
   const ink = "#000";
   drawEdition(
-    editionOf(data),
+    editionOf(data, options),
     {
       ink,
       muted: ink,
@@ -136,12 +308,43 @@ function drawnWords(data: HomeDeals): string {
     },
     { serif: "serif", sans: "sans-serif" },
   );
-  return said.join(" | ");
+  return [...pages.values()];
 }
+
+const drawnWords = (data: HomeDeals) => drawnPages(data).flat().join(" | ");
 
 describe("what the press draws", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("draws every word of the inner pages and never cuts one short", () => {
+    const pages = drawnPages(pressLongDay, { reads: full, now: NOW });
+    expect(pages.length).toBeGreaterThan(3);
+    const drawn = pages.slice(1).flat();
+    expect(drawn.filter((words) => words.endsWith("…"))).toEqual([]);
+    const text = drawn.join(" ");
+    const { sections } = editionOf(pressLongDay, { reads: full, now: NOW });
+    for (const section of sections)
+      for (const story of section.groups.flatMap((group) => group.stories))
+        for (const word of [story.title, story.text, story.quote]
+          .join(" ")
+          .split(/\s+/))
+          expect(text).toContain(word);
+  });
+
+  it("names the page each front column goes on at", () => {
+    const pages = drawnPages(pressLongDay, { reads: full, now: NOW });
+    const leads = pages.findIndex(
+      (said, at) => at > 0 && said.includes(t("daily.page.leads")),
+    );
+    expect(pages[0]).toContain(
+      t("daily.press.turn", { page: String(leads + 1) }),
+    );
+    expect(pages.flat()).toContain(
+      t("daily.press.continued", { title: t("daily.page.deals") }),
+    );
   });
   const failed = { state: "failed" as const, failed_sources: ["calendar"] };
 
@@ -154,6 +357,7 @@ describe("what the press draws", () => {
     expect(drawn).toContain(t("daily.press.unread"));
     expect(drawn).not.toContain(t("daily.week.none"));
     expect(drawn).not.toContain(t("daily.priority.quiet"));
+    expect(drawn).not.toContain(t("daily.clear.title"));
   });
 
   it("says a pending review is pending instead of calling the day quiet", () => {
@@ -190,6 +394,14 @@ describe("what the press draws", () => {
     );
     expect(drawn).toContain("Deal hidden");
     expect(drawn).not.toMatch(/€/);
+  });
+});
+
+describe("feedMs", () => {
+  it("gives every page its time, and stops growing at a pile's height", () => {
+    expect(feedMs(3)).toBeGreaterThan(feedMs(1));
+    expect(feedMs(60)).toBe(feedMs(40));
+    expect(feedMs(60)).toBeLessThan(9_000);
   });
 });
 

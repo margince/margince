@@ -15,7 +15,13 @@ import {
   identifierNumber,
 } from "../../format/format";
 import { useNow } from "../../format/now";
-import { useLocale, usePlural, useT } from "../../i18n";
+import {
+  type Locale,
+  type Translator,
+  useLocale,
+  usePlural,
+  useT,
+} from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
 import { valueFor } from "../../lib/labelfor";
 import {
@@ -29,7 +35,7 @@ import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
-import { entrySentence } from "./daily.model";
+import { entrySentence, type Said } from "./daily.model";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { FoldedLine, WaitingLines } from "./home.leads";
@@ -159,7 +165,7 @@ function DormantLine({ count }: Readonly<{ count: number }>) {
 
 type Fold = NonNullable<HomeDeals["leads"]["folded"]>;
 
-function contextLeads(full: boolean, quiet: boolean, folded?: Fold) {
+export function contextLeads(full: boolean, quiet: boolean, folded?: Fold) {
   if (full) return folded?.entries ?? [];
   if (!quiet) return [];
   return (folded?.entries ?? [])
@@ -171,7 +177,7 @@ function contextLeads(full: boolean, quiet: boolean, folded?: Fold) {
 
 type Prospects = NonNullable<HomeDeals["leads"]["prospects"]>;
 
-function prospectCards(
+export function prospectCards(
   quiet: boolean,
   shown: Prospects,
   leads?: HomeDeals["leads"],
@@ -196,14 +202,13 @@ const previewLabels = {
   inquiry: "daily.leads.inquiry",
 } as const;
 
-function QuietLeadLabel({
-  row,
-  word,
-}: Readonly<{ row: Prospects[number]; word?: string }>) {
-  const t = useT();
-  const zone = useViewerZone();
-  const { locale } = useLocale();
-
+/** The word over a lead with no action due: how it reached the reader, or its assessment. */
+export function quietLeadLabel(
+  row: Prospects[number],
+  t: Translator,
+  locale: Locale,
+  zone: string,
+): string | null | undefined {
   const shared = row.shared_email_at;
   return shared
     ? t("daily.leads.shared", {
@@ -221,7 +226,24 @@ function QuietLeadLabel({
             year: identifierNumber(row.activity_year),
           })
         : null
-      : word;
+      : leadAssessment(row, t)?.word;
+}
+
+/** The sentence on such a lead, and whether Margince wrote it. */
+export function quietLeadSay(
+  row: Prospects[number],
+  t: Translator,
+): Said | undefined {
+  const reason = row.assessment_reason?.trim();
+  if (reason)
+    return { text: leadAssessment(row, t)?.driver ?? reason, voice: true };
+  if (row.shared_email_at)
+    return { text: t("daily.leads.recipient"), voice: true };
+  const basis =
+    row.preview_basis && row.preview_basis !== "shared"
+      ? valueFor(previewLabels, row.preview_basis, undefined)
+      : undefined;
+  return basis ? { text: t(basis), voice: false } : undefined;
 }
 
 function QuietLeadCard({
@@ -229,28 +251,22 @@ function QuietLeadCard({
   prospect = false,
 }: Readonly<{ row: Prospects[number]; prospect?: boolean }>) {
   const t = useT();
-  const assessment = leadAssessment(row, t);
-  const shared = row.shared_email_at;
-  const basis =
-    row.preview_basis && row.preview_basis !== "shared"
-      ? valueFor(previewLabels, row.preview_basis, undefined)
-      : undefined;
-  const reason = row.assessment_reason?.trim();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const said = quietLeadSay(row, t);
 
   return (
     <li>
       <AppLink
         href={leadHref(row)}
         className="daily-lead-card"
-        data-tone={assessment?.tone}
+        data-tone={leadAssessment(row, t)?.tone}
       >
         <span className="daily-lead-card-top">
           <span className="daily-lead-state">
-            {prospect ? (
-              t("daily.leads.revisit")
-            ) : (
-              <QuietLeadLabel row={row} word={assessment?.word} />
-            )}
+            {prospect
+              ? t("daily.leads.revisit")
+              : quietLeadLabel(row, t, locale, zone)}
           </span>
           {prospect && <CardScore score={row.score} />}
         </span>
@@ -261,17 +277,11 @@ function QuietLeadCard({
             {[row.title, row.company].filter(Boolean).join(" · ")}
           </span>
         )}
-        {shared && !reason ? (
-          <span className="daily-lead-say t-voice">
-            {t("daily.leads.recipient")}
+        {said && (
+          <span className={`daily-lead-say${said.voice ? " t-voice" : ""}`}>
+            {said.text}
           </span>
-        ) : reason ? (
-          <span className="daily-lead-say t-voice">
-            {assessment?.driver ?? reason}
-          </span>
-        ) : basis ? (
-          <span className="daily-lead-say">{t(basis)}</span>
-        ) : null}
+        )}
       </AppLink>
     </li>
   );

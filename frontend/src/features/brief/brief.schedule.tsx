@@ -18,7 +18,6 @@ import type { Worklist, WorklistItem } from "../worklist/worklist.queries";
 import "./brief.css";
 
 type MeetingRoom = components["schemas"]["WorklistMeetingRoom"];
-type ContactEmployer = components["schemas"]["ContactEmployer"];
 
 // Calendar context is drawn from the same loaded agenda, with explicit partial states.
 export const MEETING = "meeting";
@@ -87,10 +86,7 @@ export function MeetingRow({
       </span>
       <span className="rail-schedule-what">
         <MeetingTitle item={item} onOpenMeeting={onOpenMeeting} />
-        <MeetingWho
-          company={item.contact?.employer}
-          room={item.room ?? roomOfContact(item)}
-        />
+        <MeetingWho item={item} />
         {(startsIn || needsPrep) && (
           <span className="rail-schedule-meta">
             {startsIn && <span className="t-caption">{startsIn}</span>}
@@ -114,20 +110,25 @@ export function MeetingRow({
 }
 
 /**
- * Who a meeting is with: the account, then the outside contacts, as the same
- * linked chips a task card names its records with. Outside addresses and how
- * many more there are follow as text. Colleagues are left out, because every
- * meeting here has them and the reader is asking which customer it is.
+ * Who a meeting is with: the account, the outside contacts, outside addresses
+ * and how many more there are. Colleagues are left out, because every meeting
+ * here has them and the reader is asking which customer it is.
  */
-function MeetingWho({
-  company,
-  room,
-}: Readonly<{ company?: ContactEmployer; room?: MeetingRoom }>) {
-  const contacts = room?.participants ?? [];
-  const outside = (room?.other_participants ?? []).filter(
-    (other) => other.kind !== "colleague",
-  );
-  const more = room?.participants_more ?? 0;
+export function meetingGuests(item: WorklistItem) {
+  const room: MeetingRoom | undefined = item.room ?? roomOfContact(item);
+  return {
+    company: item.contact?.employer,
+    contacts: room?.participants ?? [],
+    outside: (room?.other_participants ?? []).filter(
+      (other) => other.kind !== "colleague",
+    ),
+    more: room?.participants_more ?? 0,
+  };
+}
+
+/** The guests as the same linked chips a task card names its records with. */
+function MeetingWho({ item }: Readonly<{ item: WorklistItem }>) {
+  const { company, contacts, outside, more } = meetingGuests(item);
   if (!company && contacts.length === 0 && outside.length === 0 && more === 0) {
     return null;
   }
