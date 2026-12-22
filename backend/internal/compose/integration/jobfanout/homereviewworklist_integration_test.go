@@ -27,6 +27,14 @@ import (
 
 // Home and the Worklist read one personal review. A paused first deal gives up
 // its place on Home, so it must not keep the top of the Worklist either.
+func secondReviewDeal(t *testing.T, re *runnerEnv, stages apptest.SeededStages) {
+	t.Helper()
+
+	if status := re.Call(t, http.MethodPost, "/v1/deals", integration.AnyMap{"name": "Birch renewal", "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "source": "manual"}, nil, nil); status != http.StatusCreated {
+		t.Fatalf("create second deal returned %d", status)
+	}
+}
+
 func TestTheWorklistDropsAPausedFirstDealAsHomeDoes(t *testing.T) {
 	t.Parallel()
 	re := setupRunner(t)
@@ -35,10 +43,7 @@ func TestTheWorklistDropsAPausedFirstDealAsHomeDoes(t *testing.T) {
 	now := time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)
 	stages := apptest.DiscoverSeededPipeline(t, re.AppEnv)
 	apptest.CreateOpenDeal(t, re.AppEnv, stages)
-	var second crmcontracts.Deal
-	if status := re.Call(t, http.MethodPost, "/v1/deals", integration.AnyMap{"name": "Birch renewal", "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "source": "manual"}, nil, &second); status != http.StatusCreated {
-		t.Fatalf("create second deal returned %d", status)
-	}
+	secondReviewDeal(t, re, stages)
 	// A close date in the past puts both deals in the Worklist's at-risk lane.
 	// The create refuses a past date, so it is set in the table.
 	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE deal SET expected_close_date = $1 WHERE status = 'open'`, clocktest.Now(t).AddDate(0, 0, -3).Format(time.DateOnly)); err != nil {

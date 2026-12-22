@@ -175,13 +175,12 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 		if err := day.loadSlots(ctx, tx, key); err != nil || day.latest != "" {
 			return err
 		}
-		// A click just before midnight belongs to the same seller. Use today's
-		// evidence if no newer review has taken its place.
+		// Use today's evidence for a pending click or recovery from yesterday.
 		previous := reviewDay{local: day.local}
 		if err := previous.loadSlots(ctx, tx, spec.TriggerRef(calendarDate(day.local).AddDate(0, 0, -1), user)); err != nil {
 			return err
 		}
-		if previous.requestedRun(trigger) {
+		if previous.requestedRun(trigger) || (trigger == previous.retry && previous.admits(trigger, stamp)) {
 			day = previous
 		}
 		return nil

@@ -7,20 +7,28 @@ package jobfanout
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -45,10 +53,11 @@ func TestHomeReviewRechecksAnErasureDuringTheModelCall(t *testing.T) {
 			if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
 				t.Fatalf("permission: %d", status)
 			}
-			deal := apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+			stages := apptest.DiscoverSeededPipeline(t, re.AppEnv)
+			deal := apptest.CreateOpenDeal(t, re.AppEnv, stages)
 			now := time.Date(2026, 1, 5, 4, 0, 0, 0, time.UTC)
 			if scenario == "partial" {
-				apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+				secondReviewDeal(t, re, stages)
 			}
 			mail := createPrivateMail(t, re, true)
 			if linked {
@@ -86,6 +95,26 @@ func TestHomeReviewRechecksAnErasureDuringTheModelCall(t *testing.T) {
 	}
 }
 
+func checkNextSlot(t *testing.T, re *runnerEnv, at, want time.Time) {
+	t.Helper()
+	reader, err := compose.IdentityService(re.pool).AuthenticateAgentByID(re.wsCtx, re.passportID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := compose.NewAttentionService(re.pool, approvals.NewService(compose.InstallationDB(re.pool)), func() time.Time { return at })
+	req := httptest.NewRequestWithContext(principal.WithActor(re.wsCtx, reader.Principal()), http.MethodGet, "/v1/home/deals", nil)
+	w := httptest.NewRecorder()
+	attention.NewHandlers(service).GetHomeDeals(w, req)
+	var home crmcontracts.HomeDeals
+	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &home) != nil || home.Review == nil || home.Review.Coverage != crmcontracts.HomeReviewCoveragePending || home.Review.AsOf != nil {
+		t.Fatalf("expected pending review: %d %+v", w.Code, home.Review)
+	}
+	next := home.Review.NextReview
+	if (next == nil) != want.IsZero() || (next != nil && !next.Equal(want)) {
+		t.Errorf("next check %v want %v", next, want)
+	}
+}
+
 func TestHomeReviewReplacesASupersededLastSlotOnlyOnce(t *testing.T) {
 	t.Parallel()
 	for _, again := range []bool{false, true} {
@@ -106,9 +135,14 @@ func TestHomeReviewReplacesASupersededLastSlotOnlyOnce(t *testing.T) {
 			}
 			edits := []string{"New details", "Changed again"}
 			client := purgeDuringAnswer{re.brain, func() {
+				if len(edits) == 0 {
+					t.Fatal("unexpected model call")
+				}
+				now := at.Add(time.Duration(2-len(edits)) * 10 * time.Minute)
 				change(edits[0])
 				edits = edits[1:]
 				write("SELECT bump_home_access_version()")
+				checkNextSlot(t, re, now, time.Time{})
 			}}
 			path, err := compose.NewLocalModelPath(ai.FakeRoutingConfig(), ai.WithHarnessClient(ai.ProviderFake, client), ai.WithoutResultCache())
 			if err != nil {
@@ -124,19 +158,7 @@ func TestHomeReviewReplacesASupersededLastSlotOnlyOnce(t *testing.T) {
 			}
 			tick(racing, 0)
 			checkAdvice(t, re, at, hiddenAdvice, 2)
-			if err := database.WithTx(seller, re.pool, func(tx pgx.Tx) error {
-				read, err := sellerday.HomeReviewTx(seller, tx, at)
-				if err != nil {
-					return err
-				}
-				next, err := read.NextCheck(seller, tx, at)
-				if err == nil && (next == nil || !next.Equal(at.Add(10*time.Minute))) {
-					t.Errorf("next check %v", next)
-				}
-				return err
-			}); err != nil {
-				t.Fatal(err)
-			}
+			checkNextSlot(t, re, at, at.Add(10*time.Minute))
 			if _, limited := errors.AsType[*sellerday.RefreshLimit](scheduler.Refresh(seller, at.Add(9*time.Minute))); !limited {
 				t.Fatal("manual refresh borrowed recovery capacity")
 			}
@@ -156,5 +178,38 @@ func TestHomeReviewReplacesASupersededLastSlotOnlyOnce(t *testing.T) {
 				t.Fatalf("jobs=%d err=%v", count, err)
 			}
 		})
+	}
+}
+
+func TestHomeReviewClaimsAPendingRecoveryAcrossMidnight(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	setReviewHours(t, re)
+	if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("grant: %d", status)
+	}
+	apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	var passport ids.PassportID
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review'`).Scan(&passport.UUID); err != nil {
+		t.Fatal(err)
+	}
+	// Midnight in Kolkata falls at 18:30 UTC.
+	due := time.Date(2026, 1, 6, 18, 29, 0, 0, time.UTC)
+	spec := runner.HomeReviewSpec()
+	trigger := spec.TriggerRef(due, re.sessionUser(t)) + "/superseded"
+	ctx := principal.SystemActing(re.wsCtx, "system:agent_scheduler")
+	if err := database.WithTx(ctx, re.pool, func(tx pgx.Tx) error { return runner.EnqueueJobTx(ctx, tx, spec.Name, trigger, &passport, due) }); err != nil {
+		t.Fatal(err)
+	}
+	re.brain.Script(reviewAnswer)
+	svc := re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	now := due.Add(2 * time.Minute)
+	if err := svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
+	var count int
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM runner_job WHERE agent_spec='home_review'`).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("jobs=%d err=%v", count, err)
 	}
 }

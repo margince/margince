@@ -56,6 +56,8 @@ func (d *reviewDay) keys(key string) {
 	d.recovery = []string{key + "/recover/1", key + "/recover/2"}
 }
 
+const reviewBusySQL = `status='queued' OR (status='running' AND (due_at>@cutoff OR EXISTS (SELECT FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref AND ar.status='running' AND ar.created_at>@cutoff)))`
+
 func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error {
 	d.keys(key)
 	extra := slices.Concat(d.extras, d.recovery)
@@ -65,7 +67,7 @@ func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error 
  coalesce((array_agg(trigger_ref ORDER BY due_at DESC,trigger_ref))[1],''),
  max(due_at) FILTER (WHERE trigger_ref=ANY(@extra::text[]) OR trigger_ref=@retry),
  coalesce((array_agg(status='done' AND EXISTS (SELECT FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref AND ar.status='completed') ORDER BY due_at DESC,trigger_ref))[1],false),
- coalesce(bool_or(status='queued' OR (status='running' AND (due_at>@cutoff OR EXISTS (SELECT FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref AND ar.status='running' AND ar.created_at>@cutoff)))),false)
+ coalesce(bool_or(`+reviewBusySQL+`),false)
  FROM runner_job WHERE agent_spec=@agentSpec AND trigger_ref=ANY(@refs::text[])`, pgx.NamedArgs{
 		"regular": d.triggers, "manual": d.manualHours, "extra": extra, "retry": d.retry, "refs": append(slices.Concat(d.triggers, d.manualHours, extra), d.retry),
 		"agentSpec": runner.HomeReviewSpec().Name, "cutoff": d.local.Add(-15 * time.Minute),
@@ -119,6 +121,9 @@ func (d reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp review
 	window, err := d.window(ctx, tx, ref, stamp)
 	if err != nil {
 		return "", err
+	}
+	if window.busy {
+		return "", nil
 	}
 	if window.wait > 0 {
 		trigger = ""
@@ -247,6 +252,9 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 			if err != nil {
 				return err
 			}
+			if window.busy {
+				return nil
+			}
 			if window.wait > 0 {
 				return &RefreshLimit{RetryAfter: window.wait}
 			}
@@ -267,6 +275,7 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 type reviewWindow struct {
 	wait    time.Duration
 	retryAt *time.Time
+	busy    bool
 }
 
 // A zone change must not refill either allowance. The retry belongs to the
@@ -282,23 +291,23 @@ func (d reviewDay) window(ctx context.Context, tx pgx.Tx, ref func(time.Time) st
 		keys = append(keys, day.recovery...)
 		retries = append(retries, day.retry)
 	}
+	var window reviewWindow
 	var oldest, conflict *time.Time
 	err := tx.QueryRow(ctx, `WITH recent AS (
- SELECT trigger_ref,due_at,status,passport_id,trigger_ref=ANY(@retries::text[]) AS retry
+ SELECT trigger_ref,due_at,status,passport_id,`+reviewBusySQL+` AS busy,trigger_ref=ANY(@retries::text[]) AS retry
  FROM runner_job WHERE agent_spec=@spec AND trigger_ref=ANY(@keys::text[]) AND due_at>@since
 ), latest AS (SELECT * FROM recent ORDER BY due_at DESC,trigger_ref LIMIT 1)
-SELECT (SELECT due_at FROM recent WHERE NOT retry ORDER BY due_at DESC OFFSET @offset LIMIT 1),
+SELECT EXISTS(SELECT FROM recent WHERE busy), (SELECT due_at FROM recent WHERE NOT retry ORDER BY due_at DESC OFFSET @offset LIMIT 1),
  (SELECT l.due_at FROM latest l JOIN agent_run a USING(trigger_ref)
   WHERE l.status='done' AND l.passport_id=@passport AND a.status='degraded'
   AND a.degrade_reason=@superseded AND NOT EXISTS (SELECT FROM recent WHERE retry)
   AND NOT EXISTS (SELECT FROM runner_job WHERE agent_spec=@spec AND trigger_ref=@todayRetry))`,
 		pgx.NamedArgs{"keys": append(keys, retries...), "retries": retries, "spec": runner.HomeReviewSpec().Name,
-			"since": d.local.Add(-24 * time.Hour), "offset": len(d.triggers) + len(d.extras) - 1,
-			"passport": stamp.passport, "todayRetry": d.retry, "superseded": runner.ReasonReviewSuperseded}).Scan(&oldest, &conflict)
+			"cutoff": d.local.Add(-15 * time.Minute), "since": d.local.Add(-24 * time.Hour), "offset": len(d.triggers) + len(d.extras) - 1,
+			"passport": stamp.passport, "todayRetry": d.retry, "superseded": runner.ReasonReviewSuperseded}).Scan(&window.busy, &oldest, &conflict)
 	if err != nil {
 		return reviewWindow{}, err
 	}
-	var window reviewWindow
 	if oldest != nil {
 		window.wait = oldest.Add(24 * time.Hour).Sub(d.local)
 	}
@@ -324,7 +333,7 @@ func (r Read) NextCheck(ctx context.Context, tx pgx.Tx, now time.Time) (*time.Ti
 	ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), user) }
 	day.keys(ref(day.local))
 	window, err := day.window(ctx, tx, ref, r.stamp)
-	if err != nil {
+	if err != nil || window.busy {
 		return nil, err
 	}
 	if window.retryAt != nil {
