@@ -1088,7 +1088,10 @@
     flex-wrap: wrap;
     justify-content: center;
   }
+  /* Its own line, so "Review requested" taking the time's place never pulls
+     it up beside the date. */
   .daily-prepared {
+    flex-basis: 100%;
     justify-content: center;
   }
   .daily-refresh-error {

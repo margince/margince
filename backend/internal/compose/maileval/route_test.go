@@ -163,3 +163,55 @@ func TestOwnerReplayRequiresEvidenceAndCompleteCharges(t *testing.T) {
 		}
 	}
 }
+
+func TestPartialMailSkipsOnlyReviewsThatCannotSettleWork(t *testing.T) {
+	for _, tc := range []struct {
+		name, role, direction          string
+		flags                          Signals
+		disputed, partial, local, skip bool
+	}{
+		{"unattributed calendar", "unknown", "inbound", Signals{"calendar": true}, true, true, false, true},
+		{"list", "list", "inbound", Signals{}, false, true, false, true},
+		{"bulk", "direct", "inbound", Signals{"bulk": true}, false, true, false, true},
+		{"complete list", "list", "inbound", Signals{}, false, false, false, false},
+		{"complete calendar", "unknown", "inbound", Signals{"calendar": true}, true, false, false, false},
+		{"local work", "unknown", "inbound", Signals{"calendar": true}, true, true, true, false},
+		{"participant", "direct", "inbound", Signals{"calendar": true}, true, true, false, false},
+		{"reply", "unknown", "inbound", Signals{"calendar": true, "reply": true}, true, true, false, false},
+		{"sent", "unknown", "outbound", Signals{"calendar": true, "sent": true}, true, true, false, false},
+		{"document", "unknown", "inbound", Signals{"calendar": true, "document": true}, true, true, false, false},
+		{"ordinary", "unknown", "inbound", Signals{}, false, true, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := OwnerEvidence{Readable: true, Direction: tc.direction, Role: tc.role, Flags: tc.flags, Partial: tc.partial, LocalWork: tc.local}
+			called := errors.New("dispatched")
+			got, err := SelectOwnerMail(e, tc.disputed, func(OwnerStage, OwnerStage) (OwnerVote, error) { return OwnerVote{}, called })
+			if !tc.skip {
+				if !errors.Is(err, called) {
+					t.Fatalf("expected dispatch, got %v", err)
+				}
+				return
+			}
+			if err != nil || got != (Ranking{Work: "no", Protection: labelAbstain, ActionCandidate: "no"}) {
+				t.Fatalf("got %+v, %v", got, err)
+			}
+			for _, topic := range []string{"business", "personal", "legal", "assignment"} {
+				e.Partial = false
+				reviewed, err := SelectOwnerMail(e, tc.disputed, func(OwnerStage, OwnerStage) (OwnerVote, error) {
+					return OwnerVote{Work: "yes", Action: "yes", Protection: "no", Topic: topic}, nil
+				})
+				if err != nil || reviewed.Work != got.Work || reviewed.ActionCandidate != got.ActionCandidate {
+					t.Fatalf("%s review changed work or action: %+v, %v", topic, reviewed, err)
+				}
+			}
+		})
+	}
+}
+
+func TestPartialCalendarPreservesProtectionWithoutReview(t *testing.T) {
+	e := OwnerEvidence{Readable: true, Partial: true, Role: labelUnknown, Direction: labelInbound, Flags: Signals{"calendar": true, "security": true}}
+	got, err := SelectOwnerMail(e, true, nil)
+	if err != nil || got.Protection != labelYes || got.Work != "no" || got.ActionCandidate != "no" {
+		t.Fatalf("protected calendar: %+v, %v", got, err)
+	}
+}

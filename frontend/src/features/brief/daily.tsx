@@ -358,12 +358,16 @@ export function DailyHead({
             </span>
             {data && (
               <span className="daily-prepared">
-                <DailyPrepared data={data} />
                 {!folded &&
-                  data.review &&
-                  data.review.coverage !== "unavailable" && (
-                    <DailyRefresh key={data.review.as_of} />
-                  )}
+                data.review &&
+                data.review.coverage !== "unavailable" ? (
+                  <DailyRefresh
+                    key={data.review.as_of}
+                    prepared={<DailyPrepared data={data} />}
+                  />
+                ) : (
+                  <DailyPrepared data={data} />
+                )}
               </span>
             )}
           </p>
