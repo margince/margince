@@ -298,6 +298,7 @@ type ReviewCounts struct {
 	Current, Previous, Hidden, Missing int
 }
 
+// ReviewCounts uses the same access proof as Home so a delayed refresh need not count as lost advice.
 func (s Scheduler) ReviewCounts(ctx context.Context, now time.Time) (ReviewCounts, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return ReviewCounts{}, err
