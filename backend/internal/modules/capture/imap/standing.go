@@ -123,14 +123,7 @@ func dialLogin(ctx context.Context, creds Credentials) (*imapclient.Client, net.
 	}
 	//craft:ignore swallowed-errors SetDeadline only errors on a closed conn; we just dialed it, and a failure surfaces as the next read timing out
 	_ = tlsConn.SetDeadline(time.Now().Add(pullDeadline))
-	client := imapclient.New(tlsConn, &imapclient.Options{})
-	announceClient(client)
-	if err := client.Login(creds.Email, creds.Password).Wait(); err != nil {
-		//craft:ignore swallowed-errors best-effort close of a session whose login already failed — the rejection is the error to report
-		_ = client.Close()
-		return nil, nil, ErrLoginRejected
-	}
-	return client, tlsConn, nil
+	return openSession(ctx, tlsConn, creds)
 }
 
 // announceClient sends the RFC 2971 ID, which is how a mailbox provider names
@@ -172,14 +165,13 @@ func (c *Connector) authenticateStanding(ctx context.Context, req connector.Auth
 	if err != nil {
 		return nil, err
 	}
-	client, _, err := c.dial(ctx, creds)
+	client, _, end, err := c.boundedSession(ctx, creds, pullDeadline)
 	if err != nil {
 		return nil, err
 	}
 	//craft:ignore swallowed-errors best-effort logout of the probe session — the login already proved the credentials
 	_ = client.Logout().Wait()
-	//craft:ignore swallowed-errors best-effort close of the probe session on the success path — nothing left to read from it
-	_ = client.Close()
+	end()
 	if creds.SMTP != nil {
 		if err := c.checkSMTP(ctx, creds); err != nil {
 			return nil, err
@@ -207,15 +199,16 @@ func (c *Connector) syncStanding(ctx context.Context, auth connector.Auth, curso
 		return nil, err
 	}
 
-	client, netConn, err := c.dial(ctx, creds)
+	// The bound the client cannot clear. Without it, a server answering each
+	// command within 30s holds this pull and its worker indefinitely.
+	client, netConn, end, err := c.boundedSession(ctx, creds, pullDeadline)
 	if err != nil {
 		return nil, err
 	}
 	defer func() {
-		//craft:ignore swallowed-errors best-effort logout+close at the end of a completed pull; the sync result is already decided
+		//craft:ignore swallowed-errors best-effort logout at the end of a completed pull; the sync result is already decided
 		_ = client.Logout().Wait()
-		//craft:ignore swallowed-errors best-effort close — see above
-		_ = client.Close()
+		end()
 	}()
 	// The standing connector is a registry singleton serving every IMAP
 	// connection, so all per-pull state lives on this local, never on c —
@@ -227,20 +220,6 @@ func (c *Connector) syncStanding(ctx context.Context, auth connector.Auth, curso
 		// A connection that will not take a deadline is not one to sync on.
 		return nil, fmt.Errorf("imap: arming the read deadline: %w", errors.Join(ErrUnreachable, err))
 	}
-	// The bound the client cannot clear. Everything below is the select+fetch
-	// phase, and the deadline armed above stops bounding it at the first
-	// response read — so without this a server answering every command inside
-	// its own 30s keeps this pull, and the worker running it, for as long as
-	// it likes. A standing connector is one registry singleton serving every
-	// mailbox.
-	defer abortAfter(netConn, pullDeadline, c.phaseTimerOr())()
-	// A cancelled pull ends the same way: closing the connection fails the
-	// command in flight, which no context reaches inside go-imap.
-	defer context.AfterFunc(ctx, func() {
-		//craft:ignore swallowed-errors the close IS the cancellation; the command in flight reports the failure
-		_ = netConn.Close()
-	})()
-
 	selData, err := client.Select(creds.Mailbox, &imapv2.SelectOptions{ReadOnly: true}).Wait()
 	if err != nil {
 		return nil, cancelledOr(ctx, fmt.Errorf("imap: selecting mailbox %q: %w", creds.Mailbox, ErrUnreachable))
@@ -254,6 +233,8 @@ func (c *Connector) syncStanding(ctx context.Context, auth connector.Auth, curso
 	if err != nil {
 		return nil, cancelledOr(ctx, err)
 	}
+
+	liftReadBudget(netConn)
 
 	// A mailbox-identity change, a generation change, or a first sync
 	// re-anchors with the bounded recent window — never a full mailbox walk
