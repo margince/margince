@@ -20,7 +20,8 @@ import (
 // §3 tunables (spec parameter registry names in comments).
 const (
 	leadScoreMax              = 100 // LEADSCORE_MAX
-	behavioralHalflifeDays    = 14  // LEADSCORE_BEHAVIORAL_HALFLIFE_DAYS
+	behavioralHalflifeDays    = 14.0
+	meetingHalflifeDays       = 60.0
 	fitDecisionMakerPoints    = 15
 	fitHighIntentSourcePoints = 20
 	fitLowIntentSourcePenalty = -5
@@ -31,7 +32,31 @@ const (
 	behavioralEmailOpenPoints = 2
 )
 
-var decisionMakerTitle = regexp.MustCompile(`(?i)(chief|vp|head|director|founder|owner|c[a-z]o)\b`)
+// An assistant’s title may name the executive they support.
+var (
+	pastRole           = regexp.MustCompile(`(?i)\b(former|retired)\b[^,|;/]*`)
+	functionalOwner    = regexp.MustCompile(`(?i)\b(product|process|service|data|system|platform|project|application|account|business process)[ -]+owner\b`)
+	supportTitle       = regexp.MustCompile(`(?i)\b([ep]a to|assistant|assistent(in)?|assistenz|secretary|intern|trainee|office of|chief of staff)\b`)
+	decisionMakerTitle = regexp.MustCompile(`(?i)\b(chief|[es]?vp|president|(?:co[- ]?)?founder|cco|managing director|general director|geschäftsführer(in)?|ceo|cfo|coo|cto|cio|cmo|cro|cpo|cso|cdo|cho|clo|chro|ciso|owner)\b`)
+	departmentTitle    = regexp.MustCompile(`(?i)\b(head|director|general manager|department lead|team lead|(vertriebs|abteilungs|bereichs|team|geschäfts)?leiter(in)?)\b`)
+	managerTitle       = regexp.MustCompile(`(?i)\b(manager|product[ -]owner|projektleiter(in)?)\b`)
+)
+
+func titleFactor(title string) ScoreFactor {
+	title = pastRole.ReplaceAllString(title, "")
+	switch {
+	case title == "" || supportTitle.MatchString(title):
+		return ScoreFactor{}
+	case decisionMakerTitle.MatchString(functionalOwner.ReplaceAllString(title, "")):
+		return ScoreFactor{Factor: "decision_maker_title", Points: fitDecisionMakerPoints}
+	case departmentTitle.MatchString(title):
+		return ScoreFactor{Factor: "department_lead_title", Points: 10}
+	case managerTitle.MatchString(title):
+		return ScoreFactor{Factor: "manager_title", Points: 5}
+	default:
+		return ScoreFactor{}
+	}
+}
 
 // BehavioralSignal is one lead-linked engagement event; Kind names the
 // §3.1 base-point row.
@@ -118,8 +143,8 @@ var behavioralBasePoints = map[string]float64{
 func ScoreLeadDetail(title string, intent SourceIntent, signals []BehavioralSignal, now time.Time) LeadScoring {
 	var factors []ScoreFactor
 
-	if title != "" && decisionMakerTitle.MatchString(title) {
-		factors = append(factors, ScoreFactor{Factor: "decision_maker_title", Points: fitDecisionMakerPoints})
+	if role := titleFactor(title); role.Points > 0 {
+		factors = append(factors, role)
 	}
 	switch intent {
 	case SourceIntentHigh:
@@ -140,14 +165,15 @@ func ScoreLeadDetail(title string, intent SourceIntent, signals []BehavioralSign
 		}
 		// A booking dated ahead scores its base value: decay over a negative age would grow it.
 		days := max(now.Sub(signal.OccurredAt).Hours()/24, 0)
-		decayed := base * math.Exp2(-days/behavioralHalflifeDays)
+		halfLife := behavioralHalflifeDays
+		if signal.Kind == "meeting_booked" || signal.Kind == "meeting_held" {
+			halfLife = meetingHalflifeDays
+		}
+		decayed := base * math.Exp2(-days/halfLife)
 		ix, seen := perKind[signal.Kind]
 		if !seen {
 			ix = len(factors)
 			perKind[signal.Kind] = ix
-			// BasePoints is the undecayed weight, so a reader can render the
-			// decay as arithmetic (`raw · 2^(−days/14)`) rather than being
-			// handed a number to take on faith (AC-leads-4/10).
 			factors = append(factors, ScoreFactor{Factor: signal.Kind, BasePoints: base})
 		}
 		factors[ix].Points += decayed

@@ -14,7 +14,6 @@ type Assessed = Pick<
   | "assessment_reason"
   | "lead_intent"
   | "reply_due"
-  | "title"
 >;
 
 const intentLabels = {
@@ -105,25 +104,6 @@ function purposeLabel(lead: Assessed) {
     : engagement || intent;
 }
 
-function assessmentDriver(
-  lead: Assessed,
-  purpose: MessageKey | undefined,
-  reason: MessageKey,
-  t: Translator,
-) {
-  const saved = lead.assessment_reason?.trim();
-  if (saved) return saved;
-  const title = lead.title?.trim();
-  if (
-    title &&
-    !purpose &&
-    (lead.assessment_status === "review" ||
-      lead.assessment_status === "prospect")
-  )
-    return t("lead.assessment.roleWhy", { title });
-  return t(reason);
-}
-
 export function leadAssessment(lead: Assessed, t: Translator) {
   if (lead.reply_due && allowsReplyClock(lead)) {
     return {
@@ -140,7 +120,7 @@ export function leadAssessment(lead: Assessed, t: Translator) {
   const tone: "danger" | "neutral" =
     status === "delivery_failed" ? "danger" : "neutral";
   const word = purpose && status === "review" ? purpose : label;
-  const driver = assessmentDriver(lead, purpose, reason, t);
+  const driver = lead.assessment_reason?.trim() || t(reason);
   return {
     wordKey: word,
     word: t(word),

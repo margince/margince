@@ -283,7 +283,7 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
 
     // A decayed factor puts the decay rule in the foot, once for the card.
     const foot = await screen.findByText(
-      "46 in total · activity points halve every 14 days",
+      "46 in total · Meeting points halve every 60 days. Other activity points halve every 14 days.",
     );
     // Scoped to the score card: the readings behind the Focus card name the same
     // factors as what Fit and Engagement rest on.
