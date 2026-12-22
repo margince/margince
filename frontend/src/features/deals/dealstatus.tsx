@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ReviewConversation } from "../../components/tasknextsteps.review";
-import { Badge, Button } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import {
   FocusCard,
@@ -15,7 +15,8 @@ import {
 } from "../../design-system/focuscard";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { useNow } from "../../format/now";
-import { type Translator, useLocale, useT } from "../../i18n";
+import { type Translator, useLocale, usePlural, useT } from "../../i18n";
+import { useCompanyZone } from "../../lib/companyzone";
 import { unwrap } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { setAsideSnooze, useSetAsideWords } from "../../lib/setasidewords";
@@ -33,8 +34,8 @@ import {
   SignalStrip,
   WrittenBy,
 } from "../records/record360";
-import { moveWords } from "./deal360/dealfocusmap";
 import type { DealStandingHead } from "./deal360/dealhowitstands";
+import { moveWords } from "./deal360/dealmovestep";
 import { dealVerdictTone, verdictSourceCount } from "./deal360/dealstanding";
 import { ReminderDone, reminderToComplete } from "./dealmoveverb";
 import { useDealSignals } from "./dealsignals";
@@ -58,6 +59,8 @@ type DealRef = Readonly<{ id: string; name: string; stalled?: boolean }>;
  *  step cites, and what it rests on. */
 export type DealMoveFocus = Readonly<{
   step?: FocusStep;
+  // The task the step is, by the row that says who worded its title.
+  taskId?: string;
   statement?: string;
   about: readonly (string | null | undefined)[];
   evidence?: FocusEvidence;
@@ -110,6 +113,9 @@ export function DealStatusCardPanel({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
+  const plural = usePlural();
+  const companyZone = useCompanyZone();
+  const rowWords = { t, plural, locale, zone, companyZone, now };
   // `story` is required on the wire, so a loaded card without one is not the
   // shape the contract promises; saying so beats a verdict nobody reached.
   const read = card
@@ -121,14 +127,14 @@ export function DealStatusCardPanel({
       );
   // Home's row for this deal, in place of the card's own verdict line.
   const head = card?.home_row
-    ? homeRowHead(card.home_row, read, { t, locale, zone, now })
+    ? homeRowHead(card.home_row, read, rowWords)
     : read;
   // With Home's row the page holds one recommendation: its step is the row's
   // action, and the card's own move is not read.
   const move: DealMoveFocus & Readonly<{ failure?: Error | null }> =
     card?.home_row
       ? {
-          ...homeRowMove(card.home_row, t, openTaskOnHome),
+          ...homeRowMove(card.home_row, rowWords, openTaskOnHome),
           failure: cardMove.failure,
         }
       : cardMove;
@@ -182,6 +188,7 @@ function CallAndMove({
         word: head.verdict.word,
         tone: head.verdict.tone,
         driver: head.verdict.sentence,
+        typed: head.typed,
       }}
       modelSources={
         head.sources.by === "model" ? head.sources.count : undefined
@@ -277,6 +284,7 @@ function Briefing({
   const because = card.verdict?.because.sentences ?? [];
   const rest = because.length > 1 ? { sentences: because.slice(1) } : undefined;
   const folded = [card.blocker, card.buyer, rest].some(hasSentences);
+  const ruled = card.generated_by !== "model";
   return (
     // What has happened and where that leaves things, in prose with its
     // sources. The blocker, the buyer and the rest of the reasoning sit behind
@@ -287,10 +295,10 @@ function Briefing({
       // the panel. Which writer answered is sourcing, and sits in the foot
       // beside the verb that has it written again.
       tone="ai"
-      titleAction={<Badge tone="ai">{t("co.assistant.aiTag")}</Badge>}
       footer={
         <div className="deal360-foot">
-          <WrittenBy by={card.generated_by} />
+          {/* The model's own text opens with a bubble that says so. */}
+          <span>{ruled && <WrittenBy by={card.generated_by} />}</span>
           <Button variant="aiQuiet" pending={rewriting} onClick={onRewrite}>
             <RefreshCw aria-hidden />
             {t("deal360.rewrite")}
@@ -300,6 +308,7 @@ function Briefing({
     >
       <SignalStrip signals={coverage.signals} />
       <Section
+        quiet={ruled}
         section={card.story}
         onOpenRecord={openCitation}
         onOpenEmail={onOpenEmail}
@@ -309,6 +318,7 @@ function Briefing({
         <details className="deal360-fold">
           <summary>{t("deal360.readFull")}</summary>
           <Section
+            quiet={ruled}
             heading={t("deal360.blocker")}
             section={card.blocker}
             onOpenRecord={openCitation}
@@ -316,6 +326,7 @@ function Briefing({
             tone="warning"
           />
           <Section
+            quiet={ruled}
             heading={t("deal360.buyer")}
             section={card.buyer}
             onOpenRecord={openCitation}
@@ -323,6 +334,7 @@ function Briefing({
           />
           {/* Its first line is already the verdict's sentence. */}
           <Section
+            quiet={ruled}
             section={rest}
             onOpenRecord={openCitation}
             onOpenEmail={onOpenEmail}
@@ -349,6 +361,7 @@ function Section({
   onOpenEmail,
   tone,
   lead,
+  quiet,
 }: Readonly<{
   heading?: string;
   section: DealStatusCardSection | undefined;
@@ -359,6 +372,8 @@ function Section({
   // The brief's opening block leads with its judgement, the way every other
   // written reading on a record does.
   lead?: boolean;
+  // A rule put the sentences together, so no chip calls them a summary.
+  quiet: boolean;
 }>) {
   if (!hasSentences(section)) {
     return null;
@@ -372,6 +387,7 @@ function Section({
       ) : null}
       <SentenceList
         kind="summary"
+        quiet={quiet}
         sentences={section.sentences}
         onOpenRecord={onOpenRecord}
         onOpenEmail={onOpenEmail}
@@ -415,16 +431,13 @@ function useDealMoveFocus(
     : undefined;
   const snooze = move.fingerprint ? notNow.deferOf(move.fingerprint) : null;
   const [basis] = move.evidence;
-  const words = moveWords(move.reason);
   return {
     step: {
       key: move.fingerprint ?? "deal-move",
       // The deal's ladder already weighs its requests, so its move keeps
       // the slot over what just came in.
       kind: "urgent",
-      title: words.title,
-      sub: words.why,
-      voice: { title: true, sub: true },
+      ...moveWords(move.reason, move.recommendation?.rule),
       ...(move.blocked_reason ? {} : dealMoveVerbs(dealId, card, move)),
       snooze: setAsideSnooze(snooze, setAside),
     },

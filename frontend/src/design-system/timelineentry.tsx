@@ -11,6 +11,7 @@ import {
 } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { valueFor } from "../lib/labelfor";
+import { AiTag } from "./aitag";
 import { Badge } from "./atoms";
 import { moveLabel } from "./emailentry";
 import type { ContactOn } from "./participants";
@@ -454,10 +455,7 @@ export function SourceWords({
 export function AiAssistedFlag({
   entry,
 }: Readonly<{ entry: Pick<TimelineEntry, "aiAssisted" | "withheld"> }>) {
-  const t = useT();
-  return entry.aiAssisted && !entry.withheld ? (
-    <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>
-  ) : null;
+  return entry.aiAssisted && !entry.withheld ? <AiTag /> : null;
 }
 
 export function CommitmentReviewFlag({

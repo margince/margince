@@ -68,12 +68,6 @@
   margin-block-start: var(--space-4);
 }
 
-.task-home-verbs .btn-primary,
-.task-home-verbs .btn-ai {
-  --btnFill: var(--accent);
-  --btnInk: var(--textOnAccentControl);
-}
-
 .task-home-verbs .task-detail-own {
   display: contents;
 }

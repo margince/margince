@@ -4,6 +4,7 @@
 import type { AriaAttributes, ReactNode } from "react";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
+import { Badge } from "./atoms";
 import { SparksMark } from "./sparksmark";
 import "./voice.css";
 
@@ -93,8 +94,9 @@ export function Voice({
       <span className="voice-bubble">
         {!follows && !quiet && (
           <span className="voice-name" aria-hidden={note ? undefined : "true"}>
-            <SparksMark className="voice-mark" />
-            {label}
+            <Badge job="category" tone="ai">
+              {label}
+            </Badge>
           </span>
         )}
         {quiet && !follows && note && <span className="sr-only">{label}</span>}

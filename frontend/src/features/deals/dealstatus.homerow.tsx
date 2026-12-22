@@ -4,10 +4,13 @@
 import type { ReactNode } from "react";
 import { DealAction } from "../../components/homedealaction";
 import { Button } from "../../design-system/atoms";
-import type { Translator } from "../../i18n";
+import type { FocusStep } from "../../design-system/focuscard";
+import { taskDueZone } from "../../format/calendarday";
+import type { PluralTranslator, Translator } from "../../i18n";
 import {
   actionText,
   dealSentence,
+  dealSentenceByMargince,
   dealStateWord,
   displayState,
   dueText,
@@ -15,16 +18,21 @@ import {
   sourceText,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
+import { latePromise } from "../../lib/latepromise";
 import type { DealStandingHead } from "./deal360/dealhowitstands";
 import type { DealMoveFocus } from "./dealstatus";
 
 // The deal overview heads with the row Home shows for the same deal. The words
-// come from Home's own helpers. The state, the source line and the labelled due
-// time are the strings of the Home row. The card step carries the action.
-// The server builds the row with the code that builds Home's. The sentence is
-// the same too.
+// come from Home's own helpers, and the server builds the row with the code
+// that builds Home's. A row about a task has the task as its step, with the
+// source and the labelled due time under it. Any other row keeps its sentence
+// and those facts by the state word, and its action is the step's verb.
 
-/** The facts under the sentence: source and labelled due time. */
+/** Home's words, and what counts how late a task is. */
+export type DealRowWords = RowWords &
+  Readonly<{ plural: PluralTranslator; companyZone: string }>;
+
+/** The source and labelled due time, as one line. */
 function HomeRowFacts({ lines }: Readonly<{ lines: readonly string[] }>) {
   return (
     <>
@@ -37,11 +45,30 @@ function HomeRowFacts({ lines }: Readonly<{ lines: readonly string[] }>) {
   );
 }
 
-/** The source and due lines of Home's row, each as Home words it. The action is the card's step. */
-export function homeRowLines(row: HomeDealRow, words: RowWords): string[] {
-  return [sourceText(row, words), dueText(row, words)].filter(
+function rowFacts(row: HomeDealRow, words: RowWords): ReactNode {
+  const lines = [sourceText(row, words), dueText(row, words)].filter(
     (line): line is string => !!line,
   );
+  return lines.length > 0 ? <HomeRowFacts lines={lines} /> : undefined;
+}
+
+const taskTitle = (row: HomeDealRow) => row.source.task_title?.trim();
+
+// What the row says besides its task. The rule's own line for a task only
+// counts its due day, which the step gives.
+function besideTheTask(row: HomeDealRow, t: Translator): string | undefined {
+  if (!taskTitle(row)) {
+    return dealSentence(row, t);
+  }
+  const { made_by, text } = row.sentence;
+  const own =
+    made_by === "model" || row.pause_ends_at || row.source.email_excerpt;
+  return own && text && text !== row.source.task_title
+    ? dealSentence(
+        { ...row, source: { ...row.source, task_title: undefined } },
+        t,
+      )
+    : undefined;
 }
 
 /**
@@ -53,18 +80,15 @@ export function homeRowHead(
   head: DealStandingHead,
   words: RowWords,
 ): DealStandingHead {
-  const lines = homeRowLines(row, words);
-  const receipts: ReactNode = lines.length ? (
-    <HomeRowFacts lines={lines} />
-  ) : undefined;
   return {
     ...head,
     verdict: {
       word: dealStateWord(row, words.t),
       tone: displayState(row) === "act_now" ? "warning" : "neutral",
-      sentence: dealSentence(row, words.t) || null,
+      sentence: besideTheTask(row, words.t) || null,
     },
-    receipts,
+    typed: !dealSentenceByMargince(row),
+    receipts: taskTitle(row) ? undefined : rowFacts(row, words),
     receiptIds: undefined,
     readAt: head.readAt ?? row.sentence.made_at,
     fromHome: true,
@@ -72,29 +96,83 @@ export function homeRowHead(
 }
 
 /**
- * The Focus card's one step from Home's row: the action the row authorizes and
- * nothing else. The card's own `next` is not read when the row is present, so
- * the page holds one recommendation. A row without an action, such as a
- * colleague's deal, draws no control.
+ * The Focus card's one step from Home's row: the row's task, else the action it
+ * authorizes. The card's own `next` is not read when the row is present, so the
+ * page holds one recommendation. A row with neither draws no step.
  */
 export function homeRowMove(
   row: HomeDealRow,
-  t: Translator,
+  words: DealRowWords,
   openTask: (taskId: string) => void,
 ): DealMoveFocus {
-  const label = actionText(row, t);
-  if (!row.action || !label) return { about: [] };
-  const taskId = row.action.task_id;
-  const action =
-    row.action.kind === "open_task" && taskId && !row.action.follow_up_move ? (
-      <Button variant="primary" onClick={() => openTask(taskId)}>
-        {label}
-      </Button>
-    ) : (
-      <DealAction row={row} onOpen={() => undefined} onOpenTask={openTask} />
-    );
+  const label = actionText(row, words.t);
+  const action = label ? rowVerb(row, label, openTask) : undefined;
+  const task = taskTitle(row);
+  const step = { key: `home-${row.id}`, kind: "urgent", action } as const;
+  if (task) {
+    const taskId = row.action?.task_id ?? citedTask(row);
+    return {
+      step: {
+        ...step,
+        title: task,
+        late: taskLateness(row, words),
+        sub: rowFacts(row, words),
+        // Opening the task writes nothing, so a row with no action offers it.
+        open: !action && taskId && (
+          <Button onClick={() => openTask(taskId)}>
+            {words.t("deal360.openTask")}
+          </Button>
+        ),
+      },
+      taskId,
+      about: [],
+    };
+  }
+  if (!label) return { about: [] };
   return {
-    step: { key: `home-${row.id}`, kind: "urgent", title: label, action },
+    step: {
+      ...step,
+      title: label,
+      // A thread to review brings its own verb, which does not say the label.
+      titleInVerb: !row.action?.follow_up_move,
+    },
     about: [],
   };
+}
+
+function rowVerb(
+  row: HomeDealRow,
+  label: string,
+  openTask: (taskId: string) => void,
+): ReactNode {
+  const taskId = row.action?.task_id;
+  return row.action?.kind === "open_task" &&
+    taskId &&
+    !row.action.follow_up_move ? (
+    <Button variant="primary" onClick={() => openTask(taskId)}>
+      {label}
+    </Button>
+  ) : (
+    <DealAction row={row} onOpen={() => undefined} onOpenTask={openTask} />
+  );
+}
+
+function citedTask({ source }: HomeDealRow): string | undefined {
+  return source.activity_kind === "task" ? source.ref?.id : undefined;
+}
+
+function taskLateness(
+  { due }: HomeDealRow,
+  { t, plural, locale, zone, companyZone, now }: DealRowWords,
+): FocusStep["late"] {
+  const late =
+    due?.owner === "seller" &&
+    latePromise(
+      due.at,
+      new Date(now).toISOString(),
+      taskDueZone(due.has_time, zone, companyZone),
+      "task",
+      { t, plural, locale },
+    );
+  return late ? { label: late.badge, tone: "danger" } : undefined;
 }

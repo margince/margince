@@ -21,9 +21,9 @@ import { atRegionVolume, useQuietVerbs } from "./verbvolume";
 /**
  * How loud a control is, and on whose behalf it acts.
  *
- * `ai` and `aiQuiet` say the press starts a model, and both draw the ✦. `ai`
- * is filled like `primary`, and a screen, panel or card in hand has one of the
- * two at most. Every other AI verb is `aiQuiet`, a ghost with a violet ✦. An
+ * `ai` and `aiQuiet` say the press starts a model, and the ✦ alone says so.
+ * `aiQuiet`, a ghost with a violet ✦, is the normal one. `ai` is `primary`
+ * with the ✦ in its own ink, for the one main step of a form or dialog. An
  * agent's destructive verb is still danger. Accepting a proposal is `primary`.
  *
  * `link` is the quietest rung: the text affordance `.link-button` already draws
@@ -395,11 +395,12 @@ function useLeadingMark(refused: boolean, marked: boolean): ReactNode {
 }
 
 /**
- * The class a variant's face is drawn by. `aiQuiet` is a ghost that carries
- * the ✦ in violet, so it wears the ghost rules rather than a copy of them. An
- * anchor drawn with the button classes takes its face from here too.
+ * The class a variant's face is drawn by. An AI verb wears the rules of the
+ * face it shares, `primary` or `ghost`, rather than a copy of them. An anchor
+ * drawn with the button classes takes its face from here too.
  */
 export function faceClass(variant: ButtonVariant | "bare"): string {
+  if (variant === "ai") return "btn-primary";
   return variant === "aiQuiet" ? "btn-ghost btn-aiQuiet" : `btn-${variant}`;
 }
 

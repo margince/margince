@@ -377,12 +377,12 @@ describe("Deal360's brief discloses the machine that wrote it", () => {
     await screen.findByText("They asked for slots.");
     const brief = briefPanel(container);
     expect(brief.classList).toContain("panel-ai");
-    // Scoped to the brief: the day's work above it discloses itself too, and a
-    // page-wide query would be satisfied by that panel's badge alone.
-    expect(within(brief).getByText("AI-assisted")).toBeInTheDocument();
-    expect(
-      within(brief).getByText(en["co.brief.by.model"]),
-    ).toBeInTheDocument();
+    // The brief opens with a labelled bubble, so its head takes no badge.
+    const head = brief.querySelector(".panel-head");
+    expect(head?.querySelector(".badge-ai")).toBeNull();
+    expect(brief.querySelector(".voice-name .badge-ai")).not.toBeNull();
+    // That bubble names the writer, so the foot does not say it again.
+    expect(brief.querySelector(".panel-foot .badge")).toBeNull();
     // The verb that asks for another reading is the machine's own, drawn quiet
     // because it sits inside the panel the machine already wrote.
     expect(
@@ -400,11 +400,11 @@ describe("Deal360's brief discloses the machine that wrote it", () => {
     await screen.findByText("They asked for slots.");
     const brief = within(briefPanel(container));
     expect(briefPanel(container).classList).toContain("panel-ai");
-    expect(brief.getByText("AI-assisted")).toBeInTheDocument();
     expect(
       brief.getByText(en["co.brief.by.deterministic"]),
     ).toBeInTheDocument();
     expect(brief.queryByText(en["co.brief.by.model"])).toBeNull();
+    expect(briefPanel(container).querySelector(".voice-name")).toBeNull();
   });
 });
 

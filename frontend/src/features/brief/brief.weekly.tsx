@@ -10,7 +10,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Badge, Button, Card, Disclosure } from "../../design-system/atoms";
+import { AiTag } from "../../design-system/aitag";
+import { Button, Card, Disclosure } from "../../design-system/atoms";
 import type { Glyph } from "../../design-system/materialsymbols";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { SparksGlyph } from "../../design-system/sparksmark";
@@ -286,12 +287,6 @@ function reportSections(review: WeeklyReview): readonly Section[] {
       body: <FiguresBreakdown review={review} figures={numeric.figures} />,
     },
   ];
-}
-
-/** Margince wrote this section, at the end of its label. */
-function AiTag() {
-  const t = useT();
-  return <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>;
 }
 
 /** Whether the week carries a scorecard with a block to show. */

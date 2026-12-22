@@ -83,11 +83,6 @@
   border-color: var(--dangerBorder);
   color: var(--dangerText);
 }
-.badge-ai {
-  background: var(--aiLight);
-  border-color: var(--aiMed);
-  color: var(--ai);
-}
 .badge-accent {
   background: var(--accentLight);
   border-color: var(--accentMed);
@@ -137,10 +132,6 @@
   background: var(--discoveryText);
   color: var(--textOnStatusControl);
 }
-.badge-primary.badge-ai {
-  background: var(--ai);
-  color: var(--textOnAi);
-}
 
 /* The three jobs keep the 20px floor, so mixed jobs share one height. They sit
    after the tones so a job's edge wins over a tone's. */
@@ -159,6 +150,38 @@
 .badge-category {
   border-color: transparent;
   border-radius: var(--r-xs);
+}
+
+/* AI is a claim about the source, so it is one chip whatever the job, and the
+ * only badge in capitals. The Voice draws this same badge before its words. A
+ * holder that is violet itself sets --aiChipGround for what stands in it. */
+.badge.badge-ai {
+  /* Capitals sit half a pixel high in their line, so the word moves down by it
+     and the mark, centred already, moves back. */
+  padding: 4.5px 8px 3.5px;
+  border: 0;
+  border-radius: var(--r-aichip);
+  background: var(--aiChipGround);
+  color: var(--ai);
+  font: var(--fontAiChip);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.badge-primary.badge-ai {
+  background: var(--ai);
+  color: var(--textOnAi);
+}
+/* Three classes, to outrank what a button or a row head gives every svg in it. */
+.badge.badge-ai > .sparks-mark {
+  color: inherit;
+  inline-size: 10px;
+  block-size: 10px;
+  margin-block: -0.5px 0.5px;
+}
+/* Cut at the ends only: a capital's accents reach over so short a line. */
+.badge.badge-ai > .badge-label {
+  overflow: visible;
+  overflow-x: clip;
 }
 
 /* The LIVE mark: a dot that breathes, for a status true as the page is read

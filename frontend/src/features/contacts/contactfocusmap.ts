@@ -74,7 +74,15 @@ export function contactFocusStatus(
       : verdict.tone;
   const rule = view.moment?.rule;
   return {
-    status: { word: verdict.word, tone, driver: verdict.sentence },
+    status: {
+      word: verdict.word,
+      tone,
+      driver: verdict.sentence,
+      // The moment's own headline counts the same silence in days.
+      repeated:
+        (rule === "gone_quiet" && verdict.change?.kind === "went_quiet") ||
+        undefined,
+    },
     driving: rule ? MOMENT_SIGNAL[rule] : undefined,
   };
 }

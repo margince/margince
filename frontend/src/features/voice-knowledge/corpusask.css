@@ -16,6 +16,7 @@
 
 .ask-modal-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding-bottom: var(--space-3);
@@ -31,6 +32,12 @@
  * where the next one goes. */
 .ask-modal-set {
   margin-inline-start: auto;
+}
+/* Here the set wraps under the title, so it starts where the title does. */
+@container ask-modal (max-width: 480px) {
+  .ask-modal-set {
+    margin-inline-start: 0;
+  }
 }
 
 /* Question across the top, then the answer — and the document beside it only

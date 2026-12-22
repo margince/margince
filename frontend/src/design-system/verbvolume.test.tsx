@@ -18,7 +18,7 @@ function marked(name: string): boolean {
 }
 
 describe("a control's volume follows its region", () => {
-  it("fills primary and ai outside a quiet region", () => {
+  it("gives ai the face of primary outside a quiet region", () => {
     render(
       <>
         <Button variant="primary">Save</Button>
@@ -26,7 +26,7 @@ describe("a control's volume follows its region", () => {
       </>,
     );
     expect(face("Save")).toContain("btn-primary");
-    expect(face("Draft reply")).toContain("btn-ai");
+    expect(face("Draft reply")).toEqual(face("Save"));
   });
 
   it("draws both outlined inside one, and keeps danger red", () => {
@@ -50,12 +50,12 @@ describe("a control's volume follows its region", () => {
         <Button variant="ai">Draft reply</Button>
       </QuietVerbs>,
     );
-    expect(face("Draft reply")).toContain("btn-ai");
+    expect(face("Draft reply")).toContain("btn-primary");
   });
 });
 
 describe("an AI verb draws its own mark", () => {
-  it("draws the ✦ on ai and aiQuiet, filled or quieted", () => {
+  it("draws the ✦ on ai and aiQuiet, green or quiet", () => {
     render(
       <>
         <Button variant="ai">Draft reply</Button>

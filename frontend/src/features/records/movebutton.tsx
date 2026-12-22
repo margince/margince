@@ -282,7 +282,7 @@ export function MoveButton({
       return (
         <>
           <Button
-            variant="ai"
+            variant="aiQuiet"
             pending={openBrief.isPending}
             onClick={() =>
               openBrief.mutate({
@@ -341,7 +341,7 @@ function FollowUpDraft({
   return (
     <>
       <Button
-        variant="ai"
+        variant="aiQuiet"
         reason={refused}
         pending={check.isPending}
         onClick={() =>

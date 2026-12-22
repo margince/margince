@@ -82,8 +82,11 @@ function RecommendationGo({ rec }: Readonly<{ rec: Recommendation }>) {
   const t = useT();
   const openSource = useOpenSource();
   if (rec.entry?.kind === "deal" && rec.entry.reviewAction !== "check") {
-    const conversation = dealConversation(rec.entry.deal, (id) =>
-      openQueue(`task:${id}`),
+    // The one step of the leading card, filled as every other kind of it is.
+    const conversation = dealConversation(
+      rec.entry.deal,
+      (id) => openQueue(`task:${id}`),
+      true,
     );
     if (conversation) return conversation;
   }

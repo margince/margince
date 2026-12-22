@@ -138,7 +138,10 @@ export function BookingMeetingScreen({
                     <MeetingFacts meeting={meeting} host={host} />
                     <ActionRow>
                       {host && meeting.status === "confirmed" && (
-                        <Button variant="ai" onClick={() => setBrief(true)}>
+                        <Button
+                          variant="aiQuiet"
+                          onClick={() => setBrief(true)}
+                        >
                           {t("scheduling.prepare")}
                         </Button>
                       )}

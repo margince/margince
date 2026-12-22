@@ -194,7 +194,7 @@ export function SuggestRoles({
   const t = useT();
   return (
     <Button
-      variant="ai"
+      variant="aiQuiet"
       onClick={() => dealId && writes.suggest.mutate(dealId)}
       reason={dealId ? undefined : t("co.contacts.board.suggestNoDeal")}
       waiting={settling}

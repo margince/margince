@@ -44,9 +44,8 @@ const meetingStep: FocusStep = {
   key: "move",
   kind: "urgent",
   title: "Book a meeting with Annabelle Malherbe, the champion",
-  sub: "The last recorded exchange was 19 days ago and no meeting is recorded.",
-  // Margince's rules wrote the move and its reason, so both read in its voice.
-  voice: { title: true, sub: true },
+  why: "The last recorded exchange was 19 days ago and no meeting is recorded.",
+  says: "suggestion",
   action: (
     <Button variant="primary" onClick={noop}>
       Create follow-up
@@ -248,10 +247,11 @@ export const SetAsideForMe: Story = {
         key: "quiet",
         kind: "task",
         title: "Dana has gone quiet",
-        sub: "Your last message went out 40 days ago.",
+        why: "Your last message went out 40 days ago.",
+        says: "fact",
         action: (
           <Button
-            variant="ai"
+            variant="aiQuiet"
             reason="Only Lena Fischer can act on Dana. Ask Lena for edit access."
           >
             Draft email
@@ -405,8 +405,7 @@ const basedOnStep: FocusStep = {
   insightIds: ["a-3"],
 };
 
-/** The step names the row it was read from at the end of its sentence, on the
- *  sentence's own line height; a narrow card gives it a line of its own. */
+/** The step links the row it was read from under its bubble. */
 export const BasedOn: Story = {
   args: { ...Rich.args, steps: [basedOnStep] },
 };

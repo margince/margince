@@ -79,17 +79,45 @@ export const ActNowWithCallDark: Story = {
   globals: { theme: "dark" },
 };
 
+// The task is the step: how late it is by its title, who holds it under it.
 export const OpenTask: Story = {
   render: overview(
     dealRow(DEAL, "review", {
       name: "Quarterly audit",
-      source: { kind: "task", at: "2026-09-03T10:00:00Z" },
+      source: {
+        kind: "task",
+        activity_kind: "task",
+        task_title: "Send the audit dates",
+        task_assignee: "Ada Seller",
+        at: "2026-09-03T10:00:00Z",
+      },
       due: { at: "2026-09-08T09:00:00Z", has_time: true, owner: "seller" },
       action: {
         kind: "open_task",
         label: { verb: "Open", object: "the follow-up" },
         task_id: "00000000-0000-4000-8000-0000000000f1",
       },
+    }),
+  ),
+};
+
+// A planned task with no action of its own still opens.
+export const PlannedTask: Story = {
+  render: overview(
+    dealRow(DEAL, "scheduled", {
+      name: "Site visit",
+      source: {
+        kind: "task",
+        activity_kind: "task",
+        task_title: "Book the site visit",
+        task_assignee: "Ada Seller",
+        at: "2026-09-03T10:00:00Z",
+        ref: {
+          type: "activity",
+          id: "00000000-0000-4000-8000-0000000000f2",
+        },
+      },
+      due: { at: "2099-09-08T09:00:00Z", has_time: false, owner: "seller" },
     }),
   ),
 };

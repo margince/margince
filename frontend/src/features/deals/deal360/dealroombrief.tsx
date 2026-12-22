@@ -11,7 +11,6 @@ import type { components } from "../../../api/schema";
 import { WrittenBy } from "../../../components/citations.list";
 import { AiPending } from "../../../design-system/aipending";
 import { AiReveal } from "../../../design-system/aireveal";
-import { Badge } from "../../../design-system/atoms";
 import { ContactLink } from "../../../design-system/contactlink";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { useT } from "../../../i18n";
@@ -65,8 +64,9 @@ export function RoomBrief({
   return (
     <Panel
       title={t("roomtab.brief.title")}
-      tone="ai"
-      titleAction={<Badge tone="ai">{t("co.assistant.aiTag")}</Badge>}
+      tone={
+        brief.data && brief.data.generated_by !== "model" ? undefined : "ai"
+      }
       footer={brief.data ? <WrittenBy by={brief.data.generated_by} /> : null}
     >
       <PanelBody>

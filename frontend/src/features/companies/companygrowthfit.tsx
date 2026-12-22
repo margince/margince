@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { AiTag } from "../../design-system/aitag";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Eyebrow } from "../../design-system/eyebrow";
@@ -154,19 +155,21 @@ export function GrowthFitPanel({
       ? written
       : undefined;
 
+  const ruled = readable !== undefined && readable.generated_by !== "model";
   return (
     <Panel
       className="co-worth"
       title={t("co.growthFit.title")}
       help={t("co.growthFit.help")}
-      // The assessment is a machine's, in every state it can be in — so the
-      // tint rides the panel rather than the readable payload.
-      tone="ai"
+      // Text put together by rule is no model's, so it takes neither the tint
+      // nor an AI badge.
+      tone={ruled ? undefined : "ai"}
       // The same shape the account brief beside it keeps: the "as of" stamp
       // reads as the header's own fact — when this reading was assembled —
       // while who wrote it and the verb to have it written again sit together
       // in the footer band, which is the panel's sourcing rather than part of
-      // what it says. The disclosure closes the band, one badge to a head.
+      // what it says. The disclosure closes the band and stands for the model,
+      // so the foot names the writer only when that is a rule.
       titleAction={
         <>
           {readable && (
@@ -175,17 +178,14 @@ export function GrowthFitPanel({
               servedFrom={readable.served_from}
             />
           )}
-          <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>
+          {readable && !ruled && <AiTag />}
         </>
       }
       footer={
         readable && (
           <div className="co-brief-foot">
-            <WrittenBy by={readable.generated_by} />
+            {ruled && <WrittenBy by={readable.generated_by} />}
             <Button
-              // The assessor's own verb on the assessor's own ground: tinted
-              // rather than filled, so the panel's one filled control is not
-              // spent on having the reading written a second time.
               variant="aiQuiet"
               onClick={() => reassess.mutate()}
               pending={reassess.isPending}
@@ -395,6 +395,7 @@ function GrowthFitReasons({
               <Eyebrow as="h3">{t(group.key)}</Eyebrow>
               <SentenceList
                 kind="insight"
+                quiet={fit.generated_by !== "model"}
                 sentences={group.sentences ?? []}
                 onOpenRecord={onOpenRecord}
                 onOpenReceipt={onOpenReceipt}
@@ -411,6 +412,7 @@ function GrowthFitReasons({
             <GrowthFitRow key={group.key} label={group.key}>
               <SentenceList
                 kind="insight"
+                quiet={fit.generated_by !== "model"}
                 sentences={group.sentences}
                 onOpenRecord={onOpenRecord}
                 onOpenReceipt={onOpenReceipt}

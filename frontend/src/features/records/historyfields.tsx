@@ -128,6 +128,8 @@ function ChangeGrounding({ change }: Readonly<{ change: FieldHistoryEntry }>) {
         <ResolvedPassportChip
           passportId={change.passport_id}
           agentClient={change.agent_client}
+          // The tag before it says "Agent" already.
+          bare
         />
       )}
       {evidence && <EvidenceChip evidence={evidence} />}

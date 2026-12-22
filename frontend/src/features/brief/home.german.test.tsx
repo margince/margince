@@ -307,7 +307,7 @@ function leafTexts(): Set<string> {
 // What the fixture itself supplies (names, titles and figures), the paper's
 // own name and the product's. They read the same in both languages; nothing else may match.
 const FROM_THE_DATA =
-  /^(The sentence for |Margince( Daily)?$|Deals$|Leads$|Worklist$|Deal |Company |Lead |Vertrag|Mira|Felix|Anna|Jonas|Proposal|[\d\s.,:€$%+\-·]+$)/;
+  /^(The sentence for |Margince( Daily)?$|Deals$|Leads$|Worklist$|Update$|Deal |Company |Lead |Vertrag|Mira|Felix|Anna|Jonas|Proposal|[\d\s.,:€$%+\-·]+$)/;
 
 const everyState: HomeDealRow[] = [
   callRow("act_now", {

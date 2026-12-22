@@ -60,6 +60,7 @@ const canonical: Record<string, string> = {
   "--aiLight": "rgba(123,102,255,.102)",
   "--aiChip": "rgba(123,102,255,.18)",
   "--aiMed": "rgba(123,102,255,.35)",
+  "--aiChipGround": "color-mix(in srgb, #7b66ff 19.4%, var(--bgElevated))",
   "--textOnAi": "#fff",
   "--voiceWash": "var(--aiLight)",
   "--voiceMark": "var(--ai)",
@@ -458,6 +459,7 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
         "--segmentPressed": ["--textPrimary"],
         "--accent": ["--textOnAccentControl"],
         "--ai": ["--textOnAi"],
+        "--aiChipGround": ["--ai"],
         "--textPrimary": ["--bgPage", "--textInverse"],
       };
       const failures: string[] = [];

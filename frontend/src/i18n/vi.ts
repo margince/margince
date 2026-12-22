@@ -2752,7 +2752,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.newValue": "Giá trị mới",
   "history.cleared": "(đã xóa)",
   "history.passport": "Passport của agent",
-  "history.passportUnnamed": "Công cụ AI kết nối từ bên ngoài",
   "history.empty": "Chưa ghi nhận thay đổi nào",
   "history.fieldEmpty":
     "Có từ lúc tạo và chưa từng thay đổi. Nhật ký hoạt động không ghi nhận chỉnh sửa nào.",
@@ -13200,6 +13199,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "voiceKind.summary": "Tóm tắt",
   "voiceKind.insight": "Phát hiện",
   "voiceKind.update": "Cập nhật",
+  "aiBadge.ai": "AI",
+  "aiBadge.answer": "Câu trả lời",
+  "aiBadge.draft": "Bản nháp",
+  "aiBadge.agent": "Trợ lý AI",
+  "aiBadge.yourAgent": "Trợ lý AI của bạn",
+  "aiBadge.unconfirmed": "Chưa xác nhận",
+  "aiBadge.fromScreenshot": "Từ ảnh chụp màn hình",
   "ob.ai.ready": "Sẵn sàng tìm hiểu",
   "ob.ai.configured": "AI đã cấu hình",
   "ob.ai.modelsUsed": "Mô hình dùng cho tác vụ này",
@@ -16073,8 +16079,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đã tạm dừng vì bộ lọc của danh sách tự cập nhật mà tự động hóa theo dõi đã ngừng hoạt động. Sửa bộ lọc không làm tự động hóa tiếp tục.",
   "auto.pausedReason.passportRevoked":
     "Trợ lý AI đã thiết lập quy tắc này không còn quyền truy cập vì passport hết hạn hoặc bị thu hồi, hoặc kết nối đã kết thúc. Hãy tiếp tục để quy tắc chạy không cần trợ lý AI.",
-  "auto.setByYourAgent": "Do trợ lý AI của bạn",
-  "auto.setByAnAgent": "Do một trợ lý AI",
+  "auto.setByYourAgent": "Do trợ lý AI của bạn thiết lập",
+  "auto.setByAnAgent": "Do một trợ lý AI thiết lập",
   "auto.pausedReason.listUnavailable":
     "Đã tạm dừng vì người phụ trách tự động hóa không còn tìm thấy danh sách được theo dõi.",
   "auto.pausedReason.burst":
@@ -19360,7 +19366,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.timezoneLabel": "Múi giờ",
   "account.timezoneHelp":
     "Múi giờ này áp dụng cho giờ hiển thị, khung giờ có thể đặt lịch và email gửi đến bạn.",
-  "account.timezoneSetByAgent": "Do trợ lý AI của bạn",
+  "account.timezoneSetByAgent": "Do trợ lý AI của bạn đặt",
   "workingHours.zoneIs": "Giờ của bạn tính theo {zone}.",
   "workingHours.changeZone": "Đổi múi giờ",
   "account.languageCard": "Ngôn ngữ và múi giờ",
@@ -22107,7 +22113,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filters.group.any": "Bất kỳ điều kiện nào",
   "filters.addGroupToGroup": "Thêm nhóm con",
   "filters.group.match": "Điều kiện cần khớp",
-  "filters.proposed": "Đề xuất",
+  "filters.proposed": "Do Margince đề xuất",
   "filters.switch.title": "Chuyển sang {records}?",
   "filters.switch.body.contacts":
     "Các điều kiện sẽ bị xóa vì đang dùng trường của liên hệ.",
@@ -24481,7 +24487,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.timeline.booked": "{at} · đã đặt",
   "lead.gap.yourMove": "đến lượt bạn",
   "lead.gap.theirMove": "đến lượt họ",
-  "lead.next.ready": "Sẵn sàng xác nhận đủ điều kiện",
+  "lead.next.ready": "Xác nhận lead này đủ điều kiện",
   "lead.next.readyWhy":
     "Lead đã có bằng chứng mà bước xác nhận đủ điều kiện yêu cầu.",
   "lead.card.score": "Điểm",

@@ -284,8 +284,11 @@ describe("CompanyScreen — Ask Margince", () => {
         screen.getByText("Two open deals, worth about 57000 EUR."),
       ).toBeTruthy(),
     );
-    // Which writer produced it is never implied.
-    expect(screen.getByText(en["co.brief.by.model"])).toBeTruthy();
+    // The bubble's chip names it and its writer, so no second badge does.
+    expect(document.querySelectorAll(".co-ask-answer .badge-ai")).toHaveLength(
+      1,
+    );
+    expect(screen.getByText(en["voiceKind.summary"])).toBeTruthy();
     // The question is repeated over its answer, so a reader who has scrolled
     // cannot pair the wrong one with it.
     expect(

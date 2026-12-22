@@ -5,12 +5,14 @@ import { expect, waitFor, within } from "storybook/test";
 import { expectTextFits } from "./unbrokentext";
 
 // Where a Focus card's step slot keeps its text lines and the row they sit in.
-// Also the body they must fit, and the verbs they must stay clear of.
+// Also the body they must fit, and the verbs they must stay clear of. A step's
+// fact stands in the card's head, clear of the Breakdown there.
 const TEXT =
-  ".focus-card-move, .focus-card-row-title, .focus-card-sub, .focus-card-none, .focus-card-detail";
-const ROW = ".focus-card-move-body, .focus-card-row, .focus-card-none-row";
-const BODY = ".focus-card-move-text, .focus-card-none";
-const VERBS = ".focus-card-verbs";
+  ".focus-card-driver, .focus-card-move, .focus-card-row-title, .focus-card-sub, .focus-card-none, .focus-card-detail";
+const ROW =
+  ".focus-card-head, .focus-card-move-body, .focus-card-row, .focus-card-none-row";
+const BODY = ".focus-card-line, .focus-card-move-text, .focus-card-none";
+const VERBS = ".focus-card-verbs, .focus-card-measures-toggle";
 
 function overlaps(a: DOMRect, b: DOMRect): boolean {
   return (

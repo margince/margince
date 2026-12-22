@@ -112,8 +112,11 @@ describe("the step when the open work is all colleagues'", () => {
     );
 
     expect(screen.getByText(COLLEAGUES.headline)).toBeTruthy();
-    expect(screen.getByText(COLLEAGUES.why_now)).toBeTruthy();
     expect(screen.queryByText("Send the revised quote")).toBeNull();
+    // The reason waits behind the Breakdown; the line stands by the status.
+    expect(screen.queryByText(COLLEAGUES.why_now)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Breakdown" }));
+    expect(screen.getByText(COLLEAGUES.why_now)).toBeTruthy();
     await user.click(
       screen.getByRole("button", { name: COLLEAGUES.recommended_action.label }),
     );

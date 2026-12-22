@@ -159,6 +159,20 @@
 }
 .daily-tabs .recordtabs-tab[aria-pressed="true"] {
   color: var(--textPrimary);
+  font-weight: var(--fontWeightBold);
+}
+/* An unseen bold copy holds each tab at its open width, so none moves. */
+.daily-tabs .recordtabs-label {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.daily-tabs .recordtabs-label::after {
+  content: attr(data-label);
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: var(--fontWeightBold);
 }
 @supports (anchor-name: --a) and (inset-inline-start: anchor(start)) {
   .daily-tabs .recordtabs-strip::after {
@@ -173,9 +187,11 @@
     --recordtabs-pad: var(--space-2);
     gap: 0;
     margin-inline: 0;
+    /* Spread, not stretched: the fold remembers tab widths, and a stretched
+       width would count as the word's own and fold every tab. */
+    justify-content: space-between;
   }
   .daily-tabs .recordtabs-tab {
-    flex: 1 1 auto;
     justify-content: center;
     font: var(--fontDailyTabNarrow);
   }

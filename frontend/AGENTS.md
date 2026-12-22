@@ -58,7 +58,7 @@ grep is still your job.
 
 **A short label is one `Badge`**: `soft` or `primary`, 7 tones, its icon first. `soft` has a fill
 with some of the tone, plus a line in the tone; `primary` has a fill with all of the tone. `ai` shows
-Sparkles. No `uppercase`, no click; `census/rules/badge-spelling.census.ts` fails a badge built by hand or a new
+Sparkles. No `uppercase` but on `ai`, no click; `census/rules/badge-spelling.census.ts` fails a badge built by hand or a new
 look for one.
 
 **A settings `Panel` has no `tone`** and at most one primary. System health may tint its one leading action panel with its result tone. A page saves through one `PageSaveBar`

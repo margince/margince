@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Mail } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { stable } from "../format/collate";
@@ -153,6 +153,26 @@ describe("Badge", () => {
     expect(label.parentElement).toHaveClass("badge");
   });
 
+  it("reads an ai badge's detail after its word, and shows it on hover", () => {
+    render(
+      <>
+        <Badge tone="ai" detail="Written by Margince">
+          Summary
+        </Badge>
+        {/* @ts-expect-error only an ai badge has a sentence behind it */}
+        <Badge detail="Nothing">Plain</Badge>
+      </>,
+    );
+    const badge = badgeFor("Summary");
+    expect(badge).toHaveTextContent(/^Summary Written by Margince$/);
+    expect(badge).not.toHaveAttribute("tabindex");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.focus(badge);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      "Written by Margince",
+    );
+  });
+
   it("marks an ai badge with the sparks in both variants, and nothing else", () => {
     // A tone that arrives as an expression may still be ai.
     const arriving: readonly ("ai" | "success")[] = ["ai"];
@@ -252,6 +272,7 @@ describe("Badge", () => {
             .filter((pair): pair is [string, string] => pair.length === 2),
         ),
       }));
+    const AI_CHIP = ".badge.badge-ai";
     const declared = (selector: string, name: string) =>
       rules.find((rule) => rule.selector === selector)?.declarations.get(name);
 
@@ -266,7 +287,6 @@ describe("Badge", () => {
         ".badge-success": "var(--successBorder)",
         ".badge-warning": "var(--warningBorder)",
         ".badge-danger": "var(--dangerBorder)",
-        ".badge-ai": "var(--aiMed)",
         ".badge-accent": "var(--accentMed)",
         ".badge-discovery": "var(--discoveryBorder)",
         ".badge-primary": "transparent",
@@ -278,7 +298,9 @@ describe("Badge", () => {
       // in the card's neutral edge.
       expect([...Object.keys(edges)].sort(stable)).toEqual(
         [
-          ...PAINTED.map((tone) => `.badge-${tone}`),
+          ...PAINTED.filter((tone) => tone !== "ai").map(
+            (tone) => `.badge-${tone}`,
+          ),
           ".badge-primary",
           ".badge-category",
         ].sort(stable),
@@ -286,6 +308,9 @@ describe("Badge", () => {
       for (const [selector, colour] of Object.entries(edges)) {
         expect(declared(selector, "border-color"), selector).toBe(colour);
       }
+      // The AI chip alone has no edge: its insets make up the 20px.
+      expect(declared(AI_CHIP, "border")).toBe("0");
+      expect(declared(AI_CHIP, "padding")).toBe("4.5px 8px 3.5px");
       const stray = rules.flatMap(({ selector, declarations }) =>
         [...declarations.keys()]
           .filter((name) =>
@@ -293,7 +318,7 @@ describe("Badge", () => {
           )
           .filter((name) =>
             name === "border"
-              ? selector !== ".badge"
+              ? selector !== ".badge" && selector !== AI_CHIP
               : !(name === "border-color" && selector in edges),
           )
           .map((name) => `${selector} { ${name} }`),
@@ -334,28 +359,48 @@ describe("Badge", () => {
       const rungs = new Map([
         [".badge", "var(--fontBodySmall)"],
         [".badge-status", "var(--fontHeadingXXSmall)"],
+        [AI_CHIP, "var(--fontAiChip)"],
       ]);
       for (const [selector, rung] of rungs) {
         expect(declared(selector, "font"), selector).toBe(rung);
       }
       // S's 1rem line in two 1px edges stands 18px; 20px gives mixed variants one height.
       expect(declared(".badge", "min-block-size")).toBe("20px");
-      expect(declared(".badge-count", "font-variant-numeric")).toBe(
-        "tabular-nums",
+      // What a rule may say beside its rung, and what it must say there.
+      const beside = new Map([
+        [".badge-count", { "font-variant-numeric": "tabular-nums" }],
+        [
+          AI_CHIP,
+          { "letter-spacing": "0.02em", "text-transform": "uppercase" },
+        ],
+      ]);
+      const allowed = [...beside].flatMap(([selector, says]) =>
+        Object.entries(says).map(([name, value]) => {
+          expect(declared(selector, name), `${selector} ${name}`).toBe(value);
+          return `${selector} ${name}`;
+        }),
       );
       const spelled = rules.flatMap(({ selector, declarations }) =>
         [...declarations]
           .filter(([name, value]) =>
             name === "font"
               ? rungs.get(selector) !== value
-              : type.test(name) &&
-                !(
-                  selector === ".badge-count" && name === "font-variant-numeric"
-                ),
+              : type.test(name) && !allowed.includes(`${selector} ${name}`),
           )
           .map(([name, value]) => `${selector} { ${name}: ${value} }`),
       );
       expect(spelled).toEqual([]);
+    });
+
+    it("gives the ai tone one look, whatever the job", () => {
+      const split = rules
+        .map(({ selector }) => selector)
+        .filter(
+          (selector) =>
+            selector.includes(".badge-ai") &&
+            BADGE_JOBS.some((job) => selector.includes(`.badge-${job}`)),
+        );
+      expect(split).toEqual([]);
     });
 
     // A job with no rule of its own ships as the plain pill. The class

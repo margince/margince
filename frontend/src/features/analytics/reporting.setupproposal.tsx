@@ -190,7 +190,7 @@ function ProposalCard({
           </ul>
         </>
       )}
-      <WrittenBy by={proposal.generated_by} />
+      <WrittenBy by={proposal.generated_by} kind="suggestion" />
     </Callout>
   );
 }

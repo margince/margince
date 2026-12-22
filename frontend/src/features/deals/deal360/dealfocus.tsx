@@ -25,6 +25,7 @@ import {
   latestWord,
   rowEvidence,
 } from "../../../lib/standinglatest";
+import { subjectByMargince } from "../../../lib/systemdisplay";
 import { useViewerZone } from "../../../lib/viewerzone";
 import type { DealMoveFocus } from "../dealstatus";
 import { DealTimeline } from "./dealfigures";
@@ -97,9 +98,10 @@ export function DealFocusCard({
   const focus = closed
     ? closedStatus(inputs, words, reasons)
     : openCardStatus(head, inputs, words);
-  const steps = [move.step, head.fromHome ? undefined : inbound].filter(
-    (step): step is FocusStep => step !== undefined,
-  );
+  const steps = [
+    wordedStep(move, inputs),
+    head.fromHome ? undefined : inbound,
+  ].filter((step): step is FocusStep => step !== undefined);
   // A row the page holds is quoted in its own words, as on every record.
   const inWords = (cited: FocusEvidence | undefined) => {
     const row = inputs.activities.find((each) => each.id === cited?.activityId);
@@ -185,6 +187,18 @@ function dealSignals(
   );
 }
 
+// A task whose subject Margince wrote is its suggestion. Home's row does not say
+// who worded it; the deal's own row for the task does.
+function wordedStep(
+  { step, taskId }: DealMoveFocus,
+  { activities }: DealStandingInputs,
+): FocusStep | undefined {
+  const task = taskId && activities.find((each) => each.id === taskId);
+  return step && task && subjectByMargince(task)
+    ? { ...step, says: "suggestion" }
+    : step;
+}
+
 // Home's row heads the card as it is. No fact on the record replaces its word
 // or its sentence.
 function homeStatus(head: DealStandingHead): Status {
@@ -193,6 +207,7 @@ function homeStatus(head: DealStandingHead): Status {
       word: head.verdict.word,
       tone: head.verdict.tone,
       driver: head.verdict.sentence,
+      typed: head.typed,
     },
     fromRecords: false,
   };

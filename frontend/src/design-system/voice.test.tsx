@@ -13,6 +13,10 @@ describe("Voice", () => {
     const speaker = voice.querySelector(".voice-name");
     expect(speaker?.textContent).toBe("Suggested");
     expect(speaker?.hasAttribute("aria-hidden")).toBe(false);
+    // The chip is the ai Badge itself, so the two looks cannot part.
+    expect(speaker?.firstElementChild?.classList.contains("badge-ai")).toBe(
+      true,
+    );
     expect(voice.querySelector(".voice-words")?.textContent).toBe(
       "Send the plan first.",
     );

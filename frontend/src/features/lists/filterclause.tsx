@@ -200,7 +200,11 @@ export function ClauseRow({
           />
         </>
       )}
-      {proposed && <Badge tone="ai">{t("filters.proposed")}</Badge>}
+      {proposed && (
+        <Badge job="category" tone="ai" detail={t("filters.proposed")}>
+          {t("voiceKind.suggestion")}
+        </Badge>
+      )}
       <Button
         variant="ghost"
         iconOnly

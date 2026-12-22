@@ -143,7 +143,7 @@ const EVERY_STATE: Activity[] = [
   ...MEETINGS.slice(4),
 ].map((row) => ({ ...row, ...linked }));
 
-/** The prep note is Margince's own row, and the next meeting's brief the one filled verb. */
+/** The prep note is Margince's own row, and the next meeting's brief carries the ✦. */
 export const EveryState: Story = {
   decorators: [withMeetings(EVERY_STATE)],
   args: {

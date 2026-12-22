@@ -32,25 +32,15 @@ span.voice {
   text-align: start;
 }
 
-/* The chip is a word of the first line. It is 20px on a line of 18, so it gives
-   a pixel back at each end, and hangs out to sit as near the edge as the top. */
+/* The chip is a word of the first line, and badge.css draws it. It is 20px on a
+   line of 18, so it gives a pixel back at each end, and hangs out to sit as near
+   the edge as the top. */
 .voice-name {
+  /* The wash a second time, over the bubble's own. */
+  --aiChipGround: var(--voiceWash);
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
   margin: -1px 3px -1px -5px;
   vertical-align: top;
-  /* Capitals sit half a pixel high in their line, so the word moves down by it
-     and the mark, centred already, moves back. */
-  padding: 4.5px 8px 3.5px;
-  border-radius: var(--r-voicename);
-  /* The wash a second time, over the bubble's own. */
-  background: var(--voiceWash);
-  color: var(--voiceMark);
-  font: var(--fontVoiceName);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  white-space: nowrap;
   user-select: none;
 }
 /* Three steps of weight, to outrank the icon size a button gives an svg. */
@@ -59,10 +49,6 @@ span.voice {
   inline-size: 10px;
   block-size: 10px;
   fill: var(--voiceMark);
-}
-
-.voice-name > .voice-mark {
-  margin-block: -0.5px 0.5px;
 }
 
 .voice[data-wide] {

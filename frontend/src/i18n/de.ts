@@ -2831,7 +2831,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.newValue": "Neuer Wert",
   "history.cleared": "(geleert)",
   "history.passport": "Agent-Passport",
-  "history.passportUnnamed": "Ein Agent",
   "history.empty": "Keine Änderungen erfasst",
   "history.fieldEmpty":
     "Beim Erstellen festgelegt und nie geändert. Das Audit-Log verzeichnet keine Bearbeitungen.",
@@ -13587,6 +13586,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "voiceKind.summary": "Zusammenfassung",
   "voiceKind.insight": "Erkenntnisse",
   "voiceKind.update": "Update",
+  "aiBadge.ai": "KI",
+  "aiBadge.answer": "Antwort",
+  "aiBadge.draft": "Entwurf",
+  "aiBadge.agent": "Agent",
+  "aiBadge.yourAgent": "Dein Agent",
+  "aiBadge.unconfirmed": "Unbestätigt",
+  "aiBadge.fromScreenshot": "Aus Screenshot",
   "ob.ai.ready": "Bereit für die Recherche",
   "ob.ai.configured": "Konfigurierte KI",
   "ob.ai.modelsUsed": "In dieser Aufgabe verwendete Modelle",
@@ -16532,8 +16538,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Pausiert, da der Filter der beobachteten Live-Liste nicht mehr funktioniert. Wenn du den Filter reparierst, läuft die Automatisierung nicht von selbst weiter.",
   "auto.pausedReason.passportRevoked":
     "Der Agent, der die Regel eingerichtet hat, hat keinen Zugang mehr, da sein Passport abgelaufen oder widerrufen wurde oder seine Verbindung beendet wurde. Setze sie fort, dann läuft sie ohne Agenten weiter.",
-  "auto.setByYourAgent": "Von deinem Agenten",
-  "auto.setByAnAgent": "Von einem Agenten",
+  "auto.setByYourAgent": "Von deinem Agenten eingerichtet",
+  "auto.setByAnAgent": "Von einem Agenten eingerichtet",
   "auto.pausedReason.listUnavailable":
     "Pausiert, da das zuständige Teammitglied die beobachtete Liste nicht mehr findet.",
   "auto.pausedReason.burst":
@@ -19910,7 +19916,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "account.timezoneLabel": "Zeitzone",
   "account.timezoneHelp":
     "Diese Zeitzone gilt für Uhrzeiten in Margince, buchbare Termine und E-Mails an dich.",
-  "account.timezoneSetByAgent": "Von deinem Agenten",
+  "account.timezoneSetByAgent": "Von deinem Agenten eingestellt",
   "workingHours.zoneIs": "Deine Zeiten gelten in {zone}.",
   "workingHours.changeZone": "Zeitzone ändern",
   "account.languageCard": "Sprache und Zeitzone",
@@ -22734,7 +22740,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.group.any": "Mindestens eine davon",
   "filters.addGroupToGroup": "Untergruppe hinzufügen",
   "filters.group.match": "Zu erfüllende Bedingungen",
-  "filters.proposed": "Vorgeschlagen",
+  "filters.proposed": "Von Margince vorgeschlagen",
   "filters.switch.title": "Zu {records} wechseln?",
   "filters.switch.body.contacts":
     "Die Bedingungen werden gelöscht, da sie Kontaktfelder nennen.",
@@ -25148,7 +25154,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.timeline.booked": "{at} · gebucht",
   "lead.gap.yourMove": "du bist dran",
   "lead.gap.theirMove": "sie sind dran",
-  "lead.next.ready": "Bereit zum Qualifizieren",
+  "lead.next.ready": "Diesen Lead qualifizieren",
   "lead.next.readyWhy":
     "Der Nachweis, den die Qualifizierung verlangt, liegt vor.",
   "lead.card.score": "Der Score",

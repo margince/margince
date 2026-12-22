@@ -186,6 +186,8 @@ type LeadNext = Readonly<{
   title?: string;
   late?: FocusStep["late"];
   sub?: string;
+  // Why Margince suggests the move; a task carries none.
+  why?: string;
   // The move is to qualify, so the bar carries the Qualify verb.
   qualify: boolean;
   // Open tasks beyond the one the bar names.
@@ -219,7 +221,7 @@ export function leadNext(lead: Lead, ctx: ReadingContext): LeadNext {
         ),
         tone: "success",
       },
-      sub: t("lead.next.readyWhy"),
+      why: t("lead.next.readyWhy"),
       qualify: true,
       more: tasks,
     };

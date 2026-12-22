@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { Badge } from "../../design-system/atoms";
+import { AiTag } from "../../design-system/aitag";
 import { Panel } from "../../design-system/panel";
 import { useT } from "../../i18n";
 import { rowIdentity } from "../../lib/worklistrouting";
@@ -205,7 +205,7 @@ export function TodayPanel({
       title={t("worklist.queue")}
       titleAction={
         <>
-          <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>
+          <AiTag />
           {select}
         </>
       }

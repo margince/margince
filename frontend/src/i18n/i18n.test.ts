@@ -18,6 +18,8 @@ import { vi as viCatalog } from "./vi";
 // name" from "missed translation" at a glance — an addition to any group
 // must be defensible on the same grounds as its neighbours.
 const KEPT_IN_ENGLISH = new Set<string>([
+  // "AI" is the word in Vietnamese too.
+  "aiBadge.ai",
   // The Daily edition's name is a title, kept as the product's name is.
   "daily.name",
   // Only the two placeholders and a colon: nothing in it to translate.

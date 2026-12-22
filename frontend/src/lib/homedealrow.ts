@@ -258,6 +258,12 @@ export function dealStateWord(row: HomeDealRow, t: Translator): string {
   return stateWord(displayState(row), t);
 }
 
+/** Whether `dealSentence` is Margince's own reading. A task's title or the
+ *  buyer's quoted words, which stand in for it, are not. */
+export function dealSentenceByMargince(row: HomeDealRow): boolean {
+  return !!row.sentence.text && !row.source.email_excerpt;
+}
+
 export function dealSentence(
   row: HomeDealRow,
   t: Translator,

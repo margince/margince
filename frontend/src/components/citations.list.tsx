@@ -403,13 +403,19 @@ function judgementFirst(
 /**
  * WrittenBy names which writer produced a piece of prose. Always shown: a
  * reader weighing a sentence needs to know whether a model or the
- * deterministic fallback wrote it, and the two are not interchangeable.
+ * deterministic fallback wrote it, and the two are not interchangeable. The
+ * model's badge names what the prose is, and its ✦ who wrote it.
  */
-export function WrittenBy({ by }: Readonly<{ by: WrittenByWriter }>) {
+export function WrittenBy({
+  by,
+  kind = "summary",
+}: Readonly<{ by: WrittenByWriter; kind?: VoiceKind }>) {
   const t = useT();
-  return (
-    <Badge tone={by === "model" ? "ai" : undefined}>
-      {t(`co.brief.by.${by}`)}
+  return by === "model" ? (
+    <Badge job="category" tone="ai" detail={t("co.brief.by.model")}>
+      {t(`voiceKind.${kind}`)}
     </Badge>
+  ) : (
+    <Badge job="category">{t(`co.brief.by.${by}`)}</Badge>
   );
 }

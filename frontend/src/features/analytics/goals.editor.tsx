@@ -341,7 +341,9 @@ function YearlyGoal({
       </div>
       {proposed && (
         <p className="goal-note">
-          <Badge tone="ai">{t("goals.proposedByAi")}</Badge>
+          <Badge job="category" tone="ai" detail={t("goals.proposedByAi")}>
+            {t("voiceKind.suggestion")}
+          </Badge>
         </p>
       )}
     </>

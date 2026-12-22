@@ -145,6 +145,7 @@ function DealStep({
             className="home-main"
             onOpen={() => undefined}
             onOpenTask={onOpenTask}
+            draftFilled
           />
         }
       />

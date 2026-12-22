@@ -316,7 +316,7 @@ function BatchVerb({ onReview }: Readonly<{ onReview: () => void }>) {
 
 // The step the product already worked out, offered where the reader stands.
 //
-// Violet only where the press makes the model write. That is the composer,
+// The ✦ only where the press makes the model write. That is the composer,
 // which drafts on arrival, and the meeting brief, assembled on open. Where the
 // row's answer is this reply, that control already carries the move.
 function PreparedMove({
@@ -329,7 +329,6 @@ function PreparedMove({
   framed?: boolean;
 }>) {
   const t = useT();
-  const quiet = useQuietVerbs();
   const check = useCurrentMove<
     { activityId: string } | { href: string; from: Departure }
   >((target) => {
@@ -386,8 +385,8 @@ function PreparedMove({
       </Button>
     );
   }
-  // Home's card keeps its one violet verb for the drafting move, so the
-  // meeting brief stands there plain, and still leads as the card's answer.
+  // Home's card keeps its one ✦ for the drafting move, so the meeting brief
+  // stands there plain, and still leads as the card's answer.
   const plainBrief =
     framed === true && item.move?.action === "open_meeting_brief";
   const modelWrites =
@@ -396,7 +395,7 @@ function PreparedMove({
   return (
     <>
       <AppLink
-        className={moveFace(modelWrites, plainBrief, quiet)}
+        className={moveFace(modelWrites, plainBrief)}
         href={move}
         aria-busy={check.isPending}
         aria-disabled={check.isPending}
@@ -430,18 +429,11 @@ function PreparedMove({
 // The alternative is a second spelling of the ghost button in worklist.css.
 // `features/settings/client.tsx` reaches the same conclusion the same way.
 const NAVIGATING_VERB = "btn btn-ghost";
-// The move the product worked out, as an anchor in the agent's own chrome. It
-// takes the face `Button` draws for `ai` at the region's volume: filled in the
-// card in hand, outlined in a list.
-function preparedVerb(quiet: boolean): string {
-  return `btn ${faceClass(atRegionVolume("ai", quiet))}`;
-}
-function moveFace(
-  modelWrites: boolean,
-  plainBrief: boolean,
-  quiet: boolean,
-): string {
-  if (modelWrites) return preparedVerb(quiet);
+// The move the product worked out, as an anchor with the face `Button` draws
+// for an AI verb.
+const PREPARED_VERB = `btn ${faceClass("aiQuiet")}`;
+function moveFace(modelWrites: boolean, plainBrief: boolean): string {
+  if (modelWrites) return PREPARED_VERB;
   return plainBrief ? `${NAVIGATING_VERB} worklist-answer` : NAVIGATING_VERB;
 }
 // Reviewing the deal is what a brief item asks, so it is the card's filled

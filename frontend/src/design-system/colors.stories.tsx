@@ -167,7 +167,7 @@ const AI_TOKENS: readonly Entry[] = [
   {
     token: "--ai",
     usage:
-      "The one hue that means a machine did this: the agent's filled verb, and its label and marks.",
+      "The one hue that means a machine did this: the ✦ of the agent's verb, and its label and marks.",
   },
   { token: "--aiLight", usage: "The agent's tinted row." },
   {
@@ -179,7 +179,7 @@ const AI_TOKENS: readonly Entry[] = [
     token: "--textOnAi",
     kind: "ink",
     on: "--ai",
-    usage: "A control or a primary badge filled with the AI hue.",
+    usage: "A primary badge or a current step filled with the AI hue.",
   },
 ];
 

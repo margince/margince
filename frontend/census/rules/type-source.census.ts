@@ -26,6 +26,27 @@ export const RESETS: readonly string[] = [
 // The selector list a `line-height: 0` may stand on: `sub` and `sup` only.
 const NEUTRALISED = /^(sub|sup)(\s*,\s*(sub|sup))*$/;
 
+// The AI chip, the one label in capitals. Badge draws it for every caller, the
+// Voice included, so its case and tracking stand on this one rule.
+export const AI_CHIP = {
+  file: "src/design-system/badge.css",
+  selector: ".badge.badge-ai",
+  declares: new Map([
+    ["letter-spacing", "0.02em"],
+    ["text-transform", "uppercase"],
+  ]),
+} as const;
+
+const isAiChip = (
+  file: string,
+  selector: string,
+  property: string,
+  value: string,
+) =>
+  file === AI_CHIP.file &&
+  selector === AI_CHIP.selector &&
+  AI_CHIP.declares.get(property) === value;
+
 // A token reference: `--font` plus a capital, so `--fontBody` and
 // `--fontWeightMedium` match and `--font-size-13` does not.
 const TYPE_TOKEN = /^var\(\s*--font[A-Z][A-Za-z]*\s*\)$/;
@@ -104,6 +125,7 @@ function cssDeclarationHolds(
   value: string,
 ): boolean {
   if (value === INHERIT) return true;
+  if (isAiChip(file, selector, property, value)) return true;
   if (property === "font") return TYPE_TOKEN.test(value);
   // A face's descriptor names the weight its file draws; it dresses nothing.
   if (property === "font-weight" && selector === "@font-face") return true;

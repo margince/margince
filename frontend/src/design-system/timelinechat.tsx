@@ -27,7 +27,9 @@ export function ChatSummaryFlag({
       {entry.chatEpisode.source_changed && (
         <Badge tone="warning">{t("timeline.chatSummary.sourceChanged")}</Badge>
       )}
-      <Badge tone="ai">{t("timeline.chatSummary.badge")}</Badge>
+      <Badge job="category" tone="ai" detail={t("timeline.chatSummary.badge")}>
+        {t("voiceKind.summary")}
+      </Badge>
       <Badge
         mark={
           <ProviderMark providerKey={entry.chatEpisode.provider ?? "dispact"} />

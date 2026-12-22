@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { AiTag } from "../../design-system/aitag";
 import {
-  Badge,
   Button,
   EmptyState,
   Field,
@@ -151,7 +151,7 @@ export function AskMarginceModal({
     >
       <div className="ask-modal">
         <header className="ask-modal-head">
-          <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>
+          <AiTag />
           <Heading size="medium" id={titleId}>
             {t("corpusAsk.title")}
           </Heading>

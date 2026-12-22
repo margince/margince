@@ -4,18 +4,22 @@
 import { type CSSProperties, type ReactNode, useId, useRef } from "react";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
-import { Badge, Button } from "./atoms";
+import { Badge } from "./atoms";
 import { ExpanderChevron } from "./disclosure";
 import { EvidenceLine } from "./focuscard.evidence";
-import { useFoldBody } from "./focuscard.fold";
 import { useFirstReveal, usePointerLight } from "./focuscard.motion";
+import {
+  type FocusBehind,
+  LateBadge,
+  LeadStep,
+  MoreTasks,
+} from "./focuscard.move";
 import { FocusCardGhost } from "./focuscard.skeleton";
 import {
   FOCUS_SIGNAL_LIMIT,
   type FocusEvidence,
   type FocusMore,
   type FocusSignal,
-  type FocusSnooze,
   type FocusStatus,
   type FocusStep,
   quotedAlready,
@@ -23,18 +27,11 @@ import {
 } from "./focuscard.steps";
 import { Heading } from "./heading";
 import { Panel } from "./panel";
-import { usePeek } from "./peek";
 import { Popover } from "./popover";
-import {
-  badgeTone,
-  type ReadingTone,
-  readingColours,
-  statTone,
-} from "./readingtone";
+import { type ReadingTone, readingColours, statTone } from "./readingtone";
 import { TimelineBuild } from "./standingtimeline.build";
 import { StatCard } from "./statcard";
 import { StatStrip } from "./statstrip";
-import { useTooltip } from "./tooltip";
 import { Voice } from "./voice";
 import "./focuscard.css";
 import "./focuscard.motion.css";
@@ -42,16 +39,19 @@ import "./focuscard.motion.css";
 type ToneVars = CSSProperties & Record<`--${string}`, string>;
 
 export { ClampedText } from "./focuscard.evidence";
+export { MoreTasks } from "./focuscard.move";
 export { FocusCardSkeleton } from "./focuscard.skeleton";
 export * from "./focuscard.steps";
 
 /**
  * The top of a record's Overview. The status line heads it, with the Breakdown
- * at its end. The next step is its largest words, beside the verbs that settle
- * it. The evidence, up to four signals and the timeline follow. The step is the
- * best ranked of `steps`; the others wait behind "+N more". A `statement`
- * replaces every verb for a reader who may not take them. With no step the
- * card says so (`empty`) and offers `add`; `empty={null}` draws no slot.
+ * at its end. The next step follows with the verbs that settle it, then the
+ * evidence, up to four signals and the timeline. The step is the best ranked
+ * of `steps`; the others wait behind "+N more". The face holds one bubble: a
+ * step's fact in the status line, else its suggestion, else the driver. What
+ * that leaves out waits in the Breakdown. A `statement` replaces every verb
+ * for a reader who may not take them. With no step the card says so (`empty`)
+ * and offers `add`; `empty={null}` draws no slot.
  */
 export function FocusCard({
   status,
@@ -114,6 +114,14 @@ export function FocusCard({
     "--focus-ink": neutral ? "var(--textPrimary)" : colours.ink,
   };
   const shown = signals.slice(0, FOCUS_SIGNAL_LIMIT);
+  const source = {
+    receipts: quotedAlready(evidence, receiptIds) ? undefined : receipts,
+    modelSources,
+  };
+  const behind = behindFace(status, step);
+  // The receipts and the source go where the driver they rest on goes.
+  const [faceSource, behindSource] =
+    behind.driver && measures ? [{}, source] : [source, {}];
   return (
     <section
       ref={card}
@@ -129,35 +137,24 @@ export function FocusCard({
         <div className="focus-card-head">
           <StatusLine
             status={status}
-            modelSources={modelSources}
-            receipts={
-              quotedAlready(evidence, receiptIds) ? undefined : receipts
-            }
+            step={step}
+            source={faceSource}
             id={headId}
           />
           {measures && (
-            <Popover
-              label={
-                <>
-                  {t("focus.measures")}
-                  <ExpanderChevron />
-                </>
-              }
-              className="link-button focus-card-measures-toggle"
-              dialog
-              width="wide"
-              align="end"
-              panelClassName="focus-card-measures"
-            >
+            <Breakdown behind={behind} source={behindSource}>
               {measures}
-            </Popover>
+            </Breakdown>
           )}
         </div>
         {step ? (
-          <div className="focus-card-step">
-            <StepBody step={step} statement={statement} more={more} lead />
-            <OtherSteps steps={rest} statement={statement} />
-          </div>
+          <LeadStep
+            step={step}
+            statement={statement}
+            more={more}
+            behind={measures ? undefined : behind}
+            others={rest}
+          />
         ) : (
           <NoStep empty={empty} statement={statement} add={add} more={more} />
         )}
@@ -192,51 +189,117 @@ export function FocusCard({
   );
 }
 
+type Source = Readonly<{ receipts?: ReactNode; modelSources?: number }>;
+
+// What the one bubble leaves no room for. A step's fact takes the driver's
+// place on the status line, so the driver goes here unless it is said anyway.
+function behindFace(status: FocusStatus, step?: FocusStep): FocusBehind {
+  const unseated = step?.says === "fact" && !status.repeated;
+  return { why: step?.why, driver: unseated ? status.driver : undefined };
+}
+
+function Breakdown({
+  behind,
+  source,
+  children,
+}: Readonly<{ behind: FocusBehind; source: Source; children: ReactNode }>) {
+  const t = useT();
+  return (
+    <Popover
+      label={
+        <>
+          {t("focus.measures")}
+          <ExpanderChevron />
+        </>
+      }
+      className="link-button focus-card-measures-toggle"
+      dialog
+      width="wide"
+      align="end"
+      panelClassName="focus-card-measures"
+    >
+      <Behind behind={behind} source={source} />
+      {children}
+    </Popover>
+  );
+}
+
 // The card's heading: the word in its tone, then the one fact behind it.
 function StatusLine({
   status,
-  modelSources,
-  receipts,
+  step,
+  source,
   id,
 }: Readonly<{
   status: FocusStatus;
-  modelSources?: number;
-  receipts?: ReactNode;
+  step?: FocusStep;
+  source: Source;
   id: string;
 }>) {
-  const plural = usePlural();
-  const { locale } = useLocale();
+  const fact = step?.says === "fact";
+  const said = fact ? step.title : status.driver;
+  // A suggestion takes the card's one bubble, so the driver stands plain.
+  const plain = !fact && (status.typed || step?.says === "suggestion");
   return (
     <>
       <div className="focus-card-line">
         <Heading size="xsmall" as="h2" id={id} className="focus-card-status">
           <span className="focus-card-word">{status.word}</span>
-          {status.driver ? (
+          {said ? (
             <>
-              <span className="focus-card-sep" aria-hidden="true">
-                ·
-              </span>
-              <span className="focus-card-driver">
-                <Voice inline>{status.driver}</Voice>
+              <span className="sr-only"> </span>
+              <span
+                className="focus-card-driver"
+                data-bubble={plain ? undefined : ""}
+              >
+                {plain ? said : <Voice inline>{said}</Voice>}
               </span>
             </>
           ) : null}
         </Heading>
-        {receipts ? (
-          <span className="focus-card-receipts">{receipts}</span>
+        {fact && <LateBadge late={step.late} />}
+        {source.receipts ? (
+          <span className="focus-card-receipts">{source.receipts}</span>
         ) : null}
       </div>
       {status.updated ? (
         <span className="focus-card-updated">{status.updated}</span>
       ) : null}
-      {modelSources === undefined ? null : (
-        <Badge job="count" tone="ai">
-          {plural("standing.sources.model", modelSources, {
-            count: formatNumber(modelSources, locale),
-          })}
-        </Badge>
-      )}
+      <ModelSources count={source.modelSources} />
     </>
+  );
+}
+
+function ModelSources({ count }: Readonly<{ count?: number }>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  return count === undefined ? null : (
+    <Badge job="count" tone="ai">
+      {plural("standing.sources.model", count, {
+        count: formatNumber(count, locale),
+      })}
+    </Badge>
+  );
+}
+
+// The head of the Breakdown: why Margince raises the step, then the driver the
+// step's fact took the place of, with what that driver rests on.
+function Behind({
+  behind: { why, driver },
+  source,
+}: Readonly<{ behind: FocusBehind; source: Source }>) {
+  if (!why && !driver) {
+    return null;
+  }
+  return (
+    <div className="focus-card-behind">
+      <Voice kind="insight">
+        {why && <span className="focus-card-behind-line">{why}</span>}
+        {driver && <span className="focus-card-behind-line">{driver}</span>}
+      </Voice>
+      {source.receipts}
+      <ModelSources count={source.modelSources} />
+    </div>
   );
 }
 
@@ -272,45 +335,6 @@ function NoStep({
   );
 }
 
-// The candidates that lost the slot: one quiet line under the step, which
-// opens them in place as rows, each with its own verbs.
-function OtherSteps({
-  steps,
-  statement,
-}: Readonly<{ steps: readonly FocusStep[]; statement?: string }>) {
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const fold = useFoldBody();
-  if (steps.length === 0) {
-    return null;
-  }
-  return (
-    <div className="focus-card-others">
-      <button
-        type="button"
-        className="link-button focus-card-more-toggle"
-        {...fold.toggle}
-      >
-        {plural("focus.more", steps.length, {
-          count: formatNumber(steps.length, locale),
-        })}
-        <ExpanderChevron />
-      </button>
-      <div className="focus-card-more" {...fold.body}>
-        {fold.shown && (
-          <ul className="focus-card-more-list">
-            {steps.map((other) => (
-              <li key={other.key}>
-                <StepBody step={other} statement={statement} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
-  );
-}
-
 // A signal the status rests on takes the status's tone; any other keeps its own.
 function Signal({
   signal,
@@ -334,156 +358,5 @@ function Signal({
         href={signal.href}
       />
     </div>
-  );
-}
-
-function StepBody({
-  step,
-  statement,
-  more,
-  lead,
-}: Readonly<{
-  step: FocusStep;
-  statement?: string;
-  more?: FocusMore;
-  // The step in the slot, at headline size; the others are rows under it.
-  lead?: boolean;
-}>) {
-  const said = (lead && step.voice?.sub) || undefined;
-  return (
-    <div className={lead ? "focus-card-move-body" : "focus-card-row"}>
-      <div className="focus-card-move-text" data-said={said}>
-        <p className={lead ? "focus-card-move" : "focus-card-row-title"}>
-          {step.voice?.title ? (
-            <Voice as="span" kind="suggestion">
-              {step.title}
-            </Voice>
-          ) : (
-            <span>{step.title}</span>
-          )}
-          {step.late && (
-            <Badge job="status" tone={badgeTone(step.late.tone)}>
-              {step.late.label}
-              {step.late.on && (
-                <span className="focus-card-late-on"> {step.late.on}</span>
-              )}
-            </Badge>
-          )}
-        </p>
-        {step.detail && (
-          <span className="focus-card-detail" title={step.detail}>
-            {step.detail}
-          </span>
-        )}
-        {(step.sub || step.insight) && (
-          <span className="focus-card-sub">
-            {said ? (
-              <Voice as="span" kind="insight">
-                {step.sub}
-              </Voice>
-            ) : (
-              step.sub
-            )}
-            {step.insight && (
-              <span className="focus-card-insight">
-                {step.sub ? (
-                  <span className="focus-card-sep" aria-hidden="true">
-                    ·
-                  </span>
-                ) : null}
-                {step.insight}
-              </span>
-            )}
-          </span>
-        )}
-      </div>
-      <StepVerbs
-        step={step}
-        statement={lead ? statement : undefined}
-        hideVerbs={Boolean(statement)}
-        more={lead ? more : undefined}
-      />
-    </div>
-  );
-}
-
-// A reader who may not take the verbs gets the statement in their place. The
-// verbs that only open a place and the set-aside stay: neither writes a record.
-function StepVerbs({
-  step,
-  statement,
-  hideVerbs,
-  more,
-}: Readonly<{
-  step: FocusStep;
-  statement?: string;
-  hideVerbs: boolean;
-  more?: FocusMore;
-}>) {
-  const t = useT();
-  const action = hideVerbs ? undefined : step.action;
-  const { open, snooze } = step;
-  const counted = more && more.count > 0 ? more : undefined;
-  if (!action && !open && !snooze && !statement && !counted) {
-    return null;
-  }
-  return (
-    <div className="focus-card-verbs">
-      {statement ? <p className="focus-card-statement">{statement}</p> : null}
-      {open}
-      {action}
-      {snooze &&
-        (snooze.hint ? (
-          <HintedSnooze snooze={snooze} hint={snooze.hint} />
-        ) : (
-          <Button
-            variant="ghost"
-            onClick={snooze.onSnooze}
-            pending={snooze.pending}
-          >
-            {snooze.label ?? t("standing.next.snooze")}
-          </Button>
-        ))}
-      {counted && <MoreTasks more={counted} />}
-    </div>
-  );
-}
-
-function HintedSnooze({
-  snooze,
-  hint,
-}: Readonly<{ snooze: FocusSnooze; hint: string }>) {
-  const t = useT();
-  const { ref, trigger, tip } = useTooltip<HTMLButtonElement>(hint);
-  return (
-    <Button
-      ref={ref}
-      variant="ghost"
-      onClick={snooze.onSnooze}
-      pending={snooze.pending}
-      {...trigger}
-    >
-      {snooze.label ?? t("standing.next.snooze")}
-      {tip}
-    </Button>
-  );
-}
-
-/** "+N tasks", naming the other open tasks on hover and focus. */
-export function MoreTasks({ more }: Readonly<{ more: FocusMore }>) {
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const { ref, props, panel } = usePeek<HTMLButtonElement>({
-    content: more.peek,
-  });
-  return (
-    <>
-      <Button ref={ref} variant="link" onClick={more.onOpen} {...props}>
-        {plural("standing.next.more", more.count, {
-          count: formatNumber(more.count, locale),
-        })}
-      </Button>
-      {panel}
-    </>
   );
 }

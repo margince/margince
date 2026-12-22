@@ -7,6 +7,7 @@
 
 import type { components } from "../../api/schema";
 import type {
+  FocusSays,
   FocusSignal,
   FocusStatus,
   FocusStep,
@@ -297,9 +298,15 @@ export type LeadFocusMove =
       title: string;
       late?: FocusStep["late"];
       sub?: string;
+      why?: string;
       // The move is due now and outranks what just came in.
       urgent: boolean;
     }>;
+
+/** What Margince wrote of each move. A task's subject is not its own. */
+export const LEAD_MOVE_SAYS: Readonly<
+  Record<Exclude<LeadFocusMove["kind"], "none">, FocusSays | undefined>
+> = { qualify: "suggestion", firstTouch: "suggestion", task: undefined };
 
 /**
  * The lead's move: qualify it once it carries the evidence, else its next
@@ -317,6 +324,7 @@ export function leadFocusMove(lead: Lead, ctx: ReadingContext): LeadFocusMove {
       title: next.title,
       late: next.late,
       sub: next.sub,
+      why: next.why,
       urgent: next.qualify || next.late !== undefined,
     };
   }

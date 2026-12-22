@@ -172,7 +172,9 @@ export function RecordTabs<Option extends string>({
     const count = counts?.[option];
     return (
       <>
-        {labels[option]}
+        <span className="recordtabs-label" data-label={labels[option]}>
+          {labels[option]}
+        </span>
         {count !== undefined && (
           <OptionCount
             count={count}

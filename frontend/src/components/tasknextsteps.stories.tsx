@@ -244,7 +244,11 @@ const OFFER: components["schemas"]["Activity"] = {
   },
 };
 const host: HostedComposer = {
-  reply: ({ prepared }) => <Button variant="ai">{prepared?.label}</Button>,
+  reply: ({ prepared }) => (
+    <Button variant={prepared?.filled ? "ai" : "aiQuiet"}>
+      {prepared?.label}
+    </Button>
+  ),
   compose: () => null,
   relink: () => null,
 };

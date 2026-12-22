@@ -50,22 +50,9 @@ const own = faces(declared, (src) => {
   return url;
 });
 
-// The serif loads one weight, and its bold faces are those same files.
-const DRAWN_WEIGHT: Readonly<Record<string, string>> = {
-  Aleo: "400",
-};
-
 it("declares every subset of each face it loads, as its @fontsource package does", () => {
-  const drawn = [
-    ...new Map(
-      own.map((face) => {
-        const weight = DRAWN_WEIGHT[face.family] ?? face.weight;
-        return [`${face.file} ${weight}`, { ...face, weight }];
-      }),
-    ).values(),
-  ];
   const loaded = new Set(
-    drawn.map((face) => `${PACKAGED_FILE.exec(face.file)?.[1]}/${face.weight}`),
+    own.map((face) => `${PACKAGED_FILE.exec(face.file)?.[1]}/${face.weight}`),
   );
   const packaged = [...loaded].flatMap((sheet) => {
     const family = sheet.split("/")[0];
@@ -79,7 +66,7 @@ it("declares every subset of each face it loads, as its @fontsource package does
     );
   });
   const byFile = (a: Face, b: Face) => stable(a.file, b.file);
-  expect(drawn.sort(byFile)).toEqual(packaged.sort(byFile));
+  expect([...own].sort(byFile)).toEqual(packaged.sort(byFile));
 });
 
 // A heading in Vietnamese must find every Vietnamese letter in its own face.
@@ -163,17 +150,21 @@ function mappedCodePoints(file: string): Set<number> {
 // Vietnamese keeps the serif and Home needs no per-language switch the way the
 // heading face does.
 it("sets the serif in a face that has every letter of every shipped locale", async () => {
-  const serif = own.filter((face) => face.family === "Aleo");
-  const files = [...new Set(serif.map((face) => face.file))];
-  for (const file of files) {
-    const weights = serif.filter((face) => face.file === file);
-    expect(weights.map((face) => face.weight).sort(stable)).toEqual([
-      "400",
-      "700",
-    ]);
-  }
-  const glyphs = new Set(
-    files.flatMap((file) => [...mappedCodePoints(resolvePackaged(file))]),
+  const glyphs = new Map(
+    ["400", "700"].map((weight) => {
+      const files = own.filter(
+        (face) => face.family === "Aleo" && face.weight === weight,
+      );
+      expect(files).not.toHaveLength(0);
+      return [
+        weight,
+        new Set(
+          files.flatMap((face) => [
+            ...mappedCodePoints(resolvePackaged(face.file)),
+          ]),
+        ),
+      ];
+    }),
   );
   const letters = /[\p{L}\p{M}]/u;
   const uncovered = new Set<string>();
@@ -185,8 +176,10 @@ it("sets the serif in a face that has every letter of every shipped locale", asy
     for (const value of Object.values(await load())) {
       for (const char of value) {
         const code = char.codePointAt(0) ?? 0;
-        if (letters.test(char) && !glyphs.has(code))
-          uncovered.add(`${name} ${char}`);
+        if (!letters.test(char)) continue;
+        for (const [weight, drawn] of glyphs) {
+          if (!drawn.has(code)) uncovered.add(`${name} ${weight} ${char}`);
+        }
       }
     }
   }

@@ -131,7 +131,7 @@ export function LeadHistoryTab({
             {dials.cuts}
             {mayWrite && (
               <Button
-                variant="ai"
+                variant="aiQuiet"
                 disabled={capturing}
                 onClick={() => setCapturing(true)}
               >

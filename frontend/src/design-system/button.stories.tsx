@@ -217,13 +217,17 @@ export const DataLabelAlignment: Story = {
 };
 
 // One filled button per screen, panel or card in hand; a row in a list has
-// none. The same verbs inside `QuietVerbs` keep their job and their ✦.
+// none. An AI verb fills only as a dialog's main step, and keeps its ✦ in both.
 export const OneFillPerRegion: Story = {
   render: () => (
     <div style={stack}>
-      <span className="t-label">The card in hand</span>
+      <span className="t-label">A dialog that asks the model</span>
       <div style={row}>
-        <Button variant="ai">Draft reply</Button>
+        <Button variant="ai">Write the request</Button>
+        <Button variant="ghost">Cancel</Button>
+      </div>
+      <span className="t-label">A card</span>
+      <div style={row}>
         <Button variant="aiQuiet">Prepare</Button>
         <Button variant="ghost">Snooze</Button>
       </div>

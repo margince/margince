@@ -191,6 +191,9 @@
   --aiLight: rgba(123, 102, 255, 0.102);
   --aiChip: rgba(123, 102, 255, 0.18);
   --aiMed: rgba(123, 102, 255, 0.35);
+  /* The badge's ground: the wash laid twice, as on a Voice's chip, but opaque,
+     so its small ink reads the same on every surface. */
+  --aiChipGround: color-mix(in srgb, #7b66ff 19.4%, var(--bgElevated));
   /* The ink on a solid --ai. It flips with the theme, because --ai does. */
   --textOnAi: #fff;
 
@@ -388,10 +391,10 @@
   --r-md: var(--r-sm);
   --r-lg: var(--r-sm);
   --r-full: 9999px;
-  /* The Voice's bubble and the chip in it, off the ladder by design: on one
+  /* The Voice's bubble and the AI chip in it, off the ladder by design: on one
      line of words the bubble's corner reads as a pill. */
   --r-voice: 14px;
-  --r-voicename: 9px;
+  --r-aichip: 9px;
 
   /* The geometry of an interactive control, in ONE size. A button, a text
      input and the select's trigger are the same box on screen, and until this
@@ -620,8 +623,8 @@
    * id or a key is read, not compiled, so it is body text too. The fourth,
    * a serif, is the voice of the sentences Margince wrote (decision D5 of
    * #14855): the greeting, the count sentence, a row's sentence, "Done for
-   * you" and drafts. It loads weight 400 only. Names, numbers, labels,
-   * buttons and the buyer's own words stay in the grotesk. */
+   * you" and drafts. It loads 400 for words and 700 for headings.
+   * Names, numbers, labels, buttons and the buyer's own words stay in the grotesk. */
   --fontFamilyHeading: "Outfit", system-ui, sans-serif;
   --fontFamilyBody: "Geist", system-ui, sans-serif;
   --fontFamilyMono: "Geist Mono", ui-monospace, monospace;
@@ -708,14 +711,13 @@
   /* The voice: every sentence Margince wrote, in the serif at weight 400. */
   --fontVoice:
     var(--fontWeightRegular) 0.8125rem / 1.125rem var(--fontFamilySerif);
-  /* The chip that names what a voice's words are. */
-  --fontVoiceName:
-    var(--fontWeightBold) 0.625rem / 0.75rem var(--fontFamilyBody);
+  /* The AI chip: a Voice's name for its words, and every ai Badge. */
+  --fontAiChip: var(--fontWeightBold) 0.625rem / 0.75rem var(--fontFamilyBody);
 
   /* The Daily's printed furniture: section titles, the section tabs at three
      widths, and the dateline. Type the paper sets, not Margince speaking. */
   --fontDailySection:
-    var(--fontWeightRegular) 1.5rem / 1.75rem var(--fontFamilySerif);
+    var(--fontWeightBold) 1.5rem / 1.75rem var(--fontFamilySerif);
   --fontDailyTab:
     var(--fontWeightRegular) 1rem / 1.375rem var(--fontFamilySerif);
   --fontDailyTabNarrow:
@@ -1014,6 +1016,7 @@
   --aiLight: rgba(123, 102, 255, 0.2);
   --aiChip: rgba(123, 102, 255, 0.3);
   --aiMed: rgba(123, 102, 255, 0.45);
+  --aiChipGround: color-mix(in srgb, #7b66ff 36%, var(--bgElevated));
   --textOnAi: #170944;
   --bgNoticeAi: color-mix(in srgb, #7b66ff 16%, var(--bgElevated));
   --borderNoticeAi: color-mix(in srgb, #7b66ff 36%, var(--bgElevated));
@@ -1185,6 +1188,7 @@
     --aiLight: rgba(123, 102, 255, 0.2);
     --aiChip: rgba(123, 102, 255, 0.3);
     --aiMed: rgba(123, 102, 255, 0.45);
+    --aiChipGround: color-mix(in srgb, #7b66ff 36%, var(--bgElevated));
     --textOnAi: #170944;
     --bgNoticeAi: color-mix(in srgb, #7b66ff 16%, var(--bgElevated));
     --borderNoticeAi: color-mix(in srgb, #7b66ff 36%, var(--bgElevated));

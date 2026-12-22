@@ -72,8 +72,8 @@ export function MeetingBriefAction({
   onBriefMeeting?: BriefMeeting;
   // Names the meeting in the drawer it opens.
   facts?: MeetingFacts;
-  // Filled for the next meeting: a reader is about to walk in, and the verb is
-  // the row's lead. In a row's menu it takes the menu's glyph instead.
+  // The next meeting's brief carries the ✦. In a row's menu it takes the
+  // menu's glyph instead.
   variant?: ButtonVariant | "menu";
   // A meeting already held has a brief to read back, not one to prepare.
   past?: boolean;
@@ -251,7 +251,7 @@ export function RecordMeetings({
                       }}
                       onBriefMeeting={onBriefMeeting}
                       facts={factsOfNext(next)}
-                      variant="ai"
+                      variant="aiQuiet"
                     />
                     {nextVerbs}
                   </>

@@ -54,25 +54,6 @@ export type DealFocusWords = Readonly<{
 // What the card draws; the zone that judges a meeting is ahead is not drawn.
 type DisplayWords = Omit<DealFocusWords, "companyZone">;
 
-// A sentence ends where a stop is followed by a space and a capital letter.
-const SENTENCE_END = /[.!?]\s+(?=\p{Lu})/gu;
-
-/**
- * The card's move as a step. Its last sentence names what to do and is the
- * title. The sentences before it say why and sit under it. A reason of one
- * sentence is the title alone.
- */
-export function moveWords(reason: string): { title: string; why?: string } {
-  let cut = -1;
-  for (const match of reason.matchAll(SENTENCE_END)) {
-    cut = match.index + match[0].length;
-  }
-  if (cut <= 0) {
-    return { title: reason };
-  }
-  return { title: reason.slice(cut), why: reason.slice(0, cut).trim() };
-}
-
 /** The keys of the deal's signals, which the status line may name as its driver. */
 export type DealSignalKey =
   | "value"

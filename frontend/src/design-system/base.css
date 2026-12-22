@@ -225,20 +225,8 @@
 .btn-danger:hover:where(:not(:disabled, [aria-disabled="true"])) {
   filter: brightness(1.06);
 }
-/* The agent's own verb as the one filled control of its screen, panel or
-   card. The spark takes the label's ink. */
-.btn-ai {
-  --btnFill: var(--ai);
-  --btnInk: var(--textOnAi);
-  background: var(--btnFill);
-  color: var(--btnInk);
-}
-.btn-ai:hover:where(:not(:disabled, [aria-disabled="true"])) {
-  filter: brightness(1.06);
-}
-/* Every other agent verb is a ghost that also carries this class (see
-   `faceClass` in button.tsx), so a row of verbs reads as one volume, and only
-   the spark in --ai says the press starts a model. */
+/* An agent's verb is a ghost that also carries this class (see `faceClass` in
+   button.tsx), so only the spark in --ai says the press starts a model. */
 .btn-aiQuiet .sparks-mark {
   color: var(--ai);
 }

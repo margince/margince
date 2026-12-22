@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { watchStartedAiRun } from "../../app/ai-activity";
+import { AiTag } from "../../design-system/aitag";
 import { Badge, Button, Skeleton } from "../../design-system/atoms";
 import {
   ModelWorkError,
@@ -428,7 +429,7 @@ export function DeepReadPanel({ companyId }: Readonly<{ companyId: string }>) {
     // is the crawl's own status — violet would claim a machine wrote that.
     <Panel
       title={t(offering ? "deepread.title" : "deepread.titleRead")}
-      titleAction={<Badge tone="ai">{t("co.assistant.aiTag")}</Badge>}
+      titleAction={<AiTag />}
       actions={
         <Button
           pending={start.isPending}

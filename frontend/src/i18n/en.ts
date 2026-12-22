@@ -2725,7 +2725,6 @@ export const en = {
   "history.newValue": "New value",
   "history.cleared": "(cleared)",
   "history.passport": "Agent passport",
-  "history.passportUnnamed": "An agent",
   "history.empty": "No changes recorded",
   "history.fieldEmpty":
     "Set at creation and never changed. The audit log records no edits.",
@@ -13437,6 +13436,14 @@ export const en = {
   "voiceKind.summary": "Summary",
   "voiceKind.insight": "Insights",
   "voiceKind.update": "Update",
+  // The words of an AI badge. The sentence behind each is the badge's `detail`.
+  "aiBadge.ai": "AI",
+  "aiBadge.answer": "Answer",
+  "aiBadge.draft": "Draft",
+  "aiBadge.agent": "Agent",
+  "aiBadge.yourAgent": "Your agent",
+  "aiBadge.unconfirmed": "Unconfirmed",
+  "aiBadge.fromScreenshot": "From screenshot",
   "ob.ai.ready": "Ready to research",
   "ob.ai.configured": "Configured AI",
   "ob.ai.modelsUsed": "Models used in this task",
@@ -16375,8 +16382,8 @@ export const en = {
     "Paused because the filter of the Live List it watches stopped working. Fixing the filter does not resume it.",
   "auto.pausedReason.passportRevoked":
     "The agent that set this rule up no longer has live access because its passport expired or was revoked, or its connection ended. Resume it to keep running without an agent.",
-  "auto.setByYourAgent": "By your agent",
-  "auto.setByAnAgent": "By an agent",
+  "auto.setByYourAgent": "Set up by your agent",
+  "auto.setByAnAgent": "Set up by an agent",
   "auto.pausedReason.listUnavailable":
     "Paused because its owner can no longer find the list it watches.",
   "auto.pausedReason.burst":
@@ -19635,7 +19642,7 @@ export const en = {
   "account.timezoneLabel": "Time zone",
   "account.timezoneHelp":
     "Used for displayed times, booking availability and emails sent to you.",
-  "account.timezoneSetByAgent": "By your agent",
+  "account.timezoneSetByAgent": "Set by your agent",
   "workingHours.zoneIs": "Your hours are read in {zone}.",
   "workingHours.changeZone": "Change time zone",
   "account.languageCard": "Language and time zone",
@@ -22394,7 +22401,7 @@ export const en = {
   "filters.group.any": "Any of these",
   "filters.addGroupToGroup": "Add nested group",
   "filters.group.match": "Conditions to match",
-  "filters.proposed": "Proposed",
+  "filters.proposed": "Proposed by Margince",
   "filters.switch.title": "Switch to {records}?",
   "filters.switch.body.contacts":
     "The conditions are cleared, because they name contact fields.",
@@ -24701,7 +24708,7 @@ export const en = {
   "lead.timeline.booked": "{at} · booked",
   "lead.gap.yourMove": "your move",
   "lead.gap.theirMove": "their move",
-  "lead.next.ready": "Ready to qualify",
+  "lead.next.ready": "Qualify this lead",
   "lead.next.readyWhy": "It has the evidence that qualifying asks for.",
   "lead.card.score": "The score",
   "lead.card.asked": "What they asked for",

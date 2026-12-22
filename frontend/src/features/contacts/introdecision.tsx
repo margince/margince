@@ -123,10 +123,16 @@ export function IntroDecisionDrawer({
         {request.forwardable_note ? (
           <section>
             <Heading size="medium">{t("contact.intro.noteLabel")}</Heading>
-            {/* Who wrote the note sits beside its words, not in a tooltip: the
-                colleague forwards them under their own name. */}
+            {/* The ✦ stands beside the note's words, since the colleague
+                forwards them under their own name. */}
             {request.note_ai_generated ? (
-              <Badge tone="ai">{t("contact.intro.noteByModel")}</Badge>
+              <Badge
+                job="category"
+                tone="ai"
+                detail={t("contact.intro.noteByModel")}
+              >
+                {t("aiBadge.draft")}
+              </Badge>
             ) : null}
             <blockquote>{request.forwardable_note}</blockquote>
           </section>

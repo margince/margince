@@ -453,7 +453,7 @@ describe("AuditLogCard", () => {
       toggle.getAttribute("aria-controls") ?? "",
     );
     expect(detail).toHaveTextContent("qualified");
-    expect(detail).toHaveTextContent("An agent");
+    expect(within(detail as HTMLElement).getByText("Agent")).toBeVisible();
     expect(detail).not.toHaveTextContent("pp-9");
   });
 

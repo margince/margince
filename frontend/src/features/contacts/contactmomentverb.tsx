@@ -13,10 +13,10 @@ import { momentDrafts } from "./contactpage.drawers";
 type Contact360 = components["schemas"]["Contact360"];
 type ContactMomentAction = components["schemas"]["ContactMomentAction"];
 
-// The bar has one filled verb, its lead; violet when the model writes it.
+// A verb the model writes for carries the ✦ and no fill, the lead included.
 function verbVariant(drafts: boolean, lead: boolean): ButtonVariant {
-  if (lead) return drafts ? "ai" : "primary";
-  return drafts ? "aiQuiet" : "ghost";
+  if (drafts) return "aiQuiet";
+  return lead ? "primary" : "ghost";
 }
 
 type ActionVerbProps = Readonly<{
@@ -60,8 +60,8 @@ function SurfaceVerb({ action, contact, primary, onAction }: ActionVerbProps) {
     action.destination?.surface === "booking" ||
     action.destination?.surface === "activity_log";
   const blocked = action.state === "blocked";
-  // A rule ladder picks the verb, not a model. Only the bar's lead verb is
-  // filled; a press that has the model write the mail carries the ✦.
+  // A rule ladder picks the verb, not a model. The ✦ is for a press that has
+  // the model write the mail.
   const drafts = momentDrafts(action);
   // A sent mail files under this contact as a log or booking does.
   const files = attaches || drafts;

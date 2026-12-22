@@ -100,10 +100,12 @@ export function DossierPanel({
       ? written
       : undefined;
 
+  const ruled = readable !== undefined && readable.generated_by !== "model";
   const footer = readable && (
     <div className="co-brief-foot">
       <span className="co-brief-meta">
-        <WrittenBy by={readable.generated_by} />
+        {/* The model's own text opens with a bubble that says so. */}
+        {ruled && <WrittenBy by={readable.generated_by} />}
         {readable.needs_refresh && (
           /* Said out loud BESIDE the content, never instead of it: a stale
              dossier is more useful than none, and hiding it would leave the
@@ -116,9 +118,7 @@ export function DossierPanel({
         />
       </span>
       <Button
-        // The writer's own verb, inside a panel already tinted for it: quiet
-        // rather than filled, because a filled violet control on violet ground
-        // reads as the panel's call to action when it is its footnote.
+        // The panel's footnote, not its call to action, so it is quiet.
         variant="aiQuiet"
         onClick={() => rewrite.mutate()}
         pending={rewrite.isPending}
@@ -139,10 +139,9 @@ export function DossierPanel({
     <Panel
       title={t("co.dossier.title")}
       footer={footer}
-      // The prose under this head is written, not recorded: the tint says a
-      // machine wrote it, and the badge in the band says so in words.
-      tone="ai"
-      titleAction={<Badge tone="ai">{t("co.assistant.aiTag")}</Badge>}
+      // Text put together by rule is no model's, so it takes neither the tint
+      // nor the bubble's chip.
+      tone={ruled ? undefined : "ai"}
     >
       {hasBody && (
         <PanelBody className="co-brief-body">
@@ -159,6 +158,7 @@ export function DossierPanel({
             // sentence, not as a heading.
             <SentenceList
               kind="summary"
+              quiet={ruled}
               nameOf={nameOf}
               sentences={readable.sections.flatMap(
                 (section) => section.sentences,

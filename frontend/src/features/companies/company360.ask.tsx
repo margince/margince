@@ -151,6 +151,7 @@ export function AskSection({
           ) : (
             <SentenceList
               kind="summary"
+              quiet={readable.generated_by !== "model"}
               sentences={readable.sentences}
               onOpenRecord={onOpenRecord}
               onOpenReceipt={onOpenReceipt}
@@ -162,7 +163,10 @@ export function AskSection({
             />
           )}
           <p className="co-ask-foot co-row-meta t-caption">
-            <WrittenBy by={readable.generated_by} />
+            {/* The model's own answer opens with a bubble that says so. */}
+            {readable.generated_by !== "model" && (
+              <WrittenBy by={readable.generated_by} />
+            )}
             <span>
               {t("co.brief.generatedAt", {
                 when: formatDateAbbrev(

@@ -37,7 +37,7 @@ function WaitingReply(props: ChannelReplyProps) {
   )
     return null;
   return (
-    <Button variant="ai" waiting>
+    <Button variant={props.prepared.filled ? "ai" : "aiQuiet"} waiting>
       {props.prepared.label}
     </Button>
   );

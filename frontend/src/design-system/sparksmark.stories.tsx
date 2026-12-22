@@ -74,7 +74,7 @@ export const InASlot: Story = {
 
 export const InASlotDark: Story = { ...InASlot, globals: { theme: "dark" } };
 
-/** On the two AI verbs, filled and quiet, where the button sizes it. */
+/** On the two AI verbs, green and quiet, where the button sizes it. */
 export const OnAButton: Story = {
   render: () => (
     <span style={{ display: "flex", gap: "var(--space-2)" }}>

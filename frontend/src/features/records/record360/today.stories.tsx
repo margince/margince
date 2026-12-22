@@ -61,13 +61,13 @@ function Pane({
             // whether the evidence still reads as part of the case for the move.
             basis="The 5 August session note, and the thread the promise was made in."
             // Two verbs and a defer, in the one column FoundMove itself owns:
-            // the leading verb ai-tinted, the second and the defer both
-            // ghost, every one the same width and stacked, never a verb
+            // the leading verb with the ✦, the second and the defer both
+            // plain, every one the same width and stacked, never a verb
             // beside the defer in a row of its own.
             action={
               <>
                 <span className="today-verb">
-                  <Button variant="ai">Draft it</Button>
+                  <Button variant="aiQuiet">Draft it</Button>
                 </span>
                 <span className="today-verb">
                   <Button variant="ghost">Open the thread</Button>
@@ -150,7 +150,7 @@ export const FoundMoveRefused: Story = {
             action={
               <span className="today-verb">
                 <Button
-                  variant="ai"
+                  variant="aiQuiet"
                   reason="Lena has no address on file to send this to."
                 >
                   Draft it
@@ -201,7 +201,7 @@ export const FoundMoveNarrowRefusedAndLongBasis: Story = {
           action={
             <>
               <span className="today-verb">
-                <Button variant="ai">Draft a follow-up</Button>
+                <Button variant="aiQuiet">Draft a follow-up</Button>
               </span>
               <span className="today-verb">
                 <Button
@@ -232,7 +232,7 @@ export const FoundMoveOneVerb: Story = {
             why="Lena promised this breakdown in the 5 August session and it never went out."
             action={
               <span className="today-verb">
-                <Button variant="ai">Draft it</Button>
+                <Button variant="aiQuiet">Draft it</Button>
               </span>
             }
           />

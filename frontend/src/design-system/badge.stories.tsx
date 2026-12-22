@@ -7,6 +7,7 @@ import type { CSSProperties } from "react";
 import { expect, within } from "storybook/test";
 import { type BADGE_JOBS, BADGE_TONES, Badge } from "./atoms";
 import { Heading } from "./heading";
+import { Voice } from "./voice";
 
 const meta: Meta<typeof Badge> = {
   title: "Components/Labels/Badge",
@@ -41,6 +42,7 @@ export const Variants: Story = {
   not miss, and for counts. One variant per context, never mixed in a column.
 - An icon sits LEFT of the label, never right; a badge has no trailing slot.
 - Soft has a tone hairline, primary none; add no border, caps or pill class.
+  Only \`ai\` is in capitals: the chip a \`Voice\` names its words with.
 - Don't make a badge interactive: a pressable fact is \`Chip\`, a filter is
   \`FilterPills\`, a verb is \`Button\`.
 - No new colours. \`ai\` (always with the sparks) means an agent proposed it, and
@@ -80,6 +82,89 @@ export const WithIcon: Story = {
           </Badge>
         </div>
       ))}
+    </div>
+  ),
+};
+
+const AI_GROUNDS = [
+  ["Page", "var(--bgPage)"],
+  ["Pane", "var(--ladder1Solid)"],
+  ["Card on a pane", "var(--ladder3)"],
+  ["Violet panel head", "var(--aiLight)"],
+  ["Selected row", "var(--groundHover)"],
+] as const;
+
+function AiChips() {
+  return (
+    <div style={stack}>
+      {AI_GROUNDS.map(([ground, background]) => (
+        <div
+          key={ground}
+          data-ground={ground}
+          style={{ ...row, background, padding: "0.75rem" }}
+        >
+          <Badge job="status" tone="ai">
+            Drafted
+          </Badge>
+          <Badge job="status" tone="ai">
+            Needs approval
+          </Badge>
+          <Badge job="category" tone="ai">
+            Margince
+          </Badge>
+          <Badge job="count" tone="ai">
+            4 sources
+          </Badge>
+          <Badge job="count" tone="ai">
+            12
+          </Badge>
+          <Badge job="status" variant="primary" tone="ai">
+            Drafted
+          </Badge>
+          <Badge job="count" variant="primary" tone="ai">
+            12
+          </Badge>
+          <span className="t-caption">{ground}</span>
+        </div>
+      ))}
+      <Voice kind="insight">Call Behamics about the retainer renewal</Voice>
+      <div style={{ inlineSize: 200 }}>
+        <Badge job="category" tone="ai" wrap>
+          Filled with the close reason, when the rep gave one
+        </Badge>
+      </div>
+    </div>
+  );
+}
+
+export const Ai: Story = {
+  parameters: badgeDocs(
+    "One chip for every job and both variants, the same one a `Voice` draws. Its ground is opaque, so it reads alike on every surface.",
+  ),
+  render: () => <AiChips />,
+  play: async ({ canvasElement }) => {
+    // browser: layout, every one-line chip is 20px high whatever its job
+    const chips = canvasElement.querySelectorAll(".badge-ai:not(.badge-wrap)");
+    await expect(chips.length).toBeGreaterThan(30);
+    for (const chip of chips)
+      await expect(chip.getBoundingClientRect().height).toBeCloseTo(20, 1);
+  },
+};
+
+export const AiDark: Story = { ...Ai, globals: { theme: "dark" } };
+
+export const AiDetail: Story = {
+  parameters: badgeDocs(
+    "One word for what it is; `detail` says who made it, on hover and to a screen reader.",
+  ),
+  render: () => (
+    <div style={row}>
+      <Badge job="category" tone="ai" detail="Written by Margince">
+        Summary
+      </Badge>
+      <Badge job="category" tone="ai" detail="Made by Claude for Anna Weber">
+        Agent
+      </Badge>
     </div>
   ),
 };

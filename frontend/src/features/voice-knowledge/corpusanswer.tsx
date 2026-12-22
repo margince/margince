@@ -88,16 +88,19 @@ export function AnswerView({
       {/* WHO WROTE THIS. Never omitted, and never inferred from whether the
           claims carry sentences: a reader deciding how much to trust a line
           needs to be told, not to work it out from the shape of the page. The
-          head's badge says this SURFACE is AI-assisted, which is a different
+          head's badge says this SURFACE answers with AI, which is a different
           claim — a deterministic answer arrives on the same surface and nobody
           wrote a word of it. */}
-      <Badge tone={answer.generated_by === "model" ? "ai" : undefined}>
-        {answer.generated_by === "model"
-          ? t("corpusAsk.byModel")
-          : t("corpusAsk.byPassages")}
-      </Badge>
+      {answer.generated_by === "model" ? (
+        <Badge job="category" tone="ai" detail={t("corpusAsk.byModel")}>
+          {t("aiBadge.answer")}
+        </Badge>
+      ) : (
+        <Badge>{t("corpusAsk.byPassages")}</Badge>
+      )}
+      {/* Quiet, since the badge over it already names what it is. */}
       {showSummary ? (
-        <Voice kind="summary">
+        <Voice kind="summary" quiet>
           <Summary
             summary={summary}
             claims={claims}

@@ -71,11 +71,7 @@ function verbsInOrder(): HTMLElement[] {
 
 /** The filled controls on the row's line. A row in a list has none. */
 function filled(verbs: readonly HTMLElement[]): HTMLElement[] {
-  return verbs.filter(
-    (verb) =>
-      verb.classList.contains("btn-primary") ||
-      verb.classList.contains("btn-ai"),
-  );
+  return verbs.filter((verb) => verb.classList.contains("btn-primary"));
 }
 
 // The lines of the row's menu, in order, read off the panel the trigger opens.
