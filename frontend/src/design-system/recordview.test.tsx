@@ -248,7 +248,9 @@ describe("the head on a phone", () => {
         actions={<Button reasonId="why">Archive</Button>}
       />,
     );
-    expect(screen.getByText("Only the owner can change this.")).not.toBeVisible();
+    expect(
+      screen.getByText("Only the owner can change this."),
+    ).not.toBeVisible();
     expect(
       screen.getByRole("button", { name: "Archive" }),
     ).toHaveAccessibleDescription("Only the owner can change this.");
