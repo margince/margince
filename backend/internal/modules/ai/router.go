@@ -256,6 +256,7 @@ func (r *Router) serveAttempt(ctx context.Context, lc *logicalCall, task Task, l
 	if req.SecretStripper == nil {
 		req.SecretStripper = r.stripper
 	}
+	req = withSiteOverride(req, task, r.log)
 	req = r.withTaskThinking(lc, task, req, b, ladder)
 	// Keep the resolved override for retries and their shared trace. A
 	// decision cache probe alone must not change what the walk asks for.
