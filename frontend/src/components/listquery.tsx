@@ -387,7 +387,8 @@ export function useListQuery<Row>({
       // A personal ranking can change between pages. Rebuild the prefix
       // before appending anything from the new order, with one retry.
       const refreshed = await infinite.refetch();
-      return refreshed.isSuccess && refreshed.hasNextPage
+      const last = refreshed.data?.pages.at(-1)?.page;
+      return refreshed.isSuccess && last?.has_more && last.next_cursor
         ? infinite.fetchNextPage()
         : refreshed;
     },

@@ -4,6 +4,7 @@
 package homereview
 
 import (
+	"context"
 	"crypto/sha256"
 	"fmt"
 	"slices"
@@ -21,15 +22,15 @@ func (r *Review) NeedsModel() bool { return len(r.input.Facts) > len(r.reused) }
 
 // Replay yesterday's tool reads with their original aliases before carrying
 // any advice that could depend on them into a new day.
-func (in Input) VerifyLeadReads(now time.Time, verify func(*Review, []ReadProof) bool) Input {
+func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(context.Context, time.Time, Input) func([]ReadProof) bool) Input {
 	p := in.Prior
-	if p == nil || p.Day == in.Day || p.Reader != in.Reader || !p.SourcesKnown() || p.At.After(now) ||
+	if check == nil || p == nil || p.Day == in.Day || p.Reader != in.Reader || !p.SourcesKnown() || p.At.After(now) ||
 		len(p.LeadEvidence) == 0 || !p.UsedTools || len(p.Reads) == 0 {
 		return in
 	}
 	in.verifiedLeadReads = true
-	review, err := Prepare(in, now)
-	in.verifiedLeadReads = err == nil && len(review.reused) > 0 && verify(review, p.Reads)
+	verify := check(ctx, now, in)
+	in.verifiedLeadReads = verify != nil && verify(p.Reads)
 	return in
 }
 

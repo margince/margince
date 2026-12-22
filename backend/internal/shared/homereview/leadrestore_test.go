@@ -4,6 +4,7 @@
 package homereview
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"testing"
@@ -75,12 +76,18 @@ func TestReusedLeadAdviceStaysHiddenOnceTheMailItReadIsNarrowed(t *testing.T) {
 	tomorrow.Facts = first.Facts
 	next := start.AddDate(0, 0, 1)
 	for _, visible := range []bool{false, true} {
-		checked := tomorrow.VerifyLeadReads(next, func(review *Review, reads []ReadProof) bool {
-			id, ok := review.Record(reads[0].Ref)
-			if !ok || id != mail.String() {
-				t.Fatal("verification lost the record behind the alias")
+		checked := tomorrow.VerifyLeadReads(t.Context(), next, func(_ context.Context, at time.Time, in Input) func([]ReadProof) bool {
+			review, err := Prepare(in, at)
+			if err != nil {
+				t.Fatal(err)
 			}
-			return visible
+			return func(reads []ReadProof) bool {
+				id, ok := review.Record(reads[0].Ref)
+				if !ok || id != mail.String() {
+					t.Fatal("verification lost the record behind the alias")
+				}
+				return visible
+			}
 		})
 		follow, err := Prepare(checked, next)
 		if err != nil || (len(follow.reused) == 1) != visible {
