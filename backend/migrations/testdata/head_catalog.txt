@@ -8737,7 +8737,7 @@ public.lead_manual_signal.id uuid NOT NULL gen=- def=uuidv7()
 public.lead_manual_signal.lead_id uuid NOT NULL gen=- def=-
 public.lead_manual_signal.lead_manual_signal_band_check CHECK ((length(btrim(band)) > 0))
 public.lead_manual_signal.lead_manual_signal_confidence_check CHECK (((confidence IS NULL) OR ((confidence >= (0)::numeric) AND (confidence <= (1)::numeric))))
-public.lead_manual_signal.lead_manual_signal_factor_check CHECK ((factor = ANY (ARRAY['web_traffic'::text, 'employees'::text, 'budget_hint'::text])))
+public.lead_manual_signal.lead_manual_signal_factor_check CHECK ((factor = ANY (ARRAY['web_traffic'::text, 'employees'::text, 'budget_hint'::text, 'buyer_evidence'::text])))
 public.lead_manual_signal.lead_manual_signal_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES lead(id) ON DELETE CASCADE
 public.lead_manual_signal.lead_manual_signal_pkey PRIMARY KEY (id)
 public.lead_manual_signal.lead_manual_signal_reason_check CHECK ((length(btrim(reason)) > 0))

@@ -16,6 +16,8 @@ import {
 import { LeadBoard } from "./leadpresentation";
 import { LeadScreen } from "./leads";
 import { LeadsScreen } from "./leads.list";
+import { useLeadPatch } from "./leads.patch";
+import { LeadScoreCard } from "./leads.score";
 import { LeadManualSignals } from "./leadsignals";
 import { SIGNAL_CATALOG } from "./leadsignals.fixture";
 
@@ -164,27 +166,33 @@ export const LeadScoringZero: Story = {
   },
 };
 
-// The score explained: factors with their points and the decay as arithmetic
-// a reader can check, plus the line that reconciles them to the stored score.
+function ScoreExample() {
+  const record = { ...lead, score: 49 };
+  const writer = useLeadPatch(record, record.id, () => undefined);
+  return (
+    <LeadScoreCard lead={record} writer={writer} terminalReasonId="closed" />
+  );
+}
+
 export const LeadScoreExplained: Story = {
   render: () => {
     installFetchStub({
       "GET /lead-signal-catalog": () => jsonResponse(SIGNAL_CATALOG),
-      "GET /leads/l-1": () => jsonResponse(lead),
+      "GET /leads/l-1": () => jsonResponse({ ...lead, score: 49 }),
       "GET /leads/l-1/score": () =>
         jsonResponse({
-          score: 72,
+          score: 49,
           explained: true,
           current: {
-            score: 72,
-            score_computed: 72,
-            raw_sum: 71.6,
-            rounded_sum: 72,
+            score: 49,
+            score_computed: 49,
+            raw_sum: 49,
+            rounded_sum: 49,
             computed_at: "2026-06-04T00:00:00Z",
             factors: [
               { factor: "decision_maker_title", points: 15 },
-              { factor: "high_intent_source", points: 8 },
-              { factor: "reply", points: 22.6, base_points: 25 },
+              { factor: "reply", points: 40 },
+              { factor: "readiness_limit", points: -6 },
             ],
           },
         }),
@@ -197,7 +205,7 @@ export const LeadScoreExplained: Story = {
     });
     return (
       <StoryProviders>
-        <LeadScreen id="l-1" />
+        <ScoreExample />
       </StoryProviders>
     );
   },

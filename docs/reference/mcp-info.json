@@ -23143,11 +23143,12 @@
                 "type": "number"
               },
               "factor": {
-                "description": "The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.",
+                "description": "The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.",
                 "enum": [
                   "web_traffic",
                   "employees",
-                  "budget_hint"
+                  "budget_hint",
+                  "buyer_evidence"
                 ],
                 "type": "string",
                 "x-extensible-enum": true

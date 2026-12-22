@@ -492,3 +492,14 @@ func TestMeetingEvidenceOutranksTitleOnlyBeforeReview(t *testing.T) {
 		t.Fatalf("unexpected order: %v", order)
 	}
 }
+
+func TestVerifiedBuyerCanLeadTheQueueBeforePersonalReview(t *testing.T) {
+	buyer := homeLeadEntry{lead: contacts.HomeLead{Score: 95, HasEngagement: true, ScoreReason: new("manual:buyer_evidence:purchase")}}
+	if quietPriority(buyer) != 0 {
+		t.Fatal("verified evidence was waiting for personal review")
+	}
+	buyer.decision.LeadEngagement = new(crmcontracts.LeadEngagementRejection)
+	if quietPriority(buyer) == 0 {
+		t.Fatal("a rejection still recommends outreach")
+	}
+}
