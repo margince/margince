@@ -15,12 +15,6 @@ import {
 } from "../../testing/story-utils";
 import { ProjectScreen } from "./project360";
 
-// The project page, in the states a reader can meet it in: every section
-// present, two sections withheld from the reader's role and a closed project.
-// The list that leads here is the other screen and stays in
-// `projects.stories.tsx`; this file is the page's only entry, so the catalog
-// cannot grow two readings of one screen.
-//
 // Every state is drawn from `projects.fixtures.ts`, the 360 the project suites
 // build from — a story that hand-rolled a second one would be a second answer
 // to what a project looks like, and the two would drift.
