@@ -8,6 +8,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/correspondence"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -99,9 +100,9 @@ func (s *RunnerService) sellerDay() sellerday.Scheduler {
 	waiting := newAttentionWaiting(db)
 	return sellerday.Scheduler{
 		DB: db, Identity: s.identity, Seeded: &s.seeded,
-		Forecast: chances.WinChances, Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
-		ReadCheck: s.homeReadCheck, Review: s.reviewHome, Mail: waiting.unansweredMail,
-		Sent:     attentionAwaiting{store: waiting.store}.ReviewFollowUps,
+		Forecast: chances.WinChances, Deals: waiting.Deals, Activities: waiting.Activities, SDRTeam: sdrTeamSeatSQL,
+		ReadCheck: s.homeReadCheck, Review: s.reviewHome, Mail: waiting.UnansweredMail,
+		Sent:     correspondence.FollowUps{Activities: waiting.Activities}.ReviewFollowUps,
 		NotRight: homeNotRight(s.pool),
 	}
 }

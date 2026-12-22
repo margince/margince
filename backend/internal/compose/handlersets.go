@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/contactresearch"
+	"github.com/margince/margince/backend/internal/compose/correspondence"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/erasurereturn"
 	"github.com/margince/margince/backend/internal/compose/leaddraft"
@@ -218,7 +219,7 @@ func (s *Server) contactDraft(pool *pgxpool.Pool, brain completer) *contactdraft
 }
 
 func (s *Server) leadDraft(pool *pgxpool.Pool, brain completer) *leaddraft.Service {
-	return leaddraft.NewService(s.contactsStore, leadCorrespondence{activities.NewStore(InstallationDB(pool))}, brain).
+	return leaddraft.NewService(s.contactsStore, correspondence.Lead{Activities: activities.NewStore(InstallationDB(pool))}, brain).
 		WithLoggedTouches(loggedtouch.Reader{Store: activities.NewStore(InstallationDB(pool))}).
 		WithEnvelope(draftEnvelope(pool, s.log).WithBookingLink(s.draftBookingLink(pool)))
 }
