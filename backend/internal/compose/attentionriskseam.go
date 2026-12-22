@@ -106,9 +106,10 @@ func (a attentionAtRisk) risky(ctx context.Context, candidates []agents.Slipping
 // idleDaysOf counts a date-only newest activity from its own date. Counted from
 // the stored noon UTC, a reader far east of UTC saw the deal a day less quiet.
 func idleDaysOf(deal agents.SlippingDeal, now time.Time, zone *time.Location) int {
+	at := idlebase.SinceTouched(deal.CreatedAt, deal.LastActivityAt, deal.SeatTouch)
 	since := occurredday.Moment{
-		At:       idlebase.Since(deal.CreatedAt, deal.LastActivityAt),
-		DateOnly: deal.LastActivityAt != nil && deal.LastActivityDateOnly,
+		At:       at,
+		DateOnly: deal.LastActivityAt != nil && at.Equal(*deal.LastActivityAt) && deal.LastActivityDateOnly,
 	}
 	return max(occurredday.DaysSince(since, now, zone), 0)
 }

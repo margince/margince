@@ -46,6 +46,16 @@ func Since(createdAt time.Time, lastActivityAt *time.Time) time.Time {
 	return createdAt
 }
 
+// SinceTouched is Since, or a later touch the record's own clock does not
+// hold, such as a deal's mail with one of its seats.
+func SinceTouched(createdAt time.Time, lastActivityAt, touched *time.Time) time.Time {
+	since := Since(createdAt, lastActivityAt)
+	if touched != nil && touched.After(since) {
+		return *touched
+	}
+	return since
+}
+
 // SQL is the same fallback as an SQL expression over the query's table alias.
 //
 // alias is the bare alias a caller gave the row's table, "" for an unaliased

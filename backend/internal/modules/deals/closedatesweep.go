@@ -91,6 +91,7 @@ type closeDateCandidate struct {
 	name           string
 	createdAt      time.Time
 	lastActivityAt *time.Time
+	seatTouch      *time.Time
 	waitUntil      *time.Time
 	meetingAhead   bool
 	expectedClose  *time.Time
@@ -248,6 +249,7 @@ func (c *CloseDateCorrector) settleMember(
 		LastActivityAt:      cand.lastActivityAt,
 		WaitUntil:           cand.waitUntil,
 		MeetingAhead:        cand.meetingAhead,
+		SeatTouch:           cand.seatTouch,
 		StageWinProbability: cand.stageProbability,
 		RemainingOpenStages: cand.remainingOpen,
 		Likely:              probability >= bounds.likelyThreshold,
