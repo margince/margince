@@ -7,6 +7,8 @@ import {
   type ReactNode,
   useContext,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import { opensRow } from "../lib/linkclick";
@@ -105,6 +107,17 @@ export function ProviderRow({
     attention === true,
     present(menu) && [facts, reason, children].some(present),
   );
+  const row = useRef<HTMLDivElement>(null);
+  const foldOpen = fold?.open;
+  // A row can close without a press, when its status clears. Focus inside it
+  // would fall to the page, so it moves to the row's own chevron instead.
+  useLayoutEffect(() => {
+    const body = row.current?.querySelector<HTMLElement>(".provider-row-fold");
+    if (foldOpen !== false || !body?.contains(document.activeElement)) return;
+    row.current
+      ?.querySelector<HTMLElement>(`[aria-controls="${body.id}"]`)
+      ?.focus();
+  }, [foldOpen]);
   const head = (
     <>
       <span className="provider-row-mark" aria-hidden="true">
@@ -148,6 +161,7 @@ export function ProviderRow({
     // biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut; the row's own chevron is the control.
     // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard reaches the same toggle through the row's chevron.
     <div
+      ref={row}
       className="provider-row provider-row-folds"
       data-open={fold.open}
       onClick={(event: MouseEvent<HTMLDivElement>) => {

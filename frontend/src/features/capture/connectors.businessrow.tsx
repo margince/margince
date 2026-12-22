@@ -187,6 +187,7 @@ export function BusinessAccountRow({
         attention={[
           mediaFailure !== null,
           gap.length > 0,
+          handling.unavailable === true,
           Boolean(onRetry),
         ].some(Boolean)}
         action={action}

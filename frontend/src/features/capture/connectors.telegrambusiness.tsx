@@ -238,7 +238,11 @@ function BusinessRow({
         ])}
         notice={retryOutcome}
         // Chats nobody handles and failed work keep the badge green.
-        attention={gap.length > 0 || onRetry !== undefined}
+        attention={
+          gap.length > 0 ||
+          handling.unavailable === true ||
+          onRetry !== undefined
+        }
         action={action}
         menu={
           <MessagingRowMenu

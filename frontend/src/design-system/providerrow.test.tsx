@@ -373,4 +373,29 @@ describe("ProviderRowFolds", () => {
     );
     expect(screen.getByRole("status")).toBeVisible();
   });
+
+  it("hands focus to the chevron when a row closes on its own", () => {
+    function zalo(tone: "warning" | "success") {
+      return (
+        <ProviderRowFolds round={0} open={false} label={label}>
+          <ProviderRow
+            mark={<ProviderMark providerKey="zalo" />}
+            name="Zalo"
+            status={{ tone, label: "Status" }}
+            menu={<Button>More for Zalo</Button>}
+          >
+            <Button>Check again</Button>
+          </ProviderRow>
+        </ProviderRowFolds>
+      );
+    }
+    const { rerender } = render(zalo("warning"));
+    screen.getByRole("button", { name: "Check again" }).focus();
+
+    rerender(zalo("success"));
+
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Show details for Zalo" }),
+    );
+  });
 });
