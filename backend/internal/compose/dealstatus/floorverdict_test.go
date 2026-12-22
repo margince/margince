@@ -285,6 +285,27 @@ func TestANewDealIsNotCalledDriftingForWhatItHasHadNoTimeToDo(t *testing.T) {
 	}
 }
 
+// A stakeholder leaving is an event, not silence, so a new deal still says so,
+// with or without a step agreed.
+func TestANewDealStillSaysAStakeholderLeft(t *testing.T) {
+	for name, agreed := range map[string]bool{"no step yet": false, "step agreed": true} {
+		t.Run(name, func(t *testing.T) {
+			f := healthyFacts()
+			f.deal.CreatedAt = testNow.Add(-time.Hour)
+			f.nextMeeting = nil
+			f.health.Evidence.LastActivityAt = nil
+			f.coverageRisks = []CoverageRisk{{Kind: "stakeholder_left", Summary: "Their CFO has left."}}
+			if agreed {
+				f.openTasks = []activities.OpenTask{{ID: ids.NewV7(), Subject: "Send pilot pricing"}}
+			}
+			got := floorCall(t, f)
+			if got == nil || driverKind(got) != crmcontracts.DealVerdictDriverKindStakeholderLeft {
+				t.Fatalf("verdict on a new deal whose stakeholder left = %+v, want drifting on the departure", got)
+			}
+		})
+	}
+}
+
 // The model reads the same empty record, so its own drifting call on a new deal
 // gives way too. A call that names something wrong still stands.
 func TestAWrittenDriftingCallOnANewDealGivesWayToTheRecords(t *testing.T) {

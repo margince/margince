@@ -97,3 +97,35 @@ it("stays on the board when the lead qualifies without a deal", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(window.location.hash).toBe("");
 });
+
+it("leaves the reader where they went when they moved on while the save ran", async () => {
+  let finish: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  let asked = false;
+  stubFetch(async (url, method) => {
+    if (url.includes("/promote-preview")) {
+      return jsonResponse({ outcome: "create", existing_deals: [] });
+    }
+    if (method === "POST" && url.includes("/promote")) {
+      asked = true;
+      await held;
+      return jsonResponse({
+        contact: { id: "contact-one" },
+        merged: false,
+        deal_id: "deal-new",
+      });
+    }
+    if (url.includes(`/leads/${lead.id}`)) return jsonResponse(lead);
+    return jsonResponse({ data: [], rows: [] });
+  });
+  render(board);
+  carryCard(lead.id, "promoted");
+  await openNewDeal();
+  await waitFor(() => expect(asked).toBe(true));
+  window.location.hash = "#/contacts";
+  finish();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(window.location.hash).toBe("#/contacts");
+});

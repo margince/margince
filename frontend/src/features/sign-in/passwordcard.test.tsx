@@ -139,7 +139,7 @@ describe("ChangePasswordCard", () => {
     expect(within(dialog).getByText(/agents acting for you/)).toBeTruthy();
   });
 
-  it("opens the form at once on a forced change, with no warning about other sessions", async () => {
+  it("opens the form at once on a forced change, still warning about other sessions", async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LocaleProvider initial="en">
@@ -149,9 +149,11 @@ describe("ChangePasswordCard", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByLabelText(/current password/i)).toBeTruthy();
+    // An operator can force a change on an account already in use, and the
+    // change still ends its other sessions, grants and passports.
     expect(
-      within(dialog).queryByText(englishCopy["account.passwordWarnTitle"]),
-    ).toBeNull();
+      within(dialog).getByText(englishCopy["account.passwordWarnTitle"]),
+    ).toBeTruthy();
   });
 
   it("says each empty field is required on Change, focuses the first, and sends nothing", async () => {

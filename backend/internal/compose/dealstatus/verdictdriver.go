@@ -53,6 +53,14 @@ var (
 		coverageOf(crmcontracts.DealVerdictDriverKindSingleThreadedOurs),
 		unknownCoverage, healthAtRisk,
 	}
+	// youngRisks are the standing risks a new deal can show: events, not
+	// silence. A stakeholder leaving is news on day one. Engagement, a champion
+	// and the health score all need exchanges a new deal has had no time for.
+	youngRisks = []riskRead{
+		coverageOf(crmcontracts.DealVerdictDriverKindStakeholderLeft),
+		coverageOf(crmcontracts.DealVerdictDriverKindSingleThreadedOurs),
+		unknownCoverage,
+	}
 )
 
 // floorVerdict makes the call on an open deal, so a card no model wrote still
@@ -68,7 +76,11 @@ func floorVerdict(f facts) *crmcontracts.DealStatusCardVerdict {
 	if young(f) {
 		// Too new to have missed anything: a deal opened today has had no time
 		// for an exchange, an agreed step or a second contact. The page then
-		// says it is not assessed yet instead of calling it slipping.
+		// says it is not assessed yet instead of calling it slipping. A risk
+		// that is an event, like a stakeholder leaving, still shows.
+		if risk, open := firstOpen(f, youngRisks); open {
+			return verdict(standingDrifting, risk)
+		}
 		if agreed {
 			return verdict(standingLive, step)
 		}

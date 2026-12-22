@@ -300,7 +300,8 @@ export function LeadDialogs({
   lead: Lead;
   dialog: "qualify" | "disqualify" | null;
   onClose: () => void;
-  // The sentence for the page, and the deal it opened when it opened one.
+  // The sentence for the page, and the deal it opened when it opened one and
+  // the reader is still on the lead's page to be taken there.
   onQualified: (done: ReactNode, dealId?: string) => void;
 }>) {
   const t = useT();
@@ -311,7 +312,7 @@ export function LeadDialogs({
         lead={lead}
         open
         onClose={onClose}
-        onQualified={(result) =>
+        onQualified={(result, stillHere) =>
           onQualified(
             <span>
               {t("lead.qualify.done", {
@@ -325,7 +326,7 @@ export function LeadDialogs({
                 </>
               )}
             </span>,
-            result.deal_id ?? undefined,
+            stillHere ? (result.deal_id ?? undefined) : undefined,
           )
         }
       />

@@ -423,11 +423,12 @@ export function LeadBoard({
           lead={pending.lead}
           open={pending.open}
           onClose={() => setPending({ ...pending, open: false })}
-          onQualified={(result) => {
+          onQualified={(result, stillHere) => {
             setPending({ ...pending, open: false });
             onMoved();
-            // As on the lead's own page: the next step is on the deal.
-            if (result.deal_id) {
+            // As on the lead's own page: the next step is on the deal, unless
+            // the reader moved on while the save ran.
+            if (result.deal_id && stillHere) {
               navigate({ screen: "deals", id: result.deal_id });
             }
           }}

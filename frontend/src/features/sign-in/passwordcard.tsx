@@ -80,9 +80,10 @@ export function PasswordSettingRow({
   description,
   forced = false,
 }: Readonly<{
-  // The first sign-in on a password an operator chose. The form is the only
-  // thing the reader can do there, so it opens straight away, and the warning
-  // about other sessions is left out: nothing else is signed in as them yet.
+  // A sign-in on a password an operator chose. The form is the only thing the
+  // reader can do there, so it opens straight away. The warning stays: an
+  // operator can force a change on an account that already has sessions, grants
+  // and passports, and the change ends every one of them.
   forced?: boolean;
   // Called after a successful change. The settings page needs nothing — the
   // confirmation on the row is the whole outcome there. A caller that sent the
@@ -233,15 +234,13 @@ export function PasswordSettingRow({
           {/* Said before the fields, because the change ends more than the
               reader's other sessions: the server revokes every grant and
               passport issued for them too. */}
-          {!forced && (
-            <Callout
-              kind="standing"
-              tone="warning"
-              title={t("account.passwordWarnTitle")}
-            >
-              {t("account.passwordWarnBody")}
-            </Callout>
-          )}
+          <Callout
+            kind="standing"
+            tone="warning"
+            title={t("account.passwordWarnTitle")}
+          >
+            {t("account.passwordWarnBody")}
+          </Callout>
           {change.isError && (
             <Callout
               kind="outcome"
