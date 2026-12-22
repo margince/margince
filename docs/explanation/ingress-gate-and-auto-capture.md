@@ -204,8 +204,9 @@ Notes on some tiers:
   them in full.
 - **T2.5 stops a second cost.** Without it, every new message from a decided sender asks the model
   again, and offers again a decision a human already made. A live contact counts as a
-  decided `real` when its address came from mail or was typed by hand. An address from a file import,
-  a contact card, an email signature or a channel connector names a contact, but it is not two-way mail.
+  decided `real` when its address came from mail or was typed by hand. An address from a contact import,
+  a contact card, an email signature or a channel connector names a contact, but is not two-way mail.
+  The address of an imported lead counts once the lead becomes a contact.
   A removed address does not count, nor does one an older version saved through the short **New contact** form.
 
 **At the end of the same transaction,** the contacts module creates the contact and files the
@@ -375,10 +376,10 @@ Reserved domains and senders already linked to leads close without a proposal.
 the content and keeps the activity row. A model verdict alone only hides: the content is erased only
 when the message also carries its own `List-Unsubscribe` header.
 
-The scope is small. It covers only
-inbound mail that links to no contact, except a contact who was only copied on it. The mail must come
-from an address we have never written to, which no live contact holds as two-way mail. An address stored as not
-two-way mail does not keep it safe, and neither does a removed one.
+The scope is small. It covers only inbound mail that links to no contact, except a contact who was only
+copied on it. The mail must come from an address we have never written to, which no live contact holds as
+two-way mail. An address stored as not two-way mail does not keep it safe, and neither does a removed
+one.
 
 One worker settles a workspace before moving to the next. It judges due senders, applies owner decisions,
 and publishes answered contacts before sharing their mail. It then retires automatic review offers
