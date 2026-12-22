@@ -101,11 +101,12 @@ func (r *Review) fit(rows []Fact) ([]Fact, error) {
 			if err := encoder.Encode(sized); err != nil || body.Len() <= limit {
 				return sized, err
 			}
-			if i != len(rooms)-1 {
-				break
-			}
 			at := calmest(rows, beside)
 			if at < 0 {
+				break
+			}
+			dropHistory := i == 2 && rows[at].HistoryOnly && len(rows) > 1
+			if i != len(rooms)-1 && !dropHistory {
 				break
 			}
 			limit -= rows[at].labelSavings()
@@ -214,6 +215,8 @@ func calmRank(f Fact, beside bool) int {
 		return 0
 	case beside:
 		return 1
+	case f.HistoryOnly:
+		return 6
 	case f.Owner != "me":
 		return 5
 	case f.Kind == leadKind && f.Due == "" && len(f.BuyerEvidence) == 0:

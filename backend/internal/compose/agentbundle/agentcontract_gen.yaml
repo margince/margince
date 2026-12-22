@@ -9187,7 +9187,11 @@ paths:
       description: |-
         Leads are segregated by construction: they never appear in /contacts.
         Without an explicit `sort`, the inbound view orders by latest visible inquiry
-        descending, using creation time when there is no inquiry. Other views
+        descending, using creation time when there is no inquiry. For the current
+        owner's list, the personal Home and Worklist order applies before pagination.
+        If that order changes between pages, restart without a cursor on a
+        malformed_cursor field error to avoid missing or repeating leads.
+        Dormant imports follow open work and conversation history. Other views
         put unanswered inquiries first even without an SLA.
         A response target puts breached inquiries first, then those at risk.
         Score descending and oldest first break ties within each band.
@@ -46017,6 +46021,10 @@ components:
             never uploaded here. Each is snapshotted at staging so
             archiving or superseding one later cannot rewrite what the timeline says a
             sent message carried.
+    LeadEngagement:
+      type: string
+      enum: [commercial, networking, rejection, colleague, irrelevant, uncertain]
+      description: The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
     LeadIntent:
       type: string
       enum: [buyer, vendor, recruitment, spam, prospect, non_sales, unclear]
@@ -46033,6 +46041,7 @@ components:
         last_inbound_precision: {$ref: '#/components/schemas/OccurredPrecision', readOnly: true}
         last_inbound_id: {type: string, format: uuid, readOnly: true, description: Activity to open for the latest visible inquiry.}
         last_inbound_at: {type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions.}
+        lead_engagement: {$ref: '#/components/schemas/LeadEngagement', readOnly: true}
         lead_intent: {$ref: '#/components/schemas/LeadIntent', readOnly: true}
         suggest_deal: {type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.'}
         assessment_status: {$ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true}
@@ -46129,7 +46138,7 @@ components:
           type: string
           enum: [inbound, outbound, unclassified]
           readOnly: true
-          description: How the lead started. Separate from whether it needs a reply today.
+          description: How the lead started. Import alone leaves the direction unclassified. Separate from whether it needs a reply today.
         reply_due:
           type: boolean
           readOnly: true

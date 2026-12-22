@@ -14344,7 +14344,11 @@ paths:
       description: |
         Leads are segregated by construction: they never appear in /contacts.
         Without an explicit `sort`, the inbound view orders by latest visible inquiry
-        descending, using creation time when there is no inquiry. Other views
+        descending, using creation time when there is no inquiry. For the current
+        owner's list, the personal Home and Worklist order applies before pagination.
+        If that order changes between pages, restart without a cursor on a
+        malformed_cursor field error to avoid missing or repeating leads.
+        Dormant imports follow open work and conversation history. Other views
         put unanswered inquiries first even without an SLA.
         A response target puts breached inquiries first, then those at risk.
         Score descending and oldest first break ties within each band.
@@ -72105,6 +72109,11 @@ components:
             split or shortened.
 
     # ---- Lead ----
+    LeadEngagement:
+      type: string
+      x-extensible-enum: true
+      enum: [commercial, networking, rejection, colleague, irrelevant, uncertain]
+      description: The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
     LeadIntent:
       type: string
       x-extensible-enum: true
@@ -72123,6 +72132,7 @@ components:
         last_inbound_precision: { $ref: '#/components/schemas/OccurredPrecision', readOnly: true }
         last_inbound_id: { type: string, format: uuid, readOnly: true, description: Activity to open for the latest visible inquiry. }
         last_inbound_at: { type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions. }
+        lead_engagement: { $ref: '#/components/schemas/LeadEngagement', readOnly: true }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
@@ -72252,7 +72262,7 @@ components:
           enum: [inbound, outbound, unclassified]
           x-go-type: string
           readOnly: true
-          description: How the lead started. Separate from whether it needs a reply today.
+          description: How the lead started. Import alone leaves the direction unclassified. Separate from whether it needs a reply today.
         reply_due:
           type: boolean
           readOnly: true
@@ -92255,6 +92265,7 @@ components:
       description: The record and reason to review, in priority order. The reason never supplies executable arguments.
       required: [obligation, action, why]
       properties:
+        lead_engagement: { $ref: '#/components/schemas/LeadEngagement', readOnly: true }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         obligation: { type: string, description: 'Stable record kind and UUID separated by a colon.' }
@@ -92735,12 +92746,12 @@ components:
         prospects:
           type: array
           maxItems: 3
-          description: 'Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work.'
+          description: 'Reviewed commercial conversations on a quiet day. Already counted in folded, never due work.'
           items: { $ref: '#/components/schemas/HomeQuietLead' }
         dormant_count: { type: integer, minimum: 1, description: 'Dormant imports, excluded from the folded count.' }
         rows:
           type: array
-          description: 'Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.'
+          description: 'Recent unanswered inquiries, then reviewed work and outstanding replies or attempts. Potential breaks ties.'
           items: { $ref: '#/components/schemas/HomeLeadRow' }
         folded:
           description: The leads with no action due today. Absent when there are none.
@@ -92786,8 +92797,10 @@ components:
         score: { type: integer }
         shared_email_precision: { $ref: '#/components/schemas/OccurredPrecision' }
         shared_email_at: { type: string, format: date-time, readOnly: true, description: 'A recent human email addressed to this lead by someone else. Context only, never a reply.' }
+        preview_basis: { type: string, enum: [inquiry, meeting, task, shared], x-extensible-enum: true, readOnly: true, description: The visible evidence for showing this lead without a sales recommendation. }
         preview: { type: boolean, readOnly: true, description: Eligible for the quiet lead preview based on recent sales evidence. }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
+        lead_engagement: { $ref: '#/components/schemas/LeadEngagement', readOnly: true }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         assessment_reason: { type: string, readOnly: true }
     HomeLeadRow:
@@ -92798,6 +92811,7 @@ components:
         last_inbound_precision: { $ref: '#/components/schemas/OccurredPrecision', readOnly: true }
         last_inbound_id: { type: string, format: uuid, readOnly: true, description: Activity to open for the latest visible inquiry. }
         last_inbound_at: { type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions. }
+        lead_engagement: { $ref: '#/components/schemas/LeadEngagement', readOnly: true }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }

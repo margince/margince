@@ -1653,6 +1653,7 @@ test-lanes:
 ## it read every file and when its comment stripper read none of them — an awk
 ## program that failed to load printed exactly the same line as a clean tree.
 	@bash ./scripts/check-test-lanes.test.sh
+	@bash ./scripts/test-memory.test.sh
 
 .PHONY: test-census-changed-packages
 test-census-changed-packages:
