@@ -123,7 +123,7 @@ func originalSentCopyTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec c
 	}
 	var matched bool
 	err = tx.QueryRow(ctx, `SELECT EXISTS (
- SELECT 1 FROM activity a WHERE a.id=@id AND a.original_mail_context AND a.body_completeness='complete'
+ SELECT 1 FROM activity a WHERE a.id=@id AND a.hidden_at IS NULL AND a.original_mail_context AND a.body_completeness='complete'
  AND a.subject IS NOT DISTINCT FROM nullif(@subject,'') AND a.body=@body
  AND ARRAY(SELECT CASE WHEN NOT f.bytes_withheld AND f.archived_at IS NULL THEN f.checksum::text END`+files+` ORDER BY 1)
  = ARRAY(SELECT unnest(@checksums::text[]) ORDER BY 1))`,

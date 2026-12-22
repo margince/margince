@@ -81,7 +81,7 @@ func replyReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *id
  `+provenance.MailBodyCompleteSQL("a")+`
  FROM activity a
  WHERE a.direction='inbound' AND a.kind='email' AND a.reply_verdict IS NOT NULL AND a.reply_verdict_at IS NOT NULL
- AND a.archived_at IS NULL AND (%s) AND %s AND NOT %s
+ AND a.archived_at IS NULL AND a.hidden_at IS NULL AND (%s) AND %s AND NOT %s
  AND a.id>$%d AND ($%d::uuid IS NULL OR a.id=$%d)
  AND (coalesce(cardinality($%d::uuid[]),0)=0 OR a.id=ANY($%d::uuid[]))
  %s

@@ -157,7 +157,7 @@ func refreshOwnerMailTx(ctx context.Context, tx pgx.Tx, thread string, reader id
 func RefreshRepairedMailTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
 	_, err := tx.Exec(ctx, `UPDATE capture_import i SET mail_waiting=false,mail_due_at=now()
  FROM activity a, activity repaired
- WHERE repaired.id=@id AND a.id=i.activity_id AND a.kind='email'
+ WHERE repaired.id=@id AND repaired.hidden_at IS NULL AND a.id=i.activity_id AND a.kind='email' AND a.hidden_at IS NULL
  AND a.archived_at IS NULL AND a.restricted_at IS NULL
  AND (i.mail_due_at IS NULL OR i.mail_due_at>now())
  AND (a.id=repaired.id OR (a.occurred_at>repaired.occurred_at -- occurred_at raw: match earlier mail at instant precision

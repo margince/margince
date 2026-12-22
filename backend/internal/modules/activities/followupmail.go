@@ -122,8 +122,8 @@ func followUpThreads(ctx context.Context, tx pgx.Tx, asks []followUpAsk) (map[fo
 	}
 	rows, err := tx.Query(ctx, `SELECT want.mail, want.deal, t.id
   FROM unnest($1::uuid[], $2::uuid[]) AS want(mail, deal)
-  JOIN activity m ON m.id = want.mail AND m.kind = 'email' AND m.archived_at IS NULL AND m.restricted_at IS NULL
-  JOIN activity t ON t.kind = 'email' AND t.archived_at IS NULL AND t.restricted_at IS NULL
+  JOIN activity m ON m.id = want.mail AND m.kind = 'email' AND m.archived_at IS NULL AND m.restricted_at IS NULL AND m.hidden_at IS NULL
+  JOIN activity t ON t.kind = 'email' AND t.archived_at IS NULL AND t.restricted_at IS NULL AND t.hidden_at IS NULL
    AND (t.id = m.id OR (coalesce(m.thread_key, '') <> '' AND t.thread_key = m.thread_key
         AND t.channel_provider IS NOT DISTINCT FROM m.channel_provider))
  WHERE EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = m.id AND l.deal_id = want.deal)
