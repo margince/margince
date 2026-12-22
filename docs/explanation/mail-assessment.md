@@ -209,7 +209,7 @@ uses the configured model and still rejects a different name.
 The [selection rules](../../backend/internal/compose/maileval/route.go)
 check work, sensitivity and possible obligations separately. The worker can ask for a
 specific passage before requesting a full review. A missing answer or missing usage cannot support a decision. A disputed direction cannot support an assignment.
-A meeting time change addressed to several people can need a response from each.
+A proposed meeting time change can need a response from each recipient.
 A reviewer can flag that choice for attention. The group question alone cannot
 establish a personal assignment. A request inside a shared file notice needs its
 own evidence. A sensitive payroll reply can still be work on a mailing list.
