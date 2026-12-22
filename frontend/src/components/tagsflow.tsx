@@ -141,20 +141,24 @@ function TagsDrawer({
         </Heading>
       </DrawerHead>
       <DrawerBody>
-        <SurfaceState
-          state={onRetry ? "failed" : "ready"}
-          emptyLabel={t("tags.emptyTitle")}
-          loadingLabel={t("tags.loading")}
-          detail={{ onRetry }}
-        >
-          <TagsPanel
-            entityType={entityType}
-            entityID={entityID}
-            employer={employer}
-            bare
-            canEdit
-          />
-        </SurfaceState>
+        {onRetry && (
+          <SurfaceState
+            state="failed"
+            emptyLabel={t("tags.emptyTitle")}
+            loadingLabel={t("tags.loading")}
+            detail={{ onRetry }}
+          >
+            {null}
+          </SurfaceState>
+        )}
+        {/* Mounted through a failed read, so its company offer outlives a Retry. */}
+        <TagsPanel
+          entityType={entityType}
+          entityID={entityID}
+          employer={employer}
+          bare
+          canEdit
+        />
       </DrawerBody>
     </Modal>
   );

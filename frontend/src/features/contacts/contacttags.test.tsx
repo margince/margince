@@ -192,6 +192,11 @@ const editMore = translate("en", "record.details.editSection", {
   section: en["record.details.more"],
 });
 
+const offerToEmployer = translate("en", "tags.offerCompanyTitle", {
+  company: EMPLOYER.company_name,
+  tag: HELD.name,
+});
+
 type User = ReturnType<typeof userEvent.setup>;
 
 async function openMoreDialog(user: User) {
@@ -276,12 +281,7 @@ describe("the tags in the contact's More details dialog", () => {
     const drawer = await openTagsDrawer(user);
     await addChampion(user, drawer);
     expect(
-      await within(drawer).findByText(
-        translate("en", "tags.offerCompanyTitle", {
-          company: EMPLOYER.company_name,
-          tag: HELD.name,
-        }),
-      ),
+      await within(drawer).findByText(offerToEmployer),
     ).toBeInTheDocument();
   });
 
@@ -340,20 +340,26 @@ describe("the tags in the contact's More details dialog", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers Retry when the tags cannot be read again after an add", async () => {
+  it("offers Retry when the tags cannot be read again after an add, then the offer", async () => {
     const user = userEvent.setup();
-    let read = false;
+    let asked = 0;
     mountColumn({
       tags: () => {
-        if (read) return unavailable();
-        read = true;
-        return jsonResponse({ data: [], withheld: false });
+        asked += 1;
+        if (asked === 2) return unavailable();
+        return jsonResponse({
+          data: asked === 1 ? [] : [HELD],
+          withheld: false,
+        });
       },
     });
     const drawer = await openTagsDrawer(user);
     await addChampion(user, drawer);
-    expect(
+    await user.click(
       await within(drawer).findByRole("button", { name: en["state.retry"] }),
+    );
+    expect(
+      await within(drawer).findByText(offerToEmployer),
     ).toBeInTheDocument();
   });
 

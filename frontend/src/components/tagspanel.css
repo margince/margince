@@ -19,8 +19,7 @@
   max-inline-size: 100%;
 }
 
-/* Over the hidden cross, so a press on the word opens the tag until a hover
-   shows the cross. */
+/* Over the cross's touch layer, so a tap on the end of the word opens the tag. */
 .tagspanel-open {
   position: relative;
   z-index: 1;
