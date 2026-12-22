@@ -107,3 +107,23 @@ func TestOnlyTheOutputsASkippedScriptNamesGoUnchecked(t *testing.T) {
 		t.Errorf("not checked = %v, want the three the script names", owned)
 	}
 }
+
+// A frontend that did not run is reported, and where the frontend is required
+// that report is a failure: a skipped gate must not read as a passing one.
+func TestASkippedFrontendFailsOnlyWhereItIsRequired(t *testing.T) {
+	t.Parallel()
+	var printed strings.Builder
+	out := log.New(&printed, "", 0)
+	if err := reportNotChecked([]string{"frontend/src/api/schema.d.ts"}, false, out); err != nil {
+		t.Fatalf("not required: err = %v, want a report and no error", err)
+	}
+	if !strings.Contains(printed.String(), "NOT CHECKED") {
+		t.Errorf("not required: printed %q, want the NOT CHECKED report", printed.String())
+	}
+	if err := reportNotChecked([]string{"frontend/src/api/schema.d.ts"}, true, out); err == nil {
+		t.Error("required: a skipped frontend passed")
+	}
+	if err := reportNotChecked(nil, true, out); err != nil {
+		t.Errorf("required, nothing skipped: err = %v, want none", err)
+	}
+}
