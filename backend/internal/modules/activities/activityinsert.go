@@ -174,6 +174,11 @@ func logActivityInTx(ctx context.Context, tx pgx.Tx, in LogActivityInput) (crmco
 	if err != nil {
 		return crmcontracts.Activity{}, false, err
 	}
+	// After the answer is read: a message that joins a hidden thread is hidden
+	// itself, and the ordinary read above would no longer find it.
+	if err := inheritHiddenThread(ctx, tx, id, in); err != nil {
+		return crmcontracts.Activity{}, false, err
+	}
 	return out, true, nil
 }
 

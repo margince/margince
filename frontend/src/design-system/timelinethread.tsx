@@ -4,6 +4,7 @@ import { formatNumber } from "../format/format";
 import { translatePlural, useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { Avatar, Badge, Button } from "./atoms";
+import { CommitmentReviewFlag } from "./commitmentreview";
 import {
   attachmentCount,
   DeliveryTrouble,
@@ -21,7 +22,6 @@ import { activityDayNearYear } from "../format/activitywhen";
 import { useHistoryEntry } from "../lib/historyentry";
 import {
   automaticLabel,
-  CommitmentReviewFlag,
   CopiesFlag,
   groupCountLabel,
   MoveFlag,
@@ -137,6 +137,25 @@ function messageVisibilityState(entry: TimelineEntry): Visibility | null {
 
 // Only a message drawn from the server's summary opens, because its words are
 // one span. A folded body carries controls that cannot sit inside a button.
+// What the conversation holds back for review, across all its messages.
+function reviewCount(entries: readonly TimelineEntry[]): number {
+  return entries.reduce(
+    (count, entry) =>
+      count + (entry.withheld ? 0 : (entry.commitmentReviewCount ?? 0)),
+    0,
+  );
+}
+
+// The message the conversation's count opens: the first that holds one back.
+// Each message's own count opens its own, so the rest stay one press away.
+function firstToReview(
+  entries: readonly TimelineEntry[],
+): TimelineEntry | undefined {
+  return entries.find(
+    (entry) => !entry.withheld && (entry.commitmentReviewCount ?? 0) > 0,
+  );
+}
+
 function threadMessageOpener(entry: TimelineEntry): (() => void) | undefined {
   return entry.emailSummary ? entry.onOpenEmail : undefined;
 }
@@ -260,6 +279,7 @@ function ThreadMessage({
           <CopiesFlag entry={entry} />
           <CommitmentReviewFlag
             count={entry.withheld ? 0 : entry.commitmentReviewCount}
+            onOpen={entry.onOpenCommitments}
           />
         </span>
         {trouble && <DeliveryTrouble reason={trouble} />}
@@ -394,12 +414,8 @@ export function ThreadRow({
               message; never on the members inside. */}
           <MoveFlag entry={newest} />
           <CommitmentReviewFlag
-            count={group.entries.reduce(
-              (count, entry) =>
-                count +
-                (entry.withheld ? 0 : (entry.commitmentReviewCount ?? 0)),
-              0,
-            )}
+            count={reviewCount(group.entries)}
+            onOpen={firstToReview(group.entries)?.onOpenCommitments}
           />
           {!filesAreOnOneShownMessage && (
             <EmailFiles summaries={memberSummaries(group.entries)} />

@@ -146,7 +146,7 @@ func readAdmittedRows(
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT `+columns+` FROM `+from+` WHERE `+bound+` AND `+auth.ActivityAvailableClause("a"),
+	rows, err := tx.Query(ctx, `SELECT `+columns+` FROM `+from+` WHERE `+bound+` AND `+auth.ActivityReadableClause("a"),
 		listPlanArgs(ctx, in, args)...)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading the rows of a list: %w", err)

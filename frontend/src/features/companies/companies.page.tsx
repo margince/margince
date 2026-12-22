@@ -167,6 +167,7 @@ export function CompanyPage({
     showChanges: filterToChanges,
     openEmail,
     setOpenEmail,
+    emailFocus,
   } = useChronologySlots({
     company,
     view,
@@ -296,6 +297,7 @@ export function CompanyPage({
       <OpenEmailDrawer
         activityId={openEmail}
         zone={readerZone}
+        focus={emailFocus}
         onClose={() => setOpenEmail(null)}
       />
       {/* The audit spine, opened from the header's overflow menu. It belongs
