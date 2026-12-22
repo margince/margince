@@ -39,6 +39,8 @@ var (
 	promotion        = cueWords(`salary guide|salary survey|unsubscribe|view in browser|newsletter|abmelden|hủy đăng ký`)
 	requestReview    = cueWords(`please (?:check|review|approve)|(?:review|check|xem|kiểm tra) (?:giùm|dùm|giúp)|bitte (?:prüfen|freigeben)|(?:we|you) (?:really )?need to (?:improve|fix|resolve|correct|change)`)
 	conditionalAsk   = cueWords(`if|unless|falls|wenn|nếu`)
+	groupApproval    = regexp.MustCompile(`(?im)(?:^|[.!?][ \t]+)[ \t]*(?:passt (?:das|der vorschlag|die fassung) (?:aus eurer sicht|für euch)|seid ihr (?:damit|mit dem vorschlag) einverstanden|does (?:this|the proposal) (?:work|look good) (?:for|to) (?:everyone|you all)|do you all approve)\b[^.?!\n]{0,125}\?`)
+	paymentRecord    = cueWords(`payment run|payment batch|payment (?:initiated|processed|received)|paid in full|zahlungslauf|zahlung (?:eingegangen|veranlasst|ausgeführt)`)
 	meetingChange    = regexp.MustCompile(`(?im)^(?:could|can|shall|would) we (?:please )?(?:move|reschedule|postpone|bring forward|change) [^.!?\n]{0,64}\b(?:meeting|call|appointment|session|interview|demo)\b[^.!?\n]{0,170}\?`)
 	accountAccess    = cueWords(`sign[- ]in|log[- ]in|access key|credentials?|private key|kennwort|password|passcode|đăng nhập`)
 	agreementSubject = cueWords(`contracts?|confidentiality|agreement|vertrag|nda|legal|employment|hợp đồng`)
@@ -82,7 +84,7 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 		f["security"] = true
 	}
 	verifiedReply := f["authenticated"] && f["reply"] || f["sent"] && e.Role == roleAuthor
-	if verifiedReply && !f["auto"] && (invoiceWord.MatchString(subject+" "+plain) && currencyAmount.MatchString(plain) || disputedInvoice(plain) || taxTerms.MatchString(plain)) {
+	if verifiedReply && !f["auto"] && (invoiceWord.MatchString(subject+" "+plain) && currencyAmount.MatchString(plain) || paymentRecord.MatchString(plain) && hasInvoiceNumber(subject+"\n"+plain) || disputedInvoice(plain) || taxTerms.MatchString(plain)) {
 		f["financial"] = true
 	}
 	if e.Direction == labelInbound && !f.has("calendar", "forward", "sent") {
@@ -93,7 +95,7 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 		if e.Role == roleDirect && hasReviewRequest(plain) && (f["authenticated"] || f["reply"]) {
 			f["verifyRequest"] = true
 		}
-		if e.Role == "multiple" && meetingChange.MatchString(plain) && !f["auto"] {
+		if e.Role == "multiple" && !f["auto"] && (meetingChange.MatchString(plain) || f["authenticated"] && groupApproval.MatchString(plain)) {
 			f["groupChoice"] = true
 		}
 	}

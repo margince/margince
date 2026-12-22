@@ -568,3 +568,39 @@ func TestDeferredWorkKeepsThePrivacyCheck(t *testing.T) {
 		t.Fatalf("%+v %v", r, err)
 	}
 }
+
+func TestSharedApprovalNeedsAnExplicitGroupQuestion(t *testing.T) {
+	e := OwnerEvidence{Readable: true, Direction: labelInbound, Role: "multiple", Flags: Signals{"authenticated": true}}
+	for _, tc := range []struct {
+		body string
+		ask  bool
+	}{
+		{"Passt das aus eurer Sicht oder sollen wir etwas ändern?", true},
+		{"Does this work for everyone?", true},
+		{"Passt das für dich?", false},
+		{"What does everyone think about the news?", false},
+		{"Das passt für euch.", false},
+	} {
+		current := e.WithCurrentText("Proposal", tc.body)
+		if current.Flags["groupChoice"] != tc.ask || current.rank().ActionCandidate == labelYes {
+			t.Errorf("%s: %+v", tc.body, current)
+		}
+	}
+}
+func TestPaymentConfirmationNeedsAnInvoiceReference(t *testing.T) {
+	e := OwnerEvidence{Readable: true, Direction: labelOutbound, Role: roleAuthor, Flags: Signals{"sent": true}}
+	for _, tc := range []struct {
+		body    string
+		private bool
+	}{
+		{"Invoice 419 was included in the payment run.", true},
+		{"Rechnung Nr. 502 ist im Zahlungslauf.", true},
+		{"What is a payment run?", false},
+		{"Invoice 2026 templates. Payment run seminar.", false},
+		{"Please print invoice 419.", false},
+	} {
+		if got := e.WithCurrentText("Re: Billing", tc.body).rank(); (got.Protection == labelYes) != tc.private {
+			t.Errorf("%s: %+v", tc.body, got)
+		}
+	}
+}
