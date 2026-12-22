@@ -158,6 +158,9 @@ func (e checkedMail) checkedAction(v OwnerVote, check OwnerCheck, request ownerR
 	if e.automatedOrUnknownRole() && !e.confirmedCandidate(v, check) {
 		return e.fullReview(ReviewStage, request)
 	}
+	if e.Flags["groupChoice"] && e.indirect() {
+		return e.fullReview(ReviewStage, request)
+	}
 	if e.indirect() || e.Decision.Action == labelYes && v.Action == labelYes && check.Cited {
 		e.Review = &v
 		return e.rank(), nil

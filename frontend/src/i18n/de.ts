@@ -6562,7 +6562,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tags.shortlistInstead": "Stattdessen zu einer Shortlist hinzufügen",
   "tags.manage": "Tags verwalten",
   "tags.createdNotApplied":
-    "{name} wurde erstellt, aber nicht zu diesem Datensatz hinzugefügt: {reason} Wähle es in der Liste, um es erneut hinzuzufügen.",
+    "{name} wurde erstellt, aber nicht zum Datensatz hinzugefügt: {reason} Wähle es unter „Tag hinzufügen“, um es erneut hinzuzufügen.",
   "tags.whoAdds":
     "Ein weiteres Tag nötig? Admins und Operations können es unter Einstellungen → Datensätze und Felder im Bereich Tags erstellen.",
   "tags.noMatch":
@@ -6883,10 +6883,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.assessment.prospectWhy":
     "Es gibt noch kein laufendes Gespräch. Prüfe vor einer Vorstellung, wie der Kontakt zustande kam.",
   "lead.assessment.review": "Prüfen",
-  "lead.assessment.roleWhy":
-    "Die erfasste Position ist {title}. Prüfe vor der Kontaktaufnahme, ob es eine Anfrage oder Vorstellung gab.",
-  "lead.assessment.reviewWhy":
-    "Es gibt kein bestätigtes Kaufinteresse. Prüfe die letzte Aktivität auf eine Anfrage oder einen Anlass für ein Gespräch.",
+  "lead.assessment.reviewWhy": "Noch keine Einschätzung.",
   "lead.assessment.waiting": "Antwort ausstehend",
   "lead.assessment.waitingWhy":
     "Dein Team hat die letzte Nachricht gesendet. Prüfe die Vereinbarung, bevor du nachfasst.",
@@ -6932,6 +6929,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.scoreSources": "Aktivitäten: {count}",
   "lead.scoreSourcesHead": "Aktivitäten hinter diesem Faktor",
   "lead.scoreSourceNoSubject": "Kein Betreff",
+  "lead.factor.department_lead_title": "Bereichsleitung",
+  "lead.factor.manager_title": "Managementposition",
   "lead.factor.decision_maker_title": "Titel des Entscheidungstragenden",
   "lead.factor.reply": "Lead hat geantwortet",
   "lead.factor.meeting_held": "Termin stattgefunden",
@@ -25183,7 +25182,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.card.askedQuote": "„{text}“",
   "lead.signal.notAsked": "Noch nicht gefragt",
   "lead.signal.setBy": "Eingetragen von",
-  "lead.scoreHalves": "Aktivitätspunkte halbieren sich alle 14 Tage",
+  "lead.scoreHalves":
+    "Punkte für Termine halbieren sich alle 60 Tage, andere Aktivitätspunkte alle 14 Tage.",
   "lead.dims.fit": "Passung",
   "lead.dims.engagement": "Engagement",
   "lead.dims.notRead": "Nicht gelesen",
@@ -27720,13 +27720,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.amount.masked": "Betrag verborgen",
   "home.row.new": "Neu",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.open_one": "{count} offener Lead auf der Startseite",
+  "home.leads.open_other": "{count} offene Leads auf der Startseite",
   "home.leads.dormant_one": "{count} ruhender Lead",
   "home.leads.dormant_other": "{count} ruhende Leads",
   "home.leads.title": "Leads",
-  "home.leads.later_one": "{count} weiterer Lead, nächster fällig {when}",
-  "home.leads.later_other": "{count} weitere Leads, nächster fällig {when}",
-  "home.leads.laterUndated_one": "{count} weiterer Lead, nichts fällig",
-  "home.leads.laterUndated_other": "{count} weitere Leads, nichts fällig",
+  "home.leads.later_one": "{count} Lead, nächster fällig {when}",
+  "home.leads.later_other": "{count} Leads, nächster fällig {when}",
+  "home.leads.laterUndated_one": "{count} Lead, nichts fällig",
+  "home.leads.laterUndated_other": "{count} Leads, nichts fällig",
   "home.lead.left": "noch {span}",
   "home.lead.overdue": "{span} überfällig",
   "home.lead.unassigned": "Nicht zugewiesen",

@@ -17,6 +17,7 @@ import "./leadscoremark.css";
 type Score = Pick<
   components["schemas"]["Lead"],
   | "score"
+  | "score_hidden"
   | "score_reason"
   | "score_override_reason"
   | "assessment_status"
@@ -24,7 +25,10 @@ type Score = Pick<
 >;
 
 export function hideLeadScore(lead: Score) {
-  return !lead.score_override_reason && unconfirmedReplyScore(lead);
+  return (
+    lead.score_hidden ||
+    (!lead.score_override_reason && unconfirmedReplyScore(lead))
+  );
 }
 
 function scoreReason(lead: Score, t: Translator) {
@@ -44,12 +48,10 @@ function scoreReason(lead: Score, t: Translator) {
 
 export function LeadScoreMark({
   lead,
-  pendingReason,
   showReason,
   tabStop = false,
 }: Readonly<{
   lead: Score;
-  pendingReason?: string;
   showReason?: boolean;
   tabStop?: boolean;
 }>) {
@@ -61,7 +63,7 @@ export function LeadScoreMark({
   const label = [
     `${t("lead.potential")} ${score}/100`,
     band && t(band.word),
-    pendingReason ?? scoreReason(lead, t),
+    scoreReason(lead, t),
   ]
     .filter(Boolean)
     .join(" · ");

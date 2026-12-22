@@ -6372,7 +6372,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tags.shortlistInstead": "Thay vào đó, thêm vào danh sách chọn tay",
   "tags.manage": "Quản lý thẻ",
   "tags.createdNotApplied":
-    "Đã tạo {name} nhưng chưa thêm vào bản ghi này: {reason} Chọn thẻ trong danh sách để thêm lại.",
+    "Đã tạo {name} nhưng chưa thêm vào bản ghi: {reason} Chọn thẻ trong “Thêm thẻ” để thêm lại.",
   "tags.whoAdds":
     "Cần thêm thẻ? Quản trị viên hoặc thành viên Vận hành có thể thêm trong Cài đặt → Bản ghi và trường, phần Thẻ.",
   "tags.noMatch":
@@ -6687,10 +6687,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.assessment.prospectWhy":
     "Chưa có cuộc trao đổi nào đang diễn ra. Hãy xem nguồn của lead trước khi giới thiệu.",
   "lead.assessment.review": "Cần xem lại",
-  "lead.assessment.roleWhy":
-    "Chức danh đã ghi là {title}. Trước khi liên hệ, hãy xem cuộc trao đổi có yêu cầu hay lời giới thiệu nào không.",
-  "lead.assessment.reviewWhy":
-    "Chưa có xác nhận về nhu cầu mua. Hãy xem hoạt động gần nhất để tìm yêu cầu hoặc lý do liên hệ lại.",
+  "lead.assessment.reviewWhy": "Chưa có đánh giá.",
   "lead.assessment.waiting": "Đang chờ trả lời",
   "lead.assessment.waitingWhy":
     "Nhóm của bạn đã gửi tin nhắn gần nhất. Hãy xem lại thỏa thuận trước khi liên hệ tiếp.",
@@ -6735,6 +6732,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.scoreSources": "{count} hoạt động",
   "lead.scoreSourcesHead": "Hoạt động phía sau yếu tố này",
   "lead.scoreSourceNoSubject": "Không có tiêu đề",
+  "lead.factor.department_lead_title": "Trưởng bộ phận",
+  "lead.factor.manager_title": "Quản lý",
   "lead.factor.decision_maker_title": "Chức danh có quyền quyết định",
   "lead.factor.reply": "Lead đã trả lời",
   "lead.factor.meeting_held": "Đã họp",
@@ -24508,7 +24507,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.card.askedQuote": "“{text}”",
   "lead.signal.notAsked": "Chưa hỏi",
   "lead.signal.setBy": "Người nhập:",
-  "lead.scoreHalves": "điểm hoạt động giảm một nửa sau mỗi 14 ngày",
+  "lead.scoreHalves":
+    "Điểm cuộc họp giảm một nửa sau mỗi 60 ngày. Các hoạt động khác giảm một nửa sau mỗi 14 ngày.",
   "lead.dims.fit": "Mức phù hợp",
   "lead.dims.engagement": "Mức tương tác",
   "lead.dims.notRead": "Chưa đọc được",
@@ -26976,13 +26976,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.amount.masked": "Số tiền bị ẩn",
   "home.row.new": "Mới",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.open_one": "{count} lead đang mở trên Trang chủ",
+  "home.leads.open_other": "{count} lead đang mở trên Trang chủ",
   "home.leads.dormant_one": "{count} lead không hoạt động",
   "home.leads.dormant_other": "{count} lead không hoạt động",
   "home.leads.title": "Lead",
-  "home.leads.later_one": "{count} lead nữa, gần nhất đến hạn {when}",
-  "home.leads.later_other": "{count} lead nữa, gần nhất đến hạn {when}",
-  "home.leads.laterUndated_one": "{count} lead nữa, chưa có hạn",
-  "home.leads.laterUndated_other": "{count} lead nữa, chưa có hạn",
+  "home.leads.later_one": "{count} lead, gần nhất đến hạn {when}",
+  "home.leads.later_other": "{count} lead, gần nhất đến hạn {when}",
+  "home.leads.laterUndated_one": "{count} lead, chưa có hạn",
+  "home.leads.laterUndated_other": "{count} lead, chưa có hạn",
   "home.lead.left": "còn {span}",
   "home.lead.overdue": "quá hạn {span}",
   "home.lead.unassigned": "Chưa phân công",

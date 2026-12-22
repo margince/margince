@@ -288,8 +288,8 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 
 **Triggers**
 
-- `home_day_version_fence_audience_member`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()`
-- `home_day_version_fence_audience_member_update`: `AFTER UPDATE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()`
+- `home_day_version_fence_audience_member`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION queue_home_review_membership_loss()`
+- `home_day_version_fence_audience_member_update`: `AFTER UPDATE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION queue_home_review_membership_loss()`
 - `home_read_fence_audience_member`: `AFTER DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"created_by": 20000, "subject_type": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"created_by": 20000, "subject_type": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')`
