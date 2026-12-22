@@ -1985,9 +1985,12 @@ paths:
         JPEG, PNG, GIF and WebP are accepted. HEIC and HEIF are refused with `422` and code
         `unsupported_type`; the photo must be saved as JPEG or PNG first. A photo larger than
         8,388,608 bytes is refused with `413` before it is read. The reading runs inside
-        the request. `422` with code `no_cards` means the photo shows no business card, and `422`
-        with `not_readable` means the configured model cannot read photos or the reply could not
-        be used. `501` means the installation has no model configured. `503` means the model did
+        the request. `422` with code `no_cards` means the photo shows no business card.
+        `422` with `not_readable` means the model's reply could not be used.
+        `422` with `format_not_carried` means the model reads JPEG, but not this photo's format.
+        Save the photo as JPEG and upload that. `422` with `model_reads_no_photos` means the
+        configured model reads no JPEG photos. Ask an administrator to configure a model that reads images.
+        `501` means the installation has no model configured. `503` means the model did
         not read it: `ai_allowance_used_up` when the monthly AI allowance is spent, a
         `provider_*` code when the AI provider is blocked, and `assistant_unavailable` otherwise.
       x-mcp-tool: { verb: read_card_photo, router: run_research, action: read_card_photo, tier: auto_execute, scope: enrich, served_by: route, egress: false }
