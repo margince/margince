@@ -16,6 +16,7 @@ import { useLocale, useT } from "../../i18n";
 import { useActivity } from "../../lib/activityread";
 import { useCanWrite } from "../../lib/capability";
 import { contactQuery } from "../../lib/contact.queries";
+import type { EmailFocus } from "../../lib/openemail";
 import { navigate } from "../../lib/router";
 import { useViewerId } from "../../lib/session";
 import { EmailAccessEditor } from "../capture/emailaccesseditor";
@@ -60,6 +61,7 @@ export function OpenEmailDrawer({
   onClose,
   onReplySent,
   activity,
+  focus,
 }: Readonly<{
   activityId: string | null;
   /** The record's timezone, which the page owns. */
@@ -75,6 +77,8 @@ export function OpenEmailDrawer({
   /** The answer of a live read of this activity the host already holds, so
    *  the drawer does not read it a second time. Absent, the drawer reads it. */
   activity?: Activity;
+  /** Where the drawer opens: on the message's commitments, for a row's count. */
+  focus?: EmailFocus;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -115,6 +119,7 @@ export function OpenEmailDrawer({
             <SourceCommitmentReview
               activityId={activityId ?? undefined}
               open={activityId !== null}
+              focused={focus === "commitments"}
               zone={zone}
               given={
                 activity !== undefined && activity.id === activityId
@@ -339,11 +344,13 @@ function DrawerRelink({
 function SourceCommitmentReview({
   activityId,
   open,
+  focused,
   zone,
   given,
 }: Readonly<{
   activityId: string | undefined;
   open: boolean;
+  focused: boolean;
   zone: string;
   given?: Activity;
 }>) {
@@ -363,6 +370,10 @@ function SourceCommitmentReview({
       </SurfaceState>
     );
   return (
-    <CommitmentReview decisions={activity?.commitment_admissions} zone={zone} />
+    <CommitmentReview
+      decisions={activity?.commitment_admissions}
+      zone={zone}
+      focused={focused}
+    />
   );
 }

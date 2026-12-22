@@ -18,7 +18,7 @@ import {
   useHistoryEntry,
   useScrollToHistoryEntry,
 } from "../../lib/historyentry";
-import { useOpenEmail } from "../../lib/openemail";
+import { type EmailFocus, useOpenEmail } from "../../lib/openemail";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { OpenReceipt } from "../records/record360";
 import {
@@ -69,7 +69,8 @@ export function useChronologySlots({
   // the audit modal's rule states. A drawer that unmounts with the Timeline tab
   // leaves its id behind, and returning could stack a second dialog.
   openEmail: string | null;
-  setOpenEmail: (activityId: string | null) => void;
+  setOpenEmail: (activityId: string | null, focus?: EmailFocus) => void;
+  emailFocus: EmailFocus | undefined;
 } {
   const { filter, filters, setFilters, openCut, kinds, read } =
     useChronologyCut(company.id);
@@ -109,7 +110,7 @@ export function useChronologySlots({
   });
   useScrollToHistoryEntry(useHistoryEntry(), !timeline.isPending);
 
-  const [openEmail, setOpenEmail] = useOpenEmail();
+  const [openEmail, setOpenEmail, emailFocus] = useOpenEmail();
   const history = useRecordChronology({
     onOpenEmail: setOpenEmail,
     kind: "company",
@@ -145,6 +146,7 @@ export function useChronologySlots({
       showChanges,
       openEmail,
       setOpenEmail,
+      emailFocus,
     };
   }
   const groups = groupChronology(history.entries, timeline.hasNextPage);
@@ -152,6 +154,7 @@ export function useChronologySlots({
     showChanges,
     openEmail,
     setOpenEmail,
+    emailFocus,
     slots: {
       timeline: history.entries,
       // Conversations, not messages. Ungrouped, a product update to three
