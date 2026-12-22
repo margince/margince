@@ -36,7 +36,7 @@ function jsonResponse(body: unknown, status = 200) {
 function everyClass(): Preference[] {
   return [
     { class: "approval_pending", delivery: "email", chosen: false },
-    { class: "website_lead", delivery: "in_app", chosen: false },
+    { class: "website_lead", delivery: "email", chosen: false },
     { class: "customer_chat", delivery: "in_app", chosen: false },
     { class: "meeting_booking", delivery: "email", chosen: false },
     { class: "automation", delivery: "in_app", chosen: false },
@@ -315,7 +315,7 @@ describe("NotificationSettingsCard", () => {
     ).not.toBeNull();
   });
 
-  it("lets a website lead owner choose immediate email", async () => {
+  it("lets a website lead owner keep the notice in the app", async () => {
     const backend = backendFor(everyClass());
     vi.stubGlobal("fetch", backend.fetchMock);
     const user = userEvent.setup();
@@ -323,13 +323,13 @@ describe("NotificationSettingsCard", () => {
     await pickOption(
       user,
       await screen.findByRole("combobox", { name: /New website leads/i }),
-      "Email",
+      en["notifications.delivery.in_app"],
     );
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(backend.puts()).toContainEqual({
         class: "website_lead",
-        delivery: "email",
+        delivery: "in_app",
       }),
     );
   });
