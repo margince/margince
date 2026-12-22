@@ -224,13 +224,13 @@ func (e OwnerEvidence) addAccessCues(subject, body string) {
 	if !f["auto"] || f.has("discussion", "signature") || promotion.MatchString(subject+" "+body) {
 		return
 	}
-	switch {
-	case strings.Contains(strings.ToLower(subject), "invited you to") && accessInvite.MatchString(body) && accessObject.MatchString(body) && strings.Contains(strings.ToLower(body), "accept or decline"):
-	case accessRemoval.MatchString(subject) && accessRemoval.MatchString(body) && accessObject.MatchString(body):
-	case editGranted.MatchString(body) && strings.Contains(strings.ToLower(body), "has been approved") && strings.Contains(strings.ToLower(subject), "can now edit"):
-	case sharedSheet.MatchString(subject) && financialSheet.MatchString(subject) && financialSheet.MatchString(body):
-	default:
-		return
+	if projectAccess(subject, body) || sharedSheet.MatchString(subject) && financialSheet.MatchString(subject) && financialSheet.MatchString(body) {
+		f["accessChange"] = true
 	}
-	f["accessChange"] = true
+}
+
+func projectAccess(subject, body string) bool {
+	return strings.Contains(strings.ToLower(subject), "invited you to") && accessInvite.MatchString(body) && accessObject.MatchString(body) && strings.Contains(strings.ToLower(body), "accept or decline") ||
+		accessRemoval.MatchString(subject) && accessRemoval.MatchString(body) && accessObject.MatchString(body) ||
+		editGranted.MatchString(body) && strings.Contains(strings.ToLower(body), "has been approved") && strings.Contains(strings.ToLower(subject), "can now edit")
 }
