@@ -164,14 +164,10 @@ func (e *ConfidentialityVerdictEngine) RunWorkspace(ctx context.Context, maxVerd
 func (e *ConfidentialityVerdictEngine) judgeClaimed(
 	ctx context.Context, claimed []capture.PendingThread, documents *documentPass,
 ) (int, error) {
-	// A LOCAL rather than a method, which is what makes the wrong call
-	// unwritable instead of merely unwritten: only the loop that knows where it
-	// stopped can reach this, so no caller can hand back a batch that includes
-	// the row already refunded below.
+	// A LOCAL, so only the loop that knows where it stopped can reach it.
 	releaseUnreached := func(rest []capture.PendingThread, backoff time.Duration) {
 		for _, row := range rest {
-			if err := e.threads.Defer(ctx, row, backoff,
-				"", true); err != nil {
+			if err := e.threads.Defer(ctx, row, backoff, "", true); err != nil {
 				e.log.WarnContext(ctx, "confidentiality verdict: releasing a claimed thread failed",
 					"thread", row.ID.String(), "err", err)
 			}
@@ -182,12 +178,11 @@ func (e *ConfidentialityVerdictEngine) judgeClaimed(
 		if e.threads.ReleaseIfHidden(ctx, row) {
 			continue
 		}
-		reached++
 		err := e.judgeOne(ctx, row, documents)
 		if errors.Is(err, capture.ErrReleasedHidden) {
-			reached--
 			continue
 		}
+		reached++
 		if err != nil {
 			deferred := confidentialityDeferred(err)
 			backoff, cause := deferralBackoff(err), ""
