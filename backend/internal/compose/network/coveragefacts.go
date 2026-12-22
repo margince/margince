@@ -45,6 +45,7 @@ type dealFacts struct {
 	companyID   ids.UUID
 	lastTouchAt time.Time
 	// lastTouchDateOnly says the activity behind lastTouchAt names only a date.
+	// A later stakeholder touch is read as its stored instant, so it clears it.
 	lastTouchDateOnly bool
 	// everTouched says an activity has actually been captured against the
 	// deal, which lastTouchAt cannot answer: it coalesces to the creation
@@ -68,9 +69,10 @@ func readDealFacts(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (dealFacts
 	var out dealFacts
 	var company *ids.UUID
 	err := tx.QueryRow(ctx, fmt.Sprintf(`
-		SELECT status, company_id, %s, %s,
+		SELECT status, company_id, %s, (%s AND last_activity_at >= coalesce(%s, '-infinity')),
 		       last_activity_at IS NOT NULL, %s, now()
-		  FROM deal WHERE id = $1`, deals.IdleSinceSQL("", "now()"), deals.LastActivityDaySQL("deal"), deals.QuietSuppressedSQL("deal", "now()")), dealID).
+		  FROM deal WHERE id = $1`, deals.IdleSinceSQL("", "now()"), deals.LastActivityDaySQL("deal"),
+		deals.SeatTouchSQL("", "now()"), deals.QuietSuppressedSQL("deal", "now()")), dealID).
 		Scan(&out.status, &company, &out.lastTouchAt, &out.lastTouchDateOnly, &out.everTouched, &out.quietSuppressed, &out.asOf)
 	if err != nil {
 		return out, fmt.Errorf("network: reading the deal a coverage view describes: %w", err)
