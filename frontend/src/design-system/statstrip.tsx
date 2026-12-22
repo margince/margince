@@ -93,12 +93,9 @@ export function StatStrip({
       {children}
     </section>
   );
-  // The wrapper is always drawn, floor or no floor: it is what the strip's
-  // fold MEASURES. The row cannot query its own width, and every ancestor
-  // above this one is wider than the space the readings actually have — the
-  // window most of all, which is what the fold used to read and why five
-  // readings stayed five across a work column squeezed between an open nav
-  // and an open details pane.
+  // The wrapper is always drawn, floor or no floor: the strip's fold measures
+  // it. The row cannot query its own width, and every ancestor above this one
+  // is wider than the space the readings have.
   //
   // The caller's class rides the wrapper rather than the row, because it is
   // the wrapper that is now the parent's child: a caller says how the strip
