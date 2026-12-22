@@ -132,6 +132,10 @@ func (p *ownerPass) kind() string {
 }
 
 func (p *ownerPass) supportedActs() []activities.MailAct {
+	// A meeting change can need everyone's answer without proving an individual assignment.
+	if p.input.Local.Role == "multiple" {
+		return nil
+	}
 	if p.clause == "" && p.input.canCite && p.input.Local.Flags["directQuestion"] {
 		p.clause = maileval.OwnerQuestion(p.authored)
 	}
