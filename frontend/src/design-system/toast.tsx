@@ -5,7 +5,6 @@ import { X } from "lucide-react";
 import {
   createContext,
   type ReactNode,
-  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -16,6 +15,14 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "../i18n";
+import {
+  focusedControl,
+  pointerPressed,
+  refocusTarget,
+  type ToastControl,
+  useHandBack,
+  useLeftFrom,
+} from "./toastfocus";
 import { raiseInTopLayer } from "./toplayer";
 import "./toast.css";
 
@@ -46,7 +53,8 @@ import "./toast.css";
 export type ToastAction = Readonly<{
   /**
    * `undo` takes back the write the message reports: it lives `ACTION_TOAST_MS`
-   * and a newer undo replaces it. `open` leads somewhere and stays until dismissed.
+   * and a newer undo replaces it, unless it is a refusal's verb. `open` leads
+   * somewhere and stays until dismissed.
    */
   kind: "undo" | "open";
   label: string;
@@ -101,8 +109,8 @@ type ToastMessage = Readonly<{
 
 export type ToastOptions = Readonly<{
   /**
-   * Keep it until something dismisses it. With `tone: "danger"` and no action
-   * it is a REFUSAL, which holds the region until the reader puts it down.
+   * Keep it until something dismisses it. With `tone: "danger"` it is a
+   * REFUSAL, which holds the region until the reader puts it down or acts on it.
    */
   sticky?: boolean;
   /**
@@ -147,11 +155,11 @@ const ToastQueueContext = createContext<readonly ToastMessage[]>([]);
 const NO_REGION: Toast = { show: () => 0, dismiss: () => {} };
 
 /**
- * A verb or a refusal (`danger` and sticky) on screen holds the region. An
- * undo is the only way back, and a refusal says a write failed. Anything
- * arriving queues behind it, but a refusal goes ahead of all except waiting
- * refusals. A newer undo replaces the older one wherever it waits. Otherwise
- * the newest message wins.
+ * A verb or a refusal (`danger` and sticky, with a verb such as Retry or not)
+ * on screen holds the region. An undo is the only way back, and a refusal says a
+ * write failed. Anything arriving queues behind it, but a refusal goes ahead of
+ * all except waiting refusals. A newer undo replaces the older one wherever it
+ * waits, and never a refusal. Otherwise the newest message wins.
  */
 export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [queue, setQueue] = useState<readonly ToastMessage[]>([]);
@@ -194,9 +202,10 @@ function enqueue(
   waiting: readonly ToastMessage[],
   arriving: ToastMessage,
 ): readonly ToastMessage[] {
-  const isUndo = (message: ToastMessage) => message.action?.kind === "undo";
   const isRefusal = (message: ToastMessage) =>
-    message.tone === "danger" && message.sticky && message.action === null;
+    message.tone === "danger" && message.sticky;
+  const isUndo = (message: ToastMessage) =>
+    message.action?.kind === "undo" && !isRefusal(message);
   const replacing = { ...arriving, replacedShown: waiting.length > 0 };
   if (isUndo(arriving) && waiting.some(isUndo)) {
     return waiting.map((message, at) =>
@@ -217,84 +226,6 @@ function enqueue(
     return [...waiting.slice(0, from), placed, ...back];
   }
   return [...waiting, arriving];
-}
-
-/** Where focus sat in a message: one of its two controls, or its own body. */
-type ToastControl = "act" | "close" | "body";
-
-function focusedControl(output: HTMLElement): ToastControl | null {
-  const active = document.activeElement;
-  if (!(active instanceof HTMLElement) || !output.contains(active)) {
-    return null;
-  }
-  const control = active.dataset.toastControl;
-  return control === "act" || control === "close" ? control : "body";
-}
-
-/** The control matching `control` in the region, else its first focusable. */
-function refocusTarget(region: HTMLElement, control: ToastControl) {
-  const same =
-    control === "body"
-      ? null
-      : region.querySelector<HTMLElement>(`[data-toast-control="${control}"]`);
-  return same ?? region.querySelector<HTMLElement>("a[href], button");
-}
-
-// The last place focus sat outside every toast. Read at the press, not at
-// `show`: a write's own row may hand focus on after the message is shown.
-function useLeftFrom(): RefObject<HTMLElement | null> {
-  const leftFrom = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    const outside = (node: EventTarget | null) =>
-      node instanceof HTMLElement && node.closest(".toast-region") === null;
-    const entered = (event: FocusEvent) => {
-      if (outside(event.target) && event.target instanceof HTMLElement) {
-        leftFrom.current = event.target;
-      }
-    };
-    const dropped = (event: FocusEvent) => {
-      if (outside(event.target) && event.relatedTarget === null) {
-        leftFrom.current = null;
-      }
-    };
-    document.addEventListener("focusin", entered);
-    document.addEventListener("focusout", dropped);
-    return () => {
-      document.removeEventListener("focusin", entered);
-      document.removeEventListener("focusout", dropped);
-    };
-  }, []);
-  return leftFrom;
-}
-
-// After the action's own effects commit, and only if nothing else took focus:
-// an action that navigates or focuses its result keeps what it did.
-function useHandBack(): (back: HTMLElement) => void {
-  const frame = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (frame.current !== null) {
-        cancelAnimationFrame(frame.current);
-      }
-    },
-    [],
-  );
-  return useCallback((back: HTMLElement) => {
-    if (frame.current !== null) {
-      cancelAnimationFrame(frame.current);
-    }
-    frame.current = requestAnimationFrame(() => {
-      frame.current = null;
-      const at = document.activeElement;
-      const unclaimed =
-        at === null ||
-        at === document.body ||
-        at.closest(".toast-region") !== null;
-      if (unclaimed && back.isConnected) {
-        back.focus();
-      }
-    });
-  }, []);
 }
 
 /** What a screen calls to say something landed. */
@@ -346,10 +277,9 @@ export function useOwnToast({ leavesWithCaller = false } = {}) {
  * is polite rather than assertive on purpose — a confirmation that interrupts
  * whatever a screen reader was saying costs more than it gives.
  *
- * Focus is never taken. The reader is mid-task and the toast is passive; what it
- * owes them instead is a way IN (it is last in the DOM, so Tab reaches it) and a
- * way OUT (Escape, while focus is inside it). Pressing its action hands focus
- * back to where it was before it entered the toast, while that is still on screen.
+ * Focus is never taken: the reader is mid-task. Tab reaches it last in the DOM,
+ * and a dialog or a portalled panel routes Tab to it. Its action, its Close and
+ * Escape hand focus back to where it was before, while that is still on screen.
  */
 export function ToastRegion() {
   const t = useT();
@@ -385,6 +315,19 @@ export function ToastRegion() {
   }, [region, shownId]);
   const leftFrom = useLeftFrom();
   const handBack = useHandBack();
+  // Runs what puts the message down, then returns focus a reader had in it. After
+  // a pointer's press the page stays where the reader scrolled it.
+  const leave = useCallback(
+    (putDown: () => void, byPointer: boolean) => {
+      const hadFocus = region?.contains(document.activeElement) ?? false;
+      const back = hadFocus ? leftFrom.current : null;
+      putDown();
+      if (back !== null) {
+        handBack(back, { preventScroll: byPointer });
+      }
+    },
+    [region, leftFrom, handBack],
+  );
   // Where focus sat in a message that is about to unmount; a replacement takes
   // it over. A ref cleanup runs before React removes the node, focus still in it.
   const refocus = useRef<ToastControl | null>(null);
@@ -403,7 +346,7 @@ export function ToastRegion() {
     if (shownId === null || region === null) {
       return;
     }
-    // Only a replacement: a message the reader put down hands focus to nobody.
+    // Only a replacement: the message behind one put down never takes its focus.
     if (control !== null && replacedShown) {
       refocusTarget(region, control)?.focus();
     }
@@ -423,11 +366,11 @@ export function ToastRegion() {
       // The toast is not a dialog, but it is the innermost thing holding focus,
       // and a screen behind it may listen for the same key.
       event.stopPropagation();
-      dismiss();
+      leave(dismiss, false);
     };
     region.addEventListener("keydown", putDown);
     return () => region.removeEventListener("keydown", putDown);
-  }, [dismiss, region]);
+  }, [dismiss, leave, region]);
 
   useEffect(() => {
     if (shown === null || shown.sticky || held) {
@@ -464,19 +407,14 @@ export function ToastRegion() {
         {act !== null && (
           <button
             type="button"
-            className="toast-action"
+            className="iconbtn toast-action"
             data-toast-control="act"
-            onClick={(event) => {
-              const back =
-                event.currentTarget === document.activeElement
-                  ? leftFrom.current
-                  : null;
-              act.onAct();
-              dismiss(shown.id);
-              if (back !== null) {
-                handBack(back);
-              }
-            }}
+            onClick={(event) =>
+              leave(() => {
+                act.onAct();
+                dismiss(shown.id);
+              }, pointerPressed(event))
+            }
           >
             {act.label}
           </button>
@@ -484,12 +422,14 @@ export function ToastRegion() {
         {(shown.sticky || act !== null) && (
           <button
             type="button"
-            className="toast-dismiss"
+            className="iconbtn toast-dismiss"
             data-toast-control="close"
             aria-label={t("common.close")}
-            onClick={() => dismiss(shown.id)}
+            onClick={(event) =>
+              leave(() => dismiss(shown.id), pointerPressed(event))
+            }
           >
-            <X size={14} aria-hidden />
+            <X aria-hidden />
           </button>
         )}
       </output>

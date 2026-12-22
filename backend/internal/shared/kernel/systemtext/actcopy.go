@@ -379,6 +379,7 @@ var actDefinitions = map[string]Definition{
 	"act.verbs.take_over_conversation_claim":       {Words: langcopy.Phrase{En: "Take over a commitment from a thread", De: "Offene Zusage übernehmen", Vi: "Nhận giữ cam kết còn bỏ ngỏ"}, Retired: wordings{textlang.English: {"Take over conversation claim"}}},
 	"act.verbs.transfer_project_ownership":         {Words: langcopy.Phrase{En: "Transfer project ownership", De: "Projekte einem anderen Mitglied übergeben", Vi: "Chuyển dự án cho thành viên khác"}},
 	"act.verbs.undo_import_run":                    {Words: langcopy.Phrase{En: "Undo import run", De: "Abgeschlossenen Import rückgängig machen", Vi: "Hoàn tác lần nhập đã xong"}},
+	"act.verbs.undo_mark_all_notices_read":         {Words: langcopy.Phrase{En: "Undo mark all notices read", De: "Als gelesen markierte Hinweise wieder auf ungelesen setzen", Vi: "Hoàn tác đánh dấu đã đọc mọi thông báo"}},
 	"act.verbs.unhide_deal_document":               {Words: langcopy.Phrase{En: "Unhide deal document", De: "Dokument am Deal wieder anzeigen", Vi: "Hiện lại tài liệu ở deal"}},
 	"act.verbs.unlink_finance_customer":            {Words: langcopy.Phrase{En: "Unlink finance customer", De: "Verknüpfung eines Buchhaltungskunden lösen", Vi: "Gỡ liên kết khách hàng kế toán"}},
 	"act.verbs.unmark_contact_known_personally":    {Words: langcopy.Phrase{En: "Take back the known-personally mark", De: "Markierung persönlich bekannt zurücknehmen", Vi: "Rút lại dấu quen biết cá nhân"}},

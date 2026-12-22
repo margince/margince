@@ -339,6 +339,7 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
                   refusedReasonId,
                 }),
               })}
+              overviewOpen={shownTab === "overview"}
               tabs={
                 <DealTabs
                   deal={deal}

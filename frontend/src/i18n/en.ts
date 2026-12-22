@@ -12833,6 +12833,9 @@ export const en = {
   "notifications.action.review": "Review request",
   "notifications.action.systemHealth": "Open System health",
   "notifications.markAllFailed": "Nothing was marked read",
+  "notifications.markedRead_one": "{count} marked read",
+  "notifications.markedRead_other": "{count} marked read",
+  "notifications.undoMarkAllFailed": "Undo did not work.",
   "notifications.markReadFailed": "That notice was not marked read",
   "notifications.unread": "Unread",
   "notifications.empty":
@@ -25761,6 +25764,7 @@ export const en = {
   "record.reach.label": "Reach",
   "record.details.editSection": "Edit {section}",
   "record.verb.email": "Email",
+  "record.head.details": "All details",
   "record.details.title": "Details",
   "record.details.more": "More details",
   "record.details.team": "People",

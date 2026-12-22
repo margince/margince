@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/settings/notification-settings.tsx frontend/src/features/settings/notifications.queries.ts backend/internal/modules/notices/preference.go backend/internal/compose/bookingnotice/notice.go backend/internal/modules/notices/centre.go backend/internal/modules/notices/handlers.go frontend/src/features/settings/settings.tsx frontend/src/features/brief/briefdelivery.tsx frontend/src/features/brief/routinedelivery.tsx frontend/src/app/notificationcentre.tsx frontend/src/app/notificationrow.tsx backend/internal/compose/morninghome.go backend/internal/compose/morningmailview.go -->
+<!-- describes: frontend/src/features/settings/notification-settings.tsx frontend/src/features/settings/notifications.queries.ts backend/internal/modules/notices/preference.go backend/internal/compose/bookingnotice/notice.go backend/internal/modules/notices/centre.go backend/internal/modules/notices/centreundo.go backend/internal/modules/notices/handlers.go frontend/src/features/settings/settings.tsx frontend/src/features/brief/briefdelivery.tsx frontend/src/features/brief/routinedelivery.tsx frontend/src/app/notificationcentre.tsx frontend/src/app/notificationrow.tsx backend/internal/compose/morninghome.go backend/internal/compose/morningmailview.go -->
 # Notifications
 
 The **Notifications** page in Settings, under **You**, decides how each kind of notice reaches you. The choice is yours alone. No colleague, and no admin, can change it for you.
@@ -13,7 +13,7 @@ Choose the bell to open the center. It starts on **Unread** while something wait
 
 - Choose a notice to open what it is about. That also marks it read.
 - Choose the check beside a notice to mark it read without opening it.
-- **Mark all read**, at the foot, marks every notice read.
+- **Mark all read**, at the foot, marks every notice read. The note that follows offers **Undo** for a few seconds. It makes unread again only what that press marked.
 - **Notification settings**, the button at the top, opens this Settings page.
 
 On a phone the center fills the screen.

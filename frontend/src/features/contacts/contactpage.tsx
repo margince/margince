@@ -280,7 +280,7 @@ export function ContactPageV2({
             contact={contact}
             employments={view.data.employments?.data}
             // The contact's details, under the head in the left card. They hold
-            // for the contact, not the open tab, so a tab change leaves them put.
+            // for the contact, not the open tab, so every tab passes the same.
             // The split folds them above the feed once the row has no room.
             aside={contactDetails}
             name={contact.full_name}
@@ -320,6 +320,7 @@ export function ContactPageV2({
             // Stated once for the page, where both columns and every tab can see
             // it. Every control the record refuses points at its reason by id.
             band={band}
+            overviewOpen={tab === "overview"}
             tabs={
               <ContactRecordTabs
                 view={view.data}

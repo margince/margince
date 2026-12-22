@@ -66334,6 +66334,17 @@ type NoticeSourcePreview struct {
 // NoticeSourcePreviewRule defines model for NoticeSourcePreview.Rule.
 type NoticeSourcePreviewRule string
 
+// NoticesMarkedRead One mark-all-read that settled something.
+type NoticesMarkedRead struct {
+	// Id This press. Send it to `POST /notices/read-all/{id}/undo` to undo it.
+	Id openapi_types.UUID `json:"id"`
+
+	// MarkedReadCount How many of the settled notices `unread_count` was counting. The press also settles
+	// notices the badge does not count, and the undo brings those back too, so this can be
+	// smaller than what moved. It is 0 when only such notices were settled.
+	MarkedReadCount int `json:"marked_read_count" minimum:"0"`
+}
+
 // NotificationClass A class of notification a seat decides delivery about. Closed, and deliberately coarser
 // than the notice kinds: a reader who muted "an automation fired" has not muted "somebody
 // is waiting on your approval", so the choice is made per class and every kind the product
@@ -77027,7 +77038,8 @@ type TeamWeeklyPatternKind string
 // snapshot frozen before it was measured, which is not zero.
 type TeamWeeklyQuality struct {
 	// AutoChangeReversals Changes an agent, a connector or the system made that a member of the team undid
-	// inside the week.
+	// inside the week. Taking back an agent's mark-all-read of a member's own notices is not
+	// counted.
 	AutoChangeReversals *int `json:"auto_change_reversals,omitempty" minimum:"0"`
 	ProposalsAccepted   *int `json:"proposals_accepted,omitempty" minimum:"0"`
 	ProposalsRejected   *int `json:"proposals_rejected,omitempty" minimum:"0"`
@@ -112902,6 +112914,9 @@ type ServerInterface interface {
 	// Settle the acting contact's whole notification center in one act.
 	// (POST /notices/read-all)
 	MarkAllNoticesRead(w http.ResponseWriter, r *http.Request)
+	// Make unread again the notices that one mark-all-read settled.
+	// (POST /notices/read-all/{id}/undo)
+	UndoMarkAllNoticesRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// Settle a notice: its recipient has seen it, and it leaves the Worklist's notices lane.
 	// (POST /notices/{id}/read)
 	MarkNoticeRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -119379,6 +119394,12 @@ func (_ Unimplemented) RaiseNotice(w http.ResponseWriter, r *http.Request) {
 // Settle the acting contact's whole notification center in one act.
 // (POST /notices/read-all)
 func (_ Unimplemented) MarkAllNoticesRead(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Make unread again the notices that one mark-all-read settled.
+// (POST /notices/read-all/{id}/undo)
+func (_ Unimplemented) UndoMarkAllNoticesRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -160557,6 +160578,40 @@ func (siw *ServerInterfaceWrapper) MarkAllNoticesRead(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// UndoMarkAllNoticesRead operation middleware
+func (siw *ServerInterfaceWrapper) UndoMarkAllNoticesRead(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UndoMarkAllNoticesRead(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // MarkNoticeRead operation middleware
 func (siw *ServerInterfaceWrapper) MarkNoticeRead(w http.ResponseWriter, r *http.Request) {
 
@@ -179509,6 +179564,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/notices/read-all", wrapper.MarkAllNoticesRead)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/notices/read-all/{id}/undo", wrapper.UndoMarkAllNoticesRead)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/notices/{id}/read", wrapper.MarkNoticeRead)
