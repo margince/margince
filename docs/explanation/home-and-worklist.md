@@ -48,6 +48,11 @@ The worker has one slot at the start of each reader's local day. If the first ti
 first of up to 8 working hours slots. These run at least an hour apart. A failed job consumes its slot. The worker
 checks the same counters as Home and reuses a saved review only while the evidence and access still match.
 
+Before loading mail and deals, the worker checks the last 24 hours of attempts. If no slot is free,
+readable advice stays in place. For hidden advice, each worker remembers a failed access check for the
+rest of the hour. A change in access or a free slot lets it check again sooner. The worker checks the
+limit again under the reader’s lock because a manual refresh can take the slot during those reads.
+
 The audit keeps the order of actions and why an action left the last review. It uses row numbers and leaves out names and message text. The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. If advice names a colleague the task does not name, Home uses the task title. A task without a safe title stays in the Worklist.
 
 The Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
@@ -75,6 +80,8 @@ partial, never a fact marked `Obligation`, which an owed website lead is not. A 
 leads that do not wait for us, then sent mail. A deal behind a task or an owed mail goes last.
 
 The [review loop](../../backend/internal/modules/agents/runner/home.go) saves half the output for the answer, with thinking included.
+The model may open one record on its first turn. With three turns and enough output left, it can then
+give an answer and correct it if the validator refuses it or the answer ends too soon.
 A failed refresh leaves the last readable review and its time in place. The run keeps a reason without private model text.
 
 The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
