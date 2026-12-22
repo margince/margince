@@ -21,7 +21,7 @@ var staleReplyFactorSQL = `SELECT COALESCE((
  AND EXISTS (SELECT 1 FROM jsonb_array_elements(h.factors) score_factor
  WHERE score_factor->'source_activity_ids' @> jsonb_build_array(a.id)
  AND CASE WHEN a.kind='meeting' THEN score_factor->>'factor' IN ('meeting_held','meeting_booked')
- ELSE score_factor->>'factor'='reply' END))
+ ELSE score_factor->>'factor' IN ('reply','inbound_message') END))
  FROM lead_score_history h WHERE h.lead_id=@lead ORDER BY computed_at DESC,id DESC LIMIT 1
 ),true)`
 

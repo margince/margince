@@ -35,7 +35,7 @@ func LeadReplyEvidenceDataTask(now func() time.Time) datatask.Task {
 // LeadPotentialDataTask applies the current weights to existing open leads.
 func LeadPotentialDataTask(now func() time.Time) datatask.Task {
 	return datatask.Task{
-		ID: "core/1797809652_lead_potential", Version: 2,
+		ID: "core/1797809652_lead_potential", Version: 3,
 		Title:    systemtext.Literal("datatask.title.core.1797809652_lead_potential"),
 		Requires: []string{"core/1792840940"},
 		Steps:    []datatask.Step{RescoreOpenLeadsStep(now)},

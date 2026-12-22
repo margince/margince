@@ -77,7 +77,7 @@ const CONFIDENCE_LEVELS = ["0.5", "0.7", "0.9", "1"] as const;
 /**
  * What the wire carries when the rep never opens "More".
  *
- * `assumption`, not `fact`: the three questions ask what a rep believes about
+ * `assumption`, not `fact`: the questions about fit ask what a rep believes about
  * an account, not what they can show. Recording an unqualified answer as a
  * verified fact would put a claim on the score that nobody made, and
  * `assumption` ("a working estimate") is the weakest thing the contract's
@@ -141,7 +141,7 @@ export function useManualSignals(id: string) {
  * in the decomposition as its own factor, never blended into an
  * auto-captured one.
  *
- * The form asks the three plain questions and nothing else. Evidence quality
+ * Evidence quality
  * and confidence still reach the wire, because they are what makes a manual
  * signal auditable, but they sit behind "More" with the defaults above: a
  * form that opens by asking a rep to grade their own evidence is a form a rep
@@ -226,6 +226,8 @@ export function LeadManualSignals({
   });
   const busy = set.isPending || clear.isPending;
   const canEdit = !readOnlyReason && !busy;
+  const buyerSelected = !!answers.buyer_evidence;
+  const verifyBuyer = buyerSelected && kind !== "fact";
   const answered = factors.filter((entry) => !!answers[entry.factor]);
   const label = (key: string, raw = key) => signalLabel(t, key, raw);
 
@@ -357,9 +359,14 @@ export function LeadManualSignals({
               />
             )}
           </Field>
-          <Disclosure summary={t("lead.signalMore")}>
+          {verifyBuyer && (
+            <p className="t-caption">{t("lead.buyerVerification")}</p>
+          )}
+          <Disclosure summary={t("lead.signalMore")} open={buyerSelected}>
             <div className="form-stack">
-              <p className="t-caption">{t("lead.signalProvenanceHint")}</p>
+              {!buyerSelected && (
+                <p className="t-caption">{t("lead.signalProvenanceHint")}</p>
+              )}
               <Field label={t("lead.signalEvidenceQuality")}>
                 {(control) => (
                   <Select
@@ -416,7 +423,7 @@ export function LeadManualSignals({
           <div className="form-actions">
             <Button
               variant="primary"
-              disabled={!canEdit || answered.length === 0}
+              disabled={!canEdit || answered.length === 0 || verifyBuyer}
               onClick={() => {
                 const blank = blankRequired(locale, {
                   note: [t("lead.signalReason"), note],

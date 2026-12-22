@@ -149,7 +149,8 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 		FROM lead
         CROSS JOIN LATERAL (
             SELECT ` + leadScoreReasonSQL + ` AS reason,
-                COALESCE(bool_or(factor.value->>'factor' IN ('meeting_booked','meeting_held','reply')
+                COALESCE(bool_or((factor.value->>'factor' IN ('meeting_booked','meeting_held','reply','inbound_message')
+                    OR starts_with(factor.value->>'factor','` + buyerFactorPrefix + `'))
                     AND (factor.value->>'points')::numeric >= 1), false) AS engaged
             ` + leadScoreFactorsSQL + `
         ) evidence

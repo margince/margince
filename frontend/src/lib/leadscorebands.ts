@@ -1,5 +1,4 @@
-import type { useT } from "../i18n";
-import type { MessageKey } from "../i18n/en";
+import { isMessageKey, type useT } from "../i18n";
 /**
  * Lead score floors, as the `min_score` filter values. Each band names the
  * bottom of a range, not a bucket: "60+" and "80+" overlap, because that is
@@ -39,7 +38,12 @@ const FIT_FACTORS = new Set([
   "high_intent_source",
   "low_intent_source",
 ]);
-const ENGAGEMENT_FACTORS = new Set(["reply", "meeting_held", "meeting_booked"]);
+const ENGAGEMENT_FACTORS = new Set([
+  "inbound_message",
+  "reply",
+  "meeting_held",
+  "meeting_booked",
+]);
 
 export function isFitFactor(factor: string): boolean {
   return FIT_FACTORS.has(factor);
@@ -53,7 +57,9 @@ export function scoreFactorLabel(
   factor: string,
   t: ReturnType<typeof useT>,
 ): string {
-  const key = `lead.factor.${factor}` as MessageKey;
-  const label = t(key);
-  return label === key ? factor : label;
+  const buyer = "manual:buyer_evidence:";
+  const key = factor.startsWith(buyer)
+    ? `lead.signal.buyer_evidence.${factor.slice(buyer.length)}`
+    : `lead.factor.${factor}`;
+  return isMessageKey(key) ? t(key) : factor;
 }

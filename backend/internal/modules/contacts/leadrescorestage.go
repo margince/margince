@@ -31,20 +31,12 @@ type stagedLeadRescore struct {
 	reason    *string
 }
 
-// stageLeadRescore scores the lead as the patch will leave it. A corrected
-// origin, or a withdrawn override (resume), stages the new number. It goes to
-// score_computed under an override, and to score otherwise.
-//
-// The number is a stamp. It is derived from the origin, so it stays out of the
-// audit images, and a restore of the origin edit re-derives it.
-//
-// History records the number moving, except for a withdrawn override. The clear
-// has already set score to the retained value, yet the newest entry still names
-// the override. Left out, the series would say the override is in force.
+// A title or origin edit can change the explanation at the same score.
 func stageLeadRescore(
 	ctx context.Context, tx pgx.Tx, id ids.LeadID, current crmcontracts.Lead, p *storekit.Patch, resume bool,
 ) (stagedLeadRescore, error) {
-	if _, originMoved := p.Moved()[leadOriginField]; !originMoved && !resume {
+	_, titleMoved := p.Moved()[fieldTitle]
+	if _, originMoved := p.Moved()[leadOriginField]; !originMoved && !titleMoved && !resume {
 		return stagedLeadRescore{}, nil
 	}
 	after := p.After()
@@ -63,14 +55,10 @@ func stageLeadRescore(
 	machine := scored.Score
 	if reason != nil {
 		computed, held := stagedOptionalInt(after, fieldKeyScoreComputed, current.ScoreComputed)
-		if held && computed == machine {
-			return stagedLeadRescore{}, nil
+		if !held || computed != machine {
+			p.SetStamp(fieldKeyScoreComputed, machine)
 		}
-		p.SetStamp(fieldKeyScoreComputed, machine)
 		return stagedLeadRescore{moved: true, displayed: displayed, scored: scored, reason: reason}, nil
-	}
-	if machine == displayed && !resume {
-		return stagedLeadRescore{}, nil
 	}
 	if machine != displayed {
 		p.SetStamp("score", machine)
