@@ -6726,7 +6726,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chưa lưu phần phân tích của điểm này. Lần cập nhật tới sẽ hiển thị.",
   "lead.scoreUnavailable": "Không có chi tiết điểm",
   "daily.leads.reconnect": "Nên liên hệ lại",
-  "daily.leads.review": "Xem xét khách hàng tiềm năng",
   "lead.scoreLoading": "Đang tải các yếu tố tính điểm…",
   "lead.scoreNoFactors": "Chưa có yếu tố nào được tính vào điểm này.",
   "lead.scoreSources": "{count} hoạt động",

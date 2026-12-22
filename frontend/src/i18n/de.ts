@@ -6923,7 +6923,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Aufschlüsselung dieses Scores ist noch nicht gespeichert. Die nächste Aktualisierung zeigt sie.",
   "lead.scoreUnavailable": "Score-Details nicht verfügbar",
   "daily.leads.reconnect": "Kontakt wieder aufnehmen",
-  "daily.leads.review": "Lead prüfen",
   "lead.scoreLoading": "Score-Faktoren werden geladen…",
   "lead.scoreNoFactors": "Bisher fließen keine Faktoren in diesen Score ein.",
   "lead.scoreSources": "Aktivitäten: {count}",

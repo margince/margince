@@ -2342,7 +2342,6 @@
   "lead.factor.low_intent_source": "Low-intent origin",
   "lead.scoreUnavailable": "Score details unavailable",
   "daily.leads.reconnect": "Worth reconnecting",
-  "daily.leads.review": "Review lead",
   "lead.scoreLoading": "Loading score factors…",
   "lead.factor.decision_maker_title": "Decision-maker title",
   "lead.factor.reply": "Lead replied",

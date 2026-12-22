@@ -6,7 +6,7 @@ import { LocaleProvider } from "../i18n";
 import { LeadScoreMark } from "./leadscoremark";
 
 const meta: Meta<typeof LeadScoreMark> = {
-  title: "Components/Lead score mark",
+  title: "Components/Text and data display/Lead score mark",
   component: LeadScoreMark,
   decorators: [
     (Story) => (

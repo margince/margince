@@ -2342,7 +2342,6 @@
   "lead.factor.low_intent_source": "Herkunft mit geringem Kaufinteresse",
   "lead.scoreUnavailable": "Score-Details nicht verfügbar",
   "daily.leads.reconnect": "Kontakt wieder aufnehmen",
-  "daily.leads.review": "Lead prüfen",
   "lead.scoreLoading": "Score-Faktoren werden geladen…",
   "lead.factor.decision_maker_title": "Titel des Entscheidungstragenden",
   "lead.factor.reply": "Lead hat geantwortet",

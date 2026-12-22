@@ -249,7 +249,7 @@ function QuietLeadLabel({
         ? t("daily.leads.lastActivity", {
             year: identifierNumber(row.activity_year),
           })
-        : t("daily.leads.review")
+        : t("lead.assessment.review")
       : word;
 }
 
