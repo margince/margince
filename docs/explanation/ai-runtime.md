@@ -531,7 +531,8 @@ A unit may change the system text of one site of a core task, and add optional a
 data in its file `ai-task-overrides.yaml`.
 
 `gen-composition` checks each entry when it builds. The site must say `overridable: true`, the entry needs a
-reason, and only one unit may change a site.
+reason, and only one unit may change a site. A task with `decision: true` may not mark a site that way. Its decision
+model is asked first, and no override reaches it.
 
 The boot registers the entries. The router applies one to a request that names the same task and site. It does so
 before the cache key and the provider call.
