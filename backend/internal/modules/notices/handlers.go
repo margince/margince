@@ -115,14 +115,24 @@ func (h Handlers) ListNotices(w http.ResponseWriter, r *http.Request, params crm
 }
 
 // MarkAllNoticesRead clears the acting contact's centre in one act.
-//
-// The store answers how many lines the reader could SEE, and this wire carries
-// no number: the contract answers 204, so the figure is dropped here rather than
-// rendered into a body whose only honest reading would be "the notifications you
-// could see" — a caller wanting a count re-reads the centre, where unread_count
-// is already the reader's own.
 func (h Handlers) MarkAllNoticesRead(w http.ResponseWriter, r *http.Request) {
-	if _, err := h.store.MarkAllRead(r.Context()); err != nil {
+	press, err := h.store.MarkAllRead(r.Context())
+	if err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	if press.ID.IsZero() {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, crmcontracts.NoticesMarkedRead{
+		Id: openapi_types.UUID(press.ID), MarkedReadCount: press.Shown,
+	})
+}
+
+// UndoMarkAllNoticesRead takes back one MarkAllNoticesRead of the acting contact.
+func (h Handlers) UndoMarkAllNoticesRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	if err := h.store.UndoMarkAllRead(r.Context(), ids.UUID(id)); err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
