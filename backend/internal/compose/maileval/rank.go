@@ -54,9 +54,11 @@ type OwnerVote struct {
 type OwnerEvidence struct {
 	Partial                              bool
 	Readable, LocalWork, LocalAssignment bool
-	Role, Direction                      string
-	Flags                                Signals
-	Decision, Strong, Review, Context    *OwnerVote
+	// Guided marks a reader whose own notes judged work: a model answer of no stands against the action rule.
+	Guided                            bool
+	Role, Direction                   string
+	Flags                             Signals
+	Decision, Strong, Review, Context *OwnerVote
 }
 
 // Ranking has no disclosure decision. A candidate still needs the original
@@ -136,6 +138,7 @@ func (e OwnerEvidence) rank() Ranking {
 		}
 	}
 	r.Protection = e.protection()
+	guidedNo := e.Guided && r.Work == "no"
 	if !e.Readable {
 		return r
 	}
@@ -148,7 +151,7 @@ func (e OwnerEvidence) rank() Ranking {
 	if e.LocalAssignment {
 		r.ActionCandidate = labelYes
 	}
-	if r.ActionCandidate == labelYes || e.LocalWork || !e.broadcast() && e.business(topic) {
+	if !guidedNo && (r.ActionCandidate == labelYes || e.LocalWork || !e.broadcast() && e.business(topic)) {
 		r.Work = labelYes
 	}
 	return r

@@ -181,3 +181,19 @@ func checkedKinds(field string, kinds []string) ([]string, error) {
 func (i Instruction) Empty() bool {
 	return i.Text == "" && len(i.CountAsBusiness) == 0 && len(i.CountAsNotBusiness) == 0
 }
+
+// Active says whether any layer above the core is present.
+func (g *Guidance) Active() bool { return g != nil && len(g.Layers) > 0 }
+
+// HasKinds says whether a layer names mail kinds that always or never count as work.
+func (g *Guidance) HasKinds() bool {
+	if g == nil {
+		return false
+	}
+	for _, l := range g.Layers {
+		if len(l.CountAsBusiness)+len(l.CountAsNotBusiness) > 0 {
+			return true
+		}
+	}
+	return false
+}

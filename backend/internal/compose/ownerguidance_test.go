@@ -31,7 +31,7 @@ func (f *guidedFixture) DecideMail(ctx context.Context, site string, q decision.
 	f.seen = append(f.seen, q)
 	resp, err := f.ownerFixture.DecideMail(ctx, site, q, s)
 	if err == nil && strings.Contains(string(q.State), noticeInstruction) {
-		for _, key := range []string{"work", "action"} {
+		for _, key := range []string{"work"} {
 			if _, ok := resp.Answers[key]; ok {
 				resp.Answers[key] = decision.Answer{Choice: "no", Confidence: .96}
 			}

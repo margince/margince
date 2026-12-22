@@ -141,6 +141,10 @@ func (s *InstructionStore) SaveMine(ctx context.Context, task Task, in Instructi
 	}
 	var out SavedInstruction
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		// One save per member and task at a time, so the no-op check and audit see the true previous state.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, user.String()+":"+string(task)); err != nil {
+			return err
+		}
 		before, err := readInstructionTx(ctx, tx, user, task)
 		if err != nil {
 			return err

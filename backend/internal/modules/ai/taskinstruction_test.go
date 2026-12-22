@@ -77,3 +77,15 @@ func TestOnlyMailAssessmentTakesPersonalInstructions(t *testing.T) {
 		t.Fatal("task gate")
 	}
 }
+
+func TestGuidanceReportsLayersAndKinds(t *testing.T) {
+	var none *Guidance
+	text := NewGuidance(Layer{Source: LayerMember, Instruction: "flag budgets"})
+	kinds := NewGuidance(Layer{Source: LayerMember, CountAsBusiness: []string{"cold"}})
+	if none.Active() || none.HasKinds() || NewGuidance().Active() {
+		t.Fatal("core alone is not guidance")
+	}
+	if !text.Active() || text.HasKinds() || !kinds.Active() || !kinds.HasKinds() {
+		t.Fatal("text is active without kinds; kinds are both")
+	}
+}

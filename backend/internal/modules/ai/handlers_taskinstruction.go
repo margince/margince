@@ -26,6 +26,10 @@ func (h Handlers) SaveMyAiTaskInstruction(w http.ResponseWriter, r *http.Request
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
+	if err := httperr.RequireSent(r, "instruction", "send the notes, empty to clear them"); err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
 	in := Instruction{Text: body.Instruction}
 	if body.CountAsBusiness != nil {
 		in.CountAsBusiness = *body.CountAsBusiness
