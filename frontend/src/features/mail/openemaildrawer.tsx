@@ -23,6 +23,7 @@ import { ComposeModal } from "./compose";
 import { RelinkModal } from "./composerelink";
 import { EmailRecordLinks } from "./emailrecords";
 import { EmailDrawerActions, replyAnchor } from "./emailreply";
+import { HideMailAction } from "./hidemailaction";
 import { MailAttention } from "./mailattention";
 import { forwardSubject } from "./replysubject";
 import { ScheduledOrigin } from "./scheduledorigin";
@@ -127,6 +128,11 @@ export function OpenEmailDrawer({
         renderAccess={(presentation) => (
           <>
             <EmailAccessEditor presentation={presentation} />
+            <HideMailAction
+              threadKey={presentation.thread_key}
+              eligible={presentation.access.can_change}
+              onHidden={onClose}
+            />
             {presentation.mail_attention && (
               <MailAttention
                 key={
