@@ -336,6 +336,10 @@ func TestHomeProspectsRequireReviewedCommercialEvidence(t *testing.T) {
 	if out.Prospects == nil || len(*out.Prospects) != 1 || (*out.Prospects)[0].AssessmentReason == nil || *(*out.Prospects)[0].AssessmentReason != decision.Why || out.Folded.Count != 1 {
 		t.Fatalf("missing commercial context: %+v", out)
 	}
+	leads = append(leads, contacts.HomeLead{ID: ids.NewV7(), Name: "Replied", LastInboundAt: &old, LastOutboundAt: &leadNow})
+	if dayOut := homeLeadSection(leads, day); dayOut.Waiting == nil || dayOut.Prospects == nil || len(*dayOut.Prospects) != 1 {
+		t.Fatal("a reply sent today hid another lead's commercial interest")
+	}
 	leads = append(leads, waitingLead("Enquiry", 10, 1))
 	if dayOut := homeLeadSection(leads, day); dayOut.Prospects != nil || len(dayOut.Rows) != 1 {
 		t.Fatalf("due work = %+v", dayOut)

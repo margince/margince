@@ -46,7 +46,13 @@ export function LeadScoreMark({
   lead,
   pendingReason,
   showReason,
-}: Readonly<{ lead: Score; pendingReason?: string; showReason?: boolean }>) {
+  tabStop = false,
+}: Readonly<{
+  lead: Score;
+  pendingReason?: string;
+  showReason?: boolean;
+  tabStop?: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   if (hideLeadScore(lead)) return null;
@@ -61,7 +67,7 @@ export function LeadScoreMark({
     .join(" · ");
   return (
     <>
-      <ReadOnlyValue reason={label} tabStop={false}>
+      <ReadOnlyValue reason={label} tabStop={tabStop}>
         <span className="lead-score-mark t-num" role="img" aria-label={label}>
           <svg viewBox="0 0 36 36" aria-hidden="true">
             <circle cx="18" cy="18" r="16" />

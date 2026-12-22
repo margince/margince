@@ -35,7 +35,7 @@ export function LeadFocus({
   const zone = useViewerZone();
   const now = useNow(60_000);
   const { lead } = entry;
-  const score = useHomeLeadScore(lead, isLeadNotice(lead));
+  const score = useHomeLeadScore(lead, isLeadNotice(lead), "panel");
   const due = leadDueText(lead, { t, locale, zone, now });
   const assessment = leadAssessment(lead, t);
   const calls = lead.action.kind === "call";

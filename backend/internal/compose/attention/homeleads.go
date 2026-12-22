@@ -166,7 +166,7 @@ func presentLeads(day homeLeadDay, shown, folded []homeLeadEntry, waiting []cont
 	out := crmcontracts.HomeLeads{
 		Rows: make([]crmcontracts.HomeLeadRow, 0, len(shown)), Folded: homeLeadFold(folded, day.loc), Waiting: homeLeadWaiting(waiting),
 	}
-	if len(shown) == 0 && len(waiting) == 0 {
+	if len(shown) == 0 {
 		out.Prospects = reviewedProspects(folded, day.loc)
 	}
 	if dormant > 0 {

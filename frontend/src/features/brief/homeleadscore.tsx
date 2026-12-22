@@ -21,6 +21,7 @@ export function useHomeLead(id: string, enabled: boolean) {
 export function useHomeLeadScore(
   lead: { id: string; score: number },
   hidden: boolean,
+  placement: "panel" | "card" = "card",
 ) {
   const [focused, setFocused] = useState(false);
   return {
@@ -29,14 +30,25 @@ export function useHomeLeadScore(
         setFocused(event.target.matches(":focus-visible")),
       onBlur: () => setFocused(false),
     },
-    mark: hidden ? null : <HomeLeadScore lead={lead} focused={focused} />,
+    mark: hidden ? null : (
+      <HomeLeadScore
+        lead={lead}
+        focused={focused}
+        tabStop={placement === "panel"}
+      />
+    ),
   };
 }
 
 function HomeLeadScore({
   lead,
   focused,
-}: Readonly<{ lead: { id: string; score: number }; focused: boolean }>) {
+  tabStop,
+}: Readonly<{
+  lead: { id: string; score: number };
+  focused: boolean;
+  tabStop: boolean;
+}>) {
   const t = useT();
   const [active, setActive] = useState(false);
   const detail = useHomeLead(lead.id, active || focused);
@@ -49,13 +61,16 @@ function HomeLeadScore({
     >
       <LeadScoreMark
         lead={current ?? lead}
-        showReason={focused}
+        showReason={focused && !tabStop}
+        tabStop={tabStop}
         pendingReason={
           current
             ? undefined
             : detail.isLoading
               ? t("lead.scoreLoading")
-              : t("lead.scoreUnavailable")
+              : detail.isPending
+                ? ""
+                : t("lead.scoreUnavailable")
         }
       />
     </span>

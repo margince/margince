@@ -425,7 +425,7 @@ it.each([
     renderHome();
     const ring = await screen.findByRole("img", { name: /Potential 15/ });
     expect(detail).not.toHaveBeenCalled();
-    expect(ring).not.toHaveAccessibleName(/Loading/);
+    expect(ring).toHaveAccessibleName("Potential 15/100");
     if (focus) {
       const link = screen.getByRole("link", { name: /Morgan/ });
       act(() => link.focus());
