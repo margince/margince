@@ -8273,7 +8273,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "vcardImport.photoRefused.tooLarge":
     "Ảnh quá lớn để đọc. Hãy gửi ảnh nhỏ hơn.",
   "vcardImport.photoRefused.notReadable":
-    "Không thể đọc ảnh. Hãy thử chụp danh thiếp rõ nét hơn. Nếu không thể đọc ảnh nào, hãy liên hệ quản trị viên để thiết lập mô hình có thể đọc hình ảnh.",
+    "Không thể đọc ảnh. Hãy thử chụp danh thiếp rõ nét hơn.",
+  "vcardImport.photoRefused.formatNotCarried":
+    "Mô hình AI không thể đọc định dạng của ảnh này. Hãy lưu ảnh thành JPEG rồi tải ảnh đó lên.",
   "vcardImport.photoRefused.tooManyCards":
     "Ảnh có hơn {max} danh thiếp. Hãy chụp ít danh thiếp hơn mỗi lần.",
   "vcardImport.photoRefused.noCards":
@@ -27436,6 +27438,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.refresh.grant": "Mở Xem quyền truy cập trong phần Tài khoản ở Cài đặt.",
   "home.refresh.failed":
     "Chưa thể xác nhận yêu cầu. Hãy kiểm tra Trang chủ sau vài phút.",
+  "home.meta.retry": "Đang chờ AI đánh giá · Lượt tiếp theo từ {time}",
   "home.meta.prepared": "Chuẩn bị lúc {time}",
   "daily.priority.undelivered": "Một email về {name} chưa được chuyển đến.",
   "daily.deals.emptyNote":

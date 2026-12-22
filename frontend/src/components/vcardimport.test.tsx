@@ -22,6 +22,7 @@ import { de } from "../i18n/de";
 import { en } from "../i18n/en";
 import type { Locale } from "../i18n/locale";
 import { ACCEPTED_ATTACHMENT_EXTENSIONS } from "../lib/attachmentupload";
+import { photoFault } from "../testing/cardphoto.fixture";
 import { meFixture, seedWriter } from "../testing/mefixture";
 import { UnsavedGuard, useHasUnsavedChanges } from "./unsaved";
 import { CompanyVCardImportAction, VCardImportDrawer } from "./vcardimport";
@@ -70,18 +71,6 @@ const VCARD = new File(
 );
 
 const DESK_PHOTO = new File(["jpeg"], "desk.jpg", { type: "image/jpeg" });
-
-// The wire shape of a refusal on the upload's `file` part.
-function photoFault(code: string) {
-  return {
-    status: 422,
-    code: "validation_error",
-    detail: "the server's own words",
-    details: {
-      errors: [{ field: "file", code, message: "the server's own words" }],
-    },
-  };
-}
 
 function fileInput(): HTMLInputElement {
   const input = screen
@@ -299,6 +288,8 @@ describe("the vCard import drawer", () => {
     ["too_large", en["vcardImport.photoRefused.tooLarge"]],
     ["not_readable", en["vcardImport.photoRefused.notReadable"]],
     ["no_cards", en["vcardImport.photoRefused.noCards"]],
+    ["format_not_carried", en["vcardImport.photoRefused.formatNotCarried"]],
+    ["model_reads_no_photos", en["vcardImport.photoRefused.noModel"]],
   ])("words a photo's %s refusal in the catalog", async (code, words) => {
     const user = userEvent.setup();
     answering(photoFault(code), 422);
@@ -323,15 +314,18 @@ describe("the vCard import drawer", () => {
     );
   });
 
-  it("says why a photo was refused in the reader's language", async () => {
+  it.each([
+    ["no_cards", de["vcardImport.photoRefused.noCards"]],
+    ["format_not_carried", de["vcardImport.photoRefused.formatNotCarried"]],
+  ])("words a %s refusal in the reader's language", async (code, words) => {
     const user = userEvent.setup();
-    answering(photoFault("no_cards"), 422);
+    answering(photoFault(code), 422);
     render(drawer(), true, "de");
 
     await user.upload(fileInput(), DESK_PHOTO);
 
     expect(await screen.findByTestId("vcard-import-error")).toHaveTextContent(
-      de["vcardImport.photoRefused.noCards"],
+      words,
     );
   });
 

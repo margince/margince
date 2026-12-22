@@ -5,6 +5,8 @@ package homereview
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"maps"
 	"slices"
 	"strings"
@@ -94,6 +96,24 @@ type Decision struct {
 	SuggestDeal bool   `json:"suggest_deal,omitempty"`
 }
 
+// MaxReadProofs leaves room for one inherited read and one new record.
+const MaxReadProofs = 2
+
+func (r Result) replayable() bool {
+	if r.UsedTools != (len(r.Reads) != 0) || len(r.Reads) > MaxReadProofs {
+		return false
+	}
+	for _, read := range r.Reads {
+		if read.Ref == "" || read.Kind == "" || len(read.Digest) != 2*sha256.Size {
+			return false
+		}
+		if _, err := hex.DecodeString(read.Digest); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
 // ReadProof binds an offered alias to the resolved request and response without retaining the record.
 type ReadProof struct {
 	Ref, Kind, Digest string
@@ -145,10 +165,7 @@ func (r *Review) bindSources(out *Result) {
 	if len(r.reused) == 0 || p == nil || (!p.UsedTools && len(p.Reads) == 0) {
 		return
 	}
-	out.UsedTools, out.Reads = true, nil
-	if !p.UsedTools || len(p.Reads) == 0 {
-		return
-	}
+	out.UsedTools = true
 	out.Reads = slices.Clone(p.Reads)
 	for _, read := range r.Reads {
 		if !slices.Contains(out.Reads, read) {
