@@ -9,7 +9,7 @@ import { ArchivedBadge } from "../../components/archivedbadge";
 import type { CreateFieldOption } from "../../components/create.fields";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { LeadArrival } from "../../components/leadinquiry";
-import { LeadScoreMark } from "../../components/leadscoremark";
+import { hideLeadScore, LeadScoreMark } from "../../components/leadscoremark";
 import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import {
   createdColumn,
@@ -129,7 +129,8 @@ export function leadColumns(
     {
       key: "score",
       header: t("lead.potential"),
-      cell: (lead: Lead) => <LeadScoreMark lead={lead} />,
+      cell: (lead: Lead) =>
+        hideLeadScore(lead) ? null : <LeadScoreMark lead={lead} />,
       sort: "score",
       sortValue: (lead: Lead) => lead.score,
       numeric: true,

@@ -367,6 +367,17 @@ describe("the lead score cell", () => {
     ).toHaveTextContent("0");
   });
 
+  it("marks an unconfirmed automatic reply score as unset", () => {
+    renderCell("score", {
+      ...lead,
+      assessment_status: "automatic_reply",
+      score_reason: "reply",
+    });
+    expect(screen.getByTestId("cell")).toHaveTextContent(
+      englishCopy["field.unset"],
+    );
+  });
+
   it("keeps a computed 0 its factors net to, and a 0 set by hand", () => {
     renderCell("score", {
       ...lead,

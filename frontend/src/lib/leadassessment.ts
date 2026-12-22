@@ -142,6 +142,7 @@ export function leadAssessment(lead: Assessed, t: Translator) {
   const word = purpose && status === "review" ? purpose : label;
   const driver = assessmentDriver(lead, purpose, reason, t);
   return {
+    wordKey: word,
     word: t(word),
     driver:
       purpose && purpose !== word ? [t(purpose), driver].join(" · ") : driver,

@@ -41,7 +41,7 @@ import {
   leadsInHomeOrder,
   replyOverdue,
 } from "./homeleadrow";
-import { HomeLeadScore } from "./homeleadscore";
+import { useHomeLeadScore } from "./homeleadscore";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
@@ -61,6 +61,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
   const words = { t, locale, zone, now };
   const due = leadDueText(row, words);
   const assessment = leadAssessment(row, t);
+  const score = useHomeLeadScore(row, isLeadNotice(row));
   const said = entrySentence(
     { key: `lead:${row.id}`, kind: "lead", lead: row },
     t,
@@ -69,6 +70,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
     <li>
       <button
         type="button"
+        {...score.focusProps}
         className="daily-lead-card"
         data-tone={assessment?.tone}
         onClick={() => openQueue(`lead:${row.id}`, "leads")}
@@ -77,7 +79,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
           {(isLeadNotice(row) || nonBuyer(row)) && (
             <span className="daily-lead-state">{assessment?.word}</span>
           )}
-          {!isLeadNotice(row) && <HomeLeadScore lead={row} />}
+          {score.mark}
           {due && (
             <span
               className="daily-lead-due"
@@ -168,8 +170,11 @@ const previewLabels = {
 
 function QuietLeadLabel({
   row,
-  word,
-}: Readonly<{ row: Prospects[number]; word?: string }>) {
+  assessment,
+}: Readonly<{
+  row: Prospects[number];
+  assessment: ReturnType<typeof leadAssessment>;
+}>) {
   const t = useT();
   const zone = useViewerZone();
   const { locale } = useLocale();
@@ -177,9 +182,8 @@ function QuietLeadLabel({
   const shared = row.shared_email_at;
   if (
     !row.preview &&
-    row.lead_engagement === "networking" &&
-    row.assessment_reason?.trim() &&
-    row.lead_intent !== "spam"
+    assessment?.wordKey === "lead.engagement.networking" &&
+    row.assessment_reason?.trim()
   )
     return t("daily.leads.reconnect");
   return shared
@@ -198,7 +202,7 @@ function QuietLeadLabel({
             year: identifierNumber(row.activity_year),
           })
         : t("lead.assessment.review")
-      : word;
+      : assessment?.word;
 }
 
 function QuietLeadCard({
@@ -207,6 +211,7 @@ function QuietLeadCard({
 }: Readonly<{ row: Prospects[number]; prospect?: boolean }>) {
   const t = useT();
   const assessment = leadAssessment(row, t);
+  const score = useHomeLeadScore(row, isLeadNotice(row));
   const shared = row.shared_email_at;
   const basis =
     row.preview_basis && row.preview_basis !== "shared"
@@ -225,6 +230,7 @@ function QuietLeadCard({
     <li>
       <AppLink
         href={leadHref(row)}
+        {...score.focusProps}
         className="daily-lead-card"
         data-tone={assessment?.tone}
       >
@@ -233,10 +239,10 @@ function QuietLeadCard({
             {prospect ? (
               t("daily.leads.revisit")
             ) : (
-              <QuietLeadLabel row={row} word={assessment?.word} />
+              <QuietLeadLabel row={row} assessment={assessment} />
             )}
           </span>
-          {!isLeadNotice(row) && <HomeLeadScore lead={row} />}
+          {score.mark}
         </span>
         <span className="daily-lead-name">{row.name}</span>
         <LeadArrival lead={row} />

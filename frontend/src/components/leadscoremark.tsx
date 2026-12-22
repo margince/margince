@@ -23,6 +23,10 @@ type Score = Pick<
   | "qualification_evidence"
 >;
 
+export function hideLeadScore(lead: Score) {
+  return !lead.score_override_reason && unconfirmedReplyScore(lead);
+}
+
 function scoreReason(lead: Score, t: Translator) {
   if (lead.score_override_reason)
     return t("lead.scoreOverridden", { reason: lead.score_override_reason });
@@ -41,10 +45,11 @@ function scoreReason(lead: Score, t: Translator) {
 export function LeadScoreMark({
   lead,
   pendingReason,
-}: Readonly<{ lead: Score; pendingReason?: string }>) {
+  showReason,
+}: Readonly<{ lead: Score; pendingReason?: string; showReason?: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
-  if (!lead.score_override_reason && unconfirmedReplyScore(lead)) return null;
+  if (hideLeadScore(lead)) return null;
   const score = formatNumber(lead.score, locale);
   const band = leadBandOf(lead.score);
   const label = [
@@ -55,20 +60,23 @@ export function LeadScoreMark({
     .filter(Boolean)
     .join(" · ");
   return (
-    <ReadOnlyValue reason={label} tabStop={false}>
-      <span className="lead-score-mark t-num" role="img" aria-label={label}>
-        <svg viewBox="0 0 36 36" aria-hidden="true">
-          <circle cx="18" cy="18" r="16" />
-          <circle
-            cx="18"
-            cy="18"
-            r="16"
-            pathLength="100"
-            strokeDasharray={`${lead.score} 100`}
-          />
-        </svg>
-        <span>{score}</span>
-      </span>
-    </ReadOnlyValue>
+    <>
+      <ReadOnlyValue reason={label} tabStop={false}>
+        <span className="lead-score-mark t-num" role="img" aria-label={label}>
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="16" />
+            <circle
+              cx="18"
+              cy="18"
+              r="16"
+              pathLength="100"
+              strokeDasharray={`${lead.score} 100`}
+            />
+          </svg>
+          <span>{score}</span>
+        </span>
+      </ReadOnlyValue>
+      {showReason && <span role="status">{label}</span>}
+    </>
   );
 }

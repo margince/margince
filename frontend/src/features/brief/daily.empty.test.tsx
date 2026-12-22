@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { armHoverIntent } from "../../design-system/hoverintent-testing";
@@ -354,9 +354,54 @@ it("shows networking context and open leads without suggesting a purchase", asyn
     ).toBeTruthy();
 });
 
-it.each([15, 20])(
-  "reads the reason on hover and checks the saved total of %i",
-  async (score) => {
+it("keeps the vendor and waiting labels when a review mentions networking", async () => {
+  const contact = {
+    score: 15,
+    lead_engagement: "networking",
+    assessment_reason: "Met at a conference.",
+  } as const;
+  answer(
+    homeDeals([], [], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 2,
+          entries: [
+            {
+              ...contact,
+              id: "a",
+              name: "Morgan",
+              assessment_status: "review",
+              lead_intent: "vendor",
+            },
+            {
+              ...contact,
+              id: "b",
+              name: "Taylor",
+              assessment_status: "waiting",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  expect(await screen.findByRole("link", { name: /Morgan/ })).toHaveTextContent(
+    en["lead.intent.vendor"],
+  );
+  expect(screen.getByRole("link", { name: /Taylor/ })).toHaveTextContent(
+    en["lead.assessment.waiting"],
+  );
+  expect(screen.queryByText(en["daily.leads.reconnect"])).toBeNull();
+});
+
+it.each([
+  [15, false],
+  [20, false],
+  [15, true],
+] as const)(
+  "reads the reason on hover or focus and checks the saved total of %i",
+  async (score, focus) => {
     const user = userEvent.setup();
     armHoverIntent();
     const detail = vi.fn(() =>
@@ -380,6 +425,18 @@ it.each([15, 20])(
     renderHome();
     const ring = await screen.findByRole("img", { name: /Potential 15/ });
     expect(detail).not.toHaveBeenCalled();
+    expect(ring).not.toHaveAccessibleName(/Loading/);
+    if (focus) {
+      const link = screen.getByRole("link", { name: /Morgan/ });
+      fireEvent.focus(link);
+      expect(
+        await within(link).findByText(/Decision-maker title/, {
+          selector: '[role="status"]',
+        }),
+      ).toBeVisible();
+      expect(detail).toHaveBeenCalled();
+      return;
+    }
     await user.hover(ring);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       score === 15
