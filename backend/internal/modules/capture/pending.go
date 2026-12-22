@@ -138,10 +138,8 @@ const (
 const pendingLease = 45 * time.Minute
 
 // NoiseUndoWindow is how long a hidden noise message keeps its content, from the
-// hide or its address's later release (ADR-0072 §4). The delay is the whole safety
-// margin on the one verdict that destroys anything: a wrong `noise` is fully
-// recoverable — un-archive and the mail is back — right up until the window
-// closes, which is why hiding is allowed to be automatic at all.
+// hide or its address's later release (ADR-0072). Hiding may be automatic because
+// a wrong `noise` is recoverable by un-archiving until the window closes.
 const NoiseUndoWindow = 7 * 24 * time.Hour
 
 // PendingCounterparty is one deferred disposition as the verdict engine reads
