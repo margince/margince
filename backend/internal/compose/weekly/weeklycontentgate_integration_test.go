@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -34,7 +35,7 @@ type contentGateWeek struct {
 func seedContentGateWeek(t *testing.T) *contentGateWeek {
 	t.Helper()
 	e := setupWeekly(t)
-	w := &contentGateWeek{e: e, owner: integration.OwnerConn(t)}
+	w := &contentGateWeek{e: e, owner: testworkspace.OwnerConn(t)}
 	// The deals are minted now and must exist when the week closes, so the
 	// week is the one around now rather than weekClock's.
 	w.end = clocktest.Now(t).Add(time.Hour)
@@ -51,7 +52,7 @@ func seedContentGateWeek(t *testing.T) *contentGateWeek {
 	w.limit(t, w.task(t, "Limited next step", w.readableMeetingAt.Add(time.Hour), &readableMeeting))
 	w.task(t, "Next step of a limited meeting", hiddenMeetingAt.Add(time.Hour), &hiddenMeeting)
 
-	pipeline, stage, _ := integration.DealFixture(t, e.Env)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e.Env)
 	readableDeal := e.SeedDeal(t, "Readable work", pipeline, stage, &e.Rep1)
 	hiddenDeal := e.SeedDeal(t, "Limited work", pipeline, stage, &e.Rep1)
 	w.readableTaskAt = w.end.AddDate(0, 0, -1)
@@ -65,11 +66,11 @@ func seedContentGateWeek(t *testing.T) *contentGateWeek {
 	touchAt := w.end.AddDate(0, 0, -2)
 	for _, deal := range []ids.UUID{readableDeal, hiddenDeal} {
 		for i, name := range []string{"First stakeholder", "Second stakeholder"} {
-			touch := integration.SeedIDRow(t, w.owner, `
+			touch := testworkspace.SeedIDRow(t, w.owner, `
 				INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 				VALUES ($1, 'note', $2, $3, 'manual', 'human:' || $4::text)`,
 				name, touchAt, e.Rep3)
-			contact := integration.SeedIDRow(t, w.owner,
+			contact := testworkspace.SeedIDRow(t, w.owner,
 				`INSERT INTO contact (id, full_name, source, captured_by)
 				 VALUES ($1, $2, 'manual', 'human:x')`, name)
 			linkToContact(t, w.owner, touch, contact)
@@ -86,7 +87,7 @@ func seedContentGateWeek(t *testing.T) *contentGateWeek {
 // rep is credited with it without being its author.
 func (w *contentGateWeek) meeting(t *testing.T, subject string, at time.Time) ids.UUID {
 	t.Helper()
-	return integration.SeedIDRow(t, w.owner, `
+	return testworkspace.SeedIDRow(t, w.owner, `
 		INSERT INTO activity (id, kind, subject, occurred_at, meeting_status,
 		                      host_user_id, source, captured_by)
 		VALUES ($1, 'meeting', $2, $3, 'held', $4, 'manual', 'human:' || $5::text)`,
@@ -97,7 +98,7 @@ func (w *contentGateWeek) meeting(t *testing.T, subject string, at time.Time) id
 // meeting when one is given.
 func (w *contentGateWeek) task(t *testing.T, subject string, created time.Time, meeting *ids.UUID) ids.UUID {
 	t.Helper()
-	return integration.SeedIDRow(t, w.owner, `
+	return testworkspace.SeedIDRow(t, w.owner, `
 		INSERT INTO activity (id, kind, subject, occurred_at, created_at, source_activity_id,
 		                      assignee_id, source, captured_by)
 		VALUES ($1, 'task', $2, $3, $3, $4, $5, 'manual', 'human:' || $6::text)`,
@@ -108,7 +109,7 @@ func (w *contentGateWeek) task(t *testing.T, subject string, created time.Time, 
 // and as its author.
 func (w *contentGateWeek) limit(t *testing.T, activity ids.UUID) {
 	t.Helper()
-	author := w.e.As(w.e.Rep3, []ids.UUID{w.e.Team1}, integration.AdminPerms)
+	author := w.e.As(w.e.Rep3, []ids.UUID{w.e.Team1}, testworkspace.AdminPerms)
 	if _, err := w.e.Activities.SetAudience(author, ids.From[ids.ActivityKind](activity), activities.SetAudienceInput{
 		Audience: "selected",
 		Members:  []activities.AudienceMember{{SubjectType: "user", SubjectID: w.e.Rep2}},

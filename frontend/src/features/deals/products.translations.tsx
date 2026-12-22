@@ -12,6 +12,7 @@ import {
   Textarea,
   TextInput,
 } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
 import { useT } from "../../i18n";
@@ -159,9 +160,9 @@ export function ProductTranslationsDialog({
       }
       actions={
         <>
-          <Button disabled={save.isPending} onClick={onClose}>
+          <DialogCancel disabled={save.isPending} onClose={onClose}>
             {t("deals.cancel")}
-          </Button>
+          </DialogCancel>
           <Button
             type="submit"
             form={formId}

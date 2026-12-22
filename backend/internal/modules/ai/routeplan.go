@@ -14,7 +14,13 @@ import (
 // holdsLadderWhenDegraded names the tasks that keep their own ladder while the
 // budget is degraded. The scheduled agent reads record text nobody reviews, and
 // on the cheap tier a line planted in a record reached its findings.
-var holdsLadderWhenDegraded = map[Task]bool{TaskAgentLoop: true}
+// Extracted events enter the record directly, so a low budget must not
+// send the thread to a cheaper model.
+var holdsLadderWhenDegraded = map[Task]bool{
+	TaskAgentLoop:     true,
+	TaskHomeReview:    true,
+	TaskSignalExtract: true,
+}
 
 func budgetLadder(task Task, ladder []Tier, band string, now time.Time) ([]Tier, bool, error) {
 	switch band {
@@ -25,6 +31,10 @@ func budgetLadder(task Task, ladder []Tier, band string, now time.Time) ([]Tier,
 		}
 		return []Tier{TierLocalSmall}, true, nil
 	case BandDegraded:
+		// A cheaper review would change both the verdict and its evidence.
+		if task == TaskMailAssessment {
+			return nil, false, ErrBudgetDeferred
+		}
 		if holdsLadderWhenDegraded[task] {
 			return ladder, false, nil
 		}
@@ -70,8 +80,7 @@ type plannedBinding struct {
 // from its providers. A serving role can lag it until its next rebind;
 // in-flight calls retain their original installed snapshot.
 func boundPlan(cfg RoutingConfig, task Task, band string) ([]plannedBinding, bool) {
-	cfg = cfg.canonical().resolveProviders()
-	cfg.applyUpstreamDefaults()
+	cfg = cfg.PlanFor(task)
 	if cfg.Embeddings.Dimensions == 0 {
 		cfg.Embeddings.Dimensions = defaultEmbedDimensions
 	}
@@ -182,7 +191,7 @@ func switchedCertification(cfg RoutingConfig, task Task, tier Tier, served strin
 // leadingTierOf is the rung task is first sent to under cfg, read through the
 // ladder the router walks.
 func leadingTierOf(cfg RoutingConfig, task Task) Tier {
-	if ladder := cfg.Ladder(task); len(ladder) > 0 {
+	if ladder := cfg.PlanFor(task).Ladder(task); len(ladder) > 0 {
 		return ladder[0]
 	}
 	return ""
@@ -262,7 +271,7 @@ func DegradesOnOutage(task Task) bool { return taskDegradesOnOutage[task] }
 func plannedModels(plan []plannedBinding) []boundModel {
 	out := make([]boundModel, 0, len(plan))
 	for _, rung := range plan {
-		out = append(out, boundModel{provider: rung.config.Provider, model: rung.config.Model})
+		out = append(out, boundModel{provider: rung.config.Provider, model: rung.config.Model, thinking: rung.config.ThinkingLevel})
 	}
 	return out
 }

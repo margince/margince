@@ -356,15 +356,11 @@ func matchCandidates(ctx context.Context, tx pgx.Tx, a rawAttribution) ([]candid
 	return out, nil
 }
 
-// visibleCandidates drops matches the caller cannot see under row-scope,
-// preserving order. A reference stamped onto the signal (resolved_company_id)
-// is a read of that company; auth.EnsureLinkTarget is the one visibility probe
-// shared with every other cross-record link, so the resolver never
-// attributes to — nor discloses — a company outside the caller's scope.
+// An archived or hidden candidate cannot supply the signal's company.
 func visibleCandidates(ctx context.Context, tx pgx.Tx, in []candidate) ([]candidate, error) {
 	out := in[:0]
 	for _, c := range in {
-		switch err := auth.EnsureLinkTarget(ctx, tx, "company", c.CompanyID.UUID); {
+		switch err := auth.HoldLiveAnchor(ctx, tx, "company", c.CompanyID.UUID); {
 		case err == nil:
 			out = append(out, c)
 		case errors.Is(err, apperrors.ErrNotFound):
@@ -428,7 +424,7 @@ func consentedContact(ctx context.Context, tx pgx.Tx, email string, companyID id
 	}
 	// resolved_contact_id is a read of that contact: only link one the caller
 	// can see under row-scope, else the signal stays company-level.
-	switch err := auth.EnsureLinkTarget(ctx, tx, "contact", contactID.UUID); {
+	switch err := auth.HoldLiveAnchor(ctx, tx, "contact", contactID.UUID); {
 	case err == nil:
 		return &contactID, nil
 	case errors.Is(err, apperrors.ErrNotFound):

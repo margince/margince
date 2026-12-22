@@ -9,7 +9,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -20,22 +21,22 @@ import (
 func TestWarmthAndEvidenceStayWithTheSellerAndTheContact(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
-	shared := integration.SeedStakeholder(t, b.Env, owner, b.dealA, "inbound", "outbound")
+	shared := recordfixture.SeedStakeholder(t, b.Env, owner, b.dealA, "inbound", "outbound")
 	if _, err := owner.Exec(context.Background(),
 		`INSERT INTO relationship (kind, contact_id, deal_id, source, captured_by)
 		 VALUES ('deal_stakeholder', $1, $2, 'manual', 'human:x')`, shared, b.dealB); err != nil {
 		t.Fatal(err)
 	}
 	dealD := b.seedBriefDeal(t, owner, "Deal D", b.stageA, nil, closeOn(briefClock, 5), &b.Rep2)
-	theirs := integration.SeedStakeholder(t, b.Env, owner, dealD, "inbound")
+	theirs := recordfixture.SeedStakeholder(t, b.Env, owner, dealD, "inbound")
 
 	mine, err := b.Contacts.ContactStrength(b.repCtx, ids.From[ids.ContactKind](shared), briefClock)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rep2Ctx := b.As(b.Rep2, []ids.UUID{b.Team1}, integration.AdminPerms)
+	rep2Ctx := b.As(b.Rep2, []ids.UUID{b.Team1}, testworkspace.AdminPerms)
 	other, err := b.Contacts.ContactStrength(rep2Ctx, ids.From[ids.ContactKind](theirs), briefClock)
 	if err != nil {
 		t.Fatal(err)

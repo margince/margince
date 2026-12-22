@@ -2,15 +2,16 @@
 jurisdiction: dk
 version: 1
 created: 2026-11-19
-source-checked: 2026-12-09
+source-checked: 2026-12-16
 instruments:
   - name: "Markedsføringsloven"
     provision: "§ 10"
     source-url: https://www.retsinformation.dk/eli/lta/2024/1420
     text-url: https://www.retsinformation.dk/eli/lta/2024/1420/xml
-    text-version: as-published
+    versions-url: "https://www.retsinformation.dk/eli/lta/2024/1420.rdfa"
     text-digest: 963c381871e8c4060dd9a17317ed237e803c7dae906fe630cc9580d3767d90ad
-    text-fetched: 2026-12-09
+    text-fetched: 2026-12-16
+    versions-digest: af1871700f33adb9bcdc4348f69c3de2cabe9d933287afe2978088d9ca6ca3ef
 fixtures:
   - finding: objection_route
     triggers: dk/fixtures/advertising-without-objection-route.md

@@ -126,7 +126,7 @@ func currentEmployerID(ctx context.Context, tx pgx.Tx, id ids.ContactID) (*ids.C
 	if err != nil || company == nil {
 		return nil, err
 	}
-	if err := auth.EnsureLinkTarget(ctx, tx, companyEntity, company.UUID); err != nil {
+	if err := auth.HoldLiveAnchor(ctx, tx, companyEntity, company.UUID); err != nil {
 		return nil, err
 	}
 	return company, nil

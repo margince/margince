@@ -74,7 +74,7 @@ func discard() *slog.Logger { return slog.New(slog.DiscardHandler) }
 // the old arm was most tempting: nothing stored AND a perfectly valid file.
 func TestAValidRoutingFileDoesNotBindAnInstallation(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	path := writeRouting(t, offlineRouting)
 
 	cfg, err := compose.ResolveRouting(context.Background(), e.Pool, path, config.Static(nil), discard())
@@ -92,7 +92,7 @@ func TestAValidRoutingFileDoesNotBindAnInstallation(t *testing.T) {
 // answer only while the file is load-bearing, and it no longer is.
 func TestAnUnreadableRoutingPathIsIgnored(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 
 	cfg, err := compose.ResolveRouting(context.Background(), e.Pool,
 		filepath.Join(t.TempDir(), "does-not-exist.yaml"), config.Static(nil), discard())
@@ -110,7 +110,7 @@ func TestAnUnreadableRoutingPathIsIgnored(t *testing.T) {
 // which vendor sees the installation's text.
 func TestAStoredBindingWinsOverAnyRoutingPath(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := context.Background()
 
 	// Stored through the real writer — the one PUT /v1/ai/routing drives.
@@ -143,7 +143,7 @@ embeddings: {provider: fake, model: fake-embed, dimensions: 8}
 // boot error: its AI lanes are simply absent, exactly as before the move.
 func TestAnInstallationThatBindsNothingResolvesUnconfigured(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 
 	cfg, err := compose.ResolveRouting(context.Background(), e.Pool, "", config.Static(nil), discard())
 	if err != nil {
@@ -172,7 +172,7 @@ func TestAStoredBindingIsValidatedOnTheWayOut(t *testing.T) {
 // can see. So the write and the adoption are proved in one test rather than two.
 func TestAReplacedBindingReachesARunningRouterWithoutARestart(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.adminRoutingCtx()
 
 	store := ai.NewRoutingStore(compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
@@ -223,7 +223,7 @@ func TestAReplacedBindingReachesARunningRouterWithoutARestart(t *testing.T) {
 // database read, not a direct Rebind.
 func TestARoleBootedUnboundFollowsTheStoredBindingInAndOut(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.adminRoutingCtx()
 	store := ai.NewRoutingStore(compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 
@@ -270,7 +270,7 @@ func TestARoleBootedUnboundFollowsTheStoredBindingInAndOut(t *testing.T) {
 // than discovered at the first model call.
 func TestTheStoreRefusesABindingTheFileLoaderWouldHaveRefused(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.adminRoutingCtx()
 	store := ai.NewRoutingStore(compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 
@@ -291,7 +291,7 @@ func TestTheStoreRefusesABindingTheFileLoaderWouldHaveRefused(t *testing.T) {
 
 // adminRoutingCtx is an admin holding the ai_routing grant the seeded role
 // carries — read and update, no create or delete, which is what a setting has.
-func (e *SearchEnv) adminRoutingCtx() context.Context {
+func (e *teamEnv) adminRoutingCtx() context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -331,7 +331,7 @@ embeddings: {provider: fake, model: ` + model + `-embed, dimensions: 8}
 // would be misleading when there is no installation to hold one.
 func TestAnUnprovisionedBootStillAnnouncesTheIgnoredRoutingPath(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	// Archiving every workspace is what "unprovisioned" IS to this code path:
 	// singletonWorkspace enumerates the LIVE ones, so none left means the claim
 	// flow has not run. Same mechanism the claim suite uses.
@@ -367,7 +367,7 @@ func TestAnUnprovisionedBootStillAnnouncesTheIgnoredRoutingPath(t *testing.T) {
 // from a dead feature that their AI lanes are gone.
 func TestAnIgnoredRoutingPathIsAnnouncedAndSaysWhichSituation(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := context.Background()
 	path := writeRouting(t, offlineRouting)
 
@@ -411,7 +411,7 @@ func TestAnIgnoredRoutingPathIsAnnouncedAndSaysWhichSituation(t *testing.T) {
 // tier. A key a boot source sets is held whether or not a binding exists.
 func TestAKeyInTheEnvironmentReadsAsConfiguredOnAnInstallationThatHasBoundNothing(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	boot := apptest.LoadEnv(t, []string{"GEMINI_API_KEY=a-gemini-key"})
 	env := config.Static(map[string]string{
 		keyvault.EnvRootKey: base64.StdEncoding.EncodeToString(bytes.Repeat([]byte("k"), 32)),
@@ -451,7 +451,7 @@ func TestAKeyInTheEnvironmentReadsAsConfiguredOnAnInstallationThatHasBoundNothin
 // where there is none, and it does not touch one that exists.
 func TestADeclaredBindingReachesAnInstallationCreatedWithoutOne(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := context.Background()
 
 	// Precondition: nothing bound, which is the state a seeded bundle boots in.
@@ -485,7 +485,7 @@ func TestADeclaredBindingReachesAnInstallationCreatedWithoutOne(t *testing.T) {
 // value back on the next restart, with nothing saying why.
 func TestPlantingNeverOverwritesABindingTheInstallationAlreadyHas(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := context.Background()
 
 	store := ai.NewRoutingStore(compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
@@ -511,7 +511,7 @@ func TestPlantingNeverOverwritesABindingTheInstallationAlreadyHas(t *testing.T) 
 // this call.
 func TestPlantingIsANoOpWhenTheDeploymentDeclaresNoBinding(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := context.Background()
 
 	if err := compose.SeedRoutingIfUnset(ctx, e.Pool, yaml.Node{}, discard()); err != nil {
@@ -549,7 +549,7 @@ func routingSeedNode(t *testing.T, body string) yaml.Node {
 // row the bootstrap is about to write properly.
 func TestPlantingLeavesAnUnprovisionedInstallationAlone(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := context.Background()
 	// Archiving every workspace is what "unprovisioned" IS to this path:
 	// singletonWorkspace enumerates the LIVE ones. Same mechanism the test
@@ -576,7 +576,7 @@ func TestPlantingLeavesAnUnprovisionedInstallationAlone(t *testing.T) {
 // differently. So this plants nothing and lets the boot continue.
 func TestPlantingIsSilentOnASeedTheBootstrapAlreadyRefuses(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := context.Background()
 
 	// A tier the task contract does not declare: refused by the same parser a

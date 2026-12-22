@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/project360"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -73,7 +74,7 @@ func seatCopyMail(from, to, subject, body, file string) []byte {
 
 // seatCopyEnv is two connected mailboxes and the sender as a known contact.
 type seatCopyEnv struct {
-	e             *integration.SearchEnv
+	e             *testworkspace.TwoTeams
 	contact       ids.ContactID
 	first, second func(t *testing.T)
 	// secondFrom files the second mailbox's copy with this sender, subject and body.
@@ -152,7 +153,7 @@ func TestAReaderOfBothMailboxCopiesSeesOneEntry(t *testing.T) {
 		t.Errorf("a list that does not collapse returns %d rows, want both copies", got)
 	}
 	project := fileUnderProject(t, s.e)
-	work, err := projectPage(s.e).Assemble(projectReader(s.e, s.e.Rep3), project)
+	work, err := projectPage(s.e).Assemble(projectReader(s.e.Rep3), project)
 	if err != nil {
 		t.Fatalf("assembling the project page: %v", err)
 	}
@@ -160,7 +161,7 @@ func TestAReaderOfBothMailboxCopiesSeesOneEntry(t *testing.T) {
 		t.Errorf("the project page's timeline should hold one entry with copies=2, got %d entries", entries(work.Activities))
 	}
 	fileCopiesUnder(t, s.e, "contact", s.contact.UUID)
-	page, err := contactPage(s.e).Assemble(readerCtx(s.e, s.e.Rep3), s.contact)
+	page, err := contactPage(s.e).Assemble(readerCtx(s.e.Rep3), s.contact)
 	if err != nil {
 		t.Fatalf("assembling the sender's page: %v", err)
 	}
@@ -172,7 +173,7 @@ func TestAReaderOfBothMailboxCopiesSeesOneEntry(t *testing.T) {
 
 // fileCopiesUnder files every captured copy under one record, as a colleague does by
 // hand: the Bcc copy names no party the sink could link.
-func fileCopiesUnder(t *testing.T, e *integration.SearchEnv, entityType string, entity ids.UUID) {
+func fileCopiesUnder(t *testing.T, e *testworkspace.TwoTeams, entityType string, entity ids.UUID) {
 	t.Helper()
 	for _, row := range capturedMailRows(t, e) {
 		if _, err := activities.NewStore(e.DB()).RelinkActivity(seatWriter(e), ids.From[ids.ActivityKind](row.ID),
@@ -183,7 +184,7 @@ func fileCopiesUnder(t *testing.T, e *integration.SearchEnv, entityType string, 
 }
 
 // fileUnderProject files every captured copy under one new project.
-func fileUnderProject(t *testing.T, e *integration.SearchEnv) ids.ProjectID {
+func fileUnderProject(t *testing.T, e *testworkspace.TwoTeams) ids.ProjectID {
 	t.Helper()
 	db, writer := e.DB(), seatWriter(e)
 	company, err := contacts.NewStore(db).CreateCompany(writer, contacts.CreateCompanyInput{DisplayName: "Acme"})
@@ -201,7 +202,7 @@ func fileUnderProject(t *testing.T, e *integration.SearchEnv) ids.ProjectID {
 }
 
 // seatWriter is Rep1 allowed to create the records these tests file mail under.
-func seatWriter(e *integration.SearchEnv) context.Context {
+func seatWriter(e *testworkspace.TwoTeams) context.Context {
 	return principal.WithActor(principal.WithCorrelationID(context.Background(), ids.NewV7()),
 		principal.Principal{
 			Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1, SeatType: principal.SeatFull,
@@ -215,7 +216,7 @@ func seatWriter(e *integration.SearchEnv) context.Context {
 }
 
 // projectReader is readerCtx with the records a project page reads.
-func projectReader(e *integration.SearchEnv, user ids.UUID) context.Context {
+func projectReader(user ids.UUID) context.Context {
 	read := principal.ObjectGrant{Read: true}
 	return principal.WithActor(principal.WithCorrelationID(context.Background(), ids.NewV7()),
 		principal.Principal{
@@ -227,7 +228,7 @@ func projectReader(e *integration.SearchEnv, user ids.UUID) context.Context {
 }
 
 // projectPage is the project 360 assembled on this env's stores.
-func projectPage(e *integration.SearchEnv) *project360.Service {
+func projectPage(e *testworkspace.TwoTeams) *project360.Service {
 	db := e.DB()
 	dealStore := deals.NewStore(db, installseam.Deals())
 	return project360.NewService(e.Pool, dealStore, integration.ProjectsStore(db), contacts.NewStore(db),
@@ -236,7 +237,7 @@ func projectPage(e *integration.SearchEnv) *project360.Service {
 }
 
 // contactPage is the contact 360 assembled on this env's stores.
-func contactPage(e *integration.SearchEnv) *contact360.Service {
+func contactPage(e *testworkspace.TwoTeams) *contact360.Service {
 	db := e.DB()
 	now := func() time.Time { return captureNow.Add(24 * time.Hour) }
 	return contact360.NewService(e.Pool, contacts.NewStore(db), deals.NewStore(db, installseam.Deals()),
@@ -308,7 +309,7 @@ func TestASecondMailboxCopyAddsNoExchange(t *testing.T) {
 
 func TestSharedMailKeySQLAgreesWithSharedMailKey(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	for _, key := range []string{seatCopyKey, connector.SeatScopedMailKey(seatCopyKey, ids.NewV7().String())} {
 		var got string
 		err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -326,7 +327,7 @@ func TestSharedMailKeySQLAgreesWithSharedMailKey(t *testing.T) {
 
 // exchanges is the contact's interaction count over the last 90 days, as the
 // relationship strength reads it.
-func exchanges(t *testing.T, e *integration.SearchEnv, contact ids.ContactID) int {
+func exchanges(t *testing.T, e *testworkspace.TwoTeams, contact ids.ContactID) int {
 	t.Helper()
 	strength, err := contacts.NewStore(e.DB()).ContactStrength(e.Admin(), contact, captureNow.Add(24*time.Hour))
 	if err != nil {
@@ -356,10 +357,10 @@ func linksTo(a crmcontracts.Activity, entity ids.UUID) int {
 }
 
 // emailTimeline is one reader's captured mail, read through the timeline list.
-func emailTimeline(t *testing.T, e *integration.SearchEnv, user ids.UUID, collapse bool) []crmcontracts.Activity {
+func emailTimeline(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, collapse bool) []crmcontracts.Activity {
 	t.Helper()
 	kind := "email"
-	rows, _, err := activities.NewStore(e.DB()).ListActivities(readerCtx(e, user), activities.ListActivitiesInput{
+	rows, _, err := activities.NewStore(e.DB()).ListActivities(readerCtx(user), activities.ListActivitiesInput{
 		Kind: &kind, CollapseSeatCopies: collapse,
 	})
 	if err != nil {

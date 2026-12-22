@@ -30,7 +30,7 @@ function copy(key: MessageKey): string {
 
 // By test id, not class: the plate class belongs to every StatStrip.
 const STRIP = '[data-testid="brief-readings"]';
-const FOCUS = "#brief-today";
+const FOCUS = ".daily-lead-title";
 const GLANCE = '[data-testid="brief-glance"]';
 
 /**

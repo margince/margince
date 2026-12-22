@@ -88,7 +88,14 @@ func leadSLAFields(now time.Time, policy leadSLAPolicy, routedAt *time.Time, cre
 // arriving through creation or import.
 var leadHasInboundSQL = auth.LiveLeadInquiryClause("lead")
 
-var leadOwesAReplySQL = "archived_at IS NULL AND first_response_at IS NULL AND " + leadHasInboundSQL
+const liveUnansweredLead = "archived_at IS NULL AND first_response_at IS NULL"
+
+var (
+	activeLeadStatusSQL = "merged_into_id IS NULL AND " + LeadStatusRungSQL("lead.status", false) + " >= 0"
+	workableLead        = "archived_at IS NULL AND " + activeLeadStatusSQL
+	openUnansweredLead  = liveUnansweredLead + " AND " + activeLeadStatusSQL
+	leadOwesAReplySQL   = openUnansweredLead + " AND " + leadHasInboundSQL
+)
 
 // firstResponseAtSQL is the stamp a response at `at` earns on the lead under
 // alias, firstResponseStamp in SQL: a predicate over many leads cannot call Go.
@@ -301,7 +308,7 @@ func leadTouchesFor(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, deadline 
 		FROM activity_link l JOIN activity a ON a.id = l.activity_id
 		WHERE l.lead_id = $1 AND a.archived_at IS NULL
 		  AND ` + occurredday.ProvenSQL("a") + ` <= $2
-		  AND ` + auth.ActivityExternalEvidenceClause("a")
+		  AND ` + leadResponseEvidenceSQL
 	rows, err := tx.Query(ctx, q, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the lead's activities before its deadline: %w", err)

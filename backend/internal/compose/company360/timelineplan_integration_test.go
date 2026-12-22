@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/testdb"
@@ -22,7 +22,7 @@ import (
 // plan than to run, so its connection must keep that plan for the next open.
 func TestTheCompanyPageKeepsItsTimelinePlan(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Opened twice", &e.Rep1))
 	config := e.Pool.Config()
 	config.MaxConns, config.MinConns = 1, 0

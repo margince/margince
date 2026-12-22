@@ -18,6 +18,7 @@ import {
   TextInput,
 } from "../../design-system/atoms";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { refuseUnreadableField } from "../../design-system/formvalidity";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
@@ -166,9 +167,9 @@ function useStagedParts({
     </Button>
   );
   const cancel = (
-    <Button disabled={pending} onClick={onCancel}>
+    <DialogCancel disabled={pending} onClose={onCancel}>
       {t("deals.cancel")}
-    </Button>
+    </DialogCancel>
   );
   return { root, fieldControls, approve, cancel };
 }

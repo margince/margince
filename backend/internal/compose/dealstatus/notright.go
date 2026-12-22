@@ -18,9 +18,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // The four reasons a reader may give, as the contract spells them.
@@ -44,35 +46,40 @@ type SetAsideMark struct {
 	Reason      string
 }
 
-// SetAsideMarksTx reads the set-asides the reader this context authenticates
-// holds, keyed by deal. Passportless work holds none.
-func SetAsideMarksTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID]SetAsideMark, error) {
+// MovePreferencesTx keeps the answer after a grant ends so stale cards cannot revive outreach.
+func MovePreferencesTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID]SetAsideMark, bool, error) {
 	out := map[ids.UUID]SetAsideMark{}
 	if len(dealIDs) == 0 {
-		return out, nil
+		return out, false, nil
 	}
 	userID, ok, err := setAsideReader(ctx)
 	if err != nil || !ok {
-		return out, err
+		return out, err != nil, err
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT deal_id, fingerprint,
-		       CASE WHEN reason_fingerprint = fingerprint THEN coalesce(reason, '') ELSE '' END
-		FROM deal_move_dismissal
-		WHERE user_id = $1 AND deal_id = ANY($2)`, userID, dealIDs)
+		SELECT p.answered, m.deal_id, coalesce(m.fingerprint,''),
+		       CASE WHEN m.reason_fingerprint=m.fingerprint THEN coalesce(m.reason, '') ELSE '' END
+		FROM (SELECT EXISTS (SELECT 1 FROM agent_standing_grant WHERE user_id=$1 AND agent_spec=$3) AS answered) p
+		LEFT JOIN deal_move_dismissal m ON m.user_id=$1 AND m.deal_id=ANY($2)`, userID, dealIDs, runner.HomeReviewSpec().Name)
 	if err != nil {
-		return nil, fmt.Errorf("read the deal set-asides: %w", err)
+		return nil, true, fmt.Errorf("read deal preferences: %w", err)
 	}
 	defer rows.Close()
+	var answered bool
 	for rows.Next() {
-		var deal ids.UUID
+		var deal *ids.UUID
 		var mark SetAsideMark
-		if err := rows.Scan(&deal, &mark.Fingerprint, &mark.Reason); err != nil {
-			return nil, fmt.Errorf("read the deal set-asides: %w", err)
+		if err := rows.Scan(&answered, &deal, &mark.Fingerprint, &mark.Reason); err != nil {
+			return nil, true, fmt.Errorf("read deal preferences: %w", err)
 		}
-		out[deal] = mark
+		if deal != nil {
+			out[*deal] = mark
+		}
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, true, fmt.Errorf("read deal preferences: %w", err)
+	}
+	return out, answered, nil
 }
 
 // ReasonCountsTx counts the "Not right" marks readers hold now, by reason. The
@@ -100,6 +107,9 @@ func ReasonCountsTx(ctx context.Context, tx pgx.Tx) (map[string]int64, error) {
 // setAsideReader is the user whose set-asides apply, and false for passportless
 // work, which has none. The user, or their agent at their word, holds them.
 func setAsideReader(ctx context.Context) (ids.UserID, bool, error) {
+	if actor, ok := principal.Actor(ctx); ok && actor.Type == principal.PrincipalSystem {
+		return ids.UserID{}, false, nil
+	}
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
 			return ids.UserID{}, false, nil
@@ -107,8 +117,5 @@ func setAsideReader(ctx context.Context) (ids.UserID, bool, error) {
 		return ids.UserID{}, false, err
 	}
 	userID, err := actingUser(ctx)
-	if err != nil {
-		return ids.UserID{}, false, err
-	}
-	return userID, true, nil
+	return userID, err == nil, err
 }

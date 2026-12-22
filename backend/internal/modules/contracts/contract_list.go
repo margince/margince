@@ -56,7 +56,7 @@ func (s *Store) ListCompanyContracts(ctx context.Context, in ListContractsInput)
 		}
 		// Naming the account is a read of it: a caller who cannot see the
 		// company does not learn how many agreements it holds.
-		if err := auth.EnsureLinkTarget(ctx, tx, companyTable, in.CompanyID.UUID); err != nil {
+		if err := auth.HoldLiveAnchor(ctx, tx, companyTable, in.CompanyID.UUID); err != nil {
 			return err
 		}
 		today, err := s.today(ctx, tx)
@@ -106,7 +106,7 @@ func (s *Store) readDealContracts(ctx context.Context, dealID ids.DealID, contra
 		if err != nil {
 			return err
 		}
-		if err := auth.EnsureLinkTarget(ctx, tx, dealTable, dealID.UUID); err != nil {
+		if err := auth.HoldLiveAnchor(ctx, tx, dealTable, dealID.UUID); err != nil {
 			return err
 		}
 		today, err := s.today(ctx, tx)
@@ -217,7 +217,7 @@ func (s *Store) ListProjectContractsTx(ctx context.Context, tx pgx.Tx, projectID
 	if err := auth.Require(ctx, contractObject, principal.ActionRead); err != nil {
 		return crmcontracts.ContractListResponse{}, err
 	}
-	if err := auth.EnsureLinkTarget(ctx, tx, projectTable, projectID.UUID); err != nil {
+	if err := auth.HoldLiveAnchor(ctx, tx, projectTable, projectID.UUID); err != nil {
 		return crmcontracts.ContractListResponse{}, err
 	}
 	today, err := s.today(ctx, tx)

@@ -131,9 +131,10 @@ it("keeps the dialled buyer and says what changed when the row is settled elsewh
       "This changed in the meantime: Jonas booked a meeting.",
     ),
   ).not.toBeNull();
-  expect(screen.getByRole("heading", { name: "Deal a" })).not.toBeNull();
-  expect(screen.getByText("The sentence for a.")).not.toBeNull();
-  expect(screen.queryByRole("heading", { name: "Deal b" })).toBeNull();
+  const drawer = within(screen.getByRole("dialog"));
+  expect(drawer.getByRole("heading", { name: "Deal a" })).not.toBeNull();
+  expect(drawer.getByText("The sentence for a.")).not.toBeNull();
+  expect(drawer.queryByRole("heading", { name: "Deal b" })).toBeNull();
 
   await user.click(
     within(await outcomeGroup()).getByRole("button", {
@@ -144,7 +145,7 @@ it("keeps the dialled buyer and says what changed when the row is settled elsewh
   expect(home.outcomes()[0]?.body).toMatchObject({
     item: { kind: "deal", id: "a" },
   });
-  expect(await screen.findByRole("heading", { name: "Deal b" })).not.toBeNull();
+  expect(await drawer.findByRole("heading", { name: "Deal b" })).not.toBeNull();
 });
 
 it("keeps what was typed in an outcome while the row is settled elsewhere", async () => {
@@ -188,7 +189,8 @@ it("is still on the buyer when the page loads again after the dialler", async ()
   cleanup();
   window.location.hash = address;
   render(<BriefScreen />);
-  expect(await screen.findByRole("heading", { name: "Deal b" })).not.toBeNull();
+  const drawer = within(await screen.findByRole("dialog"));
+  expect(await drawer.findByRole("heading", { name: "Deal b" })).not.toBeNull();
 });
 
 it("lets go of the buyer when the seller picks another row", async () => {

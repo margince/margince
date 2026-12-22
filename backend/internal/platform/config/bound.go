@@ -53,3 +53,15 @@ func (c *Config) serving(ctx context.Context) *Config {
 	next.db, next.sealer = c.db, c.sealer
 	return &next
 }
+
+// Enabled reads an optional switch. Programs without that feature have no entry for it.
+func Enabled(ctx context.Context, setting *Setting[bool]) bool {
+	c := Bound(ctx)
+	if c == nil {
+		return false
+	}
+	if _, ok := c.values[setting.Key()]; !ok {
+		return false
+	}
+	return Val(c, setting)
+}

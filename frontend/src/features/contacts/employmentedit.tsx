@@ -8,6 +8,7 @@ import {
   Modal,
   TextInput,
 } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { useFieldFaults } from "../../design-system/savepage";
@@ -143,9 +144,9 @@ export function EmploymentEdit({
         <ErrorLine error={saving.error} />
       </div>
       <div className="actions">
-        <Button onClick={onClose} disabled={saving.isPending}>
+        <DialogCancel onClose={onClose} disabled={saving.isPending}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           variant="primary"
           disabled={saving.isPending}

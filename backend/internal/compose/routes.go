@@ -81,7 +81,7 @@ func contractAPI(srv Server, pool *pgxpool.Pool, identitySvc *identity.Service) 
 	// the same request under the same key).
 	return contractRouter(srv,
 		agentGate(registry, srv.extensions, staging, provider, provider, importsFor(&srv), tagSeam(pool), leadDisqualifier{store: newContactsStore(InstallationDB(pool))}, sendStore(pool, srv.send), gate),
-		idempotency(pool, replayProbes(staging.svc, contracts.NewStore(InstallationDB(pool), ContractFreezeRate(pool), ContractTimezone()), dealrooms.NewStore(InstallationDB(pool)), deals.NewStore(InstallationDB(pool), DealsInstallation()), srv.reportMetrics, InstallationDB(pool)), schedulingReplayRestore(sendStore(pool, srv.send))),
+		idempotency(pool, replayProbes(staging.svc, contracts.NewStore(InstallationDB(pool), ContractFreezeRate(pool), ContractTimezone()), dealrooms.NewStore(InstallationDB(pool)), deals.NewStore(InstallationDB(pool), DealsInstallation()), srv.reportMetrics, InstallationDB(pool)), chainReplayRestores(schedulingReplayRestore(sendStore(pool, srv.send)), handoverReplayRestore(newAttentionNames(InstallationDB(pool))))),
 		// Outermost, so the measurement covers the admission gate and the
 		// idempotency replay: a refusal that cost a database read is a slow
 		// answer worth seeing. The wrapper applies it after chi has matched,

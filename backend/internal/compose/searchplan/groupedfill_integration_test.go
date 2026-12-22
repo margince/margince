@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -32,7 +32,7 @@ import (
 // only by a contained address, a domain, or the company a contact works at.
 func TestAGroupedPageKeepsEachTypesRankedHits(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	seedGroupedCorpus(t, e)
 	store := search.NewStore(e.DB())
 	queries := []string{"co", "ang", "contract", "zeb", "quinn@oz", "ozebra.example", "cora alpha", "cobalt or zeb", "o'rei"}
@@ -69,7 +69,7 @@ func TestAGroupedPageKeepsEachTypesRankedHits(t *testing.T) {
 // on a corpus the scans never reached.
 func TestAFilledGroupedPageSkipsTheContainedAddressScans(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	seedGroupedCorpus(t, e)
 	statements := &statementLog{}
 	cfg := e.Pool.Config().Copy()
@@ -124,7 +124,7 @@ func hitsOf(hits []search.Hit, entity string) []string {
 // seedGroupedCorpus writes through the contacts store. Ten contacts, companies
 // and leads start with "co". Other records are reached only by an address, a
 // domain or an employer.
-func seedGroupedCorpus(t *testing.T, e *integration.Env) {
+func seedGroupedCorpus(t *testing.T, e *contactenv.Env) {
 	t.Helper()
 	for i := range 10 {
 		seedContact(t, e, fmt.Sprintf("Cora %c", 'A'+i), fmt.Sprintf("cora%d@north.example", i))
@@ -159,7 +159,7 @@ func seedGroupedCorpus(t *testing.T, e *integration.Env) {
 	}
 }
 
-func seedContact(t *testing.T, e *integration.Env, name, email string) ids.ContactID {
+func seedContact(t *testing.T, e *contactenv.Env, name, email string) ids.ContactID {
 	t.Helper()
 	created, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{
 		FullName: name, Source: provenance.RecordSourceManual,
@@ -171,7 +171,7 @@ func seedContact(t *testing.T, e *integration.Env, name, email string) ids.Conta
 	return ids.From[ids.ContactKind](ids.UUID(created.Id))
 }
 
-func seedCompany(t *testing.T, e *integration.Env, name, domain string) ids.CompanyID {
+func seedCompany(t *testing.T, e *contactenv.Env, name, domain string) ids.CompanyID {
 	t.Helper()
 	created, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{
 		DisplayName: name, Domains: []contacts.CompanyDomainInput{{Domain: domain, IsPrimary: true}},
@@ -182,7 +182,7 @@ func seedCompany(t *testing.T, e *integration.Env, name, domain string) ids.Comp
 	return ids.From[ids.CompanyKind](ids.UUID(created.Id))
 }
 
-func seedLead(t *testing.T, e *integration.Env, name, email string) {
+func seedLead(t *testing.T, e *contactenv.Env, name, email string) {
 	t.Helper()
 	if _, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{FullName: &name, Email: &email, Source: "manual"}); err != nil {
 		t.Fatalf("seeding %s: %v", name, err)

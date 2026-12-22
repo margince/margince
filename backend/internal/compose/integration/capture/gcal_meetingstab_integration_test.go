@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
@@ -59,12 +60,12 @@ func gcalStubServing(t *testing.T, owner string, events []map[string]any) *httpt
 }
 
 // syncGcalEvents connects the stubbed calendar of owner for Rep1 and runs one sync.
-func syncGcalEvents(t *testing.T, e *integration.SearchEnv, owner string, events []map[string]any) {
+func syncGcalEvents(t *testing.T, e *testworkspace.TwoTeams, owner string, events []map[string]any) {
 	t.Helper()
 	syncGcalEventsThrough(t, e, newTestCaptureRegistry(e, newTestKeyvault(t, e)), owner, events)
 }
 
-func syncGcalEventsThrough(t *testing.T, e *integration.SearchEnv, registry *capturemod.Registry, owner string, events []map[string]any) {
+func syncGcalEventsThrough(t *testing.T, e *testworkspace.TwoTeams, registry *capturemod.Registry, owner string, events []map[string]any) {
 	t.Helper()
 	stub := gcalStubServing(t, owner, events)
 	oauth := gmail.NewOAuth(gmail.OAuthConfig{ClientID: "cid", ClientSecret: "sec", TokenURL: stub.URL + "/token"})
@@ -89,7 +90,7 @@ func syncGcalEventsThrough(t *testing.T, e *integration.SearchEnv, registry *cap
 }
 
 // meetingsTab is what the contact's Meetings tab lists, read as the seat.
-func meetingsTab(t *testing.T, e *integration.SearchEnv, contact ids.UUID) []string {
+func meetingsTab(t *testing.T, e *testworkspace.TwoTeams, contact ids.UUID) []string {
 	t.Helper()
 	kind, entity := "meeting", "contact"
 	page, _, err := activities.NewStore(e.DB()).ListActivities(
@@ -143,7 +144,7 @@ func guestMeetings(t *testing.T, owner, colleague, guest string) []map[string]an
 
 func TestAColleaguesMeetingWithAContactIsOnTheirMeetingsTab(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	buyer, err := contacts.NewStore(e.DB()).WithSenderStamp(activities.StampProvenSendersTx).EnsureContactByEmail(contactCreator(e), "Anna Buyer", "anna@acme.com", "manual", storekit.RefuseErased)
 	if err != nil {
 		t.Fatalf("seeding the guest: %v", err)
@@ -159,7 +160,7 @@ func TestAColleaguesMeetingWithAContactIsOnTheirMeetingsTab(t *testing.T) {
 // by hand. The cohort promotion every contact event runs files the meeting then.
 func TestAMeetingSyncedBeforeItsGuestBecameAContactReachesTheirMeetingsTab(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	syncGcalEvents(t, e, "rep@ws.example", guestMeetings(t, "rep@ws.example", "lead@ws.example", "anna@acme.com"))
 	store := contacts.NewStore(e.DB()).WithSenderStamp(activities.StampProvenSendersTx)
 	buyer, err := store.EnsureContactByEmail(contactCreator(e), "Anna Buyer", "anna@acme.com", "manual", storekit.RefuseErased)

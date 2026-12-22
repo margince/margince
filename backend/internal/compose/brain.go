@@ -49,6 +49,7 @@ type ModelPath struct {
 	// to route its own call would be a second model path.
 	router *ai.Router
 
+	HomeReview      runner.Brain
 	AgentLoop       runner.Brain // the Surface-B reason-act loop (records served model identity)
 	ColdStart       completer    // the website read-back extraction
 	SiteExtract     completer    // the deep read's profile lane (one premium-first call)
@@ -93,6 +94,7 @@ type ModelPath struct {
 	// the highest-volume, cheapest task, routed L-S with the C-C solo
 	// re-ask riding the same ladder.
 	CaptureClassify completer
+	MailAssessment  completer
 	// OwedVerdict judges whether an unanswered message asks its recipient side
 	// for anything: asks_us | informs_us, floor 0.7, below-floor leaves the
 	// message UNJUDGED rather than guessing. A separate task from
@@ -341,7 +343,8 @@ func modelPathForRouter(router *ai.Router, companyContext *companyContextProvide
 	}
 	return ModelPath{
 		router:                        router,
-		AgentLoop:                     agentBrain{router: router, companyContext: companyContext},
+		AgentLoop:                     agentBrain{router: router, companyContext: companyContext, task: ai.TaskAgentLoop},
+		HomeReview:                    agentBrain{router: router, companyContext: companyContext, task: ai.TaskHomeReview},
 		ColdStart:                     brain(ai.TaskColdStart),
 		SiteExtract:                   brain(ai.TaskSiteExtract),
 		SiteFactExtract:               brain(ai.TaskSiteFactExtract),
@@ -364,6 +367,7 @@ func modelPathForRouter(router *ai.Router, companyContext *companyContextProvide
 		ChatSummary:                   brain(ai.TaskChatSummary),
 		ChatTaskReading:               brain(ai.TaskChatTaskReading),
 		OfferDraft:                    brain(ai.TaskOfferDraft),
+		MailAssessment:                brain(ai.TaskMailAssessment),
 		CaptureClassify:               brain(ai.TaskCaptureClassify),
 		OwedVerdict:                   brain(ai.TaskOwedVerdict),
 		RequestSettlement:             brain(ai.TaskRequestSettlement),
@@ -420,6 +424,8 @@ type routerBrain struct {
 	task           ai.Task
 	companyContext *companyContextProvider
 }
+
+func (b routerBrain) PromptWindow() int { return b.router.PromptWindow(b.task) }
 
 // AttachmentMIMEs answers what a caller may hand this lane as a document part:
 // what every bound rung of the task's ladder declares it carries. A lane whose
@@ -486,4 +492,8 @@ func (b routerBrain) CompleteDecided(ctx context.Context, site string, dreq deci
 	}
 	out, _, err := b.router.Decide(ctx, b.task, site, dreq, prepared, validate, gate)
 	return out, err
+}
+
+func (b routerBrain) DecideMail(ctx context.Context, site string, q decision.Request, subjects *model.Subjects) (decision.Response, error) {
+	return b.router.DecideMail(ctx, b.task, site, q, subjects)
 }

@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { useUnsavedGuard } from "../../components/unsaved";
 import { Button, Checkbox, Field, TextInput } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { WriteRefused } from "../../design-system/querystates";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
 import { Select } from "../../design-system/select";
@@ -279,9 +280,9 @@ export function AutomationDialog({
         <>
           {/* Save started the write and goes busy; Cancel started nothing and
               is not offered while the write is out. */}
-          <Button disabled={pending} onClick={onClose}>
+          <DialogCancel disabled={pending} onClose={onClose}>
             {t("deals.cancel")}
-          </Button>
+          </DialogCancel>
           <Button
             type="submit"
             form={formId}

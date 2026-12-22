@@ -1,15 +1,17 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { hashKey, useMutation, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { requireVersion } from "../../api/version";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
 import { BULK_CONFIRM_ABOVE } from "../../components/bulkchangeapi";
 import { RosterFailedLine } from "../../components/entityref";
-import { Button } from "../../design-system/atoms";
+import { Button, OverflowMenu } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
 import { Select } from "../../design-system/select";
+import { PickVerb, SelectionCount } from "../../design-system/selectionbar";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useLeadDisqualifyReasons } from "../../lib/leaddisqualifyreasons";
@@ -72,10 +74,15 @@ function assignOutcomeMessage(
 export function useBulkDoneMessage() {
   const plural = usePlural();
   const { locale } = useLocale();
-  return (moved: number, action: BulkAction) => {
+  return (moved: number, action: BulkAction, skipped = 0) => {
     const count = formatNumber(moved, locale);
     if (action.kind === "disqualify") {
-      return plural("lead.bulkDisqualifiedDone", moved, { count });
+      const done = plural("lead.bulkDisqualifiedDone", moved, { count });
+      if (!skipped) return done;
+      const missed = plural("lead.archiveSkipped", skipped, {
+        count: formatNumber(skipped, locale),
+      });
+      return moved ? [done, missed].join(" ") : missed;
     }
     return action.ownerId === null
       ? plural("lead.bulkUnassignedDone", moved, { count })
@@ -100,31 +107,14 @@ type BulkRun = { action: BulkAction; rows: readonly Lead[] };
 // The owner list's value for "nobody": no seat id can be this word.
 const UNASSIGNED = "unassigned";
 
-/**
- * Bulk verbs over selected leads: assign an owner, disqualify. Both are a
- * client-side fan-out of the record's own write — there is no bulk endpoint,
- * and inventing one would bypass the per-row version guard.
- *
- * Disqualify asks why, exactly as the single-lead dialog does: the reason is
- * an ACTIVE administered reason, it is required before the verb will run, and
- * it rides on every row's own DELETE. A bulk path that skipped it would leave
- * `disqualify_reason_id` null on whole batches, which is how the column stops
- * being worth reporting on. No note here, though the dialog offers one: a note
- * is prose about ONE lead, and the same sentence stamped on eight rows is
- * detail nobody wrote about any of them.
- *
- * Every row sends ITS OWN If-Match: PATCH /leads/{id} requires the version
- * (428 without it), and one version copied across the selection would 409
- * on every row but the one it came from. The versions come from the rows the
- * list holds; a row that moved under the reader answers 409, is reported by
- * name, and can be retried after the list refreshes.
- */
 export function LeadBulkBar({
   leads,
+  canDisqualify,
   onDone,
 }: Readonly<{
   /** The selected rows, with the versions the list currently holds. */
   leads: readonly Lead[];
+  canDisqualify: boolean;
   /** Called after any run — the caller refetches and clears the selection. */
   onDone: (outcomes: readonly BulkOutcome[], action: BulkAction) => void;
 }>) {
@@ -141,27 +131,20 @@ export function LeadBulkBar({
     ...owners.options.filter((owner) => owner.value === viewerId),
     ...owners.options.filter((owner) => owner.value !== viewerId),
   ];
-  const [reasonId, setReasonId] = useState("");
-  // The batch confirm's own open state. It is not part of the run's state:
-  // a refused batch leaves the bar showing what failed, with the dialog
-  // already gone.
-  const [confirming, setConfirming] = useState(false);
   const [confirmingAssign, setConfirmingAssign] = useState(false);
-  // The reason is asked for once Disqualify is pressed without one, not before.
-  const [reasonAsked, setReasonAsked] = useState(false);
-  const reasonHintId = useId();
-  const reasons = useLeadDisqualifyReasons();
   const [outcomes, setOutcomes] = useState<readonly BulkOutcome[]>([]);
 
-  // One row's write, chosen by the verb the run carries. The row identity and
-  // its version come from the row in hand; the owner or the reason comes from
-  // the mutation's variable, so neither can be a value that had left the
-  // screen by the time the write went out.
   const apply = async (lead: Lead, action: DisqualifyAction) => {
     unwrap(
       await api.DELETE("/leads/{id}", {
         params: { path: { id: lead.id } },
-        body: { reason_id: action.reasonId },
+        body: {
+          reason_id: action.reasonId,
+          dormant_version:
+            lead.assessment_status === "dormant"
+              ? requireVersion(lead.version)
+              : undefined,
+        },
       }),
       t,
     );
@@ -231,41 +214,13 @@ export function LeadBulkBar({
       }, Promise.resolve([]));
     },
     onSuccess: async (result, { action }) => {
-      // EVERY lead the run touched, refused ones included, and not only the
-      // list.
-      //
-      // Not only the list, because the list is `["leads", query]` and a
-      // detail page is the sibling `["lead", id]`: a bulk assign moved forty
-      // owners and left forty detail pages showing the old one.
-      //
-      // Refused ones included, because a refusal is the case where the
-      // client's copy is MOST likely wrong. The commonest refusal here is a
-      // version conflict, which says the server's row moved — so the row that
-      // refused is exactly the row whose cached version must not be trusted.
-      // Skipping them also emptied this set whenever a whole run refused, and
-      // then nothing was invalidated at all: the reader keeps the selection to
-      // retry, retries against the version that just conflicted, and conflicts
-      // forever until they reload the page by hand.
-      //
-      // Awaited: the rows that refused keep their selection so they can be
-      // retried, and a retry that fired before the refetch landed would resend
-      // the very version that just conflicted. The run stays pending — and the
-      // verbs disabled — until the refetch has SETTLED.
-      //
-      // Settled, not succeeded, and the difference is worth writing down
-      // because the comment here used to promise the stronger thing.
-      // `invalidateQueries` resolves whether the refetch it triggered
-      // succeeded or failed — it swallows the refetch error unless
-      // `throwOnError` is set. So this closes the window in which a retry
-      // races a refetch still in flight, which is the failure it was written
-      // for, and it does NOT promise fresh versions after a refetch the server
-      // refused. That case is the ordinary one of a list that could not be
-      // read, and it announces itself the way any failed read does rather than
-      // by turning a completed bulk run into an error the reader cannot act on.
+      // Even refused rows need fresh versions before the reader can retry.
+      const keys = result.flatMap((row) => leadWriteKeys(row.id));
+      const unique = new Map(keys.map((key) => [hashKey(key), key]));
       await Promise.all(
-        result
-          .flatMap((row) => leadWriteKeys(row.id))
-          .map((key) => queryClient.invalidateQueries({ queryKey: key })),
+        Array.from(unique.values(), (queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
       );
       setOutcomes(result);
       onDone(result, action);
@@ -291,94 +246,33 @@ export function LeadBulkBar({
       {t("bulk.largeBody")}
     </Callout>
   );
-  // The reason list is administered (Settings › Data model); only its ACTIVE
-  // rows may be applied, and a payload that is not the contract's array is
-  // read as nothing rather than crashing the bar that renders it.
-  const activeReasons = (
-    Array.isArray(reasons.data) ? reasons.data : []
-  ).filter((reason) => reason.active);
-  // The reason is read where the CLICK happens and travels as the mutation's
-  // variable, so what reaches every row's DELETE is the reason that was on
-  // screen when the reader pressed the verb.
-  const disqualify = () => {
-    setConfirming(false);
-    run.mutate({ action: { kind: "disqualify", reasonId }, rows: leads });
-  };
-  const reasonLabel =
-    activeReasons.find((reason) => reason.id === reasonId)?.label ?? "";
-
-  const needsReason = reasonAsked && reasonId === "";
   const failed = outcomes.filter((o) => o.error);
   return (
     <>
-      <span className="t-caption">
-        {t("lead.bulkSelected", { count: formatNumber(leads.length, locale) })}
-      </span>
-      <Select
-        aria-label={t("lead.bulkOwner")}
-        value={ownerId}
-        placeholder={t("lead.bulkOwnerPick")}
-        disabled={run.isPending}
-        onChange={setOwnerId}
-        options={ownerChoices}
+      <SelectionCount count={leads.length} />
+      <PickVerb
+        pick={{
+          "aria-label": t("bulk.owner"),
+          value: ownerId,
+          placeholder: t("bulk.ownerPick"),
+          disabled: run.isPending,
+          onChange: setOwnerId,
+          options: ownerChoices,
+        }}
+        verb={t("bulk.assign")}
+        disabled={run.isPending || leads.length === 0}
+        onPress={() => setConfirmingAssign(true)}
       />
-      <Button
-        variant="primary"
-        disabled={run.isPending || ownerId === "" || leads.length === 0}
-        onClick={() => setConfirmingAssign(true)}
-      >
-        {t("lead.bulkAssign")}
-      </Button>
       <RosterFailedLine kind="user" roster={owners.roster} />
-      <Select
-        aria-label={t("lead.disqualify.reason")}
-        value={reasonId}
-        placeholder={t("lead.disqualify.pickReason")}
-        disabled={run.isPending}
-        onChange={setReasonId}
-        options={activeReasons.map((reason) => ({
-          value: reason.id,
-          label: reason.label,
-        }))}
-      />
-      <Button
-        disabled={
-          leads.length === 0 ||
-          (run.isPending && run.variables?.action.kind !== "disqualify")
-        }
-        pending={run.isPending && run.variables?.action.kind === "disqualify"}
-        // The same requirement, and the same sentence, as the single-lead
-        // dialog: a batch closed with no reason is exactly what the
-        // administered list exists to prevent.
-        aria-describedby={needsReason ? reasonHintId : undefined}
-        onClick={() => (reasonId ? setConfirming(true) : setReasonAsked(true))}
-      >
-        {t("lead.bulkDisqualify")}
-      </Button>
-      {needsReason && (
-        <ErrorLine inline id={reasonHintId}>
-          {t("lead.disqualify.reasonRequired")}
-        </ErrorLine>
+      {canDisqualify && (
+        <CloseLeads
+          leads={leads}
+          pending={run.isPending}
+          closing={run.variables?.action.kind === "disqualify"}
+          largeChange={largeChange}
+          onRun={run.mutate}
+        />
       )}
-      {/* Closing one lead opens a dialog; closing forty from a toolbar used to
-          fire on the press. The batch is the LESS reversible of the two — the
-          reader cannot see the rows they are about to close, only a count —
-          so it asks the same question, and names the reason it is about to
-          write on all of them. */}
-      <ConfirmModal
-        open={confirming}
-        onClose={() => setConfirming(false)}
-        title={plural("lead.bulkDisqualifyTitle", leads.length, {
-          count: formatNumber(leads.length, locale),
-        })}
-        confirmLabel={t("lead.bulkDisqualify")}
-        confirmVariant="danger"
-        onConfirm={disqualify}
-        pending={run.isPending}
-      >
-        {largeChange}
-        <p>{t("lead.bulkDisqualifyBody", { reason: reasonLabel })}</p>
-      </ConfirmModal>
       <ConfirmModal
         open={confirmingAssign}
         onClose={() => setConfirmingAssign(false)}
@@ -392,7 +286,7 @@ export function LeadBulkBar({
                 owner: ownerName,
               })
         }
-        confirmLabel={t(unassigning ? "lead.bulkReturn" : "lead.bulkAssign")}
+        confirmLabel={t(unassigning ? "lead.bulkReturn" : "bulk.assign")}
         onConfirm={assign}
         pending={run.isPending}
       >
@@ -413,4 +307,127 @@ export function LeadBulkBar({
       )}
     </>
   );
+}
+
+// Disqualify waits behind More, as a list's further bulk verbs do. Its dialog
+// asks the reason and shows what closes before anything is written.
+function CloseLeads({
+  leads,
+  pending,
+  closing,
+  largeChange,
+  onRun,
+}: Readonly<{
+  leads: readonly Lead[];
+  pending: boolean;
+  closing: boolean;
+  largeChange: ReactNode;
+  onRun: (run: BulkRun) => void;
+}>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const [reasonId, setReasonId] = useState("");
+  const [review, setReview] = useState<readonly Lead[] | null>(null);
+  const reviewed = review ?? leads;
+  const { allDormant, hasDormant, changed } = archiveReview(reviewed, leads);
+  const reasons = useLeadDisqualifyReasons();
+  const activeReasons = (
+    Array.isArray(reasons.data) ? reasons.data : []
+  ).filter((reason) => reason.active);
+  const reasonLabel =
+    activeReasons.find((reason) => reason.id === reasonId)?.label ?? "";
+  const disqualify = () => {
+    if (!review || changed || !reasonLabel) return;
+    setReview(null);
+    onRun({ action: { kind: "disqualify", reasonId }, rows: review });
+  };
+  const refusal = changed
+    ? t("lead.archiveChanged")
+    : !reasonLabel
+      ? t("lead.disqualify.reasonRequired")
+      : undefined;
+
+  return (
+    <>
+      <OverflowMenu
+        label={t("bulk.moreVerbs")}
+        text={t("bulk.moreVerbs")}
+        face="button"
+        glyphs="action"
+        pending={pending && closing}
+      >
+        <Button
+          action="disqualify"
+          disabled={leads.length === 0 || pending}
+          onClick={() => setReview(leads)}
+        >
+          {t(allDormant ? "lead.reviewArchive" : "lead.bulkDisqualify")}
+        </Button>
+      </OverflowMenu>
+      <ConfirmModal
+        open={review !== null}
+        onClose={() => setReview(null)}
+        title={plural("lead.bulkDisqualifyTitle", reviewed.length, {
+          count: formatNumber(reviewed.length, locale),
+        })}
+        confirmLabel={t(
+          hasDormant ? "lead.confirmArchive" : "lead.bulkDisqualify",
+        )}
+        confirmVariant="danger"
+        confirmReason={refusal}
+        onConfirm={disqualify}
+        pending={pending}
+      >
+        {largeChange}
+        <Select
+          aria-label={t("lead.disqualify.reason")}
+          value={reasonId}
+          placeholder={t("lead.disqualify.pickReason")}
+          disabled={pending}
+          onChange={setReasonId}
+          options={activeReasons.map((reason) => ({
+            value: reason.id,
+            label: reason.label,
+          }))}
+        />
+        {reasonLabel && (
+          <p>{t("lead.bulkDisqualifyBody", { reason: reasonLabel })}</p>
+        )}
+        {hasDormant && (
+          <>
+            <p>{t("lead.archiveBody")}</p>
+            <ul className="lead-plainlist">
+              {reviewed.map((row) => (
+                <li key={row.id}>
+                  <strong>{leadIdentityName(row) || row.id}</strong>
+                  {row.full_name &&
+                    row.email &&
+                    row.full_name !== row.email && <span> · {row.email}</span>}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </ConfirmModal>
+    </>
+  );
+}
+
+function archiveReview(reviewed: readonly Lead[], leads: readonly Lead[]) {
+  const allDormant =
+    reviewed.length > 0 &&
+    reviewed.every((row) => row.assessment_status === "dormant");
+  const hasDormant = reviewed.some(
+    (row) => row.assessment_status === "dormant",
+  );
+  const changed =
+    reviewed.length !== leads.length ||
+    reviewed.some(
+      (row, i) =>
+        row.id !== leads[i]?.id ||
+        row.version !== leads[i]?.version ||
+        row.assessment_status !== leads[i]?.assessment_status,
+    );
+  return { allDormant, hasDormant, changed };
 }

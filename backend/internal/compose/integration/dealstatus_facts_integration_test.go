@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -90,6 +91,17 @@ func TestFactsOnlyRefreshNeverCallsTheModelEvenWhenTheRequestChanges(t *testing.
 		t.Fatal("changed facts called a model or lost the reminder")
 	}
 	assertCachedRequestMove(ctx, t, service, dealID, "open_task")
+	now = now.Add(time.Minute)
+	const revised = "Confirm the revised date"
+	if _, err := store.UpdateActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(task.Id)), activities.UpdateActivityInput{Subject: new(revised)}); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		card, err = service.ReadFacts(ctx, ids.From[ids.DealKind](dealID))
+		if err != nil || card.Next == nil || !strings.Contains(card.Next.Reason, revised) || lane.calls != 0 {
+			t.Fatalf("current task within the model floor: %+v, %v", card.Next, err)
+		}
+	}
 	done := true
 	if _, err := store.UpdateActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(task.Id)), activities.UpdateActivityInput{IsDone: &done}); err != nil {
 		t.Fatal(err)

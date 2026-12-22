@@ -53,6 +53,10 @@ import (
 //
 // Held by: TestTheStepSchemaAdmitsExactlyWhatTheStepParserAccepts (internal/modules/agents/runner/stepschema_test.go)
 func stepSchema(offered []mcp.ToolSpec) json.RawMessage {
+	return schemaWithFinal(offered, `{"type":"object","properties":{"summary":{"type":"string"}},"required":["summary"]}`)
+}
+
+func schemaWithFinal(offered []mcp.ToolSpec, final string) json.RawMessage {
 	offered = AsOffered(offered)
 	var b strings.Builder
 	b.WriteString(`{"anyOf":[`)
@@ -60,9 +64,7 @@ func stepSchema(offered []mcp.ToolSpec) json.RawMessage {
 		b.WriteString(branch)
 		b.WriteString(",")
 	}
-	b.WriteString(`{"type":"object","properties":{"final":{"type":"object",` +
-		`"properties":{"summary":{"type":"string"}},"required":["summary"]}},` +
-		`"required":["final"],"additionalProperties":false}]}`)
+	b.WriteString(`{"type":"object","properties":{"final":` + final + `},"required":["final"],"additionalProperties":false}]}`)
 	return json.RawMessage(b.String())
 }
 

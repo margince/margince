@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -93,13 +93,13 @@ func syncedMeetings(t *testing.T, starts map[string]time.Time, title string) not
 	return notesEnv{env: env, queued: queued, contact: contact}
 }
 
-func notesTranscriptCount(t *testing.T, e *integration.SearchEnv) int {
+func notesTranscriptCount(t *testing.T, e *testworkspace.TwoTeams) int {
 	t.Helper()
 	return countRows(t, e, `SELECT count(*) FROM activity WHERE source_system = 'transcript' AND source = 'capture' AND starts_with(source_id, 'mail:')`)
 }
 
 // contactLinks counts the contact links of the activity captured under sourceID.
-func contactLinks(t *testing.T, e *integration.SearchEnv, system, sourceID string) int {
+func contactLinks(t *testing.T, e *testworkspace.TwoTeams, system, sourceID string) int {
 	t.Helper()
 	return countRows(t, e, `SELECT count(*) FROM activity_link l JOIN activity a ON a.id = l.activity_id
 		WHERE a.source_system = '`+system+`' AND a.source_id = '`+sourceID+`' AND l.contact_id IS NOT NULL`)
@@ -157,7 +157,7 @@ func TestAGeminiNotesMailLandsAsTheTranscriptOfItsMeeting(t *testing.T) {
 		`SELECT id FROM activity WHERE source_system = 'email' AND source_id = 'notes1@google.com'`).Scan(&mail); err != nil {
 		t.Fatal(err)
 	}
-	outsider := readerCtx(e, e.Rep3)
+	outsider := readerCtx(e.Rep3)
 	err := database.WithTx(outsider, e.Pool, func(tx pgx.Tx) error {
 		return auth.EnsureActivityContentVisible(outsider, tx, mail)
 	})

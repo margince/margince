@@ -1518,6 +1518,9 @@ components:
         is_default:
           type: boolean
           description: Whether this pipeline is the workspace default.
+        deal_name_template:
+          type: string
+          description: The template that names deals Margince opens in this pipeline. Absent when none is set.
         stages:
           type: array
           items: { $ref: '#/components/schemas/PublicEventPipelineCreatedStage' }
@@ -2393,6 +2396,9 @@ components:
         request_settlement_changed:
           type: boolean
           description: The request's settlement verdict, or the ask to judge it again, changed; fetch the request through its normal access gate.
+        participants_changed:
+          type: boolean
+          description: Who took part in the call or meeting changed. The names are not carried; fetch the activity through its normal access gate.
         agenda_changed:
           type: boolean
           description: The calendar invite's own description changed. An attendee who said they were ready is asked to confirm again. The description is not carried.
@@ -3351,7 +3357,7 @@ components:
       x-entity-type: activity
       x-version: 1
       description: >-
-        Payload for engagement.reply (CAP-FORMULA-1). An inbound message in a
+        Payload for engagement.reply (CAP-FORMULA-1). A human message in a
         thread where we already wrote outbound is a reply. It feeds the
         engagement signal scoring (capture/sinkreply.go's emitReply).
       required:

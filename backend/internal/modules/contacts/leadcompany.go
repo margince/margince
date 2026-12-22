@@ -129,15 +129,14 @@ func linkableLead(ctx context.Context, tx pgx.Tx, id ids.LeadID) (crmcontracts.L
 	return lead, lock, nil
 }
 
-// ensureLinkableCompany refuses a company that is archived, merged away or out
-// of the caller's sight, all as 404. It holds the row FOR UPDATE, as a promotion does.
+// Hold the company FOR UPDATE, as a promotion does, before checking the match.
 func ensureLinkableCompany(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) error {
 	live, err := companyIsLive(ctx, tx, companyID)
 	if err != nil {
 		return err
 	}
 	if !live {
-		return apperrors.ErrNotFound
+		return auth.ArchivedOrHidden(ctx, tx, companyEntity, companyID.UUID, apperrors.ErrNotFound)
 	}
 	return auth.EnsureLinkTarget(ctx, tx, companyEntity, companyID.UUID)
 }
@@ -217,14 +216,21 @@ func leadIndustryCarry(ctx context.Context, tx pgx.Tx, company *ids.CompanyID, i
 
 // readLeadOffered is the lead GET /leads/{id} answers: the lead, with the
 // company match it offers.
-func readLeadOffered(ctx context.Context, tx pgx.Tx, id ids.LeadID, archived storekit.ArchivedFilter,
+func (s *Store) readLeadOffered(ctx context.Context, tx pgx.Tx, id ids.LeadID, archived storekit.ArchivedFilter,
 	active []fieldcatalog.Column,
 ) (crmcontracts.Lead, error) {
 	lead, err := readLead(ctx, tx, id, archived, active)
 	if err != nil {
 		return crmcontracts.Lead{}, err
 	}
-	return lead, attachCompanyMatch(ctx, tx, &lead)
+	if err := attachCompanyMatch(ctx, tx, &lead); err != nil {
+		return crmcontracts.Lead{}, err
+	}
+	rows := []crmcontracts.Lead{lead}
+	if err := s.reviewPage(ctx, tx, rows); err != nil {
+		return crmcontracts.Lead{}, err
+	}
+	return rows[0], nil
 }
 
 // attachCompanyMatch offers the lead's company match while the lead links none.

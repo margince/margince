@@ -9,7 +9,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -18,7 +18,7 @@ import (
 
 func TestTheOwnerDialsNarrowTheSuggestionsToTheCompanyOwner(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	companies := seedSuggestions(t, e, 2, &e.Rep1, &e.Rep3)
 	mine := companies[0]
 	rep1, team1 := ids.From[ids.UserKind](e.Rep1), ids.From[ids.TeamKind](e.Team1)
@@ -46,7 +46,7 @@ func TestTheOwnerDialsNarrowTheSuggestionsToTheCompanyOwner(t *testing.T) {
 // page could not show.
 func TestOwnerScopeNarrowsTheSuggestionCountWithTheList(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	companies := seedSuggestions(t, e, 3, &e.Rep1, &e.Rep3)
 	mine, theirs, nobodys := companies[0], companies[1], companies[2]
 	if _, err := e.Contacts.UpdateCompany(e.Admin(), ids.From[ids.CompanyKind](nobodys), contacts.UpdateCompanyInput{Clear: []string{"owner_id"}}); err != nil {

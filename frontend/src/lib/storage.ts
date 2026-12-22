@@ -210,6 +210,24 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "device",
   },
+  // Each milestone the Daily edition showed, and whether it was folded or
+  // closed, by event id. Kept here alone until the server keeps the answer.
+  dailyMilestones: {
+    name: "margince.daily.milestones",
+    area: "local",
+    lifetime: "seat",
+  },
+  billingLater: {
+    prefix: "margince.billingLater.",
+    area: "session",
+    lifetime: "seat",
+  },
+  // Keep the original order so finishing a row never adds another to the round.
+  dailyRound: {
+    name: "margince.daily.round",
+    area: "session",
+    lifetime: "seat",
+  },
 } as const satisfies Record<string, Declared>;
 
 type Registered = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

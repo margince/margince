@@ -129,21 +129,10 @@
   flex-direction: column;
   gap: var(--space-6);
 }
-/* The day block rises without fading: the browser counts content at opacity 0
-   as unpainted, and Home's paint budget is timed on this block. */
-@media (prefers-reduced-motion: no-preference) {
-  .brief-main > .brief-first {
-    animation-name: ds-arrive-rise;
-    animation-duration: var(--dur-move);
-  }
-}
-.brief-morning > .brief-main {
-  gap: var(--space-12);
-}
+
 /* A section's name on this page is a quiet label over its rows, not a title:
    the greeting is the page's one headline and the card in hand its second. */
-.t-eyebrow.brief-section-label,
-.brief-morning .brief-first-head > .t-eyebrow {
+.t-eyebrow.brief-section-label {
   margin: 0;
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
@@ -242,80 +231,6 @@
   white-space: nowrap;
 }
 
-.rail-count,
-.rail-count-go {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-}
-
-/* The row is the press target only where the count HAS a destination, so the
-   button fills it rather than sitting inside it as a second edge. */
-.rail-count-go {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.rail-count-go:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.rail-count-label {
-  flex: 1;
-  min-width: 0;
-}
-
-.rail-count-value {
-  flex: none;
-}
-
-.rail-money {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  width: 100%;
-}
-
-.rail-projects {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.rail-project-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rail-watch-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-/* ── External meetings, in the rail ─────────────────────────────────────────────────
- * One card: each row is a time and what fills it, the title over its caption.
- * The card owns the time column and every row takes it as a subgrid, so a date
- * in one row and an hour in the next start their titles on one edge.
- * minmax(0, …) lets a long title wrap instead of widening its column. */
-.rail-schedule {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-}
-.rail-schedule > * {
-  grid-column: 1 / -1;
-}
 .rail-schedule-row {
   display: grid;
   grid-template-columns: subgrid;
@@ -335,8 +250,7 @@
   overflow-wrap: anywhere;
 }
 /* A meeting's title reads as the row's subject; it still opens the meeting. */
-.rail-schedule-what > .btn.btn-link,
-.rail-schedule-title {
+.rail-schedule-what > .btn.btn-link {
   color: var(--textPrimary);
   font-weight: var(--fontWeightMedium);
 }
@@ -379,16 +293,6 @@
 }
 .rail-schedule-prep {
   margin-block-start: var(--space-2);
-}
-/* The readings sit right under the card's title, as Your day's rows do. */
-.brief-overview > .panel-body {
-  padding-block-start: 0;
-}
-
-/* What the panel cannot tell you, under what it can. Quiet like every other
-   line where a surface reports on its own limits. */
-.rail-promise-note {
-  margin: 0;
 }
 
 .brief-rail .brief-readings {
@@ -442,138 +346,6 @@
   }
 }
 
-/* ── The receipt ───────────────────────────────────────────────────────────
- * A group per lane that has lines in it, under the section's label. */
-
-/* A line is one row: what happened and the record it is about, read down the
-   list without stopping at small print. The list is one grid the lines share,
-   so the marks, the undos and the times stand in columns rather than wherever
-   each sentence happened to end. */
-.magic-lines {
-  display: grid;
-  grid-template-columns: var(--space-3) minmax(0, 1fr) auto auto;
-  column-gap: var(--space-3);
-  row-gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.magic-line {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: baseline;
-}
-
-.magic-line > .magic-mark {
-  grid-column: 1;
-}
-
-.magic-line-text {
-  grid-column: 2;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.magic-line-sep,
-.magic-line-subject {
-  margin-inline-start: var(--space-2);
-  color: var(--textSecondary);
-  overflow-wrap: anywhere;
-}
-
-.magic-line-controls {
-  display: flex;
-  flex-wrap: wrap;
-  grid-column: 3;
-  align-self: center;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--gapActions);
-}
-
-.magic-line-when {
-  grid-column: 4;
-  justify-self: end;
-  color: var(--textSecondary);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* An opened receipt reads under its sentence, as wide as the line: auto-placed,
-   it would take a free narrow track beside the sentence. */
-.magic-line > .disclosure {
-  grid-row: 2;
-  grid-column: 2 / -1;
-}
-
-/* On a phone the controls drop under the line, so the words keep the width
-   and the time keeps its column. */
-@media (max-width: 600px) {
-  /* Not `auto`: an auto track grows to a long time's one-line width before
-     the sentence gets any. */
-  .magic-lines {
-    grid-template-columns:
-      var(--space-3)
-      minmax(0, 1fr)
-      fit-content(var(--space-16));
-  }
-
-  .magic-line-controls {
-    grid-row: 2;
-    grid-column: 2;
-    justify-content: flex-start;
-  }
-
-  .magic-line > .disclosure {
-    grid-row: 3;
-  }
-
-  .magic-line-when {
-    grid-column: 3;
-  }
-
-  .magic-line-since {
-    white-space: normal;
-    text-align: end;
-  }
-}
-
-/* The done lines fold under their own group head, which already draws the
-   seam a disclosure would draw again. */
-.magic-fold {
-  border-top: 0;
-  padding-top: 0;
-  margin-bottom: 0;
-}
-
-/* The sources the receipt could not read, above the lanes: captions, no bullet. */
-.magic-withheld {
-  list-style: none;
-  margin: 0 0 var(--space-3);
-  padding: 0;
-}
-
-/* An opened line: one row per record, its name and its undo on one line, the
-   fields it moved under it as label and old → new. */
-.magic-records {
-  list-style: none;
-  margin: var(--space-3) 0;
-  padding: 0;
-}
-
-.magic-record + .magic-record {
-  margin-top: var(--space-3);
-}
-
-.magic-record-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  justify-content: space-between;
-}
-
 .magic-changes {
   margin: var(--space-2) 0 0;
 }
@@ -621,10 +393,6 @@
 /* A digest row is a button that is not a Button, so it takes the coarse-pointer
    floor every Button gets from base.css here. */
 @media (pointer: coarse) {
-  .rail-count-go {
-    min-height: max(var(--controlHeight), 44px);
-  }
-
   /* A meeting's title is drawn as text and pressed through a 44px layer. */
   .rail-schedule-what > .btn.btn-link {
     position: relative;
@@ -638,26 +406,6 @@
   }
 }
 
-.magic-line-basis {
-  display: block;
-  color: var(--textSecondary);
-}
-
-/* The deals a run ranked that the overnight pass said nothing about: one
-   plain list under the line that says why, not a heading each. */
-.brief-suggestion-deals {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.brief-morning > .brief-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
 /* Done for you: one card per deal. A card's changes run down one line of
    steps, newest first, and its verbs close it. Only the open card shows its
    steps. */
@@ -734,7 +482,6 @@
   align-items: baseline;
 }
 .brief-done-name {
-  font: var(--fontHeadingXSmall);
   overflow-wrap: anywhere;
 }
 .brief-done-name a {
@@ -873,10 +620,7 @@
   align-items: center;
   gap: var(--gapActions);
 }
-@media (max-width: 640px) {
-  .brief-done-deal {
-    padding: var(--space-4);
-  }
+@container (max-width: 32rem) {
   .brief-done-change {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -900,58 +644,4 @@
   display: inline-block;
   max-inline-size: 100%;
   text-wrap: balance;
-}
-
-/* A small change names its record first on its line, so the record takes no
-   gap of its own before it. */
-.brief-done-small .magic-line-subject {
-  margin-inline-start: 0;
-}
-
-/* The embedded receipt's caveat body stays out of the list when it has none. */
-.brief-done .overviewcard-body > .panel-body:empty {
-  display: none;
-}
-
-.brief-payments-totals {
-  padding-block-end: var(--space-3);
-}
-.brief-payments-totals > p {
-  margin: 0;
-}
-.brief-payments-total {
-  font: var(--fontPlateFigure);
-}
-
-/* ── A decision waiting, as a Home task card ──────────────────────────────
- * The task card's columns plus one for Decide. The staged ring stands where a
- * task has its tick, at the tick's size, so every title starts on one x. */
-.brief-task.magic-approval {
-  grid-template-columns: var(--space-8) minmax(0, 1fr) auto;
-}
-.magic-approval .brief-task-tick > .magic-mark {
-  inline-size: var(--controlIcon);
-  block-size: var(--controlIcon);
-}
-.magic-approval-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-  padding-block-start: var(--space-1);
-}
-.magic-approval-body > .brief-task-title {
-  margin: 0;
-}
-.magic-approval-body > .task-meta {
-  margin-block-start: 0;
-}
-.magic-approval-decide {
-  display: grid;
-  min-block-size: var(--space-8);
-  align-items: center;
-}
-/* After the day's cards, the decisions keep the cards' own interval. */
-.brief-first > .brief-triage {
-  margin-block-start: calc(var(--space-3) - var(--space-4));
 }

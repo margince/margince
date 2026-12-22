@@ -156,13 +156,14 @@ func TestRecordAffordancesShareAuthorityOnStoreReads(t *testing.T) {
 // A contact page adds three: the reader's identities, the next tasks and the
 // source records. A deal page adds one, the currency and day of its base amounts.
 // The company page adds one that reads the dormancy ladder its rows' rungs use.
+// A lead read adds six for the review advice its row carries.
 var recordReadCost = struct {
 	contact, company, deal, contactPage, companyPage, dealPage [2]int64
 	lead, project, leadPage, projectPage                       [2]int64
 }{
 	contact: [2]int64{17, 17}, company: [2]int64{13, 13}, deal: [2]int64{10, 10},
 	contactPage: [2]int64{15, 15}, companyPage: [2]int64{13, 13}, dealPage: [2]int64{9, 9},
-	lead: [2]int64{6, 8}, project: [2]int64{5, 7}, leadPage: [2]int64{7, 9}, projectPage: [2]int64{4, 6},
+	lead: [2]int64{12, 14}, project: [2]int64{5, 7}, leadPage: [2]int64{13, 15}, projectPage: [2]int64{4, 6},
 }
 
 type recordWriteGrants struct {

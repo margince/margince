@@ -11,7 +11,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/companyscan"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -26,10 +27,10 @@ func TestScanFailuresKeepTheirWrittenLanguage(t *testing.T) {
 		{"de", "Es ist kein Worker", "Die Antwort des Modells"},
 	} {
 		t.Run(tc.language, func(t *testing.T) {
-			e := integration.Setup(t)
+			e := recordfixture.Setup(t)
 			at := clocktest.Now(t)
 			now := func() time.Time { return at }
-			integration.SetBaseLanguage(e.Admin(), t, e.Pool, tc.language)
+			testworkspace.SetBaseLanguage(e.Admin(), t, e.Pool, tc.language)
 			company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Original account", &e.Rep1))
 			view := company360Service(e)
 			noWorker := companyscan.NewService(e.Pool, view, view, nil, nil, nil, now, nil)
@@ -44,7 +45,7 @@ func TestScanFailuresKeepTheirWrittenLanguage(t *testing.T) {
 			lane := &failingLane{}
 			var queued []companyscan.Queued
 			svc := scanClocked(e, lane, &queued, now)
-			rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+			rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 			got = readOnce(rep, t, svc, company, &queued)
 			if got.State != crmcontracts.CompanyScanStateDegraded || got.DegradeReason == nil || !strings.HasPrefix(*got.DegradeReason, tc.model) || lane.calls == 0 {
 				t.Fatalf("unusable-model result: %+v", got)
@@ -55,7 +56,7 @@ func TestScanFailuresKeepTheirWrittenLanguage(t *testing.T) {
 				}
 			}
 			original := *got.DegradeReason
-			integration.SetBaseLanguage(e.Admin(), t, e.Pool, "en")
+			testworkspace.SetBaseLanguage(e.Admin(), t, e.Pool, "en")
 			replay, err := svc.Get(rep, company)
 			if err != nil {
 				t.Fatal(err)

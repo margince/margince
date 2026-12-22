@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -44,7 +44,7 @@ func (v *hangUpVault) Delete(ctx context.Context, ws ids.WorkspaceID, ref keyvau
 }
 
 // connectionCredentialRef reads the ref a connection row currently names.
-func connectionCredentialRef(t *testing.T, e *integration.SearchEnv, connID ids.UUID) string {
+func connectionCredentialRef(t *testing.T, e *testworkspace.TwoTeams, connID ids.UUID) string {
 	t.Helper()
 	var ref *string
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -61,7 +61,7 @@ func connectionCredentialRef(t *testing.T, e *integration.SearchEnv, connID ids.
 
 func TestReconnectDeletesSupersededCredentialWhenTheCallerHangsUp(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	vault := newTestKeyvault(t, e)
 	hangUp := &hangUpVault{Vault: vault}
 	registry := newTestCaptureRegistry(e, hangUp)
@@ -89,7 +89,7 @@ func TestReconnectDeletesSupersededCredentialWhenTheCallerHangsUp(t *testing.T) 
 
 func TestDisconnectDeletesTheCredentialWhenTheCallerHangsUp(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	vault := newTestKeyvault(t, e)
 	hangUp := &hangUpVault{Vault: vault}
 	registry := newTestCaptureRegistry(e, hangUp)
@@ -134,7 +134,7 @@ type lifecycleAudit struct {
 
 // connectionAudits reads every audit_log row naming a capture_connection, in
 // occurrence order.
-func connectionAudits(t *testing.T, e *integration.SearchEnv) []lifecycleAudit {
+func connectionAudits(t *testing.T, e *testworkspace.TwoTeams) []lifecycleAudit {
 	t.Helper()
 	var out []lifecycleAudit
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -162,7 +162,7 @@ func connectionAudits(t *testing.T, e *integration.SearchEnv) []lifecycleAudit {
 
 func TestConnectAndDisconnectLeaveAnAttributableAuditRow(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(&authAssertingFake{})
 
@@ -218,7 +218,7 @@ func TestConnectAndDisconnectLeaveAnAttributableAuditRow(t *testing.T) {
 
 // connectionGeneration reads the lifecycle fence a deferred sync or backfill
 // page commits its work against.
-func connectionGeneration(t *testing.T, e *integration.SearchEnv, connID ids.UUID) int {
+func connectionGeneration(t *testing.T, e *testworkspace.TwoTeams, connID ids.UUID) int {
 	t.Helper()
 	var generation int
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -237,7 +237,7 @@ func connectionGeneration(t *testing.T, e *integration.SearchEnv, connID ids.UUI
 // once, and there is no new cycle out at the provider left to fence.
 func TestARetriedDisconnectDoesNotReAuditTheWithdrawal(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(&authAssertingFake{})
 
@@ -276,7 +276,7 @@ func TestARetriedDisconnectDoesNotReAuditTheWithdrawal(t *testing.T) {
 // UPDATE on capture_sync_state raise — the cheapest way to fail Connect AFTER
 // its audit row is written. It is statement-level on purpose: a fresh
 // connection has no sidecar row yet, so a row-level trigger would never fire.
-func refuseSyncStateUpdates(t *testing.T, e *integration.SearchEnv) {
+func refuseSyncStateUpdates(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	ctx := context.Background()
 	if _, err := e.Owner.Exec(ctx, `
@@ -293,7 +293,7 @@ func refuseSyncStateUpdates(t *testing.T, e *integration.SearchEnv) {
 // trace of a connection that never existed.
 func TestAConnectThatFailsLeavesNoAuditRow(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(&authAssertingFake{})
 	refuseSyncStateUpdates(t, e)

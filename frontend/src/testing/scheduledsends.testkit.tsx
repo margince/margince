@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import { vi } from "vitest";
+import { ToastProvider, ToastRegion } from "../design-system/toast";
+import { ScheduledSendsScreen } from "../features/mail/scheduledsends";
+import { browserZone } from "../format/timezone";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
+import {
+  allowedPreview,
+  isPreviewDoor,
+  previewedAddresses,
+} from "./sendpermission.testkit";
+
+export type Send = {
+  id: string;
+  status: "scheduled" | "released" | "sent" | "cancelled" | "held";
+  scheduled_at: string;
+  scheduled_tz: string;
+  scheduled_intent?: { wall_clock: string; timezone: string };
+  subject: string;
+  to: string[];
+  version: number;
+  created_at: string;
+  updated_at: string;
+  held_reason?: string;
+  anchor_activity_id?: string;
+  review_id?: string;
+  review_actions?: string[];
+  delivery_status?: string;
+  delivery_outcome?: string;
+  delivery_reason_code?: string;
+  can_send_again?: boolean;
+  sent_at?: string;
+  activity_id?: string;
+  recipient_countries?: { address: string; country: string | null }[];
+  channel_provider?: string;
+};
+
+// The reader's own zone, whatever machine this runs on. A zone assertion then
+// proves "the zone is named when it is not yours" on any laptop.
+export const readerZone = browserZone();
+
+export const WAITING: Send = {
+  id: "019f7e65-fbf7-7114-b114-40af4af63ae8",
+  status: "scheduled",
+  scheduled_at: "2026-09-01T07:00:00Z",
+  scheduled_tz: readerZone,
+  subject: "The renewal quote",
+  to: ["ceo@acme.test"],
+  version: 3,
+  created_at: "2026-08-20T09:00:00Z",
+  updated_at: "2026-08-20T09:00:00Z",
+};
+
+/** How the engine answers a row's preview, given the addressees it named. */
+export type PreviewFor = (
+  addresses: readonly string[],
+) => ReturnType<typeof allowedPreview>;
+
+/** Every request the screen made, so a test can assert on the write itself. */
+export type Call = {
+  method: string;
+  path: string;
+  body: unknown;
+  ifMatch: string | null;
+};
+
+function json(value: unknown): Response {
+  return new Response(JSON.stringify(value), {
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+async function readCall(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Call> {
+  const request = input instanceof Request ? input : null;
+  const url = new URL(request ? request.url : String(input), "https://test");
+  const headers = new Headers(init?.headers ?? request?.headers);
+  // The client hands `fetch` a Request for a write, so the body is on the
+  // Request rather than on `init`. Read both, or a write's payload reads as
+  // absent and a test asserting on it passes for the wrong reason.
+  let raw = "";
+  if (init?.body) raw = String(init.body);
+  else if (request) raw = await request.clone().text();
+  return {
+    method: init?.method ?? request?.method ?? "GET",
+    path: url.pathname,
+    body: raw === "" ? null : JSON.parse(raw),
+    ifMatch: headers.get("If-Match"),
+  };
+}
+
+export function mountQueue(
+  rows: Send[],
+  preview: PreviewFor = allowedPreview,
+  mailboxes: readonly unknown[] = [],
+  routes: Readonly<Record<string, () => Response | Promise<Response>>> = {},
+) {
+  const calls: Call[] = [];
+  const answer = ({
+    method,
+    path,
+    body,
+  }: Call): Response | Promise<Response> => {
+    const route = routes[`${method} ${path.replace(/^\/v1/, "")}`];
+    if (route) return route();
+    if (path.endsWith("/cancel")) return new Response(null, { status: 204 });
+    if (method === "PATCH") {
+      const moved = rows.find((row) => path.endsWith(row.id));
+      return json({ ...moved, version: (moved?.version ?? 0) + 1 });
+    }
+    if (path.endsWith("/connectors")) return json({ data: mailboxes });
+    if (isPreviewDoor(path)) return json(preview(previewedAddresses(body)));
+    return json(rows);
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const call = await readCall(input, init);
+      calls.push(call);
+      return answer(call);
+    }),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <ToastProvider>
+          <ScheduledSendsScreen />
+          <ToastRegion />
+        </ToastProvider>
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  return { calls };
+}
+
+/** A 409 whose problem body carries the skew code, on the write named. */
+export function mountRefusing(rows: Send[], refuse: "PATCH" | "POST") {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : null;
+      const url = new URL(
+        request ? request.url : String(input),
+        "https://test",
+      );
+      const method = init?.method ?? request?.method ?? "GET";
+      if (method === refuse) {
+        return new Response(
+          JSON.stringify({
+            type: "about:blank",
+            title: "Conflict",
+            status: 409,
+            code: "version_skew",
+            detail: "row version 3 is not the current version",
+          }),
+          {
+            status: 409,
+            headers: { "Content-Type": "application/problem+json" },
+          },
+        );
+      }
+      if (url.pathname.endsWith("/scheduled-sends")) {
+        return new Response(JSON.stringify(rows), {
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (isPreviewDoor(url.pathname)) {
+        return new Response(JSON.stringify(allowedPreview([])), {
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(null, { status: 204 });
+    }),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <ScheduledSendsScreen />
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+}
+
+/** The open Reschedule panel of one message, so a query proves whose picker it drives. */
+export function picker(subject = WAITING.subject) {
+  return within(
+    screen.getByRole("dialog", { name: `${en["sched.move"]}: ${subject}` }),
+  );
+}

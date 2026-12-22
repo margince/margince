@@ -6,6 +6,7 @@ import {
   Modal,
   TextInput,
 } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import {
@@ -253,9 +254,9 @@ export function AddEmploymentModal({
         <ErrorLine error={create.error} />
       </div>
       <div className="actions">
-        <Button onClick={close} disabled={create.isPending}>
+        <DialogCancel onClose={close} disabled={create.isPending}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           variant="primary"
           pending={create.isPending}

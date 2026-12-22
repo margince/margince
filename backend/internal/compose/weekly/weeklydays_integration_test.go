@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 )
 
@@ -22,10 +22,10 @@ var (
 func TestTheWeekChartsOnlyTheRepsOwnWorkPerDay(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	seed := func(kind, direction string, at time.Time, stamp string) {
 		t.Helper()
-		integration.SeedIDRow(t, owner, `
+		testworkspace.SeedIDRow(t, owner, `
 			INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
 			VALUES ($1, $2, 'Day fixture', $3, nullif($4, ''), 'manual', $5)`,
 			kind, at, direction, stamp)
@@ -39,7 +39,7 @@ func TestTheWeekChartsOnlyTheRepsOwnWorkPerDay(t *testing.T) {
 	seed("call", "", weekThursday, mine)
 	seed("call", "", weekThursday, colleague)
 	seed("note", "", weekThursday, mine)
-	integration.SeedIDRow(t, owner, `
+	testworkspace.SeedIDRow(t, owner, `
 		INSERT INTO activity (id, kind, subject, occurred_at, meeting_status, host_user_id, source, captured_by)
 		VALUES ($1, 'meeting', 'Hosted', $2, 'held', $3, 'manual', 'human:' || $4::text)`,
 		weekThursday, e.Rep1, e.Rep3)

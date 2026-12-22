@@ -87,7 +87,6 @@ func textAttachment(mime string) crmcontracts.Attachment {
 	return crmcontracts.Attachment{Filename: "order-form.txt", ContentType: &mime}
 }
 
-// runReading drives one reading and answers what the store recorded.
 func runReading(t *testing.T, store *fakeReadStore, brain documentCompleter) error {
 	t.Helper()
 	if store.claimedAt.IsZero() {
@@ -106,14 +105,13 @@ type scriptedBrain struct {
 func (s scriptedBrain) AttachmentMIMEs() []string { return s.carriage }
 
 func groundedDocumentReply() string {
-	return allFour(
+	return allFields(
 		statedField("name", "Order form", "ORDER FORM"),
 		statedField(modelFieldAmount, "148500.00", "Contract value: EUR 148,500.00"),
 		statedField("currency", "EUR", "Contract value: EUR 148,500.00"),
 		"")
 }
 
-// The ordinary case: a text document, four fields asked for, three grounded.
 func TestAReadingOfATextDocumentStoresWhatItGrounded(t *testing.T) {
 	store := &fakeReadStore{meta: textAttachment("text/plain"), body: uatDocument}
 	brain := scriptedBrain{FakeClient: ai.NewFakeClient().Script(groundedDocumentReply()), carriage: ai.DocumentMIMEs()}
@@ -142,11 +140,9 @@ func TestAReadingOfATextDocumentStoresWhatItGrounded(t *testing.T) {
 	}
 }
 
-// Read it, and it states none of them. A CORRECT answer that must explain
-// itself, or it cannot be told from a broken one.
 func TestADocumentStatingNoneOfThemIsDoneWithAReason(t *testing.T) {
 	store := &fakeReadStore{meta: textAttachment("text/plain"), body: uatDocument}
-	brain := scriptedBrain{FakeClient: ai.NewFakeClient().Script(allFour()), carriage: ai.DocumentMIMEs()}
+	brain := scriptedBrain{FakeClient: ai.NewFakeClient().Script(allFields()), carriage: ai.DocumentMIMEs()}
 
 	if err := runReading(t, store, brain); err != nil {
 		t.Fatalf("Read: %v", err)
@@ -159,8 +155,6 @@ func TestADocumentStatingNoneOfThemIsDoneWithAReason(t *testing.T) {
 	}
 }
 
-// COULD NOT read it is a different answer, and `done` is what the panel renders
-// as "it states none of them" — so an unreadable file must not reach it.
 func TestADocumentThisBindingCannotCarryFailsRatherThanReadingEmpty(t *testing.T) {
 	// A zip is neither text this build can read nor a type any adapter carries.
 	// image/tiff would NOT do here: it matches the `image/*` declaration, so it
@@ -183,10 +177,9 @@ func TestADocumentThisBindingCannotCarryFailsRatherThanReadingEmpty(t *testing.T
 	}
 }
 
-// A binding that carries the type gets the BYTES, not the text.
 func TestACarriedDocumentGoesAsAnInputPart(t *testing.T) {
 	store := &fakeReadStore{meta: textAttachment("application/pdf"), body: "%PDF-1.4 body"}
-	brain := scriptedBrain{FakeClient: ai.NewFakeClient().Script(allFour()), carriage: ai.DocumentMIMEs()}
+	brain := scriptedBrain{FakeClient: ai.NewFakeClient().Script(allFields()), carriage: ai.DocumentMIMEs()}
 
 	if err := runReading(t, store, brain); err != nil {
 		t.Fatalf("Read: %v", err)
@@ -200,8 +193,6 @@ func TestACarriedDocumentGoesAsAnInputPart(t *testing.T) {
 	}
 }
 
-// A reply this site may not act on fails the READING, not the job: retrying
-// would ask the same question of the same document and get the same answer.
 func TestAnUnusableReplyFailsTheReadingWithoutRetrying(t *testing.T) {
 	store := &fakeReadStore{meta: textAttachment("text/plain"), body: uatDocument}
 	brain := scriptedBrain{FakeClient: ai.NewFakeClient().Script(`{"fields":[]}`), carriage: ai.DocumentMIMEs()}
@@ -217,9 +208,6 @@ func TestAnUnusableReplyFailsTheReadingWithoutRetrying(t *testing.T) {
 	}
 }
 
-// A transient fault is the JOB's to retry — and the reading goes back with it.
-// Without the release the row stays running, the retry declines its own claim,
-// and the reading is stranded live with nothing coming for it.
 func TestARetryableFaultReleasesTheReadingBeforeHandingBackTheJob(t *testing.T) {
 	boom := errors.New("object store unreachable")
 	store := &fakeReadStore{meta: textAttachment("text/plain"), openErr: boom}
@@ -236,8 +224,6 @@ func TestARetryableFaultReleasesTheReadingBeforeHandingBackTheJob(t *testing.T) 
 	}
 }
 
-// A document that is gone is terminal, and says so in words a rep can act on
-// rather than a driver string.
 func TestAVanishedDocumentIsTerminalAndReadable(t *testing.T) {
 	store := &fakeReadStore{meta: textAttachment("text/plain"), openErr: apperrors.ErrNotFound}
 
@@ -252,7 +238,6 @@ func TestAVanishedDocumentIsTerminalAndReadable(t *testing.T) {
 	}
 }
 
-// A claim this worker no longer holds is not its reading to work.
 func TestAReadingItCouldNotClaimIsNotWorked(t *testing.T) {
 	store := &fakeReadStore{beginErr: apperrors.ErrConflict}
 
@@ -265,8 +250,6 @@ func TestAReadingItCouldNotClaimIsNotWorked(t *testing.T) {
 	}
 }
 
-// The binding refusing a type it declared is a CONFIGURATION fault, not this
-// document's — so it is refused rather than retried forever.
 func TestABindingRefusingWhatItDeclaredFailsTheReading(t *testing.T) {
 	store := &fakeReadStore{meta: textAttachment("application/pdf"), body: "%PDF"}
 	// Declares PDF; the fake carries nothing, so the wire refuses it.
@@ -280,11 +263,6 @@ func TestABindingRefusingWhatItDeclaredFailsTheReading(t *testing.T) {
 	}
 }
 
-// A document whose bytes are not the type it is stored as is a fault of the
-// DOCUMENT, so the reading fails and stays failed. Retrying would hand the same
-// bytes to the same reader and be refused identically, and a released reading
-// is one the fleet picks up again — which is the shape that turns one unreadable
-// file into a job that never settles.
 func TestADocumentWhoseBytesAreNotItsTypeFailsTheReadingRatherThanRetrying(t *testing.T) {
 	// image/png is a kind the wire carries and the sniffer can check, and the
 	// body is text: exactly the mislabel, arriving the way a real one does.
@@ -321,8 +299,6 @@ var _ = model.ErrAttachmentUnsupported
 // (carriage_test.go); restating the list here would be a copy free to go stale.
 var carriesImagesOnly = []string{"image/*"}
 
-// invoicePDFBytes builds the document this feature reads: an order confirmation
-// whose text the model is expected to quote back.
 func invoicePDFBytes(t *testing.T, lines ...string) string {
 	t.Helper()
 	doc := fpdf.New("P", "mm", "A4", "")
@@ -344,9 +320,6 @@ func pdfAttachment() crmcontracts.Attachment {
 	return crmcontracts.Attachment{Filename: "order-confirmation.pdf", ContentType: &mime}
 }
 
-// The case this lane exists for, at the boundary an operator meets it: a binding on a
-// wire with no document part still reads the PDF, because the PDF stopped being
-// a PDF before the router saw it.
 func TestAPDFOnAWireWithNoDocumentLaneIsReadAsItsOwnText(t *testing.T) {
 	store := &fakeReadStore{
 		meta: pdfAttachment(),
@@ -387,12 +360,6 @@ func TestAPDFOnAWireWithNoDocumentLaneIsReadAsItsOwnText(t *testing.T) {
 // lane, so its presence is what separates the two lanes in a recorded call.
 const attachedSentence = "The document itself is attached to this message."
 
-// The seam the production lane is actually wired through, against a REAL router.
-//
-// Every case above drives a double, which proves what the lane does with an
-// answer but nothing about where the answer comes from — and the wiring is the
-// half that decides whether an operator's `input:` reaches this decision at all.
-// A routerBrain that returned a constant would pass every test above.
 func TestTheDocumentLaneAsksTheRouterItIsBoundTo(t *testing.T) {
 	const pdf = documentPDFMIME
 	brainFor := func(t *testing.T, routing string) routerBrain {
@@ -437,8 +404,6 @@ embeddings: {provider: fake, model: m-embed, dimensions: 8}
 	})
 }
 
-// A model told it is reading extracted text is told so IN the prompt, because
-// the alternative is a reading that reports a layout it was never shown.
 func TestAnExtractedReadingTellsTheModelWhatItIsLookingAt(t *testing.T) {
 	store := &fakeReadStore{
 		meta: pdfAttachment(),
@@ -459,10 +424,6 @@ func TestAnExtractedReadingTellsTheModelWhatItIsLookingAt(t *testing.T) {
 	}
 }
 
-// The ORDER of the lanes. A vendor that opens the document itself sees its
-// layout where extraction sees only characters, so native carriage wins and
-// extraction is what a wire without the lane falls back to — never an
-// improvement applied to one that has it.
 func TestNativeCarriageIsPreferredToExtraction(t *testing.T) {
 	store := &fakeReadStore{
 		meta: pdfAttachment(),
@@ -485,9 +446,6 @@ func TestNativeCarriageIsPreferredToExtraction(t *testing.T) {
 	}
 }
 
-// A scan is a real document somebody can re-send in another form, and saying so
-// is a different answer from "this file is broken". The refusal has to be the
-// one a rep can act on.
 func TestAScannedPDFSaysItHoldsNoTextRatherThanFailingVaguely(t *testing.T) {
 	blank := fpdf.New("P", "mm", "A4", "")
 	blank.AddPage()
@@ -514,11 +472,6 @@ func TestAScannedPDFSaysItHoldsNoTextRatherThanFailingVaguely(t *testing.T) {
 	}
 }
 
-// The bound maxDocumentBytes' own comment states — "refused as a reading rather
-// than truncated, because nothing on the panel would say which half it saw" —
-// applies to the extracted lane too. The text lane already honours it; reading
-// the first 60,000 characters of a contract and reporting `done` is the outcome
-// it exists to refuse.
 func TestAPDFLongerThanOneReadingIsRefusedRatherThanTruncated(t *testing.T) {
 	lines := make([]string, 0, 4000)
 	for range 4000 {
@@ -543,8 +496,6 @@ func TestAPDFLongerThanOneReadingIsRefusedRatherThanTruncated(t *testing.T) {
 	}
 }
 
-// What ingress stored is a HEADER, and a header carries parameters. The same
-// document must not be read or refused depending on which client uploaded it.
 func TestAContentTypeCarryingParametersStillNamesItsLane(t *testing.T) {
 	withParams := "application/pdf; charset=binary"
 	store := &fakeReadStore{
@@ -564,8 +515,6 @@ func TestAContentTypeCarryingParametersStillNamesItsLane(t *testing.T) {
 	}
 }
 
-// A file that claims to be a PDF and is not closes the reading rather than
-// taking the worker down with it.
 func TestAPDFThatCannotBeOpenedClosesTheReading(t *testing.T) {
 	store := &fakeReadStore{meta: pdfAttachment(), body: "%PDF-1.4\nthis is not one"}
 	brain := scriptedBrain{FakeClient: ai.NewFakeClient(), carriage: carriesImagesOnly}

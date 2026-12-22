@@ -7,7 +7,7 @@ import {
   type BulkChangeRequest,
 } from "../../components/bulkchange";
 import { Button, Checkbox } from "../../design-system/atoms";
-import { SelectionBar } from "../../design-system/selectionbar";
+import { SelectionBar, SelectionCount } from "../../design-system/selectionbar";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -16,8 +16,8 @@ import {
   useMarkRowsDone,
   type WorklistRowRef,
 } from "../../lib/worklistdone";
+import { rowIdentity } from "../../lib/worklistrouting";
 import type { WorklistItem } from "./worklist.queries";
-import { rowIdentity } from "./worklist.rowidentity";
 
 // Acting on several Worklist rows at once, in selection mode.
 //
@@ -237,11 +237,7 @@ export function WorklistBulkBar({
   const count = (n: number) => ({ count: formatNumber(n, locale) });
   return (
     <SelectionBar>
-      {rows.length > 0 && (
-        <span className="t-caption">
-          {plural("bulk.selected", rows.length, count(rows.length))}
-        </span>
-      )}
+      {rows.length > 0 && <SelectionCount count={rows.length} />}
       {rows.length < eligible.length && (
         <Button onClick={selectAll}>
           {plural(

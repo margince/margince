@@ -19,7 +19,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -29,8 +30,8 @@ import (
 
 func TestTheCommercialBandReadsThePinnedDealOnlyWhereTheContactSits(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 	newDeal := func(name string) ids.DealID {
 		t.Helper()
 		deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
@@ -77,8 +78,8 @@ func TestTheCommercialBandReadsThePinnedDealOnlyWhereTheContactSits(t *testing.T
 // may not see reads the same as one that does not exist.
 func TestADraftPinnedToADealItCannotGroundOnAnswersNotFound(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 	newDeal := func(name string) ids.DealID {
 		t.Helper()
 		deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
@@ -108,7 +109,7 @@ func TestADraftPinnedToADealItCannotGroundOnAnswersNotFound(t *testing.T) {
 	if err := draftOn(e.Admin(), seated); err != nil {
 		t.Fatalf("drafting on the contact's own deal: %v", err)
 	}
-	noDealGrant := integration.AdminPerms
+	noDealGrant := testworkspace.AdminPerms
 	noDealGrant.Objects = maps.Clone(noDealGrant.Objects)
 	delete(noDealGrant.Objects, "deal")
 	for name, attempt := range map[string]struct {

@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -22,8 +23,10 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -137,13 +140,14 @@ func homeDealsGet(ctx context.Context, handlers attention.Handlers, held string)
 
 func TestTwoSellersWithIdenticalDataGetDifferentHomeTagsAndAPermissionChangeMovesThem(t *testing.T) {
 	t.Parallel()
-	w := newHomeSentenceWorld(t)
-	handlers := attention.NewHandlers(compose.NewAttentionService(w.e.Pool, approvals.NewService(w.e.DB()), func() time.Time { return w.now }))
+	e := integration.Setup(t)
+	now := clocktest.Now(t)
+	handlers := attention.NewHandlers(compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now }))
 	get := func(ctx context.Context, held string) *httptest.ResponseRecorder {
 		return homeDealsGet(ctx, handlers, held)
 	}
-	one := w.e.As(w.e.Rep1, []ids.UUID{w.e.Team1}, w.x.perms)
-	two := w.e.As(w.e.Rep2, []ids.UUID{w.e.Team1}, w.x.perms)
+	one := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	two := e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AccountRepPerms)
 	a, b := get(one, ""), get(two, "")
 	if a.Header().Get("ETag") == "" || a.Header().Get("ETag") == b.Header().Get("ETag") {
 		t.Fatalf("two sellers hold the tags %q and %q, want two different ones", a.Header().Get("ETag"), b.Header().Get("ETag"))
@@ -153,7 +157,7 @@ func TestTwoSellersWithIdenticalDataGetDifferentHomeTagsAndAPermissionChangeMove
 			t.Fatalf("the answer %d carries Cache-Control %q and Vary %q", rec.Code, rec.Header().Get("Cache-Control"), rec.Header().Get("Vary"))
 		}
 	}
-	w.e.WsExec(t, `UPDATE role_assignment SET user_id = user_id WHERE false`)
+	e.WsExec(t, `UPDATE role_assignment SET user_id = user_id WHERE false`)
 	if after := get(one, a.Header().Get("ETag")); after.Code != http.StatusOK || after.Header().Get("ETag") == a.Header().Get("ETag") {
 		t.Fatalf("after a permission change Home answered %d with the tag it already held", after.Code)
 	}
@@ -310,5 +314,125 @@ func TestFoldingDeadBackendsKeepsEverySumAndLeavesLiveBackendsAlone(t *testing.T
 	e.WsExec(t, `SELECT bump_home_day_version(ARRAY[$1::uuid])`, e.Rep1)
 	if raised := (dayVersions{e: e, seats: seats}).read(t); raised["rep1"] == before["rep1"] || raised["rep2"] != before["rep2"] {
 		t.Errorf("after a fold a raise for rep1 gave rep1 %s (was %s) and rep2 %s (was %s)", raised["rep1"], before["rep1"], raised["rep2"], before["rep2"])
+	}
+}
+
+// The tables and their counter columns come from the catalog, so a counter
+// added later fails here until the fold carries it.
+func TestFoldingDeadBackendsKeepsTheSumOfEveryCounterColumn(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	ctx := context.Background()
+	seedDeadBackends := map[string]func(){
+		"home_day_version": func() {
+			e.WsExec(t, `INSERT INTO home_day_version (seller_id, backend) VALUES ($1, 2000000001), ($1, 2000000002), ($2, 2000000001)`, e.Rep1, e.Rep2)
+		},
+		"home_day_version_everyone": func() {
+			e.WsExec(t, `INSERT INTO home_day_version_everyone (backend) VALUES (2000000001), (2000000002)`)
+		},
+	}
+	tables := strings.Split(e.WsScalar(t, `SELECT string_agg(table_name::text, ',' ORDER BY table_name) FROM information_schema.columns
+		WHERE table_schema = current_schema() AND column_name = 'backend' AND table_name::text LIKE 'home_day_version%'`), ",")
+	if len(tables) != len(seedDeadBackends) {
+		t.Fatalf("per-backend counter tables = %v, this test seeds %d", tables, len(seedDeadBackends))
+	}
+	sums := map[string]string{}
+	readSums := func(table string, columns []string, key string) map[string]string {
+		out := map[string]string{}
+		for _, column := range columns {
+			out[column] = e.WsScalar(t, `SELECT COALESCE(string_agg(k || ':' || s, ',' ORDER BY k), '') FROM (SELECT (`+key+`)::text AS k, sum(`+
+				pgx.Identifier{column}.Sanitize()+`)::text AS s FROM `+pgx.Identifier{table}.Sanitize()+` GROUP BY 1) x`)
+		}
+		return out
+	}
+	type counterTable struct {
+		columns []string
+		key     string
+	}
+	counters := map[string]counterTable{}
+	for _, table := range tables {
+		seed, ok := seedDeadBackends[table]
+		if !ok {
+			t.Fatalf("table %s has a backend column, and this test does not seed it", table)
+		}
+		seed()
+		columns := strings.Split(e.WsScalar(t, `SELECT string_agg(column_name::text, ',' ORDER BY column_name) FROM information_schema.columns
+			WHERE table_schema = current_schema() AND table_name = $1 AND data_type = 'bigint' AND column_name <> 'backend'`, table), ",")
+		key := `''`
+		if owner := e.WsScalar(t, `SELECT COALESCE(string_agg(a.attname::text, ',' ORDER BY a.attname), '') FROM pg_index i
+			JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey)
+			WHERE i.indrelid = $1::regclass AND i.indisprimary AND a.attname <> 'backend'`, table); owner != "" {
+			key = pgx.Identifier{owner}.Sanitize()
+		}
+		for step, column := range columns {
+			e.WsExec(t, `UPDATE `+pgx.Identifier{table}.Sanitize()+` SET `+pgx.Identifier{column}.Sanitize()+` = `+
+				pgx.Identifier{column}.Sanitize()+` + $1 WHERE backend >= 2000000000`, step+3)
+		}
+		counters[table] = counterTable{columns: columns, key: key}
+		for column, sum := range readSums(table, columns, key) {
+			sums[table+"."+column] = sum
+		}
+	}
+
+	if err := compose.CompactHomeDayVersion(ctx, e.Pool); err != nil {
+		t.Fatal(err)
+	}
+	for table, counter := range counters {
+		if left := e.WsCount(t, `SELECT count(*) FROM `+pgx.Identifier{table}.Sanitize()+` WHERE backend >= 2000000000`); left != 0 {
+			t.Errorf("%s keeps %d rows of backends that no longer run", table, left)
+		}
+		for column, sum := range readSums(table, counter.columns, counter.key) {
+			if sums[table+"."+column] != sum {
+				t.Errorf("%s.%s summed to %s before the fold and %s after", table, column, sums[table+"."+column], sum)
+			}
+		}
+	}
+}
+
+func TestAnIdleHomeAnswers304FromOneStatementAndACapturedMailChangesTheTag(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	now := clocktest.Now(t)
+	deal := e.SeedDeal(t, "Open inquiry", pipeline, open, &e.Rep1)
+	mail := newHomeMail(t, e, e.Rep1)
+	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
+	handlers := attention.NewHandlers(svc)
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
+	get := func(ctx context.Context, held string) *httptest.ResponseRecorder {
+		return homeDealsGet(ctx, handlers, held)
+	}
+	first := get(reader, "")
+	tag := first.Header().Get("ETag")
+	if first.Code != http.StatusOK || tag == "" {
+		t.Fatalf("the first read answered %d with the tag %q", first.Code, tag)
+	}
+	database.ForgetInstallationProof(e.Pool)
+	metered, meter := database.WithStatementMeter(reader)
+	idle := get(metered, tag)
+	if idle.Code != http.StatusNotModified || idle.Body.Len() != 0 {
+		t.Fatalf("an idle Home answered %d with %d bytes, want 304 and none", idle.Code, idle.Body.Len())
+	}
+	if cost := meter.Cost(); cost.Statements != 1 {
+		t.Fatalf("an idle Home cost %d statements, want 1", cost.Statements)
+	}
+	versions := dayVersions{e: e, seats: map[string]ids.UUID{"rep1": e.Rep1, "rep2": e.Rep2}}
+	before := versions.read(t)
+	if err := e.DB().Tx(reader, func(tx pgx.Tx) error {
+		return runner.RecordDecisionTx(reader, tx, runner.HomeReviewSpec().Name, runner.GrantStateDeclined, nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := moved(before, versions.read(t)); !slices.Equal(got, []string{"rep1"}) {
+		t.Fatalf("declining the review moved %v, want only rep1", got)
+	}
+	changed := get(reader, tag)
+	if changed.Code != http.StatusOK || changed.Header().Get("ETag") == tag {
+		t.Fatalf("declining the review left the old Home in place: %d", changed.Code)
+	}
+	tag = changed.Header().Get("ETag")
+	mail.ask(deal, "I have one more question.", now.Add(-time.Minute))
+	if changed := get(reader, tag); changed.Code != http.StatusOK || changed.Header().Get("ETag") == tag {
+		t.Fatalf("after a captured mail Home answered %d with the tag %q it already held", changed.Code, changed.Header().Get("ETag"))
 	}
 }

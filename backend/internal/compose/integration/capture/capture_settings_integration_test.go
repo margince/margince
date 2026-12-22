@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -33,7 +33,7 @@ import (
 
 // captureSettingsCtx builds a human principal in the env workspace with a
 // specific capture_settings grant.
-func captureSettingsCtx(e *integration.SearchEnv, grant principal.ObjectGrant) context.Context {
+func captureSettingsCtx(grant principal.ObjectGrant) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -47,12 +47,12 @@ func captureSettingsCtx(e *integration.SearchEnv, grant principal.ObjectGrant) c
 
 func TestCaptureSettingsStore(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	store := capturemod.NewSettings(compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 
-	admin := captureSettingsCtx(e, principal.ObjectGrant{Read: true, Update: true})
-	rep := captureSettingsCtx(e, principal.ObjectGrant{Read: true})
-	none := captureSettingsCtx(e, principal.ObjectGrant{})
+	admin := captureSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
+	rep := captureSettingsCtx(principal.ObjectGrant{Read: true})
+	none := captureSettingsCtx(principal.ObjectGrant{})
 
 	auditCount := func() int {
 		var n int
@@ -125,10 +125,10 @@ func TestCaptureSettingsStore(t *testing.T) {
 // none of them.
 func TestTheWebsiteReadingLimitsAreSettingsOnlyTheUpdateGrantChanges(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	store := capturemod.NewSettings(compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
-	admin := captureSettingsCtx(e, principal.ObjectGrant{Read: true, Update: true})
-	rep := captureSettingsCtx(e, principal.ObjectGrant{Read: true})
+	admin := captureSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
+	rep := captureSettingsCtx(principal.ObjectGrant{Read: true})
 
 	got, err := store.Get(rep)
 	if err != nil {
@@ -190,10 +190,10 @@ func TestTheWebsiteReadingLimitsAreSettingsOnlyTheUpdateGrantChanges(t *testing.
 // range is refused.
 func TestTheConfidentialityPassCapIsASettingOnlyTheUpdateGrantChanges(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	store := capturemod.NewSettings(compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
-	admin := captureSettingsCtx(e, principal.ObjectGrant{Read: true, Update: true})
-	rep := captureSettingsCtx(e, principal.ObjectGrant{Read: true})
+	admin := captureSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
+	rep := captureSettingsCtx(principal.ObjectGrant{Read: true})
 
 	got, err := store.Get(rep)
 	if err != nil {
@@ -245,10 +245,10 @@ func TestTheConfidentialityPassCapIsASettingOnlyTheUpdateGrantChanges(t *testing
 // grant saves a change. A value past the ceiling is refused.
 func TestTheOtherPassCapsAreSettingsOnlyTheUpdateGrantChanges(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	store := capturemod.NewSettings(compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
-	admin := captureSettingsCtx(e, principal.ObjectGrant{Read: true, Update: true})
-	rep := captureSettingsCtx(e, principal.ObjectGrant{Read: true})
+	admin := captureSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
+	rep := captureSettingsCtx(principal.ObjectGrant{Read: true})
 
 	got, err := store.Get(rep)
 	if err != nil {

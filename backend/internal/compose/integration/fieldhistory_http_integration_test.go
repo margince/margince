@@ -25,6 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
@@ -102,7 +103,9 @@ func fieldHistoryHTTPEnv(t *testing.T, e *apptest.AppEnv) *Env {
 		t.Fatalf("opening app pool: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	return &Env{Pool: pool, WS: ws}
+	env := new(Env)
+	env.Fixture = testworkspace.Fixture{Pool: pool, WS: ws}
+	return env
 }
 
 // seedHumanFieldHistoryRow seeds a human-actor diff against a REAL seat.

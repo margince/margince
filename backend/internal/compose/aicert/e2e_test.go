@@ -21,6 +21,7 @@ package aicert_test
 // a passing one. The remaining env vars name what to certify.
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -175,7 +176,10 @@ func TestE2ECertify(t *testing.T) {
 		SiteFilter:     os.Getenv("MARGINCE_AICERT_SITE"),
 		ScenarioFilter: os.Getenv("MARGINCE_AICERT_SCENARIO"),
 		CorpusDir:      "corpus",
-		RecordDir:      "records",
+		// MARGINCE_AICERT_THINKING sends each task at that per-task level, and
+		// its records go to MARGINCE_AICERT_RECORD_DIR; Run refuses records/.
+		TaskThinking: os.Getenv("MARGINCE_AICERT_THINKING"),
+		RecordDir:    cmp.Or(os.Getenv("MARGINCE_AICERT_RECORD_DIR"), "records"),
 		// MARGINCE_AICERT_TRACE names a directory for the payload trace
 		// (every candidate+judge request/response, ai_call_payload shape);
 		// unset = no trace. `make e2e-ai` sets it to the repo-root

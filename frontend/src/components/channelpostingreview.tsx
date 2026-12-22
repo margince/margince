@@ -6,7 +6,6 @@ import { type ReactNode, useState } from "react";
 import type { components } from "../api/schema";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
-import { problemMessageOf } from "../lib/problem";
 import {
   CHANNEL_LINK_KEY,
   enablePostsFrom,
@@ -69,7 +68,7 @@ function PostingReviewAfterLink({
       recordType={record.recordType}
       recordId={record.recordId}
       busy={enable.isPending}
-      error={enable.error ? problemMessageOf(enable.error, t) : null}
+      error={enable.error}
       cancelLabel={t("channelPreview.notNow")}
       returnFocusTo={returnFocusTo}
       onClose={onClose}

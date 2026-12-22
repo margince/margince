@@ -1,3 +1,4 @@
+import { DialogCancel } from "../../design-system/dialogcancel";
 import "./reporting.css";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
@@ -227,9 +228,9 @@ export function SaveReportingDialog({
         <ErrorLine error={write.error} />
       </form>
       <div className="actions">
-        <Button variant="ghost" onClick={onClose}>
+        <DialogCancel variant="ghost" onClose={onClose}>
           {t("reporting.cancel")}
-        </Button>
+        </DialogCancel>
         {report && !draftOpen && (
           <Button
             variant="ghost"

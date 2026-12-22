@@ -64,6 +64,7 @@ export const healthCodes: Readonly<Record<string, MessageKey>> = {
   capture_repair_unverified: "health.code.capture_repair_unverified",
   intake_no_refusals: "health.code.intake_no_refusals",
   intake_refused: "health.code.intake_refused",
+  providers_answered: "health.code.providers_answered",
   providers_unobserved: "health.code.providers_unobserved",
   providers_not_configured: "health.code.providers_not_configured",
   providers_blocked: "health.code.providers_blocked",

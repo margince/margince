@@ -14,22 +14,21 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// SweepWorkspaceEmbeddingDrift re-embeds the entities whose embed event the
-// at-least-once bus lost (ADR-0069 §3a, SEARCH-AC-13) in ONE workspace: live
-// entities with non-empty source text and no embedding row under the current
-// identity. It runs ONLY when the configured identity matches what the store
-// is populated under and no fleet-wide reindex job is live — the
-// binding-change case keeps its preview→confirm human consent
-// (embedreindextransport.go); this sweep never touches the binding marker.
-// Idempotent by UpsertEmbedding's content-hash + identity skip-compare, so a
-// concurrent ordinary embed of the same entity costs nothing. Returns how many
-// entities it actually embedded. scope picks the recent rows or every row.
+// SweepWorkspaceEmbeddingDrift re-embeds the live entities whose embed event the
+// bus lost, and returns how many it embedded (ADR-0069).
+// It works only under a matching binding with no reindex running. A binding
+// change keeps its human consent (embedreindextransport.go). A full pass that
+// finishes records its start time, the evidence System health reads.
 func (s *Store) SweepWorkspaceEmbeddingDrift(ctx context.Context, wsID ids.WorkspaceID, embedder Embedder, scope DriftScope) (int, error) {
 	configured, _ := embedder.EmbedIdentity()
 	if configured == "" {
 		return 0, nil
 	}
 
+	started, err := s.startIndexCheck(ctx)
+	if err != nil {
+		return 0, err
+	}
 	// The marker is read before this workspace's pass so a reindex claimed
 	// (or a binding swapped) since the dispatcher enumerated stops this
 	// workspace rather than racing the fleet-wide job. Each workspace now
@@ -48,13 +47,14 @@ func (s *Store) SweepWorkspaceEmbeddingDrift(ctx context.Context, wsID ids.Works
 	// EmbedGen and ReembedWorkspace.
 	wsCtx := systemWorkspaceContext(ctx, wsID.UUID)
 	healed := 0
+	watched := &bindingWatcher{Embedder: embedder, want: configured}
 	for entityType, src := range pendingSources {
 		pendingIDs, err := s.pendingEntityIDs(wsCtx, entityType, src, configured, scope)
 		if err != nil {
 			return healed, err
 		}
 		for _, id := range pendingIDs {
-			fresh, err := s.healEntity(wsCtx, entityType, id, embedder)
+			fresh, err := s.healEntity(wsCtx, entityType, id, watched)
 			if err != nil {
 				return healed, fmt.Errorf("search: drift-sweeping %s %s: %w", entityType, id, err)
 			}
@@ -63,7 +63,10 @@ func (s *Store) SweepWorkspaceEmbeddingDrift(ctx context.Context, wsID ids.Works
 			}
 		}
 	}
-	return healed, nil
+	if scope != DriftFull || watched.moved {
+		return healed, nil
+	}
+	return healed, s.finishIndexCheck(ctx, configured, started)
 }
 
 // healEntity re-reads the entity's CURRENT source text — never the

@@ -8,6 +8,7 @@ package attention
 import (
 	"context"
 	"errors"
+	"log/slog"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -17,19 +18,20 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
 )
 
+const (
+	sourceDealAdvice       = "deal_advice"
+	sourceContactEmployers = "contact_employers"
+)
+
 // DealMoves checks the same deterministic rules as the record, over batched current facts.
 // An absent deal has no verified action to offer; it cannot supply work on its own.
 type DealMoves interface {
 	CurrentMoves(ctx context.Context, dealIDs []ids.UUID) (map[ids.UUID]crmcontracts.DealStatusCardMove, error)
 }
 
-// nameTheStep puts each deal row's already-decided next step onto it.
-//
-// A row that already carries a move keeps it. classifyWaiting names the message
-// a reply would answer, from the row's own id, and that is the more specific
-// answer: it knows WHICH mail is waiting, where the card reasons about the deal
-// as a whole.
-func (s *Service) nameTheStep(ctx context.Context, queue []crmcontracts.WorklistItem) error {
+// A waiting message has a more specific step than the deal as a whole.
+func (s *Service) readingDealMoves(ctx context.Context, queue []crmcontracts.WorklistItem) *crmcontracts.WorklistSourceUnavailable {
+	defer timeStage(ctx, "deal_moves")()
 	if s.dealMoves == nil {
 		return nil
 	}
@@ -47,21 +49,22 @@ func (s *Service) nameTheStep(ctx context.Context, queue []crmcontracts.Worklist
 		return nil
 	}
 	var moves map[ids.UUID]crmcontracts.DealStatusCardMove
-	var err error
-	if s.currentDealMoves != nil {
-		moves = s.currentDealMoves.moves
-	} else {
+	err := s.degradable(ctx, sourceDealAdvice, laneBudget, func(ctx context.Context) error {
+		var err error
 		moves, err = s.dealMoves.CurrentMoves(ctx, wanted)
-	}
-	// A suggested move is an ENRICHMENT of a queue row: a reader who may not
-	// read deals loses the suggestion and keeps the row, which is the answer
-	// this function's own doc already gives for a move naming a record they
-	// may no longer read. Propagating it would fail the whole page instead.
-	if errors.Is(err, apperrors.ErrPermissionDenied) {
-		return nil
-	}
-	if err != nil {
 		return err
+	})
+	if err != nil {
+		reason := crmcontracts.WorklistSourceUnavailableReasonFailed
+		if errors.Is(err, apperrors.ErrPermissionDenied) {
+			reason = crmcontracts.WorklistSourceUnavailableReasonWithheld
+		}
+		rowless := false
+		note := &crmcontracts.WorklistSourceUnavailable{Source: sourceDealAdvice, Reason: reason, ContributesRows: &rowless}
+		if reason == crmcontracts.WorklistSourceUnavailableReasonFailed {
+			slog.Log(ctx, laneFailureLevel(ctx), "current deal advice could not be checked", "error", err)
+		}
+		return note
 	}
 	for i := range queue {
 		id, ok := needsDealMove(queue[i])
@@ -109,6 +112,10 @@ func needsDealMove(item crmcontracts.WorklistItem) (ids.UUID, bool) {
 // Held by: TestAnUnansweredMailReachesTheRowAsAReply and
 // TestAMeetingFollowUpReachesTheRowAsAFreshMessage (dealmoves_test.go)
 func worklistMoveOf(decided crmcontracts.DealStatusCardMove) *crmcontracts.WorklistMove {
+	if reply := decided.FollowUpMove; reply != nil && reply.Basis != nil && decided.BlockedReason == nil &&
+		reply.Action == crmcontracts.WorklistMoveActionDraftReply && reply.Blocker == nil && reply.BlockedReason == nil {
+		return reply
+	}
 	out := &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveAction(decided.Action), Basis: decided.Basis, MailCoverage: decided.MailCoverage, Recommendation: decided.Recommendation}
 	if out.Action == crmcontracts.WorklistMoveActionBringInManager {
 		out.Reason = &decided.Reason

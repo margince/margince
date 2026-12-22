@@ -27,17 +27,9 @@ func (s *Service) CurrentMoves(ctx context.Context, dealIDs []ids.UUID) (map[ids
 // It applies the set-aside and reader-access rules of CurrentMoves to each
 // deal's move, and keeps the deal when its move is dropped.
 func (s *Service) CurrentStandings(ctx context.Context, dealIDs []ids.UUID) (map[ids.UUID]Standing, error) {
-	moves, standings, err := s.readCurrent(ctx, dealIDs, true)
+	_, standings, err := s.readCurrent(ctx, dealIDs, true)
 	if err != nil {
 		return nil, err
-	}
-	for id, standing := range standings {
-		if move, kept := moves[id]; kept {
-			standing.Move = move
-		} else if standing.Move.Action != ActionNone {
-			standing.Move, standing.MoveWithheld = crmcontracts.DealStatusCardMove{Action: ActionNone}, true
-		}
-		standings[id] = standing
 	}
 	return standings, nil
 }
@@ -67,13 +59,7 @@ func (s *Service) readCurrent(ctx context.Context, dealIDs []ids.UUID, withStand
 					return err
 				}
 			}
-			if err := chooseMoves(current, extras, withStandings, out, standings); err != nil {
-				return err
-			}
-			if err := s.withManagerMoves(ctx, tx, current, out); err != nil {
-				return err
-			}
-			return admitCurrentMoves(ctx, tx, out)
+			return s.assessCurrent(ctx, tx, current, extras, true, out, standings)
 		})
 	})
 	if err != nil {
@@ -83,11 +69,10 @@ func (s *Service) readCurrent(ctx context.Context, dealIDs []ids.UUID, withStand
 	return out, standings, nil
 }
 
-// chooseMoves decides each deal's move into out. With standings, each deal's
-// standing goes into standings and focuses the facts its move is chosen from.
-func chooseMoves(current map[ids.UUID]facts, extras map[ids.UUID]standingExtras, withStandings bool,
+func (s *Service) assessCurrent(ctx context.Context, tx pgx.Tx, current map[ids.UUID]facts, extras map[ids.UUID]standingExtras, personal bool,
 	out map[ids.UUID]crmcontracts.DealStatusCardMove, standings map[ids.UUID]Standing,
 ) error {
+	withStandings := extras != nil
 	for id, facts := range current {
 		var standing Standing
 		if withStandings {
@@ -106,10 +91,24 @@ func chooseMoves(current map[ids.UUID]facts, extras map[ids.UUID]standingExtras,
 			out[id] = move
 		}
 	}
+	if err := s.withManagerMoves(ctx, tx, current, out); err != nil {
+		return err
+	}
+	if err := admitCurrentMoves(ctx, tx, out, personal); err != nil {
+		return err
+	}
+	for id, standing := range standings {
+		if move, kept := out[id]; kept {
+			standing.Move = move
+		} else if standing.Move.Action != ActionNone {
+			standing.Move, standing.MoveWithheld = crmcontracts.DealStatusCardMove{Action: ActionNone}, true
+		}
+		standings[id] = standing
+	}
 	return nil
 }
 
-func admitCurrentMoves(ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcontracts.DealStatusCardMove) error {
+func admitCurrentMoves(ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcontracts.DealStatusCardMove, personal bool) error {
 	readable, err := activities.CitedActivityContent(ctx, tx, namedActivities(moves))
 	if err != nil {
 		return err
@@ -118,7 +117,7 @@ func admitCurrentMoves(ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcon
 	if err != nil {
 		return err
 	}
-	setAside, err := MovesSetAside(ctx, tx, moves)
+	setAside, err := withheldMoves(ctx, tx, moves, personal)
 	if err != nil {
 		return err
 	}

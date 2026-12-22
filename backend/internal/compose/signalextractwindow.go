@@ -19,12 +19,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
-	"github.com/margince/margince/backend/internal/platform/mailcopy"
-	"github.com/margince/margince/backend/internal/shared/kernel/calendarmethod"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
-	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 // Read new mail first. Once caught up, walk backwards through older imports.
@@ -150,7 +147,7 @@ func threadWindow(
 		}
 		// The cursor needs the envelope, but no reading or replay may quote a
 		// generated notice as a promise. Leave human calendar replies intact.
-		if calendarmethod.IsInvitation(method) || mailcopy.IsMeetingReminder(message.Subject, textlang.OwnWords(message.Body)) {
+		if activities.CalendarNotice(method, message.Subject, message.Body) {
 			message.Machine, message.Subject, message.Body, remainder = true, "", "", ""
 		}
 		message.UnreadRunes = utf8.RuneCountInString(remainder)

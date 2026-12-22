@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -23,12 +23,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func systemCtx(e *integration.Env) context.Context {
+func systemCtx(e *testworkspace.Fixture) context.Context {
 	return principal.SystemActing(e.Admin(), "system:datatask-test")
 }
 
 // approval stages one approval through the approvals module, as a read does.
-func approval(t *testing.T, e *integration.Env) ids.UUID {
+func approval(t *testing.T, e *testworkspace.Fixture) ids.UUID {
 	t.Helper()
 	id, err := approvals.NewService(e.DB()).Stage(e.AgentCtx(), approvals.StageInput{
 		Kind: "disqualify_lead", ProposedChange: []byte(`{"lead_id":"x"}`),
@@ -42,7 +42,7 @@ func approval(t *testing.T, e *integration.Env) ids.UUID {
 
 // olderSiteRead plants a finished site read whose list sits only in
 // proposal_ids, as every read finished before the keyed table existed.
-func (upgrade) olderSiteRead(t *testing.T, e *integration.Env, list ...ids.UUID) ids.UUID {
+func (upgrade) olderSiteRead(t *testing.T, e *testworkspace.Fixture, list ...ids.UUID) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
 	e.WsExec(t, `INSERT INTO site_read (id, target_kind, seed_url, requested_by, status, proposal_ids)
@@ -51,7 +51,7 @@ func (upgrade) olderSiteRead(t *testing.T, e *integration.Env, list ...ids.UUID)
 }
 
 // olderTranscriptRead plants a finished transcript read the same way.
-func (upgrade) olderTranscriptRead(t *testing.T, e *integration.Env, list ...ids.UUID) ids.UUID {
+func (upgrade) olderTranscriptRead(t *testing.T, e *testworkspace.Fixture, list ...ids.UUID) ids.UUID {
 	t.Helper()
 	activity, id := ids.NewV7(), ids.NewV7()
 	e.WsExec(t, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
@@ -62,7 +62,7 @@ func (upgrade) olderTranscriptRead(t *testing.T, e *integration.Env, list ...ids
 }
 
 // keyed reads one read's keyed rows in position order.
-func keyed(t *testing.T, e *integration.Env, table string, read ids.UUID) []ids.UUID {
+func keyed(t *testing.T, e *testworkspace.Fixture, table string, read ids.UUID) []ids.UUID {
 	t.Helper()
 	column := map[string]string{"site_read_proposal": "site_read_id", "transcript_read_proposal": "transcript_read_id"}[table]
 	var list []ids.UUID
@@ -80,7 +80,7 @@ func keyed(t *testing.T, e *integration.Env, table string, read ids.UUID) []ids.
 // already keyed stays as it was, and a second pass changes nothing.
 func TestTheTaskKeysEveryOlderListAndReplaysAsANoOp(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	u := withArrays(t)
 	first, second, third := approval(t, e), approval(t, e), approval(t, e)
 	gone := ids.NewV7()
@@ -132,7 +132,7 @@ func TestTheTaskKeysEveryOlderListAndReplaysAsANoOp(t *testing.T) {
 // including the reads that hold no list.
 func TestBatchesOfTwoReachEveryRead(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	u := withArrays(t)
 	staged := approval(t, e)
 	var reads []ids.UUID
@@ -162,7 +162,7 @@ func TestBatchesOfTwoReachEveryRead(t *testing.T) {
 // no key is refused.
 func TestTheTaskRollsBackWithItsBatchAndRefusesAMalformedCursor(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	u := withArrays(t)
 	read := u.olderTranscriptRead(t, e, approval(t, e))
 	ctx := systemCtx(e)
@@ -197,8 +197,8 @@ func TestTheTaskRollsBackWithItsBatchAndRefusesAMalformedCursor(t *testing.T) {
 // data tasks may estimate.
 func TestACopyRefusesAHumanAndAnEstimateRefusesAStranger(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	human := e.As(e.Rep1, nil, integration.AdminPerms)
+	e := testworkspace.Setup(t)
+	human := e.As(e.Rep1, nil, testworkspace.AdminPerms)
 	stranger := e.As(e.Rep1, nil, principal.Permissions{})
 	for _, step := range DataTask().Steps {
 		if err := database.WithTx(human, e.Pool, func(tx pgx.Tx) error {
@@ -217,7 +217,7 @@ func TestACopyRefusesAHumanAndAnEstimateRefusesAStranger(t *testing.T) {
 // an empty page that would finish the step.
 func TestACancelledCopyOrCountIsAnError(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	u := withArrays(t)
 	u.olderSiteRead(t, e, approval(t, e))
 	cancelled, cancel := context.WithCancel(systemCtx(e))
@@ -242,9 +242,9 @@ func TestACancelledCopyOrCountIsAnError(t *testing.T) {
 // read stays running, with neither its list nor a keyed row written.
 func TestAFinishNamingAMissingApprovalIsRefused(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	u := withArrays(t)
-	ctx := e.As(e.Rep1, nil, integration.AdminPerms)
+	ctx := e.As(e.Rep1, nil, testworkspace.AdminPerms)
 	missing := []ids.UUID{ids.NewV7()}
 
 	site := ids.NewV7()

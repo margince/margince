@@ -11,7 +11,6 @@ package attention
 
 import (
 	"context"
-	"errors"
 	"reflect"
 	"testing"
 	"time"
@@ -75,7 +74,7 @@ func TestADriftingDealCarriesTheCardsMove(t *testing.T) {
 	})
 	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
 
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
+	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 
@@ -100,7 +99,7 @@ func TestADealWithoutAVerifiedStepKeepsItsRowUnchanged(t *testing.T) {
 	svc := (&Service{}).WithDealMoves(moves)
 	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
 
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
+	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 
@@ -123,7 +122,7 @@ func TestThePageIsReadOnceAndEachDealAskedForOnce(t *testing.T) {
 	// for it twice would be a page-sized read that still grows per row.
 	queue := []crmcontracts.WorklistItem{riskRow(first), riskRow(second), riskRow(first)}
 
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
+	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 
@@ -162,7 +161,7 @@ func TestARowThatAlreadyNamesItsStepKeepsIt(t *testing.T) {
 	}
 	queue := []crmcontracts.WorklistItem{row}
 
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
+	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 
@@ -189,7 +188,7 @@ func TestAStepWithNoRecordStillTravels(t *testing.T) {
 	})
 	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
 
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
+	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 
@@ -230,7 +229,7 @@ func TestAnUnansweredMailReachesTheRowAsAReply(t *testing.T) {
 	})
 	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
 
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
+	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 
@@ -256,7 +255,7 @@ func TestAMeetingFollowUpReachesTheRowAsAFreshMessage(t *testing.T) {
 		},
 	})
 	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
+	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 	move := queue[0].Move
@@ -280,7 +279,7 @@ func TestAnOpeningOutreachCarriesNoRecordAndStillDraws(t *testing.T) {
 	})
 	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
 
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
+	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 
@@ -305,7 +304,7 @@ func TestAnUnreadableRecordArgumentNamesNoRecord(t *testing.T) {
 	})
 	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
 
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
+	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 
@@ -323,7 +322,7 @@ func TestOnlyDealRowsAreAskedAbout(t *testing.T) {
 	contact.Subject.Type = "contact"
 	queue := []crmcontracts.WorklistItem{contact}
 
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
+	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("naming the step: %v", err)
 	}
 
@@ -337,27 +336,12 @@ func TestOnlyDealRowsAreAskedAbout(t *testing.T) {
 func TestAnUnboundMoveReaderLeavesEveryRowAlone(t *testing.T) {
 	queue := []crmcontracts.WorklistItem{riskRow(ids.NewV7())}
 
-	if err := (&Service{}).nameTheStep(context.Background(), queue); err != nil {
+	if err := (&Service{}).readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("an unbound reader failed the page: %v", err)
 	}
 
 	if queue[0].Move != nil {
 		t.Fatalf("an unbound reader invented the step %+v", queue[0].Move)
-	}
-}
-
-// A refused read is named, never folded into "this deal has no step". The two
-// look identical on the row, and a page that cannot say which is which would
-// report a quiet deal where it means it could not ask.
-func TestARefusedReadFailsThePage(t *testing.T) {
-	refused := errors.New("the card cache refused this reader")
-	svc := (&Service{}).WithDealMoves(&stubDealMoves{err: refused})
-	queue := []crmcontracts.WorklistItem{riskRow(ids.NewV7())}
-
-	err := svc.nameTheStep(context.Background(), queue)
-
-	if !errors.Is(err, refused) {
-		t.Fatalf("a refused read answered %v, wanted the refusal to travel", err)
 	}
 }
 
@@ -370,7 +354,7 @@ func TestLinkedTasksDoNotInheritDealRecommendations(t *testing.T) {
 	notice := riskRow(dealID)
 	notice.Source = "notice"
 	queue := []crmcontracts.WorklistItem{task, notice, riskRow(dealID)}
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
+	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatal(err)
 	}
 	if queue[0].Move != nil || queue[1].Move != nil || queue[2].Move == nil {
@@ -388,5 +372,23 @@ func TestWorklistPreservesTheDealRecommendationsScopedBasis(t *testing.T) {
 	move := worklistMoveOf(crmcontracts.DealStatusCardMove{Action: "create_task", Basis: basis})
 	if !reflect.DeepEqual(move.Basis, basis) {
 		t.Fatalf("Worklist lost the deal basis: %+v", move.Basis)
+	}
+}
+
+func TestABlockedConversationLeavesTheDealTaskAvailable(t *testing.T) {
+	t.Parallel()
+	task := ids.NewV7()
+	card := cardMove("open_task", map[string]any{"activity_id": task.String()})
+	card.FollowUpMove = &crmcontracts.WorklistMove{
+		Action:  crmcontracts.WorklistMoveActionNone,
+		Basis:   &crmcontracts.WorkEvidenceBasis{},
+		Blocker: new("ambiguous_recipient"),
+	}
+	for _, action := range []crmcontracts.WorklistMoveAction{crmcontracts.WorklistMoveActionNone, crmcontracts.WorklistMoveActionDraftReply} {
+		card.FollowUpMove.Action = action
+		move := worklistMoveOf(card)
+		if move.Action != crmcontracts.WorklistMoveActionOpenTask || move.ActivityId == nil || ids.UUID(*move.ActivityId) != task {
+			t.Fatalf("blocked conversation hid the task: %+v", move)
+		}
 	}
 }

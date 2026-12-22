@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, Suspense, useId, useState } from "react";
-import { Button, Modal } from "../design-system/atoms";
+import {
+  type ComponentProps,
+  type ReactNode,
+  Suspense,
+  useId,
+  useState,
+} from "react";
+import { Button, type ButtonVariant, Modal } from "../design-system/atoms";
 import {
   DrawerBody,
   DrawerFoot,
@@ -25,8 +31,10 @@ export function LogActivityAction({
   entityType,
   entityId,
   askedKind,
+  initialDraft,
   openOnMount,
   triggerIcon,
+  triggerVariant,
   disabled,
   disabledReasonId,
   onClose,
@@ -38,12 +46,14 @@ export function LogActivityAction({
   entityId?: string;
   // A suggestion opens the kind it already asked for.
   askedKind?: OpeningKind;
+  initialDraft?: ComponentProps<typeof LogActivityForm>["initialDraft"];
   // Rendered already open, with no trigger button, for a caller that is itself
   // the trigger (a suggestion's action) rather than a toolbar offering the verb.
   openOnMount?: boolean;
   // The glyph beside the trigger's words, `aria-hidden` at the call site: a
   // verb is found by its shape first. Optional: `openOnMount` draws no trigger.
   triggerIcon?: ReactNode;
+  triggerVariant?: ButtonVariant;
   // Blocks the press with no explanation, for a caller whose grant has not
   // resolved yet. A refusal the server has not decided is worse than a quiet
   // control. It is apart from `disabledReasonId` so a caller can tell the two.
@@ -76,6 +86,7 @@ export function LogActivityAction({
     <>
       {!openOnMount && (
         <Button
+          variant={triggerVariant}
           disabled={disabled}
           reasonId={disabledReasonId}
           onClick={() => setOpen(true)}
@@ -109,6 +120,7 @@ export function LogActivityAction({
               entityType={entityType}
               entityId={entityId}
               askedKind={askedKind}
+              initialDraft={initialDraft}
               frame={(body, submit) => (
                 <>
                   <DrawerBody>{body}</DrawerBody>

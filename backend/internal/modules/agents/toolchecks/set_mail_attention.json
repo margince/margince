@@ -1,0 +1,11 @@
+{
+  "verb": "set_mail_attention",
+  "checks": [
+    "activity.read",
+    "activity.update"
+  ],
+  "takes": [
+    "activity",
+    "imported_email"
+  ]
+}

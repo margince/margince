@@ -24,6 +24,7 @@ describe("noticeFamily", () => {
     expect(noticeFamily("coach_nudge")).toBe("nudge");
     expect(noticeFamily("ownership_request_made")).toBe("access");
     expect(noticeFamily("edit_access_granted")).toBe("access");
+    expect(noticeFamily("mail_share_shared")).toBe("access");
     expect(noticeFamily("booking_moved")).toBe("booking");
   });
 });

@@ -282,8 +282,12 @@ func (r *tsReader) processCommands(file string, at int, callee string, args []st
 	}
 	if len(rest) > 0 && strings.HasPrefix(strings.TrimSpace(rest[0]), "[") {
 		elements, _ := callArgs(strings.TrimSpace(rest[0]), 0)
-		for _, element := range elements {
-			tail = append(tail, r.argumentValues(file, at, element)...)
+		for i, element := range elements {
+			values, listed := r.argumentValues(file, at, element)
+			if !listed && i < len(elements)-1 {
+				r.mark("a spread the census cannot list, so each argument after it may sit elsewhere")
+			}
+			tail = append(tail, values...)
 		}
 		rest = rest[1:]
 	}
@@ -293,20 +297,21 @@ func (r *tsReader) processCommands(file string, at int, callee string, args []st
 	return commands, tail, firstArg(rest)
 }
 
-func (r *tsReader) argumentValues(file string, at int, element string) [][]pathValue {
+// argumentValues is each argument an element of a list hands a command. listed
+// is false for a spread whose count of arguments the census cannot tell.
+func (r *tsReader) argumentValues(file string, at int, element string) (values [][]pathValue, listed bool) {
 	spread, isSpread := strings.CutPrefix(strings.TrimSpace(element), "...")
 	if !isSpread {
-		return [][]pathValue{r.eval(file, at, element, 0)}
+		return [][]pathValue{r.eval(file, at, element, 0)}, true
 	}
 	elements, ok := r.spreadElements(file, at, spread, 0)
 	if !ok {
-		return nil
+		return nil, false
 	}
-	var out [][]pathValue
 	for _, item := range elements {
-		out = append(out, r.eval(file, at, item, 0))
+		values = append(values, r.eval(file, at, item, 0))
 	}
-	return out
+	return values, true
 }
 
 // A cluster ending in t takes the next word as its directory. A t with more after

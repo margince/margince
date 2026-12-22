@@ -9,7 +9,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/companyscan"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,7 +24,7 @@ import (
 // scan's language on both sides.
 func TestAScanOpenedInGermanAndReadByTheWorkerIsCurrent(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	message := seedInboundAsk(t, e, company.UUID, "workspace", databaseNow(t, e))
 	subject := systemtext.Literal("automation.new_lead")
@@ -37,7 +38,7 @@ func TestAScanOpenedInGermanAndReadByTheWorkerIsCurrent(t *testing.T) {
 	lane := &quotingLane{messageID: message.String(), quote: "wants to see a sample of the driver reports"}
 	var queued []companyscan.Queued
 	svc := scanClocked(e, lane, &queued, databaseClock(t))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	german := systemtext.WithLocale(rep, textlang.German)
 
 	if _, err := svc.Ensure(german, company, false); err != nil {

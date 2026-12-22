@@ -1,6 +1,8 @@
+import { Plus } from "lucide-react";
 import { type ComponentProps, useRef } from "react";
 import { useSuggestionGhosts } from "../../components/dealsuggestion";
 import { rosterOwnerNaming } from "../../components/entityref";
+import { EmptyCreateLink } from "../../components/recordlist";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { TallyLine } from "../../design-system/listhead";
@@ -18,6 +20,8 @@ import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { translate, translatePlural, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { CREATE_IN_STAGE_PARAM } from "../../lib/createpage";
+import { probabilityReason } from "../../lib/dealprobability";
 import {
   type DealFilters,
   ownerDialParams,
@@ -35,11 +39,10 @@ import { useViewerZone } from "../../lib/viewerzone";
 import type { AdvanceInput, PendingAdvance } from "./deal360/confirmadvance";
 import { ReopenModal } from "./deal360/reopenmodal";
 import type { useAdvanceDeal } from "./dealadvance";
-import { HomeNarrowHead, useBoardNarrow } from "./dealboard.homefilter";
+import { HomeNarrowNone, useBoardNarrow } from "./dealboard.homefilter";
 import type { StageColumnRead, useStageColumns } from "./dealboard.queries";
 import { useCompanyMarks } from "./dealcompanymarks";
 import { DealPipelineBoard } from "./dealpipelineboard";
-import { probabilityReason } from "./dealprobability";
 import type { Company, Deal, Pipeline, Stage } from "./deals";
 import { boardDealCount, buildColumns } from "./deals.columns";
 
@@ -201,19 +204,44 @@ export function DealBoardBody({
   const homeRows = homeRead.rows;
   // The cuts by Home's row narrow the cards drawn. The server's stage totals
   // count every deal, so they stand aside while a cut is on.
-  const board = useBoardNarrow(loadedDeals, homeRows, stageColumns.columns);
+  const board = useBoardNarrow(loadedDeals, homeRows);
   const totals = board.narrowed
     ? new Map()
     : (stageTotalsQuery.data ?? new Map());
   const totalsWords = board.narrowed
     ? t("deals.totalsNoHomeFilter")
     : totalsWithheld && t(totalsWithheld);
+  const openStages = new Set(
+    (effectivePipeline?.stages ?? [])
+      .filter((stage) => stage.semantic === "open")
+      .map((stage) => stage.id),
+  );
   const columnExtras = (column: BoardColumn) => {
     const read = stageColumns.columns.get(column.stage);
+    // A deal is born open, so only an open stage that answered empty offers one.
+    const offersCreate =
+      read?.isPending === false &&
+      !read.isError &&
+      column.deals.length === 0 &&
+      openStages.has(column.stage);
     return (
       <>
         {read && <StageColumnFoot read={read} />}
         {suggestionGhosts(column)}
+        {offersCreate && (
+          <EmptyCreateLink
+            screen="deals"
+            requires={{ object: "deal", action: "create" }}
+            className="board-add"
+            asks={{ [CREATE_IN_STAGE_PARAM]: column.stage }}
+            label={
+              <>
+                <Plus strokeWidth={1.5} aria-hidden="true" />
+                {t("create.deal")}
+              </>
+            }
+          />
+        )}
       </>
     );
   };
@@ -233,7 +261,7 @@ export function DealBoardBody({
                 {t("deals.homeRowsFailed")}
               </ErrorLine>
             )}
-            <HomeNarrowHead rows={homeRows} board={board} />
+            <HomeNarrowNone board={board} />
             <DealPipelineBoard
               cardHref={(deal) => routeHash({ screen: "deals", id: deal.id })}
               zone={readerZone}

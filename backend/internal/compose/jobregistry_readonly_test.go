@@ -22,7 +22,6 @@ func TestTheReadOnlyPeriodRunsCaptureAndHoldsEverythingThatSends(t *testing.T) {
 		"gmail_sync":                   false,
 		"capture_sync":                 false,
 		"graph_watch_renew_connection": false,
-		"capture_trace_sweep":          false,
 		"comms_send_email":             true,
 		"comms_scheduled_send":         true,
 		"notification_email":           true,
@@ -35,7 +34,7 @@ func TestTheReadOnlyPeriodRunsCaptureAndHoldsEverythingThatSends(t *testing.T) {
 		if !ok {
 			t.Fatalf("api/jobs.yaml declares no kind %q", kind)
 		}
-		if got := readOnly.pausedFor(spec)(context.Background()); got != wantPaused {
+		if got := pausedNow(readOnly, spec); got != wantPaused {
 			t.Errorf("%s in the read-only period: paused = %v, want %v", kind, got, wantPaused)
 		}
 	}
@@ -52,4 +51,36 @@ func TestCaptureFallsBackToTheFullPause(t *testing.T) {
 	if !locked.pausedFor(spec)(context.Background()) {
 		t.Error("capture_sync ran under a lock with no capture pause wired")
 	}
+}
+
+// A retention sweep deletes under every lock, so its window holds while nobody
+// can use Margince. Every other kind waits on a full lock.
+func TestRetentionSweepsRunUnderAFullLock(t *testing.T) {
+	locked := &jobRegistry{
+		paused:        func(context.Context) bool { return true },
+		capturePaused: func(context.Context) bool { return true },
+	}
+	cases := map[string]bool{
+		"capture_trace_sweep":   false,
+		"idempotency_retention": false,
+		"stored_object_reap":    false,
+		"privacy_retention":     true,
+		"capture_sync":          true,
+		"webhook_retry":         true,
+	}
+	for kind, wantPaused := range cases {
+		spec, ok := jobs.SpecFor(kind)
+		if !ok {
+			t.Fatalf("api/jobs.yaml declares no kind %q", kind)
+		}
+		if got := pausedNow(locked, spec); got != wantPaused {
+			t.Errorf("%s under a full lock: paused = %v, want %v", kind, got, wantPaused)
+		}
+	}
+}
+
+// pausedNow reads the pause a kind is registered with. No pause never waits.
+func pausedNow(reg *jobRegistry, spec jobs.Spec) bool {
+	paused := reg.pausedFor(spec)
+	return paused != nil && paused(context.Background())
 }

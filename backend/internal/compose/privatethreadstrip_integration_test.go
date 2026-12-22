@@ -348,7 +348,7 @@ func TestTheVerdictJobStripsPrivateThreadFilesOnlyWithAnObjectStore(t *testing.T
 	}
 	ws := company.UUID
 
-	unwired := &counterpartyVerdictWorker{stripper: privateThreadStripperFor(db.Pool(), nil)}
+	unwired := &captureRetentionWorker{stripper: privateThreadStripperFor(db.Pool(), nil)}
 	if err := unwired.stripPrivateThreads(ctx, ctx, ws); err != nil {
 		t.Fatalf("the stage with no object store: %v", err)
 	}
@@ -356,7 +356,7 @@ func TestTheVerdictJobStripsPrivateThreadFilesOnlyWithAnObjectStore(t *testing.T
 		t.Fatalf("files = %+v, want nothing withheld without an object store", files)
 	}
 
-	wired := &counterpartyVerdictWorker{stripper: privateThreadStripperFor(db.Pool(), blob), log: slog.Default()}
+	wired := &captureRetentionWorker{stripper: privateThreadStripperFor(db.Pool(), blob), log: slog.Default()}
 	if err := wired.stripPrivateThreads(ctx, ctx, ws); err != nil {
 		t.Fatalf("the stage: %v", err)
 	}

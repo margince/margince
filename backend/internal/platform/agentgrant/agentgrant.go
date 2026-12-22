@@ -26,10 +26,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// The two answers a rep can give. A row exists only once they have answered,
-// and the absence of one is a third, distinct state — "never asked" — that the
-// product has to be able to tell from a decline, or it asks the declining rep
-// again every night.
+// HomeDefaultLabel is display text. Only the grant row records provenance.
+const HomeDefaultLabel = "Home review (default)"
+
 const (
 	StateGranted  = "granted"
 	StateDeclined = "declined"
@@ -52,8 +51,10 @@ type Answer struct {
 	// can say what a passport HOLDS; only the module that mints them knows what
 	// an agent NEEDS, so the comparison belongs on the reader's side of this
 	// port rather than behind it.
-	PassportScopes []string
-	DecidedAt      time.Time
+	PassportScopes   []string
+	Defaulted        bool
+	DefaultRenewable bool
+	DecidedAt        time.Time
 }
 
 // Store is what the credential-holding module needs from the grant table.
@@ -69,5 +70,5 @@ type Store interface {
 	// RecordAnswerTx writes the acting rep's answer inside the caller's
 	// transaction, replacing any previous one — a rep who declined and later
 	// changes their mind is giving a NEW answer to the same question.
-	RecordAnswerTx(ctx context.Context, tx pgx.Tx, spec, state string, passportID *ids.PassportID) error
+	RecordAnswerTx(ctx context.Context, tx pgx.Tx, answer Answer) error
 }

@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -29,7 +29,7 @@ import (
 func TestTakingBackASnoozeReturnsTheItemToTheQueue(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -47,7 +47,7 @@ func TestTakingBackASnoozeReturnsTheItemToTheQueue(t *testing.T) {
 
 	// ANOTHER REP CANNOT TAKE IT BACK, and learns nothing by trying: the same
 	// existence-hiding not-found every row-scope miss answers.
-	rep2 := b.As(b.Rep2, []ids.UUID{b.Team1}, integration.AdminPerms)
+	rep2 := b.As(b.Rep2, []ids.UUID{b.Team1}, testworkspace.AdminPerms)
 	if _, err := b.engine.MarkUnsnoozed(rep2, item.ID); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("foreign unsnooze → %v, want ErrNotFound (existence-hiding)", err)
 	}

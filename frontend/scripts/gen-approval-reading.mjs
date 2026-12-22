@@ -47,6 +47,7 @@ for (const name of inputs.sort(stable)) {
 }
 const server = await createServer({
   root,
+  cacheDir: join(root, ".tmp", "approval-reading"),
   server: { middlewareMode: true, hmr: false },
   appType: "custom",
 });

@@ -28,24 +28,24 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// routingEnv is a SearchEnv plus a third active rep, so the rotation
+// routingEnv is a teamEnv plus a third active rep, so the rotation
 // has a shape (two owners cannot distinguish round-robin from ping-pong).
 type routingEnv struct {
-	*SearchEnv
+	*teamEnv
 	Rep2   ids.UUID
 	engine *automation.WorkflowEngine
 }
 
 func setupRouting(t *testing.T) *routingEnv {
 	t.Helper()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	rep2 := ids.NewV7()
 	if _, err := e.Owner.Exec(context.Background(),
 		`INSERT INTO app_user (id, email, display_name) VALUES ($1, 'rep2@search.test', 'Rep Two')`,
 		rep2); err != nil {
 		t.Fatal(err)
 	}
-	return &routingEnv{SearchEnv: e, Rep2: rep2, engine: compose.NewWorkflowEngine(e.DB())}
+	return &routingEnv{teamEnv: e, Rep2: rep2, engine: compose.NewWorkflowEngine(e.DB())}
 }
 
 // routeNewLead seeds one unowned lead and dispatches its lead.created
@@ -80,7 +80,7 @@ func TestLeadRoutingRoundRobinIsFairAndCapsAreNeverExceeded(t *testing.T) {
 	t.Parallel()
 	e := setupRouting(t)
 	pool := []ids.UUID{e.Rep1, e.Rep2, e.Rep3}
-	enableLeadRouting(t, e.SearchEnv, map[string]any{
+	enableLeadRouting(t, e.teamEnv, map[string]any{
 		"owners":        []string{e.Rep1.String(), e.Rep2.String(), e.Rep3.String()},
 		"cap_per_owner": 2,
 	})
@@ -144,7 +144,7 @@ func TestLeadRoutingRoundRobinIsFairAndCapsAreNeverExceeded(t *testing.T) {
 func TestLeadRoutingRuleOutranksRotationButNeverTheCap(t *testing.T) {
 	t.Parallel()
 	e := setupRouting(t)
-	enableLeadRouting(t, e.SearchEnv, map[string]any{
+	enableLeadRouting(t, e.teamEnv, map[string]any{
 		"owners":        []string{e.Rep1.String(), e.Rep2.String()},
 		"cap_per_owner": 1,
 		"rules": []map[string]any{
@@ -172,7 +172,7 @@ func TestLeadRoutingRuleOutranksRotationButNeverTheCap(t *testing.T) {
 func TestLeadRoutingLeavesHumanAssignmentsAlone(t *testing.T) {
 	t.Parallel()
 	e := setupRouting(t)
-	enableLeadRouting(t, e.SearchEnv, map[string]any{
+	enableLeadRouting(t, e.teamEnv, map[string]any{
 		"owners": []string{e.Rep1.String()},
 	})
 
@@ -210,7 +210,7 @@ func TestLeadRoutingLeavesHumanAssignmentsAlone(t *testing.T) {
 func TestAnUnroutableLeadRecordsWhyOnItsRun(t *testing.T) {
 	t.Parallel()
 	e := setupRouting(t)
-	enableLeadRouting(t, e.SearchEnv, map[string]any{
+	enableLeadRouting(t, e.teamEnv, map[string]any{
 		"owners":        []string{e.Rep1.String()},
 		"cap_per_owner": 1,
 	})
@@ -246,7 +246,7 @@ func TestAnUnroutableLeadRecordsWhyOnItsRun(t *testing.T) {
 func TestAStoredSourceRoutingRuleStopsWithAnActionableRun(t *testing.T) {
 	t.Parallel()
 	e := setupRouting(t)
-	enableLeadRouting(t, e.SearchEnv, map[string]any{
+	enableLeadRouting(t, e.teamEnv, map[string]any{
 		"owners": []string{e.Rep1.String()},
 		"rules": []map[string]any{
 			{"field": "source", "equals": "event", "owner_id": e.Rep3.String()},

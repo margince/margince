@@ -13,11 +13,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 )
 
 type journalMeterTx struct {
@@ -93,7 +93,7 @@ func TestSourceJournalTransfersEachPendingChangeWithoutRepeatingTheWholeDocument
  SELECT CASE WHEN n=1 THEN $1 ELSE public.uuidv7() END,'Pending journal '||n,'open',$2,$3,'seed','human:old'
  FROM generate_series(1,500) AS n`
 	// The same historical rows the correction task upgrades, before it audits them.
-	integration.SeedBeforeSourceCheck(t, o.owner, "deal", integrationSeed, o.pipeline, o.stage)
+	testdb.SeedBeforeSourceCheck(t, o.owner, "deal", integrationSeed, o.pipeline, o.stage)
 	company := o.e.SeedCompany(t, "Unrelated journal audit", nil)
 	ctx := systemCtx(o.e)
 	transferred := 0

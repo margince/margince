@@ -17,14 +17,15 @@ import (
 	"context"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestAnUnprovenContractEndingStaysASignalWithoutAnAccountConflict(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	e.WsExec(t, `UPDATE company SET status='customer' WHERE id=$1`, company.UUID)
 	seedSignal(t, company.UUID, "contract_ended", "warn", "They wrote that one contract ends.", "2026-05-20T09:00:00Z")
@@ -47,7 +48,7 @@ func TestAnUnprovenContractEndingStaysASignalWithoutAnAccountConflict(t *testing
 // account a permanent card nobody can clear.
 func TestAnEndedContractDoesNotContradictAnEndedRelationship(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, company360SignalPerms)
@@ -82,7 +83,7 @@ func kindsOf(found []crmcontracts.Company360Suggestion) []string {
 // silent rather than leaking its existence through advice.
 func TestTheConflictStaysSilentWithoutTheSignalGrant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 
@@ -90,8 +91,8 @@ func TestTheConflictStaysSilentWithoutTheSignalGrant(t *testing.T) {
 	seedSignal(t, company.UUID, "contract_ended", "warn",
 		"They wrote that the contract ends on 31 July.", "2026-05-20T09:00:00Z")
 
-	// integration.AccountRepPerms carries no signal grant, which is the point.
-	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), company)
+	// This rep cannot read signals.
+	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), company)
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -105,7 +106,7 @@ func TestTheConflictStaysSilentWithoutTheSignalGrant(t *testing.T) {
 // seedSignal writes one open derived signal at a severity and an instant.
 func seedSignal(t *testing.T, company ids.UUID, kind, severity, summary, at string) {
 	t.Helper()
-	if _, err := integration.OwnerConn(t).Exec(context.Background(), `INSERT INTO signal
+	if _, err := testworkspace.OwnerConn(t).Exec(context.Background(), `INSERT INTO signal
 		(id, kind, source_channel, entity_type, entity_id, resolved_company_id,
 		 resolution_state, severity, summary, status, detected_at, source, source_system, captured_by)
 		VALUES ($1, '`+kind+`', 'derived', 'company', '`+company.String()+`',
@@ -120,7 +121,7 @@ func seedSignal(t *testing.T, company ids.UUID, kind, severity, summary, at stri
 // has been sitting there is less news than the one that just arrived.
 func TestTheStripStatesTheWorstOpenSignal(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, company360SignalPerms)
@@ -154,15 +155,15 @@ func TestTheStripStatesTheWorstOpenSignal(t *testing.T) {
 // card is for.
 func TestTheStripStatesNoSignalWithoutTheGrant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 
 	seedSignal(t, company.UUID, "contract_ended", "warn",
 		"They wrote that the contract ends on 31 July.", "2026-05-21T09:00:00Z")
 
-	// integration.AccountRepPerms carries no signal grant, which is the point.
-	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), company)
+	// This rep cannot read signals.
+	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), company)
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}

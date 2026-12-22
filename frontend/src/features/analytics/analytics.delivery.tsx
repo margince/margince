@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { isProjectPhase, PHASE_LABEL } from "../../components/projectform";
 import { AppLink } from "../../design-system/applink";
 import { EmptyState } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
@@ -13,7 +14,6 @@ import { type Locale, usePlural, useT } from "../../i18n";
 import { ENTITY } from "../../lib/entity";
 import { labelFor } from "../../lib/labelfor";
 import { routeHash } from "../../lib/router";
-import { isProjectPhase, PHASE_LABEL } from "../projects/projects.form";
 import {
   BarFigure,
   columnScale,

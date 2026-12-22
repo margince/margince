@@ -121,7 +121,7 @@ describe("CompaniesScreen — industry and size", () => {
   it("draws Industry and Employees by default, the size as its range alone", async () => {
     stubFetch(async () =>
       jsonResponse({
-        data: [{ ...company, industry: "software", size_band: "51-200" }],
+        data: [{ ...company, industry: "software", size_band: "1001-5000" }],
         page: { next_cursor: null, has_more: false },
       }),
     );
@@ -130,6 +130,7 @@ describe("CompaniesScreen — industry and size", () => {
 
     const table = within(screen.getByRole("table"));
     expect(table.getByText("Software")).toBeTruthy();
-    expect(table.getByText("51–200")).toBeTruthy();
+    // A figure column, on the same edge as the counts beside it.
+    expect(table.getByText("1,001-5,000").closest("td")).toHaveClass("lt-num");
   });
 });

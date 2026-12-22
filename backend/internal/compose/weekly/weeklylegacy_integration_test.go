@@ -12,7 +12,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -24,7 +24,7 @@ func TestAWeekFrozenUnderTheQualifiedForecastIsReadBackWhole(t *testing.T) {
 	if err != nil {
 		t.Fatalf("assembling the week: %v", err)
 	}
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	ctx := context.Background()
 	excludedDeal, notCheckedDeal := ids.NewV7(), ids.NewV7()
 	for _, sql := range []string{
@@ -80,7 +80,7 @@ func TestATeamWeekFrozenUnderTheQualifiedForecastKeepsItsMeasure(t *testing.T) {
 	if err != nil {
 		t.Fatalf("assembling the team week: %v", err)
 	}
-	if _, err := integration.OwnerConn(t).Exec(context.Background(), `UPDATE team_weekly_review_outlook
+	if _, err := testworkspace.OwnerConn(t).Exec(context.Background(), `UPDATE team_weekly_review_outlook
 		SET forward_measure = 'qualified_commit_evidence' WHERE team_weekly_review_id = $1`, team.ID); err != nil {
 		t.Fatal(err)
 	}

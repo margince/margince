@@ -39,7 +39,7 @@ func agentOfSeat(seat context.Context, t *testing.T) context.Context {
 func TestAnAgentSetsAndDisconnectsItsUsersMailbox(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
-	seat := seatContext(env.e, env.e.Rep1)
+	seat := seatContext(env.e.Rep1)
 	agent := agentOfSeat(seat, t)
 
 	off := false
@@ -87,7 +87,7 @@ func TestAnAgentSetsAndDisconnectsItsUsersMailbox(t *testing.T) {
 func TestAnAgentListsItsUsersConnectionsAndNoCredential(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
-	seat := seatContext(env.e, env.e.Rep1)
+	seat := seatContext(env.e.Rep1)
 	agent := agentOfSeat(seat, t)
 
 	human, err := env.registry.Connections(seat)

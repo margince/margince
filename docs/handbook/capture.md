@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture backend/internal/compose/capturejobs.go backend/internal/modules/capture/stakeholderbackfill.go backend/internal/modules/capture/pending.go backend/internal/modules/capture/senderoverride.go backend/internal/modules/capture/exclusionstore.go backend/internal/modules/capture/sinkproject.go backend/internal/modules/activities/activityrelink.go backend/internal/modules/activities/dealdecline.go frontend/src/features/records/dealdecline.tsx backend/internal/modules/capture/sinkensure.go backend/internal/modules/capture/sinkdealdecide.go backend/internal/modules/capture/dealrefile.go backend/internal/modules/capture/dealtopic.go backend/internal/modules/capture/dealrecheck.go backend/internal/compose/capturedealtopic.go backend/internal/compose/dealrefiletrigger.go backend/internal/compose/jobs_dealrefile.go backend/internal/modules/capture/threadboundary.go backend/internal/modules/activities/sendthreading.go frontend/src/features/worklist/worklist.domainquestion.tsx frontend/src/features/worklist/worklist.domainreview.tsx backend/internal/modules/contacts/domainquestioncontext.go frontend/src/features/mail/dealstakeholderoffer.tsx -->
+<!-- describes: frontend/src/features/mail/mailattention.tsx backend/internal/modules/activities/mailattention.go frontend/src/features/capture backend/internal/compose/capturejobs.go backend/internal/modules/capture/stakeholderbackfill.go backend/internal/modules/capture/pending.go backend/internal/modules/capture/senderoverride.go backend/internal/modules/capture/exclusionstore.go backend/internal/modules/capture/sinkproject.go backend/internal/modules/activities/activityrelink.go backend/internal/modules/activities/dealdecline.go frontend/src/features/records/dealdecline.tsx backend/internal/modules/capture/sinkensure.go backend/internal/modules/capture/sinkdealdecide.go backend/internal/modules/capture/dealrefile.go backend/internal/modules/capture/dealtopic.go backend/internal/modules/capture/dealrecheck.go backend/internal/compose/capturedealtopic.go backend/internal/compose/dealrefiletrigger.go backend/internal/compose/jobs_dealrefile.go backend/internal/modules/capture/threadboundary.go backend/internal/modules/activities/sendthreading.go frontend/src/features/worklist/worklist.domainquestion.tsx frontend/src/features/worklist/worklist.domainreview.tsx backend/internal/modules/contacts/domainquestioncontext.go frontend/src/features/mail/dealstakeholderoffer.tsx -->
 # Capture: how conversations get into Margince
 
 Nobody should have to copy an email into a CRM by hand. **Capture** is the part of Margince that connects to your mailbox, your calendar and your chat. It files what arrives against the right contacts, their companies and projects. Connecting a mailbox or calendar, and importing your older mail, is its own page: [Connecting your mailbox and calendar](connecting-mail-and-calendars.md).
@@ -9,7 +9,8 @@ Email gets into Margince through a mailbox you connect at **Settings → Connect
 There is no shared address to forward to and no step to copy and paste. Mail between colleagues is not stored by default. Forward a customer's email to your connected address to file it on their timeline as your own, never as a reply.
 
 An admin can choose sources for [internal mail about work](who-can-see-an-email.md#mail-between-colleagues). Other mail follows the usual rules, and senders judged to be newsletters, automated tools or spam create no contact.
-For older mail, choose **Import older email** in the account's menu; to see what happened to one message, open **Settings → Connections → Activity**.
+
+If your admin enables **My email category**, open an email you imported in the contact’s history to see why it was sorted. With edit access, choose a category or **Clear my choice** to undo it. This leaves sharing and accepted tasks alone. For older mail, choose **Import older email** in the account's menu. To check one message, open **Settings → Connections → Activity**.
 
 ### How do I see emails I sent from Outlook or Gmail in Margince?
 Emails you send from Outlook or Gmail itself are captured into Margince too. A connected Gmail or Outlook mailbox is read in your inbox and your sent mail. So each sent message lands on the contact timelines of its recipients, marked **Sent**.
@@ -21,8 +22,7 @@ Mail sent only to colleagues is not stored unless an admin chose that source for
 
 A captured message passes four stages, in order.
 
-**1. The connector picks it up.** Some things never leave the connector, such as a chat reaction
-or a message your own mail rules filtered. Those never reach Margince at all.
+**1. The connector picks it up.** Some things never leave the connector, such as a chat reaction or a message your own mail rules filtered. Those never reach Margince at all.
 
 **2. The first check.** Margince confirms the message follows the expected format,
 is within size limits, and comes from a source that stands behind the addresses on it.
@@ -346,7 +346,7 @@ To correct what Margince decided about a sender, open **Settings → Connections
 1. Open **Settings**, then **Connections**, then **Activity**, and go down to **Sender decisions**.
 2. Find the address; the **Decision** column shows what was decided. **Contact** opens the contact that holds the address. **Messages** counts your stored mail with it. **Last seen** is when the newest of those arrived or went out.
 3. Open its **…** (**Actions**) menu and choose **Mark as business**, or choose **Exclude** and confirm **Exclude and destroy**.
-**Exclude** creates no contact and destroys the mail that sender sent into your mailbox; copies a colleague imported stay theirs. Margince still receives their later mail, but hides and destroys it, so it never shows. **Capture exclusions** work earlier: they stop new mail before it is stored. What Margince sorts by itself never writes over a decision you make.
+**Exclude** creates no contact and destroys the mail that sender sent into your mailbox; copies a colleague imported stay theirs. Margince still receives their later mail, but hides and destroys it, so it never shows. **Capture exclusions** work earlier: they stop new mail before it is stored. What Margince sorts by itself never writes over a decision you make. Once a day Margince removes eligible copies of private and hidden messages whose undo window has passed.
 
 A sender Margince judged personal shows as **Private**. No contact is made for that address again, whoever writes. To undo it, choose **Lift: allow contacts again** in its **…** menu. Their mail stays in your mailbox. A colleague who works with the same address keeps their own contact.
 Also called: mark as not spam, whitelist a sender.
@@ -375,11 +375,11 @@ member. "Applies from the next message. Messages already captured stay."
 company for. Each shows what decided it: an AI model, a fixed rule, or a human. Letting a domain
 back in asks the company question again.
 
-**Company questions** (Worklist → Decisions): Margince asks which company a contact works for when
-it cannot tell. The row names the contact and says why. The website could not be read, named no
-company, sent you on to another website, or looks like a mail provider. Hidden contacts are counted,
-never named. Margince suggests a company only when one company you can see fits, and no second one.
-**Confirm** with its name links that company; contacts at another company keep theirs.
+**Company questions** (Worklist → Decisions, and **Other work** on **Home**): Margince asks which
+company a contact works for when it cannot tell. It says why: the site could not be read, named no
+company, forwards to another site, or looks like a mail provider. Hidden contacts are counted, never named.
+A company is suggested only when one company you can see and edit fits, with the reason. **Confirm**
+with its name links it; contacts at another company keep theirs. A refused link says why.
 
 **Choose another** opens one row per answer: search, **Create company**, read the site again, or
 **Not now**. **Stop capturing in your mailboxes** is there and in the row's **⋯** menu.
@@ -394,7 +394,7 @@ only you see until their sender is decided. Each says if it waits on Margince or
 contact, which archives it and keeps its mail. Mail and meetings from before the removal do not create it again. An administrator sees only how many there are.
 
 **Mail not shared with the team** (Settings → Connections → Activity) lists the threads your mailbox holds
-back now. Each shows the reason and its outside addresses. No action is needed. To share one,
-search for it and choose **Preview and change sharing**.
+back now, with the reason and outside addresses. No action is needed. Each row offers **Share with the team** and **Keep private**; tick rows or **Select all** to answer many at once.
+**Review one by one** shows each mail in turn: press **S** to share, **K** to keep private, or the right arrow to skip. **Undo** after a share keeps those threads private again. A contact the share already made visible stays visible.
 
 Three settings decide who may read captured mail. **Mail visibility** is in each mailbox's settings in Settings → Connections. **Private correspondence** is on a contact's or company's page. **Mail sharing and sync** is in Settings → Mail capture, for administrators only. They are explained in [Who can see an email](who-can-see-an-email.md), together with whose capture activity you can see.

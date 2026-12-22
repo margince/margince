@@ -227,7 +227,7 @@ Every seat can read all of them. All but one are for Admin and Ops to change, so
 
 ## AI usage, AI models and AI call log
 
-The AI group in Settings has the pages **AI models**, **AI tool access**, **AI usage** and **AI call log**. **AI models** has the tabs **Providers**, **Model tiers**, **AI tasks**, **Prices** and **Rules**. **AI usage** has **Allowance**, **Agent limits** and **Spend**.
+The AI group in Settings has the pages **AI models**, **AI tool access**, **AI usage** and **AI call log**. **AI models** has the tabs **Providers**, **Model tiers**, **AI tasks**, **Prices** and **Rules**. **AI usage** has **Allowance**, **Agent limits** and **Spend**. Under **Spend**, **Private mail assessment** counts decision calls and review calls for each month. **Review calls** includes **Cached reviews**. One email can need several calls, and the counts do not show how often the model was right.
 
 **Model routing**, on **AI models**, shows which model does each kind of work, listed by activity. What you see is the current setting; **AI call log** shows what ran. Settings that several kinds of work share sit under **Advanced**, and changing one can move several kinds of work at once. Prices show the cost of the text sent in and the text that comes back, per million tokens. To know where data goes and what it costs, check the model and provider shown on each row, not the tier name.
 
@@ -333,10 +333,10 @@ A canceled run is not a failed run. Deleted runs do not prove the work is done. 
 **System health > Schedules and sending** holds background schedules and mail send limits. Edits use the page save bar. The read-only [Configuration](configuration.md) page is separate. Moving to another view asks you to save a draft first. **Search settings** opens the view with the control you asked for.
 
 - **Data import**: a ZIP of CSV files, or one CSV, of companies, contacts, leads, deals and activities. The limit is 10 MB unless the installation sets another. Nothing is written until you check the test run.
-- **Search index**: building the index again, behind search and behind what the AI finds.
+- **Search index**: building the index again, behind search and behind what the AI finds. The **Search** check passes when a daily check in the last 48 hours went through the whole index and added what was missing. After you build the index again, it waits for the next daily check.
 - **Data updates**: progress and controls for background changes. Work that needs review waits until an authorized user starts it. A step marked **Done, action needed** finished but left records for someone. It says why, what to do and how many records are left. Once that is done, choose **Retry** on the step to handle the records again.
 - **Background jobs**: jobs that wait to run, and jobs that failed, by owner. Admin and Ops.
-- **AI provider status**: recorded provider problems. An empty list does not prove that a provider recently answered. See [AI providers](ai-providers.md).
+- **AI provider status**: recorded provider problems. An empty list does not prove that a provider recently answered. The **AI availability** check passes when no provider is blocked and at least one model tier in use answered its last call. That call must be from the last 7 days. See [AI providers](ai-providers.md).
 - **Mail capture checks**: connections that need attention, with the member, mailbox, condition and last good sync. Admin and Ops see no messages here.
   It also shows when each background pass last worked, contacts and threads waiting in each mailbox, and meetings held back.
   Counts are shown to the same readers as Background jobs; contacts, threads and messages stay with their mailbox owner.

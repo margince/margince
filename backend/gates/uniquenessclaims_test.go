@@ -480,8 +480,8 @@ func TestTheRegisterHoldsNoEntryThatIsNoLongerAClaim(t *testing.T) {
 // moved and whether the tree moved with it.
 var shapeCensus = map[string]int{
 	"cannot-drift":   138,
-	"once":           142,
-	"one-of-a-kind":  130,
+	"once":           140,
+	"one-of-a-kind":  129,
 	"is-every-named": 80,
 	"only-noun":      9,
 	"no-second":      9,

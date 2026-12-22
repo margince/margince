@@ -9,7 +9,6 @@ import userEvent from "@testing-library/user-event";
 import { isValidElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AbsentCell } from "../design-system/listtable";
-import { ABSENT } from "../format/absent";
 import { LocaleProvider, type Translator, translate, useT } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { emptyPage, type Row, render } from "../testing/listquery.testkit";
@@ -93,23 +92,13 @@ describe("one record list, three record types", () => {
 });
 
 describe("an empty date cell", () => {
-  afterEach(cleanup);
-
-  // The same mark the other empty cells show, so a blank cell never reads as
-  // a value that failed to load.
-  it("shows the absent mark for a row with no last activity and no created date", () => {
+  // Nothing of its own, so the table draws the one mark every empty cell
+  // takes and a phone row leaves it out.
+  it("leaves a row with no last activity and no created date to the table", () => {
     const row = { last_activity_at: null };
     const created = createdColumn<typeof row>(t, "en", "UTC");
-    renderNode(
-      <>
-        <p data-testid="last">
-          {lastActivityCell<typeof row>("en", "UTC")(row)}
-        </p>
-        <p data-testid="created">{created.cell(row)}</p>
-      </>,
-    );
-    expect(screen.getByTestId("last").textContent).toBe(ABSENT);
-    expect(screen.getByTestId("created").textContent).toBe(ABSENT);
+    expect(lastActivityCell<typeof row>("en", "UTC")(row)).toBeNull();
+    expect(created.cell(row)).toBeNull();
   });
 });
 
@@ -184,12 +173,12 @@ describe("the Owner column", () => {
 });
 
 describe("the Signal column", () => {
-  type Facts = { id: string; quiet: boolean };
+  type Facts = { id: string; quiet: boolean; last_activity_at?: string | null };
   const column = signalColumn<Facts>(
     t,
     "Europe/Berlin",
     (row) => (row.quiet ? { kind: "neverTouched" } : null),
-    { key: "lastActivity", sort: "last_activity_at" },
+    { key: "lastActivity" },
   );
 
   it("keeps the key and sort of the column it replaced, under its own header", () => {
@@ -199,6 +188,19 @@ describe("the Signal column", () => {
       header: "Signal",
       holds: "signal",
     });
+  });
+
+  it("orders by the last touch, whatever signal the row shows", () => {
+    expect(
+      column.sortValue?.({ id: "r1", quiet: false, last_activity_at: null }),
+    ).toBeNull();
+    expect(
+      column.sortValue?.({
+        id: "r1",
+        quiet: true,
+        last_activity_at: "2026-03-02",
+      }),
+    ).toBe("2026-03-02");
   });
 
   it("draws what the row's decider says", () => {

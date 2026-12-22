@@ -321,7 +321,7 @@ export function companyCreateFields(
       type: "select",
       options: SIZE_BAND_OPTIONS.map((band) => ({
         value: band,
-        label: formatSizeBand(t, band),
+        label: formatSizeBand(t, band, locale),
       })),
     },
     ...COMPANY_REACH_FIELDS,
@@ -383,7 +383,7 @@ export function companyEditFields(
       type: "select",
       options: SIZE_BAND_OPTIONS.map((band) => ({
         value: band,
-        label: formatSizeBand(t, band),
+        label: formatSizeBand(t, band, locale),
       })),
     },
     ...COMPANY_REACH_FIELDS,

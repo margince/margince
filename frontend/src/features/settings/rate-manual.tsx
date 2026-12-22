@@ -8,6 +8,7 @@ import type { components } from "../../api/schema";
 import { Button, Field, Modal, TextInput } from "../../design-system/atoms";
 import { ComboBox } from "../../design-system/combobox";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -265,9 +266,9 @@ export function PriceForm({
   );
   const actions = (
     <>
-      <Button variant="ghost" onClick={onCancel}>
+      <DialogCancel variant="ghost" onClose={onCancel}>
         {t("create.cancel")}
-      </Button>
+      </DialogCancel>
       <Button
         variant="primary"
         pending={save.isPending}

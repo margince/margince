@@ -18,7 +18,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -51,9 +51,9 @@ func maskedRep() principal.Permissions {
 // seedTwoPricedDeals puts one deal the reader owns and one another team's on
 // the same account, both priced the same, so any difference in what comes back
 // is the mask and not the money.
-func seedTwoPricedDeals(t *testing.T, e *integration.Env, status string) (company ids.UUID, mine, theirs ids.UUID) {
+func seedTwoPricedDeals(t *testing.T, e *recordfixture.Env, status string) (company ids.UUID, mine, theirs ids.UUID) {
 	t.Helper()
-	pipelineID, stage, _ := integration.DealFixture(t, e)
+	pipelineID, stage, _ := recordfixture.DealFixture(t, e)
 	company = e.SeedCompany(t, "Brandt GmbH", nil)
 	mine = e.SeedDeal(t, "Mine", pipelineID, stage, &e.Rep1)
 	theirs = e.SeedDeal(t, "Theirs", pipelineID, stage, &e.Rep3)
@@ -75,7 +75,7 @@ func seedTwoPricedDeals(t *testing.T, e *integration.Env, status string) (compan
 // whole, and it reappears without anything on screen saying it did.
 func TestTheAccountsWonLifetimeExcludesAMaskedDeal(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company, _, _ := seedTwoPricedDeals(t, e, "won")
 
@@ -108,7 +108,7 @@ func TestTheAccountsWonLifetimeExcludesAMaskedDeal(t *testing.T) {
 // not this reader's to see.
 func TestTheAccountsPipelineBandNullsAMaskedAmount(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company, mine, theirs := seedTwoPricedDeals(t, e, "open")
 
@@ -156,7 +156,7 @@ func TestTheAccountsPipelineBandNullsAMaskedAmount(t *testing.T) {
 // order an assertion rather than a coincidence.
 func TestTheConnectionsCardDoesNotRankByAMaskedAmount(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company, mine, theirs := seedTwoPricedDeals(t, e, "open")
 	e.WsExec(t, `UPDATE deal SET amount_minor = $2, amount_minor_base = $2 WHERE id = $1`,
@@ -199,7 +199,7 @@ func currencyMaskedRep() principal.Permissions {
 // amount beside it stays readable.
 func TestTheAccountsPipelineBandNullsAMaskedCurrency(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company, mine, theirs := seedTwoPricedDeals(t, e, "open")
 
@@ -235,7 +235,7 @@ func TestTheAccountsPipelineBandNullsAMaskedCurrency(t *testing.T) {
 // the currency.
 func TestTheAccountsWonLifetimeExcludesADealWhoseCurrencyIsMasked(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company, _, _ := seedTwoPricedDeals(t, e, "won")
 

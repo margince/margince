@@ -149,7 +149,7 @@ func packetWire(
 	if seen.facts {
 		stageID, stageName := openapiUUID(p.Deal.StageID), p.Deal.StageName
 		out.Deal.StageId, out.Deal.StageName = &stageID, &stageName
-		out.Deal.ExpectedCloseDate = wireDate(p.Deal.ExpectedCloseDate)
+		out.Deal.ExpectedCloseDate = WireDate(p.Deal.ExpectedCloseDate)
 		out.Deal.OwnerId, out.Deal.OwnerName = uuidPtr(p.Deal.OwnerID), names.owner
 		for _, st := range p.History {
 			out.History = append(out.History, crmcontracts.LegalReviewPacketStage{StageName: st.StageName, EnteredAt: st.EnteredAt})
@@ -187,7 +187,7 @@ func offerWire(o packetOffer, money bool) *crmcontracts.LegalReviewPacketOffer {
 	out := &crmcontracts.LegalReviewPacketOffer{
 		Id: openapiUUID(o.ID), OfferNumber: o.OfferNumber, Revision: o.Revision,
 		Status: o.Status, Currency: o.Currency,
-		ValidUntil: wireDate(o.ValidUntil), IntroText: o.IntroText, TermsText: o.TermsText, HasPdf: o.HasPDF,
+		ValidUntil: WireDate(o.ValidUntil), IntroText: o.IntroText, TermsText: o.TermsText, HasPdf: o.HasPDF,
 		Lines: make([]crmcontracts.LegalReviewPacketOfferLine, 0, len(o.Lines)),
 	}
 	if money {
@@ -229,7 +229,8 @@ func documentWire(
 	return out, true
 }
 
-func wireDate(t *time.Time) *openapi_types.Date {
+// WireDate preserves calendar dates without a time zone conversion.
+func WireDate(t *time.Time) *openapi_types.Date {
 	if t == nil {
 		return nil
 	}

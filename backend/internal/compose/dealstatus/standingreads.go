@@ -48,7 +48,7 @@ func (s *Service) standingExtrasOf(ctx context.Context, tx pgx.Tx, user ids.User
 	// Mail to an owner who no longer signs in is still owed on their deal. Only
 	// the standing counts it; every other read leaves it to nobody.
 	requests, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Kind: &mail, Limit: &limit, RequestCurrentAsOf: &now, ReadableOnly: true, InactiveDealOwners: away,
+		FactsOnly: true, Kind: &mail, Limit: &limit, RequestCurrentAsOf: &now, ReadableOnly: true, InactiveDealOwners: away,
 	})
 	if err != nil {
 		return nil, err

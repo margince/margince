@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { Button, Field, Modal } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import {
@@ -126,9 +127,13 @@ export function BillingContactModal({
         <ErrorLine error={write.error} />
       </div>
       <div className="actions">
-        <Button variant="ghost" onClick={onClose} disabled={write.isPending}>
+        <DialogCancel
+          variant="ghost"
+          onClose={onClose}
+          disabled={write.isPending}
+        >
           {t("deals.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           onClick={() => {
             // The alert above shows the failure from `isError`; this only stops

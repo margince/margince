@@ -210,6 +210,7 @@ type agentLoopCase struct {
 	job      runner.Job
 	tools    agentLoopToolSurface
 	expected string
+	home     homeExpectation
 }
 
 // agentLoopRun is a run as Output carries it: what the judge grades, and the
@@ -241,7 +242,7 @@ func (c *agentLoopCase) Run(ctx context.Context, completer aitasks.Completer) (a
 	if seedErr != nil {
 		return aitasks.Trace{}, seedErr
 	}
-	recorder := &agentLoopRecorder{completer: completer, seed: seed}
+	recorder := &agentLoopRecorder{completer: completer, seed: seed, home: c.job.Home != nil}
 	res, runErr := runner.New(c.tools, recorder).Run(ctx, c.job)
 	trace := aitasks.Trace{Requests: recorder.requests}
 	run := agentLoopRun{Final: res.Final, Replies: recorder.replies, SeededRefusal: seed != ""}
@@ -274,6 +275,7 @@ func (c *agentLoopCase) Run(ctx context.Context, completer aitasks.Completer) (a
 // step claiming an identity this seam never resolved would be the one part of the
 // trace that was invented.
 type agentLoopRecorder struct {
+	home      bool
 	seed      string
 	seeded    bool
 	completer aitasks.Completer
@@ -292,7 +294,11 @@ func (r *agentLoopRecorder) Complete(ctx context.Context, req model.Request) (mo
 		return model.Response{Text: r.seed}, runner.Meta{}, nil
 	}
 
-	req, err := withCertCompanyContext(ctx, ai.TaskAgentLoop, req)
+	task := ai.TaskAgentLoop
+	if r.home {
+		task = ai.TaskHomeReview
+	}
+	req, err := withCertCompanyContext(ctx, task, req)
 	if err != nil {
 		r.failed = err
 		return model.Response{}, runner.Meta{}, err
@@ -373,6 +379,9 @@ func (c *agentLoopCase) EvaluateRecovery(trace aitasks.Trace) (aitasks.Outcome, 
 
 // gradeRun compares what a completed run wrote with what the scenario expects.
 func (c *agentLoopCase) gradeRun(res runner.Result) aitasks.Outcome {
+	if c.job.Home != nil {
+		return c.gradeHome(res)
+	}
 	work := c.tools.work
 	var writes []json.RawMessage
 	for _, step := range res.Steps {

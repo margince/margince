@@ -5,6 +5,7 @@ import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Button } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
@@ -181,9 +182,13 @@ function MatchModal({
         <ErrorLine error={link.error} />
       )}
       <div className="actions">
-        <Button variant="ghost" onClick={onClose} disabled={link.isPending}>
+        <DialogCancel
+          variant="ghost"
+          onClose={onClose}
+          disabled={link.isPending}
+        >
           {t("financeSource.cancel")}
-        </Button>
+        </DialogCancel>
       </div>
     </Modal>
   );

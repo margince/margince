@@ -18,7 +18,7 @@ import (
 // so a filter matching one row more than that bound must hand out every row.
 func TestFilteredExportHandsOutEveryMatchPastTheListBound(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	total := storekit.PredicateRowLimit + 1
 	if _, err := e.Owner.Exec(t.Context(), `INSERT INTO company (id, display_name, owner_id, industry, visibility, source, captured_by)
 		SELECT gen_random_uuid(), 'Bulk ' || n, $1, 'pharma', 'workspace', 'manual', 'human:x'
@@ -52,7 +52,7 @@ func TestFilteredExportHandsOutEveryMatchPastTheListBound(t *testing.T) {
 // short.
 func TestFilteredExportRefusesASliceLargerThanItCanHold(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	total := storekit.ExportRowLimit + 1
 	if _, err := e.Owner.Exec(t.Context(), `INSERT INTO company (id, display_name, owner_id, industry, visibility, source, captured_by)
 		SELECT gen_random_uuid(), 'Bulk ' || n, $1, 'pharma', 'workspace', 'manual', 'human:x'

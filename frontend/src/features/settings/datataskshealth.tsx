@@ -414,10 +414,11 @@ export function DataTasksHealthCard() {
 }
 
 // Go owns whether work needs intervention; this display mirror only separates
-// unrequested manual work from required progress, using its registration state.
+// manual work nobody has started from required progress. The worker stores a
+// task at version 1 when it registers it, and an approval always raises that.
 function optional(row: Progress) {
   return (
-    row.version === 0 &&
+    row.version <= 1 &&
     row.status !== "done" &&
     row.blocked_reason === "review_required"
   );

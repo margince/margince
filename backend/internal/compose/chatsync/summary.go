@@ -292,16 +292,13 @@ func writtenHere(note crmcontracts.Activity) bool {
 
 // filing is what a note needs besides the summary: the transaction it is
 // written in, the stores, and the link it is filed under.
-type ReconfirmationWriter func(context.Context, pgx.Tx, ids.UUID, ids.Ref, chatsummary.Reconfirmation) error
-
 type filing struct {
-	reconfirm ReconfirmationWriter
-	pool      *pgxpool.Pool
-	store     *chatlinks.Store
-	acts      *activities.Store
-	link      chatlinks.Link
-	root      *chatlinks.RootState
-	digest    string
+	pool   *pgxpool.Pool
+	store  *chatlinks.Store
+	acts   *activities.Store
+	link   chatlinks.Link
+	root   *chatlinks.RootState
+	digest string
 }
 
 // fileNote files the summary as one note on the link's records. It is keyed
@@ -313,16 +310,15 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 	link := f.link
 	system := provenance.ChatSummarySource
 	raw := map[string]any{
-		"provider":       link.Provider,
-		"channel_name":   link.ChannelName,
-		"message_count":  said.count,
-		"ended_at":       said.ended.UTC().Format(time.RFC3339),
-		"url":            said.url,
-		"connection_id":  link.ConnectionID.String(),
-		"link_id":        link.ID.String(),
-		"channel_id":     link.ChannelSlug,
-		"root_id":        said.rootID,
-		"reconfirmation": reply.Reconfirmation,
+		"provider":      link.Provider,
+		"channel_name":  link.ChannelName,
+		"message_count": said.count,
+		"ended_at":      said.ended.UTC().Format(time.RFC3339),
+		"url":           said.url,
+		"connection_id": link.ConnectionID.String(),
+		"link_id":       link.ID.String(),
+		"channel_id":    link.ChannelSlug,
+		"root_id":       said.rootID,
 	}
 	record := linkRecord(link)
 	key := said.key + ":" + record.Type + ":" + record.ID.String()
@@ -375,9 +371,6 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 		}
 		if err == nil && !created && !writtenHere(note) {
 			return errSummaryKeyTaken
-		}
-		if err == nil && f.reconfirm != nil && reply.Reconfirmation != nil && note.ArchivedAt == nil {
-			err = f.reconfirm(ctx, tx, ids.UUID(note.Id), record, *reply.Reconfirmation)
 		}
 		return err
 	})

@@ -4,10 +4,11 @@
 package attention
 
 import (
+	"cmp"
+	"slices"
 	"sort"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // pageFrom cuts the candidates to what one read carries, starting at the offset
@@ -47,6 +48,27 @@ func pageFrom(
 // from whatever the lanes returned.
 func sortByRank(rows []ranked) {
 	sort.SliceStable(rows, func(i, j int) bool { return less(rows[i], rows[j]) })
+	// Preserve the positions of other work and the urgency bands. Comparing
+	// lead positions inside less would make a mixed order non-transitive.
+	var slots []int
+	for i := range rows {
+		if rows[i].leadPosition > 0 {
+			slots = append(slots, i)
+		}
+	}
+	if len(slots) < 2 {
+		return
+	}
+	leads := make([]ranked, len(slots))
+	for i, slot := range slots {
+		leads[i] = rows[slot]
+	}
+	slices.SortFunc(leads, func(a, b ranked) int {
+		return cmp.Or(cmp.Compare(bandRank(bandOfRow(a)), bandRank(bandOfRow(b))), cmp.Compare(a.leadPosition, b.leadPosition))
+	})
+	for i, slot := range slots {
+		rows[slot] = leads[i]
+	}
 }
 
 // The two filter values that are not a category.
@@ -127,7 +149,7 @@ func keepFiltered(rows []ranked, want crmcontracts.WorklistFilter) []ranked {
 func keepsRow(row ranked, want crmcontracts.WorklistFilter) bool {
 	switch want {
 	case crmcontracts.WorklistFilter("website_inquiries"):
-		return row.item.Source == sourceTask && row.item.Kind != nil && *row.item.Kind == provenance.WebsiteInquirySource
+		return websiteInquiry(row.item)
 	case crmcontracts.WorklistFilterProspecting:
 		return buildsPipeline(row.item) || row.item.Source == crmcontracts.WorklistItemSourceMeeting || row.item.Source == crmcontracts.WorklistItemSourceMeetingOutcome || row.item.Source == sourceMeetingFollowUp
 	case crmcontracts.WorklistFilterLeads:
@@ -183,5 +205,5 @@ func alreadyACard(row ranked) bool {
 const deckAnswers = crmcontracts.WorklistItemSource("approval")
 
 func prospectingWork(item crmcontracts.WorklistItem) bool {
-	return item.Source == sourceTask && buildsPipeline(item)
+	return item.Source == sourceLeadResponse || item.Source == sourceTask && buildsPipeline(item)
 }

@@ -8,6 +8,7 @@ import {
   fireEvent,
   renderHook,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -207,5 +208,68 @@ describe("Top bar's record steps", () => {
 
     expect(window.location.hash).toBe("#/contacts/p-9");
     expect(rows).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Top bar's Worklist entry", () => {
+  const worklist = () =>
+    screen.queryByRole("button", { name: englishCopy["nav.worklist"] });
+
+  it("opens the drawer on Focus over Home as it stands, and once", async () => {
+    const user = userEvent.setup();
+    window.location.hash = "#/home?daily=week";
+    renderTopBar({ screen: "home" });
+    const before = window.history.length;
+    const entry = worklist();
+    if (!entry) throw new Error("the Worklist entry is missing");
+
+    await user.click(entry);
+    await waitFor(() =>
+      expect(window.location.hash).toBe(
+        "#/home?daily=week&queue=1&queue_view=focus",
+      ),
+    );
+    await user.click(entry);
+
+    await waitFor(() => expect(window.history.length).toBe(before + 1));
+    expect(window.location.hash).toBe(
+      "#/home?daily=week&queue=1&queue_view=focus",
+    );
+  });
+
+  it("opens it through the Worklist route elsewhere, leaving the page's dials behind", async () => {
+    const user = userEvent.setup();
+    window.location.hash = "#/deals?view=board";
+    renderTopBar({ screen: "deals" });
+
+    const entry = worklist();
+    if (!entry) throw new Error("the Worklist entry is missing");
+    await user.click(entry);
+
+    expect(window.location.hash).toBe("#/worklist?queue_view=focus");
+  });
+
+  it("is absent while setup holds the reader, at phone width, and with Home off", () => {
+    const held = render(
+      <TopBar route={{ screen: "deals" }} onOpenSearch={ignoreSearch} held />,
+    );
+    expect(worklist()).toBeNull();
+    held.unmount();
+
+    const client = newClient();
+    client.setQueryData(["me"], {
+      ...repSeeing(),
+      settings_availability: { disabled_features: ["home"] },
+    });
+    const off = renderWith(
+      client,
+      <TopBar route={{ screen: "deals" }} onOpenSearch={ignoreSearch} />,
+    );
+    expect(worklist()).toBeNull();
+    off.unmount();
+
+    stubPhoneViewport();
+    renderTopBar({ screen: "deals" });
+    expect(worklist()).toBeNull();
   });
 });

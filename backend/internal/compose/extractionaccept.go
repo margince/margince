@@ -94,15 +94,7 @@ func NewExtractionAccept(pool *pgxpool.Pool) *ExtractionAccept {
 	}
 }
 
-// Accept runs the full gate stack, then the write phase. The deal update and
-// every per-field audit note commit inside one transaction (database.WithTx),
-// driven through deals.Store.UpdateDealTx and activities.Store.LogActivityTx,
-// the shared-tx shape SeedWorkspaceDefaultsTx pioneered. A note failure
-// therefore rolls the deal update back too. No window exists where the deal
-// carries an accepted value with no matching timeline evidence, or the reverse.
-// Every failure before this point (the gate stack, the extractor call, patch
-// validation) is side-effect free. So the whole flow is either fully applied or
-// leaves nothing behind.
+// Accept runs the full gate stack, then the write phase.
 func (a *ExtractionAccept) Accept(ctx context.Context, attachmentID ids.UUID, req crmcontracts.AcceptExtractionRequest) (crmcontracts.AttachmentExtractionAcceptResponse, error) {
 	var zero crmcontracts.AttachmentExtractionAcceptResponse
 
@@ -203,9 +195,7 @@ func (a *ExtractionAccept) Accept(ctx context.Context, attachmentID ids.UUID, re
 }
 
 // auditAcceptedFieldsTx writes one timeline note per accepted field, linked to
-// the deal, in the deal update's own transaction. The body is the source quote
-// the value was grounded in. An unedited field's note is the system's, on the
-// accepting human's behalf; an edited one is the human's own.
+// the deal, in the deal update's own transaction.
 func (a *ExtractionAccept) auditAcceptedFieldsTx(ctx context.Context, tx pgx.Tx, dealID ids.UUID, accepted []acceptedExtractionField) error {
 	human, ok := principal.Actor(ctx)
 	if !ok {
@@ -239,12 +229,6 @@ func (a *ExtractionAccept) auditAcceptedFieldsTx(ctx context.Context, tx pgx.Tx,
 
 // acceptedReadingID names an omitted extraction_id instead of letting it
 // through as the zero UUID.
-//
-// An absent required id decodes to the zero value with no error, so without
-// this it would reach the lookup, match nothing, and tell the caller that a
-// reading they never named does not exist — a 404 about a record the request
-// never mentioned. Naming the field is the difference between "you left this
-// out" and "the thing you asked for is gone".
 func acceptedReadingID(req crmcontracts.AcceptExtractionRequest) (ids.UUID, error) {
 	id := ids.UUID(req.ExtractionId)
 	if id == (ids.UUID{}) {
@@ -279,11 +263,7 @@ func groundedExtractionFields(fields []extraction.ExtractedField) map[string]ext
 	return grounded
 }
 
-// buildExtractionAcceptPatch validates the request against the re-run
-// extraction and folds it into ONE deals partial update — any refused key
-// refuses the whole request (no partial acceptance). field_keys is a set:
-// a repeated key is accepted once. The minItems: 1 the contract declares
-// is enforced here — the generated router does not validate bodies.
+// A refused key must leave every other field unchanged.
 func buildExtractionAcceptPatch(req crmcontracts.AcceptExtractionRequest, grounded map[string]extraction.ExtractedField) ([]acceptedExtractionField, deals.UpdateDealInput, error) {
 	if len(req.FieldKeys) == 0 {
 		return nil, deals.UpdateDealInput{}, &ExtractionAcceptError{
@@ -336,17 +316,8 @@ func buildExtractionAcceptPatch(req crmcontracts.AcceptExtractionRequest, ground
 
 // refuseUnpairedAmount keeps the two halves of a money figure together on the
 // way onto the deal, exactly as the reading kept them together on the way out.
-//
-// A reading refuses to ground an amount it could not pair with a currency,
-// because 1,000,000 is a million yen or ten thousand euros depending on a value
-// that is not in the field. Accepting the amount ALONE walks straight past
-// that: the deal's own pair rule only asks that the resulting row has both, so
-// a ¥1,000,000 amount lands on a deal already carrying EUR and reads as
-// €10,000.00 — wrong by exactly the factor the scaling table exists to prevent,
-// and wearing an audit note that quotes the yen figure.
-//
-// The panel always sends both, so this refuses only a hand-built request. That
-// is the one this has to stop: the contract invites field subsets.
+// Currency fixes the scale of a minor-unit amount. Applying a euro figure to a yen
+// deal without its currency would silently multiply the price by a hundred.
 func refuseUnpairedAmount(seen map[string]bool) error {
 	if seen[acceptFieldAmountMinor] == seen[acceptFieldCurrency] {
 		return nil
@@ -363,14 +334,7 @@ func refuseUnpairedAmount(seen map[string]bool) error {
 }
 
 // setAcceptedDealField coerces one accepted value onto its UpdateDealInput
-// slot. The switch IS the closed allowlist, derived from what the deals
-// partial-update path accepts as a plain document fact. Its remaining
-// fields are refused. The row references (company_id, owner_id,
-// partner_company_id) link to records a quote cannot carry, and each
-// demands its own link-target visibility gate. win_probability is a rep's
-// pipeline judgment. wait_until is a workflow timer. A cf_* passthrough
-// would hand the extractor an open column surface. A grounded field outside this set answers
-// not_deal_writable, whole-request.
+// slot.
 func setAcceptedDealField(patch *deals.UpdateDealInput, position int, field acceptedExtractionField) error {
 	switch field.Field {
 	case acceptFieldName:
@@ -393,15 +357,32 @@ func setAcceptedDealField(patch *deals.UpdateDealInput, position int, field acce
 		}
 		currency := field.Value
 		patch.Currency = &currency
-	case acceptFieldExpectedClose:
+	case documentMonths, documentBilling:
+		value, ok := coerceDocumentValue(field.Field, field.Value)
+		if !ok {
+			return &ExtractionAcceptError{Field: field.Field, Code: "invalid_billing", Message: "Choose a whole number of months and one-time or monthly billing."}
+		}
+		if field.Field == documentMonths {
+			months, err := strconv.Atoi(value)
+			if err != nil {
+				return err
+			}
+			patch.BillingMonths = &months
+		} else {
+			patch.BillingModel = &value
+		}
+	case documentStart, acceptFieldExpectedClose:
 		day, err := time.Parse("2006-01-02", field.Value)
 		if err != nil || !datasource.InstantInRange(day) {
 			return &ExtractionAcceptError{
-				Field: fmt.Sprintf("field_keys[%d]", position), Code: "invalid_date",
-				Message: "expected_close_date must be a YYYY-MM-DD calendar date",
+				Field: fmt.Sprintf("field_keys[%d]", position), Code: "invalid_date", Message: field.Field + " must be a YYYY-MM-DD calendar date",
 			}
 		}
-		patch.ExpectedClose = &day
+		if field.Field == documentStart {
+			patch.WorkStartsOn = &day
+		} else {
+			patch.ExpectedClose = &day
+		}
 	default:
 		return &ExtractionAcceptError{
 			Field: fmt.Sprintf("field_keys[%d]", position), Code: "not_deal_writable",
@@ -449,8 +430,7 @@ const maxExactJSONInteger = 1 << 53
 
 // anyAcceptedFieldEdited reports whether any requested key carries an
 // edit — those notes are the human's own authored activities, so their
-// activity grant joins the gate stack. An edit for a key outside
-// field_keys is inert and gates nothing.
+// activity grant joins the gate stack.
 func anyAcceptedFieldEdited(req crmcontracts.AcceptExtractionRequest) bool {
 	if req.Edits == nil {
 		return false

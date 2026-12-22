@@ -7,6 +7,9 @@ import { Button } from "../design-system/atoms";
 import { useT } from "../i18n";
 import { actionText, dealHref } from "../lib/homedealrow";
 import type { HomeDealRow } from "../lib/homedeals";
+import { threadMove } from "../lib/salesactions";
+
+import { ReviewConversation } from "./tasknextsteps.review";
 
 const ACTION_ICON = {
   call: Phone,
@@ -19,6 +22,31 @@ function ActionIcon({ kind }: Readonly<{ kind: string }>) {
   return Icon ? <Icon aria-hidden="true" /> : null;
 }
 
+export function dealConversation(
+  row: HomeDealRow,
+  onOpenTask: (taskId: string) => void,
+) {
+  if (
+    !row.private_check &&
+    !row.pause_ends_at &&
+    !row.source.delivery_issue &&
+    row.action?.task_id &&
+    row.action.follow_up_move &&
+    threadMove(row.action.follow_up_move) &&
+    row.action.task_id === row.action.follow_up_move.task_id
+  ) {
+    return (
+      <ReviewConversation
+        dealId={row.id}
+        subject={row.action.task_subject}
+        move={row.action.follow_up_move}
+        onOpenTask={onOpenTask}
+      />
+    );
+  }
+  return null;
+}
+
 /**
  * The deal's one main action, as its row and its panel both draw it. A call or a
  * mail opens the deal; a task opens the task. Nothing is sent from here.
@@ -29,6 +57,7 @@ export function DealAction({
   onOpenTask,
   className,
   onPress,
+  fallback,
 }: Readonly<{
   row: HomeDealRow;
   onOpen: () => void;
@@ -36,11 +65,15 @@ export function DealAction({
   className?: string;
   /** Home's row: the press opens the drawer on this deal, whatever the action is. */
   onPress?: () => void;
+  fallback?: boolean;
 }>) {
   const t = useT();
-  const label = actionText(row, t);
-  if (!row.action || !label) return null;
-  if (onPress) {
+  const conversation = dealConversation(row, onOpenTask);
+  if (conversation) return conversation;
+  const label =
+    actionText(row, t) ?? (fallback ? t("deal.openDeal") : undefined);
+  if (!label) return null;
+  if (row.action && onPress) {
     return (
       <Button
         variant="primary"
@@ -56,7 +89,7 @@ export function DealAction({
       </Button>
     );
   }
-  if (row.action.kind === "open_task" && row.action.task_id) {
+  if (row.action?.kind === "open_task" && row.action.task_id) {
     const taskId = row.action.task_id;
     return (
       <Button
@@ -80,7 +113,7 @@ export function DealAction({
       aria-label={t("home.row.verbFor", { verb: label, title: row.name })}
       onClick={onOpen}
     >
-      <ActionIcon kind={row.action.kind} />
+      {row.action && <ActionIcon kind={row.action.kind} />}
       {label}
     </AppLink>
   );

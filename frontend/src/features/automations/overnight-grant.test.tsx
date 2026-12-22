@@ -13,6 +13,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { OvernightGrantChoice } from "../../components/overnight-grant-choice";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { useHomeReviewDefault } from "../../lib/overnight-grant";
 import { installFetchStub, jsonResponse } from "../../testing/story-utils";
 import { OvernightGrantCard } from "./overnight-grant";
 
@@ -389,4 +390,147 @@ it("reads the grants again when the second agent's write fails", async () => {
   // The first write landed and the second did not. The card must ask the server
   // how the grants stand instead of showing what it cached.
   await waitFor(() => expect(reads).toBeGreaterThanOrEqual(2));
+});
+
+it("asks for Home separately and never grants the overnight jobs with it", async () => {
+  const user = userEvent.setup();
+  const written: unknown[] = [];
+  let granted = false;
+  installFetchStub({
+    "GET /me/agent-grants": () =>
+      jsonResponse({
+        data: [
+          {
+            spec: "home_review",
+            state: granted ? "granted" : "declined",
+            credential_usable: granted,
+            credential_funds_agent: granted,
+          },
+        ],
+      }),
+    "PUT /me/agent-grants/home_review": (body: unknown) => {
+      written.push(body);
+      granted =
+        !!body &&
+        typeof body === "object" &&
+        "granted" in body &&
+        body.granted === true;
+      return jsonResponse({});
+    },
+  });
+  render(<OvernightGrantCard />);
+  const toggle = await screen.findByRole("switch", {
+    name: en["homeReview.label"],
+  });
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  await user.click(toggle);
+  await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
+  expect(screen.getByText(en["homeReview.help"])).toBeTruthy();
+  await user.click(toggle);
+  await waitFor(() =>
+    expect(toggle.getAttribute("aria-checked")).toBe("false"),
+  );
+  expect(written).toEqual([{ granted: true }, { granted: false }]);
+});
+
+function BootWithReview() {
+  useHomeReviewDefault("reader");
+  return <OvernightGrantCard />;
+}
+
+it("initializes Home once on boot and honors a later opt-out across boots", async () => {
+  const writes: unknown[] = [];
+  const user = userEvent.setup();
+  let state = "never_asked";
+  installFetchStub({
+    "GET /me/agent-grants": () =>
+      jsonResponse({
+        data: [
+          {
+            spec: "home_review",
+            state,
+            credential_usable: state === "granted",
+            credential_funds_agent: state === "granted",
+            defaulted: state === "granted",
+          },
+        ],
+      }),
+    "PUT /me/agent-grants/home_review": (body: unknown) => {
+      writes.push(body);
+      state =
+        body &&
+        typeof body === "object" &&
+        "granted" in body &&
+        body.granted === true
+          ? "granted"
+          : "declined";
+      return jsonResponse({ state });
+    },
+  });
+  const view = render(<BootWithReview />);
+  await screen.findByText(en["homeReview.defaulted"]);
+  expect(writes).toEqual([{ granted: true, if_unanswered: true }]);
+  await user.click(
+    screen.getByRole("switch", { name: en["homeReview.label"] }),
+  );
+  await screen.findByText(en["homeReview.help"]);
+  view.unmount();
+  render(<BootWithReview />);
+  const off = await screen.findByRole("switch", {
+    name: en["homeReview.label"],
+  });
+  expect(off.getAttribute("aria-checked")).toBe("false");
+  expect(writes).toEqual([
+    { granted: true, if_unanswered: true },
+    { granted: false },
+  ]);
+});
+
+it("never renews a revoked default during startup", async () => {
+  const write = vi.fn(() => jsonResponse({}));
+  installFetchStub({
+    "GET /me/agent-grants": () =>
+      jsonResponse({
+        data: [
+          {
+            spec: "home_review",
+            state: "granted",
+            defaulted: true,
+            default_renewable: false,
+            credential_usable: false,
+            credential_funds_agent: true,
+          },
+        ],
+      }),
+    "PUT /me/agent-grants/home_review": write,
+  });
+  render(<BootWithReview />);
+  await screen.findByText(en["homeReview.renew"]);
+  expect(write).not.toHaveBeenCalled();
+});
+
+it("requests a conditional renewal only when the server offers it", async () => {
+  const writes: unknown[] = [];
+  installFetchStub({
+    "GET /me/agent-grants": () =>
+      jsonResponse({
+        data: [
+          {
+            spec: "home_review",
+            state: "granted",
+            defaulted: true,
+            default_renewable: true,
+            credential_usable: true,
+            credential_funds_agent: true,
+          },
+        ],
+      }),
+    "PUT /me/agent-grants/home_review": (body: unknown) => {
+      writes.push(body);
+      return jsonResponse({});
+    },
+  });
+  render(<BootWithReview />);
+  await screen.findByText(en["homeReview.defaulted"]);
+  expect(writes).toEqual([{ granted: true, if_unanswered: true }]);
 });

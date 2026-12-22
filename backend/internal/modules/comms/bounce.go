@@ -157,9 +157,10 @@ func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, m
 			return fmt.Errorf("comms: recording the bounce: %w", err)
 		}
 		marked = true
-		if err := auditBounceTx(ctx, tx, activityID, report.MessageID, report.Kind, reason); err != nil {
+		if err := s.auditBounceTx(ctx, tx, activityID, report.MessageID, report.Kind, reason); err != nil {
 			return err
 		}
+
 		// ONLY A HARD BOUNCE stops the address. A soft one is a full mailbox or
 		// a greylisting server, and the next message may well arrive — stopping
 		// on one would silence a live address because its owner went on holiday
@@ -178,7 +179,7 @@ func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, m
 
 // auditBounceTx writes the audit row and the bounced event of one marked
 // delivery, on the transaction that marked it. Mail and chat bounces both call it.
-func auditBounceTx(
+func (s *Store) auditBounceTx(
 	ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, messageID string, kind connector.BounceKind, reason string,
 ) error {
 	// The ledger's verb list is closed, and a bounce is an update to the
@@ -188,11 +189,15 @@ func auditBounceTx(
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, crmcontracts.PublicEventCommsDeliveryBounced{
+	err = storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, crmcontracts.PublicEventCommsDeliveryBounced{
 		MessageId: messageID,
 		Kind:      crmcontracts.PublicEventCommsDeliveryBouncedKind(kind),
 		Reason:    reasonPtr(reason),
 	})
+	if err != nil || s.partySettlement == nil {
+		return err
+	}
+	return s.partySettlement(ctx, tx, activityID)
 }
 
 // stopVerifiedHard stops an address whose report named a message this

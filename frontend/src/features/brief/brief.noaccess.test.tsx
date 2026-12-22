@@ -45,8 +45,8 @@ it("never asks for what needs deal read, and draws no failed section, for a role
     "GET /home/done": refused,
   });
   render(<BriefScreen />);
-  // The greeting names the reader, so it shows only once /me has answered.
-  expect(await screen.findByText(/Test/)).toBeInTheDocument();
+  // The edition names the reader, so it shows only once /me has answered.
+  expect(await screen.findAllByText(/Test/)).not.toHaveLength(0);
   for (const path of DEAL_READS)
     expect(calls.some((call) => call.path.endsWith(path))).toBe(false);
   expect(screen.queryByText(en["state.failed"])).toBeNull();

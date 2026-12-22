@@ -13,6 +13,7 @@ import type { components } from "../api/schema";
 import { Button, Modal, PendingBody } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { DataTable } from "../design-system/datatable";
+import { DialogCancel } from "../design-system/dialogcancel";
 import { ErrorLine } from "../design-system/errorline";
 import { Heading } from "../design-system/heading";
 import { useToast } from "../design-system/toast";
@@ -390,9 +391,9 @@ export function BulkChangeDialog({
       <div className="actions">
         {runnable ? (
           <>
-            <Button onClick={close} disabled={execute.isPending}>
+            <DialogCancel onClose={close} disabled={execute.isPending}>
               {t("create.cancel")}
-            </Button>
+            </DialogCancel>
             <Button
               variant={words.danger ? "danger" : "primary"}
               pending={execute.isPending}

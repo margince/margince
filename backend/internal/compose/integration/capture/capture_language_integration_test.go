@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -147,7 +147,7 @@ func TestEditingAMessageRetiresItsRecordedLanguage(t *testing.T) {
 
 	store := activities.NewStore(e.DB())
 	german := "Guten Tag, ich melde mich wegen der Rechnung, die seit Dezember offen ist."
-	if _, err := store.UpdateActivity(writerCtx(e, e.Rep1),
+	if _, err := store.UpdateActivity(writerCtx(e.Rep1),
 		ids.From[ids.ActivityKind](activityID),
 		activities.UpdateActivityInput{Body: &german}); err != nil {
 		t.Fatalf("editing the message: %v", err)
@@ -158,7 +158,7 @@ func TestEditingAMessageRetiresItsRecordedLanguage(t *testing.T) {
 }
 
 // writerCtx is one seat editing correspondence they may write.
-func writerCtx(e *integration.SearchEnv, user ids.UUID) context.Context {
+func writerCtx(user ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -173,7 +173,7 @@ func writerCtx(e *integration.SearchEnv, user ids.UUID) context.Context {
 
 // languageOf reads what one activity records about its own language, with the
 // empty string standing for the NULL an undetectable message carries.
-func languageOf(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) string {
+func languageOf(t *testing.T, e *testworkspace.TwoTeams, activityID ids.UUID) string {
 	t.Helper()
 	var language *string
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -190,7 +190,7 @@ func languageOf(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) str
 }
 
 // newestActivity is the row the sync just wrote.
-func newestActivity(t *testing.T, e *integration.SearchEnv) ids.UUID {
+func newestActivity(t *testing.T, e *testworkspace.TwoTeams) ids.UUID {
 	t.Helper()
 	var id ids.UUID
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

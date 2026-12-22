@@ -6,6 +6,7 @@ import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Button, Field, TextInput } from "../../design-system/atoms";
 import { type Choice, ChoiceList } from "../../design-system/choicelist";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -369,9 +370,9 @@ function LinkForm({
         <WriteRefused titleKey="scheduling.linkNotSaved" error={save.error} />
       </DrawerBody>
       <DrawerFoot className="actions">
-        <Button onClick={onClose} disabled={pending}>
+        <DialogCancel onClose={onClose} disabled={pending}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button variant="primary" pending={pending} onClick={submit}>
           {t("scheduling.saveLink")}
         </Button>

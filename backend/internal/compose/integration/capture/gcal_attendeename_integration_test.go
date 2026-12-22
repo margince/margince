@@ -25,7 +25,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -34,7 +34,7 @@ import (
 
 // contactName reads what a contact record is called: the split columns and the
 // displayed name, which move together or not at all.
-func contactName(t *testing.T, e *integration.SearchEnv, id ids.UUID) (first, last, full string) {
+func contactName(t *testing.T, e *testworkspace.TwoTeams, id ids.UUID) (first, last, full string) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
@@ -50,7 +50,7 @@ func contactName(t *testing.T, e *integration.SearchEnv, id ids.UUID) (first, la
 // lands, and the invitation completes the name their address could not.
 func TestACalendarInvitationNamesAContactItsAddressCouldNot(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 
 	// Through the real contacts store, with only the local part for a name AND
 	// under a CONNECTOR principal — which together are what capture writes for
@@ -64,7 +64,7 @@ func TestACalendarInvitationNamesAContactItsAddressCouldNot(t *testing.T) {
 	// correctly refused — the test asserted the opposite of what its own setup
 	// described.
 	store := contacts.NewStore(e.DB())
-	buyer, err := store.EnsureContactByEmail(connectorCreator(e), "Buyer", "buyer@acme.com", "manual", storekit.RefuseErased)
+	buyer, err := store.EnsureContactByEmail(connectorCreator(), "Buyer", "buyer@acme.com", "manual", storekit.RefuseErased)
 	if err != nil {
 		t.Fatalf("seeding the attendee: %v", err)
 	}
@@ -90,7 +90,7 @@ func TestACalendarInvitationNamesAContactItsAddressCouldNot(t *testing.T) {
 // case that proves the calendar path did not route around it.
 func TestAnInvitationNeverRenamesAContactAHumanNamed(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 
 	store := contacts.NewStore(e.DB())
 	buyer, err := store.EnsureContactByEmail(contactCreator(e), "Robin Q. Buyer-Smith", "buyer@acme.com", "manual", storekit.RefuseErased)

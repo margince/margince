@@ -13,7 +13,8 @@ import {
   HandlingRecipientFields,
   HandlingSaveButtons,
 } from "../../components/websiteinquiryfields";
-import { Badge, Button, Field, TextInput } from "../../design-system/atoms";
+import { Badge, Field, TextInput } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { QueryStates, WriteRefused } from "../../design-system/querystates";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
@@ -102,7 +103,9 @@ export function ConversationHandlingDialog({
       title={t("chatplan.menu")}
       onClose={onClose}
       fieldCount={1}
-      actions={<Button onClick={onClose}>{t("deals.cancel")}</Button>}
+      actions={
+        <DialogCancel onClose={onClose}>{t("deals.cancel")}</DialogCancel>
+      }
       form={
         <QueryStates query={plan} pendingLabel={t("chatplan.menu")}>
           {null}
@@ -354,9 +357,9 @@ function ConversationPlanEditor({
       }
       actions={
         <>
-          <Button disabled={save.isPending} onClick={onClose}>
+          <DialogCancel disabled={save.isPending} onClose={onClose}>
             {t("deals.cancel")}
-          </Button>
+          </DialogCancel>
           <HandlingSaveButtons
             on={enabled}
             pending={save.isPending}

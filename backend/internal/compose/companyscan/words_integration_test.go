@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,7 +25,7 @@ import (
 // takes no slot from real correspondence in the window.
 func TestACanceledMeetingIsNotAnExchangeTheScanReads(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	company := e.SeedCompany(t, "Fold Scan Co", nil)
 	contact := e.SeedContact(t, "Sky Scan", nil)
@@ -37,8 +37,8 @@ func TestACanceledMeetingIsNotAnExchangeTheScanReads(t *testing.T) {
 	}
 	onAccount := []datasource.EntityRef{{Type: "contact", ID: contact}}
 	now := clocktest.Now(t)
-	held := integration.CalendarMeeting{Event: "evt-scan-held", At: now.AddDate(0, 0, -10), Links: onAccount}
-	called := integration.CalendarMeeting{Event: "evt-scan-called", At: now.AddDate(0, 0, 2), Links: onAccount}
+	held := recordfixture.CalendarMeeting{Event: "evt-scan-held", At: now.AddDate(0, 0, -10), Links: onAccount}
+	called := recordfixture.CalendarMeeting{Event: "evt-scan-called", At: now.AddDate(0, 0, 2), Links: onAccount}
 	heldID, calledID := held.Capture(t, e), called.Capture(t, e)
 	e.RecordHeld(t, heldID)
 
@@ -74,7 +74,7 @@ func TestACanceledMeetingIsNotAnExchangeTheScanReads(t *testing.T) {
 // shown to the model, and its words cannot be quoted as the reply's.
 func TestTheScanReadsOnlyWhatTheSenderWrote(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	company := e.SeedCompany(t, "Quote Scan Co", nil)
 	mail := ids.NewV7()
@@ -104,7 +104,7 @@ func TestTheScanReadsOnlyWhatTheSenderWrote(t *testing.T) {
 // read nor allowed to take a slot from real correspondence.
 func TestTheScanDoesNotReadAMessageDatedAfterNow(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	company := e.SeedCompany(t, "Future Scan Co", nil)
 	now := clocktest.Now(t)
@@ -143,7 +143,7 @@ func TestTheScanDoesNotReadAMessageDatedAfterNow(t *testing.T) {
 // advice is withheld, and nothing names the account a partner.
 func TestAReaderWhoCannotSeePartnersGetsNoDealAdvice(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Unknown Standing Co", nil))
 	standing := func(ctx context.Context) (bool, bool) {
 		t.Helper()

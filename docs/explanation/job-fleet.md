@@ -55,6 +55,23 @@ for the installation (§4).
 
 ---
 
+### Checking for pending work
+
+Once a minute, `routine_due` checks for pending work across the installation.
+[The dispatcher](../../backend/internal/compose/routinedue.go) sends a job only when it finds
+a candidate. Each worker checks the deadline and takes its usual locks. A mailbox change can
+also queue the first batch in the same transaction. A running batch can queue the next one.
+The minute check can start a missed batch.
+
+River normally wakes a queue when work comes in. A job set for later may need the next check.
+
+[The queue settings](../../backend/internal/compose/jobqueues.go) give background work 15 seconds between checks.
+Agent runs, deep reads, mail admission, VAT checks and finance syncs get five seconds.
+Mail history and data tasks keep the default because each page waits for the next check.
+
+[The relay](../../backend/internal/platform/events/relay.go) checks an empty outbox less often,
+up to two seconds apart. It takes the next full batch at once.
+
 ## 1. `backend/api/jobs.yaml`: the declaration
 
 `jobs.yaml` is the authority for how River runs a job: queues, time limits, most attempts and schedules.
@@ -83,7 +100,7 @@ These fields are declared for **every** kind:
 | `args` | the args type's own `InsertOpts()` | **checked**: the census checks the declaration against what that function returns |
 | `caller` | the code that queues the job, in many places | **declared only**: the queue in the file is documentation, and nothing governs it |
 
-Four more fields **depend on what the kind is**, and `make gen` refuses a field that does not belong, both
+Five more fields **depend on what the kind is**, and `make gen` refuses a field that does not belong, both
 ways. A field that is owed and missing fails, and so does a field declared where it means nothing:
 
 - **`fleet: true`**: a worker whose row answers for the whole installation, because it walks the installation itself
@@ -102,6 +119,11 @@ ways. A field that is owed and missing fails, and so does a field declared where
 
   A running worker reads the settings again every 60 seconds and moves a changed schedule
   (`backend/internal/compose/jobschedulebook.go`).
+- **`retention`**: required on every kind with a `cadence`, as `true` or `false`. `true` says the kind only
+  deletes or erases data past its retention window, and changes nothing else. Such a kind waits on no pause, so it runs under every
+  license lock (`pausedFor` in `backend/internal/compose/jobregistry.go`). There is no safe default:
+  to wait breaks a retention window, and to run breaks a lock. `true` is refused together with
+  `inbound_capture` or `fans_out_to`.
 - **`fans_out_to` + `fan_out_unit`**: one declaration, never one without the other. Required on a
   dispatcher (`a dispatcher enumerates and enqueues, so one with no child does no work at all`). It is
   refused on any other kind, and the named child must itself be `role: worker`. The unit is `installation`, `connection` or `build`,

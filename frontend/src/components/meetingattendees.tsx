@@ -19,6 +19,7 @@ import { TokenList } from "../design-system/tokeninput";
 import { useT } from "../i18n";
 import type { MeetingAttendees } from "../lib/activitybody";
 import type { EntityKind } from "../lib/entity";
+import { useMemberNames } from "../lib/membernames";
 import { unwrap } from "../lib/problem";
 import { useMe } from "../lib/session";
 import { useAssignableUserOptions } from "./assigneepicker";
@@ -109,12 +110,15 @@ export function MeetingAttendeeFields({
   value,
   onChange,
   disabled,
+  lockedColleagueId,
 }: Readonly<{
   entityType: EntityKind;
   entityId: string;
   value: MeetingAttendees;
   onChange: (next: MeetingAttendees) => void;
   disabled?: boolean;
+  // The colleague who logged the entry: named, but never removable.
+  lockedColleagueId?: string;
 }>) {
   const t = useT();
   const search = useAttendeeSearch(entityType, entityId, value.contacts);
@@ -157,7 +161,12 @@ export function MeetingAttendeeFields({
           }
         />
       )}
-      <ColleaguesField value={value} onChange={onChange} disabled={disabled} />
+      <ColleaguesField
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        lockedId={lockedColleagueId}
+      />
     </>
   );
 }
@@ -168,23 +177,38 @@ function ColleaguesField({
   value,
   onChange,
   disabled,
+  lockedId,
 }: Readonly<{
   value: MeetingAttendees;
   onChange: (next: MeetingAttendees) => void;
   disabled?: boolean;
+  lockedId?: string;
 }>) {
   const t = useT();
   const me = useMe();
   const { options, roster } = useAssignableUserOptions();
   const partialHint = useRosterPartialHint(useRosterPartial("user", true));
-  const labelOf = new Map(
-    options.map((option) => [option.value, option.label]),
+  // A colleague who left is not on the roster but keeps their name by id.
+  const memberNames = useMemberNames(
+    value.colleagueIds.filter(
+      (id) => !options.some((option) => option.value === id),
+    ),
   );
+  const labelOf = new Map([
+    ...memberNames,
+    ...options.map((option): [string, string] => [option.value, option.label]),
+  ]);
   const offered = options.filter(
     (option) =>
       option.value !== me.data?.user?.id &&
       !value.colleagueIds.includes(option.value),
   );
+  const tokens = value.colleagueIds.map((id) => ({
+    id,
+    label: labelOf.get(id) ?? id,
+  }));
+  const locked = tokens.filter((token) => token.id === lockedId);
+  const removable = tokens.filter((token) => token.id !== lockedId);
   return (
     <>
       <Field label={t("log.colleagues")} hint={partialHint}>
@@ -207,12 +231,15 @@ function ColleaguesField({
         )}
       </Field>
       <RosterFailedLine kind="user" roster={roster} />
-      {value.colleagueIds.length > 0 && (
+      {locked.length > 0 && (
         <TokenList
-          items={value.colleagueIds.map((id) => ({
-            id,
-            label: labelOf.get(id) ?? id,
-          }))}
+          items={locked}
+          removeLabel={(item) => t("log.removeAttendee", { name: item.label })}
+        />
+      )}
+      {removable.length > 0 && (
+        <TokenList
+          items={removable}
           removeLabel={(item) => t("log.removeAttendee", { name: item.label })}
           disabled={disabled}
           onRemove={(id) =>

@@ -7,6 +7,7 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button, Field, Modal, TextInput } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { useFieldFaults } from "../../design-system/savepage";
 import { Select } from "../../design-system/select";
@@ -210,9 +211,9 @@ export function DecisionDialog({
         )}
       </form>
       <div className="actions">
-        <Button type="button" onClick={onClose}>
+        <DialogCancel type="button" onClose={onClose}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           type="submit"
           form={formId}

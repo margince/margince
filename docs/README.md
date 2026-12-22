@@ -157,11 +157,13 @@ ready before we need it, because the first date comes 24 hours after we learn of
 - [add-an-ai-task.md](how-to/add-an-ai-task.md): add a new AI task.
 - [write-a-certification-case.md](how-to/write-a-certification-case.md): write a test case that
   certifies a model.
+- [evaluate-the-home-reviewer.md](how-to/evaluate-the-home-reviewer.md): test a model and its prompt
+  on the daily review, in the morning and later in the day.
 - [design-a-bench-case.md](how-to/design-a-bench-case.md): add a screen to the daily-use speed test
   (`make bench-daily`).
 - [register-a-webhook.md](how-to/register-a-webhook.md): send events to your own HTTPS endpoint.
 - [add-an-extension.md](how-to/add-an-extension.md): add an extension under `extensions/`. Also [customize-a-deployment.md](how-to/customize-a-deployment.md): choose the extensions to build, change core text, add an app and set settings. And [update-a-messaging-policy-pack.md](how-to/update-a-messaging-policy-pack.md): change the mail rules in `extensions/eu` or `extensions/apac`.
-- Extension text: [change core text](how-to/override-core-wording-from-an-extension.md). Extension use of core's AI models and files: [what it can use](reference/extension-capabilities.md), [why](explanation/extension-capability-grants.md). Extension apps: [why](explanation/extension-apps-in-the-drawer.md).
+- Extension text: [change core text](how-to/override-core-wording-from-an-extension.md). Extension prompts: [change a core AI site](how-to/override-a-core-ai-site.md). Extension use of core's AI models and files: [what it can use](reference/extension-capabilities.md), [why](explanation/extension-capability-grants.md). Extension apps: [why](explanation/extension-apps-in-the-drawer.md).
 - [install-extensions-as-go-modules.md](how-to/install-extensions-as-go-modules.md): turn
   extensions on from `instance/go.mod`, here or in a client's own repository.
 - [declare-a-service-member.md](how-to/declare-a-service-member.md): make the account that a timed job
@@ -312,6 +314,7 @@ A generated page, and each `perfbench/` record, says so in its first line. Do no
 
 #### Capture, messages and privacy
 
+- [Mail review](explanation/mail-assessment.md) and [old mail](explanation/mail-assessment-history.md) cover who can change a message.
 - [capture-connectors.md](explanation/capture-connectors.md): how mail and chat come in.
 - [ingress-gate-and-auto-capture.md](explanation/ingress-gate-and-auto-capture.md): what happens to a
   message once it is in, and where AI helps.

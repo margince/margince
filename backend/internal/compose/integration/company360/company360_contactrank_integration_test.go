@@ -9,7 +9,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -27,10 +28,10 @@ import (
 // outside the old cut.
 func TestCompany360RanksContactsBeforeTruncatingTheSection(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 
 	const contacts = 30
@@ -43,12 +44,12 @@ func TestCompany360RanksContactsBeforeTruncatingTheSection(t *testing.T) {
 
 	// One inbound message: the single fact that separates a way in from a
 	// roster. It lands inside the 90-day window ending at the pinned clock.
-	mail := integration.AccountMailDirectedAt(t, owner, e.WS, "Re: your proposal",
+	mail := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Re: your proposal",
 		"inbound", company360Clock.AddDate(0, 0, -3))
-	integration.LinkActivity(t, owner, mail, "contact", waiting)
+	recordfixture.LinkActivity(t, owner, mail, "contact", waiting)
 	// Named as its sender, as capture does: their own message is what makes
 	// the contact the one we owe.
-	integration.LinkActivitySender(t, owner, mail, waiting)
+	recordfixture.LinkActivitySender(t, owner, mail, waiting)
 
 	view, err := company360Service(e).Assemble(ctx, ids.CompanyID{UUID: company})
 	if err != nil {

@@ -20,9 +20,9 @@ import (
 )
 
 // Finding is the System health code and condition of one step. A finished step
-// raises none unless it left action needed.
+// raises none unless it left action needed. Optional work nobody started raises none.
 func Finding(row datatask.Progress, now time.Time) (string, crmcontracts.HealthSourceCondition, bool) {
-	if row.Version == 0 && row.BlockedReason == datatask.ReviewRequired {
+	if row.NeverStarted() {
 		return "", "", false
 	}
 	switch {

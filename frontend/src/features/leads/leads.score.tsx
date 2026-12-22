@@ -13,6 +13,7 @@ import { formatNumber, formatSignedNumber } from "../../format/format";
 import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
+import { unconfirmedReplyScore } from "../../lib/leadassessment";
 import { originLabelFor, useLeadOrigins } from "../../lib/leadorigins";
 import { scoreFactorLabel } from "./leadpresentation";
 import type { Lead, LeadWriter } from "./leads";
@@ -162,6 +163,10 @@ function useScoreReading(lead: Lead): ScoreReading {
     return { body: <ErrorLine error={explain.error} /> };
   }
   const current = explain.data?.current;
+  if (unconfirmedReplyScore(lead, current?.factors))
+    return {
+      body: <OverviewText>{t("lead.scoreReplyUnconfirmed")}</OverviewText>,
+    };
   if (!explain.data?.explained || !current) {
     return {
       body:

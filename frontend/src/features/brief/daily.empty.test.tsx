@@ -1,0 +1,289 @@
+/** @vitest-environment happy-dom */
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { cleanup, screen, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
+import { browserZone, UTC_ZONE } from "../../format/timezone";
+import { en } from "../../i18n/en";
+import { jsonResponse, stubApi } from "../../testing/brief.testkit";
+import { homeDeals, taskRow } from "../../testing/home.fixtures";
+import { answer, renderHome } from "../../testing/home.testkit";
+import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
+
+vi.mock("./brief.deferred", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief.deferred")>()),
+  warmWhenIdle: () => {},
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+it("says the day is clear, with the time it was checked, only when nothing is in it", async () => {
+  const day = homeDeals();
+  answer(day);
+  renderHome();
+  expect(
+    await screen.findByRole("heading", { name: en["daily.clear.title"] }),
+  ).toBeTruthy();
+  const time = formatTimeOfDay(day.as_of, "en", browserZone());
+  expect(
+    screen.getByText(en["daily.clear.checked"].replace("{time}", time)),
+  ).toBeTruthy();
+  expect(document.getElementById("home-deals")).toBeNull();
+  expect(document.getElementById("home-leads")).toBeNull();
+});
+
+it("keeps the sections, each with one line and the way to add, when only work is due", async () => {
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeDeals([], [taskRow("t1", "Send scope")])),
+    "GET /me": () =>
+      jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
+  });
+  renderHome();
+  const deals = await screen.findByText(en["daily.deals.empty"]);
+  const dealLine = deals.closest<HTMLElement>(".daily-empty-line");
+  if (!dealLine) throw new Error("the deals line is not drawn");
+  const add = await within(dealLine).findByRole("link", {
+    name: en["daily.add.deal"],
+  });
+  expect(add.getAttribute("href")).toBe("/#/deals/new");
+  const leads = screen.getByText(en["daily.leads.empty"]);
+  expect(leads.closest(".daily-empty-line")).toBeTruthy();
+  expect(
+    screen.queryByRole("heading", { name: en["daily.clear.title"] }),
+  ).toBeNull();
+});
+
+it("answers an empty Meetings page with a band back to the front page", async () => {
+  window.location.hash = "#/?daily=meetings";
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeDeals([], [taskRow("t1", "Send scope")])),
+    "GET /activities": () =>
+      jsonResponse({ data: [], page: { has_more: false } }),
+  });
+  renderHome();
+  const title = await screen.findByRole("heading", {
+    name: en["daily.empty.meetings"],
+  });
+  const band = title.closest<HTMLElement>(".daily-strip");
+  if (!band) throw new Error("the band is not drawn");
+  expect(
+    within(band).getByRole("button", { name: en["daily.page.back"] }),
+  ).toBeTruthy();
+});
+
+it("shows why a contact is non-sales and distinguishes a lead with no saved assessment", async () => {
+  window.location.hash = "#/?daily=leads";
+  answer(
+    homeDeals([], [], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 2,
+          entries: [
+            {
+              id: "a",
+              name: "Host",
+              score: 0,
+              assessment_status: "review",
+              lead_intent: "non_sales",
+              assessment_reason: "An invitation to speak.",
+            },
+            {
+              id: "b",
+              name: "Other",
+              score: 0,
+              assessment_status: "review",
+              activity_year: 2024,
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  const host = await screen.findByRole("link", { name: /Host/ });
+  expect(host.getAttribute("href")).toContain("leads/a");
+  expect(host.textContent).toContain("An invitation to speak.");
+  expect(screen.getByRole("link", { name: /Other/ }).textContent).toContain(
+    "2024",
+  );
+});
+
+it("keeps the quiet summary when the only lead is outside sales", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 1,
+          entries: [
+            {
+              id: "a",
+              name: "Guest host",
+              score: 50,
+              assessment_status: "review",
+              lead_intent: "non_sales",
+              assessment_reason: "An invitation to speak.",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  expect(await screen.findByText(/Outside sales: 1/)).toBeTruthy();
+  expect(screen.queryByText("Guest host")).toBeNull();
+  expect(screen.queryByText("Old import")).toBeNull();
+  expect(
+    screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
+  ).toBeTruthy();
+});
+
+it("summarizes quiet leads without featuring non-buyers or inventing assessments", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 3,
+          entries: [
+            {
+              id: "a",
+              name: "Guest host",
+              score: 50,
+              assessment_status: "review",
+              lead_intent: "non_sales",
+              assessment_reason: "An invitation to speak.",
+            },
+            {
+              id: "b",
+              name: "Old import",
+              score: 25,
+              assessment_status: "review",
+            },
+            {
+              id: "c",
+              preview: true,
+              name: "Recent enquiry",
+              preview_basis: "inquiry",
+              score: 15,
+              assessment_status: "review",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  expect(
+    await screen.findByText(/Without assessment: 2 · Outside sales: 1/),
+  ).toBeTruthy();
+  expect(screen.queryByText("Guest host")).toBeNull();
+  expect(screen.queryByText("Old import")).toBeNull();
+  expect(screen.getByRole("link", { name: /Recent enquiry/ })).toBeTruthy();
+  expect(screen.getByText(en["daily.leads.inquiry"])).toBeTruthy();
+});
+
+it.each([
+  ["connected", true, null],
+  ["not_connected", false, en["daily.week.notConnected"]],
+  ["unreadable", false, en["daily.week.unread"]],
+] as const)(
+  "calls a clear day's calendar clear only when it is connected (%s)",
+  async (calendar, clear, notice) => {
+    stubApi({
+      "GET /home/deals": () => jsonResponse(homeDeals()),
+      "GET /activities": () =>
+        jsonResponse({ data: [], page: { has_more: false }, calendar }),
+    });
+    renderHome();
+    await screen.findByRole("heading", { name: en["daily.clear.title"] });
+    const note = document.querySelector(".daily-clear-note");
+    if (notice) expect(await screen.findByText(notice)).toBeTruthy();
+    else await screen.findByText(new RegExp(en["daily.clear.calendar"]));
+    expect(note?.textContent?.includes(en["daily.clear.calendar"])).toBe(clear);
+  },
+);
+
+it("opens a shared thread's lead without implying a reply or a sales score", async () => {
+  const name = "Sam Example";
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        dormant_count: 1000,
+        prospects: [
+          { id: "a", name, score: 15 },
+          { id: "b", name: "Older example", score: 15, activity_year: 2024 },
+        ],
+        folded: {
+          count: 1,
+          entries: [
+            {
+              id: "a",
+              name,
+              score: 15,
+              assessment_status: "review",
+              preview: true,
+              shared_email_precision: "day",
+              shared_email_at: "2026-12-10T12:00:00Z",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  const card = await screen.findByRole("link", { name: /Sam Example/ });
+  expect(card.getAttribute("href")).toContain("#/leads/a");
+  expect(card.textContent).toContain(
+    formatDayMonth("2026-12-10T12:00:00Z", "en", UTC_ZONE),
+  );
+  expect(within(card).getByText(en["daily.leads.recipient"])).toBeTruthy();
+  expect(card.textContent).not.toContain(en["lead.potential"]);
+  expect(screen.queryByRole("link", { name: /Older example/ })).toBeNull();
+});
+
+it("only recommends reviewed commercial history and explains the suggested action", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        dormant_count: 1000,
+        prospects: [
+          {
+            id: "older",
+            name: "Ari Example",
+            title: "VP Sales",
+            score: 15,
+            assessment_status: "review",
+            lead_engagement: "commercial",
+            assessment_reason:
+              "They asked about a pilot. Ask if it is still planned.",
+          },
+          {
+            id: "ignored",
+            name: "Title only",
+            score: 99,
+            assessment_status: "dormant",
+          },
+        ],
+      },
+    }),
+  );
+  renderHome();
+  const card = await screen.findByRole("link", { name: /Ari Example/ });
+  expect(card.getAttribute("href")).toContain("#/leads/older");
+  expect(card.textContent).toContain(en["daily.leads.revisit"]);
+  expect(card.textContent).toContain("VP Sales");
+  expect(card.textContent).toContain("Ask if it is still planned.");
+  expect(screen.queryByText("Title only")).toBeNull();
+});

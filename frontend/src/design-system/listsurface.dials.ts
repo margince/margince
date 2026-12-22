@@ -110,6 +110,10 @@ export type SortControl = {
   onChange: (next: string) => void;
   /** The order the list opens on; absent, the server's own. */
   initial?: string;
+  /** The server's own order in words, which the count line names while `value` is empty. */
+  unsorted?: string;
+  /** In words, the order the server keeps among rows with one sort value. */
+  ties?: string;
 };
 
 /**
@@ -197,3 +201,24 @@ export function chipStated(
     ? stated[value.slice(0, split)] === value.slice(split + 1)
     : stated[chip.key] === value;
 }
+
+/**
+ * Filters the screen keeps outside the list's query, offered beside the
+ * list's own. A board's cuts by a deal's Home row live in the address and
+ * never reach the server. `chosen` and `onChange` use the keys of `chips`.
+ */
+export type OwnFilters = Readonly<{
+  chips: readonly ListChip[];
+  chosen: Readonly<Record<string, string>>;
+  onChange: (key: string, value: string) => void;
+}>;
+
+/**
+ * The filters as a Filters button and a drawer rather than a row in the View
+ * panel. `pinned` names the chips that stand on the toolbar as buttons of their
+ * own (Owner); `own` adds the screen's filters kept outside the query.
+ */
+export type FilterDrawerSpec = Readonly<{
+  pinned?: readonly string[];
+  own?: OwnFilters;
+}>;

@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -28,7 +28,7 @@ import (
 func TestBriefSnoozeIsOwnerOnlyStampedAndConflictSafe(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -39,7 +39,7 @@ func TestBriefSnoozeIsOwnerOnlyStampedAndConflictSafe(t *testing.T) {
 	until := briefClock.Add(48 * time.Hour)
 
 	// Only the run's owner may snooze: another rep sees not-found.
-	rep2 := b.As(b.Rep2, []ids.UUID{b.Team1}, integration.AdminPerms)
+	rep2 := b.As(b.Rep2, []ids.UUID{b.Team1}, testworkspace.AdminPerms)
 	if _, err := b.engine.MarkSnoozed(rep2, itemA.ID, values.ReopenOnTime, &until, nil, snoozeAt, nil); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("foreign snooze → %v, want ErrNotFound (existence-hiding)", err)
 	}
@@ -99,7 +99,7 @@ func briefItemAudits(t *testing.T, owner *pgx.Conn, itemID ids.UUID) int {
 func TestBriefSnoozedItemHidesUntilExpiryThenResurfaces(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {

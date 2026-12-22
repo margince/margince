@@ -204,6 +204,35 @@ export const NewsletterRunOpen: Story = {
   },
 };
 
+// Emails the reader may not open fold into one line that shows a count only.
+function withheldRun() {
+  return groupChronology(
+    [20, 19, 16, 12, 9].map((day) =>
+      entry(`w${day}`, `2026-10-${String(day).padStart(2, "0")}T08:00:00Z`, {
+        title: "Not shared with you",
+        subject: null,
+        withheld: true,
+        direction: "inbound",
+      }),
+    ),
+  );
+}
+
+export const WithheldRun: Story = {
+  render: () => <GroupedTimelineList zone={ZONE} groups={withheldRun()} />,
+};
+
+export const WithheldRunOpen: Story = {
+  render: () => <GroupedTimelineList zone={ZONE} groups={withheldRun()} />,
+  play: async ({ canvasElement }) => {
+    // state: the run opens only from its expander
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "5 emails not shared with you" }),
+    );
+  },
+};
+
 export const NewsletterRunOpenDark: Story = {
   ...NewsletterRunOpen,
   globals: { theme: "dark" },

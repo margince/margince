@@ -172,7 +172,7 @@ func (p *Puller) refreshNativeRoot(ctx context.Context, session chatlinks.Sessio
 	keyHash := sha256.Sum256([]byte(link.ConnectionID.String() + "\x00" + link.ChannelSlug + "\x00" + root.Root))
 	said := talkOf("root:"+hex.EncodeToString(keyHash[:]), chatlinks.ProviderChannelURL(link.Provider, session.TeamID, session.Address, link.ChannelSlug), messages)
 	said.rootID = root.Root
-	_, err = fileNote(ctx, filing{reconfirm: p.Reconfirm, pool: p.Pool, store: p.Store, acts: p.Activities, link: link, root: &root, digest: digest}, said, reply)
+	_, err = fileNote(ctx, filing{pool: p.Pool, store: p.Store, acts: p.Activities, link: link, root: &root, digest: digest}, said, reply)
 	return err
 }
 

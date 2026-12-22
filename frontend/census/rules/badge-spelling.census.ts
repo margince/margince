@@ -572,10 +572,6 @@ const countPillsKept = new Map([
     "artrialring-count",
     "docked on the trial orb's corner in the folded rail at 16px; Badge has no docked size",
   ],
-  [
-    "brief-first-count",
-    "lettered in its band's ink, ai in the done band; a Badge's ink is its tone's",
-  ],
 ]);
 
 function homeVocabulary(tree: { at(path: string): CensusFile | undefined }) {

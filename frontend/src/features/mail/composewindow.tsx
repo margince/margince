@@ -8,6 +8,7 @@ import { useVoiceProfile } from "../../lib/voice-profile";
 import { ChannelDraftNotice, ReadOnlyRecordNotice } from "./compose.notices";
 import { useComposeAccess } from "./composeaccess";
 import {
+  severalContacts,
   useComposeThread,
   useConversationNames,
   windowTitle,
@@ -44,6 +45,7 @@ import {
 } from "./composetarget";
 import { ThreadBar } from "./composethreadbar";
 import { useDraftOnOpen, useVoiceDraft } from "./composevoicedraft";
+import { FollowUpContext } from "./followupguard";
 import { replyProvider, useReplyCarriage } from "./replycarriage";
 import "./compose.css";
 import { ComposeHead } from "./compose.head";
@@ -58,10 +60,17 @@ import {
 // transport lookup on each keystroke's render.
 const NO_TRANSPORTS: readonly Transport[] = [];
 
-// The confirm-first composer for mail and for a captured channel. The rep's
-// own click is the approval, so this path sends no approval token. A channel
-// reply posts send-message and drops the subject, Cc and drafting.
-export function ComposeWindow({
+// A docked message can outlive its opener. Both drafting and sending need
+// the guard that travelled with the message into this window.
+export function ComposeWindow(props: ComposeProps) {
+  return (
+    <FollowUpContext.Provider value={props.followUpGuard}>
+      <ComposeEditor {...props} />
+    </FollowUpContext.Provider>
+  );
+}
+
+function ComposeEditor({
   initialMessage,
   forwarding,
   initialReason,
@@ -350,6 +359,7 @@ export function ComposeWindow({
           <div ref={send.fieldsRef} className="compose-window">
             <div className="compose-sheet">
               <ComposeHead
+                group={severalContacts(thread.anchorActivity)}
                 fields={fields}
                 savedDraft={savedDraft}
                 dial={dial}

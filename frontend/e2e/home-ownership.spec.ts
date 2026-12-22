@@ -91,10 +91,16 @@ for (const locale of ["en", "de", "vi"] as const) {
       }),
     );
     await page.goto("/");
-    const others = page.getByRole("region", {
-      name: words["home.deals.accounts"],
-    });
-    const mine = page.getByRole("region", { name: words["home.deals.mine"] });
+    const group = (title: string) =>
+      page.locator(".daily-deal-group").filter({
+        has: page.getByRole("heading", { name: new RegExp(`^${title}`) }),
+      });
+    const others = group(words["daily.deals.others"]);
+    const mine = group(words["daily.deals.mine"]);
+    // Where each deal came from, and who did what, are behind its details.
+    await page
+      .getByRole("button", { name: words["daily.deals.allDetails"] })
+      .click();
     for (const width of [1920, 1361, 1360, 1024, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await expect(
@@ -117,9 +123,9 @@ for (const locale of ["en", "de", "vi"] as const) {
         others.getByRole("link", { name: shared.name }),
       ).toBeVisible();
       if (width > 720) {
-        const amount = others.locator(".home-row-amount");
+        const amount = others.locator(".daily-deal-amount");
         const inset = await amount.evaluate((el) => {
-          const row = el.closest(".home-row");
+          const row = el.closest(".daily-deal");
           if (!row) throw new Error("Missing deal row");
           return (
             row.getBoundingClientRect().right - el.getBoundingClientRect().right

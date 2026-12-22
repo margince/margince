@@ -12,9 +12,12 @@ package activities
 // to lives in companyscope.go, beside the other scope clauses.
 
 import (
+	"context"
 	"time"
 
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // ListActivitiesInput narrows a timeline read: the page, the kind, the
@@ -137,6 +140,7 @@ type ListActivitiesInput struct {
 	// view of it hold the same meetings. A seat that only imported a copy, or
 	// was copied on mail about it, does not answer for the meeting.
 	OnMeetingOf *ids.UserID
+	MyMeetings  bool
 	MeetingHost *ids.UserID
 	// UnhostedMeetings is the meetings no seat answers for by that rule. It is
 	// its own scope, like UnassignedQueue: somebody picks unowned work up by
@@ -166,9 +170,9 @@ type ListActivitiesInput struct {
 	// affordances, commitment admissions, offered email and custom values are
 	// not read.
 	FactsOnly bool
-	// FactsAndCreatorsOnly is FactsOnly with each row's creator, for a reader
-	// that decides from who wrote a row. Only ListActivitiesByDealTx reads it.
-	FactsAndCreatorsOnly bool
+	// AuthorsOnly identifies speakers and creators without loading delivery,
+	// attachments or reply state for a display of who spoke last.
+	AuthorsOnly bool
 	// LinkedFactsOnly is FactsOnly with each row's links, for a reader that
 	// draws a row from its own columns and the records it is filed under.
 	LinkedFactsOnly bool
@@ -319,4 +323,19 @@ type ListActivitiesInput struct {
 // exclusive (occurredday.AnchorIn).
 type DayDates struct {
 	From, Before time.Time
+}
+
+// scopeToMyMeetings turns MyMeetings into the signed-in reader's own meeting
+// day, readable rows only. A caller with no user behind it has no day.
+func (in *ListActivitiesInput) scopeToMyMeetings(ctx context.Context) error {
+	if !in.MyMeetings {
+		return nil
+	}
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID.IsZero() {
+		return apperrors.ErrPermissionDenied
+	}
+	reader := ids.From[ids.UserKind](actor.UserID)
+	in.OnMeetingOf, in.ReadableOnly = &reader, true
+	return nil
 }

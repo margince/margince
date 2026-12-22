@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -21,7 +21,7 @@ func TestTeamSummaryKeepsItsWriteLanguageOnReplayAndRead(t *testing.T) {
 		t.Run(tc.language, func(t *testing.T) {
 			e := setupWeekly(t)
 			e.engine.WithForecast(&stubForecast{coverage: []Coverage{{PeriodKind: "month", Basis: "manager_call", BaseCurrency: "EUR", CoverageBp: 6400, ReplanRecommended: true}}})
-			integration.SetBaseLanguage(e.Admin(), t, e.Pool, tc.language)
+			testworkspace.SetBaseLanguage(e.Admin(), t, e.Pool, tc.language)
 			members := []TeamMember{{UserID: e.Rep1, DisplayName: "Original Name"}}
 			empty, _, err := e.engine.AssembleTeamFor(e.repCtx, e.Team1, "Original Team", members, weekClock)
 			if err != nil {
@@ -49,7 +49,7 @@ func TestTeamSummaryKeepsItsWriteLanguageOnReplayAndRead(t *testing.T) {
 			if tc.language == "vi" {
 				nextLanguage = "de"
 			}
-			integration.SetBaseLanguage(e.Admin(), t, e.Pool, nextLanguage)
+			testworkspace.SetBaseLanguage(e.Admin(), t, e.Pool, nextLanguage)
 			replay, wrote, err := e.engine.AssembleTeamFor(e.repCtx, e.Team1, "Renamed", members, weekClock)
 			if err != nil {
 				t.Fatal(err)
@@ -64,7 +64,7 @@ func TestTeamSummaryKeepsItsWriteLanguageOnReplayAndRead(t *testing.T) {
 			if latest.Summary != first.Summary || latest.Language != first.Language {
 				t.Fatalf("read changed shared prose: %+v", latest)
 			}
-			perms := integration.AdminPerms
+			perms := testworkspace.AdminPerms
 			perms.Objects = maps.Clone(perms.Objects)
 			delete(perms.Objects, "forecast")
 			limited, err := e.engine.LatestTeamReview(e.As(e.Rep1, []ids.UUID{e.Team1}, perms), e.Team1, nil)
@@ -100,10 +100,10 @@ func TestLegacyTeamSummaryWithoutLanguageReadsInEnglish(t *testing.T) {
 	}
 	assertSummaryLanguageAudit(t, e, first.ID, "create", "en")
 	// Model a row written before language metadata existed, through the real writer first.
-	if _, err := integration.OwnerConn(t).Exec(context.Background(), `UPDATE team_weekly_review SET summary_language = NULL WHERE id = $1`, first.ID); err != nil {
+	if _, err := testworkspace.OwnerConn(t).Exec(context.Background(), `UPDATE team_weekly_review SET summary_language = NULL WHERE id = $1`, first.ID); err != nil {
 		t.Fatal(err)
 	}
-	integration.SetBaseLanguage(e.Admin(), t, e.Pool, "de")
+	testworkspace.SetBaseLanguage(e.Admin(), t, e.Pool, "de")
 	latest, err := e.engine.LatestTeamReview(e.repCtx, e.Team1, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -111,7 +111,7 @@ func TestLegacyTeamSummaryWithoutLanguageReadsInEnglish(t *testing.T) {
 	if latest.Language != "en" || latest.Summary != first.Summary {
 		t.Fatalf("legacy read: %+v", latest)
 	}
-	perms := integration.AdminPerms
+	perms := testworkspace.AdminPerms
 	perms.Objects = maps.Clone(perms.Objects)
 	delete(perms.Objects, "forecast")
 	limited, err := e.engine.LatestTeamReview(e.As(e.Rep1, []ids.UUID{e.Team1}, perms), e.Team1, nil)

@@ -13,13 +13,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestBudgetRecoveryPreservesTheAccountScanRequest(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	company := e.SeedCompany(t, "Recovery account", &e.Rep1)
 	var deferred row

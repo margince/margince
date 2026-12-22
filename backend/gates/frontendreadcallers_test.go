@@ -83,10 +83,14 @@ func (r *tsReader) shellCallerArguments(file string, position int, variable stri
 					}
 					continue
 				}
-				at, unsure := scriptRunAt(caller.file, words, file)
+				at, unsure := scriptRunAt(words, func(word string) bool { return callsScript(caller.file, word, file) })
 				if unsure {
 					sites++
 					r.mark("a launcher option the census cannot tell from the script it runs")
+				}
+				if elsewhere, _ := scriptRunAt(words, r.unplacedScript(caller.file, file)); at < 0 && elsewhere >= 0 {
+					sites++
+					r.mark("a caller that runs a script of this name from a directory the census does not place")
 				}
 				if at < 0 {
 					continue
@@ -128,17 +132,28 @@ var (
 	evalOption    = regexp.MustCompile(`^(?:-[A-Za-z]*[ep]|--eval|--print)(?:=|$)`)
 )
 
-// scriptRunAt is the word of a command that runs file: the command itself, or
-// the script a chain of launchers from it runs. A path in any other word only
-// names it. A workflow's "- run:" and a recipe's @ come before the command. The
-// second result reports a path a launcher may run past an option's value.
-func scriptRunAt(caller string, words []string, file string) (int, bool) {
+// scriptRunAt is the word of a command that runs a script isScript matches. That
+// is the command itself, or the script a chain of launchers from it runs. A path
+// in any other word only names it. A workflow's "- run:" and a recipe's @ come
+// before the command. The second result reports a path a launcher may run past
+// an option's value.
+func scriptRunAt(words []string, isScript func(string) bool) (int, bool) {
 	at := 0
 	for at < len(words) && (assignmentWord.MatchString(words[at]) || slices.Contains(shellKeywords, words[at]) ||
 		words[at] == "-" || strings.HasSuffix(words[at], ":")) {
 		at++
 	}
-	return launchedAt(words, at, func(word string) bool { return callsScript(caller, strings.TrimLeft(word, "@+"), file) })
+	return launchedAt(words, at, func(word string) bool { return isScript(strings.TrimLeft(word, "@+")) })
+}
+
+// unplacedScript matches a word that may run file from a directory the census
+// does not place, as after a cd. It ends in file's name and names no tracked
+// file from its caller's directory or the root.
+func (r *tsReader) unplacedScript(caller, file string) func(string) bool {
+	return func(word string) bool {
+		word = strings.Trim(word, `"'`)
+		return path.Base(word) == path.Base(file) && !r.tree.files[path.Join(path.Dir(caller), word)] && !r.tree.files[path.Join(".", word)]
+	}
 }
 
 // launchedAt is the first word from at that is the script, run as the command
@@ -241,6 +256,7 @@ func (r *tsReader) scriptCallSites(file string) []scriptCallSite {
 			return slices.Contains(values, pathValue{file, true})
 		})
 		if at < 0 {
+			r.unplacedSpawn(words, file)
 			continue
 		}
 		spelled := make([]string, at+1)
@@ -263,6 +279,23 @@ func (r *tsReader) scriptCallSites(file string) []scriptCallSite {
 		}
 	}
 	return sites
+}
+
+// unplacedSpawn refuses a spawned command that runs a script of file's name by
+// a relative path. The census does not place that path on the subprocess's cwd.
+func (r *tsReader) unplacedSpawn(words [][]pathValue, file string) {
+	const script = "\x00script"
+	spelled := make([]string, len(words))
+	for i, word := range words {
+		if len(word) == 1 && !word[0].anchored && path.Base(word[0].path) == path.Base(file) {
+			spelled[i] = script
+		} else if len(word) == 1 {
+			spelled[i] = word[0].path
+		}
+	}
+	if run, _ := launchedAt(spelled, 0, func(word string) bool { return word == script }); run >= 0 {
+		r.mark("a spawned script run by a path relative to a directory the census does not place")
+	}
 }
 
 // spawnedCommands is each command a subprocess call in the parsed scripts runs,

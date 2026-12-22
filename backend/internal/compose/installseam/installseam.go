@@ -44,7 +44,8 @@ import (
 // Deals is the installation seam the deals module reads through.
 func Deals() deals.Installation {
 	return deals.Installation{
-		Name: identity.NameOf,
+		ReconcileRequests: activities.ReconcileDealRequestsTx,
+		Name:              identity.NameOf,
 		// contacts owns `company` and its provenance sidecar, so the "has a
 		// human confirmed what this installation is called" read lives there
 		// and the edge is injected here.
@@ -157,12 +158,12 @@ func installationCountry(ctx context.Context, tx pgx.Tx) (string, error) {
 // The link runs that check, then the deal store's own update with its write
 // check, attach check and audit row.
 func ProjectDealLink(store *deals.Store) (projects.CheckDeal, projects.AttachDeal) {
-	check := func(ctx context.Context, tx pgx.Tx, dealID ids.DealID, company ids.CompanyID) error {
-		_, err := dealForNewProject(ctx, tx, store, dealID, company)
+	check := func(ctx context.Context, tx pgx.Tx, dealID ids.DealID, company ids.CompanyID, dealStatuses projects.DealStatuses) error {
+		_, err := dealForNewProject(ctx, tx, store, dealID, company, dealStatuses)
 		return err
 	}
-	attach := func(ctx context.Context, tx pgx.Tx, dealID ids.DealID, projectID ids.ProjectID, company ids.CompanyID) error {
-		deal, err := dealForNewProject(ctx, tx, store, dealID, company)
+	attach := func(ctx context.Context, tx pgx.Tx, dealID ids.DealID, projectID ids.ProjectID, company ids.CompanyID, dealStatuses projects.DealStatuses) error {
+		deal, err := dealForNewProject(ctx, tx, store, dealID, company, dealStatuses)
 		if err != nil {
 			return err
 		}
@@ -177,8 +178,9 @@ func ProjectDealLink(store *deals.Store) (projects.CheckDeal, projects.AttachDea
 }
 
 // dealForNewProject reads the deal and refuses it for the create. The caller
-// must be able to write it, and it must be open, unlinked and on company.
-func dealForNewProject(ctx context.Context, tx pgx.Tx, store *deals.Store, dealID ids.DealID, company ids.CompanyID) (crmcontracts.Deal, error) {
+// must be able to write it, and it must be open or won (open only for an
+// import), unlinked and on company.
+func dealForNewProject(ctx context.Context, tx pgx.Tx, store *deals.Store, dealID ids.DealID, company ids.CompanyID, dealStatuses projects.DealStatuses) (crmcontracts.Deal, error) {
 	deal, err := store.GetDealTx(ctx, tx, dealID, storekit.LiveOnly, deals.CustomColumns{})
 	if err != nil {
 		return deal, auth.NameMissingReference("deal_id", err)
@@ -186,7 +188,7 @@ func dealForNewProject(ctx context.Context, tx pgx.Tx, store *deals.Store, dealI
 	if err := auth.EnsureWritable(ctx, tx, "deal", dealID.UUID); err != nil {
 		return deal, err
 	}
-	if refusal := projects.RefuseDealForNewProject(string(deal.Status), deal.ProjectId != nil, deal.MaskedFields); refusal != nil {
+	if refusal := projects.RefuseDealForNewProject(string(deal.Status), deal.ProjectId != nil, deal.MaskedFields, dealStatuses); refusal != nil {
 		return deal, refusal
 	}
 	// The database holds a deal with a project to the project's company, so a deal

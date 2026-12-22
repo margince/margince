@@ -18,6 +18,7 @@ import {
 } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
@@ -433,9 +434,9 @@ export function RecordDecisionDialog({
         <ErrorLine error={record.error} />
       </form>
       <div className="actions">
-        <Button variant="ghost" onClick={onClose}>
+        <DialogCancel variant="ghost" onClose={onClose}>
           {t("reporting.cancel")}
-        </Button>
+        </DialogCancel>
         <Button type="submit" form={formId} pending={record.isPending}>
           {t("analytics.decisions.confirm")}
         </Button>

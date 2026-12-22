@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -81,9 +81,9 @@ func TestACapturedMailStoresItsCredentialsMasked(t *testing.T) {
 		t.Errorf("raw_capture.payload lost the original: %q", raw)
 	}
 
-	owner := readerCtx(e, e.Rep1)
+	owner := readerCtx(e.Rep1)
 	for query, want := range map[string]int{"Kolibri": 1, "Quokka7Body": 0, "Quokka7Subject": 0} {
-		page, err := e.Store.Search(owner, search.Input{Query: query, Types: []string{"activity"}})
+		page, err := search.NewStore(e.DB()).Search(owner, search.Input{Query: query, Types: []string{"activity"}})
 		if err != nil {
 			t.Fatalf("search %q: %v", query, err)
 		}
@@ -139,7 +139,7 @@ func passwordMailWithFile(msgID, file string) []byte {
 	}, "\r\n"))
 }
 
-func importedBy(t *testing.T, e *integration.SearchEnv, activityID, user ids.UUID) bool {
+func importedBy(t *testing.T, e *testworkspace.TwoTeams, activityID, user ids.UUID) bool {
 	t.Helper()
 	return slices.Contains(importRowsOf(t, e, activityID), user)
 }
@@ -220,7 +220,7 @@ func TestAMaskedReplayNeedsAnAttestedRecipient(t *testing.T) {
 // arriving copy carried.
 func TestAMaskedReplayNeedsTheSameFiles(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	seedCaptureRoleFor(t, e, e.Rep3)
 	cfg := compose.CaptureConfig{Blob: blobstore.NewMemory()}

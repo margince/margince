@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { DealStatusBadge } from "../../components/dealstatusbadge";
 import { openValueWords } from "../../components/openvaluewords";
+import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -26,7 +27,7 @@ import "./company360.css";
 type Deal360 = components["schemas"]["Company360Deal"];
 type Money = components["schemas"]["Money"];
 
-/** DealsCard lists the open deals plus the two lifetime figures. */
+/** DealsCard lists the open deals, then the won ones, plus the lifetime figures. */
 export function DealsCard({
   view,
   actions,
@@ -50,14 +51,18 @@ export function DealsCard({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const deals = view?.deals;
+  const won = deals?.won ?? [];
   const state = sectionState(
     view,
     "deals",
     Boolean(deals),
-    deals?.data.length ?? 0,
+    (deals?.data.length ?? 0) + won.length,
     loading,
   );
   const present = state === "ready" || state === "empty";
+  // An older server sends no won list, so its empty card may speak only for
+  // the open deals it did send.
+  const empty = t(deals?.won ? "co.deals.empty" : "co.deals.emptyOpen");
   return (
     <Panel
       title={t("co.deals.title")}
@@ -67,9 +72,13 @@ export function DealsCard({
         <PanelBody>
           <DealFigures
             deals={deals}
-            lostHref={dealsFilteredBy("company_id", view.company.id, {
-              status: "lost",
-            })}
+            lostHref={
+              deals.list_openable === false
+                ? undefined
+                : dealsFilteredBy("company_id", view.company.id, {
+                    status: "lost",
+                  })
+            }
           />
         </PanelBody>
       )}
@@ -79,13 +88,28 @@ export function DealsCard({
           fold
           label={t("co.deals.title")}
           columns={dealColumns(t, locale, zone)}
-          rows={deals?.data ?? []}
+          rows={[...(deals?.data ?? []), ...won]}
           rowKey={(deal) => deal.deal_id}
         />
       )}
+      {state === "ready" &&
+        deals &&
+        view &&
+        deals.won_page?.has_more &&
+        deals.list_openable !== false && (
+          <PanelBody>
+            <AppLink
+              href={dealsFilteredBy("company_id", view.company.id, {
+                status: "won",
+              })}
+            >
+              {t("co.deals.moreWon")}
+            </AppLink>
+          </PanelBody>
+        )}
       {state === "empty" && (
         <PanelBody>
-          <p className="surfacestate-empty">{t("co.deals.empty")}</p>
+          <p className="surfacestate-empty">{empty}</p>
         </PanelBody>
       )}
       {present && extra}
@@ -93,7 +117,7 @@ export function DealsCard({
         <PanelBody>
           <SurfaceState
             state={state}
-            emptyLabel={t("co.deals.empty")}
+            emptyLabel={empty}
             loadingLabel={t("co.deals.title")}
           >
             {null}
@@ -112,7 +136,7 @@ function DealFigures({
   lostHref,
 }: Readonly<{
   deals: NonNullable<Company360["deals"]>;
-  lostHref: string;
+  lostHref?: string;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -159,6 +183,12 @@ function wholeOrDash(money: Money | null | undefined, locale: Locale) {
   );
 }
 
+// A won deal shows the day it closed; an open one, the day it is expected to.
+function closeCell(deal: Deal360, locale: Locale, zone: string): string {
+  const day = deal.status === "won" ? deal.closed_at : deal.expected_close_date;
+  return day ? formatDayMonth(day, locale, zone) : "";
+}
+
 // The design's five columns, each from a field the 360 row carries. A deal
 // with no amount or no close date leaves its cell empty rather than inventing
 // a zero or a date.
@@ -199,10 +229,7 @@ function dealColumns(
     {
       key: "close",
       header: t("co.deals.col.close"),
-      render: (deal) =>
-        deal.expected_close_date
-          ? formatDayMonth(deal.expected_close_date, locale, zone)
-          : "",
+      render: (deal) => closeCell(deal, locale, zone),
     },
     {
       key: "status",

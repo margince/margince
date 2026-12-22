@@ -3,11 +3,6 @@
 
 package compose
 
-// The Surface-B runner, assembled: catalog seeding, job claiming, run
-// execution and approval-decision resume — composed here because the
-// pieces span three modules (agents/runner drives, identity resolves
-// the passport, ai routes the brain) that never import each other.
-
 import (
 	"context"
 	"errors"
@@ -26,11 +21,21 @@ import (
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/corefeatures"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/internal/shared/ports/retrieval"
 )
+
+func homeJob(review *homereview.Review, language string) runner.Job {
+	spec := homeReviewSpec()
+	return runner.Job{
+		Goal: spec.Goal, Tools: spec.Tools, Budget: spec.Budget, Home: review,
+		TriggerRef: spec.Name, LanguageRule: promptlang.Rule(language),
+		Grounding: []runner.Grounding{retrievedSeed("portfolio", review.Evidence)},
+	}
+}
 
 // RunWallClock is the §4 wall-clock guarantee (RATIFY default 15 min):
 // the third bound alongside steps and output tokens.
@@ -49,25 +54,14 @@ type RunnerService struct {
 	pool      *pgxpool.Pool
 	store     *runner.Store
 	runner    *runner.Runner
+	homeBrain runner.Brain
+	home      *runner.Runner
 	identity  *identity.Service
 	retriever retrieval.Retriever
 	log       *slog.Logger
 	// features are the seams its tools get, as the API's do.
 	features registryFeatures
-	// specByName resolves a stored job's catalog entry. It defaults to
-	// ScheduledAgentSpecByName — the catalog IS code and this does not make it
-	// configuration. What that default adds is the declared allowlist: a
-	// resolver that returned the runner's bare entry would hand back empty
-	// Tools, which is read as no narrowing, and the run would be bounded by
-	// its passport alone.
-	//
-	// It is a seam because the integration lane needs a spec that can stage
-	// an approval, and no shipped agent has one: every tool both catalog
-	// entries name is auto-execute, so the runner's suspend/approve/resume
-	// path is unreachable from the catalog. Before the allowlist bound, that
-	// path was reached by driving the sweep to archive_record — an action its
-	// own goal forbids — so the coverage was only ever there by way of a
-	// prohibited call. Rather than lose it, the lane reaches for the wiring.
+	// Resolve the catalog allowlist because a bare spec would admit every passport tool.
 	specByName func(string) (runner.AgentSpec, bool)
 	// seeded remembers today's occurrences this process already inserted, so a
 	// tick after the due hour does not repeat an insert that can only conflict.
@@ -137,7 +131,11 @@ func NewRunnerService(pool *pgxpool.Pool, brain runner.Brain, draftBrain complet
 		opt(svc)
 	}
 	svc.features.lists = svc.features.lists && svc.features.coreFeatures.Enabled(crmcontracts.CoreFeatureFilters)
-	svc.runner = runner.New(registryWithDraftBrain(pool, draftBrain, send, svc.features), brain)
+	tools := registryWithDraftBrain(pool, draftBrain, send, svc.features)
+	svc.runner = runner.New(tools, brain)
+	if svc.homeBrain != nil {
+		svc.home = runner.New(tools, svc.homeBrain)
+	}
 	return svc
 }
 
@@ -189,7 +187,7 @@ func (s *RunnerService) Tick(ctx context.Context, now time.Time) error {
 	// every tick, for as long as the fault lasts. The pass still reports the
 	// failure at the end, on its own job row, which is where an operator reads
 	// it.
-	var seeding []error
+	seeding := []error{s.sellerDay().Seed(ctx, now)}
 	for _, spec := range mustScheduledAgents() {
 		if due := spec.DueAt(now); !now.Before(due) {
 			if err := s.seedSeats(ctx, spec, now, due); err != nil {
@@ -202,7 +200,7 @@ func (s *RunnerService) Tick(ctx context.Context, now time.Time) error {
 		return errors.Join(append(seeding, err)...)
 	}
 	for _, job := range jobs {
-		s.executeJob(ctx, job)
+		s.executeJob(ctx, job, now)
 	}
 	return errors.Join(seeding...)
 }
@@ -323,8 +321,11 @@ func (s *RunnerService) reapAbandonedRuns(ctx context.Context) {
 
 // executeJob runs one claimed job to its outcome. Failures land on the
 // job row — a brief that never ran must say why, not vanish.
-func (s *RunnerService) executeJob(ctx context.Context, job runner.QueuedJob) {
+func (s *RunnerService) executeJob(ctx context.Context, job runner.QueuedJob, now time.Time) {
 	spec, known := s.specByName(job.SpecName)
+	if job.SpecName == homeReviewSpec().Name {
+		spec, known = homeReviewSpec(), true
+	}
 	if !known {
 		s.finishJob(ctx, job.ID, nil, fmt.Sprintf("agent spec %q is not in the catalog", job.SpecName))
 		return
@@ -367,6 +368,15 @@ func (s *RunnerService) executeJob(ctx context.Context, job runner.QueuedJob) {
 	// trace that ties a routed model call back to the Surface-B run it
 	// served.
 	runCtx = principal.WithAgentRunID(runCtx, runID)
+	if spec.Name == homeReviewSpec().Name {
+		bounded, cancel := context.WithTimeout(runCtx, RunWallClock)
+		defer cancel()
+		err := s.sellerDay().Run(bounded, job.TriggerRef, now)
+		result, failed, err := homeReviewOutcome(err)
+		s.landOutcome(runCtx, runID, job.TriggerRef, result, err)
+		s.finishJob(ctx, job.ID, &runID, failed)
+		return
+	}
 	if closed, ok := s.closeWhenNothingSlips(runCtx, spec, runID); ok {
 		s.landOutcome(runCtx, runID, job.TriggerRef, closed, nil)
 		s.finishJob(ctx, job.ID, &runID, "")
@@ -456,16 +466,17 @@ func retrievedSeed(source, snippet string) runner.Grounding {
 // answered each step without calling the model again (RUNNER-AC-4). The
 // direct-call lanes use routerBrain.
 type agentBrain struct {
+	task           ai.Task
 	router         *ai.Router
 	companyContext *companyContextProvider
 }
 
 func (b agentBrain) Complete(ctx context.Context, req model.Request) (model.Response, runner.Meta, error) {
-	prepared, err := prepareOrAnnounce(ctx, b.router, b.companyContext, ai.TaskAgentLoop, req)
+	prepared, err := prepareOrAnnounce(ctx, b.router, b.companyContext, b.route(), req)
 	if err != nil {
 		return model.Response{}, runner.Meta{}, err
 	}
-	resp, info, err := b.router.Complete(ctx, ai.TaskAgentLoop, prepared)
+	resp, info, err := b.router.Complete(ctx, b.route(), prepared)
 	meta := runner.Meta{ModelID: info.ModelID, Tier: string(info.Tier), Reject: func() { b.router.Reject(info) }}
 	return resp, meta, agentStepRefusal(err)
 }
@@ -474,5 +485,5 @@ func (b agentBrain) Complete(ctx context.Context, req model.Request) (model.Resp
 // every step. A routing rebind or a budget demotion partway through a run is
 // then seen by the next step, not at the next restart.
 func (b agentBrain) PromptWindow() int {
-	return b.router.PromptWindow(ai.TaskAgentLoop)
+	return b.router.PromptWindow(b.route())
 }

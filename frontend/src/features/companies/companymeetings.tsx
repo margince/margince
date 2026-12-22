@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { NextMeeting } from "../../components/meetingrows";
+import { useMemo, useState } from "react";
+import {
+  type BriefMeeting,
+  useBriefFacts,
+} from "../../components/meetingbrief/facts";
+import type { NextMeeting } from "../../components/meetingnext";
 import { RecordMeetings } from "../../components/recordmeetings";
 import { useCan } from "../../lib/capability";
 import { useCompanyZone } from "../../lib/companyzone";
@@ -11,7 +16,7 @@ import { upcomingMeeting } from "./companynextmeeting";
 // The account's next meeting in the shape the meeting card draws. The account
 // read names an attendee `display_name` where the contact read says
 // `full_name`; the rest is one shape.
-function nextMeetingOf(
+export function nextMeetingOf(
   view: Company360View,
   zone: string,
 ): NextMeeting | undefined {
@@ -25,6 +30,21 @@ function nextMeetingOf(
       full_name: who.display_name,
     })),
   };
+}
+
+// The meeting whose brief is open, and what the page knows about its room.
+export function usePreparedMeeting(view: Company360View | undefined) {
+  const companyZone = useCompanyZone();
+  const [preparing, setPreparing] = useState<string | null>(null);
+  const brief = useBriefFacts(
+    preparing,
+    view && nextMeetingOf(view, companyZone),
+  );
+  const prepare: BriefMeeting = (activityId, meeting) => {
+    brief.keep(activityId, meeting);
+    setPreparing(activityId);
+  };
+  return { preparing, setPreparing, brief, prepare };
 }
 
 /**
@@ -42,12 +62,23 @@ export function CompanyMeetingsTab({
   companyId: string;
   view?: Company360View;
   loading: boolean;
-  onBriefMeeting: (activityId: string) => void;
+  onBriefMeeting: BriefMeeting;
 }>) {
   // The same rule the figures strip's Next meeting cell reads, so the tab and
   // the strip never name two different meetings.
   const zone = useCompanyZone();
   const canReadActivity = useCan("activity", "read");
+  // The account's contacts on the read's first page name the faces on rows.
+  const known = useMemo(
+    () =>
+      new Map(
+        (view?.contacts?.data ?? []).map((contact) => [
+          contact.contact_id,
+          contact.full_name,
+        ]),
+      ),
+    [view],
+  );
   return (
     <RecordMeetings
       entity="company"
@@ -57,6 +88,8 @@ export function CompanyMeetingsTab({
       startListWhileLoading={loading && canReadActivity}
       next={view && nextMeetingOf(view, zone)}
       onBriefMeeting={onBriefMeeting}
+      knownContacts={known}
+      name={view?.company.display_name}
     />
   );
 }

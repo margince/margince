@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -94,7 +94,7 @@ func (c *rotatingConnector) Sync(ctx context.Context, _ connector.Auth, _ connec
 }
 
 // readCredentialRef reads what the connection currently points at.
-func readCredentialRef(t *testing.T, e *integration.SearchEnv, connID ids.UUID) string {
+func readCredentialRef(t *testing.T, e *testworkspace.TwoTeams, connID ids.UUID) string {
 	t.Helper()
 	var ref *string
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -111,7 +111,7 @@ func readCredentialRef(t *testing.T, e *integration.SearchEnv, connID ids.UUID) 
 
 func TestARotatedCredentialIsSealedAndTheOldOneRetired(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	vault := newTestKeyvault(t, e)
 	registry := newTestCaptureRegistry(e, vault)
@@ -157,7 +157,7 @@ func TestARotatedCredentialIsSealedAndTheOldOneRetired(t *testing.T) {
 // blob would resurrect a grant they withdrew.
 func TestARotationThatLosesToADisconnectLandsNowhere(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	vault := newTestKeyvault(t, e)
 	registry := newTestCaptureRegistry(e, vault)
@@ -201,7 +201,7 @@ func TestARotationThatLosesToADisconnectLandsNowhere(t *testing.T) {
 // apart from one derived out of a grant that has since been replaced.
 func TestARotationThatLosesToAReconnectLandsNowhere(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	vault := newTestKeyvault(t, e)
 	registry := newTestCaptureRegistry(e, vault)

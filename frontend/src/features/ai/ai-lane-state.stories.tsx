@@ -33,10 +33,10 @@ function States() {
   return (
     <StoryProviders>
       <div style={{ display: "flex", gap: "var(--space-2)" }}>
-        <TaskState health={health} tier="cheap_cloud" decisionFirst={false} />
-        <TaskState health={health} tier="decide" decisionFirst />
-        <TaskState health={health} tier="premium" decisionFirst={false} />
-        <TaskState health={undefined} tier="premium" decisionFirst={false} />
+        <TaskState health={health} startRung="cheap_cloud" />
+        <TaskState health={health} startRung="decide" />
+        <TaskState health={health} startRung="premium" />
+        <TaskState health={undefined} startRung="premium" />
       </div>
     </StoryProviders>
   );

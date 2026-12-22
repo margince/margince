@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -153,7 +153,7 @@ func (m *mailPageConnector) walkAtOnce(ctx context.Context, sink connector.Sink)
 
 func TestBackfillCountsOnlyTheCounterpartiesItsOwnPagesCreated(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	// The production wiring, because the counters under test are filled by the
 	// real auto-create resolver: a bare Sink creates nothing to count.
@@ -236,7 +236,7 @@ func TestBackfillYieldsAreVisibleWhileThePageRuns(t *testing.T) {
 	// company as it creates one, so the two numbers beside "emails
 	// captured" have to move during the page as well — a screen where only the
 	// mail count advances tells the user the import found nobody.
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	prov := &mailPageConnector{
 		raws: [][]byte{
@@ -302,7 +302,7 @@ func TestBackfillYieldsAreVisibleWhileThePageRuns(t *testing.T) {
 // count would wrongly credit to the run under test: three counterparties
 // indistinguishable from a second gmail connection's captures, and one contact a
 // human typed in.
-func seedForeignCounterparties(t *testing.T, e *integration.SearchEnv) {
+func seedForeignCounterparties(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		for _, q := range []string{
@@ -326,7 +326,7 @@ func seedForeignCounterparties(t *testing.T, e *integration.SearchEnv) {
 	}
 }
 
-func readBackfillYieldColumns(t *testing.T, e *integration.SearchEnv, id ids.UUID) (contacts, companies int) {
+func readBackfillYieldColumns(t *testing.T, e *testworkspace.TwoTeams, id ids.UUID) (contacts, companies int) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `
@@ -347,7 +347,7 @@ func TestBackfillYieldsSurviveATransientFault(t *testing.T) {
 	// contacts and companies the failed attempt minted are counted by that
 	// attempt or by nobody — dropping them with the rest of its tally
 	// undercounts the run for good.
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	prov := &mailPageConnector{
 		raws: [][]byte{
@@ -425,7 +425,7 @@ func TestBackfillYieldsSurviveACancelUnderTheRunningPage(t *testing.T) {
 	// that carries the run's STATE is fenced on the live statuses, so after the
 	// cancel none of them match — and the page's counterparties, which exist
 	// and which no replay will offer again, were credited by nobody.
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	prov := &mailPageConnector{raws: yieldFixture(), sent: map[string]bool{"y1@myco.example": true, "y3@myco.example": true}}
 	registry := compose.NewCaptureRegistry(e.Pool, newTestKeyvault(t, e), compose.CaptureConfig{}).
@@ -481,7 +481,7 @@ func TestBackfillYieldsAreCreditedOnceAtTheRetryCeiling(t *testing.T) {
 	// A page that fails transiently AT the ceiling runs two writes: the
 	// failure ladder and the terminal one. When both credited the yields, the
 	// run reported twice the contacts it actually created.
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	prov := &mailPageConnector{
 		raws: yieldFixture(),
@@ -523,7 +523,7 @@ func TestBackfillYieldsAreCreditedOnceAtTheRetryCeiling(t *testing.T) {
 }
 
 // readRunAndYields reads the run's state and its committed yield columns.
-func readRunAndYields(t *testing.T, e *integration.SearchEnv, id ids.UUID) (status string, contacts, companies int) {
+func readRunAndYields(t *testing.T, e *testworkspace.TwoTeams, id ids.UUID) (status string, contacts, companies int) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `
@@ -539,7 +539,7 @@ func readRunAndYields(t *testing.T, e *integration.SearchEnv, id ids.UUID) (stat
 // seedBackfillFailuresAtCeiling puts the run one fault below
 // backfillMaxConsecutiveFailures (10), so the next fault is the one that both
 // climbs the ladder and ends the run — the interleaving that double-credited.
-func seedBackfillFailuresAtCeiling(t *testing.T, e *integration.SearchEnv, id ids.UUID) {
+func seedBackfillFailuresAtCeiling(t *testing.T, e *testworkspace.TwoTeams, id ids.UUID) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, execErr := tx.Exec(e.Admin(), `
@@ -553,7 +553,7 @@ func seedBackfillFailuresAtCeiling(t *testing.T, e *integration.SearchEnv, id id
 
 func TestRetriedCreationCreditsCountOnce(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	registry := compose.NewCaptureRegistry(e.Pool, newTestKeyvault(t, e), compose.CaptureConfig{})
 	registry.Register(&mailPageConnector{
@@ -645,7 +645,7 @@ func TestRetriedCreationCreditsCountOnce(t *testing.T) {
 // A completed run repairs drift left by legacy counter writers.
 func TestACompletedImportReconcilesItsCreationLedger(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	registry := compose.NewCaptureRegistry(e.Pool, newTestKeyvault(t, e), compose.CaptureConfig{})
 	conn := &mailPageConnector{
@@ -696,7 +696,7 @@ func TestACompletedImportReconcilesItsCreationLedger(t *testing.T) {
 
 // loseTheCount lowers the run's reported contacts by one and leaves the ledger
 // alone, which is what a creation whose column update failed leaves behind.
-func loseTheCount(t *testing.T, e *integration.SearchEnv, id ids.UUID) {
+func loseTheCount(t *testing.T, e *testworkspace.TwoTeams, id ids.UUID) {
 	t.Helper()
 	if _, err := e.Pool.Exec(context.Background(),
 		`UPDATE capture_backfill SET contacts_created = greatest(contacts_created - 1, 0) WHERE id = $1`,
@@ -707,7 +707,7 @@ func loseTheCount(t *testing.T, e *integration.SearchEnv, id ids.UUID) {
 
 // readCreationLedger returns how many contacts and how many queued companies
 // the run's ledger holds.
-func readCreationLedger(t *testing.T, e *integration.SearchEnv, id ids.UUID) (int, int) {
+func readCreationLedger(t *testing.T, e *testworkspace.TwoTeams, id ids.UUID) (int, int) {
 	t.Helper()
 	var contacts, companies int
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -729,7 +729,7 @@ func creditDispositionTx(ctx context.Context, tx pgx.Tx, run ids.UUID) (ids.UUID
 	return disposition, err
 }
 
-func replayCreationLedger(t *testing.T, e *integration.SearchEnv, id ids.UUID) {
+func replayCreationLedger(t *testing.T, e *testworkspace.TwoTeams, id ids.UUID) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		disposition, err := creditDispositionTx(e.Admin(), tx, id)
@@ -767,7 +767,7 @@ func replayCreationLedger(t *testing.T, e *integration.SearchEnv, id ids.UUID) {
 
 func TestConcurrentCreationsAreAllCounted(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	registry := compose.NewCaptureRegistry(e.Pool, newTestKeyvault(t, e), compose.CaptureConfig{})
 	const counterparties = 8
@@ -811,7 +811,7 @@ func TestConcurrentCreationsAreAllCounted(t *testing.T) {
 // New credits add to legacy counts even when no ledger evidence remains for them.
 func TestACountTheLedgerCannotSeeIsKept(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	registry := compose.NewCaptureRegistry(e.Pool, newTestKeyvault(t, e), compose.CaptureConfig{})
 	conn := &mailPageConnector{
@@ -860,7 +860,7 @@ func TestACountTheLedgerCannotSeeIsKept(t *testing.T) {
 
 // keepUnledgeredCount raises the run's reported contacts without writing ledger
 // rows, which is what an old binary's increment after the seed leaves.
-func keepUnledgeredCount(t *testing.T, e *integration.SearchEnv, id ids.UUID, by int) {
+func keepUnledgeredCount(t *testing.T, e *testworkspace.TwoTeams, id ids.UUID, by int) {
 	t.Helper()
 	if _, err := e.Pool.Exec(context.Background(),
 		`UPDATE capture_backfill SET contacts_created = contacts_created + $2 WHERE id = $1`,

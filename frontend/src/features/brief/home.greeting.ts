@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { MessageKey } from "../../i18n/en";
+import { looksLikeEmail } from "../../lib/emailshape";
 
 // Four greetings. The boundaries are the reader's day, not the clock's
 // quarters. Work starts before noon. The afternoon runs to the end of the
@@ -39,7 +40,7 @@ export function greetingText(
   hour: number,
   t: (key: MessageKey, values?: Record<string, string>) => string,
 ): string {
-  return firstName
+  return firstName && !looksLikeEmail(firstName)
     ? t(greetingKey(hour), { name: firstName })
     : t(anonGreetingKey(hour));
 }

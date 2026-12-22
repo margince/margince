@@ -51,9 +51,7 @@ func (s *Store) EnsureDealVisible(ctx context.Context, dealID ids.DealID) error 
 		return err
 	}
 	return s.tx(ctx, func(tx pgx.Tx) error {
-		// EnsureLinkTarget, not EnsureVisible: the anchor must EXIST for
-		// everyone — unbounded actors skip only the scope half.
-		return auth.EnsureLinkTarget(ctx, tx, "deal", dealID.UUID)
+		return auth.HoldLiveAnchor(ctx, tx, "deal", dealID.UUID)
 	})
 }
 
@@ -114,6 +112,6 @@ func (s *Store) EnsureProjectVisible(ctx context.Context, projectID ids.ProjectI
 		return err
 	}
 	return s.tx(ctx, func(tx pgx.Tx) error {
-		return auth.EnsureLinkTarget(ctx, tx, projectObjectName, projectID.UUID)
+		return auth.HoldLiveAnchor(ctx, tx, projectObjectName, projectID.UUID)
 	})
 }

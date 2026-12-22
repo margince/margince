@@ -56,10 +56,26 @@ func (s *Store) GetEmailPresentation(ctx context.Context, id ids.ActivityID, thr
 	}
 	var out crmcontracts.EmailPresentation
 	err := s.tx(ctx, func(tx pgx.Tx) (err error) {
-		out, err = readEmailPresentation(ctx, tx, id, threadCursor, s.now())
+		asOf := s.now()
+		out, err = readEmailPresentation(ctx, tx, id, threadCursor, asOf)
+		if err == nil && out.Access.ContentState == crmcontracts.EmailAccessContentStateAvailable {
+			err = privateMailAttention(ctx, tx, id.UUID, asOf, &out)
+		}
 		return err
 	})
 	return out, err
+}
+
+// withheldWithHolders is the presentation of mail the caller may discover and
+// not read, with the mailboxes holding it.
+func withheldWithHolders(ctx context.Context, tx pgx.Tx, id ids.ActivityID, out crmcontracts.EmailPresentation, activity crmcontracts.Activity) (crmcontracts.EmailPresentation, error) {
+	held, err := readHeldHolders(ctx, tx, id.UUID)
+	if err != nil {
+		return crmcontracts.EmailPresentation{}, err
+	}
+	out = withheldPresentation(out, activity)
+	out.Access.Holders = new(HolderViews(ctx, held))
+	return out, nil
 }
 
 func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, threadCursor *string, asOf time.Time) (crmcontracts.EmailPresentation, error) {
@@ -95,7 +111,7 @@ func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, th
 	out.Links = []crmcontracts.ActivityLink{}
 
 	if withheld {
-		return withheldPresentation(out, activity), nil
+		return withheldWithHolders(ctx, tx, id, out, activity)
 	}
 	out.BodyCompleteness = activity.BodyCompleteness
 	if activity.Language != nil {

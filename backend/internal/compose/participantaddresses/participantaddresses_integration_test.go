@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/testdb"
@@ -22,7 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func systemCtx(e *integration.Env) context.Context {
+func systemCtx(e *testworkspace.Fixture) context.Context {
 	return principal.SystemActing(e.Admin(), "system:datatask-test")
 }
 
@@ -30,13 +30,13 @@ func systemCtx(e *integration.Env) context.Context {
 // held addresses lowercase.
 type older struct {
 	t     *testing.T
-	e     *integration.Env
+	e     *testworkspace.Fixture
 	owner *pgx.Conn
 }
 
 func seedOlder(t *testing.T) older {
 	t.Helper()
-	return older{t: t, e: integration.Setup(t), owner: integration.OwnerConn(t)}
+	return older{t: t, e: testworkspace.Setup(t), owner: testworkspace.OwnerConn(t)}
 }
 
 func (o older) meeting() ids.UUID {

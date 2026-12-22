@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { ExtensionPanels } from "../../components/extensionpanels";
 import type { JustIn } from "../../components/latestinbound";
 import { MeetingBriefDrawer } from "../../components/meetingbrief";
@@ -29,7 +29,7 @@ import { CompanyDocumentsCard } from "./companydocuments";
 import { EvidenceModal } from "./companyevidence";
 import { CompanyFinanceCard } from "./companyfinance";
 import { useCompanyVerbRefusal } from "./companyheader";
-import { CompanyMeetingsTab } from "./companymeetings";
+import { CompanyMeetingsTab, usePreparedMeeting } from "./companymeetings";
 import "./company360.css";
 import { useViewerZone } from "../../lib/viewerzone";
 import "./companytabs.css";
@@ -143,7 +143,7 @@ export function CompanyRecordBody({
   }
   // The meeting whose brief is open. "Prepare meeting" opens the brief drawer,
   // not the composer: a reply to a room nobody has sat in yet prepares no one.
-  const [preparing, setPreparing] = useState<string | null>(null);
+  const { preparing, setPreparing, brief, prepare } = usePreparedMeeting(view);
   // The account's own names for the records the dossier cites, off the same
   // 360 the overview's own copy of the card reads.
   const dossierNames = recordNamesIn(view);
@@ -194,6 +194,7 @@ export function CompanyRecordBody({
         open={preparing !== null}
         onClose={() => setPreparing(null)}
         projects={liveProjects(view?.projects)}
+        meeting={brief.meeting}
         onOpenEmail={receipt.openEmail}
       />
       {/* Deals and Tasks have their own tabs, off the overview. A reader who
@@ -220,7 +221,7 @@ export function CompanyRecordBody({
           companyId={company.id}
           view={view}
           loading={loading}
-          onBriefMeeting={setPreparing}
+          onBriefMeeting={prepare}
         />
       )}
       {/* The composer, anchored on the message a draft_reply suggestion named.

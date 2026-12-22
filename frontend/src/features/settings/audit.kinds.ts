@@ -18,6 +18,7 @@ export const AUDIT_KIND_LABEL: Readonly<Record<string, MessageKey>> = {
   chat_team_thread: "audit.kind.chat_team_thread",
 
   consent_purpose: "settings.purposes",
+  activity_mail_assessment: "audit.kind.activity_mail_assessment",
   activity_retention_evidence: "audit.kind.activity_retention_evidence",
   activity_review_template: "audit.kind.activity_review_template",
   agent_client: "audit.kind.agent_client",
@@ -43,6 +44,7 @@ export const AUDIT_KIND_LABEL: Readonly<Record<string, MessageKey>> = {
   booking_page: "audit.kind.booking_page",
   brief_item: "audit.kind.brief_item",
   brief_run: "audit.kind.brief_run",
+  home_review: "aiTask.name.home_review",
   capture_auto_enrich_state: "audit.kind.capture_auto_enrich_state",
   capture_connection: "audit.kind.capture_connection",
   capture_exclusion: "audit.kind.capture_exclusion",

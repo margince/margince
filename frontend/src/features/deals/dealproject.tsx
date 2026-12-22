@@ -1,32 +1,24 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Briefcase } from "lucide-react";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { ifMatch, requireVersion } from "../../api/version";
 import type { CreateField } from "../../components/create";
 import { useEntityName } from "../../components/entityref";
+import type { Project } from "../../components/projectform";
 import {
   type ProjectOwnerPicker,
   projectOwnerField,
 } from "../../components/projectownerfield";
 import { AppLink } from "../../design-system/applink";
-import { Button } from "../../design-system/atoms";
-import { Callout } from "../../design-system/callout";
 import { FieldGuard } from "../../design-system/rbac";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { dealRecordKeys } from "../../lib/activitykeys";
 import { ENTITY } from "../../lib/entity";
 import { useHealthScope } from "../../lib/healthscope";
-import { fromHere } from "../../lib/navigatefrom";
-import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
+import { unwrap } from "../../lib/problem";
 import { routeHash } from "../../lib/router";
-import type { Project } from "../projects/projects.form";
-import { DealDeliveryHandoff } from "./dealdeliveryhandoff";
 import "./deal360/deal360.css";
 
 // Where a deal meets its project: the picker on the deal form (with the
@@ -57,18 +49,32 @@ export const NEW_PROJECT_OWNER = "new_project_owner_id";
  * (deal_project_same_company, 422). A caller acting on one deal uses this.
  */
 export function useProjectsOfCompany(companyId?: string): Project[] {
+  return useProjectPage(companyId, Boolean(companyId)).projects;
+}
+
+type ReadState = "loading" | "failed" | "partial" | "ready";
+
+/**
+ * The same read, with the state of the answer. An empty list can mean the read
+ * is in flight, failed, or was cut short by the server. None of those is "the
+ * company has no project", so a caller offering a first project checks "ready".
+ */
+export function useProjectsOfCompanyRead(companyId?: string): {
+  projects: Project[];
+  state: ReadState;
+} {
   return useProjectPage(companyId, Boolean(companyId));
 }
 
 function useProjectPage(
   companyId: string | undefined,
   enabled: boolean,
-): Project[] {
+): { projects: Project[]; state: ReadState } {
   const readerScope = useHealthScope();
   const projects = useQuery({
     queryKey: ["projects", "open", companyId ?? "all", readerScope ?? ""],
     queryFn: async () => {
-      const data = unwrap(
+      const page = unwrap(
         await api.GET("/projects", {
           params: {
             query: {
@@ -78,12 +84,25 @@ function useProjectPage(
           },
         }),
       );
-      return data.data;
+      // A page the server cut short may hide a live project behind closed
+      // ones, so it is never read as "the company has none".
+      return { rows: page.data, complete: !page.page.has_more };
     },
     enabled: enabled && readerScope !== undefined,
     staleTime: 60_000,
   });
-  return (projects.data ?? []).filter((project) => project.phase !== "closed");
+  let state: ReadState = "loading";
+  if (projects.isError) {
+    state = "failed";
+  } else if (projects.data) {
+    state = projects.data.complete ? "ready" : "partial";
+  }
+  return {
+    projects: (projects.data?.rows ?? []).filter(
+      (project) => project.phase !== "closed",
+    ),
+    state,
+  };
 }
 
 /**
@@ -239,167 +258,5 @@ export function DealProjectLine({ deal }: Readonly<{ deal: Deal }>) {
         {name ?? t("deal.projectUnnamed")}
       </AppLink>
     </div>
-  );
-}
-
-/**
- * StartDeliveryPrompt is the one offer a won deal with no project gets, and
- * only when its company has exactly ONE open project: attach the deal to it
- * and move the project into delivery. Two open projects is a choice the
- * reader makes on the edit form; none is a project to create first.
- */
-export function StartDeliveryPrompt({ deal }: Readonly<{ deal: Deal }>) {
-  const t = useT();
-  const [review, setReview] = useState<{
-    dealId: string;
-    version: number | undefined;
-    project: Project;
-    attached: boolean;
-  } | null>(null);
-  const queryClient = useQueryClient();
-  // The server answers with the projects this deal's company is on — as the
-  // customer, a partner or a subcontractor — so there is nothing left to filter
-  // here. Comparing company_id would drop every project the company works
-  // as anything but the customer.
-  const candidates = useProjectsOfCompany(deal.company_id ?? undefined);
-  const attach = useMutation({
-    mutationFn: async (input: {
-      dealId: string;
-      version: number | undefined;
-      project: Project;
-      // True once the deal already names the project: the PATCH landed and
-      // only the advance is still owed. Two writes, so a failure between
-      // them is a state the reader can be left in, and the retry must not
-      // attach a second time.
-      attached: boolean;
-    }) => {
-      if (!input.attached) {
-        const patched = await api.PATCH("/deals/{id}", {
-          params: {
-            path: { id: input.dealId },
-            ...ifMatch(requireVersion(input.version)),
-          },
-          body: { project_id: input.project.id },
-        });
-        if (patched.error) {
-          throwProblem(patched.error);
-        }
-      }
-      // A project already in delivery is not moved again: the advance would
-      // be a no-op the server may refuse, and the deal is attached either way.
-      if (input.project.phase !== "delivering") {
-        const advanced = await api.POST("/projects/{id}/advance", {
-          params: {
-            path: { id: input.project.id },
-            ...ifMatch(requireVersion(input.project.version)),
-          },
-          body: { to_phase: "delivering", reason: null },
-        });
-        if (advanced.error) {
-          throwProblem(advanced.error);
-        }
-      }
-      return input.project;
-    },
-    onMutate: fromHere,
-    onSuccess: (project, _input, from) => {
-      setReview(null);
-      for (const queryKey of dealRecordKeys(deal.id)) {
-        queryClient.invalidateQueries({ queryKey });
-      }
-      queryClient.invalidateQueries({ queryKey: ["deals"] });
-      queryClient.invalidateQueries({ queryKey: ["project", project.id] });
-      queryClient.invalidateQueries({ queryKey: ["projects"] });
-      from.navigate({ screen: "projects", id: project.id });
-    },
-    // Whatever landed before the failure is real: re-read both records so
-    // the offer below says what is still owed rather than what was owed.
-    onError: (_error, input) => {
-      setReview(null);
-      for (const queryKey of dealRecordKeys(input.dealId)) {
-        queryClient.invalidateQueries({ queryKey });
-      }
-      queryClient.invalidateQueries({
-        queryKey: ["project", input.project.id],
-      });
-      queryClient.invalidateQueries({ queryKey: ["projects"] });
-    },
-  });
-  // A withheld project arrives as null with `masked_fields` naming it, and
-  // is not the same as none; an archived deal takes no writes at all.
-  const masked = (deal.masked_fields ?? []).includes("project_id");
-  const [project] = candidates;
-  if (
-    deal.status !== "won" ||
-    masked ||
-    deal.archived_at ||
-    candidates.length !== 1 ||
-    project === undefined
-  ) {
-    return null;
-  }
-  // The retry case: the deal already names this project but the advance
-  // failed, so the project is still short of delivery.
-  const attached = deal.project_id === project.id;
-  if (deal.project_id && !attached) {
-    return null;
-  }
-  if (attached && project.phase === "delivering") {
-    return null;
-  }
-  return (
-    <>
-      {/* The project is a nameable thing, so it keeps its own glyph over the
-          tone's. */}
-      <Callout
-        tone="info"
-        kind="standing"
-        icon={Briefcase}
-        title={t("deal.startDeliveryTitle")}
-        actions={
-          <Button
-            variant="primary"
-            disabled={attach.isPending}
-            data-testid="deal-start-delivery"
-            onClick={() =>
-              setReview({
-                dealId: deal.id,
-                version: deal.version,
-                project,
-                attached,
-              })
-            }
-          >
-            {t("deal.startDelivery")}
-          </Button>
-        }
-      >
-        {t(attached ? "deal.startDeliveryAttached" : "deal.startDeliveryBody", {
-          project: project.name,
-        })}
-      </Callout>
-      {review?.dealId === deal.id && (
-        <DealDeliveryHandoff
-          dealId={review.dealId}
-          projectId={review.project.id}
-          busy={attach.isPending}
-          error={attach.error ? problemMessageOf(attach.error, t) : null}
-          onClose={() => setReview(null)}
-          onConfirm={() => attach.mutate(review)}
-        />
-      )}
-      {/* The refusal is its own notice rather than a hand-rolled alert inside
-          the offer: an offer and the reason the last press failed are two
-          claims, and the second one is the surface's own danger tone. */}
-      {attach.isError && (
-        <Callout
-          tone="danger"
-          kind="outcome"
-          title={t("deal.startDeliveryFailed")}
-        >
-          {problemMessageOf(attach.error, t)}
-        </Callout>
-      )}
-    </>
   );
 }

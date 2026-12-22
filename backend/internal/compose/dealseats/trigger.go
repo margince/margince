@@ -85,7 +85,7 @@ func (t *Trigger) HandleEvent(ctx context.Context, env events.Envelope) error {
 // names reports whether the event can change who a deal names. A new deal or
 // activity can, and so can a stage move, which may reopen a deal. A deal edit
 // counts when its description or company changed. An activity edit counts when
-// its text, audience, assignee or deal changed, or when it came back.
+// its text, audience, assignee, deal or attendees changed, or when it came back.
 func (t *Trigger) names(ctx context.Context, env events.Envelope) bool {
 	switch env.Type {
 	case eventActivityCaptured, eventDealCreated, eventDealStageChanged:
@@ -105,7 +105,8 @@ func (t *Trigger) names(ctx context.Context, env events.Envelope) bool {
 		}
 		changed := payload.ChangedFields
 		return changed.Body != nil || changed.Subject != nil || changed.Audience != nil ||
-			changed.AssigneeId != nil || changed.Relinked != nil || changed.Restored != nil
+			changed.AssigneeId != nil || changed.Relinked != nil || changed.Restored != nil ||
+			changed.ParticipantsChanged != nil
 	}
 	return false
 }

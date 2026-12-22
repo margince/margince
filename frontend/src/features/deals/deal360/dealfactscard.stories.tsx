@@ -114,3 +114,30 @@ export const NothingAgreed: Story = {
     },
   }),
 };
+
+export const AdjustedProbability: Story = {
+  render: render({
+    ...drifting,
+    deal: {
+      ...DEAL,
+      status: "open",
+      win_probability: 25,
+      win_probability_source: "stage",
+      win_chance: {
+        typed: 60,
+        in_use: 50,
+        evidence_n: 40,
+        won_share: 45,
+        self_correcting: true,
+        effect_signal: "quiet",
+        effect_days: 12,
+        effect_learned: false,
+        explanation: "",
+      },
+    },
+  }),
+};
+export const AdjustedProbabilityDark: Story = {
+  ...AdjustedProbability,
+  globals: { theme: "dark" },
+};

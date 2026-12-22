@@ -14,6 +14,7 @@ import {
 } from "../lib/entity";
 import { extensionRecordHref } from "../lib/extensionentries";
 import { labelFor } from "../lib/labelfor";
+import { noticeFamily } from "../lib/noticekind";
 import { routeHash } from "../lib/router";
 import { settingsHref } from "../lib/settingsrouting";
 import { signatureReviewHref } from "../lib/signaturereviewlink";
@@ -111,11 +112,16 @@ export function noticeAction(
   return { href: routeHash(route), label: labelFor(OPEN_RECORD, target.type) };
 }
 
-/**
- * The move a notice about no record offers, by its kind: a colleague named on a
- * booking link answers under Settings, Meetings.
- */
-export function noticeKindAction(kind: string): NoticeAction | undefined {
+// Booking changes open the meeting. Team link requests open meeting settings.
+export function noticeKindAction(
+  kind: string,
+  target?: NoticeTarget,
+): NoticeAction | undefined {
+  if (target?.type === "activity" && noticeFamily(kind) === "booking")
+    return {
+      href: routeHash({ screen: "book", id: `meeting-${target.id}` }),
+      label: "standing.exchange.view.meeting",
+    };
   if (kind === "capture_threads_unchecked") {
     const target = captureReviewTarget("held");
     return {

@@ -11,7 +11,10 @@ package ai
 import (
 	"context"
 	"testing"
+	"time"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -45,7 +48,7 @@ func TestCallerCancellationDoesNotReplaceTheProvidersLastOutcome(t *testing.T) {
 
 // rungHealthBoundTo is rungHealthAfter with each tier in bound serving the
 // model bound names.
-func rungHealthBoundTo(t *testing.T, bound map[Tier]ModelRef, logicalCalls ...[]Call) map[string]RungHealth {
+func rungHealthBoundTo(t *testing.T, bound map[Tier][]ModelRef, logicalCalls ...[]Call) map[string]RungHealth {
 	t.Helper()
 	env := setupRateStore(t)
 	ws, ctx := env.seedWorkspace(context.Background(), t)
@@ -199,9 +202,9 @@ func madeBy(tier Tier, provider, modelID, sentinel string) []Call {
 // would send an admin to replace a model that works.
 func TestRungHealthDropsTheAttemptsOfTheModelATierWasBoundToBefore(t *testing.T) {
 	t.Parallel()
-	bound := map[Tier]ModelRef{
-		TierPremium:   {Provider: "gemini", Model: "gemini-3.5-flash"},
-		TierEmbedLane: {Provider: "gemini", Model: "text-embedding-005"},
+	bound := map[Tier][]ModelRef{
+		TierPremium:   {{Provider: "gemini", Model: "gemini-3.5-flash"}},
+		TierEmbedLane: {{Provider: "gemini", Model: "text-embedding-005"}},
 	}
 	rungs := rungHealthBoundTo(t, bound,
 		madeBy(TierPremium, "openai_compatible", "gpt-5.4-mini", "provider_error"),
@@ -219,9 +222,9 @@ func TestRungHealthDropsTheAttemptsOfTheModelATierWasBoundToBefore(t *testing.T)
 // A tier the binding does not name keeps every attempt it made.
 func TestRungHealthKeepsTheAttemptsOfTheModelATierIsBoundToNow(t *testing.T) {
 	t.Parallel()
-	bound := map[Tier]ModelRef{
-		TierPremium:    {Provider: "gemini", Model: "gemini-3.5-flash"},
-		TierCheapCloud: {Provider: "test", Model: "test-model"},
+	bound := map[Tier][]ModelRef{
+		TierPremium:    {{Provider: "gemini", Model: "gemini-3.5-flash"}},
+		TierCheapCloud: {{Provider: "test", Model: "test-model"}},
 	}
 	rungs := rungHealthBoundTo(t, bound,
 		madeBy(TierPremium, "openai_compatible", "gpt-5.4-mini", "provider_error"),
@@ -240,5 +243,84 @@ func TestRungHealthKeepsTheAttemptsOfTheModelATierIsBoundToNow(t *testing.T) {
 	unnamed := rungs[string(TierLocalSmall)]
 	if unnamed.Calls != 1 || unnamed.Failures != 1 {
 		t.Errorf("%s = %+v, want every attempt of a tier the binding does not name", TierLocalSmall, unnamed)
+	}
+}
+
+func TestLastAnswerCountsOnlyABoundModelThatStillAnswers(t *testing.T) {
+	t.Parallel()
+	bound := map[Tier][]ModelRef{
+		TierPremium:    {{Provider: "gemini", Model: "gemini-3.5-flash"}},
+		TierCheapCloud: {{Provider: "test", Model: "test-model"}},
+	}
+	for name, tc := range map[string]struct {
+		calls    [][]Call
+		age      time.Duration
+		answered bool
+	}{
+		"no call yet":                  {},
+		"an answer two hours ago":      {calls: [][]Call{madeBy(TierPremium, "gemini", "gemini-3.5-flash", "")}, age: 2 * time.Hour, answered: true},
+		"an answer eight days ago":     {calls: [][]Call{madeBy(TierPremium, "gemini", "gemini-3.5-flash", "")}, age: 8 * 24 * time.Hour},
+		"only failures":                {calls: [][]Call{madeBy(TierPremium, "gemini", "gemini-3.5-flash", "provider_error")}},
+		"only a model no longer bound": {calls: [][]Call{madeBy(TierPremium, "openai", "retired", "")}},
+		"only a tier since removed":    {calls: [][]Call{madeBy(TierLocalSmall, "ollama", "retired-model", "")}},
+		"one tier fails, one answers": {calls: [][]Call{
+			madeBy(TierPremium, "gemini", "gemini-3.5-flash", "provider_error"),
+			madeBy(TierCheapCloud, "test", "test-model", ""),
+		}, answered: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			env := setupRateStore(t)
+			ws, ctx := env.seedWorkspace(context.Background(), t)
+			store := NewCallMeter(env.dbFor(ws))
+			for _, attempts := range tc.calls {
+				if err := store.Record(ctx, attempts); err != nil {
+					t.Fatal(err)
+				}
+			}
+			meter := NewMeter(env.dbFor(ws))
+			// Moving the reader's clock forward ages every recorded call.
+			readAt := clocktest.Now(t).Add(tc.age)
+			meter.now = func() time.Time { return readAt }
+			last, err := meter.LastAnswer(diagnosticsReader(ws), bound)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if last.IsZero() == tc.answered {
+				t.Fatalf("last answer = %v, want answered=%v", last, tc.answered)
+			}
+			handlers := Handlers{meter: meter}.WithBoundModels(func() map[Tier][]ModelRef { return bound })
+			source := crmcontracts.HealthSource{Code: "providers_unobserved", Condition: crmcontracts.HealthSourceConditionUnknown}
+			if err := handlers.PassIfAnswered(diagnosticsReader(ws), &source); err != nil {
+				t.Fatal(err)
+			}
+			if passed := source.Code == "providers_answered" && source.Condition == crmcontracts.HealthSourceConditionClear; passed != tc.answered ||
+				(source.ObservedAt != nil) != tc.answered {
+				t.Fatalf("source = %+v, want passed=%v", source, tc.answered)
+			}
+		})
+	}
+}
+
+func TestHealthCountsEachMailHalfOnItsOwnLane(t *testing.T) {
+	t.Parallel()
+	cfg := mailRoutingFixture(t)
+	router, err := NewLocalRouter(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bound := Handlers{}.WithTaskRouter(router).boundModels()
+	shared := cfg.Tiers[TierPremium]
+	rows := rungHealthBoundTo(t, bound,
+		madeBy(TierPremium, shared.Provider, shared.Model, ""),
+		madeBy(TierPremium, providerGemini, "retired", "provider_error"),
+		madeBy(TierCheapCloud, providerGemini, gemini38Flash, ""),
+		madeBy(TierDecidePremiumLane, providerGeminiDecision, geminiDecisionTwo, ""),
+	)
+	if premium := rows[string(TierPremium)]; premium.Calls != 1 || premium.Failures != 0 || !premium.Healthy() {
+		t.Fatalf("the Premium tier counts only its own current model, got %+v", premium)
+	}
+	if rows[string(TierCheapCloud)].Calls != 1 || rows[string(TierDecidePremiumLane)].Calls != 1 {
+		t.Fatalf("each mail half counts on its own lane, got %+v", rows)
 	}
 }

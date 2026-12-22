@@ -18,6 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/offsetlists"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/commissions"
@@ -57,7 +58,7 @@ func NewProviderFor(db *database.DB) *Provider {
 	return &Provider{
 		// The fieldcatalog seam mirrors the HTTP wiring (server.go): the
 		// MCP surface's record verbs carry cf_* values too.
-		contacts: withContactMergeCarriers(db, contacts.NewProvider(db).WithCompanyTypes(installedCompanyTypes()).WithConsumerMail(capture.MatcherTx)).
+		contacts: withContactMergeCarriers(db, contacts.NewProvider(db).WithCompanyTypes(installedCompanyTypes()).WithLeadReview(sellerday.LeadReviewTx, sellerday.LeadOrderTx).WithConsumerMail(capture.MatcherTx)).
 			WithDealOpener(leadDealOpener{deals: deals.NewStore(db, DealsInstallation())}).
 			WithFieldCatalog(customfields.NewService(pool, nil)).
 			WithShareRequests(contactShareRequests(pool)).

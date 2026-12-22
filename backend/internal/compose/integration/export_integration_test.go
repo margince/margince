@@ -35,7 +35,7 @@ func exportReadGrants() map[string]principal.ObjectGrant {
 	return grants
 }
 
-func (e *SearchEnv) exportAdmin() context.Context {
+func (e *teamEnv) exportAdmin() context.Context {
 	ctx := context.Background()
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + ids.NewV7().String(), UserID: ids.NewV7(),
@@ -43,7 +43,7 @@ func (e *SearchEnv) exportAdmin() context.Context {
 	})
 }
 
-func (e *SearchEnv) exportRep(user, team ids.UUID) context.Context {
+func (e *teamEnv) exportRep(user, team ids.UUID) context.Context {
 	ctx := context.Background()
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
@@ -64,7 +64,7 @@ type exportFixture struct {
 	rep3Activity             ids.UUID
 }
 
-func (e *SearchEnv) seedExportFixture(t *testing.T) exportFixture {
+func (e *teamEnv) seedExportFixture(t *testing.T) exportFixture {
 	t.Helper()
 	pipelineID := e.SeedID(t, `INSERT INTO pipeline (id, name, is_default, position) VALUES ($1, 'Sales', true, 0)`)
 	stageID := e.SeedID(t, `INSERT INTO stage (id, pipeline_id, name, position, semantic, win_probability) VALUES ($1, $2, 'Qualify', 0, 'open', 10)`, pipelineID)
@@ -122,7 +122,7 @@ func (e *SearchEnv) seedExportFixture(t *testing.T) exportFixture {
 
 func TestExportBundleCompleteAndValidOpenFormat(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	f := e.seedExportFixture(t)
 
 	var buf bytes.Buffer
@@ -204,7 +204,7 @@ func TestExportBundleCompleteAndValidOpenFormat(t *testing.T) {
 // account, and everything reachable only through them.
 func TestExportRowScopeExcludesInvisibleRecords(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	f := e.seedExportFixture(t)
 	for _, private := range []struct {
 		table string
@@ -282,7 +282,7 @@ func TestExportRowScopeExcludesInvisibleRecords(t *testing.T) {
 // omitted from the bundle entirely, not silently dumped.
 func TestExportOmitsObjectsWithoutReadGrant(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	e.seedExportFixture(t)
 
 	ctx := context.Background()
@@ -332,7 +332,7 @@ func keys(m map[string][]byte) []string {
 // export is the door that puts the whole table on somebody's disk.
 func TestTheBundleWithholdsImagesAnErasureCertifiedGone(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	f := e.seedExportFixture(t)
 
 	const typed = "Sara Typed This"
@@ -374,7 +374,7 @@ func TestTheBundleWithholdsImagesAnErasureCertifiedGone(t *testing.T) {
 // the test that says so for the bundle.
 func TestAnAdminExportCarriesNoHeldAttachmentOrAuditImage(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	e.seedExportFixture(t)
 
 	seedMail := func(subject, audience, filename string) {
@@ -441,7 +441,7 @@ func TestAnAdminExportCarriesNoHeldAttachmentOrAuditImage(t *testing.T) {
 // so the entity arm refuses the row and only the own-trail arm can admit it.
 func TestARepsOwnAuditTrailStopsAtALimitedMessage(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	f := e.seedExportFixture(t)
 
 	limited := e.SeedID(t, `

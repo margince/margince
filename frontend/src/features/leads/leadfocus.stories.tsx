@@ -92,11 +92,14 @@ function card(
         jsonResponse({
           explained: true,
           current: {
-            score: 35,
-            factors: [
-              { factor: "decision_maker_title", points: 15 },
-              { factor: "high_intent_source", points: 20 },
-            ],
+            score: over.score ?? base.score,
+            factors:
+              over.assessment_status === "dormant"
+                ? []
+                : [
+                    { factor: "decision_maker_title", points: 15 },
+                    { factor: "high_intent_source", points: 20 },
+                  ],
           },
         }),
       "GET /lead-disqualify-reasons": () => jsonResponse({ data: [] }),
@@ -157,4 +160,26 @@ export const ClosedGerman: Story = {
     },
     "de",
   ),
+};
+
+export const DormantImport: Story = {
+  render: card({
+    assessment_status: "dormant",
+    created_at: "2025-12-03T08:00:00Z",
+    updated_at: "2025-12-03T08:00:00Z",
+    score: 0,
+    source: "import",
+    web_form_name: null,
+  }),
+};
+export const PersonalReview: Story = {
+  render: card({
+    assessment_status: "review",
+    assessment_reason:
+      "The buyer asked for two pricing options. Check which one the team sent.",
+  }),
+};
+export const DeliveryFailed: Story = {
+  render: card({ assessment_status: "delivery_failed" }),
+  globals: { theme: "dark" },
 };

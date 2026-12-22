@@ -11,13 +11,13 @@ package sarclaimsit_test
 import (
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func seedContact(t *testing.T, e *integration.Env) ids.UUID {
+func seedContact(t *testing.T, e *contactenv.Env) ids.UUID {
 	t.Helper()
 	created, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{
 		FullName: "Alice Kessler", Source: "manual",
@@ -29,7 +29,7 @@ func seedContact(t *testing.T, e *integration.Env) ids.UUID {
 	return ids.UUID(created.Id)
 }
 
-func exportedClaims(t *testing.T, e *integration.Env, contact ids.UUID) []map[string]any {
+func exportedClaims(t *testing.T, e *contactenv.Env, contact ids.UUID) []map[string]any {
 	t.Helper()
 	pkg, err := privacy.AssembleSAR(e.Admin(), e.DB(), ids.From[ids.ContactKind](contact))
 	if err != nil {
@@ -40,7 +40,7 @@ func exportedClaims(t *testing.T, e *integration.Env, contact ids.UUID) []map[st
 
 // claimOnOwnMessage files a claim about the contact, read from a message linked
 // to them, through the real claim writer.
-func claimOnOwnMessage(t *testing.T, e *integration.Env, contact ids.UUID, quote string) ids.UUID {
+func claimOnOwnMessage(t *testing.T, e *contactenv.Env, contact ids.UUID, quote string) ids.UUID {
 	t.Helper()
 	message := ids.NewV7()
 	e.WsExec(t, `INSERT INTO activity (id, kind, direction, subject, body, occurred_at, source, captured_by)
@@ -58,7 +58,7 @@ func claimOnOwnMessage(t *testing.T, e *integration.Env, contact ids.UUID, quote
 
 func TestTheAccessExportReturnsAClaimsReadingBesideTheWordsAndNotItsAuthor(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	contact := seedContact(t, e)
 	const quote = "I will send the signed order by Friday."
 	claimOnOwnMessage(t, e, contact, quote)
@@ -80,7 +80,7 @@ func TestTheAccessExportReturnsAClaimsReadingBesideTheWordsAndNotItsAuthor(t *te
 
 func TestTheAccessExportWithholdsAClaimsReadingOfALimitedMessage(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	contact := seedContact(t, e)
 	message := claimOnOwnMessage(t, e, contact, "I will send the signed order by Friday.")
 	e.WsExec(t, `UPDATE activity SET audience = 'participants' WHERE id = $1`, message)

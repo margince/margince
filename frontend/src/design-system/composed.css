@@ -24,10 +24,14 @@
   /* ONE SURFACE, its stages split by hairlines. Separate tiles with gutters
      read as five lists; a pipeline is one thing a deal moves along. */
   gap: 0;
-  align-items: flex-start;
+  /* Every stage runs the board's full height, so the seams between them do. */
+  align-items: stretch;
   position: relative;
   overflow-x: auto;
-  padding-bottom: var(--space-2);
+  /* A well a step below the page, so the cards on it are what stands out. */
+  background: var(--bgWell);
+  border: 1px solid var(--groundSeam);
+  border-radius: var(--r-md);
 }
 /* The rate day under the whole board, once: every band's converted total is
    read on that one day, so saying it in each band repeated one fact. */
@@ -56,10 +60,12 @@
   /* Clip without creating a scroller, so sticky heads follow the page.
      List surfaces set both overflow axes in listtable.css. */
   overflow-x: clip;
-  /* The edge sits inside the stage width the board lays out. */
+  /* The edge sits inside the stage width the board lays out. Only a seam
+     between stages: the board draws the outer edge and the ground. */
   box-sizing: border-box;
-  border: 1px solid var(--groundEdge);
-  border-radius: 0;
+  border: 0;
+  border-inline-end: 1px solid var(--groundSeam);
+  background: none;
   /* NO INSET ABOVE THE HEAD: the head carries it (below), so the band it draws
      reaches the column's top edge. An inset here is a strip of the scrollport
      above a sticky child, and the cards scroll up through it in plain sight.
@@ -70,17 +76,8 @@
   gap: var(--space-2);
   min-height: 120px;
 }
-/* Neighbouring stages share one hairline, and only the board's two ends round. */
-.board-col + .board-col {
-  border-inline-start-width: 0;
-}
-.board-col:first-child {
-  border-start-start-radius: var(--r-md);
-  border-end-start-radius: var(--r-md);
-}
 .board-col:last-child {
-  border-start-end-radius: var(--r-md);
-  border-end-end-radius: var(--r-md);
+  border-inline-end-width: 0;
 }
 /* The column a carried card would land in. The slot inside it says where; the
    ground only says which column, so it stays quiet. */
@@ -113,6 +110,32 @@
 .board-still .board-card > *,
 .board-still .board-slot {
   transition: none;
+}
+/* An empty open stage's way to start a deal in it: a dashed place where a
+   card would be, quiet until pointed at. */
+.board-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--controlGap);
+  min-block-size: var(--controlHeight);
+  border: 1px dashed var(--borderControl);
+  border-radius: var(--r-control);
+  color: var(--textSecondary);
+  text-decoration: none;
+}
+.board-add:hover {
+  background: var(--groundHover);
+  color: var(--textPrimary);
+}
+.board-add:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+.board-add svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
 }
 /* Where the card will land: a recessed place the size of the card. */
 .board-slot {
@@ -209,47 +232,51 @@
   white-space: nowrap;
 }
 .board-col-collapsed .board-col-head {
-  margin: 0 calc(-1 * var(--space-3));
   padding: var(--space-3) var(--space-2) 4px;
 }
-/* STUCK TO THE TOP OF ITS COLUMN, AND IT SEALS IT. A stage is the only thing
- * that says which pile a card belongs to, and a reader scrolled halfway down a
- * long stage had lost it, because each column scrolls on its own.
+/* STUCK TO THE TOP OF ITS COLUMN, AND IT SEALS IT: the stage's name and its
+ * money stay in view while the column's cards scroll under them.
  *
- * The head OWNS THE COLUMN'S TOP INSET and bleeds to the column's edges: the
- * column keeps no padding above it, and the negative inline margin carries the
- * band out to the padding box either side. A card scrolling up a stage passes
- * BEHIND the band and nowhere else — not through a strip above it, not down a
- * gutter beside it. The inline padding is the column's inset plus the head's
- * own, so the name sits where it sat before the bleed.
- *
- * The bleed costs nothing: the column's width is a fixed basis and it clips
- * this axis, so a child wider than the column widens neither the column nor the
- * board. */
-.board-col-head {
+ * The top OWNS THE COLUMN'S TOP INSET and bleeds to the column's edges, so a
+ * card scrolling up passes behind it and nowhere else. The bleed widens
+ * nothing: the column's width is a fixed basis and it clips this axis. */
+.board-col-top {
   position: sticky;
   top: 0;
   z-index: 1;
-  display: flex;
-  /* CENTRED, not on a baseline: the count is a CHIP now rather than a bare
-     figure, and a box has no baseline worth sharing with the word beside it. */
-  align-items: center;
-  /* The name and its count are ONE thing — a stage and how much is in it — so
-     they stand together at the head's start with the scale's own 8 between
-     them. The probability is the other fact on this line and rides the
-     trailing edge (below), which is why this gap never measures it. */
-  gap: var(--space-2);
-  padding: var(--space-3) calc(var(--space-3) + 4px) 4px;
   margin-inline: calc(-1 * var(--space-3));
-  /* The column's own ground, or the cards slide visibly behind a transparent
-     strip. */
-  background: var(--ground);
+  /* The board's ground, or the cards slide visibly behind a clear strip. */
+  background: var(--bgWell);
+}
+.board-col-head {
+  display: flex;
+  /* CENTRED, not on a baseline: the count is a chip, and a box has no
+     baseline worth sharing with the word beside it. */
+  align-items: center;
+  /* The mark, the name and its count stand together at the head's start; the
+     chance rides the trailing edge. */
+  gap: var(--space-2);
+  padding: var(--space-4) calc(var(--space-3) + 4px) var(--space-1);
+}
+/* The stage's chance as a ring, or the closed stage's outcome, before its name. */
+.board-col-mark {
+  display: inline-flex;
+  flex: none;
+}
+.board-col-mark svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+.board-col-mark[data-closed="won"] {
+  color: var(--successText);
+}
+.board-col-mark[data-closed="lost"] {
+  color: var(--textSecondary);
 }
 .board-col-head .stage {
   color: var(--textPrimary);
-  /* The medium weight every label inside a component wears: this is the name of
-     the pile a card belongs to, and it leads the line it shares. */
-  font-weight: var(--fontWeightMedium);
+  /* A small component's title: the name of the pile a card belongs to. */
+  font: var(--fontHeadingXSmall);
   /* A STAGE NAME IS DATA of unbounded length, and it shares this line with the
      count. Without `min-width: 0` a flex item cannot shrink below its longest
      word, so a name longer than the stage is wide overflowed the head — and
@@ -289,38 +316,40 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: 0 4px var(--space-2);
+  /* The top bleeds to the column's edges; this inset puts the figures under
+     the stage's name. */
+  padding: 0 calc(var(--space-3) + 4px) var(--space-2);
 }
-/* THE VALUE BAND, edge to edge of its stage under hairlines, on the strip
-   ground: the stage's money is a reading about the column, not a card in it.
-   It bleeds as the head does, so neighbouring bands meet at the seam. */
+/* THE VALUE BAND: the stage's open value large at the start, what the reader
+   can expect at the far edge, and a notes line under both. It sits under the
+   name on the board's ground, so the head and its money read as one block. */
 .board-col-sub:has(> .board-band) {
-  margin-inline: calc(-1 * var(--space-3));
-  padding: 0 0 var(--space-1);
-}
-.board-col:has(.board-band) .board-col-head {
-  padding-block-end: var(--space-3);
+  padding-block-end: 0;
 }
 .board-band {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
   gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) calc(var(--space-3) + 4px);
-  background: var(--groundStrip);
-  border-block: 1px solid var(--groundSeam);
+  padding-block-end: var(--space-2);
 }
-.board-band > :nth-child(n + 3) {
+.board-band .board-col-notes {
   grid-column: 1 / -1;
 }
-.board-band-label,
 .board-band-foot {
+  justify-self: end;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font: var(--fontBodySmall);
   color: var(--textSecondary);
   font-variant-numeric: tabular-nums;
 }
 .board-col-money {
-  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   white-space: nowrap;
   font: var(--fontHeadingSmall);
   color: var(--textPrimary);
@@ -332,7 +361,16 @@
   outline-offset: 2px;
 }
 .board-col-partial {
-  color: var(--textSecondary);
+  display: inline-flex;
+  color: var(--warningText);
+}
+.board-col-partial svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.board-band-foot .board-col-partial {
+  vertical-align: -2px;
+  margin-inline-start: var(--space-1);
 }
 .board-col-weighted-figure {
   color: var(--accentText);
@@ -436,7 +474,7 @@
   padding: var(--space-3) var(--padCard);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   cursor: pointer;
   text-align: left;
   width: 100%;
@@ -484,6 +522,13 @@
   z-index: 1;
   display: inline-flex;
   cursor: help;
+}
+/* A withheld mark sits above the link too, so its "Hidden for your role" tip
+   can show. */
+.deal-card .deal-withheld {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
 }
 .deal-company-link:hover {
   text-decoration: underline;

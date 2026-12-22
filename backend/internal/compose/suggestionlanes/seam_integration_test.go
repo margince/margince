@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/collections"
@@ -31,7 +31,7 @@ const pastTheCensus = 230
 
 // logged writes one activity as the admin and answers its id and stored time.
 // A suggestion's evidence must cite the stored time.
-func logged(t *testing.T, e *integration.Env, in activities.LogActivityInput) (ids.UUID, time.Time) {
+func logged(t *testing.T, e *recordfixture.Env, in activities.LogActivityInput) (ids.UUID, time.Time) {
 	t.Helper()
 	row, _, err := e.Activities.LogActivity(e.Admin(), in)
 	if err != nil {
@@ -49,10 +49,10 @@ func logged(t *testing.T, e *integration.Env, in activities.LogActivityInput) (i
 // seedSuggestions records count suggestions of each kind through the stores'
 // own writers. A deal suggestion cites a held meeting on its own company, and a
 // tag suggestion a note on its own contact.
-func seedSuggestions(t *testing.T, e *integration.Env, count int, owners ...*ids.UUID) []ids.UUID {
+func seedSuggestions(t *testing.T, e *recordfixture.Env, count int, owners ...*ids.UUID) []ids.UUID {
 	companies := make([]ids.UUID, 0, count)
 	t.Helper()
-	integration.DealFixture(t, e)
+	recordfixture.DealFixture(t, e)
 	tags := collections.NewStore(e.DB())
 	description := "product x pricing"
 	tag, err := tags.CreateTag(e.Admin(), "Product X", nil, &description)
@@ -139,7 +139,7 @@ func walk[T any](
 // every suggestion its count names, once each.
 func TestEachSuggestionTailReachesEverySuggestionItsCountNames(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	seedSuggestions(t, e, pastTheCensus)
 	ctx := e.Admin()
 	dealLane, tagLane := Deals{Store: e.Deals}, Tags{Store: collections.NewStore(e.DB())}

@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/deals/offers.tsx frontend/src/features/deals/offers.lines.tsx frontend/src/features/deals/offers.linetable.tsx frontend/src/features/deals/offertemplates.tsx frontend/src/features/deals/products.tsx backend/internal/modules/deals/offer_lifecycle.go backend/internal/modules/deals/offer_totals.go backend/internal/modules/deals/offer_linesnapshot.go backend/internal/modules/deals/offer_recurring.go backend/internal/modules/deals/offer_issuer.go backend/internal/modules/deals/offer_pdfissuer.go backend/internal/modules/deals/producttranslation.go backend/internal/modules/deals/taxrate.go backend/internal/modules/deals/offer_linetax.go frontend/src/features/settings/taxrates.tsx frontend/src/features/deals/deal360/deallines.tsx frontend/src/features/deals/offers.fromdeal.tsx frontend/src/features/deals/offers.summary.tsx backend/internal/modules/deals/deallines.go backend/internal/modules/deals/deallinefigures.go backend/internal/modules/deals/offerfromdeal.go backend/internal/modules/deals/proposalstage.go backend/internal/compose/proposalstage/proposalstage.go -->
+<!-- describes: frontend/src/features/deals/offers.tsx frontend/src/features/deals/offers.lines.tsx frontend/src/features/deals/offers.linetable.tsx frontend/src/features/deals/offertemplates.tsx frontend/src/features/deals/products.tsx backend/internal/modules/deals/offer_lifecycle.go backend/internal/modules/deals/offer_totals.go backend/internal/modules/deals/offer_linesnapshot.go backend/internal/modules/deals/offer_recurring.go backend/internal/modules/deals/offer_issuer.go backend/internal/modules/deals/offer_pdfissuer.go backend/internal/modules/deals/producttranslation.go backend/internal/modules/deals/taxrate.go backend/internal/modules/deals/offer_linetax.go frontend/src/features/settings/taxrates.tsx frontend/src/features/deals/deal360/deallines.tsx frontend/src/features/deals/offers.fromdeal.tsx frontend/src/features/deals/offers.summary.tsx backend/internal/modules/deals/deallines.go backend/internal/modules/deals/deallinefigures.go backend/internal/modules/deals/offerfromdeal.go backend/internal/modules/deals/proposalstage.go backend/internal/compose/proposalstage/proposalstage.go backend/internal/compose/dealstatus/adviceevidence.go frontend/src/components/filerowverbs.tsx -->
 # Offers and the rate card
 
 An **offer** in Margince is the document with prices that you give a buyer. It belongs to a deal. Once it has been sent, you do not edit it; you make a new version of it instead.
@@ -60,6 +60,22 @@ A line needs a **Unit price** or a picked product; a picked product with no pric
 Each added line keeps its **Billing**, **Billing period** and **Periods** in its row, and you can change them there while the offer is a draft. A line made **Recurring** saves once it has a **Billing period**. A change the offer refuses goes back to the saved value, and the reason shows in that line's row.
 You can add or remove lines only while the offer is a draft. After that, and on an offer made from the deal's products, **Line items** lists the lines without controls.
 Also called: line item, position, add an item to a quote.
+
+### How does a proposal I emailed show on the Offers card?
+A proposal your side sent by email shows on the **Offers** card of the deal's **Overview** tab, beside the offers made in Margince. It shows as a row that opens the file. The file is not an offer: it has no price, and it does not move the deal's stage.
+
+A file is listed when the email is filed on the deal, your side sent it, and one of these holds:
+- Someone marked the file **Proposal/Offer**.
+- The file still has the mark **Email attachment** and is a PDF or an office document. Its name also says proposal, offer or quote: `Proposal.pdf`, `Angebot_v2.pdf` or `Báo giá.pdf`. An image such as `Proposal.png` is not listed this way.
+
+A mark you set always wins. A file you marked **Proposal/Offer** is listed whatever its name and file type. A file you marked **Other** or as a contract is not listed, whatever its name. Without your mark, a name that says only contract or agreement keeps the file off the card. So does a name that also says invoice, receipt or newsletter: `Invoice_offer.pdf` stays off until you mark it. Those files stay under **Documents**.
+
+The card lists the 25 newest of these files. An older one stays under **Documents**.
+
+To list a file with another name, open **Documents** on the deal. If you may edit emails and change the deal, open the **⋯** menu on the file, choose **Change category** and pick **Proposal/Offer**. To take a wrongly listed file off, pick **Other**. The **Offers** card updates when you save.
+
+If you may not edit emails, the menu has no **Change category**. If you may not change the deal, the file has no menu at all. Ask a colleague who may do both. A file in an email you may not open does not show.
+Also called: quote I sent by email, proposal PDF on the deal, why is my proposal missing from the offers.
 
 ### How do I send a quote to a customer?
 To send an offer in Margince, open the draft offer and click **Send**, then confirm "Mark this offer as sent?". Sending marks the offer as sent and locks this version for good. To change it later, click **Regenerate revision** for a new draft.

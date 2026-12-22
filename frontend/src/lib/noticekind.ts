@@ -56,7 +56,11 @@ export function noticeFamily(
     return origin?.stage_change ? "stageMove" : "automation";
   }
   if (kind.startsWith("coach_")) return "nudge";
-  if (kind.startsWith("ownership_request_") || kind.startsWith("edit_access_"))
+  if (
+    kind.startsWith("ownership_request_") ||
+    kind.startsWith("edit_access_") ||
+    kind.startsWith("mail_share_")
+  )
     return "access";
   return FAMILY_BY_KIND[kind] ?? "system";
 }

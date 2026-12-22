@@ -58,7 +58,7 @@ func (e *Engine) WinChances(ctx context.Context, tx pgx.Tx, at time.Time, dealID
 // and the probability set on them, the inputs the resolver weighs.
 func forecastDealsByID(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) ([]forecasting.Deal, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT d.id::text, d.stage_id::text, `+deals.WinProbabilitySourceSQL("d")+`, `+deals.WinProbabilitySQL("d")+`
+		SELECT d.id::text, d.stage_id::text, d.win_probability_override, d.win_probability_set_by, `+deals.StageWinProbabilitySQL("d")+`
 		  FROM deal d
 		 WHERE d.id = ANY($1) AND d.status = 'open'`, dealIDs)
 	if err != nil {
@@ -66,10 +66,14 @@ func forecastDealsByID(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) ([]fo
 	}
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (forecasting.Deal, error) {
 		var deal forecasting.Deal
-		var source string
-		err := row.Scan(&deal.ID, &deal.StageID, &source, &deal.StageProbability)
-		deal.Source, deal.WinProbability = forecasting.ProbabilitySource(source), deal.StageProbability
-		return deal, err
+		var override *int
+		var setter *string
+		if err := row.Scan(&deal.ID, &deal.StageID, &override, &setter, &deal.StageProbability); err != nil {
+			return forecasting.Deal{}, err
+		}
+		percent, source := deals.EffectiveWinProbability(override, setter, deal.StageProbability)
+		deal.Source, deal.WinProbability = forecasting.ProbabilitySource(source), percent
+		return deal, nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("compose: reading the deals behind a win chance: %w", err)

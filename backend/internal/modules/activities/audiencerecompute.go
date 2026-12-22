@@ -18,6 +18,7 @@ package activities
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -195,31 +196,57 @@ type importContribution struct {
 // importContributionsTx reads what every importing mailbox asks of the
 // message's audience, in seat order. A row under a retention hold has none.
 func importContributionsTx(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID) ([]importContribution, error) {
+	rows, err := importRowsTx(ctx, tx, []ids.UUID{activityID.UUID})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]importContribution, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, importContribution{User: row.User, Audience: row.Audience, Reason: row.Reason})
+	}
+	return out, nil
+}
+
+// importRow is one importing mailbox's ask of one message, read through the
+// thread verdict ledger. It is the single reading of "what does this mailbox
+// want", for the audience derivation and for the question of who holds.
+type importRow struct {
+	Activity   ids.UUID
+	User       *ids.UUID
+	Connection *ids.UUID
+	ImportedAt time.Time
+	Audience   string
+	Reason     string
+}
+
+// importRowsTx reads every import row of the messages, in seat order. A row
+// under a retention hold has none.
+func importRowsTx(ctx context.Context, tx pgx.Tx, messages []ids.UUID) ([]importRow, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT i.user_id, i.posture_at_import,
+		SELECT i.activity_id, i.user_id, i.connection_id, i.imported_at, i.posture_at_import,
  CASE WHEN `+threadverdict.HoldsSQL("v.status")+` THEN v.status ELSE i.verdict_status END,
  CASE WHEN `+threadverdict.HoldsSQL("v.status")+` THEN
   NULLIF(`+threadverdict.ReasonSQL("v.kind")+`,'')
   ELSE i.verdict_reason END
  FROM capture_import i JOIN activity a ON a.id=i.activity_id
  LEFT JOIN capture_thread_verdict v ON v.user_id=i.user_id AND v.thread_key=`+threadverdict.LedgerKeySQL("i", "a")+`
- WHERE i.activity_id = $1 AND a.restricted_at IS NULL ORDER BY i.user_id`, activityID)
+ WHERE i.activity_id = ANY($1) AND a.restricted_at IS NULL ORDER BY i.user_id, i.connection_id`, messages)
 	if err != nil {
-		return nil, fmt.Errorf("activities: reading the import rows of %s: %w", activityID, err)
+		return nil, fmt.Errorf("activities: reading the import rows of %d messages: %w", len(messages), err)
 	}
 	defer rows.Close()
-	var out []importContribution
+	var out []importRow
 	for rows.Next() {
-		var user *ids.UUID
+		row := importRow{}
 		var posture, status, why *string
-		if err := rows.Scan(&user, &posture, &status, &why); err != nil {
-			return nil, fmt.Errorf("activities: reading an import row of %s: %w", activityID, err)
+		if err := rows.Scan(&row.Activity, &row.User, &row.Connection, &row.ImportedAt, &posture, &status, &why); err != nil {
+			return nil, fmt.Errorf("activities: reading an import row: %w", err)
 		}
-		audience, reason := contributionOf(posture, status, why)
-		out = append(out, importContribution{User: user, Audience: audience, Reason: reason})
+		row.Audience, row.Reason = contributionOf(posture, status, why)
+		out = append(out, row)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("activities: reading the import rows of %s: %w", activityID, err)
+		return nil, fmt.Errorf("activities: reading the import rows of %d messages: %w", len(messages), err)
 	}
 	return out, nil
 }

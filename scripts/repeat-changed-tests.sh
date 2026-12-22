@@ -131,9 +131,9 @@ counted() {
 }
 
 # it_timeout is one integration package's `go test -timeout`: three times what
-# the plan prices its rounds at, at least IT_FLOOR seconds, and never past the
-# lane's deadline. An underestimate then fails as a timeout that names the
-# running test, while the job still has time to print and keep its logs.
+# its rounds cost, at least IT_FLOOR seconds, and never past the lane's
+# deadline. A hang then fails as a timeout that names the running test, while
+# the job still has time to print and keep its logs.
 IT_FLOOR=300
 it_timeout() {
   local count="$1" seconds="$2" deadline="$3" want
@@ -143,8 +143,54 @@ it_timeout() {
   echo "$want"
 }
 
+# round_seconds is the whole seconds the passing `go test` in LOG took, from
+# its `ok` line, or FALLBACK when the log has none.
+round_seconds() {
+  local log="$1" fallback="$2" took
+  took="$(awk '/^ok[ \t]/ { for (i = 3; i <= NF; i++) if ($i ~ /^[0-9.]+s$/) { s = substr($i, 1, length($i) - 1) + 0; t = int(s); print (s > t ? t + 1 : t); exit } }' "$log")"
+  echo "${took:-$fallback}"
+}
+
+# it_rounds runs COUNT rounds of one integration package and appends to LOG, so
+# `attempts` and `counted` read every round of the package from one log.
+it_rounds() {
+  local count="$1" timeout="$2" dir="$3" pattern="$4" log="$5"
+  # A flag after the package wins over the -count=1 the script names before it.
+  IT_ARGS="-count=$count" INTEGRATION_TIMEOUT="${INTEGRATION_TIMEOUT:-${timeout}s}" CHECK_WRITERS_RAN=1 \
+    make -C "$ROOT/backend" --no-print-directory test-it DIR="$dir" RUN="$pattern" >>"$log" 2>&1
+}
+
+# IT_NO_TIME is it_lane's status when the lane's deadline left a package too
+# little time; make's own failures exit 1 or 2.
+IT_NO_TIME=3
+
+# it_lane runs one integration package: one round under the plan's timeout,
+# then the rest under one from what that round took. The plan prices a test the
+# timing file does not list at its package's mean, which a slow new test exceeds.
+it_lane() {
+  local count="$1" seconds="$2" deadline="$3" dir="$4" pattern="$5" log="$6" timeout started took
+  timeout="$(it_timeout "$count" "$seconds" "$deadline")"
+  if ((timeout < 60)); then
+    echo "go-integration: FAIL: $dir did not run: the lane's ${REPEAT_IT_SECONDS:-2400} s ran out before it"
+    return "$IT_NO_TIME"
+  fi
+  echo "go-integration: $dir, ${seconds:-0} s a round, timeout ${INTEGRATION_TIMEOUT:-${timeout}s}"
+  started=$SECONDS
+  it_rounds 1 "$timeout" "$dir" "$pattern" "$log" || return
+  ((count > 1)) || return 0
+  took="$(round_seconds "$log" $((SECONDS - started)))"
+  ((took > ${seconds:-0})) || took="${seconds:-0}"
+  timeout="$(it_timeout $((count - 1)) "$took" "$deadline")"
+  if ((timeout < 60)); then
+    echo "go-integration: FAIL: $dir ran once: the lane's ${REPEAT_IT_SECONDS:-2400} s ran out before its other rounds"
+    return "$IT_NO_TIME"
+  fi
+  echo "go-integration: $dir, round 1 took $took s, $((count - 1)) more, timeout ${INTEGRATION_TIMEOUT:-${timeout}s}"
+  it_rounds $((count - 1)) "$timeout" "$dir" "$pattern" "$log"
+}
+
 go_lane() {
-  local which="$1" plan="$2" logs="$3" failed=0 lane count dir pattern seconds log status timeout
+  local which="$1" plan="$2" logs="$3" failed=0 lane count dir pattern seconds log status
   # The lane may take REPEAT_IT_SECONDS of the CI job's 60 minutes; the set-up
   # before it and the summary after it take the rest.
   local deadline=$((SECONDS + ${REPEAT_IT_SECONDS:-2400}))
@@ -160,16 +206,12 @@ go_lane() {
       (cd "$ROOT/backend" && GOWORK="$ROOT/build/composition/go.work" \
         go test -v -count="$count" -timeout=30m ${TEST_SHUFFLE_SEED:+"-shuffle=$TEST_SHUFFLE_SEED"} -run "$pattern" "$pkg") >"$log" 2>&1 || status=$?
     else
-      timeout="$(it_timeout "$count" "$seconds" "$deadline")"
-      if ((timeout < 60)); then
-        echo "$lane: FAIL: $dir did not run: the lane's ${REPEAT_IT_SECONDS:-2400} s ran out before it"
+      : >"$log"
+      it_lane "$count" "$seconds" "$deadline" "$dir" "$pattern" "$log" || status=$?
+      if ((status == IT_NO_TIME)); then
         failed=1
         continue
       fi
-      echo "$lane: $dir, ${seconds:-0} s a round, timeout ${INTEGRATION_TIMEOUT:-${timeout}s}"
-      # A flag after the package wins over the -count=1 the script names before it.
-      IT_ARGS="-count=$count" INTEGRATION_TIMEOUT="${INTEGRATION_TIMEOUT:-${timeout}s}" CHECK_WRITERS_RAN=1 \
-        make -C "$ROOT/backend" --no-print-directory test-it DIR="$dir" RUN="$pattern" >"$log" 2>&1 || status=$?
     fi
     if ((status != 0)); then
       report "$lane" "$count" "$dir" "$log"

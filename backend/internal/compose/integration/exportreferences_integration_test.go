@@ -30,7 +30,7 @@ import (
 
 // seedDealOnAPrivateCompany is one deal, readable by everyone, pointing at a
 // company that is capture-private to Rep3.
-func seedDealOnAPrivateCompany(t *testing.T, e *SearchEnv) (deal, hidden ids.UUID) {
+func seedDealOnAPrivateCompany(t *testing.T, e *teamEnv) (deal, hidden ids.UUID) {
 	t.Helper()
 	pipelineID := e.SeedID(t, `INSERT INTO pipeline (id, name, is_default, position) VALUES ($1, 'Sales', true, 0)`)
 	stageID := e.SeedID(t, `INSERT INTO stage (id, pipeline_id, name, position, semantic, win_probability)
@@ -50,7 +50,7 @@ func seedDealOnAPrivateCompany(t *testing.T, e *SearchEnv) (deal, hidden ids.UUI
 // grant is missing, so a reader holding only `deal` blanks the reference
 // whatever capture privacy says — and a fixture built on one would pass for the
 // wrong reason, proving nothing about the arm this closes.
-func (e *SearchEnv) dealAndCompanyReader(user ids.UUID) context.Context {
+func (e *teamEnv) dealAndCompanyReader(user ids.UUID) context.Context {
 	actor := principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
 		TeamIDs: []ids.UUID{e.Team1},
@@ -68,7 +68,7 @@ func (e *SearchEnv) dealAndCompanyReader(user ids.UUID) context.Context {
 
 func TestAFilteredExportWithholdsACompanyTheExporterCannotOpen(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	deal, hidden := seedDealOnAPrivateCompany(t, e)
 
 	ctx := e.dealAndCompanyReader(e.Rep1)
@@ -98,7 +98,7 @@ func TestAFilteredExportWithholdsACompanyTheExporterCannotOpen(t *testing.T) {
 // reader rather than emptying the column for everyone.
 func TestAFilteredExportKeepsACompanyTheExporterCanOpen(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	_, hidden := seedDealOnAPrivateCompany(t, e)
 
 	ctx := e.dealAndCompanyReader(e.Rep3)

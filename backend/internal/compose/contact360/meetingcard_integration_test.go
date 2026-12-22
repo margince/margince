@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -57,7 +57,7 @@ func (f ownWork) meetingInput(subject string, at time.Time, precision string) ac
 // log writes the meeting as the seat, so the seat is its host.
 func (f ownWork) log(t *testing.T, seat ids.UUID, in activities.LogActivityInput) ids.UUID {
 	t.Helper()
-	ctx := f.e.As(seat, []ids.UUID{f.e.Team1}, integration.AdminPerms)
+	ctx := f.e.As(seat, []ids.UUID{f.e.Team1}, testworkspace.AdminPerms)
 	logged, _, err := f.e.Activities.LogActivity(ctx, in)
 	if err != nil {
 		t.Fatalf("logging the meeting: %v", err)
@@ -122,7 +122,7 @@ func TestAnAgentActingForTheAttendeeGetsTheAttendeesCard(t *testing.T) {
 	t.Parallel()
 	f := setupOwnWork(t)
 	meeting := f.dayMeeting(t, "Contract review", f.now, f.e.Rep1)
-	agent := f.e.AgentFor(t, f.e.Rep1, []ids.UUID{f.e.Team1}, integration.AdminPerms)
+	agent := f.e.AgentFor(t, f.e.Rep1, []ids.UUID{f.e.Team1}, testworkspace.AdminPerms)
 
 	f.leadsWithMeeting(agent, t, "Priya's agent", meeting)
 	f.saysMeetingHeld(f.samsAgent, t, "Priya Raman has a meeting here today")

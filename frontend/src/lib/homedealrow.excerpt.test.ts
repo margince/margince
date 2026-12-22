@@ -2,10 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { expect, it } from "vitest";
+import { browserZone } from "../format/timezone";
 import { translate } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { dealRow } from "../testing/home.fixtures";
-import { dealSentence } from "./homedealrow";
+import { actionText, colleagueNotes, dealSentence } from "./homedealrow";
 
 const quoted = dealRow("d1", "waiting", {
   source: {
@@ -27,3 +28,75 @@ it.each([
     expect(dealSentence(quoted, t)).toBe(want);
   },
 );
+
+it("keeps a task title and the reason for acting on it", () => {
+  const row = dealRow("d", "act_now", {
+    source: { kind: "task", task_title: "Send scope" },
+    sentence: {
+      made_at: "2026-08-31T06:42:00Z",
+      made_by: "model",
+      text: "The buyer meets the board at noon.",
+    },
+  });
+  expect(dealSentence(row, (key) => key)).toBe(
+    "Send scope · The buyer meets the board at noon.",
+  );
+});
+
+it("uses a colleague's known name only for the same ID", () => {
+  const at = "2026-08-31T06:42:00Z";
+  const row = dealRow("d", "review", {
+    reader_role: "account_owner",
+    colleague: {
+      answering: { id: "one", name: "sam@example.org" },
+      last_contact: {
+        at,
+        kind: "email",
+        by: { id: "one", name: "Sam Example" },
+      },
+      holder: { at, by: { id: "two", name: "jo@example.org" } },
+    },
+  });
+  const lines = colleagueNotes(row, {
+    t: (k, p) => translate("en", k, p),
+    locale: "en",
+    zone: browserZone(),
+    now: Date.parse(at),
+  });
+  expect(lines[0]?.text).toContain("Sam Example");
+  expect(lines[1]?.text).toContain("Sam Example");
+  expect(lines[2]?.text).not.toContain("Sam Example");
+  expect(lines.map((line) => line.text).join(" ")).not.toContain("@");
+});
+
+it("never substitutes the deal contact for a different email target", () => {
+  const channel = {
+    permitted: true,
+    verdict: "allowed",
+    consent_recorded: true,
+  } as const;
+  const row = dealRow("d", "act_now", {
+    action: {
+      kind: "email",
+      label: { verb: "Write", object: "jo@example.org" },
+    },
+    contact: {
+      id: "sam",
+      name: "Sam Example",
+      has_email: true,
+      has_phone: true,
+      call: channel,
+      email: channel,
+      missing: [],
+    },
+  });
+  const t = (key: MessageKey, params?: Record<string, string>) =>
+    translate("en", key, params);
+  expect(actionText(row, t)).toBe(t("home.action.emailNobody"));
+  expect(
+    actionText(
+      { ...row, action: { kind: "email", label: { verb: "Write" } } },
+      t,
+    ),
+  ).toBe(t("home.action.email", { name: "Sam" }));
+});

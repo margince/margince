@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -41,7 +41,7 @@ func (b *putCountingBlob) Put(ctx context.Context, key string, r io.Reader, size
 }
 
 // fileKeys answers the storage keys of the files a message landed with.
-func fileKeys(t *testing.T, e *integration.SearchEnv, msgID string) []string {
+func fileKeys(t *testing.T, e *testworkspace.TwoTeams, msgID string) []string {
 	t.Helper()
 	var keys []string
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -59,18 +59,18 @@ func fileKeys(t *testing.T, e *integration.SearchEnv, msgID string) []string {
 }
 
 // captureSeat is the mailbox seat's own authority to create what it captures.
-func captureSeat(e *integration.SearchEnv) context.Context {
+func captureSeat(e *testworkspace.TwoTeams) context.Context {
 	return humanWithScopes(e, e.Rep1, []principal.Scope{principal.ScopeRead})
 }
 
-func eraseMessage(t *testing.T, e *integration.SearchEnv, blob blobstore.Store, msgID string) error {
+func eraseMessage(t *testing.T, e *testworkspace.TwoTeams, blob blobstore.Store, msgID string) error {
 	t.Helper()
 	return eraseActivity(e, blob, activityIDOf(t, e, msgID))
 }
 
 // eraseActivity runs the activity content erasure, safe to call off the test
 // goroutine.
-func eraseActivity(e *integration.SearchEnv, blob blobstore.Store, activity ids.UUID) error {
+func eraseActivity(e *testworkspace.TwoTeams, blob blobstore.Store, activity ids.UUID) error {
 	eraser := privacy.NewEraser(e.DB()).WithBlobstore(blob).WithRawCapturePurger(compose.RawCapturePurgerFor(e.DB()))
 	return database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return eraser.PurgeContentDerivedFromNoiseTx(e.Admin(), tx, []ids.UUID{activity})
@@ -128,7 +128,7 @@ func TestAnErasureKeepsAnObjectAnotherRowStillNamesAndTakesItWithTheLastRow(t *t
 	}
 }
 
-func unreferencedFileKeys(t *testing.T, e *integration.SearchEnv, key string) []string {
+func unreferencedFileKeys(t *testing.T, e *testworkspace.TwoTeams, key string) []string {
 	t.Helper()
 	ctx := principal.SystemActing(e.Admin(), "file-copy-reaper-test")
 	keys, err := activities.NewStore(e.DB()).UnreferencedAttachmentKeys(ctx, []string{key})
@@ -139,7 +139,7 @@ func unreferencedFileKeys(t *testing.T, e *integration.SearchEnv, key string) []
 }
 
 // queuedForDeletion counts the stored-object reap's entries for key.
-func queuedForDeletion(t *testing.T, e *integration.SearchEnv, key string) int {
+func queuedForDeletion(t *testing.T, e *testworkspace.TwoTeams, key string) int {
 	t.Helper()
 	var queued int
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

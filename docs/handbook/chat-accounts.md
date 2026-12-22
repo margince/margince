@@ -41,7 +41,7 @@ On WhatsApp and Telegram, a confirmed colleague's own messages are not customer 
 
 If you file the messages by hand in Margince first, the set is closed. A later reply to its question is used up and changes nothing.
 
-WhatsApp lets a company account write to you for 24 hours after you last wrote to it, and Zalo for 48 hours. After that Margince cannot ask, and the messages wait until they expire. If the network refuses the question for another reason, such as a limit, Margince tries again after a pause. It never sends the same question twice when it does not know whether the first one arrived.
+WhatsApp lets a company account write to you for 24 hours after you last wrote to it, and Zalo for 48 hours. After that Margince cannot ask, and the messages wait until they expire. A forward still held after 7 days is deleted, also while the installation is locked. If the network refuses the question for another reason, such as a limit, Margince tries again after a pause. It never sends the same question twice when it does not know whether the first one arrived.
 
 The question is in your language in Margince: English, German or Vietnamese.
 

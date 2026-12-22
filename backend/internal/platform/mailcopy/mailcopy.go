@@ -146,6 +146,7 @@ type Copy struct {
 	MailAlsoChanges     string
 	MailPreviewStatus   string
 	MailTranscriptOf    string
+	MailAISummary       string
 	MailReasonRequested string
 	MailReasonOnBehalf  string
 	MailReasonAuthority string
@@ -186,6 +187,10 @@ type Copy struct {
 	RoomPersonal    string
 	RoomIgnore      string
 	RoomDisclosure  string
+
+	MailDomainQuestion       string
+	MailDomainQuestionDomain string
+	MailDomainSuggested      string
 
 	// The unsubscribe footer under an outgoing message. A German mail with
 	// an English footer is the product speaking two languages in one
@@ -434,6 +439,7 @@ type Copy struct {
 	NotificationIntro   string
 	NotificationOpen    string
 	WebsiteLeadOpen     string
+	MeetingOpen         string
 
 	// The morning notification digest: the same queue as the line above, for a
 	// colleague who asked to hear about a class once a day rather than each time

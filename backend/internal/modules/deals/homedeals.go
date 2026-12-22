@@ -13,7 +13,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -28,6 +30,9 @@ type HomeDeal struct {
 	CompanyName    *string
 	CompanyOwnerID *ids.UUID
 	StageLabel     string
+	StageEnteredAt *time.Time
+	ForecastClose  *time.Time
+	Scope          *string
 	PauseEndsAt    *time.Time
 	// AmountMinor and Currency are the reader's masked view of the deal's own
 	// money. AmountMasked says a mask withheld an amount that exists.
@@ -37,6 +42,26 @@ type HomeDeal struct {
 	// BaseMinor is the amount in the base currency, nil when masked, unpriced
 	// or without an amount.
 	BaseMinor *int64
+}
+
+// PastForecast excludes masked and provisional dates at the source.
+func (d HomeDeal) PastForecast(now time.Time, ownerZone *time.Location) bool {
+	return d.ForecastClose != nil && ownerZone != nil && CloseDateIsPast(*d.ForecastClose, elapsed.CalendarDay(now, ownerZone))
+}
+
+// ReaderRole keeps the assessment and the deal row on the same ownership rules.
+func (d HomeDeal) ReaderRole(reader ids.UUID) crmcontracts.HomeDealRowReaderRole {
+	owner := d.OwnerID != nil && *d.OwnerID == reader
+	accountOwner := d.CompanyOwnerID != nil && *d.CompanyOwnerID == reader
+	switch {
+	case owner && accountOwner:
+		return crmcontracts.HomeDealRowReaderRoleBoth
+	case owner:
+		return crmcontracts.HomeDealRowReaderRoleDealOwner
+	case accountOwner:
+		return crmcontracts.HomeDealRowReaderRoleAccountOwner
+	}
+	return crmcontracts.HomeDealRowReaderRoleViewer
 }
 
 // HomeDealsTx lists every open deal where the reader owns the deal or the
@@ -101,16 +126,7 @@ func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 			SELECT p.id FROM deal p JOIN company pc ON pc.id = p.company_id
 			WHERE pc.owner_id = $` + fmt.Sprint(me) + ` AND p.status = 'open' AND p.archived_at IS NULL`
 	}
-	amount, err := auth.MaskedColumnSQL(ctx, tx, maskObject, "amount_minor", "d", "amount_minor", arg)
-	if err != nil {
-		return nil, err
-	}
-	currency, err := auth.MaskedColumnSQL(ctx, tx, maskObject, "currency", "d", "currency", arg)
-	if err != nil {
-		return nil, err
-	}
-	value, err := auth.MaskedDerivedSQL(ctx, tx, maskObject, "amount_minor_base", "d",
-		BaseValueSQL("now()", fmt.Sprintf("$%d", arg(base)), "d"), arg)
+	columns, err := homeDealColumns(ctx, tx, base, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +142,7 @@ func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	rows, err := tx.Query(ctx, `SELECT d.id, d.name, d.owner_id,
 			CASE WHEN `+visibleCompany+` THEN c.id END, CASE WHEN `+visibleCompany+` THEN c.display_name END,
 			CASE WHEN `+visibleCompany+` THEN c.owner_id END,
-			st.name, `+PauseEndsSQL("d")+`, `+amount+`, `+currency+`, d.amount_minor IS NOT NULL AND `+amount+` IS NULL, `+value+`
+			`+columns+`
 		FROM deal d
 		JOIN stage st ON st.id = d.stage_id
 		LEFT JOIN company c ON c.id = d.company_id
@@ -141,7 +157,7 @@ func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	for rows.Next() {
 		var d HomeDeal
 		if err := rows.Scan(&d.ID, &d.Name, &d.OwnerID, &d.CompanyID, &d.CompanyName, &d.CompanyOwnerID,
-			&d.StageLabel, &d.PauseEndsAt, &d.AmountMinor, &d.Currency, &d.AmountMasked, &d.BaseMinor); err != nil {
+			&d.StageLabel, &d.StageEnteredAt, &d.ForecastClose, &d.Scope, &d.PauseEndsAt, &d.AmountMinor, &d.Currency, &d.AmountMasked, &d.BaseMinor); err != nil {
 			return nil, err
 		}
 		out = append(out, d)
@@ -161,4 +177,39 @@ func homeCompanyVisible(ctx context.Context, arg func(any) int) (visible string,
 		return predicateAlways, err == nil, err
 	}
 	return "(" + scope + ")", true, nil
+}
+
+func homeDealColumns(ctx context.Context, tx pgx.Tx, base string, arg func(any) int) (string, error) {
+	amount, err := auth.MaskedColumnSQL(ctx, tx, maskObject, "amount_minor", "d", "amount_minor", arg)
+	if err != nil {
+		return "", err
+	}
+	currency, err := auth.MaskedColumnSQL(ctx, tx, maskObject, "currency", "d", "currency", arg)
+	if err != nil {
+		return "", err
+	}
+	value, err := auth.MaskedDerivedSQL(ctx, tx, maskObject, "amount_minor_base", "d",
+		BaseValueSQL("now()", fmt.Sprintf("$%d", arg(base)), "d"), arg)
+	if err != nil {
+		return "", err
+	}
+	label, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, stageIDColumn, "d", "st.name", arg)
+	if err != nil {
+		return "", err
+	}
+	entered, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, stageIDColumn, "d",
+		"(SELECT max(h.changed_at) FROM deal_stage_history h WHERE h.deal_id=d.id AND h.to_stage_id=d.stage_id)", arg)
+	if err != nil {
+		return "", err
+	}
+	// A replacement awaiting confirmation is not the seller's forecast.
+	forecast, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, closeDateField, "d", "CASE WHEN NOT d.close_date_provisional THEN d.expected_close_date END", arg)
+	if err != nil {
+		return "", err
+	}
+	detail, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "description", "d", "left(d.description,600)", arg)
+	if err != nil {
+		return "", err
+	}
+	return "coalesce(" + label + ", ''), " + entered + `, ` + forecast + `, ` + detail + `, ` + PauseEndsSQL("d") + `, ` + amount + `, ` + currency + `, d.amount_minor IS NOT NULL AND ` + amount + ` IS NULL, ` + value, nil
 }

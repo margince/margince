@@ -846,6 +846,7 @@
     "PUT /v1/activities/{id}/calendar-response": "answer_calendar_invitation",
     "PUT /v1/activities/{id}/deal-relevance": "set_activity_deal_relevance",
     "PUT /v1/activities/{id}/disposition": "set_activity_disposition",
+    "PUT /v1/activities/{id}/mail-attention": "set_mail_attention",
     "PUT /v1/ai/price-sync": "set_ai_price_sync",
     "PUT /v1/analytics/framework": "publish_reporting_framework",
     "PUT /v1/analytics/initiatives/{id}/members": "replace_sales_initiative_members",
@@ -3588,6 +3589,10 @@
       "request_body"
     ],
     "set_lead_manual_signal": [
+      "id",
+      "request_body"
+    ],
+    "set_mail_attention": [
       "id",
       "request_body"
     ],

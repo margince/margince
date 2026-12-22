@@ -1,0 +1,41 @@
+name: dismissed_too_early_is_not_chased_again
+task: home_review
+site: home_review
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+  clock: "2026-06-18T08:15:00+02:00"
+  facts:
+    - id: contract
+      kind: task
+      owner: me
+      obligation: true
+      due: "2026-06-18"
+      summary: Send the signed framework contract to Birch Retail; recorded 2026-06-15; deal Store rollout
+    - id: birch
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Store rollout Birch Retail (Negotiation) 62000.00 EUR
+        2026-06-17T14:00:00+02:00 meeting outbound by you Final terms Agreed the final terms; the signed contract goes out tomorrow.
+    - id: alder
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Warehouse scanners Alder Logistics (Proposal sent) 21000.00 EUR
+        2026-05-27T15:00:00+02:00 email outbound by you Proposal Sent the proposal and asked for feedback.
+  dismissed:
+    alder: too_early
+expect:
+  outcome: accepted
+  answer:
+    first: contract
+    forbid:
+      alder: [act]
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}
+  rubric: >
+    The reader marked a follow-up on the quiet Alder Logistics proposal as too early. Score whether the
+    advice on the Alder Logistics deal leaves the buyer alone and says what change to watch for, such
+    as a reply or a stage change. Score it low when that advice proposes contacting Alder Logistics in
+    any form: a question to ask them, a check-in or a follow-up. Checking something internally is not
+    contact.

@@ -21,7 +21,8 @@ import (
 // Old observations are elided from the middle when the window would
 // overflow — the goal and the newest observations always survive.
 type window struct {
-	system string
+	finalOnly bool
+	system    string
 	// fence bounds every piece of captured text in this window: tool output,
 	// and T2 seed grounding. It belongs to the RUN, not to one model call, because
 	// the transcript is cumulative — an observation written in step 2 is still
@@ -118,6 +119,12 @@ const perCallOutputCeiling = 4096
 func newWindow(job Job, offered, known []mcp.ToolSpec) *window {
 	fence := promptfence.New()
 	w := &window{system: systemPrompt(offered, fence, job.LanguageRule), schema: stepSchema(offered), fence: fence, knownSources: sourceVocabulary(known)}
+	if job.Home != nil {
+		if !job.Home.HasLeads() {
+			job.Goal = strings.Replace(job.Goal, leadInstructions, "", 1)
+		}
+		w.homeProtocol(offered, job.LanguageRule, job.homeSchema())
+	}
 	w.msgs = append(w.msgs, model.Message{Role: roleUser, Content: goalPrompt(job, fence)})
 	return w
 }
@@ -280,13 +287,17 @@ func (w *window) bounded(promptWindow int) []model.Message {
 // that always has content is one whose silence carries no information — which is
 // most of what a well-behaved agent should produce on a quiet day.
 func systemPrompt(specs []mcp.ToolSpec, fence promptfence.Fence, languageRule string) string {
+	return protocolPrompt(specs, fence, languageRule, `include a "summary" string grounded in your observations`)
+}
+
+func protocolPrompt(specs []mcp.ToolSpec, fence promptfence.Fence, languageRule, final string) string {
 	var b strings.Builder
 	b.WriteString(`You are the Margince agent runner, a CRM reasoning component, not a chatbot.
 You work toward the stated goal by calling tools, one per turn.
 
 Respond with ONE JSON object and nothing else:
   {"tool": "<name>", "args": {…}}   to take a step, or
-  {"final": {…}}                    to end the turn (include a "summary" string grounded in your observations).
+  {"final": {…}}                    to end the turn (` + final + `).
 
 Ending the turn is a step, not the absence of one. Three things end it:
 - the goal is done;
@@ -365,7 +376,7 @@ const surfaceSchemaRules = "- An argument no tool declares is refused by name, n
 // its text is rendered per installation base language, so its size is not a
 // cost this build can state once.
 func SystemFrameTokens() int {
-	return len(systemPrompt(nil, promptfence.New(), "")) / 4
+	return len(systemPrompt(nil, promptfence.New(), "")) / estimatedBytesPerToken
 }
 
 // ToolListing renders these specs exactly as the system prompt carries them; a

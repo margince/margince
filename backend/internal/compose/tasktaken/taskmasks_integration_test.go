@@ -16,7 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -54,7 +55,7 @@ func newMaskWorld(t *testing.T) maskWorld {
 	w := maskWorld{workWorld: newWorkWorld(t)}
 	e := w.e
 	w.company = e.SeedCompany(t, "Harbor Freight", &e.Rep1)
-	pipeline, open, _ := integration.DealFixture(t, e)
+	pipeline, open, _ := recordfixture.DealFixture(t, e)
 	for _, deal := range []*ids.UUID{&w.tasked, &w.beside} {
 		*deal = e.SeedDeal(t, "Harbor renewal", pipeline, open, &e.Rep1)
 		e.WsExec(t, `UPDATE deal SET amount_minor = 250000, currency = 'EUR', company_id = $2 WHERE id = $1`, *deal, w.company)
@@ -66,7 +67,7 @@ func newMaskWorld(t *testing.T) maskWorld {
 func (w maskWorld) sight(t *testing.T, reader ids.UUID, deal ids.UUID) amountSight {
 	t.Helper()
 	e := w.e
-	ctx := integration.OnSeat(e.As(reader, nil, maskedAmountPerms()), principal.SeatFull)
+	ctx := testworkspace.OnSeat(e.As(reader, nil, maskedAmountPerms()), principal.SeatFull)
 	var got amountSight
 
 	figures, err := e.Deals.Figures(ctx, []ids.UUID{deal})
@@ -101,7 +102,7 @@ func (w maskWorld) sight(t *testing.T, reader ids.UUID, deal ids.UUID) amountSig
 
 // summedUnderMask is whether a sum taken under the caller's mask exclusions
 // counts the deal, as a report total over deals does.
-func summedUnderMask(ctx context.Context, t *testing.T, e *integration.Env, deal ids.UUID) bool {
+func summedUnderMask(ctx context.Context, t *testing.T, e *recordfixture.Env, deal ids.UUID) bool {
 	t.Helper()
 	var counted bool
 	err := e.DB().Tx(ctx, func(tx pgx.Tx) error {

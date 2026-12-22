@@ -10,6 +10,7 @@ import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
 import { formatDayMonth, formatSignedNumber } from "../../format/format";
 import { daysPast } from "../../format/lateness";
 import type { Locale, Translator } from "../../i18n";
+import { nonBuyer } from "../../lib/leadassessment";
 import { promoteEligible, scoreFactorLabel } from "./leadpresentation";
 import type { LadderOpenStep } from "./leads.stepper";
 
@@ -203,7 +204,12 @@ export function leadNext(lead: Lead, ctx: ReadingContext): LeadNext {
     return { qualify: false, more: 0 };
   }
   const evidence = lead.qualification_evidence;
-  if (lead.status === "engaged" && promoteEligible(lead) && evidence) {
+  if (
+    lead.status === "engaged" &&
+    !nonBuyer(lead) &&
+    promoteEligible(lead) &&
+    evidence
+  ) {
     return {
       title: t("lead.next.ready"),
       late: {

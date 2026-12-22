@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/booking backend/internal/modules/activities/scheduling_occupancy.go backend/internal/modules/activities/scheduling_invitation.go backend/internal/modules/activities/scheduling_reminder.go backend/internal/modules/activities/scheduling_proposal.go backend/internal/modules/activities/scheduling_public.go backend/internal/modules/activities/scheduling_preview.go backend/internal/compose/publicbookingpreview.go backend/internal/modules/activities/scheduling_alias.go backend/internal/modules/activities/scheduling_used.go backend/internal/modules/activities/scheduling_teamlinks.go backend/internal/modules/activities/scheduling_firstmeeting.go backend/internal/compose/bookingnotice/notice.go backend/internal/modules/activities/meetingmove.go backend/internal/modules/activities/meetingcancel.go backend/internal/modules/activities/meetingoutcomestart.go frontend/src/components/meetingoutcome.tsx frontend/src/components/recordmeetings.tsx -->
+<!-- describes: frontend/src/features/booking backend/internal/modules/activities/scheduling_occupancy.go backend/internal/modules/activities/scheduling_invitation.go backend/internal/modules/activities/scheduling_reminder.go backend/internal/modules/activities/scheduling_proposal.go backend/internal/modules/activities/scheduling_public.go backend/internal/modules/activities/scheduling_preview.go backend/internal/compose/publicbookingpreview.go backend/internal/modules/activities/scheduling_alias.go backend/internal/modules/activities/scheduling_used.go backend/internal/modules/activities/scheduling_teamlinks.go backend/internal/compose/bookingnotice/notice.go backend/internal/modules/activities/meetingmove.go backend/internal/modules/activities/meetingcancel.go backend/internal/modules/activities/meetingoutcomestart.go frontend/src/components/meetingoutcome.tsx frontend/src/components/recordmeetings.tsx -->
 # Meetings and booking
 
 Meetings and booking in Margince covers how a contact books time with you, and what happens to the invitation after that. You set your hours, calendars and booking link in **Settings → Meetings**; see [Your own settings](your-own-settings.md#meetings) for that set-up.
@@ -40,38 +40,39 @@ Also called: calendar disconnected, invitations paused, reconnect calendar.
 To move a Margince meeting, open it from its line on the timeline and choose **Reschedule**. Pick the new time and choose **Confirm new time**.
 Your current time stays held until the calendar accepts the change. The meeting moves in Margince only once the calendar provider takes the new time. A meeting you move keeps the video call it already has.
 
-A move to a new start clears **It happened** or **No-show**, so the meeting asks how it went again once the new time has passed.
+A move to a new start clears **It happened** or **No-show**.
 Also called: reschedule, change the time, postpone a meeting.
 
 ### How do I record what came of a meeting?
-For a meeting that took place, press **It happened** on its Worklist row, under
-**How did it go?**. Write what was said under **Notes**. Add a follow-up task with its
-subject and due date, then press **Log**. Or press **Skip next step** to record the outcome and notes alone.
+On the **Meetings** tab, open **More actions** on the meeting row and choose
+**It happened**. Write what was said under **Notes**. To add a follow-up task, tick
+**Add a follow-up task** and fill its subject and due date. Then press **Save as held**. Leave the box
+unticked to record the outcome and notes alone.
 
-The Worklist, timeline and **Meetings** tab ask **How did it go?** with four answers:
+You can record any of four outcomes from the meeting or timeline.
 
 - **It happened** opens the notes and next-step dialog and records a held meeting.
 - **No-show** records the outcome straight away. Its confirmation offers **Send a new booking link** and **Remind me tomorrow**. Neither happens until you choose it.
 - **Canceled** records the outcome straight away. You can then choose who called it off: **Them**, **Us** or **Other**. For a past meeting, this sends no cancellation to the guest or calendar, including when a Margince invitation still holds it.
 - **Rescheduled** records that the meeting moved. A Margince booking opens its reschedule page. Other meetings open a message with your booking-page link so the guest can choose another time.
 
-A future meeting keeps its existing **Cancel meeting** action through the invitation. A meeting with a date but no time waits until that day is over before asking for an outcome. An outcome question has no **Done** button; answer it or snooze it.
+On the **Meetings** tab, the row of the meeting itself offers the next steps after **No-show** or **Canceled**. Its confirmation offers **Undo**, except on a meeting your calendar manages.
+
+A future meeting keeps its existing **Cancel meeting** action through the invitation. A meeting with a date but no time can have an outcome after that day ends.
 
 Held and no-show meetings make up the show rate. Canceled and rescheduled meetings have their own counts and do not change that rate. A rescheduled meeting does not count as contact with the customer.
 
-A held meeting shows **Add notes** on the timeline and the **Meetings** tab, or **Edit notes** when it has some. To change the date or other fields of a held meeting, open its timeline menu and choose **Edit**. Fields held by a calendar invitation stay read-only.
+A held meeting shows **Add notes** on the timeline, or **Edit notes** when it has some. On the **Meetings** tab its row shows **Add notes**, or **Notes** once it has some. To change the date or other fields of a held meeting, open its timeline menu and choose **Edit**. Fields held by a calendar invitation stay read-only.
 
-Write the notes the next day if you need to, then press **Log**. Anyone who may change the meeting can do this.
+Write the notes the next day if you need to, then press **Save**. Anyone who may change the meeting can do this.
 
 The same notes controls work on calendar meetings. Before saving, the editor explains that the notes are visible to readers who may read the content of the meeting.
 
-Choose **Notes and transcripts** on the meeting row in the timeline or **Meetings** tab to read the outcome, internal notes and linked transcripts together. Paste a transcript or choose a `.txt` file, then press **Log**. The original file attaches to this meeting.
+On the **Meetings** tab, open the meeting row's **More actions** menu and choose **Notes and transcripts**. It shows the outcome, internal notes and linked transcripts together. Paste a transcript, or drop a `.txt` file on the upload area or click it to choose one, then press **Save**. A file fills the transcript text, so you do not need to paste anything as well. The original file attaches to this meeting.
 
 If its upload fails after the text was saved, the dialog keeps the draft and lets you retry the file without creating another transcript. Notes can be edited without changing a transcript. Read-only participants can read this material and see why they cannot edit it. Google Meet transcripts remain linked separately.
 
-A meeting whose subject only arranges how you get somewhere, such as "Airport drop-off" or "Flug nach Hamburg", does not ask for an outcome. It still asks when it is on a deal, lead or project.
-
-A colleague's meeting that you were in but cannot change shows as **No outcome yet for** the meeting. Its host records the outcome. You can snooze the question until then.
+Invitations update the calendar. A past meeting stays in the history without adding a question or a follow-up to the Worklist.
 Also called: mark a meeting held, meeting outcome, no-show, meeting happened.
 
 ### Where do my Google Meet notes and transcripts go?
@@ -90,7 +91,11 @@ Also called: prepare for a meeting, who has a meeting.
 
 ### How do I see every meeting with a company?
 To see a company's meetings in Margince, open the company's **Meetings** tab. It lists every meeting filed under the company, its deals or the contacts who work there.
-The next meeting leads, with who is in it and **Prepare brief**. **Upcoming** lists the meetings after it, and **Held** the ones already past, newest first. To book a meeting, open the contact on the **Contacts** tab and use their **Meetings** tab.
+The next meeting leads, with who is in it and **Prepare brief**. **Upcoming** lists the meetings after it, and **Past** the ones already behind you, month by month, newest first. Once a record has three meetings, **Meeting rhythm** above the lists shows them on one line across the year.
+
+Its summary reads, for example, "4 held in the past year · 1 no-show", and counts no-shows only, not meetings your team canceled. The key names **Booked**, **No-show** and **Canceled**. A group of booked meetings shows how many it holds, and a narrow screen opens on **Quarter**.
+
+The other meetings keep their brief in the row's **More actions** menu: **Prepare brief** before it, **Read brief** once past. To book a meeting, open the contact on the **Contacts** tab and use their **Meetings** tab.
 Also called: account meetings, company calendar.
 
 ### How do I cancel a meeting?
@@ -168,13 +173,13 @@ Only you change your team link. A colleague on it can choose **Leave** at any ti
 
 ### What tells me a guest booked, moved or canceled?
 <!-- opens: settings/notifications -->
-Margince sends you a notice each time a guest books, moves or cancels a meeting on your booking page. Each colleague on a team link gets one too. The notice names the guest and when the meeting starts on your own clock, and opens the guest's record. If you may open that record, the notice also comes as an email. To change that, use the row **Bookings on booking pages and team links** under Settings → **Notifications**.
+Margince sends you a notice each time a guest books, moves or cancels a meeting on your booking page. Each colleague on a team link gets one too. The notice shows the time in your time zone, with both times for a move. You do not need to approve the change. Your calendar syncs automatically.
 
-If you may not open it, the notice leaves out the guest and the title of the meeting, and still says when it starts. It is not sent as an email by itself, but your once-a-day email may list it.
+If you may see the guest, the notice names them and also comes by email. Open the meeting to check the current time and calendar status. To change how you get these notices, use the row **Bookings on booking pages and team links** under Settings → **Notifications**.
 
-A guest's first meeting also gives the host a task, and only the host: "Prepare for your first meeting with" and the guest's name. It is due when the meeting starts. It shows in your Worklist within 14 days of it, and on the guest's record before then; see [Where are tasks due later?](your-day.md#where-are-tasks-due-later). That holds when Margince has no earlier meeting with the guest on record that still stands. A canceled meeting does not count.
+If you cannot open the guest’s record, the notice shows the time but leaves out the guest, the meeting title and the link. It is not sent as an email by itself, but your once-a-day email may list it.
 
-The task opens the meeting brief on the guest's record, whether the guest is a contact or a lead. Once the meeting starts, the task leaves your Worklist. If the meeting moves, in Margince or in your calendar, an open task moves with it. If the meeting is canceled, the task closes.
+A booking puts the meeting on your calendar. It adds no task to prepare.
 Also called: booking notification, new booking alert, someone booked a meeting.
 
 ## What your guest sees

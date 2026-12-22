@@ -26,7 +26,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -46,7 +47,7 @@ import (
 // its callers, reordering the graph's group list turned it into an ungated one.
 func TestRouteInEdgesRefusesWithoutTheContactGrant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	employ(t, e, contact, company.UUID, "cto")
@@ -89,9 +90,9 @@ func TestRouteInEdgesRefusesWithoutTheContactGrant(t *testing.T) {
 // look like a company with no contacts.
 func TestCompanyGraphOmitsAGroupTheCallerMayNotRead(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	employee := e.SeedContact(t, "Dana Buyer", &e.Rep1)
@@ -166,9 +167,9 @@ func TestCompanyGraphOmitsAGroupTheCallerMayNotRead(t *testing.T) {
 // for the whole class.
 func TestCompanyGraphPrunesNodesToTheCallersReadScope(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	mine := e.SeedContact(t, "My Contact", &e.Rep1)
@@ -238,7 +239,7 @@ func TestCompanyGraphPrunesNodesToTheCallersReadScope(t *testing.T) {
 // nonexistent one.
 func TestCompanyGraphHidesACapturePrivateAccount(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	theirsRaw := e.SeedCompany(t, "Other Rep's Private Account", &e.Rep3)
 	e.MakeCapturePrivate(t, "company", theirsRaw, e.Rep3)
@@ -259,8 +260,8 @@ func TestCompanyGraphHidesACapturePrivateAccount(t *testing.T) {
 // GET /signals/{id}/intro-path would route through, and cites the signal.
 func TestCompanyGraphSignalRouteNamesTheWarmRoomsContact(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
@@ -273,11 +274,11 @@ func TestCompanyGraphSignalRouteNamesTheWarmRoomsContact(t *testing.T) {
 	// mail names them as its sender, as capture does: recency counts from the
 	// contact's own part.
 	for _, direction := range []string{"inbound", "outbound"} {
-		activity := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
+		activity := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
 			VALUES ($1, 'email', 'terms', '2026-05-30T09:00:00Z', '`+direction+`', 'manual', 'human:x')`)
-		integration.LinkActivity(t, owner, activity, "contact", warm)
+		recordfixture.LinkActivity(t, owner, activity, "contact", warm)
 		if direction == "inbound" {
-			integration.LinkActivitySender(t, owner, activity, warm)
+			recordfixture.LinkActivitySender(t, owner, activity, warm)
 		}
 	}
 	signal := seedOpenSignal(t, owner, company)
@@ -310,7 +311,7 @@ func TestCompanyGraphSignalRouteNamesTheWarmRoomsContact(t *testing.T) {
 
 	// A caller without the signal grant gets the same contacts and no path,
 	// named as withheld — advice absent is not advice that does not exist.
-	blind := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	blind := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	graph, err = svc.Graph(blind, ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("graph without the signal grant: %v", err)
@@ -334,16 +335,16 @@ func TestCompanyGraphSignalRouteNamesTheWarmRoomsContact(t *testing.T) {
 // account.
 func TestCompanyGraphCitesACompanySubjectSignal(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	contact := e.SeedContact(t, "Warm Contact", &e.Rep1)
 	employ(t, e, contact, company, "cto")
-	activity := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
+	activity := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
 		VALUES ($1, 'email', 'terms', '2026-05-30T09:00:00Z', 'inbound', 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, activity, "contact", contact)
+	recordfixture.LinkActivity(t, owner, activity, "contact", contact)
 	signal := seedCompanySubjectSignal(t, owner, company)
 
 	graph, err := svc.Graph(e.As(e.Rep1, []ids.UUID{e.Team1}, graphRepPerms),
@@ -365,16 +366,16 @@ func TestCompanyGraphCitesACompanySubjectSignal(t *testing.T) {
 // the signal, not from the contacts.
 func TestCompanyGraphReportsNoSignalRouteWithoutAnOpenSignal(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	contact := e.SeedContact(t, "Warm Contact", &e.Rep1)
 	employ(t, e, contact, company, "cto")
-	activity := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
+	activity := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
 		VALUES ($1, 'email', 'terms', '2026-05-30T09:00:00Z', 'inbound', 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, activity, "contact", contact)
+	recordfixture.LinkActivity(t, owner, activity, "contact", contact)
 
 	graph, err := svc.Graph(e.As(e.Rep1, []ids.UUID{e.Team1}, graphRepPerms), ids.From[ids.CompanyKind](company))
 	if err != nil {

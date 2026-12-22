@@ -16,7 +16,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/weekly/learnings"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -122,7 +122,7 @@ func TestAnotherRepsWeekCannotReceiveLearnings(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Rep2 shares a team with Rep1 and still may not write their week.
-	other := e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AdminPerms)
+	other := e.As(e.Rep2, []ids.UUID{e.Team1}, testworkspace.AdminPerms)
 	_, err = e.engine.RecordLearnings(other, review.ID,
 		[]learnings.Learning{grounded("Not mine to write.")}, weekClock)
 	if !errors.Is(err, apperrors.ErrNotFound) {

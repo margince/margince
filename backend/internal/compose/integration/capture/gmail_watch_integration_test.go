@@ -26,6 +26,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gmail"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -37,7 +38,7 @@ const gmailPushTopic = "projects/margince/topics/gmail-push"
 
 func TestGmailWatchRegistersRenewsAndLeavesCursor(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	const owner = "rep@ws.example"
 	stub := gmailStub(t, owner)
 
@@ -125,7 +126,7 @@ func TestGmailWatchRegistersRenewsAndLeavesCursor(t *testing.T) {
 // not a direct RenewWatch call.
 func TestGmailWatchJobRenewsOnSchedule(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	integration.ApplyRiverSchema(t)
 	const owner = "rep@ws.example"
 	stub := gmailStub(t, owner)
@@ -200,7 +201,7 @@ func awaitWatchKindCompleted(ctx context.Context, t *testing.T, sub <-chan *rive
 	}
 }
 
-func readCursor(t *testing.T, e *integration.SearchEnv, connID ids.UUID) []byte {
+func readCursor(t *testing.T, e *testworkspace.TwoTeams, connID ids.UUID) []byte {
 	t.Helper()
 	var cursor []byte
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -213,7 +214,7 @@ func readCursor(t *testing.T, e *integration.SearchEnv, connID ids.UUID) []byte 
 	return cursor
 }
 
-func readWatchExpiry(t *testing.T, e *integration.SearchEnv, connID ids.UUID) *time.Time {
+func readWatchExpiry(t *testing.T, e *testworkspace.TwoTeams, connID ids.UUID) *time.Time {
 	t.Helper()
 	var exp *time.Time
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

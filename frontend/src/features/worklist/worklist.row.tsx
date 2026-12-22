@@ -28,12 +28,14 @@ import {
 } from "../../lib/worklistcopy";
 import { emailNamesRow } from "../../lib/worklistemailrow";
 import { conditionOf, eyebrowKeyFor } from "../../lib/worklisteyebrow";
+import { noticeDetail, sharedResponsibility } from "../../lib/worklistreader";
 import { useBriefAnswer, withFoldedBrief } from "./worklist.briefverbs";
 import {
   BusinessReplyLine,
   businessReplyTitle,
 } from "./worklist.businessreply";
 import { DepartedOwnerCaption } from "./worklist.departedowner";
+import { namedMembers } from "./worklist.destinations";
 import {
   OneRowWrite,
   PutDownByThumb,
@@ -45,7 +47,6 @@ import { hostText } from "./worklist.meetingparties";
 import { useRowSource } from "./worklist.noticesource";
 import { isPinned } from "./worklist.pinmark";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
-import { noticeDetail, sharedResponsibility } from "./worklist.reader";
 import { PromiseRecipients } from "./worklist.recipients";
 import {
   aboutRecord,
@@ -68,11 +69,6 @@ import { PreparationNote } from "./worklist.ready";
 import { type RowPlacement, rowAnswer } from "./worklist.row.answer";
 import { Rank, RowLead, RowText, titleLinks } from "./worklist.row.cells";
 import { RowTaskStep } from "./worklist.rowstep";
-
-// Preserve server order while naming each group member once.
-function namedMembers(item: WorklistItem): string[] {
-  return [...new Set(item.batch?.sample ?? [])];
-}
 
 export { OneRowWrite };
 

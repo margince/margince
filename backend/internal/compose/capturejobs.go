@@ -3,15 +3,9 @@
 
 package compose
 
-// The capture pipeline's overnight River trio (ADR-0063): the catch-up
-// classify pass (§2.8), the signature-enrich pass (§2.9), and the
-// morning-digest build (CAP-DDL-6). Job args and worker adapters only —
-// the engines they delegate to (CaptureClassifier, CaptureEnricher, the
-// capture registry's digest builder) stay River-agnostic; NewJobRunner
-// (jobs.go) registers these on the shared periodic schedule.
-
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5"
@@ -25,24 +19,20 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// CaptureClassifyArgs runs one catch-up classify pass (ADR-0063; §2.8).
+// CaptureClassifyArgs starts the hourly label and assessment pass.
 type CaptureClassifyArgs struct{}
 
-// Kind is the stable job identifier River persists in river_job.
+// Kind identifies the pass in River.
 func (CaptureClassifyArgs) Kind() string { return "capture_classify" }
 
-// FleetWide marks this as answering for the whole installation: it owns no
-// workspace, and walks them itself (jobs.FleetWide, ADR-0103).
+// FleetWide runs the pass once for the installation.
 func (CaptureClassifyArgs) FleetWide() {}
 
-// captureClassifyWorker drives the batched label engine for every live
-// workspace; the engine commits per model call, so a mid-pass crash or budget
-// stop loses nothing and the next tick resumes from the shrunken backlog.
-//
-// One worker where there were two (ADR-0103).
+// Labels feed the evidence digest, so the label pass precedes private assessment.
 type captureClassifyWorker struct {
 	pool       *pgxpool.Pool
 	classifier *CaptureClassifier
+	assessment completer
 }
 
 func (w *captureClassifyWorker) Work(ctx context.Context, _ *river.Job[CaptureClassifyArgs]) error {
@@ -50,28 +40,20 @@ func (w *captureClassifyWorker) Work(ctx context.Context, _ *river.Job[CaptureCl
 }
 
 func (w *captureClassifyWorker) classifyWorkspace(ctx context.Context, workspace ids.UUID) error {
-	wsCtx := ctx
-	// The workspace binding stopped being enough when this pass began writing a
-	// reply verdict beside the label. SetCaptureLabel carries no gate, so a bare
-	// workspace context served for as long as labelling was all this did;
-	// SetReplyVerdict is RBAC-gated like every other write of a derived claim
-	// about correspondence, and an unbound context fails it with "no actor bound
-	// to context" — on every message, every tick, while the labels keep landing
-	// so the pass looks alive. owedjobs.go beside this records the same lesson
-	// from the other direction, and named this worker as the one that did not
-	// need it yet.
-	//
-	// A SYSTEM principal, which is what this is: nobody asked for the pass and no
-	// seat acts through it. auth.Require admits a system principal before it
-	// reads any object grant, so the grants are deliberately absent — RowScopeAll
-	// is what the row clauses need, and listing objects would suggest they were
-	// consulted.
-	wsCtx = principal.WithCorrelationID(wsCtx, ids.NewV7())
+	// The reply writer requires a system actor. Private assessment binds the reader's grants separately.
+	wsCtx := principal.WithCorrelationID(ctx, ids.NewV7())
 	wsCtx = principal.WithActor(wsCtx, principal.Principal{
 		Type: principal.PrincipalSystem, ID: "system:capture_classify",
 		Permissions: principal.Permissions{RowScope: principal.RowScopeAll},
 	})
-	return w.classifier.RunWorkspace(wsCtx, 0)
+	if err := w.classifier.RunWorkspace(wsCtx, 0); err != nil {
+		return err
+	}
+	var owner completer
+	if capture.ModelAssessmentEnabled(wsCtx) {
+		owner = w.assessment
+	}
+	return drainOwnerMail(wsCtx, InstallationDB(w.pool), owner, capture.MailPressure)
 }
 
 // CaptureEnrichArgs runs one signature-enrich pass (ADR-0063; §2.9).
@@ -188,14 +170,9 @@ func (CounterpartyVerdictArgs) FleetWide() {}
 // Stages share one job because publication and widening depend on settled verdicts.
 // A failed stage is retried from its durable ledger state.
 type counterpartyVerdictWorker struct {
+	purger *CapturePurger
 	pool   *pgxpool.Pool
 	engine *CounterpartyVerdictEngine
-	// purger destroys personal mail past its window. Nil in a role with no
-	// object store, and the stage is then skipped rather than half-done.
-	purger *CapturePurger
-	// stripper withholds the files of personal-thread mail past the same
-	// window. Nil without an object store, for the same reason.
-	stripper *privateThreadStripper
 	// backlogNotice tells a seat their capture backlog stopped moving. Nil in a
 	// role composed without notices, and the stage is then skipped.
 	backlogNotice BacklogNotifier
@@ -209,7 +186,6 @@ func (w *counterpartyVerdictWorker) Work(ctx context.Context, _ *river.Job[Count
 func (w *counterpartyVerdictWorker) judgeWorkspace(ctx context.Context, workspace ids.UUID) error {
 	wsCtx := ctx
 	// Owner decisions and address rules settle without a model.
-	// Noise retention still applies when model classification is disabled.
 	if err := w.engine.RunWorkspace(wsCtx, 0); err != nil {
 		return err
 	}
@@ -238,34 +214,65 @@ func (w *counterpartyVerdictWorker) judgeWorkspace(ctx context.Context, workspac
 	if err := w.engine.HideNoiseStragglersWorkspace(wsCtx); err != nil {
 		return err
 	}
-	if err := w.engine.RedactNoiseWorkspace(wsCtx, capture.NoiseUndoWindow, 0); err != nil {
-		return err
-	}
 	// After the stages that MOVE the ledger, so a backlog this pass just cleared
 	// is not reported as stalled on its way out.
 	if err := w.engine.NoticeBacklogStalledWorkspace(wsCtx, w.backlogNotice); err != nil {
 		return err
 	}
-	// Last, and after redaction: a `personal` verdict destroys rather than
-	// hides, so it is the most irreversible thing this pass does and it runs
-	// once everything reversible has settled.
 	if w.purger == nil {
 		return nil
 	}
-	// Receipts first, so a failure below does not hold back one an owner's
-	// stopped purge is owed.
-	if err := w.sweepPurges(wsCtx); err != nil {
-		return err
+	return w.sweepPurges(wsCtx)
+}
+
+// CaptureRetentionArgs schedules expiry independently of sender classification.
+type CaptureRetentionArgs struct{}
+
+// Kind identifies the daily pass in the durable queue.
+func (CaptureRetentionArgs) Kind() string { return "capture_retention" }
+
+// FleetWide keeps the job independent of any single mailbox.
+func (CaptureRetentionArgs) FleetWide() {}
+
+type captureRetentionWorker struct {
+	pool   *pgxpool.Pool
+	engine *CounterpartyVerdictEngine
+	// purger destroys personal mail past its window. Nil in a role with no
+	// object store, and the stage is then skipped rather than half-done.
+	purger *CapturePurger
+	// stripper withholds the files of personal-thread mail past the same
+	// window. Nil without an object store, for the same reason.
+	stripper *privateThreadStripper
+	log      *slog.Logger
+}
+
+func (w *captureRetentionWorker) Work(ctx context.Context, _ *river.Job[CaptureRetentionArgs]) error {
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.expireWorkspace))
+}
+
+func (w *captureRetentionWorker) expireWorkspace(ctx context.Context, workspace ids.UUID) error {
+	// One broken mail source must not hold up the other retention window.
+	return errors.Join(w.expirePersonal(ctx, workspace), w.engine.RedactNoiseWorkspace(ctx, capture.NoiseUndoWindow, 0))
+}
+
+func (w *captureRetentionWorker) expirePersonal(ctx context.Context, workspace ids.UUID) error {
+	if w.purger == nil {
+		return nil
 	}
-	destroyed, err := w.purger.SweepPersonalMail(wsCtx, capture.DefaultPersonalPurgeWindows())
-	if err != nil {
-		return err
+	wsCtx := ctx
+	for {
+		destroyed, err := w.purger.SweepPersonalMail(wsCtx, capture.DefaultPersonalPurgeWindows())
+		if err != nil {
+			return err
+		}
+		if destroyed > 0 && w.log != nil {
+			w.log.InfoContext(ctx, "capture retention: destroyed personal mail past its window",
+				"workspace", workspace.String(), "messages", destroyed)
+		}
+		if destroyed < personalSweepBatch {
+			return w.stripPrivateThreads(ctx, wsCtx, workspace)
+		}
 	}
-	if destroyed > 0 && w.log != nil {
-		w.log.InfoContext(ctx, "counterparty verdict: destroyed personal mail past its window",
-			"workspace", workspace.String(), "messages", destroyed)
-	}
-	return w.stripPrivateThreads(ctx, wsCtx, workspace)
 }
 
 func (w *counterpartyVerdictWorker) sweepPurges(ctx context.Context) error {
@@ -274,17 +281,21 @@ func (w *counterpartyVerdictWorker) sweepPurges(ctx context.Context) error {
 
 // stripPrivateThreads withholds the files of personal-thread mail past the
 // purge's window. After the purge, so mail it destroys is not stripped first.
-func (w *counterpartyVerdictWorker) stripPrivateThreads(ctx, wsCtx context.Context, workspace ids.UUID) error {
+func (w *captureRetentionWorker) stripPrivateThreads(ctx, wsCtx context.Context, workspace ids.UUID) error {
 	if w.stripper == nil {
 		return nil
 	}
-	stripped, err := w.stripper.StripWorkspace(wsCtx, capture.DefaultPersonalPurgeWindows())
-	if err != nil {
-		return err
+	for {
+		stripped, err := w.stripper.StripWorkspace(wsCtx, capture.DefaultPersonalPurgeWindows())
+		if err != nil {
+			return err
+		}
+		if stripped > 0 && w.log != nil {
+			w.log.InfoContext(ctx, "capture retention: withheld the files of personal-thread mail past its window",
+				"workspace", workspace.String(), "messages", stripped)
+		}
+		if stripped < privateThreadStripBatch {
+			return nil
+		}
 	}
-	if stripped > 0 && w.log != nil {
-		w.log.InfoContext(ctx, "counterparty verdict: withheld the files of personal-thread mail past its window",
-			"workspace", workspace.String(), "messages", stripped)
-	}
-	return nil
 }

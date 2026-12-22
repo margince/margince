@@ -4,6 +4,7 @@
 import type { components } from "../../api/schema";
 import { taskDueOnDay } from "../../format/calendarday";
 import { calendarDaysUntil } from "../../format/daysuntil";
+import { allowsReplyClock } from "../../lib/leadassessment";
 import {
   lastActivityMoment,
   type RowSignal,
@@ -32,7 +33,7 @@ export function leadSignal(
 
 // The server's state says at risk and breached; the clock says how long.
 function replySignal(lead: Lead, now: number): RowSignal | null {
-  if (!lead.sla_state || !lead.sla_deadline_at) {
+  if (!allowsReplyClock(lead) || !lead.sla_state || !lead.sla_deadline_at) {
     return null;
   }
   const left = Date.parse(lead.sla_deadline_at) - now;

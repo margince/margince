@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { Badge } from "../../design-system/atoms";
 import { Panel } from "../../design-system/panel";
 import { useT } from "../../i18n";
+import { rowIdentity } from "../../lib/worklistrouting";
 import type { WorklistView } from "../../lib/worklistviews";
 import {
   bandSections,
@@ -9,13 +10,12 @@ import {
   unbandedRows,
 } from "./worklist.bands";
 import { pickFor, type WorklistPicks } from "./worklist.bulkdone";
-import { reviewView } from "./worklist.destinations";
+import { batchReview } from "./worklist.destinations";
 import { DomainReview, DomainReviewLauncher } from "./worklist.domainreview";
 import { hasPane } from "./worklist.pane";
 import type { Worklist, WorklistItem } from "./worklist.queries";
 import { QueueBand } from "./worklist.queuebands";
 import { WorklistRow } from "./worklist.row";
-import { rowIdentity } from "./worklist.rowidentity";
 
 /**
  * The reader has put every row down.
@@ -127,11 +127,11 @@ export function QueueRows({
               }
               onOpenEmail={onOpenEmail}
               pick={pickFor(item, picks)}
-              onReview={() =>
-                item.batch?.key === "domain_questions"
-                  ? setDomainReview(true)
-                  : onView(reviewView(item))
-              }
+              onReview={() => {
+                const review = batchReview(item);
+                if (review.kind === "domains") setDomainReview(true);
+                else onView(review.view);
+              }}
             />
           </li>
         ))}

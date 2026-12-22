@@ -9,11 +9,7 @@ import { dueToday } from "../../lib/homerows";
 import { viewOfCategory } from "../../lib/worklistviews";
 import { isFullRow } from "./home.model";
 import { rowKey } from "./home.otherdue";
-import {
-  type HomeLeadRow,
-  leadQueueTimes,
-  leadsInHomeOrder,
-} from "./homeleadrow";
+import { type HomeLeadRow, leadQueueAt, leadsInHomeOrder } from "./homeleadrow";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -23,6 +19,10 @@ export type QueueEntry =
       key: string;
       kind: "deal";
       deal: HomeDealRow;
+      task?: WorklistItem;
+      aliases?: readonly string[];
+      separateTask?: boolean;
+      reviewAction?: "act" | "check";
       /** The deadline, if the deal has one. */
       at?: string;
     }>
@@ -44,14 +44,77 @@ export type QueueEntry =
 export const isDecision = (entry: QueueEntry): boolean =>
   entry.kind === "other" && viewOfCategory(entry.item.category) === "decisions";
 
-/**
- * The drawer's queue: the same items Home counts for "Open Worklist". Deals in
- * Act now, Suggested and Review that have a permitted channel, and other work
- * due today. The item with the earliest deadline is first, whoever set it, so
- * a first reply due in five minutes comes before a callback due at 11:00.
- * Items without a deadline follow in Home's order: deals, leads, other work.
- * Waiting and scheduled deals are not in it.
- */
+export function housekeeping(item: WorklistItem) {
+  if (item.source === "meeting_outcome") return "outcomes";
+  if (item.source === "domain_question" || item.batch?.key === "duplicates")
+    return "cleanup";
+  return undefined;
+}
+
+/** Both surfaces start with the published first pick, even if its decision came later. */
+export function activeDecisions(review: HomeDeals["review"]) {
+  if (
+    !review ||
+    review.coverage === "unavailable" ||
+    (review.coverage === "pending" && !review.as_of)
+  )
+    return [];
+  return review.decisions
+    .filter(
+      ({ action, why }) =>
+        (action === "act" || action === "check") && why.trim(),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.obligation === review.first) -
+        Number(a.obligation === review.first),
+    );
+}
+
+/** A paused deal, or one booked to wait, asks nothing of the reader today. */
+export const dealDeferred = (deal: HomeDealRow) =>
+  deal.pause_ends_at || (deal.state === "scheduled" && !deal.private_check);
+
+export function dealReviewAction(
+  deal: HomeDealRow,
+  active: ReturnType<typeof activeDecisions>,
+) {
+  if (dealDeferred(deal)) return undefined;
+  if (deal.private_check) return "check";
+  const task = deal.action?.task_id;
+  return active.find(
+    (d) =>
+      d.obligation === `deal:${deal.id}` ||
+      (task && d.obligation === `activity:${task}`),
+  )?.action;
+}
+
+function dealEntries(
+  rows: HomeDeals["deals"],
+  active: ReturnType<typeof activeDecisions>,
+) {
+  const deals: QueueEntry[] = [];
+  for (const deal of [...rows].sort((a, b) => a.rank - b.rank)) {
+    if (dealDeferred(deal)) continue;
+    const key = `deal:${deal.id}`;
+    const action = dealReviewAction(deal, active);
+    // An internal check needs no permission to contact the buyer.
+    if (
+      action !== "check" &&
+      !(isFullRow(deal.state) && deal.counts_for_today && readersOwn(deal))
+    )
+      continue;
+    deals.push({
+      key,
+      kind: "deal",
+      deal,
+      at: deal.due?.at,
+      reviewAction: action === "check" || action === "act" ? action : undefined,
+    });
+  }
+  return deals;
+}
+
 export function buildQueue(
   data: HomeDeals | undefined,
   _now: number,
@@ -59,26 +122,19 @@ export function buildQueue(
   _zone: string,
 ): QueueEntry[] {
   if (!data) return [];
-  const deals: QueueEntry[] = [...data.deals]
-    .sort((a, b) => a.rank - b.rank)
-    .filter(
-      (deal) =>
-        isFullRow(deal.state) && deal.counts_for_today && readersOwn(deal),
-    )
-    .map((deal) => ({
-      key: `deal:${deal.id}`,
-      kind: "deal" as const,
-      deal,
-      at: deal.due?.at,
-    }));
-  const leadTimes = leadQueueTimes(data.leads.rows);
+  const active = activeDecisions(data.review);
+  const ranks = new Map<string, number>();
+  for (const { obligation } of active) {
+    if (!ranks.has(obligation)) ranks.set(obligation, ranks.size);
+  }
+  const deals = dealEntries(data.deals, active);
   const leads: QueueEntry[] = leadsInHomeOrder(data.leads.rows).map((lead) => ({
     key: `lead:${lead.id}`,
     kind: "lead" as const,
     lead,
-    at: leadTimes.get(lead.id),
+    at: leadQueueAt(lead),
   }));
-  const others: QueueEntry[] = data.other_work
+  const others: QueueEntry[] = currentRows(data.other_work)
     .filter((item) => dueToday(item))
     .map((item) => ({
       key: rowKey(item),
@@ -86,7 +142,113 @@ export function buildQueue(
       item,
       at: item.due_at ?? undefined,
     }));
-  return byDeadline([...deals, ...leads, ...others]);
+  const entries = groupWork([...deals, ...leads, ...others]);
+  const rank = (entry: QueueEntry) =>
+    Math.min(...queueKeys(entry).map((key) => ranks.get(key) ?? Infinity));
+  return byDeadline(entries).sort((a, b) => rank(a) - rank(b));
+}
+
+// A reschedule supersedes the previous deadline even when the task left Today.
+export function currentRows(rows: readonly WorklistItem[]) {
+  const latest = new Map<string, number>();
+  for (const row of rows) {
+    if (row.source === "task" && row.version !== undefined && !row.batch)
+      latest.set(row.id, Math.max(latest.get(row.id) ?? 0, row.version));
+  }
+  return rows.filter(
+    (row) =>
+      row.source !== "task" ||
+      row.batch ||
+      !latest.has(row.id) ||
+      row.version === latest.get(row.id),
+  );
+}
+
+function queueKeys(entry: QueueEntry) {
+  return [
+    entry.key,
+    reviewKey(entry),
+    ...(entry.kind === "deal" ? (entry.aliases ?? []) : []),
+  ];
+}
+
+export function namesEntry(entry: QueueEntry, key: string | null) {
+  return key !== null && queueKeys(entry).includes(key);
+}
+
+function earliest(a?: string, b?: string) {
+  if (!a || !Number.isFinite(Date.parse(a)))
+    return b && Number.isFinite(Date.parse(b)) ? b : undefined;
+  return b && Date.parse(b) < Date.parse(a) ? b : a;
+}
+
+function sameOwner(task: WorklistItem | undefined, owner?: string | null) {
+  return (
+    !task?.owner ||
+    (task.owner.kind === "user" && (!owner || task.owner.id === owner))
+  );
+}
+
+function combine(prior: QueueEntry, entry: QueueEntry): QueueEntry | undefined {
+  const at = earliest(prior.at, entry.at);
+  if (prior.kind !== "deal") {
+    const newer =
+      prior.kind === "other" &&
+      entry.kind === "other" &&
+      (entry.item.version ?? 0) > (prior.item.version ?? 0);
+    return { ...(newer ? entry : prior), at };
+  }
+  const task = entry.kind === "other" ? entry.item : undefined;
+  if (!sameOwner(task, prior.deal.source.task_assignee_id)) return undefined;
+  const current = task ?? prior.task;
+  return {
+    ...prior,
+    at,
+    task: current,
+    aliases: [...new Set([...(prior.aliases ?? []), entry.key])],
+  };
+}
+
+// Only an exact task can supply mutation rights. A check with a colleague
+// and that colleague's own work have different audiences.
+function groupWork(rows: QueueEntry[]) {
+  const groups = new Map<string, QueueEntry>();
+  for (const entry of rows) {
+    const key =
+      entry.kind === "deal" && entry.reviewAction === "check"
+        ? entry.key
+        : reviewKey(entry);
+    const prior = groups.get(key);
+    if (!prior) {
+      groups.set(key, entry);
+      continue;
+    }
+    const merged = combine(prior, entry);
+    if (merged) groups.set(key, merged);
+    else {
+      if (prior.kind === "deal")
+        groups.set(key, { ...prior, separateTask: true });
+      groups.set(entry.key, entry);
+    }
+  }
+  return [...groups.values()];
+}
+
+/** The obligation a published review names for this queue entry. */
+export function reviewKey(entry: QueueEntry): string {
+  if (
+    entry.kind === "deal" &&
+    !entry.separateTask &&
+    entry.deal.action?.task_id
+  )
+    return `activity:${entry.deal.action.task_id}`;
+  if (entry.kind === "other") {
+    const { source, id } = entry.item;
+    if (source === "awaiting_reply") return `sent:${id}`;
+    if (source === "customer_waiting") return `mail:${id}`;
+    if (source === "task") return `activity:${id}`;
+  }
+  return entry.key;
 }
 
 function byDeadline(all: readonly QueueEntry[]): QueueEntry[] {
@@ -113,7 +275,7 @@ export function nextCommitment(
   now: number,
 ): Commitment | undefined {
   if (!data) return undefined;
-  const inQueue = new Set(queue.map((entry) => entry.key));
+  const inQueue = new Set(queue.flatMap(queueKeys));
   const coming: Commitment[] = [];
   for (const deal of data.deals) {
     if (
@@ -125,8 +287,13 @@ export function nextCommitment(
       continue;
     coming.push({ deal, at: deal.due.at });
   }
-  for (const item of data.other_work) {
-    if (inQueue.has(rowKey(item)) || !item.due_at) continue;
+  for (const item of currentRows(data.other_work)) {
+    if (
+      !item.due_at ||
+      inQueue.has(rowKey(item)) ||
+      (item.source === "task" && inQueue.has(`activity:${item.id}`))
+    )
+      continue;
     coming.push({ item, at: item.due_at });
   }
   for (const lead of data.leads.rows) {
@@ -139,4 +306,18 @@ export function nextCommitment(
   return coming
     .filter((c) => Date.parse(c.at) > now)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
+}
+
+// A promise names the contact who heard it. The next action can involve someone else.
+export function taskContactMode(data: HomeDeals | undefined, id: string) {
+  if (
+    activeDecisions(data?.review).some(
+      (d) => d.obligation === `activity:${id}` && d.action === "check",
+    )
+  )
+    return "none";
+  const task = currentRows(data?.other_work ?? []).find(
+    (row) => row.source === "task" && row.id === id,
+  );
+  return task?.promise_recipients?.length ? "menu" : undefined;
 }

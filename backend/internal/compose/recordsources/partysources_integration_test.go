@@ -12,9 +12,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -24,17 +26,17 @@ import (
 func olderParty(t *testing.T, owner *pgx.Conn, table, source string, system *string) ids.UUID {
 	t.Helper()
 	if table == "contact" {
-		return integration.SeedBeforeSourceCheck(t, owner, table,
+		return testdb.SeedBeforeSourceCheck(t, owner, table,
 			`INSERT INTO contact (id, full_name, source, source_system, captured_by)
 			 VALUES ($1, 'Older Contact', $2, $3, 'connector:gmail')`, source, system)
 	}
-	return integration.SeedBeforeSourceCheck(t, owner, table,
+	return testdb.SeedBeforeSourceCheck(t, owner, table,
 		`INSERT INTO company (id, display_name, source, source_system, captured_by)
 		 VALUES ($1, 'Older Company', $2, $3, 'connector:gmail')`, source, system)
 }
 
 // partyOrigin reads a row's channel and its system, empty when it has none.
-func partyOrigin(t *testing.T, e *integration.Env, table string, id ids.UUID) [2]string {
+func partyOrigin(t *testing.T, e *recordfixture.Env, table string, id ids.UUID) [2]string {
 	t.Helper()
 	return [2]string{
 		e.WsScalar(t, `SELECT source FROM `+pgx.Identifier{table}.Sanitize()+` WHERE id = $1`, id),
@@ -46,8 +48,8 @@ func partyOrigin(t *testing.T, e *integration.Env, table string, id ids.UUID) [2
 // moves to source_system. A system the writer already named is kept.
 func TestTheTaskMovesOlderContactsAndCompaniesOntoAChannel(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	csv, crm := "mirror:csv:bundle", "ext:billing:crm"
 	type planted struct {
 		id            ids.UUID
@@ -107,7 +109,7 @@ func TestTheTaskMovesOlderContactsAndCompaniesOntoAChannel(t *testing.T) {
 // connector, and the address the stamp was copied to keeps the stamp.
 func TestACaptureStampIsStoredAsTheChannelAndTheConnector(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	made, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{
 		FullName: "Ines Huber", Source: "gmail:msg-42",
 		Emails: []contacts.ContactEmailInput{{Email: "ines@huber.test", EmailType: "work", IsPrimary: true}},
@@ -130,8 +132,8 @@ func TestACaptureStampIsStoredAsTheChannelAndTheConnector(t *testing.T) {
 // before the task goes through and moves the row onto its channel.
 func TestAnEditBeforeTheTaskMovesAnOlderContactOntoItsChannel(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	older := olderParty(t, integration.OwnerConn(t), "contact", "imap:msg-3", nil)
+	e := recordfixture.Setup(t)
+	older := olderParty(t, testworkspace.OwnerConn(t), "contact", "imap:msg-3", nil)
 	name := "Renamed Contact"
 	if _, err := e.Contacts.UpdateContact(e.Admin(), ids.From[ids.ContactKind](older), contacts.UpdateContactInput{FullName: &name}); err != nil {
 		t.Fatalf("editing an older contact: %v", err)
@@ -145,12 +147,12 @@ func TestAnEditBeforeTheTaskMovesAnOlderContactOntoItsChannel(t *testing.T) {
 // not reached, and the task's own audit row does not count as somebody's work.
 func TestTheMailboxPurgeFindsCapturedContactsBeforeAndAfterTheTask(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
-	captured := integration.SeedBeforeSourceCheck(t, owner, "contact",
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
+	captured := testdb.SeedBeforeSourceCheck(t, owner, "contact",
 		`INSERT INTO contact (id, full_name, source, captured_by, owner_id)
 		 VALUES ($1, 'Captured', 'gmail:msg-5', 'connector:gmail', $2)`, e.Rep1)
-	carded := integration.SeedBeforeSourceCheck(t, owner, "contact",
+	carded := testdb.SeedBeforeSourceCheck(t, owner, "contact",
 		`INSERT INTO contact (id, full_name, source, captured_by, owner_id)
 		 VALUES ($1, 'Carded', 'vcard_import', 'connector:gmail', $2)`, e.Rep1)
 	ctx := systemCtx(e)
@@ -178,7 +180,7 @@ func TestTheMailboxPurgeFindsCapturedContactsBeforeAndAfterTheTask(t *testing.T)
 // connector. One an import or an integration named stays refused.
 func TestAFeedAdoptsACapturedCompanyAndNotAnImportedOne(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	captured, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{DisplayName: "Captured Co", Source: "gmail:msg-6"})
 	if err != nil {
 		t.Fatalf("creating a captured company: %v", err)

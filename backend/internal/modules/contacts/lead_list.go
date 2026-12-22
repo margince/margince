@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
@@ -139,8 +140,13 @@ func (s *Store) ListLeads(ctx context.Context, in ListLeadsInput) ([]crmcontract
 	if err := auth.Require(ctx, leadEntity, principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
+	fields := leadListFields
 	if in.Sort == nil || *in.Sort == "" {
-		return s.listLeadWorkQueue(ctx, in)
+		if in.LeadFlow == nil || *in.LeadFlow != "inbound" {
+			return s.listLeadWorkQueue(ctx, in)
+		}
+		fields = map[string]storekit.SortField{"last_inbound_at": {Kind: storekit.KindTimestamp, Expr: inquiryOrder}}
+		in.Sort = new("-last_inbound_at")
 	}
 	// One instant for this read. The sla_state filter is built for the page and
 	// for the total, and both must judge the same leads overdue.
@@ -155,14 +161,14 @@ func (s *Store) ListLeads(ctx context.Context, in ListLeadsInput) ([]crmcontract
 		offset:  in.Offset,
 		prepare: withLeadTaskIdentities,
 		columns: leadColumns,
-		fields:  leadListFields,
+		fields:  fields,
 		filters: func(ctx context.Context, active []fieldcatalog.Column, arg func(any) int) ([]string, error) {
 			return leadListWhere(ctx, in, active, policy, arg)
 		},
 		scan: func(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort) ([]crmcontracts.Lead, []*string, error) {
 			return scanLeadPage(rows, active, sorted, policy, slaNow(ctx), systemtext.Locale(ctx))
 		},
-		attach: attachLeadRows,
+		attach: s.attachLeadRows,
 		cursorKey: func(last crmcontracts.Lead) (time.Time, ids.UUID) {
 			return last.CreatedAt, ids.UUID(last.Id)
 		},
@@ -195,11 +201,16 @@ type ListLeadsInput struct {
 	// OwedAReply keeps only the leads nobody has answered. The page is bounded,
 	// so a caller cutting answered rows off it would lose the unanswered leads
 	// behind them.
-	OwedAReply *bool
+	OwedAReply            *bool
+	UnplannedWebsiteReply bool
+	// ColleagueTest narrows to the leads a colleague's form test made (true) or
+	// leaves them out (false).
+	ColleagueTest *bool
 	// Source narrows to the channel the lead arrived by.
 	Source *string
 	// Origin narrows to one origin key, or `unset` for the unclassified.
-	Origin *string
+	Origin   *string
+	LeadFlow *string
 	// TagIDs narrows to the leads carrying these tags, combined by TagMode.
 	TagIDs  []ids.UUID
 	TagMode storekit.TagMode
@@ -269,11 +280,27 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 	if q, ok := storekit.QuickFindQuery(in.Query); ok {
 		where = append(where, leadQuickFindClause(q, arg))
 	}
-	if in.Status != nil {
+	if in.Status != nil && *in.Status == string(crmcontracts.LeadAssessmentStatusDormant) {
+		where = append(where, dormantLeadSQL(ctx, arg))
+	} else if in.Status != nil {
 		where = append(where, storekit.SQLf(leadStatusColumn+" = $%d", arg(*in.Status)))
 	}
-	if in.OwedAReply != nil && *in.OwedAReply {
-		where = append(where, leadOwesAReplySQL)
+	if in.UnplannedWebsiteReply {
+		work, err := leadTaskWorkSQL(ctx, arg)
+		if err != nil {
+			return nil, err
+		}
+		escalation := leadTasksSQL(work + " AND a.source_system='" + provenance.LeadSLATaskSource + "'")
+		where = append(where, openUnansweredLead, auth.UnplannedWebsiteInquiryClause("lead"), "NOT EXISTS (SELECT 1 FROM "+escalation+" WHERE readable)")
+	} else if in.OwedAReply != nil && *in.OwedAReply {
+		where = append(where, "("+leadOwesAReplySQL+" OR "+leadWroteAgainSQL(ctx, arg)+")")
+	}
+	if in.ColleagueTest != nil {
+		clause := leadEntity + ".colleague_test_at IS NULL"
+		if *in.ColleagueTest {
+			clause = leadEntity + ".colleague_test_at IS NOT NULL"
+		}
+		where = append(where, clause)
 	}
 	if in.MinScore != nil {
 		where = append(where, storekit.SQLf(leadScoreColumn+" >= $%d", arg(*in.MinScore)))
@@ -283,6 +310,9 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 	}
 	if clause := salutationListClause(leadEntity, in.Salutation, arg); clause != "" {
 		where = append(where, clause)
+	}
+	if in.LeadFlow != nil {
+		where = append(where, storekit.SQLf(leadFlowSQL(ctx)+" = $%d", arg(*in.LeadFlow)))
 	}
 	if in.Origin != nil {
 		where = append(where, leadOriginClause(*in.Origin, arg))
@@ -310,11 +340,14 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 // attachLeadRows is what a page of leads owes each row beyond its own columns:
 // whether this caller may change it, and the tags it carries. Both reads of
 // the list attach through here.
-func attachLeadRows(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
+func (s *Store) attachLeadRows(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
 	if err := stampLeadsWritable(ctx, tx, leads); err != nil {
 		return err
 	}
 	if err := withholdUnreadableLinks(ctx, tx, leads); err != nil {
+		return err
+	}
+	if err := s.reviewPage(ctx, tx, leads); err != nil {
 		return err
 	}
 	return storekit.AttachRowTags(ctx, tx, leadEntity, leads,

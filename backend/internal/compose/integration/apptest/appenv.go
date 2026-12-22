@@ -36,16 +36,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
-// AppEnv is the heaviest of the three exported fixtures: a real compose handler
-// stack behind a TLS test server, with a cookie-jar client already logged in.
-// integration.Env and integration.SearchEnv give a suite a migrated database;
-// this gives it the running application, which is what a suite asserting
-// transport, session auth or an RFC 7807 body actually needs.
-//
-// It is AppEnv rather than Env because integration.Env is the database fixture.
-// TLS rather than plain HTTP because the session cookie is Secure per ADR-0043,
-// and a plain server would drop it and fail every authenticated call for a reason
-// unrelated to the test.
+// AppEnv runs the compose handlers with an authenticated cookie jar.
+// The session cookie requires TLS, so a plain server would lose the login.
 type AppEnv struct {
 	TS     *httptest.Server
 	Client *http.Client
@@ -225,7 +217,12 @@ func (e *AppEnv) serve(t *testing.T, jar http.CookieJar) *AppEnv {
 	e.TS = ts
 	e.Client = ts.Client()
 	e.Client.Jar = jar
-	t.Cleanup(e.Close)
+	t.Cleanup(func() {
+		e.Close()
+		// A retained test client or server must not keep the entire
+		// application and its route registries alive after shutdown.
+		ts.Config.Handler = nil
+	})
 	return e
 }
 

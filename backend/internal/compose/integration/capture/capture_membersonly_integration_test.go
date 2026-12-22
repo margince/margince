@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -34,7 +34,7 @@ const colleagueLogin = "rep1@search.test"
 const colleaguePrivate = "b.private@home.example"
 
 // readsContent asks the content gate itself whether one seat reads the mail.
-func readsContent(t *testing.T, e *integration.SearchEnv, user, activityID ids.UUID) bool {
+func readsContent(t *testing.T, e *testworkspace.TwoTeams, user, activityID ids.UUID) bool {
 	t.Helper()
 	ctx := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
@@ -139,7 +139,7 @@ func TestAProvedMailboxAddressCountsAsAMember(t *testing.T) {
 	}
 }
 
-func archiveSeat(t *testing.T, e *integration.SearchEnv, seat ids.UUID) {
+func archiveSeat(t *testing.T, e *testworkspace.TwoTeams, seat ids.UUID) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `UPDATE app_user SET archived_at = now() WHERE id = $1`, seat)

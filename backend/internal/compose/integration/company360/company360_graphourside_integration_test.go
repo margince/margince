@@ -28,7 +28,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -56,7 +57,7 @@ func seedMember(t *testing.T, owner *pgx.Conn, ws ids.UUID, name string) ids.UUI
 // and the cg:graph-edge consumer do between them in production. Seeding an
 // activity alone would leave the projection empty and every assertion below
 // would pass vacuously.
-func seedTouch(t *testing.T, e *integration.Env, owner *pgx.Conn, kind string, colleague *ids.UUID, contact ids.UUID) {
+func seedTouch(t *testing.T, e *recordfixture.Env, owner *pgx.Conn, kind string, colleague *ids.UUID, contact ids.UUID) {
 	t.Helper()
 	ctx := context.Background()
 	id := ids.NewV7()
@@ -70,7 +71,7 @@ func seedTouch(t *testing.T, e *integration.Env, owner *pgx.Conn, kind string, c
 		id, kind, capturedBy); err != nil {
 		t.Fatalf("seeding a %s: %v", kind, err)
 	}
-	integration.LinkActivity(t, owner, id, "contact", contact)
+	recordfixture.LinkActivity(t, owner, id, "contact", contact)
 
 	// Only a real exchange has participants. A task is intent and a note is a
 	// record of thinking; neither means the two contacts spoke, which is why
@@ -93,18 +94,18 @@ func seedTouch(t *testing.T, e *integration.Env, owner *pgx.Conn, kind string, c
 }
 
 // seedReply records one mail the contact sent us, at the instant seedTouch uses.
-func seedReply(t *testing.T, e *integration.Env, owner *pgx.Conn, contact ids.UUID) {
+func seedReply(t *testing.T, e *recordfixture.Env, owner *pgx.Conn, contact ids.UUID) {
 	t.Helper()
-	id := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
+	id := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
 		VALUES ($1, 'email', 'terms', '2026-05-30T09:00:00Z', 'inbound', 'manual', 'connector:gmail')`)
-	integration.LinkActivity(t, owner, id, "contact", contact)
-	integration.LinkActivitySender(t, owner, id, contact)
+	recordfixture.LinkActivity(t, owner, id, "contact", contact)
+	recordfixture.LinkActivitySender(t, owner, id, contact)
 	foldEdges(t, e, id)
 }
 
 // foldEdges runs the recompute the cg:graph-edge consumer runs, so a test sees
 // the projection the worker would have built.
-func foldEdges(t *testing.T, e *integration.Env, activityID ids.UUID) {
+func foldEdges(t *testing.T, e *recordfixture.Env, activityID ids.UUID) {
 	t.Helper()
 	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
@@ -145,8 +146,8 @@ func graphEdgeTargets(graph crmcontracts.CompanyGraph, kind crmcontracts.Company
 // colleague who emailed one of its contacts.
 func TestCompanyGraphDrawsTheOwnerAndWhoHasBeenInContact(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
@@ -198,8 +199,8 @@ func TestCompanyGraphDrawsTheOwnerAndWhoHasBeenInContact(t *testing.T) {
 // not reaching out.
 func TestCompanyGraphDrawsNoContactEdgeForANonInteraction(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
@@ -246,8 +247,8 @@ func TestCompanyGraphDrawsNoContactEdgeForANonInteraction(t *testing.T) {
 // nobody here has ever spoken to it.
 func TestCompanyGraphOmitsOurSideWithoutTheContactOrActivityGrant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
@@ -312,8 +313,8 @@ func TestCompanyGraphOmitsOurSideWithoutTheContactOrActivityGrant(t *testing.T) 
 // contact with a record whose existence the card is hiding.
 func TestCompanyGraphDrawsNoContactEdgeForACapturePrivateContact(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
@@ -367,8 +368,8 @@ func TestCompanyGraphDrawsNoColleagueWhoNoLongerWorksHere(t *testing.T) {
 	t.Parallel()
 	for _, status := range []string{"deactivated", "suspended"} {
 		t.Run(status, func(t *testing.T) {
-			e := integration.Setup(t)
-			owner := integration.OwnerConn(t)
+			e := recordfixture.Setup(t)
+			owner := testworkspace.OwnerConn(t)
 			svc := company360Service(e)
 
 			// Rep2 owns the account AND wrote to its contact, so one contact is
@@ -433,8 +434,8 @@ const graphContactCapSeed = 15
 // contacts the graph does not contain.
 func TestCompanyGraphCapsColleaguesAgainstTheContactsItDraws(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	// An unassigned account, so no owner edge pads the user nodes. The create
@@ -531,8 +532,8 @@ func TestCompanyGraphCapsColleaguesAgainstTheContactsItDraws(t *testing.T) {
 // which the contract's own `minimum: 0` forbids.
 func TestCompanyGraphUserCapCountsUsersAndReportsTheRemainder(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	// An unassigned account, so the owner edge cannot pad the user count. The

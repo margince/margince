@@ -12,26 +12,26 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func systemCtx(e *integration.Env) context.Context {
+func systemCtx(e *testworkspace.Fixture) context.Context {
 	return principal.SystemActing(e.Admin(), "system:datatask-test")
 }
 
 // storedAtFullPrecision plants one vector the way rows were written before
 // the half-precision column existed. No current writer makes this shape.
-func storedAtFullPrecision(t *testing.T, e *integration.Env, entityType string) {
+func storedAtFullPrecision(t *testing.T, e *testworkspace.Fixture, entityType string) {
 	t.Helper()
 	e.WsExec(t, `INSERT INTO embedding (entity_type, entity_id, chunk_ix, chunk_hash, model, embedding)
 		VALUES ($1, $2, 0, 'hash', 'model@3', '[0.25,-0.5,0.75]'::vector)`, entityType, ids.NewV7())
 }
 
-func atFullPrecision(t *testing.T, e *integration.Env) int {
+func atFullPrecision(t *testing.T, e *testworkspace.Fixture) int {
 	t.Helper()
 	return e.WsCount(t, `SELECT count(*) FROM embedding WHERE embedding IS NOT NULL`)
 }
@@ -40,7 +40,7 @@ func atFullPrecision(t *testing.T, e *integration.Env) int {
 // A second pass finds nothing to move.
 func TestTheTaskMovesEveryVectorToHalfPrecisionAndReplaysAsANoOp(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	for _, entityType := range []string{"contact", "company", "deal", "company", "lead"} {
 		storedAtFullPrecision(t, e, entityType)
 	}
@@ -73,7 +73,7 @@ func TestTheTaskMovesEveryVectorToHalfPrecisionAndReplaysAsANoOp(t *testing.T) {
 // every vector is moved.
 func TestBatchesOfTwoReachEveryVector(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	for _, entityType := range []string{"lead", "contact", "company", "deal", "contact"} {
 		storedAtFullPrecision(t, e, entityType)
 	}
@@ -107,7 +107,7 @@ func TestBatchesOfTwoReachEveryVector(t *testing.T) {
 // cursor that is no key is refused.
 func TestTheTaskRollsBackWithItsBatchAndRefusesAMalformedCursor(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	storedAtFullPrecision(t, e, "contact")
 	ctx := systemCtx(e)
 	task := DataTask()

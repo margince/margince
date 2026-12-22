@@ -458,3 +458,70 @@ func mappedReplyWorkMessage(provider string, link connector.ChatLink, n int, at 
 		return telegram.ParseChatMessage(raw, &link)
 	}
 }
+
+func TestReplayingAChatReplyRespectsUndo(t *testing.T) {
+	t.Parallel()
+	r, task := claimedReplyTask(t)
+	link := ids.MustParse(r.e.WsScalar(t, `SELECT business_chat_link_id::text FROM activity WHERE id=$1`, task))
+	sink := compose.NewCaptureSink(r.e.Pool, compose.CaptureConfig{})
+	fileReplyWorkMessage(t, r, sink, "whatsapp", link, 2, r.now, true)
+	if got := onlyBusinessReply(t, r.worklist(r.rep1, t).Queue); got != nil {
+		t.Fatal("native reply did not close the task")
+	}
+	version := replyTaskVersion(t, r, task)
+	if _, err := r.e.Activities.UpdateActivity(r.rep1, ids.From[ids.ActivityKind](task), activities.UpdateActivityInput{IsDone: new(false), IfVersion: &version}); err != nil {
+		t.Fatal(err)
+	}
+	outbound := ids.MustParse(r.e.WsScalar(t, `SELECT id::text FROM activity WHERE business_chat_link_id=$1 AND direction='outbound'`, link))
+	if err := r.e.Activities.SettleBusinessChat(r.rep1, link, outbound); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := onlyBusinessReply(t, r.worklist(r.rep1, t).Queue); got == nil || got.Id != task.String() {
+		t.Fatalf("replayed reply overwrote a reader's Undo: %+v", got)
+	}
+}
+
+func TestAChatTaskIsNotAnEmailToTheSameCustomer(t *testing.T) {
+	t.Parallel()
+	r, task := claimedReplyTask(t)
+	contact := ids.MustParse(r.e.WsScalar(t, `SELECT contact_id::text FROM activity_link WHERE activity_id=$1 AND contact_id IS NOT NULL`, task))
+	const address = "buyer@inquiries.test"
+	if _, err := r.e.Contacts.UpdateContact(r.e.Admin(), ids.From[ids.ContactKind](contact), contacts.UpdateContactInput{
+		Emails: []contacts.ContactEmailInput{{Email: address, EmailType: "work", IsPrimary: true}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	rep := r.e.As(r.e.Rep1, nil, integration.AdminPerms)
+	sent, _, err := r.e.Activities.LogActivity(rep, activities.LogActivityInput{
+		Kind: "email", Subject: new("Receipt"), Source: "manual", Direction: new("outbound"), OccurredAt: new(r.now.Add(time.Hour)),
+		EmailFrom: "sender@inquiries.test", EmailTo: []string{address}, CounterpartyOutboundAttested: true,
+		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: contact}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	row, err := r.e.Activities.GetActivity(rep, ids.From[ids.ActivityKind](task), storekit.LiveOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.ContentState == nil || *row.ContentState != crmcontracts.ActivityContentStateAvailable {
+		t.Fatal("the claimant cannot read the chat task")
+	}
+	if err := database.WithTx(rep, r.e.Pool, func(tx pgx.Tx) error {
+		page := []crmcontracts.Activity{row}
+		if err := activities.WithOffersEmail(rep, tx, page); err != nil {
+			return err
+		}
+		if page[0].OffersEmail {
+			t.Error("a business chat task offered an email instead of its account reply")
+		}
+		n, err := r.e.Activities.CompleteContactTasksAnsweredByTx(principal.SystemActing(rep, "system:test"), tx, ids.From[ids.ActivityKind](ids.UUID(sent.Id)))
+		if n != 0 {
+			t.Errorf("mail to a chat customer closed %d tasks, want none", n)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+}

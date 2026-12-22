@@ -190,24 +190,6 @@ func (b *businessReply) lockLinkTx(ctx context.Context, tx pgx.Tx) error {
 	return nil
 }
 
-// SettleSentBusinessReply closes, as of sentAt, the reply task of a business
-// reply the network took. A reply that never went leaves the task open.
-func (s *Store) SettleSentBusinessReply(ctx context.Context, reply ids.ActivityID, sentAt time.Time) error {
-	var link *ids.UUID
-	err := s.tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT business_chat_link_id FROM activity
-			WHERE id = @reply_id AND kind = 'message' AND direction = 'outbound'`,
-			pgx.StrictNamedArgs{businessReplyArgument: reply}).Scan(&link)
-	})
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && link == nil {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("activities: reading the business account a sent reply answered: %w", err)
-	}
-	return s.settleBusinessChatAsOf(ctx, *link, reply.UUID, sentAt)
-}
-
 // AdoptBusinessReplyEchoTx files a sent business reply under the natural key
 // of the account's own copy of it. The copy then replays onto the reply, and
 // the conversation holds the message once. It answers whether the reply holds

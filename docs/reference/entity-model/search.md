@@ -6,10 +6,11 @@ The 4 tables owned by `search`, as the migrations build them. [Back to the entit
 
 ## embed_store_binding
 
-6 columns · primary key `(singleton)` · referenced by 0 foreign keys
+7 columns · primary key `(singleton)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
+| `index_checked_at` | `timestamp with time zone` |  |  |
 | `populated_identity` | `text` | yes |  |
 | `reembedding_identity` | `text` |  |  |
 | `reembedding_run` | `uuid` |  |  |

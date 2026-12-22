@@ -35,5 +35,5 @@ func startStandingLineTrigger(
 	trigger := compose.NewStandingLineTrigger(pool, inserter, logger)
 	_, _ = fmt.Fprintln(stdout, "worker checking How it stands as activities land (cg:standing-line)")
 	background.Go(func() { runSubscriber(ctx, rdb, "cg:standing-line", trigger.HandleEvent, logger, 0) })
-	return startHomeAdvice(ctx, pool, rdb, readable, background, logger, stdout)
+	return nil
 }

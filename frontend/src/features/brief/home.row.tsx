@@ -26,6 +26,7 @@ export type HomeRowProps = Readonly<{
   onTitle?: () => void;
   /** The company, or the kind of work, beside the title. */
   context?: string;
+  forecast?: ReactNode;
   owner?: string;
   /** The sentence Margince wrote: set in the serif. */
   sentence?: string;
@@ -117,6 +118,7 @@ export function HomeRow({
   titleHref,
   onTitle,
   context,
+  forecast,
   owner,
   sentence,
   source,
@@ -157,6 +159,7 @@ export function HomeRow({
             titleVoice={titleVoice}
           />
           {context && <span className="home-row-context">{context}</span>}
+          {forecast}
           {owner && <span className="home-row-owner">{owner}</span>}
           {sentence && quiet && (
             <span className="home-row-say home-row-say-inline t-voice">

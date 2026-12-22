@@ -28,29 +28,29 @@ const (
 
 // Awaiting reads the messages the reader sent that nobody has answered.
 type Awaiting interface {
+	ReviewFollowUps(context.Context, time.Time) ([]AwaitedReply, bool, error)
 	// cut reports that the read stopped at its own bound.
 	AwaitingReplies(ctx context.Context, asOf time.Time) (rows []AwaitedReply, cut bool, err error)
-	// MeetingFollowUps are the reader's meetings with a customer they have
-	// sent nothing to since; SentAt is when the meeting started.
-	MeetingFollowUps(ctx context.Context, asOf time.Time) (rows []AwaitedReply, cut bool, err error)
 }
 
 // AwaitedReply is one message the reader sent and is still waiting on.
 type AwaitedReply struct {
-	ActivityID ids.UUID
-	Subject    string
-	SentAt     time.Time
-	ContactID  ids.UUID
-	CompanyID  ids.UUID
-	DealID     ids.UUID
-	// Recipients is who a meeting follow-up goes to, ContactID first.
-	Recipients []ids.UUID
+	DirectCommitment bool
+	ActivityID       ids.UUID
+	Subject          string
+	ThreadKey        string
+	SentAt           time.Time
+	ContactID        ids.UUID
+	CompanyID        ids.UUID
+	DealID           ids.UUID
 	// Precision says SentAt is a date's anchor when it is day.
 	Precision crmcontracts.OccurredPrecision
 	// Present when the reader may read the message, which is what the
 	// composer drafts the follow-up from.
 	EmailSummary *crmcontracts.EmailSummary
 }
+
+const activityScope = "activity"
 
 // sent is SentAt read by its precision, which is what a day count needs.
 func (a AwaitedReply) sent() occurredday.Moment {
@@ -63,20 +63,15 @@ type followUpRead struct {
 	rows []ranked
 	// promises are the reader's tasks derived from these rows' emails that
 	// the planned lane cut (readingFollowUpPromises).
-	promises     []ranked
-	read         bool
-	cut          bool
-	meetingsRead bool
-	meetingsCut  bool
+	promises []ranked
+	read     bool
+	cut      bool
 }
 
 // bound records each follow-up source that ran, and whether it hit its cap.
 func (f followUpRead) bound(bounded map[crmcontracts.WorklistItemSource]bool) {
 	if f.read {
 		bounded[sourceAwaitingReply] = f.cut
-	}
-	if f.meetingsRead {
-		bounded[sourceMeetingFollowUp] = f.meetingsCut
 	}
 }
 
@@ -90,7 +85,6 @@ func (s *Service) WithAwaiting(a Awaiting) *Service {
 // service, the way readingPlan carries the plan rows. The rows are the
 // reader's own. They ride the reader's own day and the team and all views
 // that include it, never a colleague's queue or the unassigned one.
-// The two reads fail apart, so one stumbling keeps the other's rows.
 func (s *Service) readingAwaiting(ctx context.Context, asOf time.Time, loc *time.Location) (*Service, []*crmcontracts.WorklistSourceUnavailable) {
 	defer timeStage(ctx, "awaiting")()
 	scoped := *s
@@ -98,20 +92,14 @@ func (s *Service) readingAwaiting(ctx context.Context, asOf time.Time, loc *time
 		return &scoped, nil
 	}
 	replies, cut, repliesErr := s.readFollowUps(ctx, sourceAwaitingReply, asOf, s.awaiting.AwaitingReplies)
-	meetings, meetingsCut, meetingsErr := s.readFollowUps(ctx, sourceMeetingFollowUp, asOf, s.awaiting.MeetingFollowUps)
 	scoped.followUps = followUpRead{
-		rows: make([]ranked, 0, len(replies)+len(meetings)),
-		read: repliesErr == nil, cut: cut, meetingsRead: meetingsErr == nil, meetingsCut: meetingsCut,
+		rows: make([]ranked, 0, len(replies)),
+		read: repliesErr == nil, cut: cut,
 	}
 	for _, row := range replies {
 		scoped.followUps.rows = append(scoped.followUps.rows, classifyAwaiting(row, asOf, loc))
 	}
-	for _, meeting := range meetings {
-		if row, actionable := classifyMeetingFollowUp(meeting, asOf, loc); actionable {
-			scoped.followUps.rows = append(scoped.followUps.rows, row)
-		}
-	}
-	return &scoped, []*crmcontracts.WorklistSourceUnavailable{repliesErr, meetingsErr}
+	return &scoped, []*crmcontracts.WorklistSourceUnavailable{repliesErr}
 }
 
 func (s *Service) readFollowUps(
@@ -147,7 +135,7 @@ func classifyAwaiting(awaited AwaitedReply, asOf time.Time, loc *time.Location) 
 	row := crmcontracts.WorklistItem{
 		Id:           awaited.ActivityID.String(),
 		Source:       sourceAwaitingReply,
-		SourceRecord: subjectOf("activity", awaited.ActivityID),
+		SourceRecord: subjectOf(activityScope, awaited.ActivityID),
 		Category:     crmcontracts.WorklistItemCategoryTasks,
 		Level:        levelPromise,
 		Consequence:  crmcontracts.WorklistItemConsequenceNone,
@@ -178,57 +166,27 @@ func classifyAwaiting(awaited AwaitedReply, asOf time.Time, loc *time.Location) 
 	row.OccurredAt = &sent
 	row.OccurredPrecision = precisionOf(&awaited.Precision)
 	anchor := openapi_types.UUID(awaited.ActivityID)
-	row.Move = &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveActionDraftReply, ActivityId: &anchor}
+	row.Move = conversationMove(anchor, row.EmailSummary, crmcontracts.WorklistMoveDirectionOutbound, asOf)
 	return ranked{
 		item: row, waitingDays: days, waitingRank: orderingAge(days), occurredAt: sent,
 		ownerRef: ownedByWhoeverIsReading(), contact: awaited.ContactID,
 	}
 }
 
-// classifyMeetingFollowUp is one meeting the reader owes a follow-up. A
-// meeting is not a message to answer, so the composer writes a fresh message
-// to everyone it was with. With nobody on file the row opens the deal or the
-// company instead; with neither there is nothing to act on, and no row.
-func classifyMeetingFollowUp(met AwaitedReply, asOf time.Time, loc *time.Location) (ranked, bool) {
-	days := calendarDaysSince(met.sent(), asOf, loc)
-	row := crmcontracts.WorklistItem{
-		Id:           met.ActivityID.String(),
-		Source:       sourceMeetingFollowUp,
-		SourceRecord: subjectOf("activity", met.ActivityID),
-		Category:     crmcontracts.WorklistItemCategoryMeetings,
-		Level:        levelPromise,
-		Consequence:  crmcontracts.WorklistItemConsequenceNone,
-		Because: []crmcontracts.WorklistReason{
-			reason("met_days_ago", daysValue(days)), reason("nothing_sent_since", nil),
-		},
-		Actions: []crmcontracts.WorklistItemActions{},
-		Subject: waitingSubject(WaitingCustomer{
-			DealID: met.DealID, ContactID: met.ContactID, CompanyID: met.CompanyID,
-		}),
+// The queue already read the message for this reader. Reuse that snapshot
+// so an unranked task and a ranked reminder agree about the source.
+func conversationMove(anchor openapi_types.UUID, mail *crmcontracts.EmailSummary, direction crmcontracts.WorklistMoveDirection, asOf time.Time) *crmcontracts.WorklistMove {
+	move := &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveActionDraftReply, ActivityId: &anchor}
+	if mail == nil || mail.ActivityId != anchor || mail.Version < 1 {
+		return move
 	}
-	if !openableSubject(row.Subject) {
-		return ranked{}, false
+	move.Intent = new(crmcontracts.WorklistMoveIntentReply)
+	move.WorkId = new("mail:" + anchor.String())
+	if direction == crmcontracts.WorklistMoveDirectionOutbound {
+		move.Intent = new(crmcontracts.WorklistMoveIntentFollowUp)
+		move.WorkId = new("sent:" + anchor.String())
 	}
-	if met.Subject != "" {
-		row.Title = &met.Subject
-	}
-	row.Actions = append(row.Actions, crmcontracts.WorklistItemActions(actionOpen))
-	if len(met.Recipients) > 0 {
-		recipients := make([]crmcontracts.WorklistContactFacts, 0, len(met.Recipients))
-		for _, id := range met.Recipients {
-			recipients = append(recipients, crmcontracts.WorklistContactFacts{Id: openapi_types.UUID(id)})
-		}
-		row.Recipients = &recipients
-		row.Contact = &crmcontracts.WorklistContactFacts{Id: openapi_types.UUID(met.Recipients[0])}
-		row.Actions = append(row.Actions, crmcontracts.WorklistItemActionsReply)
-	} else {
-		row.Because = append(row.Because, reason("no_attendee_on_file", nil))
-	}
-	held := met.SentAt
-	row.OccurredAt = &held
-	row.OccurredPrecision = precisionOf(&met.Precision)
-	return ranked{
-		item: row, waitingDays: days, waitingRank: orderingAge(days), occurredAt: held,
-		ownerRef: ownedByWhoeverIsReading(), contact: met.ContactID,
-	}, true
+	move.Direction = &direction
+	move.Basis = &crmcontracts.WorkEvidenceBasis{Scope: activityScope, Kind: "email", SourceActivityId: anchor, SourceAt: mail.OccurredAt, SourceVersion: &mail.Version, SourcePrecision: mail.OccurredPrecision, EvaluatedAt: asOf, PolicyVersion: "1"}
+	return move
 }

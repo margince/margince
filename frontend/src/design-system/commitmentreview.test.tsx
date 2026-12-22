@@ -57,6 +57,11 @@ describe("commitment review", () => {
 it.each([
   {
     locale: "en",
+    outcome: "calendar_notice",
+    text: "A calendar notice alone does not establish a commitment.",
+  },
+  {
+    locale: "en",
     outcome: "semantic_completed",
     text: "The source describes work already done. No new task was created.",
   },

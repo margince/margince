@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -122,7 +122,7 @@ func (m *mailFake) HealthCheck(context.Context, connector.Auth) error { return n
 // one workspace-bound transaction.
 type captureCounts struct{ activities, leads, raws, audits int }
 
-func readCaptureCounts(t *testing.T, e *integration.SearchEnv) captureCounts {
+func readCaptureCounts(t *testing.T, e *testworkspace.TwoTeams) captureCounts {
 	t.Helper()
 	var got captureCounts
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -147,7 +147,7 @@ func readCaptureCounts(t *testing.T, e *integration.SearchEnv) captureCounts {
 
 func TestCaptureSyncIsIdempotentAndProvenanced(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	contactID := e.SeedID(t, `INSERT INTO contact (id, full_name, source, captured_by) VALUES ($1, 'Inbox Sender', 'manual', 'human:x')`)
 
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
@@ -224,7 +224,7 @@ func TestCaptureSyncIsIdempotentAndProvenanced(t *testing.T) {
 
 func TestCaptureScopeIntersectionRefusesOverScopedConnector(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(&mailFake{scopes: []principal.Scope{principal.ScopeRead, principal.ScopeSend}})
 
@@ -244,7 +244,7 @@ func TestCaptureScopeIntersectionRefusesOverScopedConnector(t *testing.T) {
 
 func TestReconnectRevivesTheDisconnectedRow(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(&mailFake{})
 
@@ -270,7 +270,7 @@ func TestReconnectRevivesTheDisconnectedRow(t *testing.T) {
 
 func TestCaptureLinkTargetOutsideScopeRefused(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	// A contact capture-private to team2's rep — the one state that hides a
 	// contact from the team1 granting human.
 	foreignContact := e.SeedID(t, `INSERT INTO contact (id, full_name, owner_id, visibility, source, captured_by)
@@ -302,7 +302,7 @@ func TestCaptureLinkTargetOutsideScopeRefused(t *testing.T) {
 // humanWithScopes builds a human principal in the SearchEnv workspace
 // carrying rep-grade RBAC (team scope) plus explicit verb scopes for
 // the connector grant check.
-func humanWithScopes(e *integration.SearchEnv, user ids.UUID, scopes []principal.Scope) context.Context {
+func humanWithScopes(e *testworkspace.TwoTeams, user ids.UUID, scopes []principal.Scope) context.Context {
 	scopeSet := principal.NewScopeSet()
 	for _, s := range scopes {
 		scopeSet[s] = struct{}{}
@@ -344,14 +344,8 @@ func (fakeAuthority) SeatType(context.Context, ids.UUID) (principal.SeatType, er
 	return principal.SeatFull, nil
 }
 
-// newTestCaptureRegistry builds the capture registry the way compose does.
-//
-// The seams are not decoration. A bare Sink records import rows and derives
-// nothing from them, so a test built on one asserts against a capture path
-// production never runs: both the audience a captured message is born with and
-// the name an invitation gives an attendee arrive through options. The real
-// list lives in compose/capture.go, and anything added there belongs here too.
-func newTestCaptureRegistry(e *integration.SearchEnv, vault keyvault.Vault) *capturemod.Registry {
+// A bare sink skips audience assignment and attendee names. Keep both hooks from compose.
+func newTestCaptureRegistry(e *testworkspace.TwoTeams, vault keyvault.Vault) *capturemod.Registry {
 	sink := capturemod.NewSink(e.DB()).
 		WithAudienceRecompute(activities.RecomputeAudienceTx).
 		WithParticipantNamer(contacts.FillParticipantNamesTx)

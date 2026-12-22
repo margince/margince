@@ -121,7 +121,6 @@ internal/compose/deepread_integration_test.go#func TestDeepReadAttributesItsWrit
 internal/compose/deepreadprincipal.go#func withClaimedRequester
 internal/compose/deploymentsecretseal.go#method vaultBinding.open
 internal/compose/dispatch.go#func fanOutChildren
-internal/compose/documentextract.go#func documentFieldOrder
 internal/compose/documentextract.go#func toModelField
 internal/compose/extensionpolicy.go#func preflightRetentionClasses
 internal/compose/extensiontools.go#method extensionTool.OwningUnit
@@ -146,7 +145,6 @@ internal/compose/integration/channels/telegram_identity_integration_test.go#func
 internal/compose/integration/collections/linkedleaves_integration_test.go#method fixture.customerAndSupplier
 internal/compose/integration/declaredfilters_integration_test.go#func TestTheLeadListNarrowsToOneTeamAndToTheUnownedQueue
 internal/compose/integration/employment_dedupe_integration_test.go#func TestAnEmploymentPastItsLastDayStopsCountingAtTheAccount
-internal/compose/integration/harness.go#func ProjectsStore
 internal/compose/integration/offertemplate_http_integration_test.go#func assertRenderOfferNotImplementedWithoutBlobstore
 internal/compose/integration/privacy_customfields_integration_test.go#func catalogColumns
 internal/compose/integration/querybudget_integration_test.go#const budgetVolumeRows
@@ -154,7 +152,6 @@ internal/compose/integration/queryplan_integration_test.go#var queryObjects
 internal/compose/integration/recordhistory_http_integration_test.go#const recordHistoryFixtureRows
 internal/compose/integration/requiredbodyids_http_integration_test.go#func requiredIDCases
 internal/compose/integration/scheduledsend_integration_test.go#method preflightEnv.seedConsentedRecipient
-internal/compose/integration/searchenv.go#var searchObjects
 internal/compose/integration/workflow_replay_integration_test.go#const block at const routeLeadHandler
 internal/compose/integration/writeauthorityreview_integration_test.go#func TestAReadShareOfADealCannotRewriteItsContracts
 internal/compose/integrationswiring.go#func NewProviderRunService

@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 )
 
 // A provider is a transport and names no interaction kind, so channel_provider
@@ -34,8 +34,8 @@ import (
 // to learn it.
 func TestChannelProviderDoesNotReferenceActivityKind(t *testing.T) {
 	t.Parallel()
-	integration.Setup(t) // triggers EnsureSchema — the migrations this test asserts on
-	owner := integration.OwnerConn(t)
+	testworkspace.Setup(t) // Inspect the migrated schema.
+	owner := testworkspace.OwnerConn(t)
 
 	var referenced []string
 	rows, err := owner.Query(context.Background(), `
@@ -71,8 +71,8 @@ func TestChannelProviderDoesNotReferenceActivityKind(t *testing.T) {
 // registry only for as long as every writer happens to.
 func TestActivityChannelProviderReferencesTheRegistry(t *testing.T) {
 	t.Parallel()
-	integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	testworkspace.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 
 	var target string
 	if err := owner.QueryRow(context.Background(), `
@@ -88,21 +88,11 @@ func TestActivityChannelProviderReferencesTheRegistry(t *testing.T) {
 	}
 }
 
-// The registry refuses an unregistered transport on the activity itself, which is
-// the guarantee the send path's read depends on: a provider read back off a row
-// is a provider this installation actually composed.
-//
-// The provider name is one no unit could ever be called, deliberately: naming a
-// real extension here would make the test pass or fail on whether that unit
-// happens to be composed, which is a different question from the one it asks.
-//
-// The kind is `message` for a subtler reason: since ADR-0107/A158 a non-message
-// carrying a provider trips activity_message_has_provider FIRST, so the insert
-// would fail for the wrong reason and this test would report a passing FK it
-// never actually reached.
+// Use a message so the activity constraint permits a provider.
+// A fictional transport stays unknown regardless of which extensions are installed.
 func TestActivityChannelProviderFKRefusesAnUnregisteredProvider(t *testing.T) {
 	t.Parallel()
-	_, err := integration.OwnerConn(t).Exec(context.Background(), `
+	_, err := testworkspace.OwnerConn(t).Exec(context.Background(), `
 		INSERT INTO activity (kind, channel_provider, source, captured_by)
 		VALUES ('message', 'no_such_transport', 'manual', 'test')`)
 	var pgErr *pgconn.PgError

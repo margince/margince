@@ -177,13 +177,13 @@ func stampMessageEnds(
 	if err != nil {
 		return err
 	}
-	if err := stampOwnMailRecipient(ctx, tx, id, fields); err != nil {
+	if err := stampOwnMailRecipient(ctx, tx, id, fields, us.self); err != nil {
 		return err
 	}
 	if fields.SentByColleague.IsZero() {
-		return stampCaptureParticipants(ctx, tx, id, seat, fields.Kind, fields.Direction, counterparty, us)
+		return stampCaptureParticipants(ctx, tx, id, seat, fields.Kind, fields.Direction, ownerFrom(fields, rec, us.self), counterparty, us)
 	}
-	if err := stampCaptureParticipants(ctx, tx, id, fields.SentByColleague, fields.Kind, fields.Direction, counterparty, us); err != nil {
+	if err := stampCaptureParticipants(ctx, tx, id, fields.SentByColleague, fields.Kind, fields.Direction, "", counterparty, us); err != nil {
 		return err
 	}
 	if seat.IsZero() {
@@ -210,12 +210,10 @@ func inboundSenderAuthenticated(rec connector.NormalizedRecord, fields ActivityF
 	return fields.Direction == connector.DirectionInbound && SenderAuthenticated(rec, rec.Counterparty.Email)
 }
 
-// senderIsMachine is the activity's sender_is_machine stamp: an inbound mail
-// whose sender is a sending system, or a chat message the provider sent on its
-// own. On inbound mail the counterparty is the From address; an outbound mail's
-// sender is the mailbox owner.
+// The counterparty is the sender only on inbound mail. A chat provider
+// can also flag a message it sent on its own.
 func senderIsMachine(rec connector.NormalizedRecord, fields ActivityFields) bool {
-	return fields.sentAutomatically || mailidentity.InboundFromSendingSystem(fields.Kind, fields.Direction, rec.Counterparty.Email)
+	return fields.sentAutomatically || mailidentity.InboundFromSendingSystem(fields.Kind, fields.Direction, rec.Counterparty.Email, fields.Subject)
 }
 
 // gmailAuthServer is the authserv-id Gmail names in its Authentication-Results.

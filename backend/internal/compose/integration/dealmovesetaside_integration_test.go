@@ -224,7 +224,7 @@ func TestAReasonGivenForOlderAdviceStopsHoldingAfterAPlainSetAside(t *testing.T)
 	marks := func() dealstatus.SetAsideMark {
 		var out map[ids.UUID]dealstatus.SetAsideMark
 		if err := e.DB().Tx(rep, func(tx pgx.Tx) (err error) {
-			out, err = dealstatus.SetAsideMarksTx(rep, tx, []ids.UUID{deal})
+			out, _, err = dealstatus.MovePreferencesTx(rep, tx, []ids.UUID{deal})
 			return err
 		}); err != nil {
 			t.Fatal(err)

@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/extingress"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -37,7 +38,7 @@ const unitCapturedBy = "connector:ext:memberchat"
 
 // unitSeatCtx is the connector principal a unit's ingest runs as: the unit's
 // connector identity wearing the member's permissions.
-func unitSeatCtx(e *integration.SearchEnv) context.Context {
+func unitSeatCtx(e *testworkspace.TwoTeams) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -56,7 +57,7 @@ func unitSeatCtx(e *integration.SearchEnv) context.Context {
 // unitChat files one message of the neutral member-owned unit, on the contact
 // the member chose, as the unit door maps it.
 func unitChat(
-	t *testing.T, e *integration.SearchEnv, blob blobstore.Store, key string, contact ids.UUID, files ...extension.InboundFile,
+	t *testing.T, e *testworkspace.TwoTeams, blob blobstore.Store, key string, contact ids.UUID, files ...extension.InboundFile,
 ) ids.UUID {
 	t.Helper()
 	rec := extension.Record{
@@ -215,7 +216,7 @@ func TestAFileOnAUnitsMessageIsKeptOnceAndErasedWithItsContact(t *testing.T) {
 }
 
 // blobKeyOf is the object key the message's file is stored under.
-func blobKeyOf(t *testing.T, e *integration.SearchEnv, activity ids.UUID) string {
+func blobKeyOf(t *testing.T, e *testworkspace.TwoTeams, activity ids.UUID) string {
 	t.Helper()
 	var key string
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -227,7 +228,7 @@ func blobKeyOf(t *testing.T, e *integration.SearchEnv, activity ids.UUID) string
 }
 
 // erasureCtx is an administrator who may delete the subject's records.
-func erasureCtx(e *integration.SearchEnv) context.Context {
+func erasureCtx(e *testworkspace.TwoTeams) context.Context {
 	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1, SeatType: principal.SeatFull,
@@ -237,7 +238,7 @@ func erasureCtx(e *integration.SearchEnv) context.Context {
 
 // seedContactNamed inserts a contact that no mail address or channel account
 // ties to anything the unit's payload says.
-func seedContactNamed(t *testing.T, e *integration.SearchEnv, name string) ids.UUID {
+func seedContactNamed(t *testing.T, e *testworkspace.TwoTeams, name string) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

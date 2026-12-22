@@ -1,37 +1,39 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Clock, MapPin, Video } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../api/schema";
 import { AppLink } from "../design-system/applink";
-import { Badge } from "../design-system/atoms";
+import { Badge, PendingBody, Skeleton } from "../design-system/atoms";
 import { AvatarStack } from "../design-system/avatarstack";
-import { OffsiteLink } from "../design-system/offsitelink";
-import { PanelBody, PanelRow } from "../design-system/panel";
+import { DateTile, type DateTileLook } from "../design-system/meetingchange";
+import { PanelRow } from "../design-system/panel";
 import {
-  activityDay,
+  useDetailTooltip,
+  useTruncationTooltipAround,
+} from "../design-system/tooltip";
+import {
   activityDaysAway,
   activityTimeSpan,
   type OccurredPrecision,
 } from "../format/activitywhen";
-import { dateTileParts } from "../format/datetile";
-import { formatDateAbbrev, formatNumber } from "../format/format";
+import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
-import { PROVIDER_VIDEO_APP, VIDEO_APP_NAME } from "../lib/booking-video";
-import { useMeetingInvitation } from "../lib/meeting-invitation-query";
+import { meetingNotesText } from "../lib/meetingrecord";
 import { routeHash } from "../lib/router";
 import { useViewerZone } from "../lib/viewerzone";
 import { InvitationBadge } from "./booking-meeting-parts";
-import { MeetingOthers } from "./meetingothers";
 import "./meetingrows.css";
 
 type Activity = components["schemas"]["Activity"];
-type Invitation = components["schemas"]["MeetingInvitation"];
-// The contact read's shape. A company's next meeting names its attendees as
-// `display_name` and is mapped onto this one.
-export type NextMeeting = components["schemas"]["Contact360NextMeeting"];
-type InvitationStatus = Invitation["status"];
+type InvitationStatus = components["schemas"]["MeetingInvitation"]["status"];
+
+/** One face a meeting row shows: a contact or a colleague. */
+export type MeetingFace = Readonly<{
+  name: string;
+  identity: string;
+  photo?: string | null;
+}>;
 
 /**
  * Whether a meeting has a page of its own to open: one booked through
@@ -46,9 +48,25 @@ export function opensMeetingPage(
   );
 }
 
+/** A meeting called off keeps its date but is never upcoming. */
+export function calledOff(
+  activity: Pick<Activity, "meeting_status" | "invitation_status">,
+): boolean {
+  return (
+    activity.meeting_status === "canceled" ||
+    activity.invitation_status === "canceled" ||
+    activity.invitation_status === "canceling"
+  );
+}
+
+function tileLook(activity: Activity): DateTileLook {
+  if (calledOff(activity)) return "off";
+  return activity.meeting_status === "no_show" ? "missed" : "plain";
+}
+
 // When a recorded meeting ends, from its start and its length. A meeting
 // logged without a length has no end to show.
-function endOf(activity: Activity): string | undefined {
+export function endOf(activity: Activity): string | undefined {
   const seconds = activity.duration_seconds ?? 0;
   if (seconds <= 0) return undefined;
   return new Date(
@@ -57,7 +75,7 @@ function endOf(activity: Activity): string | undefined {
 }
 
 // Null for a meeting whose day alone is known: the date tile says all there is.
-function useMeetingSpan(
+export function useMeetingSpan(
   start: string,
   end: string | undefined,
   precision: OccurredPrecision,
@@ -67,26 +85,9 @@ function useMeetingSpan(
   return activityTimeSpan(start, end, precision, locale, zone);
 }
 
-// The day as a small calendar page: weekday over day over month.
-function DateTile({
-  at,
-  precision,
-}: Readonly<{ at: string; precision: OccurredPrecision }>) {
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const tile = activityDay(at, precision, locale, zone, dateTileParts);
-  return (
-    <time className="meetingrows-date" dateTime={at}>
-      <span className="meetingrows-date-edge">{tile.weekday}</span>
-      <span className="meetingrows-day">{tile.day}</span>
-      <span className="meetingrows-date-edge">{tile.month}</span>
-    </time>
-  );
-}
-
 // How far off a meeting still ahead is, counted in the calendar its date tile
 // is drawn in and from the read's own `as_of`.
-function DaysAway({
+export function DaysAway({
   at,
   precision,
   asOf,
@@ -118,6 +119,13 @@ function DaysAway({
   );
 }
 
+/** The name a meeting goes by: a blank or whitespace subject names nothing. */
+export function meetingTitle(
+  subject: string | null | undefined,
+): string | undefined {
+  return subject?.trim() || undefined;
+}
+
 // The subject a row shows, redacted the same way the timeline's own row is.
 export function meetingSubject(
   activity: Pick<Activity, "content_state" | "subject">,
@@ -125,10 +133,11 @@ export function meetingSubject(
 ): string {
   return activity.content_state === "withheld"
     ? t("timeline.withheld")
-    : (activity.subject ?? t("contact.meetings.untitled"));
+    : (meetingTitle(activity.subject) ?? t("contact.meetings.untitled"));
 }
 
-// The subject, and the way into the meeting's own page where it has one.
+// The subject, and the way into the meeting's own page where it has one. Two
+// lines at most; the whole title shows on hover or focus once it is cut.
 export function MeetingTitle({
   activityId,
   opens,
@@ -140,30 +149,37 @@ export function MeetingTitle({
   lead?: boolean;
   children: string;
 }>) {
+  const { ref, trigger, tip } =
+    useTruncationTooltipAround<HTMLSpanElement>(children);
   const className = lead
     ? "meetingrows-title meetingrows-title-lead"
     : "meetingrows-title";
-  if (!opens) return <span className={className}>{children}</span>;
   return (
-    <AppLink
-      className={`entity-link ${className}`}
-      href={routeHash({ screen: "book", id: `meeting-${activityId}` })}
-    >
-      {children}
-    </AppLink>
+    <span ref={ref} {...trigger} className={className}>
+      {opens ? (
+        <AppLink
+          className="entity-link"
+          href={routeHash({ screen: "book", id: `meeting-${activityId}` })}
+        >
+          {children}
+        </AppLink>
+      ) : (
+        children
+      )}
+      {tip}
+    </span>
   );
 }
 
-// What became of a meeting, said only where it is not the ordinary answer: a
-// calendar still working or refusing, a contact who did not come, a meeting
-// called off. A confirmed invitation and a meeting held are what the list
-// already implies.
+// What became of a meeting, said only where it is not the ordinary answer.
 export function MeetingStatus({
   outcome,
   invitation,
+  canceledBy,
 }: Readonly<{
   outcome?: Activity["meeting_status"];
   invitation?: InvitationStatus | null;
+  canceledBy?: Activity["meeting_canceled_by"];
 }>) {
   const t = useT();
   if (invitation && invitation !== "confirmed")
@@ -181,59 +197,88 @@ export function MeetingStatus({
       </Badge>
     );
   if (outcome === "canceled")
-    return <Badge job="status">{t("contact.meetings.canceled")}</Badge>;
+    return (
+      <Badge job="status">
+        {canceledBy
+          ? t(`contact.meetings.canceledBy.${canceledBy}`)
+          : t("contact.meetings.canceled")}
+      </Badge>
+    );
   return null;
 }
 
-/**
- * One meeting as a row of a panel: its day, its subject and time, and the
- * verbs the caller offers on it at the far end. `withheld` redacts the subject
- * exactly as the timeline's own row does.
- */
+/** Up to three faces, the whole list of names on hover or focus. */
+function MeetingFaces({ faces }: Readonly<{ faces: readonly MeetingFace[] }>) {
+  const t = useT();
+  const names = faces.map((face) => face.name).join(", ");
+  const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(names);
+  if (faces.length === 0) return null;
+  return (
+    <span
+      ref={ref}
+      {...trigger}
+      className="meetingrows-faces"
+      role="img"
+      aria-label={t("contact.meetings.with", { names })}
+    >
+      <AvatarStack contacts={faces} max={3} />
+      {tip}
+    </span>
+  );
+}
+
+// The first line of a held meeting's notes, so a reader scanning the list sees
+// what each one settled without opening it.
+function notesExcerpt(activity: Activity): string | null {
+  if (
+    activity.meeting_status !== "held" ||
+    activity.content_state === "withheld"
+  )
+    return null;
+  const first = meetingNotesText(activity)
+    .split("\n")
+    .map((line) => line.replace(/^[\s#>*\-+]+|^\d+[.)]\s+/, "").trim())
+    .find(Boolean);
+  return first ?? null;
+}
+
+/** One meeting as a row of a panel. `below` takes a whole line under the text,
+ *  so a question asked there never narrows the title's column. */
 export function MeetingRow({
   activity,
   asOf,
-  host,
-  verbs,
+  faces = [],
+  verb,
+  menu,
+  below,
+  verbTrack = false,
 }: Readonly<{
   activity: Activity;
   // The read's own clock, for a meeting still ahead: it then says how far off.
   asOf?: string;
-  // The colleague who hosted a meeting already held. A held row also writes
-  // its date out in full, since its calendar page names no year.
-  host?: string;
-  verbs?: ReactNode;
+  faces?: readonly MeetingFace[];
+  verb?: ReactNode;
+  menu?: ReactNode;
+  below?: ReactNode;
+  // Reserves the verb's room even when this row has none, so rows of one
+  // list keep their faces at one place.
+  verbTrack?: boolean;
 }>) {
   const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
   const span = useMeetingSpan(
     activity.occurred_at,
     endOf(activity),
     activity.occurred_precision,
   );
-  const title = meetingSubject(activity, t);
-  const meta = [
-    asOf
-      ? null
-      : activityDay(
-          activity.occurred_at,
-          activity.occurred_precision,
-          locale,
-          zone,
-          formatDateAbbrev,
-        ),
-    span,
-    host ? t("contact.meetings.hostedBy", { name: host }) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const excerpt = notesExcerpt(activity);
+  const side = faces.length > 0 || verb || verbTrack;
   return (
     <PanelRow>
       <article className="meetingrows-row">
         <DateTile
           at={activity.occurred_at}
           precision={activity.occurred_precision}
+          look={tileLook(activity)}
         />
         <div className="meetingrows-body">
           <div className="meetingrows-headline">
@@ -241,147 +286,76 @@ export function MeetingRow({
               activityId={activity.id}
               opens={opensMeetingPage(activity)}
             >
-              {title}
+              {meetingSubject(activity, t)}
             </MeetingTitle>
-            {asOf && (
-              <DaysAway
-                at={activity.occurred_at}
-                precision={activity.occurred_precision}
-                asOf={asOf}
+            <span className="meetingrows-badges">
+              {asOf && (
+                <DaysAway
+                  at={activity.occurred_at}
+                  precision={activity.occurred_precision}
+                  asOf={asOf}
+                />
+              )}
+              <MeetingStatus
+                outcome={activity.meeting_status}
+                invitation={activity.invitation_status}
+                canceledBy={activity.meeting_canceled_by}
               />
-            )}
-            <MeetingStatus
-              outcome={activity.meeting_status}
-              invitation={activity.invitation_status}
-            />
+            </span>
           </div>
-          {meta && <p className="t-caption t-num meetingrows-meta">{meta}</p>}
+          {span && <p className="t-caption t-num meetingrows-meta">{span}</p>}
+          {excerpt && (
+            <p className="t-caption meetingrows-excerpt">{excerpt}</p>
+          )}
         </div>
-        <div className="meetingrows-verbs">{verbs}</div>
+        {(side || menu) && (
+          <div className="meetingrows-end">
+            {side && (
+              <div
+                className={
+                  verbTrack
+                    ? "meetingrows-side meetingrows-side-tracked"
+                    : "meetingrows-side"
+                }
+              >
+                <MeetingFaces faces={faces} />
+                {verb}
+              </div>
+            )}
+            {menu && <div className="meetingrows-menu">{menu}</div>}
+          </div>
+        )}
+        {below && <div className="meetingrows-below">{below}</div>}
       </article>
     </PanelRow>
   );
 }
 
-// The call's own join link, once the calendar has made one.
-function JoinCall({ invitation }: Readonly<{ invitation: Invitation }>) {
-  const t = useT();
-  const ended =
-    invitation.status === "canceled" || invitation.status === "canceling";
-  if (!invitation.video_url || ended) return null;
-  const app = invitation.provider
-    ? VIDEO_APP_NAME[PROVIDER_VIDEO_APP[invitation.provider]]
-    : undefined;
-  return (
-    <li>
-      <Video aria-hidden="true" />
-      <OffsiteLink href={invitation.video_url}>
-        {app
-          ? t("contact.meetings.join", { app })
-          : t("contact.meetings.joinCall")}
-      </OffsiteLink>
-    </li>
-  );
-}
+const PENDING_ROWS = ["first", "second", "third"] as const;
 
-/**
- * The meeting the reader walks into next, drawn larger than the rest: who is
- * in the room, how to join, and what to do before it. A meeting booked through
- * Margince reads its invitation too, for the end time, the place, the join link
- * and whether the calendar has taken it — the same read the meeting's own page
- * makes, so the two agree.
- */
-export function NextMeetingCard({
-  next,
-  asOf,
-  activity,
-  note,
-  verbs,
-}: Readonly<{
-  next: NextMeeting;
-  asOf: string;
-  // The meeting's row in the record's list, which says whether it was booked
-  // through Margince. Absent until that list arrives.
-  activity?: Activity;
-  // Margince's own line about why this meeting is worth reading ahead of.
-  note?: Readonly<{ by: string; whyNow: string }>;
-  verbs: ReactNode;
-}>) {
-  const t = useT();
-  const opens = opensMeetingPage(activity);
-  const invitation = useMeetingInvitation(
-    opens ? next.activity_id : undefined,
-  ).data;
-  const span = useMeetingSpan(
-    next.starts_at,
-    invitation?.end ?? (activity && endOf(activity)),
-    next.occurred_precision,
-  );
-  const place = invitation?.location.trim();
-  const attendees = next.participants ?? [];
+/** A meetings panel while its rows load, drawn in their shape so the panel
+ *  does not jump when they arrive. The rows are the panel's own children, so
+ *  they take the same rules as real ones; the status line comes last so the
+ *  first row is still the first. Without a `label` the rows stand under a
+ *  panel that is already announced, such as one that leads with a ready row. */
+export function MeetingRowsPending({
+  label,
+  rows = PENDING_ROWS.length,
+}: Readonly<{ label?: string; rows?: number }>) {
   return (
-    <PanelBody>
-      <article className="meetingrows-row meetingrows-lead">
-        <DateTile at={next.starts_at} precision={next.occurred_precision} />
-        <div className="meetingrows-body">
-          <div className="meetingrows-headline">
-            <MeetingTitle activityId={next.activity_id} opens={opens} lead>
-              {next.subject ?? t("contact.meetings.untitled")}
-            </MeetingTitle>
-            <DaysAway
-              at={next.starts_at}
-              precision={next.occurred_precision}
-              asOf={asOf}
-              lead
-            />
-            <MeetingStatus
-              invitation={invitation?.status ?? activity?.invitation_status}
-            />
-          </div>
-          <ul className="meetingrows-facts">
-            {span && (
-              <li>
-                <Clock aria-hidden="true" />
-                <span className="t-num">{span}</span>
-              </li>
-            )}
-            {place && (
-              <li>
-                <MapPin aria-hidden="true" />
-                <span>{place}</span>
-              </li>
-            )}
-            {invitation && <JoinCall invitation={invitation} />}
-          </ul>
-          {(attendees.length > 0 ||
-            next.other_participants ||
-            next.participants_more) && (
-            <div className="meetingrows-attendees">
-              <AvatarStack
-                contacts={attendees.map((who) => ({
-                  name: who.full_name,
-                  identity: who.contact_id,
-                }))}
-              />
-              <span className="t-caption">
-                {attendees.map((who) => who.full_name).join(", ")}
-                <MeetingOthers
-                  others={next.other_participants}
-                  more={next.participants_more}
-                  afterContacts={attendees.length > 0}
-                />
-              </span>
+    <>
+      {PENDING_ROWS.slice(0, rows).map((row) => (
+        <PanelRow key={row}>
+          <div className="meetingrows-pending-row" aria-hidden="true">
+            <Skeleton width="3.25rem" height="3.875rem" />
+            <div className="meetingrows-pending-lines">
+              <Skeleton width="60%" />
+              <Skeleton width="35%" height={12} />
             </div>
-          )}
-          {note && (
-            <p className="meetingrows-note">
-              <span className="meetingrows-note-by">{note.by}</span> ·{" "}
-              {note.whyNow}
-            </p>
-          )}
-        </div>
-        <div className="meetingrows-actions">{verbs}</div>
-      </article>
-    </PanelBody>
+          </div>
+        </PanelRow>
+      ))}
+      {label && <PendingBody label={label} lines={0} />}
+    </>
   );
 }

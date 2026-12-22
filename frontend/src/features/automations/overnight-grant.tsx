@@ -13,6 +13,7 @@ import { Switch } from "../../design-system/switch";
 import { useT } from "../../i18n";
 import {
   grantStanding,
+  type MyAgentGrant,
   useAgentGrants,
   useSetAgentGrant,
 } from "../../lib/overnight-grant";
@@ -36,6 +37,7 @@ export function OvernightGrantCard() {
   const t = useT();
   const query = useAgentGrants();
   const save = useSetAgentGrant();
+  const review = useSetAgentGrant();
   // While a flip is in flight the switch shows what the rep just chose, so it
   // does not snap back to the stored answer for the width of a round trip.
   const [optimistic, setOptimistic] = useState<boolean | null>(null);
@@ -43,19 +45,9 @@ export function OvernightGrantCard() {
   // quiet note stands in, because a warning would read their own answer back to
   // them as a fault.
   const [withdrew, setWithdrew] = useState(false);
-  const stored =
-    query.data === undefined ? undefined : grantStanding(query.data).granted;
-  const shownOff = (optimistic ?? stored) === false;
 
   return (
-    <Panel
-      title={t("overnightGrant.title")}
-      titleAction={
-        shownOff ? (
-          <StatusBadge kind="neutral" label={t("overnightGrant.off")} />
-        ) : null
-      }
-    >
+    <Panel title={t("overnightGrant.title")}>
       <QueryGate query={query} pendingLabel={t("overnightGrant.title")}>
         {(grants) => {
           const { granted, lapsed, outgrown } = grantStanding(grants);
@@ -84,13 +76,23 @@ export function OvernightGrantCard() {
                     />
                   )}
                 />
+                <ReviewGrant
+                  grant={grants.find((g) => g.spec === "home_review")}
+                  save={review}
+                />
               </SettingList>
               {!shown && (
                 <PanelBody>
                   {withdrew ? (
                     <GrantCostNotice />
                   ) : (
-                    <p className="t-caption">{t("overnightGrant.offNote")}</p>
+                    <p className="t-caption">
+                      <StatusBadge
+                        kind="neutral"
+                        label={t("overnightGrant.off")}
+                      />{" "}
+                      {t("overnightGrant.offNote")}
+                    </p>
                   )}
                 </PanelBody>
               )}
@@ -100,10 +102,10 @@ export function OvernightGrantCard() {
               />
               <PanelNotices
                 refused={
-                  save.isError
+                  save.isError || review.isError
                     ? {
                         title: t("overnightGrant.writeFailedTitle"),
-                        error: save.error,
+                        error: save.error ?? review.error,
                       }
                     : undefined
                 }
@@ -147,5 +149,39 @@ function RenewalNotices({
         </Callout>
       )}
     </PanelBody>
+  );
+}
+
+function ReviewGrant({
+  grant,
+  save,
+}: Readonly<{
+  grant?: MyAgentGrant;
+  save: ReturnType<typeof useSetAgentGrant>;
+}>) {
+  const t = useT();
+  if (!grant) return null;
+  const granted = grant.state === "granted";
+  const expired =
+    granted && (!grant.credential_usable || !grant.credential_funds_agent);
+  return (
+    <SettingRow
+      label={t("homeReview.label")}
+      description={
+        expired
+          ? t("homeReview.renew")
+          : t(grant.defaulted ? "homeReview.defaulted" : "homeReview.help")
+      }
+      control={(control) => (
+        <Switch
+          describedBy={control["aria-describedby"]}
+          label={t("homeReview.label")}
+          labelHidden
+          checked={granted}
+          pending={save.isPending}
+          onChange={(review) => save.mutate({ review })}
+        />
+      )}
+    />
   );
 }

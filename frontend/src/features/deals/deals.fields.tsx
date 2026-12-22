@@ -2,6 +2,7 @@ import { searchCompanyTargets } from "../../components/companyform";
 import { type CreateField, dayOutOfRange } from "../../components/create";
 import { amountField, currencyField } from "../../components/currencyfield";
 import { partnerFields } from "../../components/dealpartnerfields";
+import type { Project } from "../../components/projectform";
 import type { ProjectOwnerPicker } from "../../components/projectownerfield";
 import type { LeadingCurrencies } from "../../format/currencychoices";
 import type { Locale } from "../../i18n";
@@ -10,7 +11,6 @@ import type { AcquisitionSource } from "../../lib/acquisitionsources.queries";
 import { percentLimit } from "../../lib/problem";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 import { winProbabilityFault } from "../../lib/wholenumber";
-import type { Project } from "../projects/projects.form";
 import {
   dealCommercialFields,
   MOTION_OPTIONS,

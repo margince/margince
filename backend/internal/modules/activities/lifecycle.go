@@ -10,7 +10,6 @@ package activities
 import (
 	"context"
 	"fmt"
-	"reflect"
 	"slices"
 	"time"
 
@@ -42,13 +41,7 @@ func updateActivityInTx(
 ) (crmcontracts.Activity, error) {
 	in.spellClearedBody()
 	in.spellClearedMeetingNotes()
-	current, held, err := admitActivityPatch(ctx, tx, id, &in)
-	if err == nil {
-		err = checkActivityPatchValues(current, in)
-	}
-	if err == nil {
-		err = withCustomValuesOf(ctx, tx, in.customColumns, &current)
-	}
+	current, held, attendees, err := in.admitWithAttendees(ctx, tx, id)
 	if err != nil {
 		return crmcontracts.Activity{}, err
 	}
@@ -58,7 +51,7 @@ func updateActivityInTx(
 		}
 	}
 	// A held row still reaches the UPDATE, whose trigger owes the 423.
-	if !held && in.changesNothing(current) {
+	if !held && attendees == nil && in.changesNothing(current) {
 		return current, nil
 	}
 	var originalSystemText *systemtext.Message
@@ -73,7 +66,7 @@ func updateActivityInTx(
 	if err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	if err := applyActivityPatch(ctx, tx, id, in, current); err != nil {
+	if err := applyPatchAndAttendees(ctx, tx, id, in, current, attendees); err != nil {
 		return crmcontracts.Activity{}, err
 	}
 	// Read back BEFORE auditing: done_at is stamped by the statement above
@@ -100,21 +93,18 @@ func updateActivityInTx(
 	before, after := storekit.ChangedColumns(customFieldImage(activityColumnImage(current), current, in.customColumns),
 		customFieldImage(activityColumnImage(out), out, in.customColumns))
 	if textWrite {
-		updatedSystemText, err := readSystemTextForMutation(ctx, tx, id)
-		if err != nil {
+		if err := auditSystemTextChange(ctx, tx, id, originalSystemText, before, after); err != nil {
 			return crmcontracts.Activity{}, err
-		}
-		if !reflect.DeepEqual(originalSystemText, updatedSystemText) {
-			before["system_text"] = originalSystemText
-			after["system_text"] = updatedSystemText
 		}
 	}
 	precisionBesideTime(before, after, current, out)
+	attendees.audit(before, after)
 	auditID, err := storekit.AuditWithTrail(ctx, tx, in.Trail, "activity", id.UUID, before, after)
 	if err != nil {
 		return crmcontracts.Activity{}, err
 	}
 	updated := crmcontracts.PublicEventActivityUpdated{ChangedFields: activityUpdatedChangedFields(in, current)}
+	updated.ChangedFields.ParticipantsChanged = attendees.changedMarker()
 	readyAfter, err := meetingReadyForRecapTx(ctx, tx, out)
 	if err != nil {
 		return crmcontracts.Activity{}, err
@@ -405,6 +395,7 @@ func applyActivityPatch(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in Up
 		  subject = coalesce($%[2]d, subject),
 		  body = CASE WHEN $%[3]d::text IS NULL THEN body ELSE nullif($%[3]d::text, '') END,
 		  body_own_end = CASE WHEN $%[3]d::text IS NULL AND $%[2]d::text IS NULL THEN body_own_end ELSE $%[30]d::int END,
+		  closes_thread = CASE WHEN $%[3]d::text IS NULL AND $%[2]d::text IS NULL THEN closes_thread END,
 		  occurred_at = coalesce($%[4]d, occurred_at),
 		  due_at = CASE WHEN $%[11]d THEN NULL ELSE coalesce($%[5]d, due_at) END,
 		  remind_at = CASE WHEN $%[12]d THEN NULL ELSE coalesce($%[6]d, remind_at) END,

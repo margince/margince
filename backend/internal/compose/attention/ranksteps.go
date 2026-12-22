@@ -97,6 +97,13 @@ var rankSteps = []rankStep{
 		},
 	},
 	{
+		name:    "order",
+		decides: func(a, b ranked) (bool, bool) { return a.reviewRank != b.reviewRank, a.reviewRank > b.reviewRank },
+		explain: func(ranked, ranked) crmcontracts.WorklistComparison {
+			return crmcontracts.WorklistComparison{Comparator: crmcontracts.WorklistComparisonComparatorOrder}
+		},
+	},
+	{
 		name:    "crowded",
 		decides: func(a, b ranked) (bool, bool) { return a.crowded != b.crowded, b.crowded },
 		// No values. "Mine 8th, theirs 9th" would be a number about the lane

@@ -326,3 +326,125 @@ it("holds the posting level while a switch saves", async () => {
     ).toBeDisabled(),
   );
 });
+
+it("reloads the preview after a refused click and sends the new version on the next one", async () => {
+  const bodies: unknown[] = [];
+  let previews = 0;
+  installFetchStub(
+    {
+      "GET /me": meRoute({ deal: ["read", "update"] }),
+      [`GET /channel-links/deal/${record}/delivery-preview`]: () => {
+        previews += 1;
+        return jsonResponse({ ...preview, version: previews === 1 ? 7 : 8 });
+      },
+      [`PATCH /channel-links/deal/${record}`]: (body: unknown) => {
+        bodies.push(body);
+        return bodies.length === 1
+          ? jsonResponse(
+              {
+                type: "about:blank",
+                title: "conflict",
+                status: 409,
+                code: "conflict",
+                detail: "conflict",
+              },
+              409,
+            )
+          : jsonResponse({
+              state: "linked",
+              link: { ...channel, send_crm_updates: true },
+            });
+      },
+    },
+    refuseUnrouted,
+  );
+  render(
+    <StoryProviders>
+      <ChannelSyncSettings
+        channel={channel}
+        recordType="deal"
+        recordId={record}
+        onClose={() => {}}
+        onSaved={() => {}}
+      >
+        {null}
+      </ChannelSyncSettings>
+    </StoryProviders>,
+  );
+  fireEvent.click(
+    screen.getByRole("switch", { name: en["channelLink.postDirection"] }),
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: en["channelPreview.title"],
+  });
+  const enable = within(dialog).getByRole("button", {
+    name: en["channelPreview.enable"],
+  });
+  await waitFor(() => expect(enable).toBeEnabled());
+  fireEvent.click(enable);
+  await within(dialog).findByText(en["channelDelivery.linkChangedWhileOpen"]);
+  expect(within(dialog).queryByText(/^conflict$/)).toBeNull();
+  expect(screen.queryByText(en["channelLink.verbosityFailed"])).toBeNull();
+  await waitFor(() => expect(previews).toBe(2));
+  await waitFor(() => expect(enable).toBeEnabled());
+  fireEvent.click(enable);
+  await waitFor(() => expect(bodies).toHaveLength(2));
+  expect(bodies[1]).toMatchObject({ expected_version: 8 });
+});
+
+it("leaves no refusal on the settings dialog once a refused preview is closed", async () => {
+  installFetchStub(
+    {
+      "GET /me": meRoute({ deal: ["read", "update"] }),
+      [`GET /channel-links/deal/${record}/delivery-preview`]: () =>
+        jsonResponse({ ...preview, version: 7 }),
+      [`PATCH /channel-links/deal/${record}`]: () =>
+        jsonResponse(
+          {
+            type: "about:blank",
+            title: "conflict",
+            status: 409,
+            code: "conflict",
+            detail: "conflict",
+          },
+          409,
+        ),
+    },
+    refuseUnrouted,
+  );
+  render(
+    <StoryProviders>
+      <ChannelSyncSettings
+        channel={channel}
+        recordType="deal"
+        recordId={record}
+        onClose={() => {}}
+        onSaved={() => {}}
+      >
+        {null}
+      </ChannelSyncSettings>
+    </StoryProviders>,
+  );
+  fireEvent.click(
+    screen.getByRole("switch", { name: en["channelLink.postDirection"] }),
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: en["channelPreview.title"],
+  });
+  const enable = within(dialog).getByRole("button", {
+    name: en["channelPreview.enable"],
+  });
+  await waitFor(() => expect(enable).toBeEnabled());
+  fireEvent.click(enable);
+  await within(dialog).findByText(en["channelDelivery.linkChangedWhileOpen"]);
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: en["create.cancel"] }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: en["channelPreview.title"] }),
+    ).toBeNull(),
+  );
+  expect(screen.queryByText(en["channelLink.verbosityFailed"])).toBeNull();
+  expect(screen.queryByText(/^conflict$/)).toBeNull();
+});

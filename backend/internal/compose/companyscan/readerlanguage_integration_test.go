@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -37,7 +37,7 @@ func (l *systemLane) Complete(_ context.Context, req model.Request) (model.Respo
 // opens afterwards still finds the scan current.
 func TestAScanIsWrittenInTheReadersSavedLanguage(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	if _, err := e.Pool.Exec(t.Context(), `UPDATE app_user SET locale = 'de' WHERE id = $1`, e.AdminUser); err != nil {
 		t.Fatalf("saving the reader's language: %v", err)
 	}
@@ -51,7 +51,7 @@ func TestAScanIsWrittenInTheReadersSavedLanguage(t *testing.T) {
 		t.Fatalf("employing the contact: %v", err)
 	}
 	now := clocktest.Now(t)
-	held := integration.CalendarMeeting{Event: "evt-lang-held", At: now.AddDate(0, 0, -10), Links: []datasource.EntityRef{{Type: "contact", ID: contact}}}
+	held := recordfixture.CalendarMeeting{Event: "evt-lang-held", At: now.AddDate(0, 0, -10), Links: []datasource.EntityRef{{Type: "contact", ID: contact}}}
 	e.RecordHeld(t, held.Capture(t, e))
 	clock := func() time.Time { return now }
 	view := company360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects, approvals.NewService(e.DB()), clock)

@@ -226,7 +226,13 @@ type kindDef struct {
 	// InboundCapture marks a kind that brings mail and calendar events in. It
 	// keeps running through a lapsed license's read-only period.
 	InboundCapture bool `yaml:"inbound_capture"`
+	// Retention marks a kind that only deletes or erases data past its retention window.
+	// A pointer, because a cadenced kind must say which: neither default is safe.
+	Retention *bool `yaml:"retention"`
 }
+
+// retains reports whether the kind declared retention: true.
+func (d kindDef) retains() bool { return d.Retention != nil && *d.Retention }
 
 // fleetWide reports whether a row of this kind carries no tenant, which is
 // what the untenanted arms — the job-health read's scope and the generated

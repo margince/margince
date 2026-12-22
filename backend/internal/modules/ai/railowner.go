@@ -61,6 +61,7 @@ const (
 // — those run no calls today, so the entry costs nothing and is already correct
 // on the day somebody builds one.
 var railOwners = map[Task]string{
+	TaskHomeReview:      sourceAgentRunner,
 	TaskAgentLoop:       sourceAgentRunner,
 	TaskDocumentExtract: sourceAttachmentExtraction,
 	TaskAccountScan:     sourceAccountScan,
@@ -94,6 +95,7 @@ var railOwners = map[Task]string{
 	TaskProposeRoles: SourceRouter,
 
 	TaskBriefRanking:                  SourceRouter,
+	TaskMailAssessment:                SourceRouter,
 	TaskCaptureClassify:               SourceRouter,
 	TaskOwedVerdict:                   SourceRouter,
 	TaskRequestSettlement:             SourceRouter,

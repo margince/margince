@@ -29,17 +29,17 @@ import (
 
 func TestLeadScoreOverrideIsSticky(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	engine := compose.NewWorkflowEngine(e.DB())
 	ctx := e.AsFullUser()
 	store := contacts.NewStore(e.DB())
 	activityStore := activities.NewStore(e.DB())
 
 	// A working lead: decision-maker title (+15) from a high-intent origin
-	// (+8) → machine fit is 23. Seeded at score 0 so a resumed recompute
+	// (+20) → machine fit is 35. Seeded at score 0 so a resumed recompute
 	// demonstrably rebuilds it.
-	leadID := e.SeedID(t, `INSERT INTO lead (id, full_name, title, status, source, origin, score, captured_by)
-	                     VALUES ($1, 'Vera VP', 'VP Sales', 'contacted', 'inbound', 'website', 0, 'human:x')`)
+	leadID := e.SeedID(t, `INSERT INTO lead (id, full_name, email, title, status, source, origin, score, captured_by)
+	                     VALUES ($1, 'Vera VP', 'vera@buyer.example', 'VP Sales', 'contacted', 'inbound', 'website', 0, 'human:x')`)
 
 	// (1) A human score with no reason is rejected (AC-S1).
 	if _, err := store.UpdateLead(ctx, leadIDOf(leadID), contacts.UpdateLeadInput{Score: new(90)}); err == nil {
@@ -67,7 +67,7 @@ func TestLeadScoreOverrideIsSticky(t *testing.T) {
 	}
 
 	// A subsequent activity-driven recompute must NOT move the sticky score;
-	// it updates the retained machine value only (fit 23 + fresh reply 25 = 48).
+	// it updates the retained machine value only (fit 35 + fresh reply 25 = 60).
 	dispatchActivityCaptured(t, engine, e.WS, ids.NewV7(), logInboundReply(t, ctx, activityStore, leadID))
 	afterEvent, err := store.GetLead(ctx, leadIDOf(leadID), storekit.LiveOnly)
 	if err != nil {
@@ -76,8 +76,8 @@ func TestLeadScoreOverrideIsSticky(t *testing.T) {
 	if afterEvent.Score != 90 {
 		t.Fatalf("recompute overwrote the sticky score: %d, want 90", afterEvent.Score)
 	}
-	if afterEvent.ScoreComputed == nil || *afterEvent.ScoreComputed != 48 {
-		t.Fatalf("machine value not tracked in score_computed: %v, want 48", afterEvent.ScoreComputed)
+	if afterEvent.ScoreComputed == nil || *afterEvent.ScoreComputed != 60 {
+		t.Fatalf("machine value not tracked in score_computed: %v, want 60", afterEvent.ScoreComputed)
 	}
 
 	// (3) Clearing the override (an explicit null on the wire) resumes
@@ -93,8 +93,8 @@ func TestLeadScoreOverrideIsSticky(t *testing.T) {
 	if cleared.ScoreComputed != nil {
 		t.Fatalf("score_computed not cleared on resume: %v", cleared.ScoreComputed)
 	}
-	if cleared.Score != 48 {
-		t.Fatalf("score did not track the machine value on resume: %d, want 48", cleared.Score)
+	if cleared.Score != 60 {
+		t.Fatalf("score did not track the machine value on resume: %d, want 60", cleared.Score)
 	}
 }
 
@@ -107,8 +107,10 @@ func logInboundReply(t *testing.T, ctx context.Context, activityStore *activitie
 	occurred := time.Now().UTC().Add(-1 * time.Minute)
 	reply, _, err := activityStore.LogActivity(ctx, activities.LogActivityInput{
 		Kind: "email", Subject: &subject, Direction: &direction, OccurredAt: &occurred,
-		Links:  []activities.ActivityLinkInput{{EntityType: "lead", EntityID: leadID}},
-		Source: "manual",
+		// A reply scores only when its sender is the lead.
+		CounterpartyEmail: "vera@buyer.example",
+		Links:             []activities.ActivityLinkInput{{EntityType: "lead", EntityID: leadID}},
+		Source:            "manual",
 	})
 	if err != nil {
 		t.Fatalf("logging the lead-linked reply: %v", err)

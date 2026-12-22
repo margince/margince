@@ -1208,6 +1208,9 @@ type PublicEventActivityChangedFields struct {
 	// OutboundAttested True when the sender's own provider filing attested the message as their outbound mail, whether it was stored as received or as unattested outbound (absent otherwise).
 	OutboundAttested *bool `json:"outbound_attested,omitempty"`
 
+	// ParticipantsChanged Who took part in the call or meeting changed. The names are not carried; fetch the activity through its normal access gate.
+	ParticipantsChanged *bool `json:"participants_changed,omitempty"`
+
 	// ProjectFilingUndone True when a member undid the activity's filing under a project: the project link and the retention class that filing gave it are gone (absent otherwise). Who decided and why is audit-log material, not published.
 	ProjectFilingUndone *bool `json:"project_filing_undone,omitempty"`
 
@@ -2015,7 +2018,7 @@ type PublicEventEmailSignatureChanged struct {
 	HasSignature bool `json:"has_signature"`
 }
 
-// PublicEventEngagementReply Payload for engagement.reply (CAP-FORMULA-1). An inbound message in a thread where we already wrote outbound is a reply. It feeds the engagement signal scoring (capture/sinkreply.go's emitReply).
+// PublicEventEngagementReply Payload for engagement.reply (CAP-FORMULA-1). A human message in a thread where we already wrote outbound is a reply. It feeds the engagement signal scoring (capture/sinkreply.go's emitReply).
 type PublicEventEngagementReply struct {
 	// Channel The medium the reply arrived on and must be answered on: `email` for the mail connectors (gmail, imap, graph all reach one inbox), the channel provider itself for a messaging connector (e.g. `telegram`).
 	Channel string `json:"channel"`
@@ -2574,6 +2577,9 @@ type PublicEventPipelineArchived struct{}
 
 // PublicEventPipelineCreated Payload for pipeline.created — a pipeline was created with its initial stage set in the same transaction.
 type PublicEventPipelineCreated struct {
+	// DealNameTemplate The template that names deals Margince opens in this pipeline. Absent when none is set.
+	DealNameTemplate *string `json:"deal_name_template,omitempty"`
+
 	// IsDefault Whether this pipeline is the workspace default.
 	IsDefault bool `json:"is_default"`
 
@@ -3910,7 +3916,7 @@ var PublicEventSamples = map[string]string{
 	"activity.link_suggestion_changed":          "{\"activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"status\":\"Sample status\",\"suggestion_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"target_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"target_type\":\"Sample target type\"}",
 	"activity.marked_handled":                   "{\"activity_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"activity.readiness_recorded":               "{\"activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"preparation_revision\":\"Sample preparation revision\",\"state\":\"ready\"}",
-	"activity.updated":                          "{\"changed_fields\":{\"agenda_changed\":true,\"assignee_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"audience\":\"workspace\",\"automatic_task_repaired\":true,\"body\":true,\"calendar_method\":\"PUBLISH\",\"call_outcome\":\"reached\",\"call_outcome_cleared\":true,\"commitment_admissions_changed\":true,\"delivery_changed\":true,\"direction\":\"outbound\",\"due_at\":\"2026-10-14T09:12:00Z\",\"due_has_time\":true,\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"host_user_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"is_done\":true,\"meeting_notes\":true,\"meeting_recap_became_ready\":true,\"meeting_status\":\"booked\",\"meeting_status_cleared\":true,\"occurred_at\":\"2026-10-14T09:12:00Z\",\"occurred_precision\":\"instant\",\"outbound_attested\":true,\"project_filing_undone\":true,\"relinked\":{\"entity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"entity_type\":\"Sample entity type\"},\"remind_at\":\"2026-10-14T09:12:00Z\",\"remind_at_cleared\":true,\"request_settlement_changed\":true,\"restored\":true,\"source_activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"subject\":\"Sample subject\",\"task_type\":\"reply\",\"thread_key\":\"Sample thread key\"},\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true,\"kind\":\"Sample kind\",\"source_system\":\"Sample source system\",\"website_submission_key\":\"Sample website submission key\"}",
+	"activity.updated":                          "{\"changed_fields\":{\"agenda_changed\":true,\"assignee_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"audience\":\"workspace\",\"automatic_task_repaired\":true,\"body\":true,\"calendar_method\":\"PUBLISH\",\"call_outcome\":\"reached\",\"call_outcome_cleared\":true,\"commitment_admissions_changed\":true,\"delivery_changed\":true,\"direction\":\"outbound\",\"due_at\":\"2026-10-14T09:12:00Z\",\"due_has_time\":true,\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"host_user_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"is_done\":true,\"meeting_notes\":true,\"meeting_recap_became_ready\":true,\"meeting_status\":\"booked\",\"meeting_status_cleared\":true,\"occurred_at\":\"2026-10-14T09:12:00Z\",\"occurred_precision\":\"instant\",\"outbound_attested\":true,\"participants_changed\":true,\"project_filing_undone\":true,\"relinked\":{\"entity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"entity_type\":\"Sample entity type\"},\"remind_at\":\"2026-10-14T09:12:00Z\",\"remind_at_cleared\":true,\"request_settlement_changed\":true,\"restored\":true,\"source_activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"subject\":\"Sample subject\",\"task_type\":\"reply\",\"thread_key\":\"Sample thread key\"},\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true,\"kind\":\"Sample kind\",\"source_system\":\"Sample source system\",\"website_submission_key\":\"Sample website submission key\"}",
 	"approval.decided":                          "{\"decided_by\":\"0190a7f2-0000-7000-8000-000000000010\",\"decided_by_system\":true,\"diff_hash\":\"Sample diff hash\",\"edited\":true,\"edited_change\":{},\"kind\":\"Sample kind\",\"verdict\":\"approved\"}",
 	"approval.failure_acknowledged":             "{\"failed_at\":\"2026-10-14T09:12:00Z\",\"kind\":\"Sample kind\"}",
 	"approval.preference_changed":               "{\"kind\":\"Sample kind\"}",
@@ -4013,7 +4019,7 @@ var PublicEventSamples = map[string]string{
 	"onboarding.state_changed":                  "{\"completed\":true,\"connect_skipped\":true,\"path\":\"Sample path\",\"step\":\"Sample step\",\"user_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"version\":1,\"voice_skipped\":true}",
 	"passport.revoked":                          "{\"by\":\"0190a7f2-0000-7000-8000-000000000010\",\"passport_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"pipeline.archived":                         "{}",
-	"pipeline.created":                          "{\"is_default\":true,\"name\":\"Sample name\",\"stages\":[{\"name\":\"Sample name\",\"position\":1,\"semantic\":\"Sample semantic\"}]}",
+	"pipeline.created":                          "{\"deal_name_template\":\"Sample deal name template\",\"is_default\":true,\"name\":\"Sample name\",\"stages\":[{\"name\":\"Sample name\",\"position\":1,\"semantic\":\"Sample semantic\"}]}",
 	"pipeline.updated":                          "{\"changed_fields\":{}}",
 	"project.archived":                          "{}",
 	"project.created":                           "{\"company_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"key\":\"Sample key\",\"name\":\"Sample name\",\"owner_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"phase\":\"Sample phase\"}",

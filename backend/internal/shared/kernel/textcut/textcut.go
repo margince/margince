@@ -62,3 +62,42 @@ func RunesMarked(s string, limit int, marker string) string {
 	}
 	return s
 }
+
+// HeadTail keeps the opening and the closing of a text within limit runes and
+// marks the gap. A message often ends with its request and its writer's name.
+func HeadTail(s string, limit int) string {
+	runes := []rune(s)
+	if len(runes) <= limit {
+		return s
+	}
+	tail := limit / 3
+	return Runes(s, limit-tail-1) + "…" + string(runes[len(runes)-tail:])
+}
+
+// WithFocus keeps both ends and the passage around a byte offset in the
+// same rune budget. Each visible gap costs one rune.
+func WithFocus(s string, limit, offset int) string {
+	if limit <= 0 {
+		return ""
+	}
+	if offset < 0 || offset >= len(s) || limit < 12 {
+		return HeadTail(s, limit)
+	}
+	runes := []rune(s)
+	if len(runes) <= limit {
+		return s
+	}
+	focus := utf8.RuneCountInString(s[:offset])
+	head, tail := limit*3/5, max(1, limit/12)
+	middle := limit - head - tail - 2
+	start := focus - middle/2
+	end := start + middle
+	switch {
+	case start <= head:
+		return string(runes[:limit-tail-1]) + "…" + string(runes[len(runes)-tail:])
+	case end >= len(runes)-tail:
+		return string(runes[:head]) + "…" + string(runes[len(runes)-(limit-head-1):])
+	default:
+		return string(runes[:head]) + "…" + string(runes[start:end]) + "…" + string(runes[len(runes)-tail:])
+	}
+}

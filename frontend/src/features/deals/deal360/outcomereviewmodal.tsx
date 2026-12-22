@@ -6,6 +6,7 @@ import {
   Modal,
   Textarea,
 } from "../../../design-system/atoms";
+import { DialogCancel } from "../../../design-system/dialogcancel";
 import { ErrorLine } from "../../../design-system/errorline";
 import { Heading } from "../../../design-system/heading";
 import { useFieldFaults } from "../../../design-system/savepage";
@@ -241,9 +242,13 @@ export function OutcomeReviewModal({
         <ErrorLine error={create.error} />
       </div>
       <div className="actions">
-        <Button variant="ghost" onClick={close} disabled={create.isPending}>
+        <DialogCancel
+          variant="ghost"
+          onClose={close}
+          disabled={create.isPending}
+        >
           {t("deals.cancel")}
-        </Button>
+        </DialogCancel>
         <Button onClick={() => void submit()} disabled={create.isPending}>
           {t("outcomeReview.save")}
         </Button>

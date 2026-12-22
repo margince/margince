@@ -16,6 +16,23 @@ it("loads the chosen language without loading the other dictionaries", async () 
   expect(loadedCatalogs.has("vi")).toBe(true);
 });
 
+it("marks the complete dictionary once it is in place, and not the initial copy", async () => {
+  vi.resetModules();
+  performance.clearMarks();
+  const { completeCopyMark, loadEssentialLocale, loadLocale } = await import(
+    "./catalogs"
+  );
+  const marked = () =>
+    performance.getEntriesByName(completeCopyMark("de"), "mark").length;
+  await loadEssentialLocale("de");
+  expect(marked()).toBe(0);
+  await loadLocale("de");
+  expect(marked()).toBe(1);
+  expect(
+    performance.getEntriesByName(completeCopyMark("en"), "mark"),
+  ).toHaveLength(0);
+});
+
 // `use()` reads a settled load without suspending only if it is marked so, and
 // a replayed render needs the same object it suspended on.
 it("hands back one settled load per dictionary once it has arrived", async () => {

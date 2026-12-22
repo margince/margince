@@ -162,8 +162,8 @@ func TestTheClassifyPassRestampsAStaleDeclineOnce(t *testing.T) {
 		if err := classifier.RunWorkspace(ctx, 0); err != nil {
 			t.Fatalf("pass %d: %v", pass, err)
 		}
-		if brain.withheld != 2 {
-			t.Fatalf("after pass %d the message had been sent %d times, want 2 — its batch and itself, once", pass, brain.withheld)
+		if brain.withheld != 1 {
+			t.Fatalf("after pass %d the message had been sent %d times, want one attempt across both passes", pass, brain.withheld)
 		}
 	}
 	if got := declinedUnder(t, e, hostile, "capture_label_declined_ruleset"); got != capturelabel.Ruleset {

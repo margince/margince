@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -20,7 +20,7 @@ import (
 // a seat the reader may not see.
 func TestTheAccountCommitteeCountsOnlyCurrentSeats(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 	deal := ids.From[ids.DealKind](e.SeedOpenDealOn(t, "Fleet renewal", company))

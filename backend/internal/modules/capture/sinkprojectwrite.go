@@ -58,7 +58,7 @@ func linkActivityToProject(ctx context.Context, tx pgx.Tx, activityID ids.Activi
 	if err := storekit.LockLastActivityTargets(ctx, tx, storekit.LastActivityTargets{Projects: []ids.UUID{projectID}}); err != nil {
 		return fmt.Errorf("capture: %w", err)
 	}
-	if err := auth.EnsureLinkTarget(ctx, tx, string(datasource.EntityProject), projectID); err != nil {
+	if err := auth.HoldLiveAnchor(ctx, tx, string(datasource.EntityProject), projectID); err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
 			return nil
 		}
@@ -81,32 +81,8 @@ type projectFiling struct {
 	rung    string
 }
 
-// stampTheProjectOnTheRow stamps whatever project the activity is actually
-// filed under, for a call that wrote no link.
-//
-// Two callers reach it and both are repairs. One is a zero proposal for an
-// activity already filed. The other is a filing write that landed nothing
-// because a link was there. Nothing enforces that whoever filed a link also
-// stamped it, which is why the stamp migration carries a backfill. A missed stamp leaves a
-// Handelsbrief an erasure destroys, and a repeated one is a no-op.
-//
-// It re-reads rather than trusting the project the caller proposed. The two can
-// differ: a human relink landing between the ladder's read and the insert wins
-// the row and the ON CONFLICT discards our choice — and stamping the discarded
-// one would write retention evidence for a project that does not own the
-// activity, which is worse than the missed stamp above. At most one project
-// link exists per activity (uq_activity_link_project), so there is exactly one
-// answer to read.
-//
-// The race is what produces that divergence. The sink's own guard reads the
-// filing before it proposes anything, so on the sequential path an already-filed
-// activity proposes a zero project and this branch simply repairs the stamp.
-// The re-read is here for the concurrent path instead, and it sits in
-// linkActivityToProject — where the insert that can lose the row already is —
-// rather than at either call site.
-//
-// Nothing else runs: no version bump and no audit row, because nothing changed
-// about where the activity is filed.
+// A concurrent relink can win the insert. Repair the retention stamp on
+// the project that holds the activity, even if capture proposed another.
 func stampTheProjectOnTheRow(
 	ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, stamp StampProjectCorrespondence,
 ) error {
@@ -115,8 +91,6 @@ func stampTheProjectOnTheRow(
 		SELECT project_id FROM activity_link
 		 WHERE activity_id = $1 AND entity_type = 'project'`, activityID).Scan(&linked)
 	if errors.Is(err, pgx.ErrNoRows) {
-		// The conflict was not a project link, or nothing is filed — nothing to
-		// stamp, and nothing to guess at.
 		return nil
 	}
 	if err != nil {
@@ -125,10 +99,7 @@ func stampTheProjectOnTheRow(
 	if linked == nil {
 		return nil
 	}
-	// Bounded like any other project this file touches. A project the capture
-	// principal may not reach is one it does not file under either, which is the
-	// rule the insert arm already applies.
-	if err := auth.EnsureLinkTarget(ctx, tx, string(datasource.EntityProject), *linked); err != nil {
+	if err := auth.HoldLiveAnchor(ctx, tx, string(datasource.EntityProject), *linked); err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
 			return nil
 		}

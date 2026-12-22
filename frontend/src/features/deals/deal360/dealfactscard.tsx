@@ -11,6 +11,7 @@ import {
 import { formatDayMonthNearYear, formatPercent } from "../../../format/format";
 import { type Locale, type Translator, useLocale, useT } from "../../../i18n";
 import { useCompanyZone } from "../../../lib/companyzone";
+import { probabilityReason } from "../../../lib/dealprobability";
 import { useViewerZone } from "../../../lib/viewerzone";
 import { dealStatements } from "./dealfacts";
 import type { DealStandingInputs } from "./dealstanding";
@@ -22,6 +23,7 @@ type Words = Readonly<{
   locale: Locale;
   zone: string;
   companyZone?: string;
+  stageName?: string;
 }>;
 
 /**
@@ -33,29 +35,21 @@ type Words = Readonly<{
 export function valueOrigins(
   deal: Deal,
   asOf: string,
-  { t, locale, zone, companyZone }: Words,
+  { t, locale, zone, companyZone, stageName }: Words,
 ): { key: string; title: string; sub: string }[] {
   if (deal.status !== "open") {
     return [];
   }
   const out: { key: string; title: string; sub: string }[] = [];
   if (deal.win_probability != null) {
-    const source = deal.win_probability_source;
     out.push({
       key: "probability",
       title: t("deal.value.probability", {
         percent: formatPercent(deal.win_probability / 100, locale),
       }),
       sub:
-        source === "human"
-          ? deal.win_probability_set_by_name
-            ? t("deal.value.probability.human", {
-                name: deal.win_probability_set_by_name,
-              })
-            : t("deal.value.probability.humanUnnamed")
-          : source === "margince"
-            ? t("deal.value.probability.margince")
-            : t("deal.value.probability.stage"),
+        probabilityReason(deal, { t, locale, stageName, editable: false }) ??
+        t("deal.winChance.unavailable"),
     });
   }
   if (deal.expected_close_date && deal.close_date_provisional) {
@@ -93,7 +87,14 @@ export function DealFactsCard({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const companyZone = useCompanyZone();
-  const words = { t, locale, zone, companyZone };
+  const words = {
+    t,
+    locale,
+    zone,
+    companyZone,
+    stageName: inputs.stages.find((stage) => stage.id === inputs.deal.stage_id)
+      ?.name,
+  };
   const statements = dealStatements(inputs.card?.evidence, inputs, words);
   const origins = valueOrigins(inputs.deal, inputs.asOf, words);
   if (statements.length === 0 && origins.length === 0) {

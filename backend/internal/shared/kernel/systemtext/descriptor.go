@@ -242,6 +242,15 @@ func (m *Message) GeneratedParts(subject, body string) []string {
 	return parts
 }
 
+// SubjectBySystem says Margince or its model wrote a subject. That is a
+// sentence of its own, which arrives as the display subject, or prose its model
+// wrote, which arrives as a generated subject part. A subject someone typed or
+// quoted from a message is neither. Every system display states this once, and
+// clients read the answer.
+func SubjectBySystem(displaySubject *string, generatedParts []string) bool {
+	return (displaySubject != nil && *displaySubject != "") || slices.Contains(generatedParts, "subject")
+}
+
 // Displays leaves canonical source fields intact while offering reader text.
 func (m *Message) Displays(subject, body string, lang textlang.Lang) (*string, *string) {
 	if m == nil || m.Version != 1 {
@@ -259,7 +268,7 @@ func Literal(code string) string {
 	return definition.Words.En
 }
 
-var catalog = mergeCatalogs(definitions, approvalDefinitions, projectDefinitions, ownershipDefinitions, noticeDefinitions, operatorDefinitions, timelineDefinitions, automationDefinitions, dealDefinitions, formDefinitions, publicDefinitions, agentDefinitions, nounDefinitions, publicNounDefinitions(), actDefinitions, kindDefinitions)
+var catalog = mergeCatalogs(definitions, approvalDefinitions, projectDefinitions, ownershipDefinitions, mailShareDefinitions, noticeDefinitions, operatorDefinitions, timelineDefinitions, automationDefinitions, dealDefinitions, formDefinitions, publicDefinitions, agentDefinitions, nounDefinitions, publicNounDefinitions(), actDefinitions, kindDefinitions)
 
 func mergeCatalogs(banks ...map[string]Definition) map[string]Definition {
 	out := map[string]Definition{}

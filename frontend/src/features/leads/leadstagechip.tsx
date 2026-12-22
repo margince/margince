@@ -4,6 +4,7 @@
 import { StageChip } from "../../components/stagechip";
 import { leadStatusLabel } from "../../format/leadstatus";
 import { useLocale, useT } from "../../i18n";
+import { nonBuyer } from "../../lib/leadassessment";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useLeadStatusChanges } from "./leadhistory";
 import type { Lead, LeadWriter } from "./leads";
@@ -35,8 +36,13 @@ export function LeadStageChip({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const changes = useLeadStatusChanges(lead);
+  const status = t(leadStatusLabel(lead.status));
+  const stage =
+    nonBuyer(lead) || lead.assessment_status === "dormant"
+      ? t("lead.recordStage", { status })
+      : status;
   return (
-    <StageChip name={t("lead.ladder")} word={t(leadStatusLabel(lead.status))}>
+    <StageChip name={t("lead.ladder")} word={stage}>
       {(close) => (
         <LeadStepper
           lead={lead}

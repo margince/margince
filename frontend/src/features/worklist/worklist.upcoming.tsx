@@ -12,13 +12,13 @@ import { ErrorLine } from "../../design-system/errorline";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { ScrollSentinel } from "../../design-system/scrollsentinel";
 import { useT } from "../../i18n";
+import { rowIdentity } from "../../lib/worklistrouting";
 import { UPCOMING } from "../../lib/worklistviews";
 import { dueRunHeading, dueRuns } from "./worklist.bands";
 import { NO_PICKS } from "./worklist.bulkdone";
 import type { Worklist, WorklistScope } from "./worklist.queries";
 import { loadedQueue, useWorklist } from "./worklist.queries";
 import { QueueRows, type RowContext } from "./worklist.queue";
-import { rowIdentity } from "./worklist.rowidentity";
 import { exactCount } from "./worklistcounts";
 
 /** The section's count, or null when the day holds no upcoming work at all. */

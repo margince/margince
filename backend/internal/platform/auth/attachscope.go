@@ -47,21 +47,20 @@ const (
 // change answers AttachAuthorityError, a 403, because the caller already
 // knows the record exists.
 func EnsureAttachTarget(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {
-	// Visibility first, and it also takes the FOR SHARE lock every caller of
-	// this probe needs before it writes.
-	if err := EnsureLinkTarget(ctx, tx, table, id); err != nil {
-		return err
+	err := EnsureLinkTarget(ctx, tx, table, id)
+	if err == nil {
+		err = ensureWriteAuthority(contentWrite(ctx), tx, table, id)
 	}
-	err := ensureWriteAuthority(contentWrite(ctx), tx, table, id)
-	if errors.Is(err, apperrors.ErrPermissionDenied) {
-		return attachRefusal(ctx, table)
-	}
-	return err
+	return AttachRefusal(ctx, table, err)
 }
 
-// attachRefusal notes the refusal as a row gate's, as refuseRowChange does.
-func attachRefusal(ctx context.Context, table string) error {
-	return RefuseRow(ctx, table, &AttachAuthorityError{Kind: table})
+// AttachRefusal keeps the same answer for a read share whether the row
+// refused the attach at the live lock or at the write check.
+func AttachRefusal(ctx context.Context, table string, err error) error {
+	if errors.Is(err, apperrors.ErrPermissionDenied) {
+		return RefuseRow(ctx, table, &AttachAuthorityError{Kind: table})
+	}
+	return err
 }
 
 // AttachClauseFor is EnsureAttachTarget as a clause, for a list that marks

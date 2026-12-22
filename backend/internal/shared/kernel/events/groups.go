@@ -102,13 +102,6 @@ func Groups() []Group {
 		// an activity lands on it. Its own group: a model call per activity
 		// must never hold up the evidence ledger beside it.
 		{Name: "cg:standing-line", Streams: forEntities(activityStreamEntity), Types: StandingLineTypes},
-		// The model's sentence under a deal on Home, rewritten when the evidence it
-		// was written from changes. The company stream says when an account has a new
-		// owner, who then has its deals on Home. Its own group: a model call per deal must never
-		// hold up the standing or the evidence ledger beside it.
-		// No Types: which events count is the homeadvice package's table, which this
-		// package cannot read.
-		{Name: "cg:home-advice", Streams: forEntities(dealStreamEntity, activityStreamEntity, companyStreamEntity)},
 		{Name: "cg:stage-evidence", Streams: forEntities(dealStreamEntity, activityStreamEntity), Types: StageEvidenceTypes},
 		// Seating on a deal whom its records name. Its own group because
 		// it writes stakeholders and assignments, and a backlog elsewhere must

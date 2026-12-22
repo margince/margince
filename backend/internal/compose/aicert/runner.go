@@ -97,6 +97,10 @@ type RunnerConfig struct {
 	// Parallel is how many runs of one task are in flight at once, default
 	// defaultParallel. One drives them one after another.
 	Parallel int // MARGINCE_AICERT_PARALLEL
+	// TaskThinking sends every task at an admin's per-task thinking level
+	// (ai.TaskOverride.Thinking), the setting production reads for depth.
+	// No binding names it, so its record is an exploration, never a certification.
+	TaskThinking string // MARGINCE_AICERT_THINKING
 	// SiteFilter and ScenarioFilter (a regular expression on the scenario name)
 	// narrow each task to some of its scenarios; see subset.go.
 	SiteFilter     string // MARGINCE_AICERT_SITE
@@ -182,6 +186,9 @@ func Run(ctx context.Context, cfg RunnerConfig, log *slog.Logger) ([]Record, err
 	}
 	if cfg.Parallel, err = parallelOrDefault(cfg.Parallel); err != nil {
 		return nil, err
+	}
+	if err := validateTaskThinking(cfg); err != nil {
+		return nil, fmt.Errorf("aicert: runner: %w", err)
 	}
 	corpus, byTask, subset, err := scenariosToCertify(cfg)
 	if err != nil {
@@ -292,7 +299,11 @@ func runPreflights(ctx context.Context, cfg RunnerConfig, journal *runJournal, b
 // certifyTask runs every scenario for one task over a fresh
 // candidate/judge router pair and folds the outcome into one Record.
 func certifyTask(ctx context.Context, task ai.Task, scenarios []Scenario, census *aitasks.Registry, binding, judgeBinding ai.ProviderConfig, profile ai.Profile, repeats int, log *slog.Logger, hooks *certifyHooks) (Record, error) {
-	candidateCfg, err := ladderForTask("candidate (MARGINCE_AICERT_MODEL, or the rung MARGINCE_AICERT_ROUTING resolved)", binding, candidateRole.profileFor(profile), task)
+	var lane *ai.DecisionsConfig
+	if hooks != nil {
+		lane = hooks.mailLane
+	}
+	candidateCfg, err := candidateRole.ladder(binding, profile, task, lane)
 	if err != nil {
 		return Record{}, err
 	}
@@ -341,6 +352,9 @@ func certifyTask(ctx context.Context, task ai.Task, scenarios []Scenario, census
 		if lanes[i], err = newRunLane(candidateCfg, judgeCfg, candidateExtra, judgeExtra); err != nil {
 			return Record{}, fmt.Errorf("aicert: task %s: %w", task, err)
 		}
+		if hooks != nil && hooks.taskThinking != "" {
+			lanes[i].candidate.SetTaskOverrides(ai.TaskOverrides{task: {Thinking: hooks.taskThinking}})
+		}
 	}
 
 	acc := &taskAccumulation{selfJudgedEveryRun: true}
@@ -356,6 +370,9 @@ func certifyTask(ctx context.Context, task ai.Task, scenarios []Scenario, census
 	rec := buildRecord(task, taskVerdict, acc, profile, promptVersion)
 	rec.CandidateUpstream, rec.JudgeUpstream = ai.UpstreamPreferencesFor(binding), ai.UpstreamPreferencesFor(judgeBinding)
 	rec.ThinkingLevel, rec.SiteThinking = binding.ThinkingLevel, ai.SiteThinkingLevels(binding, task)
+	if hooks != nil {
+		rec.TaskThinking = hooks.taskThinking
+	}
 	rec.JudgeProvider = judgeBinding.Provider
 	return rec, nil
 }

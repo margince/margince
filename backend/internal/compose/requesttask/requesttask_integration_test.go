@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/requesttask"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -24,7 +24,7 @@ import (
 // the contact, assigned to the privacy operator and due on the request's date.
 func TestARequestBecomesADatedTaskForThePrivacyOperator(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	e.WsExec(t, `INSERT INTO role_assignment (user_id, role_id) SELECT $1, id FROM role WHERE key = 'admin'`, e.AdminUser)
 	contact := e.SeedContact(t, "Lan Nguyen", nil)
 	due := time.Date(2026, time.December, 3, 9, 0, 0, 0, time.UTC)

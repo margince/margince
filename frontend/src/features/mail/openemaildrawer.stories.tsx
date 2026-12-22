@@ -79,6 +79,17 @@ export const RecordDrawer: StoryObj = {
             lifecycle: "delivered",
             occurred_at: BASE.occurred_at,
             summary: BASE,
+            mail_attention: {
+              digest: "a".repeat(64),
+              version: 1,
+              category: "work",
+              origin: "machine",
+              reason: "decision",
+              can_correct: true,
+              fresh: true,
+              requests: 1,
+              promises: 0,
+            },
             body: "Können wir Dienstag kurz sprechen?\n\nViele Grüße\nAna",
             from: [
               {
@@ -161,6 +172,17 @@ export const RecordDrawerHeld: StoryObj = {
             lifecycle: "delivered",
             occurred_at: BASE.occurred_at,
             summary: { ...BASE, display_status: "participants" },
+            mail_attention: {
+              digest: "b".repeat(64),
+              version: 2,
+              category: "personal",
+              origin: "human",
+              reason: "corrected",
+              can_correct: false,
+              fresh: false,
+              requests: 0,
+              promises: 0,
+            },
             // Without a thread the server offers no `thread_contribution`,
             // and the control draws nothing.
             thread_key: "brandt-angebot-q4",

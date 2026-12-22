@@ -274,11 +274,6 @@ func obligationsOf(f facts, x standingExtras) ([]obligation, []ids.UUID) {
 		}
 		out = append(out, o)
 	}
-	if met, ok := followUpOwed(f); ok {
-		at := met.SentAt
-		due := dayEnd(f.now, f.loc).Add(-time.Second)
-		out = append(out, obligation{kind: SourceFollowUp, id: met.ActivityID, due: &due, owner: OwnerSeller, at: &at})
-	}
 	if meeting, ok := meetingOwed(f); ok {
 		out = append(out, meeting)
 	}
@@ -292,15 +287,16 @@ func obligationsOf(f facts, x standingExtras) ([]obligation, []ids.UUID) {
 
 // meetingOwed is the booked next meeting; a day-precise one is due at its day's end.
 func meetingOwed(f facts) (obligation, bool) {
-	if f.nextMeeting == nil {
+	meeting, ok := upcomingMeeting(f)
+	if !ok {
 		return obligation{}, false
 	}
-	start := f.nextMeeting.StartsAt
-	hasTime := f.nextMeeting.Precision != activities.PrecisionDay
+	start := meeting.StartsAt
+	hasTime := meeting.Precision != activities.PrecisionDay
 	if !hasTime {
-		start = dayEnd(meetingDay(*f.nextMeeting, f.loc), f.loc).Add(-time.Second)
+		start = dayEnd(meetingDay(meeting, f.loc), f.loc).Add(-time.Second)
 	}
-	return obligation{kind: SourceMeeting, id: f.nextMeeting.ID, due: &start, hasTime: hasTime, owner: OwnerSeller}, true
+	return obligation{kind: SourceMeeting, id: meeting.ID, due: &start, hasTime: hasTime, owner: OwnerSeller}, true
 }
 
 // dayEnd is the first instant after the day t falls on in loc.
@@ -414,9 +410,6 @@ func focusedFacts(f facts, x standingExtras, s Standing) facts {
 	switch cited.Kind {
 	case SourceMeeting:
 		found = f.nextMeeting != nil && f.nextMeeting.ID == cited.ID
-	case SourceFollowUp:
-		met, ok := followUpOwed(f)
-		found = ok && met.ActivityID == cited.ID
 	case SourceTask:
 		for _, task := range x.tasks {
 			if task.ID == cited.ID && task.SourceSystem != activities.EmailRequestTaskSource {

@@ -7,8 +7,9 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import { CONTACT_TABS } from "../../lib/contacttab";
 import {
@@ -231,6 +232,8 @@ describe("a moment action that opens the composer", () => {
   // The steering field's own value, read off the element rather than through a
   // matcher: this file carries no jest-dom, and narrowing beats asserting.
   async function intentValue(): Promise<string> {
+    // The shell imports the composer on the first press.
+    await vi.dynamicImportSettled();
     await screen.findByRole("button", { name: /^Draft (reply|email)$/ });
     const field = await screen.findByRole("textbox", {
       name: /Purpose of the email|Purpose of the reply/,
@@ -512,16 +515,28 @@ describe("which meeting the brief drawer asks about", () => {
       </StoryProviders>,
     );
 
+    const user = userEvent.setup();
     await screen.findByText("Depot walkthrough");
-    const actions = screen.getAllByRole("button", {
-      name: en["contact.meeting.brief"],
-    });
-    // The booked meeting leads the tab and the held one follows it, so the
-    // second verb is the one that used to be unreachable.
-    await userEvent.setup().click(actions[1]);
+    // The held meeting's brief waits in its row's menu, under the booked one.
+    await user.click(
+      screen.getByRole("button", {
+        name: translate("en", "record.moreActionsFor", {
+          subject: "Depot walkthrough",
+        }),
+      }),
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["contact.meeting.readBrief"],
+      }),
+    );
 
     await waitFor(() => expect(asked.length).toBe(1));
     expect(asked).toEqual(["a-held"]);
+    // The drawer is titled for the meeting it was opened on, not generically.
+    expect(
+      await screen.findByRole("heading", { name: "Depot walkthrough" }),
+    ).toBeTruthy();
   });
 
   // The brief is the one drawer another SCREEN sends a reader to, so it is the

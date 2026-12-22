@@ -16,6 +16,7 @@ import { coveredByDialog } from "./dialogfocus";
 import { IconAction } from "./iconaction";
 import type { ListSelection } from "./listcolumn";
 import { SelectionBar } from "./selectionbar";
+import { useDetailTooltip } from "./tooltip";
 
 const NOTHING: ReadonlySet<string> = new Set();
 
@@ -203,11 +204,46 @@ export function PageSelectBox({ all }: Readonly<{ all: SelectAll }>) {
   return (
     <Checkbox
       className="lt-select"
-      label={<span className="sr-only">{t("bulk.selectPage")}</span>}
+      label={t("bulk.selectPage")}
+      labelHidden
       checked={all.page.checked}
       indeterminate={all.page.mixed}
       onChange={all.page.toggle}
     />
+  );
+}
+
+/**
+ * The box's place where no box is drawn, at its size and gap, so the name
+ * beside it starts where a ticked row's does.
+ */
+export function SelectSlot({
+  loading = false,
+  reason,
+  reasonId,
+}: Readonly<{
+  /** The rows are loading: the place pulses with the bones beside it. */
+  loading?: boolean;
+  /** Why the verbs refuse this row: the place's tip, and the text `reasonId` names. */
+  reason?: string;
+  reasonId?: string;
+}>) {
+  const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(
+    reason ?? "",
+    false,
+  );
+  const className = `lt-select lt-select-slot${loading ? " skeleton" : ""}`;
+  if (!reason) {
+    return <span className={className} aria-hidden="true" />;
+  }
+  // The place takes no focus, so the row is what the reason describes.
+  return (
+    <span ref={ref} className={className} {...trigger}>
+      {tip}
+      <span id={reasonId} hidden>
+        {reason}
+      </span>
+    </span>
   );
 }
 
@@ -261,7 +297,12 @@ export function ListBulkBar<Row>({
 }: Readonly<{ selection: ListSelection<Row>; all: SelectAll }>) {
   const t = useT();
   const bar = useRef<HTMLDivElement>(null);
-  useClearOnEscape(bar, all.clear);
+  useClearOnEscape(
+    bar,
+    all.clear,
+    ".lt",
+    ':is(.lt-head, .lt-tools) [aria-expanded="true"]',
+  );
   return (
     <SelectionBar inToolbar barRef={bar}>
       <IconAction
@@ -275,23 +316,25 @@ export function ListBulkBar<Row>({
   );
 }
 
-// Escape clears only while the reader is in this list, or nowhere at all.
-// A menu of the head or toolbar, or a dialog, takes its own Escape first.
-function useClearOnEscape(
+/** Escape clears while focus is inside the `within` region or nowhere, unless an
+ * `openControl` match or a dialog over it takes the key first. */
+export function useClearOnEscape(
   bar: RefObject<HTMLElement | null>,
   clear: () => void,
+  within: string,
+  openControl: string,
 ) {
   const latest = useEffectEvent(clear);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const list = bar.current?.closest(".lt");
+      const region = bar.current?.closest(within);
       if (
         event.key !== "Escape" ||
         event.defaultPrevented ||
-        !list ||
-        !focusIsIn(list) ||
-        list.querySelector(':is(.lt-head, .lt-tools) [aria-expanded="true"]') ||
-        coveredByDialog(list)
+        !region ||
+        !focusIsIn(region) ||
+        region.querySelector(openControl) ||
+        coveredByDialog(region)
       ) {
         return;
       }
@@ -299,10 +342,16 @@ function useClearOnEscape(
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [bar]);
+  }, [bar, within, openControl]);
 }
 
-function focusIsIn(list: Element): boolean {
+function focusIsIn(region: Element): boolean {
   const active = document.activeElement;
-  return active === null || active === document.body || list.contains(active);
+  return active === null || active === document.body || region.contains(active);
+}
+
+export function holdsTicks<Row>(
+  selection: ListSelection<Row> | undefined,
+): selection is ListSelection<Row> {
+  return selection !== undefined && selection.selected.size > 0;
 }

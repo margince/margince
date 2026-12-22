@@ -37,6 +37,9 @@ func workPresentationLines(line writeLine) {
 	line(func(c *Copy) *string { return &c.MailTask }, "Complete the next step", "Nächsten Schritt erledigen", "Hoàn thành bước tiếp theo")
 	line(func(c *Copy) *string { return &c.MailOwner }, "Owner", "Verantwortlich", "Người chịu trách nhiệm")
 	line(func(c *Copy) *string { return &c.MailDue }, "Due", "Fällig", "Đến hạn")
+	line(func(c *Copy) *string { return &c.MailDomainQuestion }, "Which company does %s work for?", "Für welches Unternehmen arbeitet %s?", "%s làm việc cho công ty nào?")
+	line(func(c *Copy) *string { return &c.MailDomainQuestionDomain }, "Which company does %s belong to?", "Zu welchem Unternehmen gehört %s?", "%s thuộc về công ty nào?")
+	line(func(c *Copy) *string { return &c.MailDomainSuggested }, "Suggested company: %s", "Vorgeschlagenes Unternehmen: %s", "Công ty được gợi ý: %s")
 	line(func(c *Copy) *string { return &c.MailDeadline }, "Decision deadline", "Frist", "Hạn quyết định")
 	line(func(c *Copy) *string { return &c.MailAbout }, "About", "Betrifft", "Về")
 	line(func(c *Copy) *string { return &c.MailProposal }, "Proposal", "Vorschlag", "Đề xuất")
@@ -50,6 +53,7 @@ func workPresentationLines(line writeLine) {
 	line(func(c *Copy) *string { return &c.MailPreviewStatus }, "Approval context", "Freigabekontext", "Ngữ cảnh phê duyệt")
 	line(func(c *Copy) *string { return &c.MailTranscriptOf },
 		"a meeting transcript of", "ein Gesprächsprotokoll vom", "bản chép lời cuộc họp ngày")
+	line(func(c *Copy) *string { return &c.MailAISummary }, "AI summary", "KI-Zusammenfassung", "Tóm tắt AI")
 	line(func(c *Copy) *string { return &c.MailReasonRequested },
 		"You were asked to review this proposal.",
 		"Du wurdest gebeten, diesen Vorschlag zu prüfen.",

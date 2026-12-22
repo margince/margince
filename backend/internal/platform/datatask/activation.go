@@ -26,6 +26,12 @@ const paramRevision = "revision"
 // AwaitingReview distinguishes dormant manual work from a paused release correction.
 func (p Progress) AwaitingReview() bool { return p.BlockedReason == ReviewRequired }
 
+// NeverStarted reports manual work nobody has approved or run. A stored row
+// is not a start: the worker writes one when it registers the task.
+func (p Progress) NeverStarted() bool {
+	return p.AwaitingReview() && p.Status == Pending && p.Activation == nil && p.Batches == 0
+}
+
 // ReviewRequest identifies the exact bounded plan a human has inspected.
 type ReviewRequest struct {
 	PreviewToken string          `json:"preview_token,omitempty"`

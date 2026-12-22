@@ -111,13 +111,18 @@ type linkEnd struct {
 // being written. The ends are locked in one order whichever way the link
 // points. Two links between one pair, one each way, would lock crosswise.
 func lockEnds(ctx context.Context, tx pgx.Tx, in NewLink) error {
-	ends := []linkEnd{{in.FromType, in.FromID}, {in.ToType, in.ToID}}
+	target := linkEnd{in.ToType, in.ToID}
+	ends := []linkEnd{{in.FromType, in.FromID}, target}
 	slices.SortFunc(ends, func(a, b linkEnd) int {
 		return cmp.Or(strings.Compare(a.kind, b.kind), strings.Compare(a.id.String(), b.id.String()))
 	})
 	for _, end := range ends {
 		if err := auth.LockSubjectLive(ctx, tx, end.kind, end.id); err != nil {
-			return err
+			refusal := auth.ArchivedOrHidden(ctx, tx, end.kind, end.id, err)
+			if end == target {
+				return auth.AttachRefusal(ctx, end.kind, refusal)
+			}
+			return refusal
 		}
 	}
 	return nil

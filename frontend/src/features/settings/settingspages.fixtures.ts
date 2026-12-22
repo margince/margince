@@ -4,6 +4,7 @@
 import type { components } from "../../api/schema";
 import { CORE_OBJECTS } from "../../format/rbacobjects";
 import { agentClientList } from "../../testing/agent-clients.fixtures";
+import { grantsResponse } from "../../testing/agent-grants.fixtures";
 import { defaultAgentAllowances } from "../../testing/agentallowances.fixtures";
 import { allowance, status } from "../../testing/ai-admin.testkit";
 import { bookingProfile } from "../../testing/book.testkit";
@@ -181,6 +182,7 @@ const NO_OAUTH_APP = (provider: string) => ({
 
 export const UNUSED_INSTALLATION_ROUTES: RouteMap = {
   ...NOTIFICATION_ROUTES,
+  "GET /me/agent-grants": () => grantsResponse("never_asked"),
   "GET /channel-providers/slack/setup": () =>
     jsonResponse({
       configured: false,

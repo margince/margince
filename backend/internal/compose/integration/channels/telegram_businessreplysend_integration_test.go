@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
@@ -196,7 +197,11 @@ func TestTwoLostRepliesWithTheSameWordsTakeOneCopyEach(t *testing.T) {
 func TestACustomerMessageFiledBeforeTheReplyWentStillAwaitsAnAnswer(t *testing.T) {
 	t.Parallel()
 	c := setupTelegramConnected(t)
-	_, _ = c.replyStagedUnsent(t, 880078, "bc-between")
+	_, staged := c.replyStagedUnsent(t, 880078, "bc-between")
+	if err := activities.NewStore(c.DB()).SettleSentBusinessReply(c.adminCtx(t), ids.From[ids.ActivityKind](ids.MustParse(staged)), clocktest.Now(t)); err != nil {
+		t.Fatal(err)
+	}
+	c.assertNativeReplyWork(t, false)
 	c.holdJobs(t, compose.SendEmailArgs{}.Kind(), true)
 
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{SendRegistry: c.sendRegistry()})
@@ -347,7 +352,9 @@ func (c *telegramEnv) teamMember(t *testing.T, team ids.UUID) ids.UUID {
 // admin.
 func (c *telegramEnv) harness(t *testing.T) *integration.Env {
 	t.Helper()
-	return &integration.Env{Pool: c.Pool, WS: c.workspaceID(t), AdminUser: ids.MustParse(c.admin)}
+	env := new(integration.Env)
+	env.Fixture = testworkspace.Fixture{Pool: c.Pool, WS: c.workspaceID(t), AdminUser: ids.MustParse(c.admin)}
+	return env
 }
 
 // readerSeat is a user reading as a member of team.

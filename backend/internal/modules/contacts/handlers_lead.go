@@ -27,8 +27,10 @@ func (h Handlers) ListLeads(w http.ResponseWriter, r *http.Request, params crmco
 		CapturedByKind:  capturedByKindArg(params.CapturedByKind),
 		AiWritten:       params.AiWritten,
 		MinScore:        params.MinScore,
+		ColleagueTest:   params.ColleagueTest,
 		Source:          params.Source,
 		Origin:          params.Origin,
+		LeadFlow:        params.LeadFlow,
 		SLAState:        params.SlaState,
 		Sort:            params.Sort,
 		TagIDs:          uuidArgs(params.TagId),
@@ -352,6 +354,7 @@ func (h Handlers) DisqualifyLead(w http.ResponseWriter, r *http.Request, id crmc
 			in.ReasonID = &reason
 		}
 		in.Note = req.Note
+		in.DormantVersion = req.DormantVersion
 	}
 	lead, err := h.store.DisqualifyLead(r.Context(), pathID[ids.LeadKind](id), in)
 	if err != nil {

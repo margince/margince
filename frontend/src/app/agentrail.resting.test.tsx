@@ -66,6 +66,22 @@ describe("stillNews", () => {
   // The bound is what stops the rail announcing breakfast after lunch, and it
   // is the whole reason this function exists — so it is asserted at the hour
   // rather than only at the extremes.
+  it("retires a superseded review failure and keeps unrelated activity", () => {
+    const base = {
+      kind: "home_review",
+      started_at: "2026-01-02T07:00:00Z",
+      state: "failed",
+    };
+    const recovered = {
+      ...base,
+      state: "done",
+      started_at: "2026-01-02T08:00:00Z",
+    };
+    const other = { ...base, kind: "summarize" };
+    expect(
+      stillNews([base, recovered, other], Date.parse("2026-01-02T08:01:00Z")),
+    ).toEqual([recovered, other]);
+  });
   it("keeps a run from two hours ago and drops one from four", () => {
     const now = 0;
     expect(stillNews([run(2 * HOUR, now)], now)).toHaveLength(1);
@@ -252,13 +268,16 @@ const summary = (agoMs: number) =>
   settledRun("summarize", agoMs, { subject_label: "Sabine Mayer" });
 
 /** Every read the section makes, with the feed answered by the case. */
-function stubRail(recent: readonly AiActivityItem[]) {
+function stubRail(
+  recent: readonly AiActivityItem[],
+  faults: readonly AiActivityItem[] = [],
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (request: Request) => {
       const { pathname } = new URL(request.url);
       if (pathname.endsWith("/me/ai-activity")) {
-        return jsonResponse({ running: [], recent, faults: [] });
+        return jsonResponse({ running: [], recent, faults });
       }
       if (pathname.endsWith("/me")) {
         return jsonResponse(meFixture({ allow: {} }));
@@ -305,6 +324,16 @@ describe("the rail's resting line", () => {
     }
     return seen;
   }
+
+  it("keeps a recovered Home failure out of the rail after the retry leaves recent activity", async () => {
+    steppedClock();
+    stubRail(
+      [summary(2 * MINUTE)],
+      [settledRun("home_review", HOUR, { state: "failed", recovered: true })],
+    );
+    const { container } = mountRail();
+    await waitFor(() => expect(shown(container)).toBe(SUMMARY_LINE));
+  });
 
   it("says a summary that has just landed", async () => {
     steppedClock();

@@ -194,16 +194,9 @@ func NewAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attenti
 	return newAttentionService(pool, svc, now)
 }
 
-// newAttentionServiceCapped binds every lane to the module that owns what it shows.
-//
-// Separate from the handler above so a test can assemble the day through the
-// SAME wiring the route serves. A test that arranged these seams itself would
-// keep passing while the shipped feed lost one — which is the failure the feed's
-// stub-driven unit tests already have, and the reason its producers went so long
-// without a test that reads them end to end.
+// Tests use the route's wiring so an omitted Worklist source fails there too.
 func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock, caps laneScanCaps, cfg ...CaptureConfig) *attention.Service {
 	db := InstallationDB(pool)
-	cards := newDealStatusService(pool, now)
 	waiting := newAttentionWaiting(db)
 	atRisk := attentionAtRisk{
 		lister: quietDealScanCapped(pool, deals.QuietThresholdDays, now, caps.slippingLimit()),
@@ -212,18 +205,19 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 	}
 	// Each suggestion lane and its scroll tail read one store.
 	dealSuggestions, tagSuggestions := suggestionlanes.Deals{Store: deals.NewStore(db, DealsInstallation())}, suggestionlanes.Tags{Store: collections.NewStore(db)}
+	leadStore := newContactsStore(db)
 	return attention.NewService(
 		attentionApprovals{svc: svc},
-		attentionDuplicates{store: newContactsStore(db)},
-		attentionTasks{store: activities.NewStore(db), claims: newContactsStore(db), work: newInquiryWork(db), db: db},
+		attentionDuplicates{store: leadStore},
+		attentionTasks{store: activities.NewStore(db), claims: leadStore, work: newInquiryWork(db), db: db},
 		attentionReceipts{tasks: activities.NewStore(db).WithRecordZone(installationZoneTx), svc: svc, deals: deals.NewStore(db, DealsInstallation())},
 		attentionBriefing{
-			engine:  briefs.NewBriefEngine(pool, newContactsStore(db)).WithWinChances(chances.WinChances),
+			engine:  briefs.NewBriefEngine(pool, leadStore).WithWinChances(chances.WinChances),
 			figures: attentionDealFacts{store: deals.NewStore(db, DealsInstallation())},
 		},
 		nil, // Assigned promises are tasks; taskless claims name no personal owner.
 		atRisk,
-		attentionDecay{pool: pool, store: newContactsStore(db), now: now, caps: caps},
+		attentionDecay{pool: pool, store: leadStore, now: now, caps: caps},
 		attentionMeetings{store: activities.NewStore(db)},
 		attentionFailedEffects{svc: svc},
 		attentionDSRs{store: consent.NewStore(db)},
@@ -235,9 +229,8 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		newAttentionNames(db),
 		now,
 		attention.WithZones(attentionZone(pool), dayrule.ActingReaderZone(pool)),
-		attention.WithMeetingsAwaitingOutcome(attentionMeetingsAwaitingOutcome{store: activities.NewStore(db)}),
 		attention.WithNoticeCases(attentionNoticeCases{store: consent.NewStore(db)}),
-		attention.WithContactCases(attentionContactCases{store: newContactsStore(db)}),
+		attention.WithContactCases(attentionContactCases{store: leadStore}),
 		attention.WithDecisionCensus(caps.decisionCensus),
 	).WithWaiting(waiting).
 		WithWaitingBacklog(waiting).
@@ -260,11 +253,11 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 			store: introductions.NewStore(db, time.Now),
 		}).
 		WithUndelivered(attentionUndelivered{store: comms.NewStore(db, time.Now, activities.NewStore(db))}).
-		WithMachineSender(capture.IsMachineAddress).
+		WithMachineSender(capture.IsMachineAddress).WithPromiseAudience(newAttentionPromiseAudience(pool, activities.NewStore(db))).
 		WithMeetingHorizon(attentionMeetingHorizon{
 			registry: captureHealthRegistry(db), store: activities.NewStore(db),
 		}).
-		WithDomainQuestions(attentionDomainQuestions{store: newContactsStore(db)}).
+		WithDomainQuestions(attentionDomainQuestions{store: leadStore}).
 		WithRecipientSuggestions(attentionRecipientSuggestions(pool, cfg...)).
 		WithBookingHealth(newAttentionBookingHealth(pool, db)).
 		WithDealSuggestions(dealSuggestions).WithDealSuggestionBacklog(dealSuggestions).
@@ -272,13 +265,14 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		WithDealFacts(attentionDealFacts{store: deals.NewStore(db, DealsInstallation())}).
 		WithContactTouch(attentionContactTouch{pool: pool}).
 		WithCompanyTouch(attentionCompanyTouch{pool: pool, now: now}).
-		WithContactEmployers(newContactsStore(db)).
+		WithContactEmployers(leadStore).
 		WithMeetingOrganizers(activities.NewStore(db)).WithMeetingRooms(activities.NewStore(db)).
 		// Cached cards keep queue reads from starting model work.
 		WithDealMoves(attentionDealMoves{cards: newDealMovesStatusService(pool, now)}).
-		WithDealStandings(attentionDealStandings{cards: cards}).
+		WithDealStandings(attentionDealStandings{cards: newDealStatusService(pool, now)}).
 		WithHomeDeals(newHomeDealSource(pool, now)).
 		WithHomeLeads(newHomeLeadSource(pool, now)).
+		WithWebsiteLeads(leadStore).
 		WithHomeChanges(deals.NewStore(db, DealsInstallation())).
 		WithWorkspaceHealth(attention.WorkspaceHealthStores{DB: db, Bookings: newAttentionBookingHealth(pool, db).store, AIWork: aiactivity.NewStore(db), Now: now}).WithOwnMessaging(attention.WorkspaceHealthStores{DB: db, Now: now}).
 		WithBaseMoney(AttentionBaseMoney{Pool: pool}).

@@ -3,8 +3,8 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useAddedNotice } from "../../components/addednotice";
 import { CreateAction, type CreateField } from "../../components/create";
-import { amountField, currencyField } from "../../components/currencyfield";
 import { useDealCreateFields } from "../../components/dealcreatefields";
+import { useProjectCreateForm } from "../../components/projectcreateform";
 import { useOwnerPicker } from "../../components/recordowners";
 import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
@@ -17,7 +17,6 @@ import {
 } from "../../lib/pipelines.queries";
 import { unwrap } from "../../lib/problem";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
-import { useProjectCreateForm } from "../projects/projects.create";
 
 /**
  * NewDealAction opens a deal on THIS company.
@@ -48,10 +47,10 @@ export function NewDealAction({
   const target = useQuery({ ...pipelinesOptions, select: defaultPipelineOf });
   const leading = useLeadingCurrencies();
   const owner = useOwnerPicker(null);
-  const optionalFields = useDealCreateFields(t, owner);
   const pipeline = target.data && translatedPipeline(target.data, locale);
   const open =
     pipeline?.stages?.filter((stage) => stage.semantic === "open") ?? [];
+  const dealFields = useDealCreateFields(owner, open);
   // No pipeline, or none of its stages is open, means there is nowhere for a
   // deal to land. A button that can only fail is worse than no button.
   if (!pipeline || open.length === 0) {
@@ -65,25 +64,8 @@ export function NewDealAction({
       required: true,
       maxLength: TEXT_LIMITS.label,
     },
-    amountField(
-      { key: "amount", label: "create.amount", wireField: "amount_minor" },
-      {
-        currency: (values) => values.currency || leading[0],
-        locale,
-        t,
-        nonNegative: true,
-      },
-    ),
-    currencyField(leading, locale),
-    {
-      key: "stage_id",
-      label: "create.stage",
-      type: "select",
-      required: true,
-      options: open.map((stage) => ({ value: stage.id, label: stage.name })),
-    },
-    ...optionalFields,
-    { key: "expected_close_date", label: "create.expectedClose", type: "date" },
+    ...dealFields.head,
+    ...dealFields.details,
   ];
 
   const createDeal = async (

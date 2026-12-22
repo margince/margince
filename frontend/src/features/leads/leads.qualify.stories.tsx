@@ -3,9 +3,12 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
+import { buyerReview } from "../../testing/leadreview.fixture";
+import { WRITES_RECORDS } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
+  meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
 import { QualifyDialog } from "./leads.qualify";
@@ -63,6 +66,7 @@ function dialog(props: {
 }) {
   return () => {
     installFetchStub({
+      "GET /me": meRoute(WRITES_RECORDS),
       "GET /leads/l-1/promote-preview":
         props.preview ?? (() => jsonResponse({ outcome: "create" })),
       "GET /pipelines": () => jsonResponse(PIPELINES),
@@ -111,6 +115,7 @@ export const EngagedByADayMeeting: Story = {
 
 /** A lead nobody has engaged yet: the same dialog with the deal block
  *  unticked, so qualifying does not quietly open an opportunity. */
+export const ReviewBuyer: Story = { render: dialog({ lead: buyerReview }) };
 export const ContactOnly: Story = {
   render: dialog({ lead: { status: "contacted" } }),
 };

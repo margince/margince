@@ -30,7 +30,7 @@ import (
 
 // seedDealFixtures plants a pipeline, one open stage, a company
 // and n open deals owned by the given user (nil = ownerless).
-func (e *SearchEnv) seedDealFixtures(t *testing.T, n int, owner *ids.UUID) {
+func (e *teamEnv) seedDealFixtures(t *testing.T, n int, owner *ids.UUID) {
 	t.Helper()
 	pipelineID := e.SeedID(t, `INSERT INTO pipeline (id, name, is_default, position) VALUES ($1, 'Sales', true, 0)`)
 	stageID := e.SeedID(t, `INSERT INTO stage (id, pipeline_id, name, position, semantic, win_probability) VALUES ($1, $2, 'Qualify', 0, 'open', 10)`, pipelineID)

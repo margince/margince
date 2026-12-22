@@ -13,7 +13,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/compose/tasktaken"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -38,8 +40,8 @@ var workPerms = principal.Permissions{
 	},
 }
 
-func asSeat(e *integration.Env, user ids.UUID) context.Context {
-	return integration.OnSeat(e.As(user, nil, workPerms), principal.SeatFull)
+func asSeat(e *recordfixture.Env, user ids.UUID) context.Context {
+	return testworkspace.OnSeat(e.As(user, nil, workPerms), principal.SeatFull)
 }
 
 // workWorld is a contact its owner Rep1 holds, with Rep3 holding a write share
@@ -47,13 +49,14 @@ func asSeat(e *integration.Env, user ids.UUID) context.Context {
 // lets them update contacts, so their right over the contact is the row's only
 // question.
 type workWorld struct {
-	e       *integration.Env
+	e       *recordfixture.Env
 	contact ids.UUID
 }
 
 func newWorkWorld(t *testing.T) workWorld {
 	t.Helper()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
+	e.Contacts.WithLeadReview(sellerday.LeadReviewTx, sellerday.LeadOrderTx)
 	e.Activities.WithTaskWork(tasktaken.WorkHook())
 	e.GrantRoleToEach(t, "rep", e.Rep1, e.Rep3)
 	w := workWorld{e: e, contact: e.SeedContact(t, "Ada Example", &e.Rep1)}
@@ -331,7 +334,7 @@ func TestEveryRecordOwnerIsToldOncePerRecordWhateverTheTaskAudience(t *testing.T
 func (w workWorld) fileTaskOn(t *testing.T, by, to ids.UUID, entityType string, record ids.UUID) {
 	t.Helper()
 	assignee := ids.From[ids.UserKind](to)
-	giver := integration.OnSeat(w.e.As(by, nil, assigneePerms), principal.SeatFull)
+	giver := testworkspace.OnSeat(w.e.As(by, nil, assigneePerms), principal.SeatFull)
 	_, _, err := w.e.Activities.LogActivity(giver, activities.LogActivityInput{
 		Kind: "task", Subject: new("Call Ada back"), Source: provenance.RecordSourceManual, AssigneeID: &assignee,
 		Links: []activities.ActivityLinkInput{{EntityType: entityType, EntityID: record}},
@@ -365,8 +368,8 @@ func TestATaskRightNeverChangesWhoOwnsTheRecordOrRetiresIt(t *testing.T) {
 	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
-	b := integration.OnSeat(e.As(e.Rep2, nil, assigneePerms), principal.SeatFull)
-	pipeline, open, _ := integration.DealFixture(t, e)
+	b := testworkspace.OnSeat(e.As(e.Rep2, nil, assigneePerms), principal.SeatFull)
+	pipeline, open, _ := recordfixture.DealFixture(t, e)
 	deal := ids.From[ids.DealKind](e.SeedDeal(t, "Harbor renewal", pipeline, open, &e.Rep1))
 	w.shareWrite(t, "deal", deal.UUID, e.Rep3)
 	project, err := e.Projects.CreateProject(e.Admin(), projects.CreateProjectInput{Name: "Rollout", CompanyID: ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1)), Source: provenance.RecordSourceManual, OwnerID: new(ids.From[ids.UserKind](e.Rep1))})
@@ -408,7 +411,7 @@ var ownerCleared = []string{"owner_id"}
 func (w workWorld) taskedRecords(t *testing.T) map[string]ids.UUID {
 	t.Helper()
 	e := w.e
-	pipeline, open, _ := integration.DealFixture(t, e)
+	pipeline, open, _ := recordfixture.DealFixture(t, e)
 	owner := new(ids.From[ids.UserKind](e.Rep1))
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	lead, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{FullName: new("Bo Example"), Source: "manual", OwnerID: owner})
@@ -436,7 +439,7 @@ func TestATaskRightEditsEveryRecordTypeButNeverClearsItsOwner(t *testing.T) {
 	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
-	b := integration.OnSeat(e.As(e.Rep2, nil, assigneePerms), principal.SeatFull)
+	b := testworkspace.OnSeat(e.As(e.Rep2, nil, assigneePerms), principal.SeatFull)
 	r := w.taskedRecords(t)
 	note := new("Spoke on Monday")
 
@@ -641,7 +644,7 @@ func TestAnAssigneeReadsAnOwnerlessRecordTheTaskReaches(t *testing.T) {
 		t.Fatalf("creating the lead: %v", err)
 	}
 	assignee := ids.From[ids.UserKind](e.Rep2)
-	admin := integration.OnSeat(e.As(e.AdminUser, nil, integration.AdminPerms), principal.SeatFull)
+	admin := testworkspace.OnSeat(e.As(e.AdminUser, nil, testworkspace.AdminPerms), principal.SeatFull)
 	if _, _, err := e.Activities.LogActivity(admin, activities.LogActivityInput{
 		Kind: "task", Subject: new("Qualify Bo"), Source: provenance.RecordSourceManual, AssigneeID: &assignee,
 		Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: ids.UUID(lead.Id)}},
@@ -651,7 +654,7 @@ func TestAnAssigneeReadsAnOwnerlessRecordTheTaskReaches(t *testing.T) {
 	if got := e.WsCount(t, `SELECT count(*) FROM activity_link WHERE lead_id = $1 AND work_given_by IS NOT NULL`, ids.UUID(lead.Id)); got != 1 {
 		t.Fatalf("%d links carry the giver, want 1", got)
 	}
-	b := integration.OnSeat(e.As(e.Rep2, nil, assigneePerms), principal.SeatFull)
+	b := testworkspace.OnSeat(e.As(e.Rep2, nil, assigneePerms), principal.SeatFull)
 
 	if _, err := e.Contacts.GetLead(b, ids.From[ids.LeadKind](ids.UUID(lead.Id)), storekit.LiveOnly); err != nil {
 		t.Fatalf("the assignee reading the lead: %v", err)
@@ -697,7 +700,7 @@ func TestAnAssigneeReadsTheFiguresOfADealTheTaskLetsThemEdit(t *testing.T) {
 	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
-	pipeline, open, _ := integration.DealFixture(t, e)
+	pipeline, open, _ := recordfixture.DealFixture(t, e)
 	deal := e.SeedDeal(t, "Harbor renewal", pipeline, open, &e.Rep1)
 	e.WsExec(t, `UPDATE deal SET amount_minor = 250000, currency = 'EUR' WHERE id = $1`, deal)
 	w.shareWrite(t, "deal", deal, e.Rep3)
@@ -707,7 +710,7 @@ func TestAnAssigneeReadsTheFiguresOfADealTheTaskLetsThemEdit(t *testing.T) {
 	perms.Objects["pipeline"] = principal.ObjectGrant{Read: true}
 	perms.Objects["installation_settings"] = principal.ObjectGrant{Read: true}
 	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority}}
-	b := integration.OnSeat(e.As(e.Rep2, nil, perms), principal.SeatFull)
+	b := testworkspace.OnSeat(e.As(e.Rep2, nil, perms), principal.SeatFull)
 
 	figures, err := e.Deals.Figures(b, []ids.UUID{deal})
 	if err != nil {
@@ -734,18 +737,18 @@ func TestATaskRightOffersNoDealRoomWriteOrPreview(t *testing.T) {
 	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
-	pipeline, open, _ := integration.DealFixture(t, e)
+	pipeline, open, _ := recordfixture.DealFixture(t, e)
 	deal := ids.From[ids.DealKind](e.SeedDeal(t, "Harbor renewal", pipeline, open, &e.Rep1))
 	w.shareWrite(t, "deal", deal.UUID, e.Rep3)
 	w.fileTaskOn(t, e.Rep3, e.Rep2, "deal", deal.UUID)
 	rooms := dealrooms.NewStore(e.DB())
-	owner := integration.OnSeat(e.As(e.Rep1, nil, roomPerms), principal.SeatFull)
+	owner := testworkspace.OnSeat(e.As(e.Rep1, nil, roomPerms), principal.SeatFull)
 	room, err := rooms.CreateRoom(owner, dealrooms.CreateRoomInput{DealID: deal, Title: "Harbor renewal", Source: "manual"})
 	if err != nil {
 		t.Fatalf("opening the room: %v", err)
 	}
 	roomID := ids.From[ids.DealRoomKind](ids.UUID(room.Id))
-	assignee := integration.OnSeat(e.As(e.Rep2, nil, roomPerms), principal.SeatFull)
+	assignee := testworkspace.OnSeat(e.As(e.Rep2, nil, roomPerms), principal.SeatFull)
 
 	read, err := rooms.GetRoom(assignee, roomID)
 	if err != nil {

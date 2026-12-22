@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
@@ -68,13 +68,13 @@ type filedForward struct {
 }
 
 // adminRow scans one row of query into dest.
-func adminRow(e *integration.SearchEnv, query string, args []any, dest ...any) error {
+func adminRow(e *testworkspace.TwoTeams, query string, args []any, dest ...any) error {
 	return database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), query, args...).Scan(dest...)
 	})
 }
 
-func forwardOf(t *testing.T, e *integration.SearchEnv, sourceID string) filedForward {
+func forwardOf(t *testing.T, e *testworkspace.TwoTeams, sourceID string) filedForward {
 	t.Helper()
 	var out filedForward
 	err := adminRow(e, `
@@ -92,7 +92,7 @@ func forwardOf(t *testing.T, e *integration.SearchEnv, sourceID string) filedFor
 }
 
 // authorOf is the seat the message's From row names.
-func authorOf(t *testing.T, e *integration.SearchEnv, activity ids.UUID) ids.UUID {
+func authorOf(t *testing.T, e *testworkspace.TwoTeams, activity ids.UUID) ids.UUID {
 	t.Helper()
 	var author ids.UUID
 	if err := adminRow(e, `SELECT user_id FROM activity_participant WHERE activity_id = $1 AND role = 'from'`,
@@ -268,7 +268,7 @@ func TestAForwardKeepsTheOriginalThreadsPrivateVerdict(t *testing.T) {
 // assertNoExchange checks that a forward counts as nobody writing to the
 // customer. It waits on no answer and reads as nobody's move. It leaves the
 // customer's last exchange empty.
-func assertNoExchange(t *testing.T, e *integration.SearchEnv, forward ids.UUID) {
+func assertNoExchange(t *testing.T, e *testworkspace.TwoTeams, forward ids.UUID) {
 	t.Helper()
 	reader := humanWithScopes(e, e.Rep1, nil)
 	later := captureNow.AddDate(0, 0, 7)

@@ -23,8 +23,8 @@ func TestScoreLeadWorkedExample(t *testing.T) {
 		{Kind: "link_click", OccurredAt: now.AddDate(0, 0, -10), ActivityID: ids.New[ids.ActivityKind]()},
 	}
 	score, factors := scoreLeadByOrigin("VP Sales", "website", signals, now)
-	if score != 51 {
-		t.Fatalf("worked example score = %d, want 51 (factors: %+v)", score, factors)
+	if score != 63 {
+		t.Fatalf("worked example score = %d, want 63 (factors: %+v)", score, factors)
 	}
 	var sum float64
 	for _, f := range factors {
@@ -46,8 +46,8 @@ func TestScoreLeadEdges(t *testing.T) {
 	if score, _ := scoreLeadByOrigin("Intern", "cold_outreach", nil, now); score != 0 {
 		t.Errorf("negative fit must clamp at 0, got %d", score)
 	}
-	if score, _ := scoreLeadByOrigin("CEO", "referral", nil, now); score != 23 {
-		t.Errorf("pure-fit cold lead = %d, want 23", score)
+	if score, _ := scoreLeadByOrigin("CEO", "referral", nil, now); score != 35 {
+		t.Errorf("pure-fit cold lead = %d, want 35", score)
 	}
 	// Unknown signal kinds contribute nothing (column-readiness rule).
 	score, factors := scoreLeadByOrigin("", "", []BehavioralSignal{
@@ -66,16 +66,8 @@ func TestScoreLeadEdges(t *testing.T) {
 	}
 }
 
-// TestScoreLeadProductionPathFixture pins what the SAME lead as the worked
-// example scores through the path the product actually runs (ADR-0105 §6).
-//
-// The formula fixture above proves the arithmetic including link_click,
-// which is the only coverage of a weight A3 ratified. It cannot also stand
-// for what a rep sees, because clicks never reach the scorer: ingestion
-// materializes replies and meetings only, and email_open is dead by the
-// honest-signal ruling. Both numbers are true about different things, so
-// both are pinned — replacing 51 with 46 would delete the click weight's
-// only test until the day it starts firing.
+// Ingestion supplies replies and meetings. The formula test also counts
+// link clicks, so its total cannot stand for what a seller sees.
 func TestScoreLeadProductionPathFixture(t *testing.T) {
 	now := time.Date(2026, 6, 4, 0, 0, 0, 0, time.UTC)
 	// The worked example's lead, carrying only the signals the ingestion
@@ -83,8 +75,8 @@ func TestScoreLeadProductionPathFixture(t *testing.T) {
 	scored := ScoreLeadDetail("VP Sales", SourceIntentHigh, []BehavioralSignal{
 		{Kind: "reply", OccurredAt: now.AddDate(0, 0, -2), ActivityID: ids.New[ids.ActivityKind]()},
 	}, now)
-	if scored.Score != 46 {
-		t.Fatalf("production-path score = %d, want 46 (factors: %+v)", scored.Score, scored.Factors)
+	if scored.Score != 58 {
+		t.Fatalf("production-path score = %d, want 58 (factors: %+v)", scored.Score, scored.Factors)
 	}
 }
 

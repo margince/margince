@@ -6,6 +6,7 @@ import { Badge, Button, Field } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Checkbox, Textarea } from "../../design-system/field";
 import { refuseUnreadableField } from "../../design-system/formvalidity";
@@ -182,9 +183,9 @@ export function GoalEditor({
       {failed && <ErrorLine error={failed} />}
       <div className="goal-actions">
         {onCancel && (
-          <Button variant="link" onClick={onCancel}>
+          <DialogCancel variant="link" onClose={onCancel}>
             {t("reporting.cancel")}
-          </Button>
+          </DialogCancel>
         )}
         {plan.published && (
           <Button variant="ghost" onClick={() => setConfirming("withdraw")}>

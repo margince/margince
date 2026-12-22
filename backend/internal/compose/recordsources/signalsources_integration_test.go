@@ -12,9 +12,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -22,13 +24,13 @@ import (
 // check existed: the producer's name, or a client's free text, in source.
 func olderSignal(t *testing.T, owner *pgx.Conn, kind, summary, source string) ids.UUID {
 	t.Helper()
-	return integration.SeedBeforeSourceCheck(t, owner, "signal",
+	return testdb.SeedBeforeSourceCheck(t, owner, "signal",
 		`INSERT INTO signal (id, kind, resolution_state, summary, source, captured_by)
 		 VALUES ($1, $2, 'unresolved', $3, $4, 'system:x')`, kind, summary, source)
 }
 
 // signalOrigin reads a signal's channel and its producer, empty when it has none.
-func signalOrigin(t *testing.T, e *integration.Env, id ids.UUID) [2]string {
+func signalOrigin(t *testing.T, e *recordfixture.Env, id ids.UUID) [2]string {
 	t.Helper()
 	return [2]string{
 		e.WsScalar(t, `SELECT source FROM signal WHERE id = $1`, id),
@@ -40,8 +42,8 @@ func signalOrigin(t *testing.T, e *integration.Env, id ids.UUID) [2]string {
 // client's free text names no producer, and lands on api with none.
 func TestTheTaskMovesAnOlderSignalsProducerIntoSourceSystem(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	want := map[ids.UUID][2]string{
 		olderSignal(t, owner, "ghosted_thread", "No reply", "signal-scan"):         {"automation", "signal-scan"},
 		olderSignal(t, owner, "funding", "Raised a round", "site-newsroom"):        {"automation", "site-newsroom"},
@@ -91,8 +93,8 @@ func TestTheTaskMovesAnOlderSignalsProducerIntoSourceSystem(t *testing.T) {
 // reached still names the scan in source, and a reader must find it there.
 func TestAScanReaderFindsAnOlderSignalBeforeTheTaskHasRun(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	scanned := olderSignal(t, owner, "ghosted_thread", "No reply for 15 days", "signal-scan")
 	filed := olderSignal(t, owner, "ghosted_thread", "No reply for 15 days", "analyst-note")
 
@@ -127,8 +129,8 @@ func TestAScanReaderFindsAnOlderSignalBeforeTheTaskHasRun(t *testing.T) {
 // triage before the task has run goes through, and moves the producer too.
 func TestATriageBeforeTheTaskMovesAnOlderSignalOntoItsChannel(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	unit := olderSignal(t, owner, "ext:billing:paid_late", "Paid late", "billing")
 	client := olderSignal(t, owner, "risk", "Budget freeze", "analyst-note")
 	for _, id := range []ids.UUID{unit, client} {
@@ -148,7 +150,7 @@ func TestATriageBeforeTheTaskMovesAnOlderSignalOntoItsChannel(t *testing.T) {
 // A new scan finding is written on its channel with its producer beside it.
 func TestANewScanFindingNamesItsChannelAndItsProducer(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := e.SeedCompany(t, "Quiet Co", nil)
 	ctx := systemCtx(e)
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {

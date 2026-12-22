@@ -14,6 +14,7 @@ import {
   TextInput,
 } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryStates } from "../../design-system/querystates";
@@ -401,9 +402,9 @@ function BudgetEditor({
           >
             {t("aiAdmin.save")}
           </Button>
-          <Button disabled={busy} onClick={onClose}>
+          <DialogCancel disabled={busy} onClose={onClose}>
             {t("aiAdmin.cancel")}
-          </Button>
+          </DialogCancel>
         </>
       }
     />

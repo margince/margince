@@ -29,7 +29,7 @@ import (
 // seedStarterAutomations enrolls the starter instances the way the
 // workspace bootstrap does — the engine fires nothing for a workspace
 // with no enabled automation rows (B-E15.4 gating).
-func seedStarterAutomations(t *testing.T, e *SearchEnv) {
+func seedStarterAutomations(t *testing.T, e *teamEnv) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return automation.SeedStarterAutomationsTx(context.Background(), tx)
@@ -43,7 +43,7 @@ func seedStarterAutomations(t *testing.T, e *SearchEnv) {
 // instance — authorable but NOT one of the six seedStarterAutomations
 // enrolls (automations_catalog.go's Catalog doc), so a suite exercising
 // its own Match semantic must enable it explicitly.
-func enableStageChangeCreateTask(t *testing.T, e *SearchEnv) {
+func enableStageChangeCreateTask(t *testing.T, e *teamEnv) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
@@ -60,7 +60,7 @@ func enableStageChangeCreateTask(t *testing.T, e *SearchEnv) {
 // enableLeadRouting inserts an ENABLED assign_lead_owner instance with
 // the given routing params — the configured state seedStarterAutomations
 // leaves for an admin to fill in (an unconfigured pool routes nobody).
-func enableLeadRouting(t *testing.T, e *SearchEnv, params map[string]any) {
+func enableLeadRouting(t *testing.T, e *teamEnv, params map[string]any) {
 	t.Helper()
 	paramsJSON, err := json.Marshal(params)
 	if err != nil {
@@ -80,7 +80,7 @@ func enableLeadRouting(t *testing.T, e *SearchEnv, params map[string]any) {
 
 func TestWorkflowRouteLeadAssignsExactlyOnce(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	enableLeadRouting(t, e, map[string]any{"owners": []string{e.Rep1.String()}})
 	leadID := e.SeedID(t, `INSERT INTO lead (id, full_name, source, captured_by) VALUES ($1, 'Fresh Lead', 'manual', 'human:x')`)
 	engine := compose.NewWorkflowEngine(e.DB())
@@ -151,7 +151,7 @@ func TestWorkflowRouteLeadAssignsExactlyOnce(t *testing.T) {
 // on the very next event (no cache) with its params applied.
 func TestWorkflowEngineHonorsAutomationInstances(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	engine := compose.NewWorkflowEngine(e.DB())
 
 	dispatch := func(leadID ids.UUID) {
@@ -232,7 +232,7 @@ func TestWorkflowEngineHonorsAutomationInstances(t *testing.T) {
 
 func TestWorkflowStageChangeMatchGuardsSemantic(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	seedStarterAutomations(t, e)
 	// stage_change_create_task is authorable but not one of the six
 	// seeded templates (automations_catalog.go's Catalog doc) — this

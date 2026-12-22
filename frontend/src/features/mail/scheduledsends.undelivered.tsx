@@ -2,14 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { TriangleAlert } from "lucide-react";
 import { api } from "../../api/client";
-import { Button } from "../../design-system/atoms";
+import { Button, OverflowMenu } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { emailPresentationKey, isTimelineRead } from "../../lib/activitykeys";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import type { ScheduledSend } from "./scheduledqueue";
+import { Named, RowNote } from "./scheduledsends.parts";
 
 /**
  * A fired message whose delivery has not begun the handover to the provider.
@@ -37,7 +39,7 @@ export function offersTryAgain(send: ScheduledSend): boolean {
  * The server lets the caller stop this message: no attempt began the handover,
  * so the provider cannot hold it yet.
  */
-export function offersCancel(send: ScheduledSend): boolean {
+function offersCancel(send: ScheduledSend): boolean {
   return send.can_cancel_delivery === true;
 }
 
@@ -50,30 +52,27 @@ export function isStoppedBeforeSending(send: ScheduledSend): boolean {
 }
 
 /** Says the message has not left and which attempt Margince is on. */
-export function UndeliveredLine({
-  send,
-  className,
-}: Readonly<{ send: ScheduledSend; className?: string }>) {
+export function UndeliveredLine({ send }: Readonly<{ send: ScheduledSend }>) {
   const t = useT();
   const { locale } = useLocale();
   const attempts = send.delivery_attempts ?? 0;
   const max = send.delivery_max_attempts;
   return (
-    <p className={className ?? "scheduledsends-held"}>
+    <RowNote icon={TriangleAlert} tone="warning">
       {attempts > 0 && max !== undefined
         ? t("sched.notSentYet", {
             attempt: formatNumber(attempts, locale),
             max: formatNumber(max, locale),
           })
         : t("sched.notSentYetFirst")}
-    </p>
+    </RowNote>
   );
 }
 
 /**
- * Try again now, and Cancel sending while no attempt began the handover. Once
- * the provider may hold the message, stopping it would archive a sent mail.
- * Stopping archives the saved copy, so the timelines read again.
+ * Try again now, and Cancel sending behind the menu while no attempt began the
+ * handover. Once the provider may hold the message, stopping it would archive a
+ * sent mail. Stopping archives the saved copy, so the timelines read again.
  */
 export function UndeliveredVerbs({
   send,
@@ -94,10 +93,10 @@ export function UndeliveredVerbs({
     }
   };
   const retry = useMutation({
-    mutationFn: async () =>
+    mutationFn: async ({ id }: Readonly<{ id: string }>) =>
       unwrap(
         await api.POST("/scheduled-sends/{id}/retry-delivery", {
-          params: { path: { id: send.id } },
+          params: { path: { id } },
         }),
         t,
       ),
@@ -106,10 +105,10 @@ export function UndeliveredVerbs({
     onSettled: refresh,
   });
   const stop = useMutation({
-    mutationFn: async () =>
+    mutationFn: async ({ id }: Readonly<{ id: string }>) =>
       unwrap(
         await api.POST("/scheduled-sends/{id}/cancel-delivery", {
-          params: { path: { id: send.id } },
+          params: { path: { id } },
         }),
         t,
       ),
@@ -118,27 +117,35 @@ export function UndeliveredVerbs({
     onSettled: refresh,
   });
   return (
-    <div className="scheduledsends-verbs">
+    <>
       <Button
         variant="primary"
         pending={retry.isPending}
-        onClick={() => retry.mutate()}
+        onClick={() => retry.mutate({ id: send.id })}
       >
-        <span aria-hidden>{t("sched.retryNow")}</span>
-        <span className="sr-only">{t("sched.retryNowFor", { subject })}</span>
+        <Named
+          word={t("sched.retryNow")}
+          name={t("sched.retryNowFor", { subject })}
+        />
       </Button>
       {offersCancel(send) && (
-        <Button
-          variant="danger"
+        <OverflowMenu
+          label={t("table.rowActions", { name: subject })}
+          glyphs="action"
           pending={stop.isPending}
-          onClick={() => stop.mutate()}
         >
-          <span aria-hidden>{t("sched.cancelSending")}</span>
-          <span className="sr-only">
-            {t("sched.cancelSendingFor", { subject })}
-          </span>
-        </Button>
+          <Button
+            action="cancel"
+            variant="danger"
+            onClick={() => stop.mutate({ id: send.id })}
+          >
+            <Named
+              word={t("sched.cancelSending")}
+              name={t("sched.cancelSendingFor", { subject })}
+            />
+          </Button>
+        </OverflowMenu>
       )}
-    </div>
+    </>
   );
 }

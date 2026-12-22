@@ -35,12 +35,12 @@ func (s Server) searchSummary(ctx context.Context) (crmcontracts.HealthSource, [
 		source.Condition, source.Code = healthWaitingHuman, "search_reindex"
 	}
 	if source.Condition == healthUnknown {
-		return source, nil, nil
+		err := s.embedReindexHandlers.engine.store.PassIfIndexChecked(ctx, report.ConfiguredIdentity, &source)
+		return source, nil, err
 	}
 	f := healthFinding(source, source.Code, source.Condition, report.EntitiesPending, "records")
 	f.Count, f.Unit = nil, nil
-	f.Responsible = crmcontracts.HealthFindingResponsibleAdministrator
-	f.Urgency = 3
+	f.Responsible, f.Urgency = crmcontracts.HealthFindingResponsibleAdministrator, 3
 	if source.Condition == healthWaitingHuman {
 		f.Urgency = 1
 	}
@@ -113,12 +113,12 @@ func (s Server) providersSummary(ctx context.Context) (crmcontracts.HealthSource
 		return !model.ProviderHealth(entry.Health).Blocking()
 	})
 	if len(report.Providers) == 0 {
-		return source, nil, nil
+		err = s.PassIfAnswered(ctx, &source)
+		return source, nil, err
 	}
 	source.Code, source.Condition = "providers_blocked", healthTechnical
 	f := healthFinding(source, source.Code, healthTechnical, len(report.Providers), "items")
-	f.Count = nil
-	f.Unit = nil
+	f.Count, f.Unit = nil, nil
 	f.Urgency = 0
 	f.Responsible = crmcontracts.HealthFindingResponsibleAdministrator
 	f.Action.Destination = "models"

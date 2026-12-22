@@ -8,11 +8,13 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
-import { ToastProvider } from "../../design-system/toast";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { ConnectivityError } from "../../lib/connectivity";
 import { eyebrowKeyFor } from "../../lib/worklisteyebrow";
 import { meFixture } from "../../testing/mefixture";
+import { steppedClock } from "../../testing/steppedclock";
 import {
   DomainQuestionAnswer,
   DomainQuestionMenu,
@@ -104,7 +106,10 @@ function mount(node: ReactNode) {
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <ToastProvider>{node}</ToastProvider>
+        <ToastProvider>
+          {node}
+          <ToastRegion />
+        </ToastProvider>
       </LocaleProvider>
     </QueryClientProvider>,
   );
@@ -171,6 +176,59 @@ it("confirms the suggested company by sending its id", async () => {
   expect(writes[0].body).toEqual({
     company_id: suggested.suggested_company?.id,
   });
+});
+
+// The clock stops before the click. Only the wait moves it, a step at a time,
+// so the toast's own deadline cannot pass before it is read.
+async function answerToast(): Promise<HTMLElement> {
+  const confirm = await screen.findByRole("button", {
+    name: "Confirm Example Company",
+  });
+  const user = steppedClock();
+  await user.click(confirm);
+  return vi.waitFor(() => screen.getByRole("status"));
+}
+
+const notLinked = englishCopy["worklist.domainQuestion.confirmFailed"];
+
+it.each([
+  [404, "worklist.domainQuestion.refusedGone"],
+  [409, "worklist.domainQuestion.refusedAnswered"],
+  [429, "worklist.domainQuestion.failedTryAgain"],
+  [500, "worklist.domainQuestion.mayHaveSaved"],
+] as const)(
+  "says why a confirm answered %i failed and what to do next",
+  async (status, reason) => {
+    transport(() =>
+      response({ title: "Refused", status, detail: "server words" }, status),
+    );
+    mount(<DomainQuestionAnswer item={row()} />);
+    const toast = await answerToast();
+    expect(toast.textContent).toContain(englishCopy[reason]);
+    // A write that may have landed claims no outcome.
+    expect(toast.textContent?.includes(notLinked)).toBe(status !== 500);
+  },
+);
+
+it("keeps the check-first line when a confirm may have been saved", async () => {
+  // The client's seam, once it has judged the api unreachable mid-write.
+  transport((request) => {
+    throw new ConnectivityError(
+      "unreachable",
+      request,
+      new TypeError("Failed to fetch"),
+      false,
+    );
+  });
+  mount(<DomainQuestionAnswer item={row()} />);
+  const toast = await answerToast();
+  expect(toast.textContent).toContain(
+    englishCopy["connectivity.uncertain.unreachable"],
+  );
+  expect(toast.textContent).not.toContain(
+    englishCopy["worklist.domainQuestion.failedTryAgain"],
+  );
+  expect(toast.textContent).not.toContain(notLinked);
 });
 
 it("offers only choose and create when nothing is suggested", async () => {

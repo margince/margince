@@ -8,6 +8,7 @@
 import {
   keepPreviousData,
   queryOptions,
+  useMutation,
   useQueries,
   useQuery,
 } from "@tanstack/react-query";
@@ -79,6 +80,7 @@ export function untilNextHomeDue(
   const pool = data?.leads.rows.some((lead) => lead.unassigned);
   return untilNextDue(
     [
+      data?.review?.next_review,
       ...(data?.deals ?? []).flatMap((row) => [row.due?.at, row.pause_ends_at]),
       ...(data?.other_work ?? []).map((item: WorklistItem) => item.due_at),
       ...(data?.leads.rows ?? []).flatMap((lead) => [
@@ -212,4 +214,11 @@ export function useHomeDealRows(dealIds: readonly string[]): HomeDealRowsRead {
       for (const query of queries) if (query.isError) void query.refetch();
     },
   };
+}
+
+export function useRefreshHomeReview() {
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST("/home/review/refresh")),
+    retry: false,
+  });
 }

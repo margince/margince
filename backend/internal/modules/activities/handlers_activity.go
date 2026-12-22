@@ -27,6 +27,7 @@ func (h Handlers) ListActivities(w http.ResponseWriter, r *http.Request, params 
 		WithinProjectID:  idArg[ids.ProjectKind](params.ProjectId),
 		OccurredAfter:    params.OccurredAfter,
 		OccurredBefore:   params.OccurredBefore,
+		MyMeetings:       params.MyMeetings != nil && *params.MyMeetings,
 		CustomFilters:    httperr.CustomFieldFilters(r),
 	}
 	if params.Kind != nil {

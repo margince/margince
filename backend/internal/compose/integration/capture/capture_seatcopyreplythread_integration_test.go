@@ -37,7 +37,7 @@ func TestAReplyThreadHoldsAMailBothMailboxesCapturedOnce(t *testing.T) {
 	copies := capturedMailRows(t, s.e)[:2]
 	store := activities.NewStore(s.e.DB())
 	for _, reader := range []ids.UUID{s.e.Rep1, s.e.Rep3} {
-		ctx := readerCtx(s.e, reader)
+		ctx := readerCtx(reader)
 		for _, copied := range copies {
 			anchorID := ids.From[ids.ActivityKind](copied.ID)
 			anchor, err := store.GetActivityContent(ctx, anchorID, storekit.LiveOnly)

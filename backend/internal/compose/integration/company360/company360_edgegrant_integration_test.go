@@ -31,7 +31,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -55,10 +55,10 @@ func repWithoutTheEdge() principal.Permissions {
 
 func TestARoleRefusedTheEdgeSeesTheAccountPageWithoutItsEdgesAndIsToldSo(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 	employee := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	employ(t, e, employee, company, "cto")
 	deal := e.SeedDeal(t, "Renewal", pipeline, stage, &e.Rep1)
@@ -144,10 +144,10 @@ func TestARoleRefusedTheEdgeSeesTheAccountPageWithoutItsEdgesAndIsToldSo(t *test
 // exactly who worked at the account.
 func TestTheContactRosterAndItsDealRolesAreWithheldWithTheEdgeGrant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 	employee := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	employ(t, e, employee, company, "cto")
 	deal := e.SeedDeal(t, "Renewal", pipeline, stage, &e.Rep1)

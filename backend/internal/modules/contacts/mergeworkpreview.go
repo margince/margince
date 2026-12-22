@@ -63,11 +63,12 @@ func previewMergeHandoffs(ctx context.Context, tx pgx.Tx, kind string, source id
 		return nil, apperrors.ErrInvalidArgument
 	}
 	for _, handoff := range handoffs {
-		if err := ensureHandoffTargetsVisible(ctx, tx, NewSDRHandoff{LeadID: handoff.LeadID, ContactID: handoff.ContactID, CompanyID: handoff.CompanyID}); err != nil {
+		targets := NewSDRHandoff{LeadID: handoff.LeadID, ContactID: handoff.ContactID, CompanyID: handoff.CompanyID}
+		if err := ensureHandoffTargetsVisible(ctx, tx, targets, principal.ActionRead); err != nil {
 			return nil, err
 		}
 		if handoff.DealID != nil {
-			if err := auth.EnsureLinkTarget(ctx, tx, "deal", *handoff.DealID); err != nil {
+			if err := auth.HoldLiveAnchor(ctx, tx, "deal", *handoff.DealID); err != nil {
 				return nil, err
 			}
 		}

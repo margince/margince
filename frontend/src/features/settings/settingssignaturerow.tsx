@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { api } from "../../api/client";
 import { useUnsavedGuard } from "../../components/unsaved";
 import { Button, Modal, SegmentedControl } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { WriteRefused } from "../../design-system/querystates";
 import { SettingRow } from "../../design-system/settingrow";
@@ -179,9 +180,13 @@ export function SignatureSettingRow({ toast }: Readonly<{ toast: Toast }>) {
           />
         </form>
         <div className="actions">
-          <Button variant="ghost" onClick={close} disabled={save.isPending}>
+          <DialogCancel
+            variant="ghost"
+            onClose={close}
+            disabled={save.isPending}
+          >
             {t("settings.signatureCancel")}
-          </Button>
+          </DialogCancel>
           <Button
             type="submit"
             form={formId}

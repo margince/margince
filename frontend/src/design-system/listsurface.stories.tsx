@@ -60,7 +60,7 @@ function GermanSurface() {
           total={1312}
           unit="Unternehmen"
           more
-          sortedBy="Zuletzt aktualisiert"
+          order={{ column: "Zuletzt aktualisiert" }}
         />
       }
       action={

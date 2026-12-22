@@ -20,6 +20,7 @@ package activities
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -38,9 +39,18 @@ import (
 type DealDocumentFilters struct {
 	Category      *string
 	IncludeHidden bool
-	Cursor        *string
-	Limit         *int
+	// OfferName, when set, narrows to files of emails our side sent that read
+	// as an offer. They are marked Proposal/Offer, or still marked Email
+	// attachment with a name the condition matches.
+	OfferName OfferNameCondition
+	Cursor    *string
+	Limit     *int
 }
+
+// OfferNameCondition renders the SQL that says a file name reads as an offer.
+// The matcher lives in compose, which hands it in because a module may not
+// import it.
+type OfferNameCondition func(filename, contentType string, arg func(any) int) string
 
 // fieldDealID names the deal in a hide's audit image.
 const fieldDealID = "deal_id"
@@ -85,6 +95,9 @@ func (s *Store) ListDealDocuments(
 		where := []string{membership}
 		if in.Category != nil {
 			where = append(where, fmt.Sprintf("at.category = $%d", arg(*in.Category)))
+		}
+		if in.OfferName != nil {
+			where = append(where, offerListingClause(in.OfferName, arg))
 		}
 		if in.Cursor != nil && *in.Cursor != "" {
 			c, err := storekit.DecodeCursor("deal_documents", *in.Cursor)
@@ -132,6 +145,18 @@ func (s *Store) ListDealDocuments(
 		out = []crmcontracts.DealDocument{}
 	}
 	return out, page, err
+}
+
+// offerListingClause admits files of emails our side wrote. They are marked as
+// an offer, or still carry the capture's mark and are named like one. A mark set
+// by hand wins over the name. WriterSideSQL is the stored form of WroteItOurSide;
+// writerside_integration_test.go holds the two to one answer.
+func offerListingClause(offerName OfferNameCondition, arg func(any) int) string {
+	marked := arg(string(crmcontracts.AttachmentCategoryOffer))
+	captured := arg(string(crmcontracts.AttachmentCategoryEmailAttachment))
+	named := offerName("at.filename", "at.content_type", arg)
+	return "(a.kind = 'email' AND " + WriterSideSQL("a", "true") + " = 'outbound' AND (at.category = $" +
+		strconv.Itoa(marked) + " OR (at.category = $" + strconv.Itoa(captured) + " AND " + named + ")))"
 }
 
 // scanDealDocument reads the attachment columns plus the hide flag and the

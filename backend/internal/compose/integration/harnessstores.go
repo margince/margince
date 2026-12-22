@@ -12,15 +12,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/profileverdicts"
-	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/ai"
-	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/consent"
-	"github.com/margince/margince/backend/internal/modules/contacts"
-	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/initiatives"
 	"github.com/margince/margince/backend/internal/modules/integrations"
@@ -35,13 +31,10 @@ import (
 )
 
 func (e *Env) bindStores(t testing.TB, db *database.DB, data extprivacy.Registry) {
-	e.Activities = activities.NewStore(db).WithIdentityProver(capture.ProvedUnambiguouslyTx)
 	// A no-op rename: the installation-name edge is compose's, which this package
 	// cannot import, and compose's installationname suites prove it.
 	// Merge readers use stored plan dates; no current-week calculation is needed.
-	e.Contacts = contacts.NewStore(db).WithCompanyReferenceCarrier(chatlinks.MoveCompanyRefsTx).WithConsumerMail(capture.MatcherTx).
-		WithSenderStamp(activities.StampProvenSendersTx).
-		WithParticipantRosterReader(activities.EnsureParticipantRosterVisibleTx).
+	e.Contacts = e.Contacts.WithLeadReview(sellerday.LeadReviewTx, sellerday.LeadOrderTx).WithCompanyReferenceCarrier(chatlinks.MoveCompanyRefsTx).
 		WithProviderRunReader(integrations.ReadRunForContactTx).
 		WithMergeSignalReader(signals.PreviewSignalCarry(nil)).
 		WithSignalCarrier(signals.CarryResolutionsTx).
@@ -58,8 +51,6 @@ func (e *Env) bindStores(t testing.TB, db *database.DB, data extprivacy.Registry
 		WithSatelliteCarriers(consent.NewStore(db), introductions.NewStore(db, func() time.Time { return clocktest.Now(t) })).
 		WithInstallationRenamer(func(context.Context, pgx.Tx, string) error { return nil }).
 		WithExtensions(data)
-	e.Deals = deals.NewStore(db, installseam.Deals())
-	e.Projects = ProjectsStore(db)
 	e.Contracts = ContractsStore(db, e.Deals)
 }
 

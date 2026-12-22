@@ -30,7 +30,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/chatclarify"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/tracesweep"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
@@ -129,10 +129,10 @@ type clarifyNetwork struct {
 	questionText string
 	business     string
 	vault        keyvault.Vault
-	sweep        func(e *integration.SearchEnv, vault keyvault.Vault) chatclarify.Sweep
+	sweep        func(e *testworkspace.TwoTeams, vault keyvault.Vault) chatclarify.Sweep
 }
 
-func clarifyNetworks(t *testing.T, e *integration.SearchEnv) []clarifyNetwork {
+func clarifyNetworks(t *testing.T, e *testworkspace.TwoTeams) []clarifyNetwork {
 	t.Helper()
 	vault := keyvault.NewMemory()
 	sealed := func(secret string) string {
@@ -192,7 +192,7 @@ func clarifyNetworks(t *testing.T, e *integration.SearchEnv) []clarifyNetwork {
 				return http.StatusBadRequest, `{"error":{"code":131047,"message":"re-engagement"}}`
 			},
 			questionText: "Who wrote this? Reply with their contact card or phone number.",
-			sweep: func(e *integration.SearchEnv, v keyvault.Vault) chatclarify.Sweep {
+			sweep: func(e *testworkspace.TwoTeams, v keyvault.Vault) chatclarify.Sweep {
 				client := whatsapp.NewClient(whatsappServer.server.Client(), whatsappServer.server.URL, "v27.0", whatsapp.WithoutDialGuardForTest())
 				return sweepWith(e, v, now, func(cs *capturemod.ChatSenders) { cs.WhatsApp = whatsapp.NewSender(client) })
 			},
@@ -206,7 +206,7 @@ func clarifyNetworks(t *testing.T, e *integration.SearchEnv) []clarifyNetwork {
 				return http.StatusTooManyRequests, `{"ok":false,"error_code":429,"description":"Too Many Requests","parameters":{"retry_after":1}}`
 			},
 			questionText: "Who wrote this? Reply with their contact card.",
-			sweep: func(e *integration.SearchEnv, v keyvault.Vault) chatclarify.Sweep {
+			sweep: func(e *testworkspace.TwoTeams, v keyvault.Vault) chatclarify.Sweep {
 				api := telegram.NewAPI(telegramServer.server.Client(), telegramServer.server.URL)
 				return sweepWith(e, v, now, func(cs *capturemod.ChatSenders) { cs.TelegramBusiness = telegram.New(api) })
 			},
@@ -220,7 +220,7 @@ func clarifyNetworks(t *testing.T, e *integration.SearchEnv) []clarifyNetwork {
 				return http.StatusOK, `{"error":-213,"message":"user has not interacted"}`
 			},
 			questionText: "Who wrote this? Reply with their contact card.",
-			sweep: func(e *integration.SearchEnv, v keyvault.Vault) chatclarify.Sweep {
+			sweep: func(e *testworkspace.TwoTeams, v keyvault.Vault) chatclarify.Sweep {
 				client := zalo.NewClient(zaloServer.server.Client(), "", zaloServer.server.URL)
 				return sweepWith(e, v, now, func(cs *capturemod.ChatSenders) { cs.Zalo = zalo.NewSender(client) })
 			},
@@ -237,7 +237,7 @@ func clarifyNetworks(t *testing.T, e *integration.SearchEnv) []clarifyNetwork {
 var senderWrap func(connector.MessageSender) connector.MessageSender
 
 // sweepWith is the production sweep with one network's sender pointed at a fake.
-func sweepWith(e *integration.SearchEnv, vault keyvault.Vault, now func() time.Time, point func(*capturemod.ChatSenders)) chatclarify.Sweep {
+func sweepWith(e *testworkspace.TwoTeams, vault keyvault.Vault, now func() time.Time, point func(*capturemod.ChatSenders)) chatclarify.Sweep {
 	return chatclarify.Sweep{
 		Pool: e.Pool, Now: now, Log: slog.Default(),
 		Senders: func(db *database.DB) capturemod.ChatSenders {
@@ -251,7 +251,7 @@ func sweepWith(e *integration.SearchEnv, vault keyvault.Vault, now func() time.T
 	}
 }
 
-func insertConnection(t *testing.T, e *integration.SearchEnv, provider, channel, account, credential string, parent *ids.UUID) ids.UUID {
+func insertConnection(t *testing.T, e *testworkspace.TwoTeams, provider, channel, account, credential string, parent *ids.UUID) ids.UUID {
 	t.Helper()
 	var id ids.UUID
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -274,7 +274,7 @@ func (n clarifyNetwork) bindingOf() connector.ChatBinding {
 	}
 }
 
-func verifyColleague(t *testing.T, e *integration.SearchEnv, n clarifyNetwork) {
+func verifyColleague(t *testing.T, e *testworkspace.TwoTeams, n clarifyNetwork) {
 	t.Helper()
 	extra := ""
 	if n.provider == "zalo_oa" {
@@ -284,7 +284,7 @@ func verifyColleague(t *testing.T, e *integration.SearchEnv, n clarifyNetwork) {
 }
 
 // forwardKey makes the stored original every held forward needs.
-func storeOriginal(t *testing.T, e *integration.SearchEnv, source string) ids.UUID {
+func storeOriginal(t *testing.T, e *testworkspace.TwoTeams, source string) ids.UUID {
 	t.Helper()
 	var id ids.UUID
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -308,16 +308,16 @@ func (n clarifyNetwork) message(id, body string, at time.Time) connector.ChatMes
 
 type clarifyCase struct {
 	t    *testing.T
-	e    *integration.SearchEnv
+	e    *testworkspace.TwoTeams
 	n    clarifyNetwork
 	sink connector.Sink
 	ctx  context.Context
 }
 
-func newClarifyCase(t *testing.T, n clarifyNetwork, e *integration.SearchEnv, sink connector.Sink) *clarifyCase {
+func newClarifyCase(t *testing.T, n clarifyNetwork, e *testworkspace.TwoTeams, sink connector.Sink) *clarifyCase {
 	t.Helper()
 	verifyColleague(t, e, n)
-	return &clarifyCase{t: t, e: e, n: n, sink: sink, ctx: connectorCtx(e, n.bindingOf())}
+	return &clarifyCase{t: t, e: e, n: n, sink: sink, ctx: connectorCtx(n.bindingOf())}
 }
 
 // forward files one held forward with its stored original and returns the
@@ -688,7 +688,7 @@ func TestAnUnansweredQuestionExpiresWithItsBatch(t *testing.T) {
 		c.sweep()
 		wsExec(t, c.e, `UPDATE activity SET created_at = now() - $2::interval WHERE id = $1`, a, (pendingforward.Window + time.Hour).String())
 		purger := compose.NewCapturePurger(c.e.Pool, compose.NewRetentionServiceFor(compose.InstallationDB(c.e.Pool), nil, slog.Default()))
-		if err := tracesweep.ExpireForwards(principal.SystemActing(workspaceConnectorCtx(c.e), "system:test-forward-expiry"), c.e.Pool, purger); err != nil {
+		if err := tracesweep.ExpireForwards(principal.SystemActing(workspaceConnectorCtx(), "system:test-forward-expiry"), c.e.Pool, purger); err != nil {
 			t.Fatal(err)
 		}
 		if n := wsCount(t, c.e, `SELECT count(*) FROM activity WHERE id = $1 AND body IS NOT NULL`, a); n != 0 {
@@ -837,7 +837,7 @@ func TestAnAnswerIsStillRecognisedWhenTheRecordOfASuccessfulSendWasLost(t *testi
 // archives the forward being filed, as a purge would.
 type archivingEnsurer struct {
 	t     *testing.T
-	e     *integration.SearchEnv
+	e     *testworkspace.TwoTeams
 	store *contacts.Store
 	calls []ids.UUID
 	gone  []ids.UUID

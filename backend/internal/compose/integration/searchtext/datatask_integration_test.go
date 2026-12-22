@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -32,7 +32,7 @@ const formerSearchValue = `setweight(to_tsvector('simple', f_unaccent(coalesce(s
 // value past the trigger that keeps it.
 func storeAsBefore(t *testing.T, rows []ids.UUID) {
 	t.Helper()
-	owner := integration.FreshOwnerConn(t)
+	owner := testworkspace.FreshOwnerConn(t)
 	batch := &pgx.Batch{}
 	batch.Queue(`ALTER TABLE activity DISABLE TRIGGER activity_search_tsv_update`)
 	batch.Queue(`UPDATE activity SET body_own_end = NULL, search_tsv = `+formerSearchValue+` WHERE id = ANY($1)`, rows)
@@ -44,7 +44,7 @@ func storeAsBefore(t *testing.T, rows []ids.UUID) {
 
 func TestStoredMailLosesItsQuotedTextFromSearchAcrossPagingRollbackAndReplay(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	reply := logMail(t, e, "Re: Cabinets", ownWords+quotedReply)
 	plain := logMail(t, e, "Cabinets", "Can you take the walnut cabinets?")

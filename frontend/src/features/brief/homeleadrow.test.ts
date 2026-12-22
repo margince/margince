@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { en } from "../../i18n/en";
 import { leadRow } from "../../testing/home.fixtures";
-import { leadQueueTimes, leadSentence, replyTimerText } from "./homeleadrow";
+import {
+  leadActionKind,
+  leadMark,
+  leadQueueAt,
+  leadSentence,
+  replyTimerText,
+} from "./homeleadrow";
 
 const t = (key: keyof typeof en, params?: Record<string, unknown>) =>
   Object.entries(params ?? {}).reduce(
@@ -53,23 +59,33 @@ describe("the lead sentence", () => {
   });
 });
 
-describe("the lead order", () => {
-  it("keeps a due attempt behind the first replies in the drawer too", () => {
-    const rows = [
-      leadRow("reply", {
-        rank: 0,
-        state: "reply_due",
-        reply: { sla_deadline_at: at(30), state: "within_target" },
-      }),
-      leadRow("attempt", {
-        rank: 1,
-        state: "attempt_due",
-        next_attempt: { at: at(5), has_time: true, subject: "Call" },
-      }),
-    ];
-    const times = leadQueueTimes(rows);
-    expect(Date.parse(times.get("attempt") ?? "")).toBeGreaterThanOrEqual(
-      Date.parse(times.get("reply") ?? ""),
-    );
+it("shows a personal review without inventing an attempt or deadline", () => {
+  const row = leadRow("review", {
+    state: "attempt_due",
+    assessment_status: "review",
+    assessment_reason: "Check who answered the request.",
+    action: { kind: "open_lead" },
+    reply: { sla_deadline_at: at(-5), state: "breached" },
   });
+  expect(leadMark(row)).toBe("review");
+  expect(leadSentence(row, (key) => en[key])).toBe(row.assessment_reason);
+  expect(leadQueueAt(row)).toBeUndefined();
+});
+
+it("opens non-sales records and notices without suggesting a call or stale first reply", () => {
+  for (const assessment of [
+    { lead_intent: "non_sales" },
+    { assessment_status: "delivery_failed" },
+    { assessment_status: "automatic_reply" },
+  ] as const) {
+    const row = leadRow("a", {
+      ...assessment,
+      state: "reply_due",
+      reply: reply(-5),
+      action: { kind: "call" },
+    });
+    expect(leadActionKind(row)).toBe("open_lead");
+    expect(leadMark(row)).toBe("review");
+    expect(leadQueueAt(row)).toBeUndefined();
+  }
 });

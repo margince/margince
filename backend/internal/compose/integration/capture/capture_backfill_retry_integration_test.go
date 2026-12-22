@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -47,7 +47,7 @@ func (f *flakyConnector) BackfillPage(ctx context.Context, auth connector.Auth, 
 
 // readBackfillRetryState reads the scheduling half of a run: what the pager
 // must not lose across a transient fault.
-func readBackfillRetryState(t *testing.T, e *integration.SearchEnv, id ids.UUID) (status string, failures int, errClass *string, cursor []byte) {
+func readBackfillRetryState(t *testing.T, e *testworkspace.TwoTeams, id ids.UUID) (status string, failures int, errClass *string, cursor []byte) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `
@@ -63,7 +63,7 @@ func readBackfillRetryState(t *testing.T, e *integration.SearchEnv, id ids.UUID)
 
 // startFlakyBackfill connects gmail for Rep1 over a connector with the given
 // page faults and opens a run against it.
-func startFlakyBackfill(t *testing.T, e *integration.SearchEnv, faults []error) (*capturemod.Registry, ids.UUID) {
+func startFlakyBackfill(t *testing.T, e *testworkspace.TwoTeams, faults []error) (*capturemod.Registry, ids.UUID) {
 	t.Helper()
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(&flakyConnector{pagedConnector: &pagedConnector{messages: 25, pageSize: 10}, faults: faults})
@@ -80,7 +80,7 @@ func startFlakyBackfill(t *testing.T, e *integration.SearchEnv, faults []error) 
 
 func TestBackfillSurvivesATransientProviderFault(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, runID := startFlakyBackfill(t, e, []error{&connector.RateLimitedError{}})
 	wsCtx := context.Background()
 
@@ -144,7 +144,7 @@ func (c *dyingJobConnector) BackfillPage(context.Context, connector.Auth, time.T
 // that decides its fate has to outlive the context that killed the page.
 func TestABackfillPageWhoseJobContextDiedNeverWedgesTheRun(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	fake := &dyingJobConnector{pagedConnector: &pagedConnector{messages: 25, pageSize: 10}}
 	registry.Register(fake)
@@ -213,7 +213,7 @@ func TestABackfillPageWhoseJobContextDiedNeverWedgesTheRun(t *testing.T) {
 
 func TestBackfillEndsOnAFaultNoRetryCanFix(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, runID := startFlakyBackfill(t, e, []error{connector.ErrAuthRejected})
 	wsCtx := context.Background()
 
@@ -253,7 +253,7 @@ func (f *failingMessageConnector) BackfillPage(ctx context.Context, auth connect
 // counted, the good messages stay counted, and the cursor moves on.
 func TestBackfillPageWithARefusedMessageCommitsAndMovesOn(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(&failingMessageConnector{&pagedConnector{messages: 25, pageSize: 10}})
 	grantCtx := humanWithScopes(e, e.Rep1, []principal.Scope{principal.ScopeRead})

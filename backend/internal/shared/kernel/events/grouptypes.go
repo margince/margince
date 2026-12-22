@@ -82,6 +82,7 @@ var (
 	// contracts, room traffic and signals.
 	// They also cover the retention and time zone events on the contact stream.
 	DealStandingTypes = NewTypeSet(
+		"activity.marked_handled", "activity.disposition_recorded", "activity.readiness_recorded",
 		"activity.captured", "activity.updated", "activity.archived",
 		"deal.created", "deal.updated", "deal.stage_changed", "deal.owner_changed", "deal.archived", "deal.restored", "deal.merged",
 		"company.updated",

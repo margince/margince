@@ -1,7 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button, Field } from "../design-system/atoms";
-import type { ListChip, ListColumn } from "../design-system/listtable";
+import {
+  type ListChip,
+  type ListColumn,
+  WithheldCell,
+} from "../design-system/listtable";
 import { useLocale, useT } from "../i18n";
 import type { CfObject } from "../lib/customfields.logic";
 import { customFieldsQuery } from "../lib/customfields.query";
@@ -48,7 +52,7 @@ export function useListCustomFields<Row>(
         Array.isArray(row.masked_fields) &&
         row.masked_fields.includes(field.column_name)
       ) {
-        return t("record.notShown");
+        return <WithheldCell />;
       }
       const display = read(field, row[field.column_name]);
       return display

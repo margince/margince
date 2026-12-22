@@ -145,6 +145,16 @@ type Expectations struct {
 	// not see: it certifies only when every run passes (Verdict). Omitted from
 	// the stamp when false, so only a flagged case's records go stale.
 	Privacy bool `yaml:"privacy,omitempty" json:"privacy,omitempty"`
+	// Route replaces Answer for the route leg alone, where a rule of the chain
+	// stores something other than the model's answer. Omitted from the stamp when nil.
+	Route *RouteExpectation `yaml:"route,omitempty" json:"route,omitempty"`
+}
+
+// RouteExpectation is what the route stores, and the chain rule that makes it
+// differ from what the model answers.
+type RouteExpectation struct {
+	Answer JSONValue `yaml:"answer"`
+	Reason string    `yaml:"reason"`
 }
 
 // MarshalJSON is the stamp's encoding: a privacy case also carries
@@ -300,6 +310,9 @@ func validateScenario(sc Scenario, path string, census *aitasks.Registry) error 
 	if err := validateJudge(sc.Expect, path); err != nil {
 		return err
 	}
+	if err := validateRoute(sc, path, census); err != nil {
+		return err
+	}
 	if !sc.Expect.Judged() {
 		return nil
 	}
@@ -325,6 +338,28 @@ func validateJudge(e Expectations, path string) error {
 		return fmt.Errorf("aicert: %s: judge: %s, yet it carries quality bands no score is held to; remove them", path, judgeNone)
 	case len(e.Answer) == 0:
 		return fmt.Errorf("aicert: %s: judge: %s with no expect.answer leaves nothing to grade the reply against", path, judgeNone)
+	}
+	return nil
+}
+
+// validateRoute holds a route expectation to a reason and to a site whose case
+// runs the route, so no case carries an answer nothing reads.
+func validateRoute(sc Scenario, path string, census *aitasks.Registry) error {
+	route := sc.Expect.Route
+	switch {
+	case route == nil:
+		return nil
+	case len(route.Answer) == 0 || strings.TrimSpace(route.Reason) == "":
+		return fmt.Errorf("aicert: %s: expect.route needs an answer and a reason naming the chain rule that stores it", path)
+	case string(route.Answer) == string(sc.Expect.Answer):
+		return fmt.Errorf("aicert: %s: expect.route.answer equals expect.answer; remove the route block", path)
+	}
+	_, runsRoute, err := routeCaseFor(sc, census)
+	if err != nil {
+		return err
+	}
+	if !runsRoute {
+		return fmt.Errorf("aicert: %s: expect.route is set, yet site %s/%s runs no route", path, sc.Task, sc.Site)
 	}
 	return nil
 }

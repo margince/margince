@@ -44,9 +44,14 @@ export function dealDocumentsKey(dealId: string, includeHidden: boolean) {
 
 // The deal's files, one read for the tab and for the count on its label, so
 // the two never disagree about how many there are.
-export function useDealDocuments(dealId: string, includeHidden = false) {
+export function useDealDocuments(
+  dealId: string,
+  includeHidden = false,
+  enabled = true,
+) {
   return useQuery({
     queryKey: dealDocumentsKey(dealId, includeHidden),
+    enabled,
     queryFn: async () => {
       return unwrap(
         await api.GET("/deals/{id}/documents", {
@@ -200,6 +205,7 @@ function FilesGrid({
                 <FileVerbs
                   file={doc.attachment}
                   focusLanding={focusLanding}
+                  changeCategory
                   extra={<HideItems dealId={dealId} doc={doc} />}
                 />
               )

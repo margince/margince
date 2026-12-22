@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/extingress"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,7 +23,7 @@ import (
 // transaction. A removed credential, or a member who is not there, refuses.
 func TestTheMemberGuardRefusesAWithdrawnCredentialAndAMissingMember(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	answer := func(consented bool, member ids.UUID) error {
 		guard := extingress.MemberGuard("unit", func(context.Context, pgx.Tx, string, ids.UUID) (bool, error) { return consented, nil })
 		return database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error { return guard(e.Admin(), tx, member) })

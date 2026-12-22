@@ -14,7 +14,9 @@ import {
   leadRow,
   withLeads,
 } from "../../testing/home.fixtures";
+import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
+import { rowsOf } from "./home.drawerread";
 import { buildQueue } from "./home.queue";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
@@ -85,17 +87,32 @@ it("marks an unassigned lead and offers the two take buttons", async () => {
         ),
       ),
   });
+  const user = userEvent.setup();
   render(<BriefScreen />);
-  expect(await screen.findAllByText(en["home.lead.unassigned"])).toHaveLength(
-    2,
-  );
   expect(
-    screen.getByRole("button", { name: "Take and reply: Pool Lead" }),
-  ).toBeTruthy();
-  expect(
-    screen.getByRole("button", { name: "Take and call: Phone Lead" }),
-  ).toBeTruthy();
+    await screen.findAllByText(new RegExp(`· ${en["home.lead.unassigned"]}$`)),
+  ).toHaveLength(2);
+  // Each card opens its lead in the drawer, where the lead is taken.
+  for (const [name, take] of [
+    ["Pool Lead", "Take and reply: Pool Lead"],
+    ["Phone Lead", "Take and call: Phone Lead"],
+  ]) {
+    await user.click(leadCard(name));
+    const drawer = await screen.findByRole("dialog");
+    expect(
+      await within(drawer).findByRole("button", { name: take }),
+    ).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }
 });
+
+/** A lead's card on the front page, which is one button. */
+function leadCard(name: string): HTMLElement {
+  const card = screen.getByText(name).closest("button");
+  if (!card) throw new Error(`no card for ${name}`);
+  return card;
+}
 
 it("takes the lead with the version it was read at, and says who won when it is lost", async () => {
   const user = userEvent.setup();
@@ -112,10 +129,9 @@ it("takes the lead with the version it was read at, and says who won when it is 
   });
   const fetchMock = vi.mocked(fetch);
   render(<BriefScreen />);
-  // The row opens the drawer on the lead; the lead is taken from its panel.
-  await user.click(
-    await screen.findByRole("button", { name: "Take and reply: Pool Lead" }),
-  );
+  // The card opens the drawer on the lead; the lead is taken from its panel.
+  await screen.findByText("Pool Lead");
+  await user.click(leadCard("Pool Lead"));
   const drawer = await screen.findByRole("dialog");
   await user.click(
     await within(drawer).findByRole("button", {
@@ -169,10 +185,12 @@ it("folds the leads that owe nothing today into one line", async () => {
   });
   render(<BriefScreen />);
   const line = await screen.findByText(/3 more leads, next due/);
+  // The folded leads stay one press away, on the paper's Leads page.
   expect(
-    within(line.closest("section") ?? document.body).getAllByRole("link")
-      .length,
-  ).toBeGreaterThan(0);
+    within(line.closest("section") ?? document.body).getByRole("button", {
+      name: en["daily.leads.seeAll"],
+    }),
+  ).toBeTruthy();
 });
 
 it("shows a lead that was answered today as waiting for an answer, not as a row", async () => {
@@ -201,4 +219,163 @@ it("shows a lead that was answered today as waiting for an answer, not as a row"
   expect(
     screen.queryByRole("button", { name: /Reply: Answered Lead/ }),
   ).toBeNull();
+});
+
+it("keeps dormant leads out of the work count and links to the seller's list", async () => {
+  const day = homeWith(
+    leadRow("a", {
+      assessment_status: "automatic_reply",
+      assessment_reason: "The buyer is away until Monday.",
+      action: { kind: "open_lead" },
+      reply: { state: "breached", sla_deadline_at: minutesFromNow(-60) },
+    }),
+  );
+  day.leads.dormant_count = 4;
+  day.leads.folded = { count: 2 };
+  stubApi({ "GET /home/deals": () => jsonResponse(day) });
+  render(<BriefScreen />);
+  const dormant = await screen.findByRole("link", { name: "4 dormant leads" });
+  const params = new URLSearchParams(
+    dormant.getAttribute("href")?.split("?")[1],
+  );
+  expect(params.get("status")).toBe("dormant");
+  expect(params.get("owner_id")).toBe("00000000-0000-4000-8000-000000000001");
+  expect(screen.getByText("2 more leads, nothing due")).toBeTruthy();
+  expect(screen.getByText(en["lead.assessment.automatic"])).toBeTruthy();
+  expect(screen.getByText("The buyer is away until Monday.")).toBeTruthy();
+  expect(screen.queryByText(/overdue by/)).toBeNull();
+  expect(
+    buildQueue(day, Date.now(), "en", browserZone()).filter(
+      (entry) => entry.kind === "lead",
+    ),
+  ).toHaveLength(1);
+});
+
+it("offers the buyer's qualification preview only with deal rights and a usable address", async () => {
+  const me = meFixture({ allow: WRITES_RECORDS });
+  const fields = {
+    lead_intent: "buyer" as const,
+    suggest_deal: true,
+    assessment_reason: "The buyer asked for a quote.",
+  };
+  const id = "456f07ca-bbe2-47d6-98a5-6ef1fad00abc";
+  const day = homeWith(
+    leadRow(id, fields),
+    leadRow("unassigned", { ...fields, unassigned: true }),
+    leadRow("no-email", { ...fields, channels: { email: false, call: true } }),
+    leadRow("host", {
+      ...fields,
+      lead_intent: "non_sales",
+      assessment_reason: "Podcast invitation.",
+    }),
+    leadRow("vendor", {
+      ...fields,
+      lead_intent: "vendor",
+      assessment_reason: "A supplier pitch.",
+    }),
+  );
+  day.review = {
+    coverage: "complete",
+    first: `lead:${id}`,
+    decisions: [
+      {
+        obligation: `lead:${id}`,
+        action: "check",
+        why: "Check the requested scope.",
+      },
+    ],
+  };
+  stubApi({
+    "GET /me": () => jsonResponse(me),
+    "GET /home/deals": () => jsonResponse(day),
+  });
+  render(<BriefScreen />);
+  const links = await screen.findAllByRole("link", {
+    name: en["lead.intent.reviewDeal"],
+  });
+  expect(links).toHaveLength(2);
+  for (const link of links)
+    expect(link.getAttribute("href")).toContain(
+      `leads/${id}?action=review-deal`,
+    );
+  // The front page previews three leads; the Leads page lists the fourth.
+  await userEvent
+    .setup()
+    .click(
+      within(
+        screen.getByRole("group", { name: en["daily.sections"] }),
+      ).getByRole("button", { name: en["daily.page.leads"] }),
+    );
+  expect(await screen.findByText(en["lead.intent.vendor"])).toBeTruthy();
+  expect(await screen.findByText(en["lead.intent.nonSales"])).toBeTruthy();
+});
+it("shows the buyer's reason but no deal link without permissions", async () => {
+  const reason = "The buyer requested pricing.";
+  const day = homeWith(
+    leadRow("buyer", {
+      lead_intent: "buyer",
+      suggest_deal: true,
+      assessment_reason: reason,
+    }),
+  );
+  stubApi({ "GET /home/deals": () => jsonResponse(day) });
+  render(<BriefScreen />);
+  await screen.findByText(reason);
+  expect(
+    screen.queryByRole("link", { name: en["lead.intent.reviewDeal"] }),
+  ).toBeNull();
+});
+
+it.each(["delivery_failed", "automatic_reply"] as const)(
+  "never treats %s as a buyer answer even on an old answered row",
+  async (assessment_status) => {
+    const day = homeWith(
+      leadRow("old", {
+        name: "Ali",
+        state: "answered",
+        assessment_status,
+        score: 99,
+        suggest_deal: true,
+        lead_intent: "buyer",
+        action: { kind: "email" },
+      }),
+    );
+    stubApi({
+      "GET /home/deals": () => jsonResponse(day),
+      "GET /me": () => jsonResponse(meFixture({ allow: WRITES_RECORDS })),
+    });
+    render(<BriefScreen />);
+    const label =
+      assessment_status === "delivery_failed"
+        ? en["lead.assessment.failed"]
+        : en["lead.assessment.automatic"];
+    const row = await screen.findByText(label);
+    expect(row).toBeTruthy();
+    expect(screen.queryByText(en["home.lead.sentence.answered"])).toBeNull();
+    expect(screen.queryByRole("button", { name: /Reply: Ali/ })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: en["lead.intent.reviewDeal"] }),
+    ).toBeNull();
+  },
+);
+
+it("keeps the real deadline in Today and the newest inquiry first on the Leads tab", () => {
+  const deadline = "2026-01-02T10:00:00Z";
+  const day = withLeads(homeDeals(), [
+    leadRow("fresh", { rank: 0, state: "answered", lead_intent: "vendor" }),
+    leadRow("urgent", {
+      rank: 1,
+      state: "reply_due",
+      reply: { sla_deadline_at: deadline, state: "breached" },
+    }),
+  ]);
+  const queue = buildQueue(day, 0, "en", browserZone());
+  expect(queue[0]).toMatchObject({ key: "lead:urgent", at: deadline });
+  const tab = rowsOf("leads", {
+    queue,
+    round: { rows: [], total: 0, cleared: null, begun: false },
+    waiting: [],
+    deals: [],
+  });
+  expect(tab.map((row) => row.key)).toEqual(["lead:fresh", "lead:urgent"]);
 });

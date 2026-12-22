@@ -6,6 +6,7 @@ import { ScrollSentinel } from "../../design-system/scrollsentinel";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { useMemberNames } from "../../lib/membernames";
+import { rowIdentity } from "../../lib/worklistrouting";
 import type { WorklistView } from "../../lib/worklistviews";
 import { TeamBoard } from "./worklist.board";
 import {
@@ -35,7 +36,6 @@ import {
 } from "./worklist.queue";
 import { WorklistReadings } from "./worklist.readings";
 import { OptionalRelationships } from "./worklist.relationships";
-import { rowIdentity } from "./worklist.rowidentity";
 import { TeamMarginceChangesPanel } from "./worklist.teamchanges";
 import { DayUnread, dayPartlyRead } from "./worklist.unread";
 import { UpcomingSection } from "./worklist.upcoming";

@@ -3,6 +3,8 @@
 
 package runner
 
+import "github.com/margince/margince/backend/internal/shared/homereview"
+
 // What a run is GIVEN: the goal, its seed grounding, the budget that bounds it,
 // and the catalog entry's allowlist it inherits. Authority is deliberately not
 // here — it rides the context principal, the same way every other surface
@@ -37,6 +39,7 @@ func (b Budget) withDefaults() Budget {
 // budget. Authority is NOT here — it rides the context principal, the
 // same way every other surface carries it.
 type Job struct {
+	Home       *homereview.Review
 	Goal       string
 	TriggerRef string
 	Grounding  []Grounding

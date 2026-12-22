@@ -15,7 +15,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/contact360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -27,7 +28,7 @@ import (
 // ownWork is an account and its contact, both owned by Priya (Rep1). Sam
 // (Rep2) is a colleague who may read both.
 type ownWork struct {
-	e         *integration.Env
+	e         *recordfixture.Env
 	company   ids.CompanyID
 	contact   ids.ContactID
 	now       time.Time
@@ -40,7 +41,7 @@ type ownWork struct {
 
 func setupOwnWork(t *testing.T) ownWork {
 	t.Helper()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	e.WsExec(t, `UPDATE app_user SET display_name = 'Priya Raman' WHERE id = $1`, e.Rep1)
 	contact := ids.From[ids.ContactKind](e.SeedContact(t, "Frau Adler", &e.Rep1))
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Kunde GmbH", &e.Rep1))
@@ -54,9 +55,9 @@ func setupOwnWork(t *testing.T) ownWork {
 		e: e, company: company, contact: contact, now: now,
 		accounts:  accountPageAsOf(e, now),
 		pages:     contactPageAsOf(e, now),
-		priya:     e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms),
-		sam:       e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AdminPerms),
-		samsAgent: e.AgentFor(t, e.Rep2, []ids.UUID{e.Team1}, integration.AdminPerms),
+		priya:     e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AdminPerms),
+		sam:       e.As(e.Rep2, []ids.UUID{e.Team1}, testworkspace.AdminPerms),
+		samsAgent: e.AgentFor(t, e.Rep2, []ids.UUID{e.Team1}, testworkspace.AdminPerms),
 	}
 }
 

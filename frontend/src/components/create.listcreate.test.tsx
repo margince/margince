@@ -281,8 +281,8 @@ describe("a list's create the seat may not take", () => {
   });
 });
 
-describe("a save that answers after its form closed", () => {
-  it("leaves a form opened since then open", async () => {
+describe("a save in flight", () => {
+  it("is not left by a Cancel or Escape pressed in the same tick", async () => {
     let finish: (created: { id: string }) => void = () => undefined;
     const created = new Promise<{ id: string }>((resolve) => {
       finish = resolve;
@@ -295,11 +295,11 @@ describe("a save that answers after its form closed", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    fireEvent.click(screen.getByRole("button", { name: /New contact/ }));
-    await screen.findByRole("dialog");
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.queryByText(en["unsaved.title"])).toBeNull();
 
     await act(async () => finish({ id: "c1" }));
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

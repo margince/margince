@@ -28,11 +28,10 @@ import (
 // StandingVersion is the rule version a stored document was written under. Raise
 // it when the document's shape or the rules behind it change, and the backfill
 // rewrites every open deal.
-const StandingVersion = 1
+const StandingVersion = 2
 
 // SeatContext binds one member's own principal onto ctx, so the reads under it
-// answer for that seat. A standing reads as the deal's owner, a Home sentence
-// as its reader. It reports false for a member it cannot bind.
+// answer for that seat. A standing reads as the deal's owner. It reports false for a member it cannot bind.
 type SeatContext func(ctx context.Context, tx pgx.Tx, member ids.UUID) (context.Context, bool, error)
 
 // StandingStore is the deals module's part of the stored standing.
@@ -233,7 +232,7 @@ func (w *StoredStandings) recomputeOwned(ctx context.Context, tx pgx.Tx, owner i
 
 // standingsAs runs the rules CurrentStandings runs, for one seat, in a
 // transaction the caller holds, and returns the rows to store. It follows
-// readCurrent step for step, so the stored value equals what that seat reads.
+// the same access checks as a live read.
 func (w *StoredStandings) standingsAs(ctx context.Context, tx pgx.Tx, user ids.UserID, dealIDs []ids.UUID) ([]deals.StoredStanding, error) {
 	s := w.svc
 	current, err := s.currentMoveFacts(ctx, tx, dealIDs)
@@ -246,23 +245,7 @@ func (w *StoredStandings) standingsAs(ctx context.Context, tx pgx.Tx, user ids.U
 	}
 	standings := make(map[ids.UUID]Standing, len(current))
 	moves := map[ids.UUID]crmcontracts.DealStatusCardMove{}
-	for id, f := range current {
-		standing := standingOf(f, extras[id])
-		focused := focusedFacts(f, extras[id], standing)
-		move, err := assessMove(focused, decideMove(focused))
-		if err != nil {
-			return nil, err
-		}
-		standing.Move = move
-		standings[id] = standing
-		if move.Action != ActionNone {
-			moves[id] = move
-		}
-	}
-	if err := s.withManagerMoves(ctx, tx, current, moves); err != nil {
-		return nil, err
-	}
-	if err := admitCurrentMoves(ctx, tx, moves); err != nil {
+	if err := s.assessCurrent(ctx, tx, current, extras, false, moves, standings); err != nil {
 		return nil, err
 	}
 	computed := s.now().UTC()
@@ -272,11 +255,6 @@ func (w *StoredStandings) standingsAs(ctx context.Context, tx pgx.Tx, user ids.U
 	}
 	rows := make([]deals.StoredStanding, 0, len(standings))
 	for id, standing := range standings {
-		if move, kept := moves[id]; kept {
-			standing.Move = move
-		} else if standing.Move.Action != ActionNone {
-			standing.Move, standing.MoveWithheld = crmcontracts.DealStatusCardMove{Action: ActionNone}, true
-		}
 		row, err := storedRow(current[id], extras[id], standing, computed, horizon)
 		if err != nil {
 			return nil, err

@@ -22,7 +22,8 @@ import (
 
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/companyscan"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -35,11 +36,11 @@ const theirAsk = "Before we go further my team wants to see a sample of the driv
 // words the model may quote — or may not, when its audience excludes the
 // reader. It is dated from scanAt, the instant the scan reads, so it stays
 // inside the scan's window whatever the calendar says.
-func seedInboundAsk(t *testing.T, e *integration.Env, company ids.UUID, audience string, scanAt time.Time) ids.UUID {
+func seedInboundAsk(t *testing.T, e *recordfixture.Env, company ids.UUID, audience string, scanAt time.Time) ids.UUID {
 	t.Helper()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	at := scanAt.AddDate(0, 0, -12).UTC().Truncate(time.Second)
-	sent := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, direction, subject, body, occurred_at, created_at, source, captured_by, audience)
+	sent := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, direction, subject, body, occurred_at, created_at, source, captured_by, audience)
 		VALUES ($1, 'email', 'inbound', 'Telematics — next steps', $2, $4, $4, 'manual', 'human:x', $3)`, theirAsk, audience, at)
 	e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, company_id)
 		VALUES ($1, 'company', $2)`, sent, company)
@@ -100,7 +101,7 @@ func quotedMessageRef(req model.Request, quote, fallback string) string {
 // queues so the test can play the worker's part. The 360 it is built on is
 // returned too: the dismissal endpoint lives there, and it recognises the
 // scan's findings only through the seam this wires.
-func scanFor(e *integration.Env, lane companyscan.Completer, queued *[]companyscan.Queued) (*companyscan.Service, *company360svc.Service) {
+func scanFor(e *recordfixture.Env, lane companyscan.Completer, queued *[]companyscan.Queued) (*companyscan.Service, *company360svc.Service) {
 	view := company360Service(e)
 	svc := companyscan.NewService(e.Pool, view, view, lane,
 		func(_ context.Context, _ pgx.Tx, scan companyscan.Queued) error {
@@ -114,13 +115,13 @@ func scanFor(e *integration.Env, lane companyscan.Completer, queued *[]companysc
 
 func TestTheScanReadsTheAccountForTheReaderAndTheReaderCanPutAFindingOff(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	message := seedInboundAsk(t, e, company.UUID, "workspace", company360Clock)
 	lane := &quotingLane{messageID: message.String(), quote: "wants to see a sample of the driver reports"}
 	var queued []companyscan.Queued
 	svc, view := scanFor(e, lane, &queued)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	// The open: nothing stored, so a read is queued and the page is told so.
 	first, err := svc.Ensure(rep, company, false)
@@ -184,7 +185,7 @@ func TestTheScanReadsTheAccountForTheReaderAndTheReaderCanPutAFindingOff(t *test
 
 	// The rail heard every transition, keyed on the row: queued, running, done.
 	var announced int
-	if err := integration.OwnerConn(t).QueryRow(context.Background(), `
+	if err := testworkspace.OwnerConn(t).QueryRow(context.Background(), `
 		SELECT count(*) FROM event_outbox
 		 WHERE envelope->>'type' = 'ai_task.state_changed'
 		   AND envelope->'payload'->>'source' = $1
@@ -203,13 +204,13 @@ func TestTheScanReadsTheAccountForTheReaderAndTheReaderCanPutAFindingOff(t *test
 // rather than with a quote the reader may not read.
 func TestAMessageOutsideTheReadersAudienceIsNeverQuoted(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	hidden := seedInboundAsk(t, e, company.UUID, "selected", company360Clock)
 	lane := &quotingLane{messageID: hidden.String(), quote: "wants to see a sample of the driver reports"}
 	var queued []companyscan.Queued
 	svc, _ := scanFor(e, lane, &queued)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	if _, err := svc.Ensure(rep, company, false); err != nil {
 		t.Fatalf("ensure: %v", err)

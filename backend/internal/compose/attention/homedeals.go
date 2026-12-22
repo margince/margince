@@ -23,7 +23,9 @@ import (
 // HomeDealsRead is what the deal source answers: the finished rows in the
 // order Home lists them, the header values, and the optional parts that failed.
 type HomeDealsRead struct {
-	Rows []crmcontracts.HomeDealRow
+	Review   *crmcontracts.HomeReview
+	Progress *[]crmcontracts.HomeMilestone
+	Rows     []crmcontracts.HomeDealRow
 	// Currency is the base currency TotalMinor is stated in.
 	Currency string
 	// TotalMinor sums the amounts the reader may see, each in the base currency.
@@ -118,9 +120,13 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		slog.WarnContext(ctx, "the Home deal rows failed", "error", dealsErr)
 	}
 	owned := map[ids.UUID]bool{}
+	represented := map[string]bool{}
 	var shownContacts []ids.UUID
 	for _, row := range dealsRead.Rows {
 		owned[ids.UUID(row.Id)] = true
+		if row.CountsForToday && row.Action != nil && row.Action.TaskId != nil {
+			represented[row.Action.TaskId.String()] = true
+		}
 		if row.Contact != nil {
 			shownContacts = append(shownContacts, ids.UUID(row.Contact.Id))
 		}
@@ -129,9 +135,12 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	if leadsErr != nil {
 		slog.WarnContext(ctx, "the Home lead rows failed", "error", leadsErr)
 	}
-	leads := homeLeadSection(leadRows, homeLeadDay{asOf: asOf, loc: loc, brief: dealsRead.BriefGeneratedAt})
+	leads := homeLeadSection(leadRows, homeLeadDay{represented: represented, asOf: asOf, loc: loc, brief: dealsRead.BriefGeneratedAt, review: dealsRead.Review})
 	day, dayErr := s.readHomeDay(ctx)
-	other, meetings, systemRows := sortHomeDay(day.Queue, owned)
+	s.addReviewedOffers(ctx, &day, dealsRead.Review, asOf, loc)
+	carryReviewMoves(dealsRead.Rows, day.Queue)
+	other, meetings, systemRows := sortHomeDay(day.Queue, owned, represented)
+	ReviewedRanks(dealsRead.Review).orderWork(other)
 	entitled := mayReadSystemIssues(ctx)
 	system := systemIssuesOf(systemRows, entitled)
 	var workspaceFailed []string
@@ -144,7 +153,7 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	system.State = sectionOf(len(system.Issues), dayErr, systemFailed, false)
 	counts := homeCounts(dealsRead.Rows, other, len(system.Issues), len(leads.Rows), asOf, loc)
 	out := crmcontracts.HomeDeals{
-		AsOf:             asOf,
+		AsOf: asOf, Review: dealsRead.Review, Progress: dealsRead.Progress,
 		BriefGeneratedAt: dealsRead.BriefGeneratedAt,
 		Header: crmcontracts.HomeDealsHeader{
 			OpenDeals: len(dealsRead.Rows), AmountTotalMinor: dealsRead.TotalMinor,
@@ -225,4 +234,27 @@ func (s *Service) forOtherWork() Service {
 	whole.dealMoves = nil
 	whole.skipReceipts = true
 	return whole
+}
+
+// A represented task disappears from Other work. Its deal needs the
+// same current decision even when the morning review has not run.
+func carryReviewMoves(deals []crmcontracts.HomeDealRow, queue []crmcontracts.WorklistItem) {
+	byTask := map[string]*crmcontracts.HomeDealAction{}
+	for _, row := range deals {
+		if MayCarryConversation(row) {
+			byTask[row.Action.TaskId.String()] = row.Action
+		}
+	}
+	for _, row := range queue {
+		action := byTask[row.Id]
+		if action != nil && row.Source == sourceTask && row.Move != nil && row.Move.Basis != nil && row.Move.TaskId != nil && row.Move.TaskId.String() == row.Id {
+			action.FollowUpMove = row.Move
+			action.TaskSubject = row.Title
+		}
+	}
+}
+
+// MayCarryConversation keeps an internal check or a delivery problem from becoming a buyer reply.
+func MayCarryConversation(row crmcontracts.HomeDealRow) bool {
+	return row.Action != nil && row.Action.TaskId != nil && (row.PrivateCheck == nil || !*row.PrivateCheck) && row.PauseEndsAt == nil && row.Source.DeliveryIssue == nil
 }

@@ -62,15 +62,6 @@ func dayZoneOf(scope TaskScope, loc *time.Location) string {
 	return loc.String()
 }
 
-// WithMeetingsAwaitingOutcome binds the lane of meetings that already happened.
-//
-// An Option rather than a twentieth constructor argument, for the reason above:
-// unbound means the feed does not carry the lane, which the response reports as
-// absent rather than as a day with nothing left to close off.
-func WithMeetingsAwaitingOutcome(m MeetingsAwaitingOutcome) Option {
-	return func(s *Service) { s.meetingsAwaitingOutcome = m }
-}
-
 // WithNoticeCases binds the lane of disclosure duties nobody has discharged.
 //
 // An Option for the reason above, and one that matters more here than for most
@@ -119,36 +110,6 @@ func (s *Service) startOfDay(ctx context.Context, asOf time.Time) (time.Time, er
 		return time.Time{}, err
 	}
 	return storekit.StartOfDay(asOf, loc), nil
-}
-
-// unansweredSince is where the lane of meetings owing an outcome opens.
-//
-// NOT startOfDay, and the difference is the whole of the bug it fixes. That
-// boundary answers "when did today begin", which is the right question for a
-// lane about today and the wrong one for a debt: a meeting nobody closed off
-// does not stop owing an answer because the clock passed midnight, and a window
-// that opened there dropped it silently at the exact moment the reader went
-// home.
-//
-// It walks back from the day's start rather than from asOf, so the window's
-// lower edge is a local midnight like every other boundary in this file. Off
-// the instant instead, the lane would open mid-morning and a meeting from
-// fourteen days ago would drift in and out of it as the day wore on.
-//
-// AddDate over the local date rather than a fixed span of hours, for the reason
-// startOfNextDay spells out: a fortnight contains a clock change twice a year,
-// and subtracting 14×24h lands an hour off on those — in the direction that
-// drops the oldest meeting a day early.
-func (s *Service) unansweredSince(ctx context.Context, asOf time.Time) (time.Time, error) {
-	began, err := s.startOfDay(ctx, asOf)
-	if err != nil {
-		return time.Time{}, err
-	}
-	loc, err := s.location(ctx)
-	if err != nil {
-		return time.Time{}, err
-	}
-	return began.In(loc).AddDate(0, 0, -unansweredLookbackDays), nil
 }
 
 // location resolves the installation's zone, or UTC when none is bound.

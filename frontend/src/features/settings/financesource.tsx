@@ -10,6 +10,7 @@ import type { components } from "../../api/schema";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable } from "../../design-system/datatable";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
@@ -459,9 +460,13 @@ function LinkCustomerModal({
         <ErrorLine error={link.error} />
       </div>
       <div className="actions">
-        <Button variant="ghost" onClick={onClose} disabled={link.isPending}>
+        <DialogCancel
+          variant="ghost"
+          onClose={onClose}
+          disabled={link.isPending}
+        >
           {t("financeSource.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           variant="primary"
           disabled={!company}

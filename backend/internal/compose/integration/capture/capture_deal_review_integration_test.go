@@ -25,7 +25,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/capturedeals"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -38,7 +38,7 @@ import (
 
 // holdInHumanTx runs fn in a colleague's transaction and keeps it open until
 // release is closed. It answers the transaction's backend pid once fn ran.
-func holdInHumanTx(t *testing.T, e *integration.SearchEnv, w dealWorld, fn func(tx pgx.Tx) error, release <-chan struct{}) (<-chan uint32, <-chan error) {
+func holdInHumanTx(t *testing.T, e *testworkspace.TwoTeams, w dealWorld, fn func(tx pgx.Tx) error, release <-chan struct{}) (<-chan uint32, <-chan error) {
 	t.Helper()
 	pid, done := make(chan uint32, 1), make(chan error, 1)
 	go func() {
@@ -129,7 +129,7 @@ func TestAnAnswerKeepsASiblingFiledWhileItWaited(t *testing.T) {
 
 // waitForActivityRowLock returns once a session waits in an activity row
 // lock statement, as pg_stat_activity reports it.
-func waitForActivityRowLock(t *testing.T, e *integration.SearchEnv) {
+func waitForActivityRowLock(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -422,7 +422,7 @@ func (q *readingQueue) EnqueueTx(_ context.Context, _ pgx.Tx, args river.JobArgs
 
 // repairRelinkEnvelope is the relink event the repair wrote for mail, read
 // off the outbox as the relay sends it.
-func repairRelinkEnvelope(t *testing.T, e *integration.SearchEnv, mail, deal ids.UUID) kevents.Envelope {
+func repairRelinkEnvelope(t *testing.T, e *testworkspace.TwoTeams, mail, deal ids.UUID) kevents.Envelope {
 	t.Helper()
 	var raw []byte
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -503,7 +503,7 @@ func TestTheRepairsLinkIsReadByTheStageEvidenceTrigger(t *testing.T) {
 
 // waitForLockWaiters returns once n other sessions wait on a row lock. The race
 // is set up by what the database reports, not by sleeping.
-func waitForLockWaiters(t *testing.T, e *integration.SearchEnv, holder uint32, n int) {
+func waitForLockWaiters(t *testing.T, e *testworkspace.TwoTeams, holder uint32, n int) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

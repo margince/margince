@@ -18,6 +18,8 @@ import { vi as viCatalog } from "./vi";
 // name" from "missed translation" at a glance — an addition to any group
 // must be defensible on the same grounds as its neighbours.
 const KEPT_IN_ENGLISH = new Set<string>([
+  // The Daily edition's name is a title, kept as the product's name is.
+  "daily.name",
   // Only the two placeholders and a colon: nothing in it to translate.
   "home.row.verbFor",
   // A Vietnamese keyboard prints the Ctrl cap in English.
@@ -26,7 +28,6 @@ const KEPT_IN_ENGLISH = new Set<string>([
   // Vietnamese sellers say "lead", and the API is named by its acronym.
   "home.lead.source.api",
   "home.lead.source.other",
-  "home.queue.lead",
   "docs.kind.docs",
   "docs.kind.sheets",
   "docs.kind.slides",
@@ -352,8 +353,6 @@ const KEPT_IN_ENGLISH = new Set<string>([
   // the same object those keys do.
   "lead.marker",
   // The Home count links use the same two loanwords as the keys above.
-  "home.sentence.deals_one",
-  "home.sentence.leads_one",
   "history.field.lead_id",
   // The singular kind name on a search hit: "Deal" and "Lead" are loanwords, and
   // only the plural headings differ because English pluralises.

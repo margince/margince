@@ -37,7 +37,7 @@ import (
 // provider, because what these tests prove is that ciphertext written by the
 // store is readable by the resolver, which a fake would assert nothing about.
 // The root key is fixed and meaningless.
-func searchVault(t *testing.T, e *SearchEnv) keyvault.Vault {
+func searchVault(t *testing.T, e *teamEnv) keyvault.Vault {
 	t.Helper()
 	vault, err := keyvault.New(keyvault.Config{RootKey: bytes.Repeat([]byte{9}, 32), Pool: e.Pool})
 	if err != nil {
@@ -48,19 +48,19 @@ func searchVault(t *testing.T, e *SearchEnv) keyvault.Vault {
 
 // sealingConfig reads and saves stored settings through e's pool and seals
 // through the real vault, as compose wires a role with a vault.
-func sealingConfig(t *testing.T, e *SearchEnv) *config.Config {
+func sealingConfig(t *testing.T, e *teamEnv) *config.Config {
 	t.Helper()
 	return compose.WithVault(compose.StoredConfig(e.Pool), searchVault(t, e), discard())
 }
 
-func providerKeyStore(t *testing.T, e *SearchEnv) *ai.ProviderKeyStore {
+func providerKeyStore(t *testing.T, e *teamEnv) *ai.ProviderKeyStore {
 	t.Helper()
 	return ai.NewProviderKeyStore(sealingConfig(t, e))
 }
 
 // resolveKey asks the same resolver the routing lane uses, so the test observes
 // what a model client would be handed rather than what the store recorded.
-func resolveKey(ctx context.Context, t *testing.T, e *SearchEnv, provider string) string {
+func resolveKey(ctx context.Context, t *testing.T, e *teamEnv, provider string) string {
 	t.Helper()
 	return ai.KeyLookup(ctx, sealingConfig(t, e), discard())(ai.KeyEnvVarFor(provider))
 }
@@ -78,7 +78,7 @@ func keySetting(t *testing.T, provider string) *config.Setting[string] {
 }
 
 // storedRef is the vault ref a provider's row holds, unopened.
-func storedRef(ctx context.Context, t *testing.T, e *SearchEnv, provider string) string {
+func storedRef(ctx context.Context, t *testing.T, e *teamEnv, provider string) string {
 	t.Helper()
 	ref, _, err := config.SealedRef(ctx, compose.StoredConfig(e.Pool), keySetting(t, provider))
 	if err != nil {
@@ -89,7 +89,7 @@ func storedRef(ctx context.Context, t *testing.T, e *SearchEnv, provider string)
 
 func TestASealedKeyIsWhatTheRoutingLaneResolves(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.adminRoutingCtx()
 	store := providerKeyStore(t, e)
 
@@ -106,7 +106,7 @@ func TestASealedKeyIsWhatTheRoutingLaneResolves(t *testing.T) {
 
 func TestTheStoredSettingHoldsARefAndNeverTheKey(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.adminRoutingCtx()
 	store := providerKeyStore(t, e)
 
@@ -131,7 +131,7 @@ func TestTheStoredSettingHoldsARefAndNeverTheKey(t *testing.T) {
 
 func TestRotatingAKeyServesTheNewOneAndRetiresTheOld(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.adminRoutingCtx()
 	store := providerKeyStore(t, e)
 
@@ -165,7 +165,7 @@ func TestRotatingAKeyServesTheNewOneAndRetiresTheOld(t *testing.T) {
 // written in the same transaction, stays.
 func TestAConcurrentKeyWriteRetiresTheKeyItReplaced(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.adminRoutingCtx()
 	store := providerKeyStore(t, e)
 	settingsStore := compose.NewSettingsStore(e.Pool)
@@ -224,7 +224,7 @@ func TestAConcurrentKeyWriteRetiresTheKeyItReplaced(t *testing.T) {
 // The three columns are how Postgres records the single-argument form, measured
 // rather than assumed: classid is the high 32 bits of the bigint the int4 hash
 // promotes to, objid the low 32, and objsubid is 1.
-func waitForLockWaiter(ctx context.Context, t *testing.T, e *SearchEnv, key string) {
+func waitForLockWaiter(ctx context.Context, t *testing.T, e *teamEnv, key string) {
 	t.Helper()
 	const parkedOnKey = `
 		SELECT count(*) FROM pg_locks
@@ -275,7 +275,7 @@ func waitForLockWaiter(ctx context.Context, t *testing.T, e *SearchEnv, key stri
 // moved.
 func TestARotatedKeyReachesARunningRouterAndARemovedOneStopsBeingUsed(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.adminRoutingCtx()
 	keys := providerKeyStore(t, e)
 	// The vault root key rides the same lookup ResolveRouting consults — that is
@@ -393,7 +393,7 @@ func TestARotatedKeyReachesARunningRouterAndARemovedOneStopsBeingUsed(t *testing
 // applied leaves the declaration looking correct.
 func TestTheAuditTrailOfAKeyChangeCarriesNoRef(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.adminRoutingCtx()
 	store := providerKeyStore(t, e)
 
@@ -446,7 +446,7 @@ embeddings: {provider: gemini, model: gemini-embedding-001, dimensions: 8}
 
 // sealKey puts a credential in the vault the way the store does and returns the
 // ref, so the competing write records a ref that really resolves.
-func sealKey(ctx context.Context, t *testing.T, e *SearchEnv, key string) string {
+func sealKey(ctx context.Context, t *testing.T, e *teamEnv, key string) string {
 	t.Helper()
 	ref, err := searchVault(t, e).Put(ctx, ids.From[ids.WorkspaceKind](e.WS), []byte(key))
 	if err != nil {
@@ -457,7 +457,7 @@ func sealKey(ctx context.Context, t *testing.T, e *SearchEnv, key string) string
 
 func TestRemovingAKeyLeavesTheProviderUnconfigured(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.adminRoutingCtx()
 	store := providerKeyStore(t, e)
 
@@ -478,7 +478,7 @@ func TestRemovingAKeyLeavesTheProviderUnconfigured(t *testing.T) {
 
 func TestListNamesEveryServableProviderNotOnlyTheConfiguredOnes(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.adminRoutingCtx()
 	store := providerKeyStore(t, e)
 
@@ -512,7 +512,7 @@ func TestListNamesEveryServableProviderNotOnlyTheConfiguredOnes(t *testing.T) {
 
 func TestAProviderThisBuildCannotServeIsRefused(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := providerKeyStore(t, e)
 	// A key sealed against a name nothing routes is a credential nobody can use
 	// and nobody will remember is there.
@@ -527,7 +527,7 @@ func TestAProviderThisBuildCannotServeIsRefused(t *testing.T) {
 // the field at fault, and nothing of what was sent comes back.
 func TestACredentialOfTheWrongKindIsRefusedBeforeItIsSealed(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := providerKeyStore(t, e)
 	const notAKeyFile = `{"type":"authorized_user","client_secret":"GOCSPX-must-not-echo"}`
 	cases := map[string]struct {
@@ -567,7 +567,7 @@ func TestACredentialOfTheWrongKindIsRefusedBeforeItIsSealed(t *testing.T) {
 // vendor, keyed or not.
 func TestListSaysWhichCredentialEachVendorTakes(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	got, err := providerKeyStore(t, e).List(e.adminRoutingCtx())
 	if err != nil {
 		t.Fatalf("listing: %v", err)
@@ -585,7 +585,7 @@ func TestListSaysWhichCredentialEachVendorTakes(t *testing.T) {
 
 func TestTheKeySurfaceIsAdminOnly(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := providerKeyStore(t, e)
 	// A FULLY FORMED principal that simply lacks the grant — workspace bound,
 	// actor set, correlation carried. A bare context would be refused by the
@@ -605,7 +605,7 @@ func TestTheKeySurfaceIsAdminOnly(t *testing.T) {
 
 // searchSealedBlobCount is how many secrets the vault holds for this env's
 // workspace — the *Env twin of the same name lives beside the seal tests.
-func searchSealedBlobCount(t *testing.T, e *SearchEnv) int {
+func searchSealedBlobCount(t *testing.T, e *teamEnv) int {
 	t.Helper()
 	var n int
 	if err := e.Pool.QueryRow(context.Background(), `SELECT count(*) FROM vault_secret`).Scan(&n); err != nil {
@@ -617,7 +617,7 @@ func searchSealedBlobCount(t *testing.T, e *SearchEnv) int {
 // repNoRoutingCtx is a seat with everything an admitted caller has except the
 // one grant this surface gates on — the credential a model calls with is not
 // something a rep may read, rotate or delete.
-func (e *SearchEnv) repNoRoutingCtx() context.Context {
+func (e *teamEnv) repNoRoutingCtx() context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -640,7 +640,7 @@ func (e *SearchEnv) repNoRoutingCtx() context.Context {
 // the blob count, not the error.
 func TestAReadOnlySeatCannotSealAKey(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := providerKeyStore(t, e)
 	reader := e.routingReaderCtx()
 
@@ -670,7 +670,7 @@ func TestAReadOnlySeatCannotSealAKey(t *testing.T) {
 
 // routingReaderCtx holds ai_routing READ and nothing else: it may see which
 // vendors are configured, and change none of them.
-func (e *SearchEnv) routingReaderCtx() context.Context {
+func (e *teamEnv) routingReaderCtx() context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{

@@ -59,7 +59,7 @@ func (s *Store) IntroPath(ctx context.Context, signalID ids.SignalID, now time.T
 		if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
 			return err
 		}
-		if err := auth.EnsureLinkTarget(ctx, tx, "company", ids.UUID(warmth.ResolvedCompanyId)); err != nil {
+		if err := auth.HoldLiveAnchor(ctx, tx, "company", ids.UUID(warmth.ResolvedCompanyId)); err != nil {
 			return err
 		}
 		return tx.QueryRow(ctx, `SELECT display_name FROM company WHERE id = $1`,

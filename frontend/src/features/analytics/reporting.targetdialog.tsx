@@ -1,3 +1,4 @@
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { MeasurableRosterState, useMeasurableScopes } from "./measurablescopes";
 import "./reporting.css";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -340,9 +341,9 @@ export function ReportingTargetDialog({
         />
       </DrawerBody>
       <DrawerFoot className="actions">
-        <Button variant="ghost" onClick={onClose}>
+        <DialogCancel variant="ghost" onClose={onClose}>
           {t("reporting.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           type="submit"
           form={formId}

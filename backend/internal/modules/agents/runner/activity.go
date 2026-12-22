@@ -22,6 +22,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -188,6 +189,9 @@ func announceActivity(ctx context.Context, tx pgx.Tx, o occurrence) error {
 		return err
 	}
 	task := ActivityAITask
+	if o.spec == HomeReviewSpec().Name {
+		task = o.spec
+	}
 	payload := crmcontracts.InternalEventAiTaskStateChanged{
 		Source:        ActivitySource,
 		OccurrenceKey: o.key(),
@@ -267,6 +271,15 @@ func attributedTo(ctx context.Context, tx pgx.Tx, passportID *ids.PassportID) (c
 	err := tx.QueryRow(ctx, `SELECT on_behalf_of FROM passport WHERE id = $1`, *passportID).Scan(&onBehalfOf)
 	if err != nil {
 		return nil, fmt.Errorf("runner: resolve the human behind passport %s: %w", *passportID, err)
+	}
+	// A reader refreshing their own work already owns the event. Only
+	// non-human actors need the passport holder as a second identity.
+	if p.Type == principal.PrincipalHuman {
+		reader, valid := principal.HumanUserID(p.ID)
+		if !valid || reader.IsZero() || reader != p.UserID || onBehalfOf == nil || *onBehalfOf != reader || !p.OnBehalfOf.IsZero() {
+			return nil, apperrors.ErrPermissionDenied
+		}
+		return ctx, nil
 	}
 	if onBehalfOf != nil {
 		p.OnBehalfOf = *onBehalfOf

@@ -47,6 +47,7 @@ type laneAction struct {
 		Default string `yaml:"default"`
 	} `yaml:"inputs"`
 	Runs struct {
+		Using string     `yaml:"using"`
 		Steps []laneStep `yaml:"steps"`
 	} `yaml:"runs"`
 }
@@ -130,8 +131,7 @@ func (jobs *laneJobs) walkSteps(t *testing.T, tree repoTree, reader string, step
 			if metadata == "" {
 				jobs.refused = append(jobs.refused, fmt.Errorf("%s uses %s, which holds no action.yml or action.yaml to read", reader, action))
 			} else {
-				composite := readYAMLFile[laneAction](t, metadata)
-				jobs.walkSteps(t, tree, reader, withInputs(composite, step.With), ".")
+				jobs.walkAction(t, tree, reader, metadata, readYAMLFile[laneAction](t, metadata), step.With)
 			}
 		}
 		for _, read := range stepInputReads(tree, step.With) {
@@ -143,6 +143,17 @@ func (jobs *laneJobs) walkSteps(t *testing.T, tree repoTree, reader string, step
 		}
 		jobs.walkRun(tree, reader, step, dir)
 	}
+}
+
+// walkAction walks the steps of a composite action. Any other action runs a
+// program the census does not read, so it is refused.
+func (jobs *laneJobs) walkAction(t *testing.T, tree repoTree, reader, metadata string, action laneAction, with map[string]string) {
+	t.Helper()
+	if action.Runs.Using != "composite" {
+		jobs.refused = append(jobs.refused, fmt.Errorf("%s uses %s, a %q action whose program the census does not read", reader, metadata, action.Runs.Using))
+		return
+	}
+	jobs.walkSteps(t, tree, reader, withInputs(action, with), ".")
 }
 
 // One run: block is one shell, so a cd holds until the step ends.
@@ -246,6 +257,11 @@ func withInputs(action laneAction, with map[string]string) []laneStep {
 	for i := range steps {
 		steps[i].WorkingDirectory = spell(steps[i].WorkingDirectory)
 		steps[i].Run = spell(steps[i].Run)
+		forwarded := make(map[string]string, len(steps[i].With))
+		for name, value := range steps[i].With {
+			forwarded[name] = spell(value)
+		}
+		steps[i].With = forwarded
 	}
 	return steps
 }

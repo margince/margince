@@ -76,6 +76,16 @@ describe("CallAction dials through telUri", () => {
     expect(link.getAttribute("target")).toBeNull();
   });
 
+  it("spaces a stored number for reading and dials its digits", () => {
+    render(
+      <CallAction appearance="value" record={DANA} number="+491596369485" />,
+    );
+    const link = screen.getByRole("link", {
+      name: "+49\u00a0159\u00a0636\u00a09485",
+    });
+    expect(link.getAttribute("href")).toBe("tel:+491596369485");
+  });
+
   it("draws the labelled verb as a link to its tel:", () => {
     render(
       <CallAction

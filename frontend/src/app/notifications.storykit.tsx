@@ -41,6 +41,15 @@ export function notice(
   };
 }
 
+// More unread than the bell's disc can print, so it shows "99+".
+export const overflowingNotices: readonly Notice[] = Array.from(
+  { length: 134 },
+  (_, index) =>
+    notice(`n${index}`, `Lead ${index + 1} is past its deadline`, {
+      created_at: hoursAgo(index),
+    }),
+);
+
 // A stage move as the automation stores it: the server's English sentence and
 // the stage it left, with the reader's own wording beside them.
 export function stageMoveNotice(

@@ -408,3 +408,80 @@ describe("a thread with other activity between its messages", () => {
     expect(groups[0]?.entries.map((one) => one.id)).toEqual(["m10", "m1"]);
   });
 });
+
+describe("a run of emails withheld from the reader", () => {
+  const held = (id: string, day: number, extra: Partial<TimelineEntry> = {}) =>
+    mail(
+      id,
+      "Not shared with you",
+      `2026-07-${String(day).padStart(2, "0")}T10:00:00Z`,
+      {
+        withheld: true,
+        subject: null,
+        ...extra,
+      },
+    );
+
+  it("folds neighbouring withheld emails into one group across days", () => {
+    const groups = groupChronology([
+      held("w5", 20),
+      held("w4", 18),
+      held("w3", 15, { threadKey: "t-3" }),
+      held("w2", 12),
+      held("w1", 10),
+    ]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.kind).toBe("withheld");
+    expect(groups[0]?.id).toBe("w5");
+    expect(groups[0]?.entries).toHaveLength(5);
+  });
+
+  it("ends the run at a readable entry of any kind", () => {
+    const note = mail("note", "Call notes", "2026-07-14T10:00:00Z", {
+      kind: "note",
+    });
+    const groups = groupChronology([
+      held("w4", 20),
+      held("w3", 18),
+      note,
+      held("w2", 12),
+      held("w1", 10),
+    ]);
+    expect(groups.map((g) => g.kind)).toEqual([
+      "withheld",
+      "single",
+      "withheld",
+    ]);
+  });
+
+  it("leaves one withheld email as it is", () => {
+    const groups = groupChronology([held("w1", 20)]);
+    expect(groups.map((g) => g.kind)).toEqual(["single"]);
+  });
+
+  it("keeps a withheld message of a readable conversation in its thread", () => {
+    const groups = groupChronology([
+      held("w2", 20, { threadKey: "t-1" }),
+      mail("r1", "Re: Pricing", "2026-07-19T10:00:00Z", { threadKey: "t-1" }),
+      held("w1", 10),
+    ]);
+    expect(groups.map((g) => g.kind)).toEqual(["thread", "single"]);
+    expect(groups[0]?.entries.map((e) => e.id)).toEqual(["w2", "r1"]);
+  });
+
+  it("keeps withheld meetings as their own rows", () => {
+    const meeting = (id: string, day: number) =>
+      mail(id, "Meeting", `2026-07-${day}T10:00:00Z`, {
+        kind: "meeting",
+        withheld: true,
+      });
+    const groups = groupChronology([meeting("m2", 20), meeting("m1", 18)]);
+    expect(groups.map((g) => g.kind)).toEqual(["single", "single"]);
+  });
+
+  it("marks only a run that touches the cut page edge as partial", () => {
+    const entries = [held("w3", 20), held("w2", 18), held("w1", 10)];
+    expect(groupChronology(entries, true)[0]?.partial).toBe(true);
+    expect(groupChronology(entries, false)[0]?.partial).toBe(false);
+  });
+});

@@ -38,17 +38,20 @@ func certifyAndWrite(ctx context.Context, cfg RunnerConfig, task ai.Task, scenar
 	return written, errors.Join(errs...)
 }
 
-// certifyCandidate certifies one task on one candidate and writes its records:
-// the LLM record, then — on the rung that answers, when the run binds a
-// decisions lane — each decision site's beside it. It returns what it wrote even
-// when a later step failed, so a decision leg that fails never costs the task
-// the LLM record already on disk.
+// certifyCandidate certifies one task on one candidate and writes its records.
+// The LLM record comes first. On the rung that answers, when the run binds a
+// decisions lane, each decision site's and each chain site's record follow.
+// It returns what it wrote even when a later step failed. A failed decision or
+// route leg never costs the task the records already on disk.
 func certifyCandidate(ctx context.Context, cfg RunnerConfig, task ai.Task, scenarios taskScenarios, repeats int,
 	trace *payloadTrace, journal *runJournal, c candidate, log *slog.Logger,
 ) ([]Record, error) {
 	log.InfoContext(ctx, "aicert: certifying", "task", string(task), "tier", string(c.Tier), "rung", c.Rung,
 		"model", c.Binding.Model, "judge", c.Judge.Model)
-	hooks := &certifyHooks{trace: trace, journal: journal.forTask(task, c.Binding, c.Judge), parallel: cfg.Parallel}
+	hooks := &certifyHooks{trace: trace, journal: journal.forTask(task, c.Binding, c.Judge), parallel: cfg.Parallel, taskThinking: cfg.TaskThinking}
+	if task == ai.TaskMailAssessment {
+		hooks.mailLane = cfg.decisionLane(task)
+	}
 	rec, err := certifyTask(ctx, task, scenarios.measured, cfg.Census, c.Binding, c.Judge, cfg.recordProfile(), repeats, log, hooks)
 	if err == nil && scenarios.subset {
 		rec, err = mergeIntoCommitted(cfg.RecordDir, rec, scenarios.corpus)
@@ -63,18 +66,25 @@ func certifyCandidate(ctx context.Context, cfg RunnerConfig, task ai.Task, scena
 	if c.Rung != 0 {
 		return []Record{rec}, nil
 	}
-	// A decision record is graded over the task's whole corpus and carries no
-	// rows to merge, so a filtered run leaves it as committed.
+	// A decision or route record is graded over the task's whole corpus, so a
+	// filtered run leaves it as committed.
 	if scenarios.subset {
-		log.InfoContext(ctx, "aicert: decision leg skipped — SITE= / SCENARIO= measured part of the task", "task", string(task))
+		log.InfoContext(ctx, "aicert: decision and route legs skipped — SITE= / SCENARIO= measured part of the task", "task", string(task))
 		return []Record{rec}, nil
 	}
 	decisions, err := certifyDecisionsFor(ctx, cfg, task, scenarios.measured, c.Binding, rec, hooks, log)
+	written := append([]Record{rec}, decisions...)
 	if err != nil {
-		log.ErrorContext(ctx, "aicert: decision leg failed — no decision record written", "task", string(task), "err", err)
-		return []Record{rec}, fmt.Errorf("task %s: %w", task, err)
+		log.ErrorContext(ctx, "aicert: decision leg failed", "task", string(task), "written", len(decisions), "err", err)
+		return written, fmt.Errorf("task %s: %w", task, err)
 	}
-	return append([]Record{rec}, decisions...), nil
+	routes, err := certifyRouteFor(ctx, cfg, task, scenarios.measured, c.Binding, rec, hooks, log)
+	written = append(written, routes...)
+	if err != nil {
+		log.ErrorContext(ctx, "aicert: route leg failed", "task", string(task), "written", len(routes), "err", err)
+		return written, fmt.Errorf("task %s: %w", task, err)
+	}
+	return written, nil
 }
 
 // taskScenarios is what one task's certification measures, and the task's

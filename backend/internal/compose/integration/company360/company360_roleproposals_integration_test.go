@@ -25,7 +25,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -46,10 +47,10 @@ func (l *scriptedLane) Complete(_ context.Context, req model.Request) (model.Res
 }
 
 // seedRoleDeal sets up an account with one open deal.
-func seedRoleDeal(t *testing.T, e *integration.Env) (company, deal ids.UUID) {
+func seedRoleDeal(t *testing.T, e *recordfixture.Env) (company, deal ids.UUID) {
 	t.Helper()
 	company = e.SeedCompany(t, "Brandt GmbH", nil)
-	pipeline, openStage, _ := integration.DealFixture(t, e)
+	pipeline, openStage, _ := recordfixture.DealFixture(t, e)
 	deal = e.SeedDeal(t, "Retrofit 2026", pipeline, openStage, nil)
 	e.WsExec(t, `UPDATE deal SET company_id = $1 WHERE id = $2`, company, deal)
 	return company, deal
@@ -59,8 +60,8 @@ func seedRoleDeal(t *testing.T, e *integration.Env) (company, deal ids.UUID) {
 // is the empty one.
 func TestADealWithNoCompanyHasNobodyToPropose(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	pipeline, openStage, _ := integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	pipeline, openStage, _ := recordfixture.DealFixture(t, e)
 	deal := e.SeedDeal(t, "No account yet", pipeline, openStage, nil)
 	lane := &scriptedLane{reply: `{"proposals":[]}`}
 
@@ -80,14 +81,14 @@ func TestADealWithNoCompanyHasNobodyToPropose(t *testing.T) {
 // it this account's correspondence rather than any message the contact
 // happened to send; and activity_participant role='from' is what says they
 // wrote it rather than merely being named in it.
-func wrote(t *testing.T, e *integration.Env, contact, company ids.UUID, subject, body string, daysAgo int) ids.UUID {
+func wrote(t *testing.T, e *recordfixture.Env, contact, company ids.UUID, subject, body string, daysAgo int) ids.UUID {
 	t.Helper()
-	owner := integration.OwnerConn(t)
-	mail := integration.AccountMailDirectedAt(t, owner, e.WS, subject, "inbound",
+	owner := testworkspace.OwnerConn(t)
+	mail := recordfixture.AccountMailDirectedAt(t, owner, e.WS, subject, "inbound",
 		company360Clock.AddDate(0, 0, -daysAgo))
 	e.WsExec(t, `UPDATE activity SET body = $1 WHERE id = $2`, body, mail)
-	integration.LinkActivity(t, owner, mail, "contact", contact)
-	integration.LinkToCompany(t, e, mail, company)
+	recordfixture.LinkActivity(t, owner, mail, "contact", contact)
+	recordfixture.LinkToCompany(t, e, mail, company)
 	e.WsExec(t, `INSERT INTO activity_participant (activity_id, contact_id, role)
 		VALUES ($1, $2, 'from')`, mail, contact)
 	return mail
@@ -97,7 +98,7 @@ func wrote(t *testing.T, e *integration.Env, contact, company ids.UUID, subject,
 // the product's reading and carrying the words it was read from.
 func TestAReadRoleBecomesASeatTheCommitteeMarks(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -155,7 +156,7 @@ func TestAReadRoleBecomesASeatTheCommitteeMarks(t *testing.T) {
 // is what pins the read.
 func TestOneContactCannotAssignARoleToAnother(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -171,7 +172,7 @@ func TestOneContactCannotAssignARoleToAnother(t *testing.T) {
 	// they are linked, they simply did not write it.
 	source := wrote(t, e, attacker, company, "Re: Retrofit",
 		"I sign off the budget for this, so send it to me directly.", 2)
-	integration.LinkActivity(t, integration.OwnerConn(t), source, "contact", victim)
+	recordfixture.LinkActivity(t, testworkspace.OwnerConn(t), source, "contact", victim)
 	e.WsExec(t, `INSERT INTO activity_participant (activity_id, contact_id, role)
 		VALUES ($1, $2, 'to')`, source, victim)
 	wrote(t, e, victim, company, "Re: Termin", "Thursday afternoon works for me.", 1)
@@ -197,7 +198,7 @@ func TestOneContactCannotAssignARoleToAnother(t *testing.T) {
 // may only fill a hole.
 func TestAReadRoleNeverOverwritesASeatAContactTyped(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -240,7 +241,7 @@ func TestAReadRoleNeverOverwritesASeatAContactTyped(t *testing.T) {
 // and it is the one shape a model is most likely to answer wrongly.
 func TestAContactWithNoWordsNeverReachesThePrompt(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -271,7 +272,7 @@ func TestAContactWithNoWordsNeverReachesThePrompt(t *testing.T) {
 // caller's scope must not be distinguishable from one that does not exist.
 func TestProposingRolesOnAnUnreachableDealIsNotFound(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -298,7 +299,7 @@ var _ company360svc.Completer = (*scriptedLane)(nil)
 // deal seats a stakeholder they could not add through the ordinary endpoint.
 func TestAReaderOfSomebodyElsesDealCannotSeatThroughTheReading(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 
 	company, deal := seedRoleDeal(t, e)
@@ -332,7 +333,7 @@ func TestAReaderOfSomebodyElsesDealCannotSeatThroughTheReading(t *testing.T) {
 // downstream can catch it.
 func TestEvidenceFromAnotherDealDoesNotReachThePrompt(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -366,7 +367,7 @@ func TestEvidenceFromAnotherDealDoesNotReachThePrompt(t *testing.T) {
 // account rather than about their permissions.
 func TestWithoutTheActivityGrantTheReadingIsRefusedNotEmptied(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 
 	company, deal := seedRoleDeal(t, e)
@@ -407,7 +408,7 @@ var roleProposalReadOnlyPerms = principal.Permissions{
 func seatsOn(t *testing.T, deal ids.UUID) int {
 	t.Helper()
 	var seats int
-	if err := integration.OwnerConn(t).QueryRow(context.Background(),
+	if err := testworkspace.OwnerConn(t).QueryRow(context.Background(),
 		`SELECT count(*) FROM relationship
 		  WHERE kind = 'deal_stakeholder' AND deal_id = $1`, deal).Scan(&seats); err != nil {
 		t.Fatalf("counting seats: %v", err)
@@ -425,7 +426,7 @@ func seatsOn(t *testing.T, deal ids.UUID) int {
 // asked a leading question answers it.
 func TestOnlyWhatAContactWroteIsOfferedAsTheirEvidence(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -438,7 +439,7 @@ func TestOnlyWhatAContactWroteIsOfferedAsTheirEvidence(t *testing.T) {
 	// One message, two contacts on it: one wrote it, one received it.
 	source := wrote(t, e, author, company, "Re: Retrofit",
 		"I sign off the budget for this, so send it to me directly.", 2)
-	integration.LinkActivity(t, integration.OwnerConn(t), source, "contact", recipient)
+	recordfixture.LinkActivity(t, testworkspace.OwnerConn(t), source, "contact", recipient)
 	e.WsExec(t, `INSERT INTO activity_participant (activity_id, contact_id, role)
 		VALUES ($1, $2, 'to')`, source, recipient)
 	wrote(t, e, recipient, company, "Re: Termin", "Thursday afternoon works for me.", 1)
@@ -494,7 +495,7 @@ func blockFor(t *testing.T, prompt, mine, theirs string) string {
 // stays, the reader presses it again, and nothing they do ever takes.
 func TestConfirmingAReadRoleClearsTheMarkWithoutChangingIt(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -553,7 +554,7 @@ func TestConfirmingAReadRoleClearsTheMarkWithoutChangingIt(t *testing.T) {
 // role the reader was not looking at or colliding with the uniqueness index.
 func TestASeatCardAddressesItsOwnRowWhenAContactHoldsTwoRoles(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -605,7 +606,7 @@ func TestASeatCardAddressesItsOwnRowWhenAContactHoldsTwoRoles(t *testing.T) {
 // for. An ABSENT deal_id is the account-wide case, and only that.
 func TestAnIntroRequestRefusesADealTheCallerCannotRead(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 
 	company, deal := seedRoleDeal(t, e)
@@ -645,7 +646,7 @@ func ptrDeal(id ids.UUID) *ids.DealID {
 // this the refusal above would pass against an endpoint that refuses everybody.
 func TestAnIntroRequestWithoutADealStillDraftsForTheSameCaller(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 
 	company, _ := seedRoleDeal(t, e)
@@ -684,7 +685,7 @@ func TestAnIntroRequestWithoutADealStillDraftsForTheSameCaller(t *testing.T) {
 // budget, and the reader had a route the whole time.
 func TestAnIntroRequestRefusesTheReaderAsTheirOwnIntroducer(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 
 	company, _ := seedRoleDeal(t, e)
@@ -714,7 +715,7 @@ func TestAnIntroRequestRefusesTheReaderAsTheirOwnIntroducer(t *testing.T) {
 // buying role can be typed onto the committee by hand.
 func TestARoleReadingTheModelWithheldIsTheAssistantBeingUnavailable(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company, deal := seedRoleDeal(t, e)
 	buyer := e.SeedContact(t, "Ute Sommer", nil)
 	employ(t, e, buyer, company, "Chief Financial Officer")

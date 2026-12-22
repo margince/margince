@@ -319,6 +319,9 @@ Both are "rows missing at the current identity", so one tool for both looks enou
 because their *cost* is not the same. The first is work the system already agreed to do and failed to
 do. The second is a rebuild of the whole corpus, and a human should see the price first.
 
+A full sweep that finishes writes its start time to `embed_store_binding.index_checked_at`. The **Search** check
+in System health passes on that time. It must be under 48 hours old and later than the last change to the marker.
+
 ### Drift: the bus lost the event, a worker sweep fixes it
 
 `EmbedGen` subscribes to `cg:context-graph`. It embeds again an entity whose content changed

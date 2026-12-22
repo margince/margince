@@ -28,7 +28,7 @@ type ToolFact struct {
 // these. So it hashes them, and never walks the registry's builder and every
 // store behind it.
 func ToolFacts(agent string) (goal string, tools []ToolFact, err error) {
-	spec, ok := compose.ScheduledAgentSpecByName(agent)
+	spec, ok := compose.AgentSpecForEvaluation(agent)
 	if !ok {
 		return "", nil, fmt.Errorf("live: the runner catalog schedules no agent %q", agent)
 	}

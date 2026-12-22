@@ -26,6 +26,9 @@ export const CALL_ACTION = "call";
  */
 export const QUALIFY_ACTION = "qualify";
 
+// Unlike a manual qualification, a stale suggestion must not open the dialog.
+export const REVIEW_DEAL_ACTION = "review-deal";
+
 /** Who reads the queue, as far as its opening filter asks. */
 type QueueReader = Readonly<{
   user: Readonly<{ id: string }>;

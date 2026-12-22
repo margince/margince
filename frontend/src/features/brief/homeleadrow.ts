@@ -2,15 +2,33 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import { formatNumber } from "../../format/format";
 import { formatSpan } from "../../format/now";
-import type { Locale, Translator } from "../../i18n";
+import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { recordRoute } from "../../lib/entity";
 import type { HomeMark, RowWords } from "../../lib/homedealrow";
 import { whenText } from "../../lib/homedealrow";
+import {
+  allowsReplyClock,
+  isLeadNotice,
+  leadAssessment,
+  missingAssessment,
+  nonBuyer,
+} from "../../lib/leadassessment";
 import { routeHash } from "../../lib/router";
 
 export type HomeLeadRow = components["schemas"]["HomeLeadRow"];
+
+/**
+ * The lead's main step as every surface names and opens it. An automatic reply
+ * or a bounce is no one to write back to, so its mail step opens the lead.
+ */
+export function leadActionKind(
+  row: HomeLeadRow,
+): HomeLeadRow["action"]["kind"] {
+  return nonBuyer(row) || isLeadNotice(row) ? "open_lead" : row.action.kind;
+}
 
 /** Where the lead opens. */
 export function leadHref(row: Pick<HomeLeadRow, "id">): string {
@@ -18,15 +36,24 @@ export function leadHref(row: Pick<HomeLeadRow, "id">): string {
   return route ? routeHash(route) : "";
 }
 
+function replyClock(row: HomeLeadRow) {
+  return row.state === "reply_due" && allowsReplyClock(row)
+    ? row.reply
+    : undefined;
+}
+
 /** The colour of the row's mark: a late first reply is the loudest. */
 export function leadMark(row: HomeLeadRow): HomeMark {
-  if (row.reply?.state === "breached") return "act_now";
-  return row.state === "attempt_due" ? "scheduled" : "review";
+  if (replyClock(row)?.state === "breached") return "act_now";
+  return row.state === "attempt_due" && row.next_attempt
+    ? "scheduled"
+    : "review";
 }
 
 /** Whether the first reply is overdue at `now`. */
 export function replyOverdue(row: HomeLeadRow, now: number): boolean {
-  return row.reply ? Date.parse(row.reply.sla_deadline_at) < now : false;
+  const reply = replyClock(row);
+  return reply ? Date.parse(reply.sla_deadline_at) < now : false;
 }
 
 /**
@@ -47,9 +74,18 @@ export function replyTimerText(
 
 /** The row's one sentence, from its state, or the task the lead waits on. */
 export function leadSentence(row: HomeLeadRow, t: Translator): string {
-  if (row.state === "attempt_due" && row.next_attempt?.subject) {
-    return row.next_attempt.subject;
+  const why = row.assessment_reason?.trim();
+  const reason = why ? (leadAssessment(row, t)?.driver ?? why) : undefined;
+  const task = row.state === "attempt_due" && row.next_attempt?.subject;
+  if (task)
+    return reason && reason !== task ? [task, reason].join(" · ") : task;
+  if (reason) return reason;
+  if (!allowsReplyClock(row)) {
+    const assessment = leadAssessment(row, t);
+    if (assessment) return assessment.driver;
   }
+  if (row.state === "attempt_due" && !row.next_attempt)
+    return t("lead.assessment.reviewWhy");
   return t(`home.lead.sentence.${row.state}` as MessageKey);
 }
 
@@ -76,8 +112,9 @@ export function leadDueText(
   row: HomeLeadRow,
   words: RowWords,
 ): string | undefined {
-  if (row.state === "reply_due" && row.reply) {
-    return replyTimerText(row.reply, words.now, words.t, words.locale);
+  const reply = replyClock(row);
+  if (reply) {
+    return replyTimerText(reply, words.now, words.t, words.locale);
   }
   const attempt = row.next_attempt;
   if (!attempt?.at) return undefined;
@@ -86,8 +123,7 @@ export function leadDueText(
 
 /** The deadline the drawer's queue orders this lead by. */
 export function leadQueueAt(row: HomeLeadRow): string | undefined {
-  if (row.state === "reply_due" && row.reply) return row.reply.sla_deadline_at;
-  return row.next_attempt?.at ?? undefined;
+  return replyClock(row)?.sla_deadline_at ?? row.next_attempt?.at ?? undefined;
 }
 
 /** The rows in Home's order, by the rank the server gave them. */
@@ -95,23 +131,35 @@ export function leadsInHomeOrder(rows: readonly HomeLeadRow[]): HomeLeadRow[] {
   return [...rows].sort((a, b) => a.rank - b.rank);
 }
 
-/**
- * The time each lead takes in a queue ordered by deadline. A lead never moves
- * ahead of the lead above it on Home, so the drawer shows leads as Home does.
- */
-export function leadQueueTimes(
-  rows: readonly HomeLeadRow[],
-): Map<string, string | undefined> {
-  const times = new Map<string, string | undefined>();
-  let floor = Number.NEGATIVE_INFINITY;
-  for (const row of leadsInHomeOrder(rows)) {
-    const at = leadQueueAt(row);
-    if (!at) {
-      times.set(row.id, undefined);
-      continue;
-    }
-    floor = Math.max(floor, Date.parse(at));
-    times.set(row.id, new Date(floor).toISOString());
-  }
-  return times;
+export function foldedLeadText(
+  folded: components["schemas"]["HomeLeadsFolded"],
+  words: RowWords & { plural: PluralTranslator },
+) {
+  const count = formatNumber(folded.count, words.locale);
+  const next = folded.next_due_at;
+  const later = next
+    ? words.plural("home.leads.later", folded.count, {
+        count,
+        when: whenText(next, true, words),
+      })
+    : words.plural("home.leads.laterUndated", folded.count, { count });
+  const rows = folded.entries;
+  if (!rows || rows.length !== folded.count) return later;
+  const missing = rows.filter(missingAssessment).length;
+  const outside = rows.filter(nonBuyer).length;
+  return [
+    next || missing + outside < folded.count ? later : undefined,
+    missing
+      ? words.plural("daily.leads.missingCount", missing, {
+          count: formatNumber(missing, words.locale),
+        })
+      : undefined,
+    outside
+      ? words.plural("daily.leads.outsideCount", outside, {
+          count: formatNumber(outside, words.locale),
+        })
+      : undefined,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }

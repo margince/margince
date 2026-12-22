@@ -66,6 +66,10 @@ func IsInteractionKind(kind string) bool {
 	return slices.Contains(interactionKinds, kind)
 }
 
+// InteractionKinds is the same set for a Go caller that filters a read by kind.
+// It returns a copy, so no caller can change what the others read.
+func InteractionKinds() []string { return slices.Clone(interactionKinds) }
+
 // InteractionKindSQLList renders the scoring set as a SQL IN list, so a query
 // filters on the same set the Go paths do instead of restating it as a literal
 // that can drift. The values are compile-time constants of this package, never

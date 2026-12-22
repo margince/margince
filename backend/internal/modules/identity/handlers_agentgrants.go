@@ -18,6 +18,7 @@ package identity
 // the feature on at all.
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -27,9 +28,11 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/agentgrant"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // overnightPassportLabel names the credential a standing grant mints, so a rep
@@ -52,6 +55,7 @@ const overnightPassportLabel = "overnight brief"
 //
 // Held by: TestEveryGrantFundsTheToolsItsAgentDeclares (backend/gates/agentgrantscopes_test.go)
 var grantScopes = map[string][]string{
+	"home_review": {"read"}, //nolint:goconst // The grant census reads literal scope names.
 	// Reads deals and activities, ranks them, and writes its findings back onto
 	// the run through annotate_brief — which is a write, so the credential has
 	// to fund one. Without it every run degrades before the first step and the
@@ -172,7 +176,11 @@ func (h Handlers) SetMyAgentGrant(w http.ResponseWriter, r *http.Request, spec c
 		return
 	}
 
-	answer, found, err := h.answerAgentGrant(r, id, string(spec), req.Granted)
+	if req.IfUnanswered != nil && *req.IfUnanswered && (spec != crmcontracts.ScheduledAgentNameHomeReview || !req.Granted) {
+		httperr.Write(w, r, httperr.Validation("if_unanswered", "unsupported_default", "only the read-only Home review has a default"))
+		return
+	}
+	answer, found, err := h.answerAgentGrant(r, id, string(spec), req)
 	if err != nil {
 		if badScope, ok := errors.AsType[*InvalidScopeError](err); ok {
 			httperr.Write(w, r, httperr.Validation("scopes", "invalid_scope", badScope.Error()))
@@ -197,7 +205,7 @@ func (h Handlers) SetMyAgentGrant(w http.ResponseWriter, r *http.Request, spec c
 // ending the credential would leave the agent able to act after the rep said
 // stop, which is the one outcome a withdrawal must not have.
 func (h Handlers) answerAgentGrant(
-	r *http.Request, id Identity, spec string, granted bool,
+	r *http.Request, id Identity, spec string, req crmcontracts.SetMyAgentGrantRequest,
 ) (agentgrant.Answer, bool, error) {
 	var answer agentgrant.Answer
 	var found bool
@@ -207,36 +215,62 @@ func (h Handlers) answerAgentGrant(
 		if err != nil {
 			return err
 		}
+		// The grant store locks the user and spec even before the first row exists.
+		// A boot racing an opt-out must leave that answer and its date untouched.
+		automatic := req.IfUnanswered != nil && *req.IfUnanswered
+		if automatic && (!h.homeDefaultAvailable(ctx, id) || (hadAnswer && !previous.DefaultRenewable)) {
+			answer, found = previous, hadAnswer
+			return nil
+		}
+		if automatic && hadAnswer {
+			// A direct passport revocation bypasses the standing-grant lock.
+			if _, err := tx.Exec(ctx, `SELECT id FROM passport WHERE id=$1 FOR UPDATE`, previous.PassportID); err != nil {
+				return err
+			}
+			answer, found, err = h.agentGrants.MyAnswerTx(ctx, tx, spec)
+			if err != nil || !found || !answer.DefaultRenewable {
+				return err
+			}
+		}
 		if hadAnswer && previous.PassportID != nil {
 			if err := h.svc.RevokePassportTx(ctx, tx, id, *previous.PassportID); err != nil {
 				return fmt.Errorf("end the authority the previous answer named: %w", err)
 			}
 		}
-		state := agentgrant.StateDeclined
-		var passportID *ids.PassportID
-		if granted {
-			scopes, known := scopesForAgent(spec)
-			if !known {
-				return fmt.Errorf("no scopes are declared for agent %q", spec)
-			}
-			label := overnightPassportLabel
-			issued, err := IssuePassportTx(ctx, tx, id, IssuePassportInput{
-				Label:  &label,
-				Scopes: scopes,
-			})
+		decision := agentgrant.Answer{Spec: spec, State: agentgrant.StateDeclined, Defaulted: automatic}
+		if req.Granted {
+			passport, err := issueStandingPassport(ctx, tx, id, decision)
 			if err != nil {
 				return err
 			}
-			minted := ids.From[ids.PassportKind](issued.ID.UUID)
-			state, passportID = agentgrant.StateGranted, &minted
+			decision.State, decision.PassportID = agentgrant.StateGranted, &passport
 		}
-		if err := h.agentGrants.RecordAnswerTx(ctx, tx, spec, state, passportID); err != nil {
+		if err := h.agentGrants.RecordAnswerTx(ctx, tx, decision); err != nil {
 			return err
 		}
 		answer, found, err = h.agentGrants.MyAnswerTx(ctx, tx, spec)
 		return err
 	})
 	return answer, found, err
+}
+
+func issueStandingPassport(ctx context.Context, tx pgx.Tx, id Identity, decision agentgrant.Answer) (ids.PassportID, error) {
+	scopes, known := scopesForAgent(decision.Spec)
+	if !known {
+		return ids.PassportID{}, fmt.Errorf("no scopes are declared for agent %q", decision.Spec)
+	}
+	label := overnightPassportLabel
+	if decision.Spec == string(crmcontracts.ScheduledAgentNameHomeReview) {
+		label = "Home review"
+	}
+	if decision.Defaulted {
+		label = agentgrant.HomeDefaultLabel
+	}
+	issued, err := IssuePassportTx(ctx, tx, id, IssuePassportInput{Label: &label, Scopes: scopes})
+	if err != nil {
+		return ids.PassportID{}, err
+	}
+	return ids.From[ids.PassportKind](issued.ID.UUID), nil
 }
 
 // grantable reports whether a name is one this build actually schedules.
@@ -246,10 +280,7 @@ func (h Handlers) grantable(spec string) bool {
 
 // renderAgentGrant renders one answer, including the one that has no row.
 //
-// A granted answer whose credential is not usable is reported as
-// granted-and-unusable rather than as a decline: the rep DID agree, and telling
-// them otherwise would put a question to them they have already answered. That
-// is the renewal case, and the client offers it as such.
+// Lapsed authority remains distinct from an explicit withdrawal.
 func renderAgentGrant(spec string, answer agentgrant.Answer, found bool) crmcontracts.MyAgentGrant {
 	out := crmcontracts.MyAgentGrant{
 		Spec:  crmcontracts.ScheduledAgentName(spec),
@@ -260,8 +291,12 @@ func renderAgentGrant(spec string, answer agentgrant.Answer, found bool) crmcont
 	}
 	out.CredentialUsable = answer.CredentialUsable
 	out.CredentialFundsAgent = credentialFundsAgent(spec, answer.PassportScopes)
-	decided := answer.DecidedAt
-	out.DecidedAt = &decided
+	if answer.Defaulted {
+		out.Defaulted = new(true)
+		out.DefaultRenewable = &answer.DefaultRenewable
+	} else {
+		out.DecidedAt = &answer.DecidedAt
+	}
 	switch answer.State {
 	case agentgrant.StateGranted:
 		out.State = crmcontracts.MyAgentGrantStateGranted
@@ -275,4 +310,13 @@ func renderAgentGrant(spec string, answer agentgrant.Answer, found bool) crmcont
 		out.State = crmcontracts.MyAgentGrantStateNeverAsked
 	}
 	return out
+}
+
+func (h Handlers) homeDefaultAvailable(ctx context.Context, id Identity) bool {
+	spec := string(crmcontracts.ScheduledAgentNameHomeReview)
+	scopes, known := scopesForAgent(spec)
+	return h.agentGrants != nil && h.grantable(spec) && known && slices.Equal(scopes, []string{"read"}) &&
+		h.coreFeatures.Enabled(crmcontracts.CoreFeatureHome) && principal.SeatType(id.SeatType).CanMutate() &&
+		id.RecentlyProved && !id.MustChangePassword && !id.MustEnrolMFA && auth.RequireHuman(ctx) == nil &&
+		(auth.Allows(ctx, "activity", principal.ActionRead) || auth.Allows(ctx, "deal", principal.ActionRead) || auth.Allows(ctx, "lead", principal.ActionRead))
 }

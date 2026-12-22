@@ -1,0 +1,225 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+/** @vitest-environment happy-dom */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { browserZone } from "../../format/timezone";
+import {
+  type PluralTranslator,
+  type Translator,
+  translate,
+  translatePlural,
+} from "../../i18n";
+import type { HomeDeals } from "../../lib/homedeals";
+import { meetingRow } from "../../testing/brief.fixtures";
+import { dealRow, homeDeals } from "../../testing/home.fixtures";
+import { dailyFront } from "./daily.model";
+import { pressEdition } from "./daily.press.edition";
+import { pdfOf } from "./daily.press.pdf";
+import { drawEdition } from "./daily.press.sheet";
+import { buildQueue } from "./home.queue";
+
+const t: Translator = (key, params) => translate("en", key, params);
+const plural: PluralTranslator = (key, count, params) =>
+  translatePlural("en", key, count, params);
+
+const editionOf = (data: HomeDeals, stale = false) =>
+  pressEdition(
+    data,
+    dailyFront(data, buildQueue(data, 0, "en", browserZone()), stale),
+    {
+      t,
+      plural,
+      locale: "en",
+      zone: browserZone(),
+      now: 0,
+      date: "Monday, 31 August 2026",
+      edition: "Your edition",
+    },
+  );
+
+describe("pressEdition", () => {
+  it("prints a masked amount as nothing at all", () => {
+    const edition = editionOf(
+      homeDeals([
+        dealRow("open", "waiting"),
+        dealRow("hidden", "waiting", { amount_masked: true }),
+      ]),
+    );
+    const deals = edition.columns[2]?.rows ?? [];
+    expect(deals.find(([name]) => name === "Deal open")?.[1]).toContain("€");
+    expect(deals.find(([name]) => name === "Deal hidden")?.[1]).not.toMatch(
+      /€|\d/,
+    );
+  });
+
+  it("adds a table only for a list longer than its column", () => {
+    const few = editionOf(homeDeals([dealRow("a", "waiting")]));
+    expect(few.tables).toEqual([]);
+    const many = editionOf(
+      homeDeals(["a", "b", "c", "d", "e"].map((id) => dealRow(id, "waiting"))),
+    );
+    expect(many.tables.map((table) => table.title)).toEqual([
+      t("daily.page.deals"),
+    ]);
+    expect(many.tables[0]?.rows).toHaveLength(5);
+  });
+
+  it("distinguishes leads with nothing due from a failed read", () => {
+    const day = homeDeals([], [], {
+      leads: { rows: [], folded: { count: 12 }, dormant_count: 45 },
+    });
+    expect(editionOf(day).columns[3]?.rows).toEqual([
+      ["12 more leads, nothing due", ""],
+      ["45 dormant leads", ""],
+    ]);
+    const failed = editionOf({
+      ...day,
+      sections: { ...day.sections, leads: { state: "failed" } },
+    });
+    expect(failed.columns[3]?.empty).toBe(t("daily.press.unread"));
+    expect(failed.columns[3]?.rows).toEqual([]);
+  });
+
+  it("prints a failed refresh of a quiet review as unread, not quiet", () => {
+    const quiet = homeDeals([], [], {
+      review: { coverage: "complete", decisions: [] },
+    });
+    const edition = editionOf(quiet, true);
+    expect(edition.headline).toBe(t("home.sentence.unread"));
+    expect(edition.columns[0]?.empty).toBe(t("home.sentence.unread"));
+  });
+
+  it("leads with the quiet line and says so when nothing is planned", () => {
+    const edition = editionOf(
+      homeDeals([], [], { review: { coverage: "complete", decisions: [] } }),
+    );
+    expect(edition.headline).toBe(t("daily.priority.quiet"));
+    expect(edition.feature.title).toBe(t("daily.week.none"));
+    expect(edition.columns.map((column) => column.rows.length)).toEqual([
+      0, 0, 0, 0,
+    ]);
+  });
+});
+
+/**
+ * The words the press draws. jsdom has no canvas, so a context that records
+ * each fillText stands in at that boundary; every glyph is five points wide.
+ */
+function drawnWords(data: HomeDeals): string {
+  const said: string[] = [];
+  const context = {
+    font: "",
+    fillStyle: "",
+    textAlign: "left",
+    scale: () => undefined,
+    fillRect: () => undefined,
+    measureText: (words: string) => ({ width: words.length * 5 }),
+    fillText: (words: string) => {
+      said.push(words);
+    },
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+    () => context as unknown as CanvasRenderingContext2D,
+  );
+  const ink = "#000";
+  drawEdition(
+    editionOf(data),
+    {
+      ink,
+      muted: ink,
+      green: ink,
+      rule: ink,
+      paper: ink,
+      tint: ink,
+      band: ink,
+    },
+    { serif: "serif", sans: "sans-serif" },
+  );
+  return said.join(" | ");
+}
+
+describe("what the press draws", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+  const failed = { state: "failed" as const, failed_sources: ["calendar"] };
+
+  it("never prints an unread calendar as a free day", () => {
+    const empty = homeDeals();
+    const drawn = drawnWords({
+      ...empty,
+      sections: { ...empty.sections, meetings: failed },
+    });
+    expect(drawn).toContain(t("daily.press.unread"));
+    expect(drawn).not.toContain(t("daily.week.none"));
+    expect(drawn).not.toContain(t("daily.priority.quiet"));
+  });
+
+  it("says a pending review is pending instead of calling the day quiet", () => {
+    const drawn = drawnWords(
+      homeDeals([], [], { review: { coverage: "pending", decisions: [] } }),
+    );
+    expect(drawn).toContain(t("homeReview.pending"));
+    expect(drawn).not.toContain(t("daily.priority.quiet"));
+  });
+
+  it("prints leads folded for later as later, not as none", () => {
+    const empty = homeDeals();
+    const drawn = drawnWords({
+      ...empty,
+      leads: { rows: [], folded: { count: 2 } },
+    });
+    expect(drawn).toContain(
+      plural("home.leads.laterUndated", 2, { count: "2" }),
+    );
+    expect(drawn).not.toContain(t("daily.leads.empty"));
+  });
+
+  it("says no more meetings when today's meetings are over", () => {
+    const empty = homeDeals();
+    const over = meetingRow("m1", true, "1970-01-01T00:00:00Z");
+    const drawn = drawnWords({ ...empty, meetings: [over] });
+    expect(drawn).toContain(t("daily.press.noMoreMeetings"));
+    expect(drawn).not.toContain(t("daily.week.none"));
+  });
+
+  it("draws no figure for a masked amount", () => {
+    const drawn = drawnWords(
+      homeDeals([dealRow("hidden", "waiting", { amount_masked: true })]),
+    );
+    expect(drawn).toContain("Deal hidden");
+    expect(drawn).not.toMatch(/€/);
+  });
+});
+
+describe("pdfOf", () => {
+  // A canvas stands in for the drawn page: jsdom draws nothing, and the PDF
+  // only needs a JPEG's bytes and size from it.
+  const sheet = (bytes: number[]) =>
+    ({
+      width: 1190,
+      height: 1684,
+      toBlob: (done: (blob: Blob | null) => void) =>
+        done(new Blob([new Uint8Array(bytes)], { type: "image/jpeg" })),
+    }) satisfies Pick<HTMLCanvasElement, "width" | "height" | "toBlob">;
+
+  it("writes one A4 page per sheet, with a cross-reference that points at each object", async () => {
+    const pdf = await pdfOf(
+      [sheet([0xff, 0xd8, 1]), sheet([0xff, 0xd8, 2])],
+      "Margince Daily",
+    );
+    const body = new TextDecoder("latin1").decode(await pdf.arrayBuffer());
+    expect(body.startsWith("%PDF-1.4")).toBe(true);
+    expect(body).toContain("/Count 2");
+    expect(body.match(/\/MediaBox \[0 0 595 842\]/g)).toHaveLength(2);
+    const xref = Number(body.match(/startxref\n(\d+)/)?.[1]);
+    expect(body.slice(xref, xref + 4)).toBe("xref");
+    const offsets = [...body.matchAll(/^(\d{10}) 00000 n $/gm)].map((m) =>
+      Number(m[1]),
+    );
+    offsets.forEach((offset, at) => {
+      expect(body.slice(offset).startsWith(`${at + 1} 0 obj`)).toBe(true);
+    });
+  });
+});

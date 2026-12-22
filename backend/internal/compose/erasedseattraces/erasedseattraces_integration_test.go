@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -34,7 +34,7 @@ var roomSeller = principal.Permissions{
 
 // dealRoom is one room on its own deal, written through the dealrooms store.
 type dealRoom struct {
-	e    *integration.Env
+	e    *testworkspace.Fixture
 	deal ids.UUID
 	id   ids.DealRoomID
 }
@@ -45,7 +45,7 @@ type buyer struct {
 	sess dealrooms.Session
 }
 
-func newRoom(t *testing.T, e *integration.Env) dealRoom {
+func newRoom(t *testing.T, e *testworkspace.Fixture) dealRoom {
 	t.Helper()
 	deal := e.SeedWonDealLinkedTo(t)
 	created, err := dealrooms.NewStore(e.DB()).CreateRoom(e.As(e.AdminUser, nil, roomSeller), dealrooms.CreateRoomInput{
@@ -112,7 +112,7 @@ func (r dealRoom) sellerReplies(t *testing.T, thread ids.UUID, body string) ids.
 
 // wipe anonymizes a seat as an erasure did before it purged threads: name,
 // address and revocation. With tombstone it also writes the seat's erase row.
-func wipe(t *testing.T, e *integration.Env, seat ids.UUID, tombstone bool) {
+func wipe(t *testing.T, e *testworkspace.Fixture, seat ids.UUID, tombstone bool) {
 	t.Helper()
 	e.WsExec(t, `UPDATE deal_room_participant SET full_name = 'Erased Subject', email = $2,
 		revoked_at = coalesce(revoked_at, now()) WHERE id = $1`, seat, values.ErasedEmail)
@@ -130,7 +130,7 @@ func wipe(t *testing.T, e *integration.Env, seat ids.UUID, tombstone bool) {
 }
 
 // ledger reads the task's run id and counters from the executor's own row.
-func ledger(t *testing.T, e *integration.Env) (run ids.UUID, scanned, changed, batches int64, status string) {
+func ledger(t *testing.T, e *testworkspace.Fixture) (run ids.UUID, scanned, changed, batches int64, status string) {
 	t.Helper()
 	ctx := context.Background()
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
@@ -142,18 +142,18 @@ func ledger(t *testing.T, e *integration.Env) (run ids.UUID, scanned, changed, b
 	return run, scanned, changed, batches, status
 }
 
-func threadsBy(t *testing.T, e *integration.Env, seat ids.UUID) int {
+func threadsBy(t *testing.T, e *testworkspace.Fixture, seat ids.UUID) int {
 	t.Helper()
 	return e.WsCount(t, `SELECT count(*) FROM deal_room_thread WHERE author_participant_id = $1`, seat)
 }
 
-func threadErasures(t *testing.T, e *integration.Env, id ids.UUID) int {
+func threadErasures(t *testing.T, e *testworkspace.Fixture, id ids.UUID) int {
 	t.Helper()
 	return e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'deal_room_thread' AND entity_id = $1
 		AND action = 'erase'`, id)
 }
 
-func systemCtx(e *integration.Env) context.Context {
+func systemCtx(e *testworkspace.Fixture) context.Context {
 	return principal.SystemActing(e.Admin(), "system:datatask-test")
 }
 
@@ -161,7 +161,7 @@ func systemCtx(e *integration.Env) context.Context {
 // A seat that was never erased, or only carries the address, keeps its thread.
 func TestTheTaskDeletesWhatAnErasedSeatWroteAndReplaysAsANoOp(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	r := newRoom(t, e)
 	erased := r.invite(t, "erased.buyer@acme.test", true)
 	kept := r.invite(t, "kept.buyer@acme.test", true)
@@ -245,7 +245,7 @@ func TestTheTaskDeletesWhatAnErasedSeatWroteAndReplaysAsANoOp(t *testing.T) {
 // seat is purged.
 func TestTheTaskPagesPastCleanSeatsToEveryDirtyOne(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	r := newRoom(t, e)
 	var dirty []ids.UUID
 	for i, email := range []string{"a@acme.test", "b@acme.test", "c@acme.test", "d@acme.test", "e@acme.test"} {
@@ -276,7 +276,7 @@ func TestTheTaskPagesPastCleanSeatsToEveryDirtyOne(t *testing.T) {
 // batches, each within the bound.
 func TestASeatLargerThanTheBatchBoundIsPurgedOverSeveralBatches(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	r := newRoom(t, e)
 	erased := r.invite(t, "busy.buyer@acme.test", true)
 	thread := r.opens(t, erased, "First")
@@ -304,7 +304,7 @@ func TestASeatLargerThanTheBatchBoundIsPurgedOverSeveralBatches(t *testing.T) {
 // A seat whose deal is under a legal hold is left as it is.
 func TestASeatOnAHeldDealIsLeftForALaterRun(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	r := newRoom(t, e)
 	erased := r.invite(t, "held.buyer@acme.test", true)
 	thread := r.opens(t, erased, "Kept by counsel")
@@ -328,7 +328,7 @@ func TestASeatOnAHeldDealIsLeftForALaterRun(t *testing.T) {
 // that is not one the task wrote is refused.
 func TestTheTaskRollsBackWithItsBatchAndRefusesAMalformedCursor(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	r := newRoom(t, e)
 	erased := r.invite(t, "rollback.buyer@acme.test", true)
 	thread := r.opens(t, erased, "Rolled back")

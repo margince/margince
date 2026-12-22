@@ -118,6 +118,8 @@ var emailRenderers = map[string]bool{
 var emailPassthroughs = gatekit.Waive(map[string]string{
 	"features/mail/dealstakeholderoffer.tsx":     "reads the parties' contact and seat ids to offer the mail's contacts as deal stakeholders; it draws no part of the message",
 	"features/booking/booking-context.ts":        "reads the inbound counterparty id to choose a booking email reason; it renders no message content",
+	"features/brief/daily.sentfiles.ts":          "picks the files the reader sent lately from Other work, for DailyMoved to draw through EmailReference; it draws no part of the message",
+	"features/worklist/taskexplanation.tsx":      "asks whether a cited source carries an email summary, to hand a mail to Citations, which draws it; it draws no part of the message",
 	"lib/worklistemailrow.ts":                    "asks whether a worklist row carries an email summary, to decide whether the message names the row; it draws no part of the message",
 	"design-system/activitytimeline.tsx":         "maps an Activity onto a TimelineEntry, email_summary included, for timeline.tsx to draw; it builds the entry and renders nothing",
 	"design-system/timelinethreadheading.ts":     "reads an email summary's counterparty to name who a thread was with, the same name timelinethread.tsx draws on the row; it draws no part of the message",

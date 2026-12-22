@@ -16,11 +16,14 @@ var OfficeTypes = []string{
 	"application/vnd.oasis.opendocument.presentation",
 }
 
-// OfficeExtensions stand in for a content type the provider did not send, or
-// one the sniffer reduced to application/zip.
+// OfficeExtensions stand in for a content type in SniffedOfficeTypes.
 var OfficeExtensions = []string{
 	".pdf", ".doc", ".docx", ".rtf", ".odt", ".xls", ".xlsx", ".ods", ".ppt", ".pptx", ".odp",
 }
+
+// SniffedOfficeTypes are what capture stores when it sniffs an office file.
+// A docx is a zip, a legacy doc an octet stream, RTF plain text, and "" unsent.
+var SniffedOfficeTypes = []string{"", "application/zip", "application/octet-stream", "text/plain"}
 
 // TextTypes and TextExtensions are the files whose bytes are their text, such
 // as a payroll export saved as CSV.

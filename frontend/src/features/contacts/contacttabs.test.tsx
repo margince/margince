@@ -14,7 +14,7 @@ import type { components } from "../../api/schema";
 import { pickOption } from "../../design-system/select-testing";
 import { telUri } from "../../format/contacturi";
 import { UTC_ZONE } from "../../format/timezone";
-import { LocaleProvider } from "../../i18n";
+import { LocaleProvider, translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import { pretendReaderZone } from "../../testing/readerzone.testkit";
 import { jsonResponse, stubWithSession } from "../../testing/story-utils";
@@ -860,7 +860,7 @@ describe("the meetings tab", () => {
     expect(screen.queryByText("Fleet renewal")).toBeNull();
   });
 
-  it("files a meeting booked after the next one under Upcoming, not Held", async () => {
+  it("files a meeting booked after the next one under Upcoming, not Past", async () => {
     // Only the soonest booking arrives as next_meeting. A second one further
     // out is still ahead of the read, and listing it as held told the reader
     // a meeting had happened that had not.
@@ -877,12 +877,12 @@ describe("the meetings tab", () => {
     const later = await screen.findByText("Rollout planning");
     const upcoming = screen.getByRole("region", { name: "Upcoming" });
     expect(upcoming.contains(later)).toBe(true);
-    const past = screen.getByRole("region", { name: "Held" });
+    const past = screen.getByRole("region", { name: "Past" });
     expect(within(past).queryByText("Rollout planning")).toBeNull();
     expect(within(past).getByText("Depot walkthrough")).toBeTruthy();
   });
 
-  it("offers a brief for the booked meeting and for one already held", async () => {
+  it("offers each meeting's own brief, booked or already held", async () => {
     // The backend assembles a brief for ANY meeting activity. Reaching it only
     // through the next meeting's prep moment left every other meeting on the
     // record with a brief nothing could ask for.
@@ -894,13 +894,24 @@ describe("the meetings tab", () => {
         onBriefMeeting={(id) => briefed.push(id)}
       />,
     );
+    const user = userEvent.setup();
     await screen.findByText("Depot walkthrough");
-    const actions = screen.getAllByRole("button", {
-      name: en["contact.meeting.brief"],
-    });
-    expect(actions.length).toBe(2);
-    await userEvent.setup().click(actions[0]);
-    expect(briefed.length).toBe(1);
+    await user.click(
+      screen.getByRole("button", { name: en["contact.meeting.brief"] }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: translate("en", "record.moreActionsFor", {
+          subject: "Depot walkthrough",
+        }),
+      }),
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["contact.meeting.readBrief"],
+      }),
+    );
+    expect(briefed).toEqual(["a-9", "a-2"]);
   });
 
   it("offers no brief for a meeting the reader may find but not read", async () => {
@@ -937,23 +948,6 @@ describe("the meetings tab", () => {
         name: en["contact.meeting.brief"],
       }),
     ).toBeNull();
-  });
-
-  it("names the meeting the reader picked, not the soonest one", async () => {
-    serveMeetings([held]);
-    const briefed: string[] = [];
-    withProviders(
-      <ContactMeetingsTab
-        view={view}
-        onBriefMeeting={(id) => briefed.push(id)}
-      />,
-    );
-    await screen.findByText("Depot walkthrough");
-    const actions = screen.getAllByRole("button", {
-      name: en["contact.meeting.brief"],
-    });
-    await userEvent.setup().click(actions[1]);
-    expect(briefed).toEqual(["a-2"]);
   });
 
   it("draws the prep note and its agenda verb on the booked meeting", async () => {

@@ -4,7 +4,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { EmptyState } from "./atoms";
-import { Panel } from "./panel";
+import { Panel, type PanelTone } from "./panel";
 import "./overviewcard.css";
 
 /**
@@ -27,6 +27,7 @@ export function OverviewCard({
   footTone,
   children,
   className,
+  tone,
 }: Readonly<{
   title: ReactNode;
   action?: ReactNode;
@@ -37,6 +38,8 @@ export function OverviewCard({
   footTone?: "warn";
   children?: ReactNode;
   className?: string;
+  /** The panel's tone, for a card whose finding is the news. */
+  tone?: PanelTone;
 }>) {
   const hasBody =
     children !== undefined && children !== null && children !== false;
@@ -60,7 +63,13 @@ export function OverviewCard({
     );
   }
   return (
-    <Panel flatHead title={title} titleAction={action} className={className}>
+    <Panel
+      flatHead
+      title={title}
+      titleAction={action}
+      className={className}
+      tone={tone}
+    >
       {(body || foot) && (
         <div className="overviewcard-body">
           {body}

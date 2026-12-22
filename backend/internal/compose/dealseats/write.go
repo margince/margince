@@ -21,7 +21,7 @@ import (
 // Source is what a seat Margince added carries as its source, on the
 // stakeholder edge and on the assignment alike. The card reads it to mark the
 // seat.
-const Source = "deal_seats"
+const Source = assignments.AutomaticSource
 
 // teamRoleKey is the built-in role a colleague is seated in. An administrator
 // who turns the role off turns off seating colleagues.

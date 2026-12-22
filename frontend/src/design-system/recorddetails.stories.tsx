@@ -35,7 +35,7 @@ export const Company: Story = {
         rows: [
           { key: "lifecycle", term: "Lifecycle", value: "Customer" },
           { key: "industry", term: "Industry", value: "Automotive" },
-          { key: "size", term: "Size", value: "201–500" },
+          { key: "size", term: "Size", value: "201-500" },
           { key: "legal", term: "Legal name", value: "", empty: true },
         ],
       },
@@ -242,7 +242,7 @@ export const LongGermanTerms: Story = {
         key: "about",
         label: "Überblick",
         rows: [
-          { key: "size", term: "Unternehmensgröße", value: "201–500" },
+          { key: "size", term: "Unternehmensgröße", value: "201-500" },
           {
             key: "register",
             term: "Handelsregisternummer",

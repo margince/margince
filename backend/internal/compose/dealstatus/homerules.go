@@ -13,6 +13,8 @@ import (
 	"slices"
 	"time"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
@@ -20,36 +22,50 @@ import (
 )
 
 var homeWords = struct {
-	Request, RequestOverdue, Task, TaskOverdue, FollowUp, FollowUpOverdue                   langcopy.Phrase
+	Request, RequestOverdue, Task, TaskOverdue                                              langcopy.Phrase
 	Meeting, Check, Readiness, Exchange, Waiting, WaitingSince, Held, Scheduled, ActNowNone langcopy.Phrase
-	WindowPassed, Pending, Paused                                                           langcopy.Phrase
+	WindowPassed, Pending, Paused, PastForecast                                             langcopy.Phrase
 }{
-	Pending:         langcopy.Phrase{En: "Not assessed yet.", De: "Noch nicht eingeschätzt.", Vi: "Chưa đánh giá."},
-	Paused:          langcopy.Phrase{En: "Follow-up resumes %s.", De: "Nachfassen geht %s weiter.", Vi: "Tiếp tục liên hệ %s."},
-	Request:         langcopy.Phrase{En: "The buyer's request is due %s.", De: "Die Anfrage der Käuferseite ist %s fällig.", Vi: "Yêu cầu của bên mua đến hạn %s."},
-	RequestOverdue:  langcopy.Phrase{En: "The buyer's request is overdue.", De: "Die Anfrage der Käuferseite ist überfällig.", Vi: "Yêu cầu của bên mua đã quá hạn."},
-	Task:            langcopy.Phrase{En: "An open task is due %s.", De: "Eine offene Aufgabe ist %s fällig.", Vi: "Một việc cần làm đến hạn %s."},
-	TaskOverdue:     langcopy.Phrase{En: "An open task is overdue.", De: "Eine offene Aufgabe ist überfällig.", Vi: "Một việc cần làm đã quá hạn."},
-	FollowUp:        langcopy.Phrase{En: "Follow-up due %s.", De: "Nachfassen fällig %s.", Vi: "Đến hạn liên hệ lại %s."},
-	FollowUpOverdue: langcopy.Phrase{En: "Follow-up overdue.", De: "Nachfassen überfällig.", Vi: "Đã quá hạn liên hệ lại."},
-	Meeting:         langcopy.Phrase{En: "A meeting is booked %s.", De: "Eine Besprechung ist %s geplant.", Vi: "Cuộc họp đã được lên lịch %s."},
-	Check:           langcopy.Phrase{En: "Margince checks this deal again %s.", De: "Margince prüft diesen Deal %s erneut.", Vi: "Margince sẽ xem lại deal này %s."},
-	Readiness:       langcopy.Phrase{En: "The buyer shows readiness to buy in %d separate messages. A call is suggested.", De: "Die Käuferseite zeigt in %d getrennten Nachrichten Kaufbereitschaft. Ein Anruf wird vorgeschlagen.", Vi: "Bên mua thể hiện sẵn sàng mua trong %d tin nhắn riêng biệt. Nên gọi điện."},
-	Exchange:        langcopy.Phrase{En: "Review the message.", De: "Prüfe die Nachricht.", Vi: "Xem lại tin nhắn."},
-	Waiting:         langcopy.Phrase{En: "No next step recorded.", De: "Kein nächster Schritt eingetragen.", Vi: "Chưa ghi nhận bước tiếp theo."},
-	WaitingSince:    langcopy.Phrase{En: "The last exchange was %s.", De: "Der letzte Austausch war %s.", Vi: "Trao đổi gần nhất là %s."},
-	Held:            langcopy.Phrase{En: "Some activity on this deal is unavailable.", De: "Einige Aktivitäten zu diesem Deal sind nicht verfügbar.", Vi: "Một số hoạt động của giao dịch này không hiển thị."},
-	Scheduled:       langcopy.Phrase{En: "Next date: %s.", De: "Nächster Termin: %s.", Vi: "Mốc tiếp theo: %s."},
-	WindowPassed:    langcopy.Phrase{En: "The buyer's window has passed. Offer a new time.", De: "Das Zeitfenster der Käuferseite ist vorbei. Biete einen neuen Termin an.", Vi: "Khung giờ bên mua đã qua. Hãy đề xuất một thời điểm mới."},
-	ActNowNone:      langcopy.Phrase{En: "This deal needs you today.", De: "Dieser Deal braucht dich heute.", Vi: "Deal này cần bạn hôm nay."},
+	PastForecast:   langcopy.Phrase{En: "The expected close date of %s has passed.", De: "Das erwartete Abschlussdatum %s ist verstrichen.", Vi: "Đã qua ngày dự kiến chốt giao dịch %s."},
+	Pending:        langcopy.Phrase{En: "Not assessed yet.", De: "Noch nicht eingeschätzt.", Vi: "Chưa đánh giá."},
+	Paused:         langcopy.Phrase{En: "Follow-up resumes %s.", De: "Nachfassen geht %s weiter.", Vi: "Tiếp tục liên hệ %s."},
+	Request:        langcopy.Phrase{En: "The buyer's request is due %s.", De: "Die Anfrage der Käuferseite ist %s fällig.", Vi: "Yêu cầu của bên mua đến hạn %s."},
+	RequestOverdue: langcopy.Phrase{En: "The buyer's request is overdue.", De: "Die Anfrage der Käuferseite ist überfällig.", Vi: "Yêu cầu của bên mua đã quá hạn."},
+	Task:           langcopy.Phrase{En: "An open task is due %s.", De: "Eine offene Aufgabe ist %s fällig.", Vi: "Một việc cần làm đến hạn %s."},
+	TaskOverdue:    langcopy.Phrase{En: "An open task is overdue.", De: "Eine offene Aufgabe ist überfällig.", Vi: "Một việc cần làm đã quá hạn."},
+	Meeting:        langcopy.Phrase{En: "A meeting is booked %s.", De: "Eine Besprechung ist %s geplant.", Vi: "Cuộc họp đã được lên lịch %s."},
+	Check:          langcopy.Phrase{En: "Margince checks this deal again %s.", De: "Margince prüft diesen Deal %s erneut.", Vi: "Margince sẽ xem lại deal này %s."},
+	Readiness:      langcopy.Phrase{En: "The buyer shows readiness to buy in %d separate messages. A call is suggested.", De: "Die Käuferseite zeigt in %d getrennten Nachrichten Kaufbereitschaft. Ein Anruf wird vorgeschlagen.", Vi: "Bên mua thể hiện sẵn sàng mua trong %d tin nhắn riêng biệt. Nên gọi điện."},
+	Exchange:       langcopy.Phrase{En: "Review the message.", De: "Prüfe die Nachricht.", Vi: "Xem lại tin nhắn."},
+	Waiting:        langcopy.Phrase{En: "No next step recorded.", De: "Kein nächster Schritt eingetragen.", Vi: "Chưa ghi nhận bước tiếp theo."},
+	WaitingSince:   langcopy.Phrase{En: "The last exchange was %s.", De: "Der letzte Austausch war %s.", Vi: "Trao đổi gần nhất là %s."},
+	Held:           langcopy.Phrase{En: "Some activity on this deal is unavailable.", De: "Einige Aktivitäten zu diesem Deal sind nicht verfügbar.", Vi: "Một số hoạt động của giao dịch này không hiển thị."},
+	Scheduled:      langcopy.Phrase{En: "Next date: %s.", De: "Nächster Termin: %s.", Vi: "Mốc tiếp theo: %s."},
+	WindowPassed:   langcopy.Phrase{En: "The buyer's window has passed. Offer a new time.", De: "Das Zeitfenster der Käuferseite ist vorbei. Biete einen neuen Termin an.", Vi: "Khung giờ bên mua đã qua. Hãy đề xuất một thời điểm mới."},
+	ActNowNone:     langcopy.Phrase{En: "This deal needs you today.", De: "Dieser Deal braucht dich heute.", Vi: "Deal này cần bạn hôm nay."},
 }
 
 // HomeEvidence records which facts can support the sentence for this reader.
 type HomeEvidence struct {
-	Withheld    bool
-	Stored      bool
-	Newest      time.Time
-	PauseEndsAt *time.Time
+	PastForecast *time.Time
+	Withheld     bool
+	Stored       bool
+	Newest       time.Time
+	PauseEndsAt  *time.Time
+}
+
+// DescribeForecast keeps the label and the sentence on the owner's day.
+// A held deal still shows its date but makes no request to change it.
+func (facts *HomeEvidence) DescribeForecast(row *crmcontracts.HomeDealRow, d deals.HomeDeal, now time.Time, ownerZone *time.Location, held bool) {
+	if d.ForecastClose == nil {
+		return
+	}
+	past := d.PastForecast(now, ownerZone)
+	row.ExpectedCloseDate = deals.WireDate(d.ForecastClose)
+	row.ExpectedClosePast = &past
+	if past && !held {
+		facts.PastForecast = d.ForecastClose
+	}
 }
 
 // HomeContext applies the visibility and pause of the deal before describing
@@ -61,6 +77,8 @@ func HomeContext(language string, now time.Time, loc *time.Location, shown Shown
 		return said.Say(homeWords.Held)
 	case facts.PauseEndsAt != nil:
 		return fmt.Sprintf(said.Say(homeWords.Paused), said.until(daysUntil(now, loc, facts.PauseEndsAt)))
+	case facts.PastForecast != nil && (shown.State == StateWaiting || shown.State == StateReview):
+		return fmt.Sprintf(said.Say(homeWords.PastForecast), facts.PastForecast.Format(time.DateOnly))
 	case !facts.Stored:
 		return said.Say(homeWords.Pending)
 	}
@@ -126,8 +144,6 @@ func homeDueWords(shown Shown, overdue bool) (words langcopy.Phrase, dated bool)
 		due, late = homeWords.Request, homeWords.RequestOverdue
 	case SourceTask:
 		due, late = homeWords.Task, homeWords.TaskOverdue
-	case SourceFollowUp:
-		due, late = homeWords.FollowUp, homeWords.FollowUpOverdue
 	case SourceMeeting:
 		return homeWords.Meeting, true
 	case SourceReview:

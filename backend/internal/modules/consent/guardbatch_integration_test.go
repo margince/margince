@@ -89,6 +89,12 @@ func TestTheChannelGuardsAgreeWithTheContactGuard(t *testing.T) {
 		{"an old message from the contact", func(t *testing.T, e *qualifyingEnv) {
 			e.inbound(t, clocktest.Now(t).Add(-400*24*time.Hour))
 		}, VerdictUnknown},
+		{"copied on mail filed under this contact", func(t *testing.T, e *qualifyingEnv) {
+			e.filedInbound(t, "cc")
+		}, VerdictUnknown},
+		{"relinked attendee", func(t *testing.T, e *qualifyingEnv) {
+			e.relinkedMeeting(t, -24*time.Hour)
+		}, VerdictUnknown},
 		{"a captured meeting", func(t *testing.T, e *qualifyingEnv) {
 			e.attendedMeeting(t, -24*time.Hour, "connector:gcal", "", "")
 		}, VerdictAllowed},

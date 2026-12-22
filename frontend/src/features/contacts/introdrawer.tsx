@@ -19,6 +19,7 @@ import {
   Textarea,
 } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { WriteRefused } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
@@ -230,9 +231,13 @@ export function IntroDrawer({
       </div>
       {/* Not "Send": nothing here reaches the contact. */}
       <div className="actions">
-        <Button onClick={onClose} variant="ghost" disabled={saving.isPending}>
+        <DialogCancel
+          onClose={onClose}
+          variant="ghost"
+          disabled={saving.isPending}
+        >
           {t("contact.intro.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           onClick={submit}
           disabled={route === undefined}

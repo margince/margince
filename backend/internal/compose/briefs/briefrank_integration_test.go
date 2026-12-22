@@ -21,7 +21,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -37,7 +38,7 @@ var briefClock = time.Date(2026, 6, 4, 6, 0, 0, 0, time.UTC)
 // the §10.1 worked examples (warmth omitted — no stakeholders seeded, so
 // the factor sits honestly at its floor).
 type briefEnv struct {
-	*integration.Env
+	*recordfixture.Env
 	engine      *BriefEngine
 	dealA       ids.UUID // 80% win, €60k, closes in 5 days, one linked activity
 	dealB       ids.UUID // 25% win, no amount, closes in 200 days, no activity
@@ -50,13 +51,17 @@ type briefEnv struct {
 
 func setupBrief(t *testing.T) *briefEnv {
 	t.Helper()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
-	pipeline, _, _ := integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
+	pipeline, _, _ := recordfixture.DealFixture(t, e)
 
 	// Three open stages with the worked examples' win probabilities.
-	stages, err := collectIDList(owner.Query(context.Background(), `
-		SELECT id FROM stage WHERE pipeline_id = $1 AND semantic = 'open' ORDER BY position`, pipeline))
+	rows, err := owner.Query(context.Background(), `
+		SELECT id FROM stage WHERE pipeline_id = $1 AND semantic = 'open' ORDER BY position`, pipeline)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stages, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +80,7 @@ func setupBrief(t *testing.T) *briefEnv {
 		engine:   NewBriefEngine(e.Pool, e.Contacts),
 		pipeline: pipeline,
 		stageA:   stages[0],
-		repCtx:   e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms),
+		repCtx:   e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AdminPerms),
 	}
 	b.dealA = b.seedBriefDeal(t, owner, "Deal A", stages[0], new(int64(60_000_00)), closeOn(briefClock, 5), &e.Rep1)
 	b.dealB = b.seedBriefDeal(t, owner, "Deal B", stages[1], nil, closeOn(briefClock, 200), &e.Rep1)
@@ -83,9 +88,9 @@ func setupBrief(t *testing.T) *briefEnv {
 
 	// Deal A's overnight change: one linked activity before the clock
 	// (no previous run → the overnight window is all-time).
-	b.activityOnA = integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+	b.activityOnA = testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'email', 'reply arrived', '2026-06-04T01:00:00Z', 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, b.activityOnA, "deal", b.dealA)
+	recordfixture.LinkActivity(t, owner, b.activityOnA, "deal", b.dealA)
 	return b
 }
 
@@ -206,8 +211,8 @@ func TestBriefWinnabilityIsTheDealsOwnProbability(t *testing.T) {
 func TestBriefWarmthComesFromTheStrengthSeam(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
-	stakeholder := integration.SeedStakeholder(t, b.Env, owner, b.dealA, "inbound", "outbound")
+	owner := testworkspace.OwnerConn(t)
+	stakeholder := recordfixture.SeedStakeholder(t, b.Env, owner, b.dealA, "inbound", "outbound")
 
 	strength, err := b.Contacts.ContactStrength(b.repCtx, ids.From[ids.ContactKind](stakeholder), briefClock)
 	if err != nil {
@@ -242,7 +247,7 @@ func TestBriefWarmthComesFromTheStrengthSeam(t *testing.T) {
 func TestBriefSnapshotRoundTripsTheReadModel(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	if _, err := b.engine.LatestRun(b.repCtx, briefClock); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("latest run before any snapshot → %v, want ErrNotFound", err)
@@ -288,7 +293,7 @@ func TestBriefSnapshotRoundTripsTheReadModel(t *testing.T) {
 
 	// Another rep has no view into this run: their latest is not-found,
 	// not their colleague's brief.
-	rep2 := b.As(b.Rep2, []ids.UUID{b.Team1}, integration.AdminPerms)
+	rep2 := b.As(b.Rep2, []ids.UUID{b.Team1}, testworkspace.AdminPerms)
 	if _, err := b.engine.LatestRun(rep2, briefClock); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("rep2's latest run → %v, want ErrNotFound (a brief is personal)", err)
 	}
@@ -298,7 +303,7 @@ func TestBriefSnapshotRoundTripsTheReadModel(t *testing.T) {
 func TestBriefMarksAreOwnerOnlyAuditedAndConflictSafe(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -308,7 +313,7 @@ func TestBriefMarksAreOwnerOnlyAuditedAndConflictSafe(t *testing.T) {
 	markAt := briefClock.Add(2 * time.Hour)
 
 	// Only the run's owner may mark: another rep sees not-found.
-	rep2 := b.As(b.Rep2, []ids.UUID{b.Team1}, integration.AdminPerms)
+	rep2 := b.As(b.Rep2, []ids.UUID{b.Team1}, testworkspace.AdminPerms)
 	if _, err := b.engine.MarkActed(rep2, itemA.ID, markAt); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("foreign mark → %v, want ErrNotFound (existence-hiding)", err)
 	}
@@ -341,7 +346,7 @@ func TestBriefMarksAreOwnerOnlyAuditedAndConflictSafe(t *testing.T) {
 func TestBriefActedAndDismissedItemsLeaveTheNextQueue(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -377,7 +382,7 @@ func TestBriefActedAndDismissedItemsLeaveTheNextQueue(t *testing.T) {
 	for _, item := range run.Items {
 		assignTaskTo(t, owner, item.DealID, b.Rep2)
 	}
-	rep2 := b.As(b.Rep2, []ids.UUID{b.Team1}, integration.AdminPerms)
+	rep2 := b.As(b.Rep2, []ids.UUID{b.Team1}, testworkspace.AdminPerms)
 	rep2Ranking, err := b.engine.Rank(rep2, nextClock)
 	if err != nil {
 		t.Fatal(err)
@@ -389,9 +394,9 @@ func TestBriefActedAndDismissedItemsLeaveTheNextQueue(t *testing.T) {
 	// A dismissed deal reappears only when it materially changed: a new
 	// linked activity after the mark makes Deal B re-eligible; Deal A
 	// (acted, unchanged) stays out.
-	fresh := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+	fresh := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'email', 'they came back', '2026-06-04T10:00:00Z', 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, fresh, "deal", b.dealB)
+	recordfixture.LinkActivity(t, owner, fresh, "deal", b.dealB)
 
 	reranked, err := b.engine.Rank(b.repCtx, nextClock)
 	if err != nil {
@@ -425,13 +430,13 @@ func TestBriefActedAndDismissedItemsLeaveTheNextQueue(t *testing.T) {
 func TestTheQueueRanksTheReadersOwnWorkRatherThanEverythingVisible(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	// Deliberately the most attractive deal in the fixture: if value alone
 	// still decided the queue, this would take the top slot.
 	foreign := b.seedBriefDeal(t, owner, "Foreign", b.stageA, new(int64(90_000_00)), closeOn(briefClock, 3), &b.Rep3)
 
-	scoped, err := b.engine.Rank(b.As(b.Rep1, []ids.UUID{b.Team1}, integration.RepPerms), briefClock)
+	scoped, err := b.engine.Rank(b.As(b.Rep1, []ids.UUID{b.Team1}, testworkspace.RepPerms), briefClock)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -446,7 +451,7 @@ func TestTheQueueRanksTheReadersOwnWorkRatherThanEverythingVisible(t *testing.T)
 	// An ASSIST puts it back: an open task assigned to this rep is a reason to
 	// carry somebody else's deal, which permission alone is not.
 	assignTaskTo(t, owner, foreign, b.Rep1)
-	withAssist, err := b.engine.Rank(b.As(b.Rep1, []ids.UUID{b.Team1}, integration.RepPerms), briefClock)
+	withAssist, err := b.engine.Rank(b.As(b.Rep1, []ids.UUID{b.Team1}, testworkspace.RepPerms), briefClock)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -496,7 +501,7 @@ func queueHasDeal(queue []BriefQueueItem, dealID ids.UUID) bool {
 func TestADismissedDealComesBackCarryingWhyItReturned(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -509,9 +514,9 @@ func TestADismissedDealComesBackCarryingWhyItReturned(t *testing.T) {
 	}
 
 	returnedAt := "2026-06-04T10:00:00Z"
-	fresh := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+	fresh := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'email', 'they came back', '`+returnedAt+`', 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, fresh, "deal", dismissed.DealID)
+	recordfixture.LinkActivity(t, owner, fresh, "deal", dismissed.DealID)
 
 	nextClock := briefClock.Add(24 * time.Hour)
 	reranked, err := b.engine.Rank(b.repCtx, nextClock)
@@ -568,7 +573,7 @@ func TestAnItemNobodyDismissedCarriesNoLineage(t *testing.T) {
 func TestTheLineageIsPersistedNotRecomputedOnEveryRead(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -578,9 +583,9 @@ func TestTheLineageIsPersistedNotRecomputedOnEveryRead(t *testing.T) {
 	if _, err := b.engine.MarkDismissed(b.repCtx, dismissed.ID, briefClock.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	fresh := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+	fresh := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'email', 'they came back', '2026-06-04T10:00:00Z', 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, fresh, "deal", dismissed.DealID)
+	recordfixture.LinkActivity(t, owner, fresh, "deal", dismissed.DealID)
 
 	// A fresh run on a later day persists the returning item...
 	nextClock := briefClock.Add(24 * time.Hour)
@@ -614,7 +619,7 @@ func TestTheLineageIsPersistedNotRecomputedOnEveryRead(t *testing.T) {
 func TestTheLineageIsDatedWhenTheRepActedNotWhenTheBriefWasFor(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -626,9 +631,9 @@ func TestTheLineageIsDatedWhenTheRepActedNotWhenTheBriefWasFor(t *testing.T) {
 	if _, err := b.engine.MarkDismissed(b.repCtx, dismissed.ID, dismissedNextDay); err != nil {
 		t.Fatal(err)
 	}
-	fresh := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+	fresh := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'email', 'they came back', '2026-06-05T10:00:00Z', 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, fresh, "deal", dismissed.DealID)
+	recordfixture.LinkActivity(t, owner, fresh, "deal", dismissed.DealID)
 
 	reranked, err := b.engine.Rank(b.repCtx, briefClock.Add(72*time.Hour))
 	if err != nil {
@@ -657,7 +662,7 @@ func TestTheLineageIsDatedWhenTheRepActedNotWhenTheBriefWasFor(t *testing.T) {
 func TestALaterActRetiresTheDismissalLineage(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -667,9 +672,9 @@ func TestALaterActRetiresTheDismissalLineage(t *testing.T) {
 	if _, err := b.engine.MarkDismissed(b.repCtx, deal.ID, briefClock.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	first := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+	first := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'email', 'they came back', '2026-06-04T10:00:00Z', 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, first, "deal", deal.DealID)
+	recordfixture.LinkActivity(t, owner, first, "deal", deal.DealID)
 
 	// It returns, and this time the rep acts on it.
 	second, err := b.engine.SnapshotRun(b.repCtx, briefClock.Add(24*time.Hour))
@@ -690,9 +695,9 @@ func TestALaterActRetiresTheDismissalLineage(t *testing.T) {
 	}
 	// A third activity brings it back again — but the last thing the rep said
 	// was "acted", not "dismissed".
-	third := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+	third := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'email', 'and again', '2026-06-06T10:00:00Z', 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, third, "deal", deal.DealID)
+	recordfixture.LinkActivity(t, owner, third, "deal", deal.DealID)
 
 	final, err := b.engine.Rank(b.repCtx, briefClock.Add(72*time.Hour))
 	if err != nil {
@@ -712,7 +717,7 @@ func TestALaterActRetiresTheDismissalLineage(t *testing.T) {
 func TestAnExpiredSnoozeDoesNotRetireTheDismissalLineage(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -722,9 +727,9 @@ func TestAnExpiredSnoozeDoesNotRetireTheDismissalLineage(t *testing.T) {
 	if _, err := b.engine.MarkDismissed(b.repCtx, deal.ID, briefClock.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	back := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+	back := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'email', 'they came back', '2026-06-04T10:00:00Z', 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, back, "deal", deal.DealID)
+	recordfixture.LinkActivity(t, owner, back, "deal", deal.DealID)
 
 	dayTwo := briefClock.Add(24 * time.Hour)
 	second, err := b.engine.SnapshotRun(b.repCtx, dayTwo)
@@ -769,16 +774,16 @@ func TestAnExpiredSnoozeDoesNotRetireTheDismissalLineage(t *testing.T) {
 func TestAFutureDatedActivityIsNotOvernightMomentum(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	// Dated a week past the clock this run judges against, so it cannot have
 	// happened by the time the queue is built.
 	ahead := briefClock.Add(7 * 24 * time.Hour)
-	scheduled := integration.SeedIDRow(t, owner, `
+	scheduled := testworkspace.SeedIDRow(t, owner, `
 		INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'task', 'prepare the renewal deck', $2, 'manual', 'human:x')`,
 		ahead)
-	integration.LinkActivity(t, owner, scheduled, "deal", b.dealB)
+	recordfixture.LinkActivity(t, owner, scheduled, "deal", b.dealB)
 
 	ranking, err := b.engine.Rank(b.repCtx, briefClock)
 	if err != nil {
@@ -800,7 +805,7 @@ func TestAFutureDatedActivityIsNotOvernightMomentum(t *testing.T) {
 // Home's work-next list reads the deals of the newest brief run that nobody
 // has answered, with the run's time. Its "unchanged" mark reads the advice the
 // last accepted morning email named.
-func TestTheNewestBriefRunGivesWorkNextCandidatesAndTheLastMailsDecisions(t *testing.T) {
+func TestTheNewestBriefRunGivesTheLastMailsDecisions(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
@@ -811,33 +816,15 @@ func TestTheNewestBriefRunGivesWorkNextCandidatesAndTheLastMailsDecisions(t *tes
 		t.Fatal(err)
 	}
 	user := ids.UUID(b.Rep1)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	if _, err := owner.Exec(context.Background(), `
 		UPDATE brief_run SET mail_submitted_at = $2, mail_decisions = '{"d1":"abc"}'::jsonb WHERE id = $1`,
 		run.ID, briefClock.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	var list WorkNextList
-	var home HomeBrief
-	err = database.WithTx(b.repCtx, b.Pool, func(tx pgx.Tx) error {
-		var err error
-		if list, err = WorkNextCandidatesTx(b.repCtx, tx, user); err != nil {
-			return err
-		}
-		home, err = HomeBriefTx(b.repCtx, tx, user, briefClock.Add(24*time.Hour))
-		return err
-	})
+	home, err := homeBriefAt(t, b, user, briefClock.Add(24*time.Hour))
 	if err != nil {
 		t.Fatal(err)
-	}
-	if len(list.Candidates) != len(run.Items)-1 || !list.GeneratedAt.Equal(briefClock) {
-		t.Errorf("candidates = %d made at %v, want the %d items nobody acted on, made at %v",
-			len(list.Candidates), list.GeneratedAt, len(run.Items)-1, briefClock)
-	}
-	for _, c := range list.Candidates {
-		if c.DealID == run.Items[0].DealID {
-			t.Errorf("deal %s was acted on and must not be proposed", c.DealID)
-		}
 	}
 	if home.GeneratedAt == nil || !home.GeneratedAt.Equal(briefClock) || home.Sent == nil || home.Sent.Decisions["d1"] != "abc" {
 		t.Errorf("home brief = %+v, want the run at %v and the mail's decisions", home, briefClock)

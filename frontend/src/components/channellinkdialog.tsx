@@ -7,6 +7,7 @@ import type { components } from "../api/schema";
 import { Button, Checkbox, Field, Modal } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { ComboBox } from "../design-system/combobox";
+import { DialogCancel } from "../design-system/dialogcancel";
 import { ErrorLine } from "../design-system/errorline";
 import { Heading } from "../design-system/heading";
 import { useFieldFaults } from "../design-system/savepage";
@@ -221,9 +222,9 @@ export function LinkExistingDialog({
         )}
       </form>
       <div className="actions">
-        <Button type="button" onClick={close} disabled={link.isPending}>
+        <DialogCancel type="button" onClose={close} disabled={link.isPending}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           variant="primary"
           type="submit"

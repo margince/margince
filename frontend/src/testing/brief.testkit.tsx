@@ -80,6 +80,7 @@ export type Routes = Record<
 // report went with Brief's open-pipeline panel — and a read that arrives by
 // accident is named rather than quietly served an empty page.
 const DEFAULTS: Routes = {
+  "GET /lead-disqualify-reasons": () => jsonResponse({ data: [] }),
   // Every decision card reads the stage names to show them in the reader's language.
   "GET /pipelines": () => jsonResponse({ data: [] }),
   // The open deals row under the day's work; a reader with none draws no row.
@@ -100,6 +101,13 @@ const DEFAULTS: Routes = {
   // empty page carries no `readings` and no `counts`, and a screen reading a
   // required field off it fails in a way no server could produce.
   "GET /worklist": () => jsonResponse(readingsDay({}, [])),
+  // The calendar strip's one range read: a connected calendar with no meetings.
+  "GET /activities": () =>
+    jsonResponse({
+      data: [],
+      page: { has_more: false },
+      calendar: "connected",
+    }),
   // Home's one read; a case that cares about a row answers it itself.
   "GET /home/deals": () => jsonResponse(homeDeals()),
   // Done for you: a quiet night has no changes.
@@ -190,10 +198,13 @@ const DEFAULTS: Routes = {
       is_done: false,
       links: [],
     }),
+  "GET /deals/{id}": () =>
+    jsonResponse({ id: "d", name: "Deal", currency: "EUR" }),
 };
 
 function activityRoute(route: string): string {
   return route
+    .replace(/^GET \/deals\/[^/]+$/, "GET /deals/{id}")
     .replace(/^GET \/activities\/[^/]+$/, "GET /activities/{id}")
     .replace(
       /^GET \/activities\/[^/]+\/task-explanation$/,
@@ -344,13 +355,6 @@ export function writes(calls: readonly Call[]): Call[] {
 /** The routes those writes named, which is what a commit is judged on. */
 export function writeRoutes(calls: readonly Call[]): string[] {
   return writes(calls).map((call) => `${call.method} ${call.path}`);
-}
-
-/** Brief's two work sections, in the order the document holds them. */
-export function workOrder(): string[] {
-  return [...document.querySelectorAll("#brief-decisions, #brief-today")].map(
-    (section) => section.id,
-  );
 }
 
 export const fleetDeal: Deal = {

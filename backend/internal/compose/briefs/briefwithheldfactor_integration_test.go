@@ -17,7 +17,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -27,9 +27,9 @@ import (
 // deals and not who sits on them. A deep copy, because a plain struct copy
 // shares the Objects map with every other suite using the fixture.
 func edgeBlindPerms() principal.Permissions {
-	perms := integration.RepPerms
-	perms.Objects = make(map[string]principal.ObjectGrant, len(integration.RepPerms.Objects))
-	for object, grant := range integration.RepPerms.Objects {
+	perms := testworkspace.RepPerms
+	perms.Objects = make(map[string]principal.ObjectGrant, len(testworkspace.RepPerms.Objects))
+	for object, grant := range testworkspace.RepPerms.Objects {
 		if object == "relationship" {
 			continue
 		}
@@ -60,7 +60,7 @@ func TestABriefThatReadEveryFactorOmitsNone(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
 
-	seeing, err := b.engine.SnapshotRun(b.As(b.Rep1, []ids.UUID{b.Team1}, integration.RepPerms), briefClock)
+	seeing, err := b.engine.SnapshotRun(b.As(b.Rep1, []ids.UUID{b.Team1}, testworkspace.RepPerms), briefClock)
 	if err != nil {
 		t.Fatalf("snapshot for a caller holding the edge grant: %v", err)
 	}
@@ -101,9 +101,9 @@ func TestABriefNamesWarmthWhenItMayReadSeatsButNotContacts(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
 
-	perms := integration.RepPerms
-	perms.Objects = make(map[string]principal.ObjectGrant, len(integration.RepPerms.Objects))
-	for object, grant := range integration.RepPerms.Objects {
+	perms := testworkspace.RepPerms
+	perms.Objects = make(map[string]principal.ObjectGrant, len(testworkspace.RepPerms.Objects))
+	for object, grant := range testworkspace.RepPerms.Objects {
 		if object == "contact" {
 			continue
 		}

@@ -50,7 +50,7 @@ func jsonExportColumn(t *testing.T, raw []byte, column string) []string {
 // writes back. Beside it, it names the linked company as it is called now.
 func TestALeadExportKeepsTheTypedNameAndAddsTheLinkedCompanysCurrentOne(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	company := e.SeedID(t, `INSERT INTO company (id, display_name, source, captured_by)
 		VALUES ($1, 'Falkenberg Maschinenbau', 'manual', 'human:x')`)
 	linked := e.SeedID(t, `INSERT INTO lead (id, full_name, company_name, company_id, status, source, captured_by)
@@ -90,7 +90,7 @@ func TestALeadExportKeepsTheTypedNameAndAddsTheLinkedCompanysCurrentOne(t *testi
 // The current name of a company the exporter may not open leaves with its id.
 func TestALeadExportWithholdsTheNameOfACompanyTheExporterCannotOpen(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	hidden := e.SeedID(t, `INSERT INTO company (id, display_name, owner_id, visibility, source, captured_by)
 		VALUES ($1, 'Meridian Labs', $2, 'owner', 'manual', 'human:x')`, e.Rep3)
 	lead := e.SeedID(t, `INSERT INTO lead (id, owner_id, full_name, company_name, company_id, status, source, captured_by)

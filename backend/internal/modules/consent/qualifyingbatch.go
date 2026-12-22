@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -67,50 +68,46 @@ func queueQualifyingEvents(
 			return nil
 		})
 	}
-	windows := `JOIN unnest($1::uuid[], $2::timestamptz[]) w(contact_id, since)`
-
-	// A recorded statement or inquiry.
 	args := []any{contactIDs, since, asOf, entity}
-	qualification, err := recordedQualificationSQL(ctx, "q", &args)
+	query, err := qualifyingContactsSQL(ctx, &args)
 	if err != nil {
 		return qualifyingBatch{}, err
 	}
-	batch.Queue(`
-		SELECT DISTINCT q.contact_id
-		FROM consent_qualifying_event q `+windows+` ON w.contact_id = q.contact_id
-		WHERE q.occurred_at >= w.since AND q.occurred_at <= $3 AND q.retracted_at IS NULL
-		  AND `+recordedEntitiesSQL("q.recorded_for_entities", "$4")+`
-		  AND `+qualification, args...).Query(collect)
-
-	// A message the contact wrote.
-	args = []any{contactIDs, since, asOf, entity}
-	visible, err := activityEvidenceSQL(ctx, "$4", &args)
-	if err != nil {
-		return qualifyingBatch{}, err
-	}
-	batch.Queue(`
-		SELECT DISTINCT l.contact_id
-		FROM activity a
-		JOIN activity_link l ON l.activity_id = a.id
-		JOIN activity_participant p ON p.activity_id = a.id AND p.role = 'from' AND p.contact_id = l.contact_id
-		`+windows+` ON w.contact_id = l.contact_id
-		WHERE `+liveInboundSQL+` AND $3::timestamptz IS NOT NULL
-		  AND `+occurredday.FromSQL("a", "w.since")+`
-		  AND `+visible, args...).Query(collect)
-
-	// A meeting they were in.
-	args = []any{contactIDs, since, asOf, entity}
-	visible, err = activityEvidenceSQL(ctx, "$4", &args)
-	if err != nil {
-		return qualifyingBatch{}, err
-	}
-	batch.Queue(`
-		SELECT DISTINCT p.contact_id
-		FROM activity a
-		JOIN activity_participant p ON p.activity_id = a.id AND p.relinked_at IS NULL
-		`+windows+` ON w.contact_id = p.contact_id
-		WHERE `+capturedMeetingSQL("$3::timestamptz")+`
-		  AND `+occurredday.FromSQL("a", "w.since")+`
-		  AND `+visible, args...).Query(collect)
+	batch.Queue(query, args...).Query(collect)
 	return out, nil
+}
+
+// Gate the three sets of activity ids together. An inquiry still has to
+// name a live, unrestricted booking and a manual record needs no activity.
+func qualifyingContactsSQL(ctx context.Context, args *[]any) (string, error) {
+	windows := `JOIN unnest($1::uuid[], $2::timestamptz[]) w(contact_id, since)`
+	readable, err := auth.ContentReadableActivitiesSQL(ctx, `SELECT id FROM candidates
+		UNION ALL SELECT source_entity_id FROM recorded q WHERE `+bookingInquirySQL("q"), func(v any) int { *args = append(*args, v); return len(*args) })
+	if err != nil {
+		return "", err
+	}
+	qualification := qualifyingRecordsSQL("q", auth.ContentReadableMember("a.id", "readable_evidence"), args)
+	return `WITH candidates AS MATERIALIZED (
+			SELECT l.contact_id, a.id FROM activity a
+			JOIN activity_link l ON l.activity_id = a.id
+			JOIN activity_participant p ON p.activity_id = a.id AND p.role = 'from' AND p.contact_id = l.contact_id
+			` + windows + ` ON w.contact_id = l.contact_id
+			WHERE ` + liveInboundSQL + ` AND ` + occurredday.FromSQL("a", "w.since") + `
+			UNION ALL
+			SELECT p.contact_id, a.id FROM activity a
+			JOIN activity_participant p ON p.activity_id = a.id AND p.relinked_at IS NULL
+			` + windows + ` ON w.contact_id = p.contact_id
+			WHERE ` + capturedMeetingSQL("$3::timestamptz") + ` AND ` + occurredday.FromSQL("a", "w.since") + `
+		),
+		recorded AS MATERIALIZED (
+			SELECT q.contact_id, q.kind, q.source, q.source_entity_type, q.source_entity_id FROM consent_qualifying_event q ` + windows + ` ON w.contact_id = q.contact_id
+			WHERE q.occurred_at >= w.since AND q.occurred_at <= $3 AND q.retracted_at IS NULL
+			  AND ` + recordedEntitiesSQL("q.recorded_for_entities", "$4") + `
+		),
+		readable_evidence AS MATERIALIZED (` + readable + `)
+		SELECT c.contact_id FROM candidates c
+		JOIN activity a ON a.id = c.id
+		WHERE ` + auth.ContentReadableMember("a.id", "readable_evidence") + ` AND ` + activityEntitySQL("a", "$4") + `
+		UNION
+		SELECT q.contact_id FROM recorded q WHERE ` + qualification, nil
 }

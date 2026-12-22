@@ -16,7 +16,7 @@ import (
 
 // CompanyDeliveryTx treats delivery as work owed, excluding opportunities alone.
 func CompanyDeliveryTx(ctx context.Context, tx pgx.Tx, company ids.CompanyID, lock bool) (active, complete bool, err error) {
-	if err := auth.EnsureLinkTarget(ctx, tx, "company", company.UUID); err != nil {
+	if err := auth.HoldLiveAnchor(ctx, tx, "company", company.UUID); err != nil {
 		return false, false, err
 	}
 	if !auth.ReadGranted(ctx, projectObject) {

@@ -1,0 +1,194 @@
+/* Home's task detail: kind and deadline, the step, whom it is with, the story,
+   one filled verb, then the reasons and the sources folded under hairlines. */
+.task-detail-head.task-home {
+  gap: 0;
+  overflow-wrap: anywhere;
+}
+
+.task-home-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+  color: var(--accentText);
+}
+
+.task-home-when {
+  font-weight: var(--fontWeightRegular);
+  color: var(--textSecondary);
+}
+
+/* Late reads as on the queue's row. */
+.task-home-when[data-urgent] {
+  color: var(--warningText);
+}
+
+.task-detail-head.task-home > .task-home-title {
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.task-home-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.task-home-links .chip {
+  min-block-size: var(--controlHeight);
+}
+
+/* A taller chip keeps its mark on the middle of its line. */
+.task-home-links .chip-wrap .chip-mark > *,
+.task-home-links .chip-wrap > svg {
+  align-self: center;
+}
+
+.task-home-story {
+  max-inline-size: 54ch;
+  margin: var(--space-5) 0 var(--space-4);
+}
+
+.task-detail-head.task-home > .ai-pending {
+  margin-block: var(--space-5) var(--space-4);
+}
+
+/* The one filled verb stands taller; every other verb is a quiet word. */
+.task-home-verbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.task-home-verbs .btn-primary,
+.task-home-verbs .btn-ai {
+  --controlHeight: var(--space-12);
+  --btnFill: var(--accent);
+  --btnInk: var(--textOnAccentControl);
+}
+
+.task-home-verbs .btn-ghost {
+  min-inline-size: 0;
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--textSecondary);
+}
+
+.task-home-verbs .btn-ghost:hover:not(:disabled, [aria-disabled="true"]) {
+  color: var(--textPrimary);
+}
+
+.task-home-verbs .task-detail-own {
+  display: contents;
+}
+
+.task-home-verbs > .overflow-menu:last-child {
+  margin-inline-start: auto;
+}
+
+.task-home-verbs > .task-next-reason {
+  flex-basis: 100%;
+  order: 1;
+  margin: 0;
+}
+
+.task-home-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--gapActions);
+}
+
+/* Two folds, each a full-width row between hairlines. */
+.task-home-folds > .disclosure {
+  margin: 0;
+  padding: 0;
+}
+
+.task-home-folds > .disclosure:last-child {
+  border-block-end: 1px solid var(--borderSubtle);
+}
+
+.task-home-folds .disclosure-summary {
+  min-block-size: var(--controlHeight);
+}
+
+.task-home-folds > .disclosure > .disclosure-body {
+  display: grid;
+  justify-items: start;
+  gap: var(
+    --space-3
+  ); /* ds:ignore the fold holds paragraphs, not one block of text */
+  margin: 0;
+  padding-block-end: var(
+    --space-4
+  ); /* ds:ignore the last fold closes the pane above its foot */
+}
+
+.task-home-folds > .disclosure > .disclosure-body > * {
+  margin: 0;
+}
+
+.task-home-count {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.task-home-count > .t-num {
+  font-weight: var(--fontWeightRegular);
+  color: var(--textSecondary);
+}
+
+.task-home-hint {
+  color: var(--textSecondary);
+}
+
+/* The folds follow the head with no extra hairline of their own. */
+.task-detail-sections > .task-home-folds {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+@media (max-width: 700px) {
+  .task-home-verbs {
+    justify-content: space-between;
+  }
+
+  .task-home-verbs > .btn-primary,
+  .task-home-verbs > .btn-ai,
+  .task-home-verbs > :first-child:is(.btn-primary, .btn-ai) {
+    flex-basis: 100%;
+  }
+
+  .task-home-verbs > .overflow-menu:last-child {
+    margin-inline-start: 0;
+  }
+}
+
+/* A thumb's reach on a phone: every verb, chip and fold row. */
+@media (max-width: 700px) {
+  .task-detail-head.task-home,
+  .task-home-folds {
+    --controlHeight: calc(var(--space-10) + var(--space-1));
+  }
+
+  .task-home-links .chip {
+    min-block-size: var(--controlHeight);
+  }
+}
+
+.task-home-sources,
+.task-home-source-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

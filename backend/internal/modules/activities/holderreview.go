@@ -5,18 +5,16 @@ package activities
 
 // A newer exchange on an open deal that the deal owner may not open has a
 // holder, the colleague whose mailbox keeps it back. The holder gets one review
-// task to share the mail or to say it is not about the deal. The task carries
-// no word of the mail. Only the holder sees it, and its subject is a fixed
-// sentence.
+// task for the whole conversation, to share it, keep it private or say it is
+// not about the deal. The task carries no word of the mail. Only the holder
+// sees it, and its subject is a fixed sentence.
 //
 // This file reads what is hidden, picks the holder, and opens and closes the
 // task. Which deals to look at, and as whose seat, is compose's call.
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -25,11 +23,13 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
+	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 )
 
 // HolderReviewTaskSource marks the review task of a held deal mail.
@@ -84,31 +84,23 @@ func HiddenNewerMailTx(ctx context.Context, tx pgx.Tx, owner context.Context, de
 // The holder may open the mail, is a live seat that may take work, and is not
 // skipped below.
 //
-// A mailbox of a seat holds the mail. When several seats imported it, the one
-// whose import asks the most of the audience goes first, because only that
-// seat can lift the hold. Among equals the one whose mailbox received it first
-// goes first, and then the lower seat id. Mail that reached only shared
-// mailboxes goes to the colleague storekit.SharedMailWorkOwnerSQL names, who
-// already reads it. A seat that cannot open the mail is never chosen.
+// HoldersTx orders the seats that hold it, and the strictest import goes first.
+// Mail that reached only shared mailboxes goes to the colleague
+// storekit.SharedMailWorkOwnerSQL names, who already reads it.
 func ReviewHolderTx(ctx context.Context, tx pgx.Tx, message ids.UUID) (ids.UUID, bool, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return ids.Nil, false, err
 	}
-	contributions, err := importContributionsTx(ctx, tx, ids.From[ids.ActivityKind](message))
+	holders, err := HoldersTx(ctx, tx, []ids.UUID{message})
 	if err != nil {
 		return ids.Nil, false, err
 	}
-	seats, err := importOrderTx(ctx, tx, message)
-	if err != nil {
-		return ids.Nil, false, err
-	}
-	rank := map[ids.UUID]int{}
-	for _, c := range contributions {
-		if c.User != nil {
-			rank[*c.User] = audienceRank[c.Audience]
+	var seats []ids.UUID
+	for _, held := range holders {
+		if held.Seat != nil {
+			seats = append(seats, *held.Seat)
 		}
 	}
-	slices.SortStableFunc(seats, func(a, b ids.UUID) int { return rank[b] - rank[a] })
 	for _, seat := range seats {
 		may, err := seatMayHoldReviewTx(ctx, tx, message, seat)
 		if err != nil || may {
@@ -116,7 +108,7 @@ func ReviewHolderTx(ctx context.Context, tx pgx.Tx, message ids.UUID) (ids.UUID,
 		}
 	}
 	var shared *ids.UUID
-	if err := tx.QueryRow(ctx, `SELECT `+storekit.SharedMailWorkOwnerSQL("a")+` FROM activity a WHERE a.id = $1`, message).Scan(&shared); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT `+storekit.SharedMailWorkOwnerSQL("a")+` FROM activity a WHERE a.id = $1 AND a.archived_at IS NULL`, message).Scan(&shared); err != nil {
 		return ids.Nil, false, fmt.Errorf("activities: reading who holds a shared mailbox's mail: %w", err)
 	}
 	if shared == nil {
@@ -124,17 +116,6 @@ func ReviewHolderTx(ctx context.Context, tx pgx.Tx, message ids.UUID) (ids.UUID,
 	}
 	may, err := seatMayHoldReviewTx(ctx, tx, message, *shared)
 	return *shared, may, err
-}
-
-// importOrderTx lists the seats whose own mailbox imported the message, the
-// earliest import first.
-func importOrderTx(ctx context.Context, tx pgx.Tx, message ids.UUID) ([]ids.UUID, error) {
-	rows, err := tx.Query(ctx, `SELECT user_id FROM capture_import
-		WHERE activity_id = $1 AND user_id IS NOT NULL ORDER BY imported_at, user_id`, message)
-	if err != nil {
-		return nil, fmt.Errorf("activities: reading the seats that imported a message: %w", err)
-	}
-	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 }
 
 // seatMayHoldReviewTx says the seat is a live member who may take work and
@@ -148,44 +129,98 @@ func seatMayHoldReviewTx(ctx context.Context, tx pgx.Tx, message, seat ids.UUID)
 	return auth.SeatMayHoldPrivateWorkTx(ctx, tx, message, &nobody, seat)
 }
 
-// HolderReview is one open review task.
+// HeldConversation is a conversation the deal owner may not read, and the
+// holder asked about it. The key holds Epoch, so a mail hidden after an answer asks again.
+type HeldConversation struct {
+	Deal, Conversation, Holder, Epoch, Newest ids.UUID
+}
+
+// SameQuestion says both name one deal, conversation and holder.
+func (c HeldConversation) SameQuestion(other HeldConversation) bool {
+	return c.Deal == other.Deal && c.Conversation == other.Conversation && c.Holder == other.Holder
+}
+
+func (c HeldConversation) questionKey() string {
+	return strings.Join([]string{c.Deal.String(), c.Conversation.String(), c.Holder.String()}, ":") + ":"
+}
+
+func (c HeldConversation) key() string { return c.questionKey() + c.Epoch.String() }
+
+// parseHolderReviewKey reads a key of the current shape. A key built from one
+// mail and a holder is older, and reads as none.
+func parseHolderReviewKey(key string) (HeldConversation, bool) {
+	parts := strings.Split(key, ":")
+	if len(parts) != 4 {
+		return HeldConversation{}, false
+	}
+	var parsed [4]ids.UUID
+	for i, part := range parts {
+		id, err := ids.Parse(part)
+		if err != nil {
+			return HeldConversation{}, false
+		}
+		parsed[i] = id
+	}
+	return HeldConversation{Deal: parsed[0], Conversation: parsed[1], Holder: parsed[2], Epoch: parsed[3]}, true
+}
+
+// HolderReview is one open review task. Current is false for a task opened
+// under the older key, one per mail, which the next pass settles.
 type HolderReview struct {
-	Task    ids.ActivityID
-	Version int64
-	Message ids.UUID
-	Holder  ids.UUID
+	Task     ids.ActivityID
+	Version  int64
+	Question HeldConversation
+	Current  bool
 }
 
-func holderReviewKey(message, holder ids.UUID) string {
-	return message.String() + ":" + holder.String()
-}
-
-// OpenHolderReviewTx opens the review of message for holder, filed on deal. A
-// pair that has a task already, open or settled, opens no second one. It says
-// whether it opened one.
-func (s *Store) OpenHolderReviewTx(ctx context.Context, tx pgx.Tx, deal, message, holder ids.UUID) (bool, error) {
+// OpenHolderReviewTx opens the question about a held conversation, and says
+// whether it did. An open question about the same deal, conversation and holder takes new mail in.
+func (s *Store) OpenHolderReviewTx(ctx context.Context, tx pgx.Tx, held HeldConversation) (bool, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return false, err
 	}
-	_, created, err := s.LogActivityTx(ctx, tx, holderReviewTaskInput(deal, message, holder, s.now()))
+	var asked bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity
+		 WHERE source_system = $1 AND kind = 'task' AND NOT is_done AND archived_at IS NULL
+		   AND starts_with(source_id, $2))`, HolderReviewTaskSource, held.questionKey()).Scan(&asked); err != nil {
+		return false, fmt.Errorf("activities: reading whether the holder was asked: %w", err)
+	}
+	if asked {
+		return false, nil
+	}
+	_, created, err := s.LogActivityTx(ctx, tx, holderReviewTaskInput(held, s.now()))
 	return created, err
 }
 
 // holderReviewTaskInput is the task as the holder alone reads it. Its subject
 // is a fixed sentence, never the mail's subject or parties.
-func holderReviewTaskInput(deal, message, holder ids.UUID, at time.Time) LogActivityInput {
+func holderReviewTaskInput(held HeldConversation, at time.Time) LogActivityInput {
 	subject := systemtext.Literal("task.review_held_mail")
-	source, key, assignee := HolderReviewTaskSource, holderReviewKey(message, holder), ids.From[ids.UserKind](holder)
+	source, key, assignee := HolderReviewTaskSource, held.key(), ids.From[ids.UserKind](held.Holder)
 	in := LogActivityInput{
 		SystemText: &systemtext.Message{Subject: systemtext.Sentence("task.review_held_mail")},
 		Kind:       string(crmcontracts.ActivityKindTask), Subject: &subject, OccurredAt: &at, AssigneeID: &assignee,
 		TaskType:     new(crmcontracts.TaskTypeReview),
-		SourceSystem: &source, SourceID: &key, SourceActivityID: &message,
-		Links:  []ActivityLinkInput{{EntityType: linkEntityDeal, EntityID: deal}},
+		SourceSystem: &source, SourceID: &key, SourceActivityID: &held.Newest,
+		Links:  []ActivityLinkInput{{EntityType: linkEntityDeal, EntityID: held.Deal}},
 		Source: provenance.RecordSourceAutomation, Origin: OriginSystemRemediation,
 	}
 	in.VisibleOnlyTo(assignee.UUID)
 	return in
+}
+
+// ConversationKeptPrivateTx says holder decided to keep the conversation of
+// message private. The question about it is then answered, and stays so.
+func ConversationKeptPrivateTx(ctx context.Context, tx pgx.Tx, message, holder ids.UUID) (bool, error) {
+	var kept bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity m
+		  JOIN capture_thread_verdict v ON v.thread_key = m.thread_key AND v.user_id = $2
+		 WHERE m.id = $1 AND m.restricted_at IS NULL AND m.thread_key <> '' AND v.status = $3)`,
+		message, holder, threadverdict.HeldByOwner).Scan(&kept)
+	if err != nil {
+		return false, fmt.Errorf("activities: reading whether the holder kept a conversation private: %w", err)
+	}
+	return kept, nil
 }
 
 // OpenHolderReviewsOfDealsTx lists the open review tasks filed on any of the
@@ -209,26 +244,103 @@ func OpenHolderReviewsOfDealsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 		if err := rows.Scan(&review.Task, &review.Version, &key); err != nil {
 			return nil, err
 		}
-		message, holder, found := strings.Cut(key, ":")
-		var errMessage, errHolder error
-		review.Message, errMessage = ids.Parse(message)
-		review.Holder, errHolder = ids.Parse(holder)
-		if !found || errors.Join(errMessage, errHolder) != nil {
-			continue
-		}
+		review.Question, review.Current = parseHolderReviewKey(key)
 		out = append(out, review)
 	}
 	return out, rows.Err()
 }
 
-// SettleHolderReviewTx completes a review task, because the holder shared the
-// mail, the mail left the deal, or the deal closed.
+// CompleteHolderReviewsTx completes the holder's open questions about the
+// conversation of message, because they answered it. A nil deal answers the
+// questions of every deal the conversation is filed on.
+func CompleteHolderReviewsTx(ctx context.Context, tx pgx.Tx, message, holder ids.UUID, deal *ids.UUID) error {
+	anchor, _, err := HolderConversationTx(ctx, tx, message, holder)
+	if err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, `SELECT id, version FROM activity
+		 WHERE source_system = $1 AND kind = 'task' AND NOT is_done AND archived_at IS NULL
+		   AND assignee_id = $2 AND split_part(source_id, ':', 2) = $3
+		   AND ($4::uuid IS NULL OR split_part(source_id, ':', 1) = $4::text)
+		 ORDER BY id FOR UPDATE`, HolderReviewTaskSource, holder, anchor.String(), deal)
+	if err != nil {
+		return fmt.Errorf("activities: reading the holder's open questions: %w", err)
+	}
+	type answered struct {
+		Task    ids.ActivityID
+		Version int64
+	}
+	open, err := pgx.CollectRows(rows, pgx.RowToStructByPos[answered])
+	if err != nil {
+		return fmt.Errorf("activities: reading the holder's open questions: %w", err)
+	}
+	for _, question := range open {
+		in := UpdateActivityInput{IfVersion: &question.Version, IsDone: new(true), answersHolderReview: true}
+		if _, err := updateActivityInTx(ctx, tx, question.Task, in); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// HolderQuestionOpenTx says holder has an open question about deal and the
+// conversation of message. It is who may answer for the conversation as a
+// whole when the answer is not the thread's own audience.
+func HolderQuestionOpenTx(ctx context.Context, tx pgx.Tx, message, holder, deal ids.UUID) (bool, error) {
+	anchor, _, err := HolderConversationTx(ctx, tx, message, holder)
+	if err != nil {
+		return false, err
+	}
+	var open bool
+	err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity
+		 WHERE source_system = $1 AND kind = 'task' AND NOT is_done AND archived_at IS NULL
+		   AND assignee_id = $2 AND starts_with(source_id, $3))`,
+		HolderReviewTaskSource, holder, HeldConversation{Deal: deal, Conversation: anchor, Holder: holder}.questionKey()).Scan(&open)
+	if err != nil {
+		return false, fmt.Errorf("activities: reading whether the holder has an open question: %w", err)
+	}
+	return open, nil
+}
+
+// AnsweredThroughTx is when the newest mail stood that an earlier, answered
+// question on the same deal, conversation and holder covered. Mail at or before
+// it is not asked about again, however the hidden set changes.
+func AnsweredThroughTx(ctx context.Context, tx pgx.Tx, held HeldConversation) (time.Time, bool, error) {
+	var through *time.Time
+	err := tx.QueryRow(ctx, `SELECT max(src.occurred_at) FROM activity t
+		  JOIN activity src ON src.id = t.source_activity_id AND src.restricted_at IS NULL
+		 WHERE t.source_system = $1 AND t.kind = 'task' AND t.is_done AND starts_with(t.source_id, $2)`,
+		HolderReviewTaskSource, held.questionKey()).Scan(&through)
+	if err != nil {
+		return time.Time{}, false, fmt.Errorf("activities: reading what an answered question covered: %w", err)
+	}
+	if through == nil {
+		return time.Time{}, false, nil
+	}
+	return *through, true, nil
+}
+
+// refuseUnansweredHolderReview keeps a question about who may read a
+// conversation from being marked done by anything but its answers.
+func refuseUnansweredHolderReview(current crmcontracts.Activity, in UpdateActivityInput) error {
+	if in.IsDone == nil || !*in.IsDone || in.answersHolderReview {
+		return nil
+	}
+	if current.SourceSystem == nil || *current.SourceSystem != HolderReviewTaskSource {
+		return nil
+	}
+	return httperr.Validation("is_done", "answer_required",
+		"answer this question instead: share the conversation with the company, keep it private, or say it is not about this deal")
+}
+
+// SettleHolderReviewTx completes a review task that nothing calls for any
+// more: the conversation was shared, left the deal, or the deal closed.
 func (s *Store) SettleHolderReviewTx(ctx context.Context, tx pgx.Tx, review HolderReview) error {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return err
 	}
 	at := s.now()
-	in := UpdateActivityInput{IfVersion: &review.Version, IsDone: new(true), recordedAt: &at, recordZone: s.recordZone}
+	in := UpdateActivityInput{IfVersion: &review.Version, IsDone: new(true), recordedAt: &at, recordZone: s.recordZone, answersHolderReview: true}
 	_, err := updateActivityInTx(ctx, tx, review.Task, in)
 	return err
 }

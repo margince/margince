@@ -8,6 +8,7 @@ package deals
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
@@ -438,17 +440,8 @@ func appendIdleFilters(where []string, in ListDealsInput) []string {
 // An empty scope clause means a caller who reads every row of that table;
 // there is nothing to narrow and the EXISTS would only confirm what the
 // composite foreign key already guarantees.
-//
-// A role that WITHHOLDS the column is the other half, and it is refused rather
-// than narrowed: the target is one this caller could open, so every arm here
-// would answer, and the answer is the reference masked_fields declined to name.
-// A role holding no read grant on the target type is refused for the same
-// reason, since row scope alone reads every company and project.
 func referenceFilterClause(ctx context.Context, column, table string, id ids.UUID, arg func(any) int) (string, error) {
-	if err := auth.RefuseUnreadableReferenceFilter(ctx, column, table); err != nil {
-		return "", err
-	}
-	if err := auth.RefuseMaskedFilter(ctx, maskObject, column, column); err != nil {
+	if err := refuseReferenceFilter(ctx, column, table); err != nil {
 		return "", err
 	}
 	pos := arg(id)
@@ -462,6 +455,27 @@ func referenceFilterClause(ctx context.Context, column, table string, id ids.UUI
 	}
 	return clause + storekit.SQLf(
 		" AND EXISTS (SELECT 1 FROM %s ref WHERE ref.id = $%d AND %s)", table, pos, scope), nil
+}
+
+// refuseReferenceFilter refuses, rather than narrows, a reference filter the
+// role may not ask. A masked column would answer with the reference the mask
+// declined to name. A role with no read grant on the target would see what its
+// row scope cannot hide, since every seat reads every company and project.
+func refuseReferenceFilter(ctx context.Context, column, table string) error {
+	if err := auth.RefuseUnreadableReferenceFilter(ctx, column, table); err != nil {
+		return err
+	}
+	return auth.RefuseMaskedFilter(ctx, maskObject, column, column)
+}
+
+// CompanyFilterAllowed says whether the deals list accepts a filter by
+// company for this caller. A page links to that list only when it does.
+func CompanyFilterAllowed(ctx context.Context) (bool, error) {
+	err := refuseReferenceFilter(ctx, filterCompanyID, "company")
+	if _, refused := errors.AsType[*values.ParseError](err); refused {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func appendDealWriteScope(ctx context.Context, where []string, in ListDealsInput, arg func(any) int) ([]string, error) {

@@ -6,6 +6,7 @@ import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import { Button, Checkbox, Field, Modal } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import {
@@ -178,9 +179,9 @@ export function ChangeEmployerModal({
         <ErrorLine error={change.error} />
       </div>
       <div className="actions">
-        <Button onClick={onClose} disabled={change.isPending}>
+        <DialogCancel onClose={onClose} disabled={change.isPending}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           variant="primary"
           disabled={!moving}

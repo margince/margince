@@ -116,7 +116,7 @@ func mayFileOnDeal(f dealFiling, tx pgx.Tx, dealID ids.UUID) (bool, error) {
 		 WHERE d.id = $1 AND (d.status = 'open' OR d.id = $2) AND d.archived_at IS NULL)`, dealID, f.admit).Scan(&open); err != nil || !open {
 		return false, err
 	}
-	if err := auth.EnsureLinkTarget(f.decider, tx, string(datasource.EntityDeal), dealID); err != nil {
+	if err := auth.HoldLiveAnchor(f.decider, tx, string(datasource.EntityDeal), dealID); err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
 			return false, nil
 		}

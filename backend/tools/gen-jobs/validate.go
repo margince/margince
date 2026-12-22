@@ -165,6 +165,9 @@ func (c contract) validateKind(name string, def kindDef) error {
 	if err := c.validateCadence(name, def); err != nil {
 		return err
 	}
+	if err := validateRetention(name, def); err != nil {
+		return err
+	}
 	if err := validateRegistration(name, def.Registration); err != nil {
 		return err
 	}
@@ -333,6 +336,21 @@ func (c contract) validateCadence(name string, def kindDef) error {
 	}
 	if cad.Setting != "" && !settingKeyRE.MatchString(cad.Setting) {
 		return fmt.Errorf("kind %q: cadence setting %q must be a <module>.<name> settings key", name, cad.Setting)
+	}
+	return nil
+}
+
+// validateRetention makes every kind on a clock say whether it is a retention
+// sweep, since every such sweep is on one.
+func validateRetention(name string, def kindDef) error {
+	if def.Cadence != nil && def.Retention == nil {
+		return fmt.Errorf("kind %q: declares a cadence and no retention — say retention: true if it only deletes or erases data past its window, so it runs under every lock, or retention: false", name)
+	}
+	if def.retains() && def.InboundCapture {
+		return fmt.Errorf("kind %q: declares retention and inbound_capture — retention already runs under every lock", name)
+	}
+	if def.retains() && def.FansOutTo != "" {
+		return fmt.Errorf("kind %q: declares retention and fans out to %q — a retention sweep deletes in its own pass", name, def.FansOutTo)
 	}
 	return nil
 }

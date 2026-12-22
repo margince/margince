@@ -414,6 +414,7 @@ describe("the kinds the rail asks for", () => {
       "account_scan",
       "document_extract",
       "draft_reply",
+      "home_review",
       "morning_brief",
       "offer_draft",
       "overnight_at_risk_sweep",

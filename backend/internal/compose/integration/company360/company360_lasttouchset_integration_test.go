@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,27 +30,27 @@ import (
 // read would refuse: a colleague's private account, and an archived one.
 func TestTheSetLastTouchAgreesWithTheCompanyPage(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	company := e.SeedCompany(t, "Scale Commerce", &e.Rep1)
 	employee := e.SeedContact(t, "Christian Contact", &e.Rep1)
 	employAt(t, e, employee, company, nil)
-	inbound := integration.AccountMailDirectedAt(t, owner, e.WS, "their reply", "inbound", company360Clock.Add(-30*time.Hour))
-	integration.LinkActivity(t, owner, inbound, "contact", employee)
-	integration.LinkActivitySender(t, owner, inbound, employee)
-	outbound := integration.AccountMailDirectedAt(t, owner, e.WS, "our nudge", "outbound", company360Clock.Add(-2*time.Hour))
-	integration.LinkActivity(t, owner, outbound, "contact", employee)
+	inbound := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "their reply", "inbound", company360Clock.Add(-30*time.Hour))
+	recordfixture.LinkActivity(t, owner, inbound, "contact", employee)
+	recordfixture.LinkActivitySender(t, owner, inbound, employee)
+	outbound := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "our nudge", "outbound", company360Clock.Add(-2*time.Hour))
+	recordfixture.LinkActivity(t, owner, outbound, "contact", employee)
 
 	// Accounts are readable by every seat; capture privacy is what hides one.
 	private := e.SeedCompany(t, "Elsewhere AG", &e.Rep3)
 	e.MakeCapturePrivate(t, "company", private, e.Rep3)
-	theirs := integration.AccountMailDirectedAt(t, owner, e.WS, "their account", "inbound", company360Clock.Add(-4*time.Hour))
-	integration.LinkToCompany(t, e, theirs, private)
+	theirs := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "their account", "inbound", company360Clock.Add(-4*time.Hour))
+	recordfixture.LinkToCompany(t, e, theirs, private)
 	archived := e.SeedCompany(t, "Closed GmbH", &e.Rep1)
-	retired := integration.AccountMailDirectedAt(t, owner, e.WS, "before we closed", "inbound", company360Clock.Add(-6*time.Hour))
-	integration.LinkToCompany(t, e, retired, archived)
+	retired := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "before we closed", "inbound", company360Clock.Add(-6*time.Hour))
+	recordfixture.LinkToCompany(t, e, retired, archived)
 	if _, err := e.Contacts.ArchiveCompany(e.Admin(), ids.From[ids.CompanyKind](archived), nil); err != nil {
 		t.Fatalf("archiving the company: %v", err)
 	}
@@ -77,7 +78,7 @@ func TestTheSetLastTouchAgreesWithTheCompanyPage(t *testing.T) {
 
 	// The private account is absent because the rep may not read it, not
 	// because nothing happened there; the archived one is absent for everybody.
-	holder := lastTouchFor(e.As(e.Rep3, []ids.UUID{e.Team2}, integration.AccountRepPerms), t, e, asked)
+	holder := lastTouchFor(e.As(e.Rep3, []ids.UUID{e.Team2}, testworkspace.AccountRepPerms), t, e, asked)
 	if _, ok := holder[ids.From[ids.CompanyKind](private)]; !ok {
 		t.Error("the private account's holder is refused it too, so the rep's absence proves nothing")
 	}
@@ -90,7 +91,7 @@ func TestTheSetLastTouchAgreesWithTheCompanyPage(t *testing.T) {
 // queue reports as a withheld pair rather than an account nobody wrote to.
 func TestTheSetLastTouchRefusesAReaderWithoutTheActivityGrant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := e.SeedCompany(t, "Scale Commerce", &e.Rep1)
 	noActivity := principal.Permissions{
 		RoleKeys: []string{"rep"},
@@ -107,7 +108,7 @@ func TestTheSetLastTouchRefusesAReaderWithoutTheActivityGrant(t *testing.T) {
 	}
 }
 
-func lastTouchFor(ctx context.Context, t *testing.T, e *integration.Env, companies []ids.UUID) map[ids.CompanyID]company360svc.LastTouch {
+func lastTouchFor(ctx context.Context, t *testing.T, e *recordfixture.Env, companies []ids.UUID) map[ids.CompanyID]company360svc.LastTouch {
 	t.Helper()
 	wanted := make([]ids.CompanyID, 0, len(companies))
 	for _, id := range companies {
@@ -132,8 +133,8 @@ func lastTouchFor(ctx context.Context, t *testing.T, e *integration.Env, compani
 // the date of a meeting nobody attended.
 func TestACalledOffMeetingMovesNeitherDirectionClock(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	company := e.SeedCompany(t, "Scale Commerce", &e.Rep1)
 	// A meeting is with a contact and the account follows, which the schema
 	// refuses to let a fixture shortcut.
@@ -141,23 +142,23 @@ func TestACalledOffMeetingMovesNeitherDirectionClock(t *testing.T) {
 	employAt(t, e, employee, company, nil)
 
 	// The real touch, a day back in each direction.
-	inbound := integration.AccountMailDirectedAt(t, owner, e.WS, "their reply", "inbound",
+	inbound := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "their reply", "inbound",
 		company360Clock.Add(-26*time.Hour))
-	integration.LinkActivity(t, owner, inbound, "contact", employee)
-	integration.LinkActivitySender(t, owner, inbound, employee)
-	outbound := integration.AccountMailDirectedAt(t, owner, e.WS, "our nudge", "outbound",
+	recordfixture.LinkActivity(t, owner, inbound, "contact", employee)
+	recordfixture.LinkActivitySender(t, owner, inbound, employee)
+	outbound := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "our nudge", "outbound",
 		company360Clock.Add(-25*time.Hour))
-	integration.LinkActivity(t, owner, outbound, "contact", employee)
+	recordfixture.LinkActivity(t, owner, outbound, "contact", employee)
 
 	// Newer than both, and called off in each direction.
 	for _, dir := range []string{"inbound", "outbound"} {
-		meeting := integration.AccountMailDirectedAt(t, owner, e.WS, "the "+dir+" meeting nobody took", dir,
+		meeting := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "the "+dir+" meeting nobody took", dir,
 			company360Clock.Add(-1*time.Hour))
 		calledOff(t, owner, meeting)
-		integration.LinkActivity(t, owner, meeting, "contact", employee)
+		recordfixture.LinkActivity(t, owner, meeting, "contact", employee)
 	}
 
-	touched := lastTouchFor(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), t, e, []ids.UUID{company})
+	touched := lastTouchFor(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), t, e, []ids.UUID{company})
 	got := touched[ids.From[ids.CompanyKind](company)]
 	if got.InboundAt == nil || !got.InboundAt.Equal(company360Clock.Add(-26*time.Hour)) {
 		t.Errorf("last inbound = %v, want the reply at -26h: a canceled meeting moved the clock", got.InboundAt)
@@ -173,25 +174,25 @@ func TestACalledOffMeetingMovesNeitherDirectionClock(t *testing.T) {
 // need an employee to have sent it.
 func TestAMeetingThatHappenedIsTheLastContactButNoLetter(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	company := e.SeedCompany(t, "Scale Commerce", &e.Rep1)
 	employee := e.SeedContact(t, "Christian Contact", &e.Rep1)
 	employAt(t, e, employee, company, nil)
 
-	older := integration.AccountMailDirectedAt(t, owner, e.WS, "their reply", "inbound",
+	older := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "their reply", "inbound",
 		company360Clock.Add(-26*time.Hour))
-	integration.LinkActivity(t, owner, older, "contact", employee)
-	integration.LinkActivitySender(t, owner, older, employee)
-	met := integration.AccountMailDirectedAt(t, owner, e.WS, "the meeting we had", "inbound",
+	recordfixture.LinkActivity(t, owner, older, "contact", employee)
+	recordfixture.LinkActivitySender(t, owner, older, employee)
+	met := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "the meeting we had", "inbound",
 		company360Clock.Add(-2*time.Hour))
 	held(t, owner, met)
 	if _, err := owner.Exec(context.Background(), `UPDATE activity SET direction = NULL WHERE id = $1`, met); err != nil {
 		t.Fatalf("logging the meeting without a direction: %v", err)
 	}
-	integration.LinkActivity(t, owner, met, "contact", employee)
+	recordfixture.LinkActivity(t, owner, met, "contact", employee)
 
-	touched := lastTouchFor(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), t, e, []ids.UUID{company})
+	touched := lastTouchFor(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), t, e, []ids.UUID{company})
 	got := touched[ids.From[ids.CompanyKind](company)]
 	if got.Contact == nil || !got.Contact.At.Equal(company360Clock.Add(-2*time.Hour)) {
 		t.Errorf("last contact = %+v, want the meeting at -2h: a meeting that happened is a touch", got.Contact)
@@ -226,9 +227,9 @@ func setMeeting(t *testing.T, owner *pgx.Conn, id ids.UUID, status string) {
 // moves the new account's clocks and no longer moves the old one's.
 func TestTheSetLastTouchReadsEachCompanysOwnRoster(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	oldAccount := e.SeedCompany(t, "Former Employer GmbH", &e.Rep1)
 	newAccount := e.SeedCompany(t, "New Employer AG", &e.Rep1)
@@ -239,17 +240,17 @@ func TestTheSetLastTouchReadsEachCompanysOwnRoster(t *testing.T) {
 	employAt(t, e, mover, oldAccount, &left)
 	employAt(t, e, mover, newAccount, nil)
 
-	stayerReply := integration.AccountMailDirectedAt(t, owner, e.WS, "stayer reply", "inbound", company360Clock.Add(-30*time.Hour))
-	integration.LinkActivity(t, owner, stayerReply, "contact", stayer)
-	integration.LinkActivitySender(t, owner, stayerReply, stayer)
-	ourNudge := integration.AccountMailDirectedAt(t, owner, e.WS, "nudge to stayer", "outbound", company360Clock.Add(-2*time.Hour))
-	integration.LinkActivity(t, owner, ourNudge, "contact", stayer)
-	moverOnOldAccount := integration.AccountMailDirectedAt(t, owner, e.WS, "mover writes about the old account", "inbound", company360Clock.Add(-3*time.Hour))
-	integration.LinkToCompany(t, e, moverOnOldAccount, oldAccount)
-	integration.LinkActivitySender(t, owner, moverOnOldAccount, mover)
-	moverReply := integration.AccountMailDirectedAt(t, owner, e.WS, "mover reply", "inbound", company360Clock.Add(-1*time.Hour))
-	integration.LinkActivity(t, owner, moverReply, "contact", mover)
-	integration.LinkActivitySender(t, owner, moverReply, mover)
+	stayerReply := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "stayer reply", "inbound", company360Clock.Add(-30*time.Hour))
+	recordfixture.LinkActivity(t, owner, stayerReply, "contact", stayer)
+	recordfixture.LinkActivitySender(t, owner, stayerReply, stayer)
+	ourNudge := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "nudge to stayer", "outbound", company360Clock.Add(-2*time.Hour))
+	recordfixture.LinkActivity(t, owner, ourNudge, "contact", stayer)
+	moverOnOldAccount := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "mover writes about the old account", "inbound", company360Clock.Add(-3*time.Hour))
+	recordfixture.LinkToCompany(t, e, moverOnOldAccount, oldAccount)
+	recordfixture.LinkActivitySender(t, owner, moverOnOldAccount, mover)
+	moverReply := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "mover reply", "inbound", company360Clock.Add(-1*time.Hour))
+	recordfixture.LinkActivity(t, owner, moverReply, "contact", mover)
+	recordfixture.LinkActivitySender(t, owner, moverReply, mover)
 
 	touched := lastTouchFor(rep, t, e, []ids.UUID{oldAccount, newAccount})
 	old := touched[ids.From[ids.CompanyKind](oldAccount)]

@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -267,10 +267,10 @@ func TestACounterpartyHoldSurvivesAnOpeningVerdictOnTheSameMessage(t *testing.T)
 // Through the real store method, with the real seams compose injects: the
 // clearing of the row-level hold is the half a test doing its own UPDATE would
 // silently skip, and skipping it leaves every row re-pinned by the recompute.
-func shareHistory(t *testing.T, e *integration.SearchEnv, seat ids.UUID) int {
+func shareHistory(t *testing.T, e *testworkspace.TwoTeams, seat ids.UUID) int {
 	t.Helper()
 	store := capturemod.NewCounterpartyHoldStore(e.DB())
-	reopened, err := store.ShareHistory(seatContext(e, seat),
+	reopened, err := store.ShareHistory(seatContext(seat),
 		activities.RecomputeAudienceTx, activities.ClearCounterpartyHoldTx)
 	if err != nil {
 		t.Fatalf("sharing a hold's history: %v", err)
@@ -279,7 +279,7 @@ func shareHistory(t *testing.T, e *integration.SearchEnv, seat ids.UUID) int {
 }
 
 // importReasons reads the reasons one seat's import row recorded.
-func importReasons(t *testing.T, e *integration.SearchEnv, activityID, seat ids.UUID) []string {
+func importReasons(t *testing.T, e *testworkspace.TwoTeams, activityID, seat ids.UUID) []string {
 	t.Helper()
 	var reasons []string
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -294,7 +294,7 @@ func importReasons(t *testing.T, e *integration.SearchEnv, activityID, seat ids.
 
 // forgetImportReasons puts an import row back into the shape it had before
 // verdict_reasons existed: the deciding reason, and nothing about the rest.
-func forgetImportReasons(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) {
+func forgetImportReasons(t *testing.T, e *testworkspace.TwoTeams, activityID ids.UUID) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
@@ -309,7 +309,7 @@ func forgetImportReasons(t *testing.T, e *integration.SearchEnv, activityID ids.
 // verdict a later message on it inherits whoever sent it. Written directly
 // because the product path for it is the Senders surface, and what this
 // scenario needs is the ledger state, not that surface's own gate.
-func holdThreadByOwner(t *testing.T, e *integration.SearchEnv, seat, activityID ids.UUID) {
+func holdThreadByOwner(t *testing.T, e *testworkspace.TwoTeams, seat, activityID ids.UUID) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
@@ -327,7 +327,7 @@ func holdThreadByOwner(t *testing.T, e *integration.SearchEnv, seat, activityID 
 // clearThreadForSender settles a thread as ordinary with the sender on record,
 // so a later message from that address inherits `cleared` rather than re-opening
 // the ledger — the state under which an opening verdict actually applies.
-func clearThreadForSender(t *testing.T, e *integration.SearchEnv, seat, activityID ids.UUID, from string) {
+func clearThreadForSender(t *testing.T, e *testworkspace.TwoTeams, seat, activityID ids.UUID, from string) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
@@ -345,7 +345,7 @@ func clearThreadForSender(t *testing.T, e *integration.SearchEnv, seat, activity
 
 // newestActivityID is oneActivityID's sibling for a scenario that captures more
 // than one message: the most recent by occurrence.
-func newestActivityID(t *testing.T, e *integration.SearchEnv) ids.UUID {
+func newestActivityID(t *testing.T, e *testworkspace.TwoTeams) ids.UUID {
 	t.Helper()
 	var id ids.UUID
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

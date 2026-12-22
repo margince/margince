@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -150,7 +150,7 @@ func TestTheLatestDecisionAboutADealHolds(t *testing.T) {
 	}
 }
 
-func relinkAsColleague(t *testing.T, e *integration.SearchEnv, w dealWorld, mail ids.UUID, entityType string, target ids.UUID) {
+func relinkAsColleague(t *testing.T, e *testworkspace.TwoTeams, w dealWorld, mail ids.UUID, entityType string, target ids.UUID) {
 	t.Helper()
 	if _, err := activities.NewStore(e.DB()).RelinkActivity(w.ctx, ids.From[ids.ActivityKind](mail),
 		activities.RelinkActivityInput{EntityType: entityType, EntityID: target}); err != nil {
@@ -158,7 +158,7 @@ func relinkAsColleague(t *testing.T, e *integration.SearchEnv, w dealWorld, mail
 	}
 }
 
-func mustDecline(ctx context.Context, t *testing.T, e *integration.SearchEnv, mail, deal ids.UUID) crmcontracts.ActivityDealDecline {
+func mustDecline(ctx context.Context, t *testing.T, e *testworkspace.TwoTeams, mail, deal ids.UUID) crmcontracts.ActivityDealDecline {
 	t.Helper()
 	status, out := decline(ctx, t, e, mail, dealBody(deal))
 	if status != http.StatusOK {

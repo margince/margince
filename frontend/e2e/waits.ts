@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { completeCopyMark } from "../src/i18n/catalogs";
+import type { Locale } from "../src/i18n/locale";
 
 // Playwright's LIST readers do not auto-wait. `allTextContents()`,
 // `allInnerTexts()`, `all()` and `count()` resolve against whatever matches at
@@ -19,6 +21,17 @@ import { expect, type Locator, type Page } from "@playwright/test";
 export async function textsOf(locator: Locator): Promise<string[]> {
   await expect(locator.first()).toBeVisible();
   return locator.allTextContents();
+}
+
+/**
+ * Home paints from the essential copy and fetches the rest at idle. The palette
+ * draws from the rest, so a ⌘K pressed before it lands waits on that download.
+ */
+export async function completeCopyLoaded(page: Page, locale: Locale = "de") {
+  await page.waitForFunction(
+    (mark) => performance.getEntriesByName(mark, "mark").length > 0,
+    completeCopyMark(locale),
+  );
 }
 
 /** A handle per match, taken once at least one of them has rendered. */

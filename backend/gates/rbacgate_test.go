@@ -61,6 +61,7 @@ var ungatedEntryPoints = gatekit.Waive(map[string]string{
 	"internal/modules/contacts:AskHolderToShare":          "the follow-up to a refusal the caller's own gated write produced: it acts only on a ContactHeldByColleagueError that a create, replace or promotion behind auth.Require returned, and files a share request for the contact's owner to decide. It reads and returns no record; the caller learns only whether a request is open",
 	"internal/modules/contacts:RestrictedEmailsTx":        "the chat summary engine's restricted-author check, run under the system principal (system:chat_links), where no user RBAC context exists for a gate to consult. It takes the chat author addresses the caller already holds and answers a boolean set keyed by those same input addresses: which belong to a contact under a live stop or erased or anonymized in place. No row leaves this call and no contact field is disclosed to any principal, so there is nothing for a gate to withhold; an object gate here would refuse its only caller",
 	"internal/modules/activities:ClaimOrganizerHostTx":    "names a synced meeting's organizer as its host when the organizer is a colleague whose own calendar holds it. It refuses any principal but a system job or a calendar sync, and moves the host only on a row a sync created and the app did not book. No human grant can cover it, because the meeting may be a colleague's row. It returns whether the host moved, not a record",
+	"internal/modules/activities:CarryBookedCopyTx":       "moves the work a calendar copy holds onto the booked meeting it duplicates. It refuses any principal but a system job or a calendar sync, and its callers prove first that the copy's own seat stored it and that its calendar binds the event to the booking. No human grant can cover it, because the copy may be a colleague's row. It returns no record",
 	"internal/modules/activities:RetireMeetingCopyTx":     "archives one meeting row onto another live row holding the same meeting. It refuses any principal but a system job or a calendar sync, and both callers prove first that the copy's own seat stored it and that its calendar binds the event to the survivor. No human grant can cover it, because the copy may be a colleague's row. It returns no record",
 	"internal/modules/activities:DoneRows":                "answers which of the named Worklist rows the CALLER marked done, read by the caller's own user id and refused to any principal without a human behind it. It takes no object grant because it reads the reader's own choices and no record: a privacy officer without activity read still has a Worklist, and their Done must still hide their rows",
 	"internal/modules/activities:WorklistRowsAlreadyDone": "answers which of the named Worklist rows the CALLER already put down, in worklist_done or as handled on the reader's own activity_reader_state, read by the caller's own user id. Like DoneRows it reads the reader's own choices and no record, so it takes no object grant",
@@ -363,6 +364,7 @@ var ungatedEntryPoints = gatekit.Waive(map[string]string{
 	// takes no user id and can express nothing but the caller's own row. A
 	// surface that ever needs this list needs a gate, not this waiver.
 	"internal/modules/agents/runner:LiveGrantsFor":           "reached only by the worker's scheduling pass under the system principal — no route, tool or handler calls it. The rows carry passport ids, which ARE in-process capability handles, so what bounds this is that nothing user-facing can invoke it; the rep-facing read is MyGrant, which takes no user id",
+	"internal/modules/agents/runner:RunningReviews":          "worker budget admission counts all active reservations across readers, returning no run or reader data",
 	"internal/modules/agents/runner:FinishJob":               "agent-runner persistence driven by the worker loop under the system principal; admission happened at the tool gate that enqueued the run",
 	"internal/modules/agents/runner:FailStuckRuns":           "worker sweep under the system principal: closes runs whose resume died mid-loop, which no human requested and none can reach by then. It only moves 'running' to 'failed', so there is no object an actor could be granted or denied",
 	"internal/modules/contacts:BeginSiteRead":                "worker-loop status transition (queued→running), not a human principal; the human's authority was checked at StartSiteRead, and what bounds the write is the CAS itself — one dossier id, carried by the admitted job, updated only from the statuses a claim may take",
@@ -758,20 +760,14 @@ func isAuthDecision(name string) bool {
 
 var authDecisionVerbs = []string{"Require", "Ensure", "Admit", "Hold"}
 
-// gatekit:fixture the exported auth names that read like a refusal and are not
-// one, each with what it actually does — a classification of the package, not a
-// cost this gate is paying.
-//
-// authNotDecisions are exported names that READ like a refusal and are not one.
-// Stated rather than left implicit, because the census below cannot tell them
-// apart: each returns ErrNotFound or ErrPermissionDenied for a reason that is
-// about the ROW rather than about the caller, so the sentinel heuristic would
-// keep proposing them.
+// gatekit:fixture The census sees a refusal even when a function only
+// relays one. Each entry explains who makes the decision.
 var authNotDecisions = map[string]string{
 	"MasksAnyRowOf":            "answers a BOOLEAN about the caller's role and returns no error of its own. The refusal is the caller's: deals turns it into a parse error on a sort over a withheld column",
 	"VisibleSubset":            "OMITS the rows the caller may not see rather than refusing, and answers an empty map for a caller holding no read at all. Its callers use the set to withhold a reference, which is a projection decision made above it",
 	"WritableSubset":           "the write half of the same shape: an empty map for a caller with no update verb, and omission rather than refusal for the rest",
 	"LockSubjectLive":          "takes a row lock and refuses a table outside the closed set or a row already archived. It never reads the principal: the authority probe is a separate call the caller makes first, and its own comment says so",
+	"AttachRefusal":            "formats an existing denial as attach_authority. It checks no grant and passes a successful result through",
 	"RefuseRow":                "relays a refusal the store already decided on a rule the record holds, and records it; it reads no grant and decides nothing",
 	"ProjectCompanyPredicates": "answers a caller without relationship.read with EdgesRead false rather than an error, so its callers withhold the company section. It refuses nobody; the ErrPermissionDenied it reads is EdgeReadScope's, turned into that omission",
 	"StampWritable":            "stamps a per-row boolean the CLIENT reads to decide what to offer. It removes no row and refuses no caller — its comment separates what the client is told from what the server enforces",

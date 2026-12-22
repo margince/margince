@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -45,7 +46,7 @@ func (o ownDomains) MeetingParties(ctx context.Context, tx pgx.Tx) (owndomain.Pa
 }
 
 type meetingFixture struct {
-	*integration.Env
+	*recordfixture.Env
 	t       *testing.T
 	own     ownDomains
 	meeting ids.UUID
@@ -56,7 +57,7 @@ type meetingFixture struct {
 // and a machine event_held claim on it that is not met.
 func newMeetingFixture(t *testing.T) *meetingFixture {
 	t.Helper()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	f := &meetingFixture{Env: e, t: t, own: ownDomains{store: capture.NewOwnDomainStore(e.DB())}}
 	pipeline, err := e.Deals.CreatePipeline(e.Admin(), deals.CreatePipelineInput{Name: "Sales"})
 	if err != nil {
@@ -127,7 +128,7 @@ func (f *meetingFixture) whileABuyerJoins(judge func() error) {
 		defer close(returned)
 		judged <- judge()
 	}()
-	testdb.AwaitQueuedBehind(f.t, integration.OwnerConn(f.t), pid, 1, returned, "the attendee judge")
+	testdb.AwaitQueuedBehind(f.t, testworkspace.OwnerConn(f.t), pid, 1, returned, "the attendee judge")
 	commit()
 	if err := <-written; err != nil {
 		f.t.Fatalf("committing the buyer: %v", err)
@@ -197,7 +198,7 @@ func TestARelinkWaitsForTheJudgeBeforeItLocksTheMeeting(t *testing.T) {
 			activities.RelinkActivityInput{EntityType: "contact", EntityID: contact})
 		relinked <- err
 	}()
-	testdb.AwaitQueuedBehind(t, integration.OwnerConn(t), judgePID, 1, returned, "the contact relink")
+	testdb.AwaitQueuedBehind(t, testworkspace.OwnerConn(t), judgePID, 1, returned, "the contact relink")
 	// The row lock the meeting proof pass takes next. NOWAIT asks whether the
 	// relink holds the meeting while it waits for the judge.
 	if _, err := judge.Exec(ctx, `SELECT 1 FROM activity WHERE id = $1 FOR SHARE NOWAIT`, f.meeting); err != nil {
@@ -215,7 +216,7 @@ func TestARelinkWaitsForTheJudgeBeforeItLocksTheMeeting(t *testing.T) {
 // the higher key, the writer must already hold the lower one while it waits.
 func TestAWriterTakesTheMeetingLocksInKeyOrder(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := context.Background()
 	first, second := ids.NewV7(), ids.NewV7()
 	var lowKey, highKey int64
@@ -241,7 +242,7 @@ func TestAWriterTakesTheMeetingLocksInKeyOrder(t *testing.T) {
 		// The higher id is named first, so only the helper's sort puts the lower key first.
 		locked <- storekit.LockMeetingAttendeeWrites(ctx, writer, highID, first, second)
 	}()
-	testdb.AwaitQueuedBehind(t, integration.OwnerConn(t), holderPID, 1, returned, "the attendee writer")
+	testdb.AwaitQueuedBehind(t, testworkspace.OwnerConn(t), holderPID, 1, returned, "the attendee writer")
 	var free bool
 	if err := holder.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock($1)`, lowKey).Scan(&free); err != nil {
 		t.Fatal(err)
@@ -258,7 +259,7 @@ func TestAWriterTakesTheMeetingLocksInKeyOrder(t *testing.T) {
 }
 
 // beginTx opens a transaction on the test pool that the test's end rolls back.
-func beginTx(t *testing.T, e *integration.Env) pgx.Tx {
+func beginTx(t *testing.T, e *recordfixture.Env) pgx.Tx {
 	t.Helper()
 	tx, err := e.Pool.Begin(context.Background())
 	if err != nil {

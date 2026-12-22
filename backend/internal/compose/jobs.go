@@ -182,7 +182,8 @@ type JobRunnerConfig struct {
 	// ClassifyBrain is the capture-classify model lane (the worker's
 	// modelPath.CaptureClassify). Nil = no AI configured — the label pass
 	// is absent by omission and mail simply stays unlabeled (honest no-op).
-	ClassifyBrain completer
+	ClassifyBrain       completer
+	MailAssessmentBrain completer
 	// OwedBrain is the owed-verdict lane, which judges whether a waiting
 	// message actually asks its recipient side for anything. Nil = no AI
 	// configured, and the consequence is deliberately mild: every message stays
@@ -407,6 +408,8 @@ func wireJobs(pool *pgxpool.Pool, log *slog.Logger, cfg JobRunnerConfig) (*jobRe
 	// helper registers its own and states what an absent dependency costs
 	// them. The schedules that drive them are the list below, because a
 	// cadence is the declaration's and not the group's.
+	addDeclaredWorker[RoutineDueArgs](reg, &routineDueWorker{pool: pool})
+	addDeclaredWorker[ImportRunSweepArgs](reg, &importRunSweepWorker{identity: IdentityService(pool), pool: pool, log: log})
 	addModelLaneJobs(reg, pool, cfg, log)
 	addDatabaseOnlySweepJobs(reg, pool, log, cfg.BriefMail, cfg.DealVerdictBrain, cfg.ClassifyBrain, cfg.DisabledCoreFeatures)
 	addCapturePipelineJobs(reg, pool, cfg, log)
@@ -428,8 +431,8 @@ func wireJobs(pool *pgxpool.Pool, log *slog.Logger, cfg JobRunnerConfig) (*jobRe
 		addGraphJobs(reg, pool, cfg, log),
 		addEmbedDriftSweepJob(reg, pool, cfg, log),
 		addScheduledSendRecoveryJob(reg, pool, cfg, log),
-		addImportRunSweepJob(reg, pool, cfg, log), addUnusedClientSweepJob(reg, pool, cfg, log),
-		addHomeAdviceCatchupJob(cfg), addHomeDayVersionCompactJob(reg, pool, cfg, log),
+		addUnusedClientSweepJob(reg, pool, cfg, log),
+		addHomeDayVersionCompactJob(reg, pool, cfg, log),
 		addControllerPayloadSweepJob(reg, pool, cfg, log),
 		addPrivacyRetentionJobs(reg, pool, cfg, log),
 		addCapturePartSlimJobs(reg, pool, cfg, log),

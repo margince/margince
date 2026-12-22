@@ -1,0 +1,242 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package attention
+
+import (
+	"cmp"
+	"context"
+	"log/slog"
+	"slices"
+	"strings"
+	"time"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+func actionable(d crmcontracts.HomeDecision) bool {
+	return d.Action == crmcontracts.HomeDecisionActionAct || d.Action == crmcontracts.HomeDecisionActionCheck
+}
+
+type personalReviewSource interface {
+	PersonalReview(context.Context) (crmcontracts.HomeReview, error)
+}
+
+// ReviewedRanks promotes only active work. Everything else keeps its factual order.
+func ReviewedRanks(review *crmcontracts.HomeReview) reviewRanks {
+	if review == nil {
+		return nil
+	}
+	ranks := make(map[string]int, len(review.Decisions))
+	for i, decision := range review.Decisions {
+		if actionable(decision) {
+			ranks[decision.Obligation] = len(review.Decisions) - i
+		}
+	}
+	// A retired first keeps its mark but no rank, so it sorts like any other row.
+	if review.First != nil && ranks[*review.First] > 0 {
+		ranks[*review.First] = len(review.Decisions) + 1
+	}
+	return ranks
+}
+
+func orderReviewedLeads(rows []crmcontracts.HomeLeadRow, review *crmcontracts.HomeReview) {
+	ranks := ReviewedRanks(review)
+	if len(ranks) == 0 {
+		return
+	}
+	slices.SortStableFunc(rows, func(a, b crmcontracts.HomeLeadRow) int {
+		return cmp.Compare(ranks["lead:"+b.Id.String()], ranks["lead:"+a.Id.String()])
+	})
+	for i := range rows {
+		rows[i].Rank = i
+	}
+}
+
+func (s *Service) rankReviewedWork(ctx context.Context, scope string, rows []ranked) {
+	src, ok := s.homeDeals.(personalReviewSource)
+	if !ok || scope != scopeMine || s.taskOwner != ids.Nil || s.homeAllRows || len(rows) == 0 {
+		return
+	}
+	review, err := src.PersonalReview(ctx)
+	if err != nil {
+		slog.WarnContext(ctx, "Worklist could not read personal priorities", "error", err)
+		return
+	}
+	ranks := ReviewedRanks(&review)
+	for i, row := range rows {
+		rows[i].reviewRank = ranks.work(row.item)
+	}
+}
+
+type reviewRanks map[string]int
+
+func (ranks reviewRanks) work(item crmcontracts.WorklistItem) int {
+	switch {
+	case item.Source == sourceAwaitingReply:
+		return ranks["sent:"+item.Id]
+	case item.Source == sourceWaiting:
+		return ranks["mail:"+item.Id]
+	case item.Source == sourceTask:
+		rank := ranks["activity:"+item.Id]
+		if id := foldedOffer(item); id != "" {
+			return max(rank, ranks["sent:"+id])
+		}
+		return rank
+	case item.Subject != nil:
+		return ranks[string(item.Subject.Type)+":"+item.Subject.Id.String()]
+	}
+	return 0
+}
+
+// A task can carry an unrelated source message. Only the merged reminder
+// has both its mail summary and the waiting reason.
+func foldedOffer(item crmcontracts.WorklistItem) string {
+	if item.Source == sourceTask && item.EmailSummary != nil && hasReason(item, "you_wrote_last") {
+		return item.EmailSummary.ActivityId.String()
+	}
+	return ""
+}
+
+func (ranks reviewRanks) orderWork(rows []crmcontracts.WorklistItem) {
+	if len(ranks) == 0 {
+		return
+	}
+	slices.SortStableFunc(rows, func(a, b crmcontracts.WorklistItem) int {
+		return cmp.Compare(ranks.work(b), ranks.work(a))
+	})
+}
+
+// ReviewFollowUpLimit keeps optional outbound mail from displacing incoming requests.
+const ReviewFollowUpLimit = 12
+
+// A reviewed offer can live on a contact alone. Check it is still unanswered
+// before adding it to the same queue as deal work.
+func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Worklist, review *crmcontracts.HomeReview, at time.Time, loc *time.Location) {
+	if s.awaiting == nil || review == nil {
+		return
+	}
+	wanted := map[string]bool{}
+	for key := range ReviewedRanks(review) {
+		if id, sent := strings.CutPrefix(key, "sent:"); sent {
+			wanted[id] = true
+		}
+	}
+	pending := review.Coverage == crmcontracts.HomeReviewCoveragePending && len(review.Decisions) == 0
+	seen := make(map[string]bool, len(day.Queue))
+	for _, row := range day.Queue {
+		seen[row.Id] = true
+		delete(wanted, row.Id)
+		if id := foldedOffer(row); id != "" {
+			seen[id] = true
+			delete(wanted, id)
+			carryOffer(review, id, row.Id)
+		}
+	}
+	if !pending && len(wanted) == 0 {
+		return
+	}
+	rows, _, missing := s.readFollowUps(ctx, sourceAwaitingReply, at, s.awaiting.ReviewFollowUps)
+	if missing != nil {
+		day.SourcesUnavailable = append(day.SourcesUnavailable, *missing)
+	}
+	start := len(day.Queue)
+	for _, row := range rows {
+		id := row.ActivityID.String()
+		// A scrub can remove the whole review. Use only live, readable commitments
+		// until the next assessment, without manufacturing a rank or model advice.
+		eligible := wanted[id] || (pending && row.DirectCommitment && len(day.Queue)-start < ReviewFollowUpLimit)
+		if eligible && !seen[id] && row.EmailSummary != nil && row.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+			seen[id] = true
+			day.Queue = append(day.Queue, classifyAwaiting(row, at, loc).item)
+			delete(wanted, id)
+		}
+	}
+	// Offers added after the normal worklist pass still need the same scoped account labels.
+	if start < len(day.Queue) {
+		added := day.Queue[start:]
+		const contactNames = "contact_names"
+		err := s.degradable(ctx, contactNames, laneBudget, func(ctx context.Context) error { return s.labelContacts(ctx, added, contactsOn(added)) })
+		if err != nil {
+			slog.WarnContext(ctx, "reading reviewed offer contacts", "error", err)
+			day.SourcesUnavailable = append(day.SourcesUnavailable, crmcontracts.WorklistSourceUnavailable{Source: contactNames, Reason: crmcontracts.WorklistSourceUnavailableReasonFailed, ContributesRows: new(false)})
+		}
+		if issue := s.nameTheEmployers(ctx, added); issue != nil {
+			day.SourcesUnavailable = append(day.SourcesUnavailable, *issue)
+		}
+	}
+	if len(wanted) > 0 {
+		dropDecisions(review, "sent:", wanted)
+	}
+}
+
+// Point the review at the row with both Reply and Done. A task already
+// ranked in its own right keeps its advice.
+func carryOffer(review *crmcontracts.HomeReview, sent, task string) {
+	from, to := "sent:"+sent, "activity:"+task
+	rows := review.Decisions
+	offer := slices.IndexFunc(rows, func(d crmcontracts.HomeDecision) bool { return d.Obligation == from && actionable(d) })
+	if offer < 0 {
+		return
+	}
+	existing := slices.IndexFunc(rows, func(d crmcontracts.HomeDecision) bool { return d.Obligation == to })
+	if existing >= 0 && !actionable(rows[existing]) && rows[existing].Action != crmcontracts.HomeDecisionActionRoutine {
+		dropDecisions(review, "sent:", map[string]bool{sent: true})
+		return
+	}
+	if review.First != nil && *review.First == from {
+		review.First = &to
+	}
+	if existing >= 0 && actionable(rows[existing]) {
+		review.Decisions = slices.Delete(rows, offer, offer+1)
+		return
+	}
+	rows[offer].Obligation = to
+	if existing >= 0 {
+		review.Decisions = slices.Delete(rows, existing, existing+1)
+	}
+}
+
+// A saved first action must still have a supporting row.
+func dropDecisions(review *crmcontracts.HomeReview, prefix string, unseen map[string]bool) {
+	stale := func(key string) bool {
+		id, matches := strings.CutPrefix(key, prefix)
+		return matches && unseen[id]
+	}
+	review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool {
+		if !stale(d.Obligation) {
+			return false
+		}
+		if review.Revision != nil && actionable(d) {
+			slog.Debug("Home priority withheld", "revision", *review.Revision, "source", prefix, "reason", "supporting_row_unavailable")
+		}
+		return true
+	})
+	if review.First != nil && stale(*review.First) {
+		review.First = nil
+		for i := range review.Decisions {
+			d := &review.Decisions[i]
+			if actionable(*d) && strings.TrimSpace(d.Why) != "" {
+				review.First = &d.Obligation
+				break
+			}
+		}
+	}
+	if review.Coverage != crmcontracts.HomeReviewCoveragePending {
+		review.Coverage = crmcontracts.HomeReviewCoveragePartial
+	}
+}
+
+func leadDecisions(review *crmcontracts.HomeReview) map[string]crmcontracts.HomeDecision {
+	if review == nil {
+		return nil
+	}
+	out := make(map[string]crmcontracts.HomeDecision)
+	for _, d := range review.Decisions {
+		if key, ok := strings.CutPrefix(d.Obligation, "lead:"); ok {
+			out[key] = d
+		}
+	}
+	return out
+}

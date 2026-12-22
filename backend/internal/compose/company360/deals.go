@@ -3,8 +3,8 @@
 
 package company360
 
-// The deals section: the account's open pipeline, plus the two lifetime
-// figures the header shows. Both are taken over the caller's deal row
+// The deals section: the account's open pipeline, its won deals, and the two
+// lifetime figures the header shows. Both are taken over the caller's deal row
 // scope, so a total can never disclose a deal the list does not.
 
 import (
@@ -36,6 +36,115 @@ func openDealsWhere(companyPos int, dealScope string) string {
 		companyPos, dealScope)
 }
 
+// wonDealsWhere is openDealsWhere for won deals. The same row scope keeps the
+// list from naming a deal the won total hides.
+func wonDealsWhere(companyPos int, dealScope string) string {
+	return fmt.Sprintf(
+		`WHERE d.company_id = $%d AND d.status = 'won' AND d.archived_at IS NULL AND (%s)`,
+		companyPos, dealScope)
+}
+
+// dealQueryParts are the scope and mask fragments both deal lists share. They
+// were built once against one argument list, so each list's query binds all
+// of them.
+type dealQueryParts struct {
+	companyPos  int
+	dealScope   string
+	amountSQL   string
+	currencySQL string
+	stageName   string
+	now         time.Time
+}
+
+// readCompanyDeals reads the open and the won list in one statement, so the
+// 360's query budget does not grow with the second list. Each list returns
+// one row past the section limit for truncate to judge.
+func readCompanyDeals(ctx context.Context, tx pgx.Tx, p dealQueryParts, args []any,
+) (open, won []crmcontracts.Company360Deal, err error) {
+	branch := func(n int, where, order string) string {
+		return fmt.Sprintf(`(SELECT d.id, d.name, d.status, d.stage_id, %[5]s, %[3]s, %[7]s,
+		       -- Read as text, then parsed below. pgx decodes a bare DATE into
+		       -- its own type and refuses the contract's Date wrapper, so the
+		       -- scan fails at RUNTIME on any deal that names a close date —
+		       -- and it 500s the whole company page, not just this card.
+		       to_char(d.expected_close_date, 'YYYY-MM-DD'),
+		       d.created_at, d.last_activity_at, %[6]s, %[4]s, d.closed_at,
+		       %[9]d AS branch, row_number() OVER (ORDER BY %[8]s) AS ord
+		FROM deal d
+		LEFT JOIN stage s ON s.id = d.stage_id
+		%[1]s
+		ORDER BY %[8]s
+		LIMIT %[2]d)`, where, sectionLimit+1, p.amountSQL, deals.MeetingAheadSQL("d"), p.stageName, deals.PauseEndsSQL("d"), p.currencySQL, order, n)
+	}
+	rows, err := tx.Query(ctx, `SELECT * FROM (`+
+		branch(0, openDealsWhere(p.companyPos, p.dealScope), "d.created_at DESC, d.id DESC")+
+		` UNION ALL `+
+		branch(1, wonDealsWhere(p.companyPos, p.dealScope), "d.closed_at DESC NULLS LAST, d.id DESC")+
+		`) u ORDER BY u.branch, u.ord`, args...)
+	if err != nil {
+		return nil, nil, err
+	}
+	all, err := collectCompanyDeals(rows, p.now)
+	if err != nil {
+		return nil, nil, err
+	}
+	open, won = splitWon(all)
+	return open, won, nil
+}
+
+// splitWon parts the read rows into the open and the won list. Both start
+// empty rather than nil: the contract requires `data`, and a nil list would
+// reach the client as null on a company with no deals.
+func splitWon(all []crmcontracts.Company360Deal) (open, won []crmcontracts.Company360Deal) {
+	open, won = []crmcontracts.Company360Deal{}, []crmcontracts.Company360Deal{}
+	for _, d := range all {
+		if d.Status == crmcontracts.Company360DealStatus("won") {
+			won = append(won, d)
+		} else {
+			open = append(open, d)
+		}
+	}
+	return open, won
+}
+
+func collectCompanyDeals(rows pgx.Rows, now time.Time) ([]crmcontracts.Company360Deal, error) {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.Company360Deal, error) {
+		var d crmcontracts.Company360Deal
+		var id ids.UUID
+		var stageIDPtr *ids.UUID
+		var status string
+		var amountMinor *int64
+		var currency *string
+		var createdAt time.Time
+		var lastActivityAt, waitUntil *time.Time
+		var closeOn *string
+		var meetingAhead bool
+		var branch, ord int
+		if err := row.Scan(&id, &d.Name, &status, &stageIDPtr, &d.StageName, &amountMinor, &currency,
+			&closeOn, &createdAt, &lastActivityAt, &waitUntil, &meetingAhead, &d.ClosedAt, &branch, &ord); err != nil {
+			return d, err
+		}
+		if closeOn != nil {
+			parsed, err := time.Parse(time.DateOnly, *closeOn)
+			if err != nil {
+				return d, fmt.Errorf("reading the deal's expected close date: %w", err)
+			}
+			d.ExpectedCloseDate = &openapi_types.Date{Time: parsed}
+		}
+		d.DealId = openapi_types.UUID(id)
+		d.Status = crmcontracts.Company360DealStatus(status)
+		if stageIDPtr != nil {
+			v := openapi_types.UUID(*stageIDPtr)
+			d.StageId = &v
+		}
+		if amountMinor != nil {
+			d.Amount = &crmcontracts.Money{AmountMinor: amountMinor, Currency: currency}
+		}
+		d.Stalled = deals.IsStalled(status, createdAt, lastActivityAt, waitUntil, meetingAhead, now)
+		return d, nil
+	})
+}
+
 // dealsSection reads the account's open deals plus the two lifetime
 // figures the header shows. Closed values use the shared valuation rule,
 // preserving frozen amounts and pricing legacy rows that have no freeze.
@@ -49,81 +158,40 @@ func dealsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now t
 	if err != nil {
 		return crmcontracts.Company360Deals{}, err
 	}
-	// The band prints each open deal's figure, so the mask reaches the column
-	// here as it does the deal list. A masked deal keeps its name, its stage
-	// and its place in the band and loses the number — withholding the row
-	// would say the account has no business rather than that the size is not
-	// this reader's to see.
+	// A masked deal keeps its name, stage and place in the list and loses
+	// the number. Withholding the row would say the account has no business.
 	amountSQL, currencySQL, err := maskedDealMoney(ctx, tx, arg)
 	if err != nil {
 		return crmcontracts.Company360Deals{}, err
 	}
 	stageName := labeltranslation.SQL(ctx, "s.name", "s.name_translations", arg)
-	rows, err := tx.Query(ctx, fmt.Sprintf(`
-		SELECT d.id, d.name, d.status, d.stage_id, %[5]s, %[3]s, %[7]s,
-		       -- Read as text, then parsed below. pgx decodes a bare DATE into
-		       -- its own type and refuses the contract's Date wrapper, so the
-		       -- scan fails at RUNTIME on any deal that names a close date —
-		       -- and it 500s the whole company page, not just this card.
-		       to_char(d.expected_close_date, 'YYYY-MM-DD'),
-		       d.created_at, d.last_activity_at, %[6]s, %[4]s
-		FROM deal d
-		LEFT JOIN stage s ON s.id = d.stage_id
-		%[1]s
-		ORDER BY d.created_at DESC, d.id DESC
-		LIMIT %[2]d`, openDealsWhere(companyPos, dealScope), sectionLimit+1, amountSQL, deals.MeetingAheadSQL("d"), stageName, deals.PauseEndsSQL("d"), currencySQL), args...)
-	if err != nil {
-		return crmcontracts.Company360Deals{}, err
+	parts := dealQueryParts{
+		companyPos: companyPos, dealScope: dealScope, amountSQL: amountSQL,
+		currencySQL: currencySQL, stageName: stageName, now: now,
 	}
-	open, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.Company360Deal, error) {
-		var d crmcontracts.Company360Deal
-		var id, stageID ids.UUID
-		var stageIDPtr *ids.UUID
-		var status string
-		var amountMinor *int64
-		var currency *string
-		var createdAt time.Time
-		var lastActivityAt, waitUntil *time.Time
-		var closeOn *string
-		var meetingAhead bool
-		if err := row.Scan(&id, &d.Name, &status, &stageIDPtr, &d.StageName, &amountMinor, &currency,
-			&closeOn, &createdAt, &lastActivityAt, &waitUntil, &meetingAhead); err != nil {
-			return d, err
-		}
-		if closeOn != nil {
-			parsed, err := time.Parse(time.DateOnly, *closeOn)
-			if err != nil {
-				return d, fmt.Errorf("reading the deal's expected close date: %w", err)
-			}
-			d.ExpectedCloseDate = &openapi_types.Date{Time: parsed}
-		}
-		d.DealId = openapi_types.UUID(id)
-		d.Status = crmcontracts.Company360DealStatus(status)
-		if stageIDPtr != nil {
-			stageID = *stageIDPtr
-			v := openapi_types.UUID(stageID)
-			d.StageId = &v
-		}
-		if amountMinor != nil {
-			d.Amount = &crmcontracts.Money{AmountMinor: amountMinor, Currency: currency}
-		}
-		d.Stalled = deals.IsStalled(status, createdAt, lastActivityAt, waitUntil, meetingAhead, now)
-		return d, nil
-	})
+	open, won, err := readCompanyDeals(ctx, tx, parts, args)
 	if err != nil {
 		return crmcontracts.Company360Deals{}, err
 	}
 	open, page := truncate(open)
+	won, wonPage := truncate(won)
 
+	openable, err := deals.CompanyFilterAllowed(ctx)
+	if err != nil {
+		return crmcontracts.Company360Deals{}, err
+	}
 	lifetime, lost, err := closedTotals(ctx, tx, companyID, now, baseCurrency)
 	if err != nil {
 		return crmcontracts.Company360Deals{}, err
 	}
 	return crmcontracts.Company360Deals{
-		Data:        open,
-		Page:        page,
-		WonLifetime: lifetime,
-		LostCount:   lost,
+		Data:         open,
+		Page:         page,
+		Won:          &won,
+		WonPage:      &wonPage,
+		ListOpenable: &openable,
+		WonLifetime:  lifetime,
+		LostCount:    lost,
 	}, nil
 }
 

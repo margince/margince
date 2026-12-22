@@ -19,7 +19,7 @@ import (
 // rep1Connection is Rep1's connection of one provider, as the seat lists it.
 func rep1Connection(t *testing.T, env captureEnv, provider string) capturemod.ConnectionView {
 	t.Helper()
-	views, err := env.registry.Connections(seatContext(env.e, env.e.Rep1))
+	views, err := env.registry.Connections(seatContext(env.e.Rep1))
 	if err != nil {
 		t.Fatalf("listing the seat's connections: %v", err)
 	}
@@ -44,6 +44,7 @@ func pendingNarrowing(t *testing.T, env captureEnv) *capturemod.HistoryNarrowing
 func TestHistoryNarrowsOneBatchAtATimeAndResumes(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
+	integration.ApplyRiverSchema(t)
 	e, sync := env.e, env.sync
 	allowSharedPosture(t, e)
 	setPosture(t, env, e.Rep1, capturemod.PostureShared)
@@ -57,11 +58,29 @@ func TestHistoryNarrowsOneBatchAtATimeAndResumes(t *testing.T) {
 		t.Fatalf("%d open messages before the change, want %d", n, messages)
 	}
 	if _, err := env.registry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
+		seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
 		t.Fatalf("narrowing with apply_to_history: %v", err)
+	}
+	wakes := func(state string) int {
+		t.Helper()
+		var n int
+		if err := e.Pool.QueryRow(t.Context(), "SELECT count(*) FROM river_job WHERE kind = 'capture_history_narrowing' AND state = $1", state).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if got := wakes("available"); got != 1 {
+		t.Fatalf("change queued %d immediate batches, want one", got)
+	}
+	// The test drives the worker directly, so mirror River claiming the job.
+	if _, err := e.Pool.Exec(t.Context(), "UPDATE river_job SET state='running', attempted_at=now() WHERE kind='capture_history_narrowing' AND state='available'"); err != nil {
+		t.Fatal(err)
 	}
 	if !integration.NarrowHistoryBatch(t, e.WS, env.registry) {
 		t.Fatal("the first run found no narrowing pending")
+	}
+	if got := wakes("scheduled"); got != 1 {
+		t.Fatalf("first batch queued %d continuations, want one", got)
 	}
 	open := openActivityCount(t, e)
 	if open == 0 || open >= messages {
@@ -72,6 +91,9 @@ func TestHistoryNarrowsOneBatchAtATimeAndResumes(t *testing.T) {
 	}
 
 	integration.NarrowHistoryToTheEnd(t, e.WS, env.registry)
+	if got := wakes("scheduled"); got != 1 {
+		t.Fatalf("overlapping wakes queued %d continuations", got)
+	}
 	if n := openActivityCount(t, e); n != 0 {
 		t.Fatalf("%d messages still open after the narrowing ended", n)
 	}
@@ -94,6 +116,7 @@ func TestHistoryNarrowsOneBatchAtATimeAndResumes(t *testing.T) {
 func TestAPendingHeldNarrowingIsNeitherLoosenedNorDropped(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
+	integration.ApplyRiverSchema(t)
 	e, sync := env.e, env.sync
 	allowSharedPosture(t, e)
 	setPosture(t, env, e.Rep1, capturemod.PostureShared)
@@ -102,7 +125,7 @@ func TestAPendingHeldNarrowingIsNeitherLoosenedNorDropped(t *testing.T) {
 
 	for _, posture := range []string{capturemod.PostureHeld, capturemod.PostureClassified, capturemod.PostureShared} {
 		if _, err := env.registry.SetMailPosture(
-			seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), posture, true); err != nil {
+			seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), posture, true); err != nil {
 			t.Fatalf("setting %s with apply_to_history: %v", posture, err)
 		}
 	}
@@ -120,6 +143,7 @@ func TestAPendingHeldNarrowingIsNeitherLoosenedNorDropped(t *testing.T) {
 func TestNarrowingOneMailboxLeavesTheSeatsOtherMailboxAlone(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
+	integration.ApplyRiverSchema(t)
 	e, sync := env.e, env.sync
 	allowSharedPosture(t, e)
 	setPosture(t, env, e.Rep1, capturemod.PostureShared)
@@ -131,7 +155,7 @@ func TestNarrowingOneMailboxLeavesTheSeatsOtherMailboxAlone(t *testing.T) {
 		t.Fatalf("connecting the second mailbox: %v", err)
 	}
 	if _, err := env.registry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("graph"), capturemod.PostureShared, false); err != nil {
+		seatContext(e.Rep1), capturemod.ProviderMailbox("graph"), capturemod.PostureShared, false); err != nil {
 		t.Fatalf("sharing the second mailbox: %v", err)
 	}
 	sync(t, customerMail("first-1@acme.example"), customerMail("first-2@acme.example"))
@@ -142,7 +166,7 @@ func TestNarrowingOneMailboxLeavesTheSeatsOtherMailboxAlone(t *testing.T) {
 	secondMail := activityIDOf(t, e, "second-1@acme.example")
 
 	if _, err := env.registry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
+		seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
 		t.Fatalf("narrowing the first mailbox: %v", err)
 	}
 	if pending := pendingNarrowing(t, env); pending == nil || pending.Remaining != 2 {
@@ -165,6 +189,7 @@ func TestNarrowingOneMailboxLeavesTheSeatsOtherMailboxAlone(t *testing.T) {
 func TestANarrowedImportLeavesATrailWhenTheAudienceStays(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
+	integration.ApplyRiverSchema(t)
 	e, sync := env.e, env.sync
 	syncOther := secondMailbox(t, e, e.Rep3)
 	allowSharedPosture(t, e)
@@ -178,7 +203,7 @@ func TestANarrowedImportLeavesATrailWhenTheAudienceStays(t *testing.T) {
 	connection := rep1Connection(t, env, "gmail").ID
 
 	if _, err := env.registry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
+		seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
 		t.Fatalf("narrowing with apply_to_history: %v", err)
 	}
 	integration.NarrowHistoryToTheEnd(t, e.WS, env.registry)

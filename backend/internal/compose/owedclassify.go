@@ -3,22 +3,8 @@
 
 package compose
 
-// Judging whether an unanswered message actually asks us for anything.
-//
-// The waiting queue proves a customer wrote and nobody replied. It cannot tell
-// an unanswered question from a report, a receipt or a monthly statement — and
-// two of the three messages that opened this work were correctly unanswered and
-// correctly nobody's job. This pass reads what survives the queue's own rules
-// and says which of those messages is asking.
-//
-// It is the capture-classify shape (ADR-0063) applied to a different question,
-// and it reuses that engine's mechanics deliberately: the backlog is a query
-// rather than a work table, each call commits, the fence is minted per call,
-// the schema and a deterministic validator both bound the answer, and a verdict
-// below the confidence floor is re-asked once and then left unjudged.
-//
-// Uncertain mail remains reviewable. Confirmed requests can produce a personal
-// reminder through the activities writer, preserving the message as evidence.
+// A missing reply alone cannot distinguish a request from a receipt.
+// Only a confirmed request can drive a personal reminder.
 
 import (
 	"context"
@@ -63,8 +49,7 @@ const (
 	// separately from the new-mail cap. Two budgets because they are two
 	// populations: new mail must never wait behind a sweep of history.
 	owedRestaleCap = 200
-	// owedConfidenceFloor: below it the message is re-asked SOLO, and below it
-	// again it stays unjudged and reviewable, without claiming Focus priority.
+	// Weak solo answers stay reviewable without claiming Focus priority.
 	owedConfidenceFloor = 0.7
 )
 
@@ -181,12 +166,12 @@ func (c *OwedClassifier) judgeWorkspace(ctx context.Context, maxVerdicts int) er
 		}
 	}
 	if err := c.drain(ctx, maxVerdicts, "backlog", func(limit int) ([]owedCandidate, time.Time, error) {
-		return c.store.OwedBacklog(ctx, owedverdict.Ruleset, c.now(), limit, owedBodyLimit, owedPriorBodyLimit)
+		return c.store.ForOwedReads().OwedBacklog(ctx, owedverdict.Ruleset, c.now(), limit, owedBodyLimit, owedPriorBodyLimit)
 	}); err != nil {
 		return err
 	}
 	return c.drain(ctx, owedRestaleCap, "re-judge", func(limit int) ([]owedCandidate, time.Time, error) {
-		return c.store.OwedRestale(ctx, owedverdict.Ruleset, limit, owedBodyLimit, owedPriorBodyLimit)
+		return c.store.ForOwedReads().OwedRestale(ctx, owedverdict.Ruleset, limit, owedBodyLimit, owedPriorBodyLimit)
 	})
 }
 
@@ -232,14 +217,7 @@ func (c *OwedClassifier) drain(ctx context.Context, maxVerdicts int, what string
 	return nil
 }
 
-// judgeBatch judges one batch with ONE model call and commits each verdict.
-//
-// The per-call commit IS the checkpoint. A message below the floor is re-asked
-// on its own, as a different request from its batch, so the model answers it
-// afresh. One still below the floor afterwards is left unjudged rather than
-// guessed, and goes to unsure. A batch the models decline is asked message by
-// message. The one message they will not judge goes to decline, and the rest
-// proceed. Either callback reports whether it recorded the message.
+// The same assessment serves both the workspace writer and the repair pass.
 type owedPredictionSink struct {
 	assessed func(owedCandidate)
 	accept   func(context.Context, owedCandidate, owedResult) (bool, error)
@@ -286,12 +264,16 @@ func (c *OwedClassifier) judgeBatch(ctx context.Context, batch []owedCandidate, 
 }
 
 func (c *OwedClassifier) predictBatch(ctx context.Context, batch []owedCandidate, calls *sweepCalls, sink owedPredictionSink) (int, error) {
+	solo := func(msg owedCandidate) (bool, error) { return c.predictOne(ctx, msg, sink) }
+	if len(batch) <= 1 {
+		return sweepEach(calls, batch, solo)
+	}
 	if !calls.take() {
 		return 0, nil
 	}
 	verdicts, err := c.ask(ctx, batch)
 	if declinedByTheModels(err) {
-		return c.predictEach(ctx, batch, calls, sink)
+		return sweepEach(calls, batch, solo)
 	}
 	if err != nil {
 		return 0, err
@@ -301,62 +283,12 @@ func (c *OwedClassifier) predictBatch(ctx context.Context, batch []owedCandidate
 			sink.assessed(msg)
 		}
 	}
-	judged := 0
-	var retry []owedCandidate
-	byID := map[string]owedCandidate{}
-	for _, m := range batch {
-		byID[m.ID.String()] = m
-	}
-	// A message with no usable answer is retried alone like a below-floor one.
-	// Otherwise bad answers at the front of the backlog would starve the rest.
-	answered := make(map[string]bool, len(verdicts))
-	for _, v := range verdicts {
-		msg, ok := byID[v.ID]
-		if !ok {
-			continue // the validator guarantees this; belt and braces
-		}
-		answered[v.ID] = true
-		if v.Confidence < owedConfidenceFloor {
-			retry = append(retry, msg)
-			continue
-		}
-		applied, err := sink.accept(ctx, msg, v)
-		if err != nil {
-			return judged, err
-		}
-		if applied {
-			judged++
-		}
-	}
-	for _, m := range batch {
-		if !answered[m.ID.String()] {
-			retry = append(retry, m)
-		}
-	}
-	solo, err := c.predictEach(ctx, retry, calls, sink)
-	return judged + solo, err
+	return settleBatch(calls, batch, verdicts,
+		func(msg owedCandidate) string { return msg.ID.String() },
+		func(msg owedCandidate, v owedResult) (bool, error) { return sink.accept(ctx, msg, v) }, solo)
 }
 
-// predictEach asks about each message in its own call and commits a verdict
-// above the floor. A message every rung declines goes to the sink, and so does
-// one whose solo answer is still below the floor. The sink stamps it out of
-// both populations until the prompt changes.
-func (c *OwedClassifier) predictEach(ctx context.Context, msgs []owedCandidate, calls *sweepCalls, sink owedPredictionSink) (int, error) {
-	judged := 0
-	for _, msg := range msgs {
-		if !calls.take() {
-			return judged, nil
-		}
-		applied, err := c.predictOne(ctx, msg, sink)
-		if err != nil {
-			return judged, err
-		}
-		if applied {
-			judged++
-		}
-	}
-	return judged, nil
-}
+func (r owedResult) confident() bool { return r.Confidence >= owedConfidenceFloor }
 
 // predictOne is one solo call and the one sink callback its outcome takes.
 func (c *OwedClassifier) predictOne(ctx context.Context, msg owedCandidate, sink owedPredictionSink) (bool, error) {
@@ -370,7 +302,7 @@ func (c *OwedClassifier) predictOne(ctx context.Context, msg owedCandidate, sink
 	if sink.assessed != nil {
 		sink.assessed(msg)
 	}
-	if len(solo) != 1 || solo[0].Confidence < owedConfidenceFloor {
+	if len(solo) != 1 || !solo[0].confident() {
 		return sink.unsure(ctx, msg)
 	}
 	return sink.accept(ctx, msg, solo[0])

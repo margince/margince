@@ -51,7 +51,7 @@ func (s *Store) RefuseImportCreate(ctx context.Context, tx pgx.Tx, in CreateProj
 		return err
 	}
 	if admitted.DealID != nil {
-		if err := s.checkDeal(ctx, tx, *admitted.DealID, admitted.CompanyID); err != nil {
+		if err := s.checkDeal(ctx, tx, *admitted.DealID, admitted.CompanyID, admitted.DealStatuses); err != nil {
 			return err
 		}
 	}

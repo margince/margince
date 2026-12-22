@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+// Package recordfixture binds stores for tests that do not exercise record merging.
+package recordfixture
+
+import (
+	"testing"
+
+	"github.com/margince/margince/backend/internal/compose/installseam"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
+	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/modules/projects"
+	"github.com/margince/margince/backend/internal/platform/database"
+)
+
+// Env holds the stores needed for deal and project writes.
+type Env struct {
+	contactenv.Env
+	Deals    *deals.Store
+	Projects *projects.Store
+}
+
+// Setup uses the production deal and project links, including installation settings.
+func Setup(t *testing.T) *Env {
+	t.Helper()
+	records := contactenv.Setup(t)
+	db := records.DB()
+	return &Env{
+		Env:      *records,
+		Deals:    deals.NewStore(db, installseam.Deals()),
+		Projects: ProjectsStore(db),
+	}
+}
+
+// ProjectsStore keeps the company and deal edges required by project writes.
+func ProjectsStore(db *database.DB) *projects.Store {
+	return projects.NewStore(db).
+		WithCompanyEdges(contacts.AttachCompanyToProjectTx, projects.CompaniesFrom(contacts.CompaniesOnProjectTx), contacts.FirstCustomersOnProjectsTx).
+		WithDealLink(installseam.ProjectDealLink(deals.NewStore(db, installseam.Deals())))
+}

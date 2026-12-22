@@ -75,6 +75,14 @@
   padding-inline: var(--pageGutter);
   inline-size: 100%;
 }
+/* A centred strip stands in the middle of its row; it still scrolls, from its
+   own start, once its tabs no longer fit. */
+.recordtabs[data-align="center"] .recordtabs-row {
+  justify-content: safe center;
+}
+.recordtabs[data-align="center"] .recordtabs-strip {
+  justify-content: safe center;
+}
 
 @container work (min-width: 0) {
   /* The strip breaks out by half the difference on each side and gives exactly

@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -29,7 +29,7 @@ const (
 // rebuilds the value from it, as that release stored it.
 func storeEnd(t *testing.T, id ids.UUID, end string, args ...any) {
 	t.Helper()
-	owner := integration.FreshOwnerConn(t)
+	owner := testworkspace.FreshOwnerConn(t)
 	if _, err := owner.Exec(context.Background(), `UPDATE activity SET body_own_end = `+end+` WHERE id = $1`, append([]any{id}, args...)...); err != nil {
 		t.Fatalf("storing the earlier end: %v", err)
 	}
@@ -37,7 +37,7 @@ func storeEnd(t *testing.T, id ids.UUID, end string, args ...any) {
 
 func TestStoredMailIsReadAgainUnderTheVietnameseHeaderLabels(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	forward := logMail(t, e, "Fwd: Báo giá", vietnameseForward)
 	reply := logMail(t, e, "Re: Báo giá", vietnameseReply)

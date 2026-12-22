@@ -5,9 +5,6 @@
 
 package compose
 
-// A lead who writes to us stays a lead. The mail files on the lead, no contact
-// is made, and the lead's owner is asked to qualify them, once at a time.
-
 import (
 	"log/slog"
 	"testing"
@@ -53,18 +50,20 @@ func TestAReplyFromALeadAsksItsOwnerToQualifyThemOnce(t *testing.T) {
 	if n := l.qualifyAsks(t, lead, l.e.Rep2); n != 0 {
 		t.Fatalf("mail we sent asked to qualify the lead %d times, want none: they have not written", n)
 	}
-	first := l.mail(t, owedMail{
-		from: address, to: l.seat, subject: "Re: Our offer",
-		inReplyTo: offer, at: l.at.Add(time.Minute),
-	}, true)
-	second := l.mail(t, owedMail{
-		from: address, to: l.seat, subject: "Re: Our offer",
-		inReplyTo: offer, at: l.at.Add(2 * time.Minute),
-	}, true)
-
-	for name, activity := range map[string]ids.UUID{"outbound": outbound, "first reply": first, "second reply": second} {
+	if !l.filedUnderLead(t, outbound, lead) {
+		t.Error("the outbound mail is not filed under the lead")
+	}
+	for i, subject := range []string{"Automatic reply: Our offer", "Undeliverable: Our offer", "Re: Our offer", "Re: Our offer"} {
+		activity := l.mail(t, owedMail{from: address, to: l.seat, subject: subject, inReplyTo: offer, at: l.at.Add(time.Duration(i+1) * 30 * time.Second)}, true)
 		if !l.filedUnderLead(t, activity, lead) {
-			t.Errorf("the %s mail is not filed under the lead", name)
+			t.Errorf("mail %q is not filed under the lead", subject)
+		}
+		events := l.e.WsCount(t, `SELECT count(*) FROM event_outbox WHERE envelope->>'type'='engagement.reply' AND envelope->'entity'->>'id'=$1`, activity.String())
+		if i < 2 && events != 0 || i >= 2 && events != 1 {
+			t.Errorf("mail %q emitted %d replies", subject, events)
+		}
+		if i < 2 && l.qualifyAsks(t, lead, l.e.Rep2) != 0 {
+			t.Fatalf("notice %q asked the owner to qualify the lead", subject)
 		}
 	}
 	if n := l.e.WsCount(t, `SELECT count(*) FROM contact_email WHERE email = $1 AND archived_at IS NULL`, address); n != 0 {

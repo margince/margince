@@ -52,6 +52,17 @@ describe("the companies on a project", () => {
     role: "partner",
   };
 
+  it("says no companies, not no projects, when it shows none", () => {
+    renderSection([]);
+
+    expect(
+      screen.getByText(englishCopy["projectCompanies.empty"]),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(englishCopy["projectLinks.emptyTitle"]),
+    ).not.toBeInTheDocument();
+  });
+
   it("links a company to an address the router answers", () => {
     renderSection([netcare]);
 

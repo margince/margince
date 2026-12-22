@@ -19,7 +19,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/commitmentparty"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/meetingprofile"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -35,7 +36,7 @@ const distributors = "They sell through regional distributors."
 
 // meeting is one transcript and the outside contacts in it.
 type meeting struct {
-	e          *integration.Env
+	e          *contactenv.Env
 	transcript ids.ActivityID
 }
 
@@ -47,7 +48,7 @@ type saidBy struct {
 
 func newMeeting(t *testing.T, audience string) *meeting {
 	t.Helper()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	subject, body, sourceSystem := "Rollout call", "Dana: We sell through regional distributors.", "transcript"
 	logged, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "meeting", Subject: &subject, Body: &body, SourceSystem: &sourceSystem, Source: "manual",
@@ -58,7 +59,7 @@ func newMeeting(t *testing.T, audience string) *meeting {
 	}
 	m := &meeting{e: e, transcript: ids.From[ids.ActivityKind](ids.UUID(logged.Id))}
 	if audience != "workspace" {
-		if _, err := integration.OwnerConn(t).Exec(context.Background(), `UPDATE activity SET audience = $2 WHERE id = $1`, m.transcript.UUID, audience); err != nil {
+		if _, err := testworkspace.OwnerConn(t).Exec(context.Background(), `UPDATE activity SET audience = $2 WHERE id = $1`, m.transcript.UUID, audience); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -107,7 +108,7 @@ func (m *meeting) readAs(reader context.Context, t *testing.T, entries []saidBy,
 	}
 	// A speaker is a participant of the transcript, where the reading's parties come from.
 	for _, entry := range entries {
-		if _, err := integration.OwnerConn(t).Exec(context.Background(), `INSERT INTO activity_participant (activity_id, contact_id, role)
+		if _, err := testworkspace.OwnerConn(t).Exec(context.Background(), `INSERT INTO activity_participant (activity_id, contact_id, role)
 			VALUES ($1, $2, 'attendee') ON CONFLICT DO NOTHING`, m.transcript.UUID, entry.speaker); err != nil {
 			t.Fatal(err)
 		}
@@ -180,7 +181,7 @@ func TestAMeetingNeverWritesOntoOurOwnCompanyOrOverAUser(t *testing.T) {
 	if got, _ := m.field(t, company, "icp"); got.Value != "Mid-sized banks" {
 		t.Errorf("icp reads %q; a user's value stays", got.Value)
 	}
-	if _, err := integration.OwnerConn(t).Exec(context.Background(), `UPDATE company SET is_anchor = true WHERE id = $1`, company); err != nil {
+	if _, err := testworkspace.OwnerConn(t).Exec(context.Background(), `UPDATE company SET is_anchor = true WHERE id = $1`, company); err != nil {
 		t.Fatal(err)
 	}
 	m.read(t, saidBy{dana, "sales_motion", distributors})
@@ -209,7 +210,7 @@ func TestAMeetingValueGoesWhenTheMeetingNoLongerStatesItOrIsDeleted(t *testing.T
 	if got, ok := m.field(t, company, "sales_motion"); ok {
 		t.Errorf("a re-reading that no longer states sales_motion left %q", got.Value)
 	}
-	if _, err := integration.OwnerConn(t).Exec(context.Background(), `DELETE FROM activity WHERE id = $1`, m.transcript.UUID); err != nil {
+	if _, err := testworkspace.OwnerConn(t).Exec(context.Background(), `DELETE FROM activity WHERE id = $1`, m.transcript.UUID); err != nil {
 		t.Fatal(err)
 	}
 	if got, ok := m.field(t, company, "icp"); ok {
@@ -252,8 +253,8 @@ func TestTwoSpeakersOfOneCompanyAgreeOnTheSurerValue(t *testing.T) {
 
 // companyEditor may update companies, but only those of their own team.
 func companyEditor(m *meeting) context.Context {
-	perms := integration.AccountRepPerms
-	perms.Objects = maps.Clone(integration.AccountRepPerms.Objects)
+	perms := testworkspace.AccountRepPerms
+	perms.Objects = maps.Clone(testworkspace.AccountRepPerms.Objects)
 	perms.Objects["company"] = principal.ObjectGrant{Read: true, Update: true}
 	return m.e.As(m.e.Rep3, []ids.UUID{m.e.Team2}, perms)
 }
@@ -302,7 +303,7 @@ func TestAMeetingValueGoesOnceItsTranscriptIsNarrowedOrRedacted(t *testing.T) {
 		m := newMeeting(t, "workspace")
 		company := m.e.SeedCompany(t, "Brandt IT", &m.e.Rep1)
 		m.read(t, saidBy{m.employee(t, company, "Dana Brandt"), "sales_motion", distributors})
-		if _, err := integration.OwnerConn(t).Exec(context.Background(), change, m.transcript.UUID); err != nil {
+		if _, err := testworkspace.OwnerConn(t).Exec(context.Background(), change, m.transcript.UUID); err != nil {
 			t.Fatal(err)
 		}
 		if err := (meetingprofile.Sweep{Pool: m.e.Pool}).Workspace(context.Background(), m.e.WS); err != nil {
@@ -330,7 +331,7 @@ func TestOneSweepRemovesMoreMeetingValuesThanOneBatch(t *testing.T) {
 	if got := m.e.WsCount(t, filled, m.transcript); got != len(entries) {
 		t.Fatalf("the reading filled %d values, want %d", got, len(entries))
 	}
-	if _, err := integration.OwnerConn(t).Exec(context.Background(),
+	if _, err := testworkspace.OwnerConn(t).Exec(context.Background(),
 		`UPDATE activity SET audience = 'participants' WHERE id = $1`, m.transcript.UUID); err != nil {
 		t.Fatal(err)
 	}
@@ -379,7 +380,7 @@ func TestAMeetingValueGoesOnceNobodyFromItsCompanyIsOnTheMeeting(t *testing.T) {
 		if _, ok := m.field(t, company, "sales_motion"); !ok {
 			t.Fatalf("%s: the sweep removed a value whose speaker is still on the meeting", name)
 		}
-		if _, err := integration.OwnerConn(t).Exec(context.Background(), change, m.transcript.UUID, speaker); err != nil {
+		if _, err := testworkspace.OwnerConn(t).Exec(context.Background(), change, m.transcript.UUID, speaker); err != nil {
 			t.Fatal(err)
 		}
 		sweep()

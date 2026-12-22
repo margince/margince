@@ -333,6 +333,8 @@ export function backend(
         moved: HANDOVER_OWNED,
         left: NOTHING_OWNED,
         mail_draft_discarded: 0,
+        left_records: [],
+        left_records_more: 0,
       });
     }
     if (req.url.includes("/password-link")) {

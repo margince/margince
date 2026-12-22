@@ -33,7 +33,7 @@ func TestLeadQueueCursorRoundTrip(t *testing.T) {
 
 func TestLeadQueueCursorRejectsMalformedAndImpossibleValues(t *testing.T) {
 	outOfRange, err := encodeLeadQueueCursor(leadQueueCursor{
-		AsOf: time.Date(2026, 8, 18, 12, 0, 0, 0, time.UTC), Rank: leadQueueRankInactive + 1, Score: 50,
+		AsOf: time.Date(2026, 8, 18, 12, 0, 0, 0, time.UTC), Rank: leadQueueRankDormant + 1, Score: 50,
 		CreatedAt: time.Date(2026, 8, 18, 10, 0, 0, 0, time.UTC), ID: ids.NewV7(),
 	})
 	if err != nil {
@@ -63,13 +63,13 @@ func TestLeadQueueCursorRejectsMalformedAndImpossibleValues(t *testing.T) {
 func TestTheLeadQueueRanksUnansweredFirstWithNoTarget(t *testing.T) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	rank := leadQueueRank(leadSLAPolicy{}, arg, time.Now())
+	rank := leadQueueRank(t.Context(), leadSLAPolicy{}, arg, time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
 
 	// It must still DISCRIMINATE: a bare constant is what let score decide.
-	if !strings.Contains(rank, "first_response_at IS NOT NULL") {
+	if !strings.Contains(rank, leadOwesAReplySQL) {
 		t.Errorf("rank with no target = %q, which cannot tell an answered lead from an owed one", rank)
 	}
-	if !strings.Contains(rank, "archived_at IS NOT NULL") {
+	if !strings.Contains(rank, "archived_at IS NULL") {
 		t.Error("an archived lead is not owed a reply and must not be ranked as if it were")
 	}
 	// And it reads nothing from the policy it does not have.

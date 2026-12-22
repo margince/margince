@@ -121,3 +121,11 @@ func ScheduledAgentSpecByName(name string) (runner.AgentSpec, bool) {
 	}
 	return runner.AgentSpec{}, false
 }
+
+// AgentSpecForEvaluation also includes the personal reviewer, which has no generic scheduled job.
+func AgentSpecForEvaluation(name string) (runner.AgentSpec, bool) {
+	if spec := homeReviewSpec(); spec.Name == name {
+		return spec, true
+	}
+	return ScheduledAgentSpecByName(name)
+}

@@ -21,7 +21,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/platform/agentgrant"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // agentGrantStore adapts the runner's standing-grant store to the port
@@ -41,22 +40,13 @@ func (a agentGrantStore) MyAnswerTx(ctx context.Context, tx pgx.Tx, spec string)
 		PassportID:       grant.PassportID,
 		CredentialUsable: grant.CredentialUsable,
 		PassportScopes:   grant.PassportScopes,
-		DecidedAt:        grant.DecidedAt,
+		Defaulted:        grant.Defaulted, DefaultRenewable: grant.DefaultRenewable,
+		DecidedAt: grant.DecidedAt,
 	}, true, nil
 }
 
-// RecordAnswerTx writes the acting rep's answer. The state vocabulary is the
-// port's, and it is mapped rather than passed through: the two packages agree
-// on the words today, and a silent pass-through would let one of them change
-// the vocabulary without the other failing to compile.
-func (a agentGrantStore) RecordAnswerTx(
-	ctx context.Context, tx pgx.Tx, spec, state string, passportID *ids.PassportID,
-) error {
-	stored := runner.GrantStateDeclined
-	if state == agentgrant.StateGranted {
-		stored = runner.GrantStateGranted
-	}
-	return runner.RecordDecisionTx(ctx, tx, spec, stored, passportID)
+func (a agentGrantStore) RecordAnswerTx(ctx context.Context, tx pgx.Tx, answer agentgrant.Answer) error {
+	return runner.RecordStandingGrantTx(ctx, tx, answer)
 }
 
 // grantableAgentNames is the catalog a rep may be asked about, by name.
@@ -72,5 +62,5 @@ func grantableAgentNames() []string {
 	for _, spec := range specs {
 		names = append(names, spec.Name)
 	}
-	return names
+	return append(names, homeReviewSpec().Name)
 }

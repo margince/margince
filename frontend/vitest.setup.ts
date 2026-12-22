@@ -6,6 +6,7 @@ import { forgetEffectiveLocale } from "./src/i18n/locale";
 import { settleFirstScreen } from "./src/lib/journeymarks";
 import { forgetListAddresses } from "./src/lib/listreturn";
 import { removeStored, STORAGE_KEYS } from "./src/lib/storage";
+import { blankCellGate } from "./src/testing/blankcells";
 import { logPastTheRunner } from "./src/testing/lateconsole";
 import { fetchTheNetwork } from "./src/testing/no-network";
 import {
@@ -153,6 +154,9 @@ if (typeof window !== "undefined") {
   // react-dom to register a hook with no DOM to unmount from.
   const { cleanup, configure } = await import("@testing-library/react");
   afterEach(cleanup);
+  // Clear the session between tests so a saved Focus round cannot affect the next case.
+
+  afterEach(() => window.sessionStorage.clear());
   configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT_MS });
 
   // Neither test DOM has the popover methods. A floating layer calls
@@ -313,6 +317,19 @@ afterEach(() => {
         "if the denied branch is the point, take the count with takeUnroutedSessionProbes() to say so.",
     );
   }
+});
+
+// A list cell that drew a blank FAILS its case.
+const blankCells = blankCellGate();
+const consoleError = console.error;
+console.error = (...args: unknown[]) => {
+  blankCells.hear(args);
+  consoleError(...args);
+};
+afterEach(() => blankCells.settle());
+// A thread runs many files on one console, so each file hands it back.
+afterAll(() => {
+  console.error = consoleError;
 });
 
 // Work a case started and never awaited may still log after its last assertion.

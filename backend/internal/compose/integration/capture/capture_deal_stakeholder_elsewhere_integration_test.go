@@ -14,13 +14,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // endSeat ends every seat the contact holds on a deal.
-func endSeat(t *testing.T, e *integration.SearchEnv, contact ids.UUID) {
+func endSeat(t *testing.T, e *testworkspace.TwoTeams, contact ids.UUID) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `UPDATE relationship SET ended_at = now() - interval '1 day'

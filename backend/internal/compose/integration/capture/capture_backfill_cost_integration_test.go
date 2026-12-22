@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -26,7 +26,7 @@ func TestHistoryImportReportsItsDatabaseWork(t *testing.T) {
 	t.Parallel()
 	count := historyMeasurementSize(t, "MARGINCE_IMPORT_BENCH_MESSAGES", 16, 100000)
 	parties := historyMeasurementSize(t, "MARGINCE_IMPORT_BENCH_CONTACTS", count, count)
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	pool := e.Pool
 	if os.Getenv("MARGINCE_IMPORT_BENCH_SQL") != "" {
@@ -103,7 +103,7 @@ const (
 func TestHistoryImportStaysWithinItsRoundTripBudget(t *testing.T) {
 	t.Parallel()
 	const count, parties = 200, 20
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	pool := e.Pool
 	if os.Getenv("MARGINCE_IMPORT_BENCH_SQL") != "" {

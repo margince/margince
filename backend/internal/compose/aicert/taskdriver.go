@@ -137,11 +137,17 @@ func (d taskDriver) foldRun(ctx context.Context, sc Scenario, stamp string, run 
 // mirrors ai.assembleRouter: "the seam unit tests inject fakes through."
 type certifyHooks struct {
 	candidateOpts []ai.LocalOption
+	mailLane      *ai.DecisionsConfig
 	judgeOpts     []ai.LocalOption
 	// decisionOpts reach the decision leg's router alone — a scripted
 	// decision model via ai.WithFakeDecider.
 	decisionOpts []ai.LocalOption
-	trace        *payloadTrace
+	// routeClient answers the route leg's chain in place of the router: the
+	// router serves mail only from its real gateways, which a test cannot reach.
+	routeClient aitasks.MailClient
+	trace       *payloadTrace
+	// taskThinking is RunnerConfig.TaskThinking, set on each candidate router.
+	taskThinking string
 	// journal is this task's view of the resume journal. Its zero value is the
 	// disabled one, so a caller that resumes nothing leaves it alone.
 	journal taskJournal

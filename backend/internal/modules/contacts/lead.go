@@ -62,6 +62,9 @@ type CreateLeadInput struct {
 	// RequestedContactID is the deprecated contact_id request field. It is
 	// retained only to return the contact-held refusal older clients understand.
 	RequestedContactID *ids.ContactID
+	// ColleagueRule marks the lead a test when its address is a colleague's.
+	// Only the website form sets it, because a post is a chosen act.
+	ColleagueRule ColleagueRule
 }
 
 // CreateLead inserts into the segregated lead table — never contact, never
@@ -210,7 +213,7 @@ func insertLeadRow(ctx context.Context, tx pgx.Tx, in CreateLeadInput, active []
 			return ids.LeadID{}, err
 		}
 	}
-	fit, err := initialLeadScore(ctx, tx, in)
+	test, fit, err := initialLeadStanding(ctx, tx, in)
 	if err != nil {
 		return ids.LeadID{}, err
 	}
@@ -225,11 +228,12 @@ func insertLeadRow(ctx context.Context, tx pgx.Tx, in CreateLeadInput, active []
 		id, in.FullName, in.Email, in.Title, in.CompanyName, foldedCompanyKey(in.CandidateCompanyKey),
 		in.LinkedInURL, in.Status, fit.Score, in.OwnerID, in.ProjectID, in.SourceSystem, in.SourceID, in.Source, by,
 		in.Phone, in.Origin, storedArrivalOrigin(in.Origin), in.OriginDetail, leadEmailDomain(in.Email), in.Industry, in.OwnerID,
-		in.PartnerCompanyID, in.ProductID, in.Salutation,
+		in.PartnerCompanyID, in.ProductID, in.Salutation, test,
 	}
 	holders := strings.Split(storekit.Placeholders(fixed), ",")
 	// The email is the third bind: lower() holds the dedupe key's spelling at the column, whatever door wrote it.
 	holders[2] = "lower(" + holders[2] + ")"
+	holders[len(holders)-1] = "CASE WHEN " + holders[len(holders)-1] + " THEN now() END"
 	authorCols, authorHolders, base := storekit.AuthorInsertFragments(in.Author, fixed)
 	cfCols, cfHolders, args, err := storekit.InsertFragmentsIn(ctx, tx, active, in.CustomFields, base)
 	if err != nil {
@@ -238,7 +242,7 @@ func insertLeadRow(ctx context.Context, tx pgx.Tx, in CreateLeadInput, active []
 	_, err = tx.Exec(ctx,
 		`INSERT INTO lead (id, full_name, email, title, company_name, candidate_company_key,
 		                   linkedin_url, status, score, owner_id, project_id, source_system, source_id, source, captured_by,
-		                   phone, origin, arrival_origin, origin_detail, email_domain_folded, `+leadIndustryField+`, `+arrivalOwnerColumn+`, `+leadPartnerField+`, `+leadProductField+`, salutation`+authorCols+cfCols+`)
+		                   phone, origin, arrival_origin, origin_detail, email_domain_folded, `+leadIndustryField+`, `+arrivalOwnerColumn+`, `+leadPartnerField+`, `+leadProductField+`, salutation, colleague_test_at`+authorCols+cfCols+`)
 		 VALUES (`+strings.Join(holders, ", ")+authorHolders+cfHolders+`)`,
 		args...)
 	if err != nil {
@@ -254,7 +258,7 @@ func insertLeadRow(ctx context.Context, tx pgx.Tx, in CreateLeadInput, active []
 	}
 	// The first point in the series, written with the score it explains
 	// (ADR-0105 §1). A lead created and never recomputed still opens.
-	if err := appendLeadScoreHistory(ctx, tx, id, fit.Score, fit, nil); err != nil {
+	if err := openScoreSeries(ctx, tx, id, test, fit); err != nil {
 		return ids.LeadID{}, err
 	}
 	return id, nil
@@ -418,7 +422,7 @@ func (s *Store) GetLead(ctx context.Context, id ids.LeadID, archived storekit.Ar
 		if err := auth.EnsureVisible(ctx, tx, "lead", id.UUID); err != nil {
 			return err
 		}
-		out, err = readLeadOffered(ctx, tx, id, archived, active)
+		out, err = s.readLeadOffered(ctx, tx, id, archived, active)
 		return err
 	})
 	return out, err
@@ -434,7 +438,7 @@ func (s *Store) GetLeadTx(ctx context.Context, tx pgx.Tx, id ids.LeadID, archive
 	if err := auth.EnsureVisible(ctx, tx, "lead", id.UUID); err != nil {
 		return crmcontracts.Lead{}, err
 	}
-	return readLeadOffered(ctx, tx, id, archived, active.cols)
+	return s.readLeadOffered(ctx, tx, id, archived, active.cols)
 }
 
 // leadUniqueViolation maps a lead write's unique-index violation to the

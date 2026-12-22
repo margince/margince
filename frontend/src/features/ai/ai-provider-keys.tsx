@@ -7,6 +7,7 @@ import {
 } from "../../components/ai-provider-key-test";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate, QueryStates } from "../../design-system/querystates";
 import { serviceAccountProblem } from "../../design-system/serviceaccountkeyfield";
@@ -389,9 +390,9 @@ function ProviderConnection({
           {t("aiProviderKeys.remove")}
         </Button>
       ) : null}
-      <Button disabled={busy} onClick={closeEntry}>
+      <DialogCancel disabled={busy} onClose={closeEntry}>
         {t("create.cancel")}
-      </Button>
+      </DialogCancel>
       <Button
         variant="primary"
         type="submit"

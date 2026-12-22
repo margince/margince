@@ -39,7 +39,13 @@ const detailRoute = `GET /scheduled-sends/${message.id}`;
 function Editing() {
   return (
     <StoryProviders>
-      <EditComposer send={message} onClose={() => {}} onReplaced={() => {}} />
+      <EditComposer
+        send={message}
+        onClose={() => {}}
+        onDelete={() => {}}
+        onReload={() => {}}
+        onReplaced={() => {}}
+      />
     </StoryProviders>
   );
 }

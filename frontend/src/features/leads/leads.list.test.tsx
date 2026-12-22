@@ -67,16 +67,36 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
     );
   });
 
-  it("sends status=contacted when the status filter is set", async () => {
+  it.each(["Inbound", "Outbound"])(
+    "asks the server for %s leads",
+    async (direction) => {
+      const user = userEvent.setup();
+      const { urls } = stubFetch(async () => emptyPage());
+      render(<LeadsScreen />);
+      await user.click(await screen.findByRole("button", { name: direction }));
+      await waitFor(() =>
+        expect(
+          urls.some((url) =>
+            url.includes(`lead_flow=${direction.toLowerCase()}`),
+          ),
+        ).toBe(true),
+      );
+    },
+  );
+
+  it.each([
+    ["Contacted", "contacted"],
+    ["Dormant", "dormant"],
+  ])("sends %s through the status filter", async (label, status) => {
     const user = userEvent.setup();
     const { urls } = stubFetch(async () => emptyPage());
     render(<LeadsScreen />);
     await waitFor(() => expect(urls.length).toBeGreaterThan(0));
 
-    await pickFilter(user, "Status", "Contacted");
+    await pickFilter(user, "Status", label);
 
     await waitFor(() =>
-      expect(urls.some((url) => url.includes("status=contacted"))).toBe(true),
+      expect(urls.some((url) => url.includes(`status=${status}`))).toBe(true),
     );
   });
 
@@ -200,10 +220,12 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
 
     await user.click(screen.getByLabelText("New owner"));
     await user.click(await screen.findByRole("option", { name: "Lena F." }));
-    await user.click(screen.getByRole("button", { name: "Assign" }));
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["bulk.assign"] }),
+    );
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Assign",
+        name: englishCopy["bulk.assign"],
       }),
     );
 
@@ -269,10 +291,12 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
     );
     await user.click(screen.getByLabelText("New owner"));
     await user.click(await screen.findByRole("option", { name: "Lena F." }));
-    await user.click(screen.getByRole("button", { name: "Assign" }));
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["bulk.assign"] }),
+    );
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Assign",
+        name: englishCopy["bulk.assign"],
       }),
     );
 
@@ -296,7 +320,14 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
     await waitFor(() =>
       expect(screen.getByText("Jonas Petersen")).toBeTruthy(),
     );
+    // The queue's own order has no column, so the count line says it.
+    expect(
+      screen.getByText(`1 result · ${englishCopy["lead.queueOrder"]}`),
+    ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Unassigned" }));
+    expect(
+      await screen.findByText(`1 result · ${englishCopy["table.oldestFirst"]}`),
+    ).toBeTruthy();
 
     // Both dials in the same request, and no status: an assertion that a
     // narrower request also meets stays green with the sort deleted.
@@ -645,6 +676,39 @@ describe("LeadsScreen — archived marking (P-3)", () => {
     ]);
     expect(document.querySelector(".badge-warning")).toBeNull();
   });
+
+  it("says why a closed or archived row has no box", async () => {
+    stubFetch(async () =>
+      jsonResponse({
+        data: [
+          {
+            ...lead,
+            status: "disqualified",
+            archived_at: "2026-07-01T00:00:00Z",
+          },
+          {
+            ...lead,
+            id: "l-2",
+            full_name: "Petra Vogel",
+            status: "engaged",
+            archived_at: "2026-07-01T00:00:00Z",
+          },
+        ],
+        page: { next_cursor: null, has_more: false },
+      }),
+    );
+    render(<LeadsScreen />);
+    const closed = (await screen.findByText("Jonas Petersen")).closest("tr");
+    expect(closed?.querySelector("input[type=checkbox]")).toBeNull();
+    expect(closed).toHaveAccessibleDescription(
+      englishCopy["lead.closedNoBulk"],
+    );
+    const archived = screen.getByText("Petra Vogel").closest("tr");
+    expect(archived?.querySelector("input[type=checkbox]")).toBeNull();
+    expect(archived).toHaveAccessibleDescription(
+      englishCopy["bulk.archivedNoBulk"],
+    );
+  });
 });
 
 describe("LeadsScreen — a lead archived at an open status", () => {
@@ -701,7 +765,7 @@ describe("LeadsScreen — the count line", () => {
     const { container } = render(<LeadsScreen />);
     await waitFor(() =>
       expect(container.querySelector(".lt-count")).toHaveTextContent(
-        /^1 result$/,
+        `1 result · ${englishCopy["lead.queueOrder"]}`,
       ),
     );
   });
@@ -844,3 +908,50 @@ describe("LeadsScreen — dedupe view-existing link (P-16)", () => {
     expect(window.location.hash).toBe("#/leads/01X");
   });
 });
+
+it.each([true, false])(
+  "offers dormant cleanup only on writable leads (writable %s)",
+  async (writable) => {
+    const user = userEvent.setup();
+    const { urls } = stubFetchWithMe(async (url) =>
+      new URL(url).pathname.endsWith("/leads")
+        ? jsonResponse({
+            data: [
+              {
+                ...lead,
+                status: "new",
+                assessment_status: "dormant",
+                source: "import",
+                writable,
+              },
+            ],
+            page: { next_cursor: null, has_more: false },
+          })
+        : undefined,
+    );
+    render(<LeadsScreen />);
+    await user.click(await screen.findByRole("button", { name: "Dormant" }));
+    await waitFor(() =>
+      expect(urls.some((url) => url.includes("status=dormant"))).toBe(true),
+    );
+    expect(
+      await screen.findByText(englishCopy["lead.archiveHint"]),
+    ).toBeTruthy();
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select Jonas Petersen" }),
+    );
+    // The cleanup waits behind the bar's More, which a read-only row lacks.
+    const more = screen.queryByRole("button", {
+      name: englishCopy["bulk.moreVerbs"],
+    });
+    expect(Boolean(more)).toBe(writable);
+    if (more) {
+      await user.click(more);
+      expect(
+        await screen.findByRole("button", {
+          name: englishCopy["lead.reviewArchive"],
+        }),
+      ).toBeTruthy();
+    }
+  },
+);

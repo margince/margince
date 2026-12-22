@@ -11,17 +11,21 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/compose/attention"
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestASuggestedTaskIsCheckedAgainInsideItsWriter(t *testing.T) {
 	t.Parallel()
-	for _, change := range []string{"unchanged", "task", "meeting", "dismissed", "changed_subject"} {
+	for _, change := range []string{"unchanged", "task", "meeting", "dismissed", "changed_subject", "review"} {
 		t.Run(change, func(t *testing.T) {
 			e := setupVerdicts(t)
 			reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
@@ -43,6 +47,25 @@ func TestASuggestedTaskIsCheckedAgainInsideItsWriter(t *testing.T) {
 				}
 				if _, _, err := e.Activities.LogActivity(reader, logged); err != nil {
 					t.Fatal(err)
+				}
+			}
+			if change == "review" {
+				if err := e.DB().Tx(reader, func(tx pgx.Tx) error {
+					return runner.RecordDecisionTx(reader, tx, runner.HomeReviewSpec().Name, runner.GrantStateDeclined, nil)
+				}); err != nil {
+					t.Fatal(err)
+				}
+				again, err := cards.ReadFacts(reader, ids.From[ids.DealKind](e.calm))
+				if err != nil || again.Next != nil {
+					t.Fatalf("cached recommendation after decline: %+v, %v", again.Next, err)
+				}
+				moves, err := cards.CurrentMoves(reader, []ids.UUID{e.calm})
+				if err != nil || len(moves) != 0 {
+					t.Fatalf("batch recommendation after decline: %+v, %v", moves, err)
+				}
+				standings, err := cards.CurrentStandings(reader, []ids.UUID{e.calm})
+				if row, ok := standings[e.calm]; err != nil || !ok || row.Move.Action != dealstatus.ActionNone {
+					t.Fatalf("personal standing after decline: %+v, %v", row.Move, err)
 				}
 			}
 			if change == "dismissed" {
@@ -72,7 +95,7 @@ func TestASuggestedTaskIsCheckedAgainInsideItsWriter(t *testing.T) {
 			} else if !errors.Is(err, apperrors.ErrVersionSkew) || e.WsCount(t, "SELECT count(*) FROM activity") != before {
 				t.Fatalf("obsolete or altered suggestion wrote work: created=%t, error=%v", created, err)
 			}
-			if change == "task" {
+			if change == "task" || change == "review" {
 				in.Recommendation = nil
 				if _, created, err := store.LogActivity(reader, in); err != nil || !created {
 					t.Fatalf("intentional manual work was refused: %t, %v", created, err)

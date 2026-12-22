@@ -65,6 +65,8 @@ export function view(overrides: Record<string, unknown> = {}): Company360 {
     deals: {
       data: [],
       page: emptyPage,
+      won: [],
+      won_page: emptyPage,
       won_lifetime: { amount_minor: 0, currency: null },
       lost_count: 0,
     },

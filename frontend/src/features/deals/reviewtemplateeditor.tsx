@@ -17,6 +17,7 @@ import {
   TextInput,
 } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -338,9 +339,9 @@ function EditorFoot({
         {dirty && (
           <span className="t-caption">{t("reviewTemplates.unsaved")}</span>
         )}
-        <Button variant="ghost" disabled={pending} onClick={onCancel}>
+        <DialogCancel variant="ghost" disabled={pending} onClose={onCancel}>
           {t("deals.cancel")}
-        </Button>
+        </DialogCancel>
       </ActionRow>
     </DrawerFoot>
   );

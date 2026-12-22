@@ -20,3 +20,8 @@ func RecordedByAgent(origin, capturedBy string) bool {
 func RecordedByAgentSQL(alias string) string {
 	return "(" + alias + ".origin = '" + agentActivityOrigin + "' OR starts_with(coalesce(" + alias + ".captured_by, ''), '" + string(principal.PrincipalAgent) + ":'))"
 }
+
+// AgentNoteSQL keeps an assistant's own commentary from displacing correspondence.
+func AgentNoteSQL(alias string) string {
+	return "(" + alias + ".kind = 'note' AND " + RecordedByAgentSQL(alias) + ")"
+}

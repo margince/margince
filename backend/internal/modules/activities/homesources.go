@@ -25,13 +25,17 @@ import (
 // HomeSource is the outline of one activity a Home row cites: what kind it is,
 // when it happened and who it concerns. Only an open task carries its title and assignee.
 type HomeSource struct {
-	EmailExcerpt  *string
-	DeliveryIssue *crmcontracts.HomeDealSourceDeliveryIssue
-	TaskTitle     *string
-	TaskAssignee  *ids.UUID
-	ID            ids.UUID
-	Kind          string
-	OccurredAt    time.Time
+	FollowUpMove        *crmcontracts.WorklistMove
+	taskSource, taskKey string
+	version             int64
+	EmailExcerpt        *string
+	DeliveryIssue       *crmcontracts.HomeDealSourceDeliveryIssue
+	TaskDone            bool
+	TaskTitle           *string
+	TaskAssignee        *ids.UUID
+	ID                  ids.UUID
+	Kind                string
+	OccurredAt          time.Time
 	// Inbound is true when the exchange came from the other side.
 	Inbound bool
 	// AuthorID is the colleague who wrote it, when a colleague did.
@@ -57,10 +61,11 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.occurred_at, COALESCE(a.direction = 'inbound', false), a.source_author_id,
+	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.version, coalesce(a.source_system,''), coalesce(a.source_id,''), a.occurred_at, COALESCE(a.direction = 'inbound', false), a.source_author_id,
             CASE WHEN a.kind = 'email' AND a.direction = 'outbound' THEN (`+deliveryIssueSQL("a", confirmedPark)+`) END,
             CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN left(a.body, 2048) END,
             CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN a.subject END, a.body_completeness,
+            a.kind = 'task' AND a.is_done IS TRUE,
             CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.subject END,
             CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.assignee_id END,
 			(SELECT l.contact_id FROM activity_link l WHERE l.activity_id = a.id AND l.contact_id IS NOT NULL
@@ -77,7 +82,7 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 		var s HomeSource
 		var body, subject *string
 		var completeness string
-		if err := rows.Scan(&s.ID, &s.Kind, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.DeliveryIssue, &body, &subject, &completeness, &s.TaskTitle, &s.TaskAssignee, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
+		if err := rows.Scan(&s.ID, &s.Kind, &s.version, &s.taskSource, &s.taskKey, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.DeliveryIssue, &body, &subject, &completeness, &s.TaskDone, &s.TaskTitle, &s.TaskAssignee, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
 			return nil, err
 		}
 		s.EmailExcerpt = homeEmailExcerpt(body, subject, completeness)

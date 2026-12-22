@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/channelcredentialreap"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -58,7 +58,7 @@ func admin(user ids.UUID) context.Context {
 
 func TestThePassDestroysWhatAFailedDisconnectLeft(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	vault := keyvault.NewMemory()
 	conn, err := capture.NewChannelStore(e.DB(), vault, nil, log).WithBotCheck(provider, botCheck{}).
@@ -98,7 +98,7 @@ func TestThePassDestroysWhatAFailedDisconnectLeft(t *testing.T) {
 // same pass, and its queue entry goes with it.
 func TestThePassDestroysAQueuedCredential(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	vault := keyvault.NewMemory()
 	ws := ids.From[ids.WorkspaceKind](e.WS)
 	ref, err := vault.Put(context.Background(), ws, []byte("replaced-token"))

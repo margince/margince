@@ -6,133 +6,11 @@
   gap: var(--space-6);
 }
 
-.home-top {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-6);
-}
-
-/* Keep today's counts readable from the first frame, as in the weekly brief. */
-@media (prefers-reduced-motion: no-preference) {
-  .home > .home-top {
-    animation-name: ds-arrive-rise;
-    animation-duration: var(--dur-move);
-  }
-}
-
-.home-meta {
-  display: flex;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-2);
-  color: var(--textSecondary);
-  font: var(--fontBodySmall);
-}
-
-.home-count {
-  margin: var(--space-1) 0 0;
-  color: var(--textPrimary);
-}
-
-.home-count-suggested {
-  display: block;
-}
-
-.home-count-jump {
-  font: inherit;
-  color: inherit;
-  padding: 0;
-  border: 0;
-  text-decoration: none;
-  text-align: inherit;
-  display: inline;
-  background:
-    linear-gradient(var(--accentMed), var(--accentMed)) 0 100% / 100% 36%
-    no-repeat;
-  cursor: pointer;
-}
-
-.home-count-jump:hover:not(:disabled, [aria-disabled="true"]) {
-  background-size: 100% 100%;
-}
-
-/* A thumb presses the sentence's counts through an invisible 44px layer. */
-@media (pointer: coarse) {
-  .home-count-jump {
-    position: relative;
-  }
-
-  .home-count-jump::before {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    inset-block: calc((100% - max(44px, 100%)) / 2);
-  }
-}
-
-.home-tools {
-  display: flex;
-  gap: var(--space-2);
-  flex: none;
-}
-
-.home-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 18rem;
-  gap: var(--space-6);
-  align-items: start;
-}
-
 /* div only: the drawer's main verb is a .btn that also carries .home-main. */
-div.home-main,
-.home-rail {
+div.home-main {
   display: grid;
   gap: var(--space-6);
   min-width: 0;
-}
-
-/* A jump lands on the section's heading, so the landing shows. */
-.home-section .panel-title:focus {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--r-sm);
-}
-
-.home-count-jump:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--r-sm);
-}
-
-/* The deal bar: one segment per deal, sized by amount, coloured by state. */
-.home-port {
-  padding: var(--space-4) var(--space-4) var(--space-3);
-  border-bottom: 1px solid var(--borderSubtle);
-}
-
-.home-bar {
-  display: flex;
-  gap: var(--space-1);
-  height: 8px;
-  margin-bottom: var(--space-3);
-}
-
-.home-bar > i {
-  display: block;
-  min-width: 6px;
-  border-radius: var(--r-xs);
-  transition: opacity var(--dur-enter);
-}
-
-.home-bar > i[data-dim] {
-  opacity: 0.25;
-}
-
-/* The cut in view is also drawn by its edge: two pixels, not one, so it reads
-   without telling the grounds apart by colour. */
-.home-port .filterpill[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px var(--borderStrong);
-  font-weight: var(--fontWeightMedium);
 }
 
 .home {
@@ -142,32 +20,27 @@ div.home-main,
 }
 
 .home-row-mark[data-mark="act_now"],
-.filterpill-mark[data-mark="act_now"],
-.home-bar > i[data-state="act_now"] {
+.filterpill-mark[data-mark="act_now"] {
   background: var(--accent);
 }
 
 .home-row-mark[data-mark="suggested"],
-.filterpill-mark[data-mark="suggested"],
-.home-bar > i[data-state="suggested"] {
+.filterpill-mark[data-mark="suggested"] {
   background: var(--ai);
 }
 
 .home-row-mark[data-mark="review"],
-.filterpill-mark[data-mark="review"],
-.home-bar > i[data-state="review"] {
+.filterpill-mark[data-mark="review"] {
   background: var(--home-review);
 }
 
 .home-row-mark[data-mark="waiting"],
-.filterpill-mark[data-mark="waiting"],
-.home-bar > i[data-state="waiting"] {
+.filterpill-mark[data-mark="waiting"] {
   background: var(--home-waiting);
 }
 
 .home-row-mark[data-mark="scheduled"],
-.filterpill-mark[data-mark="scheduled"],
-.home-bar > i[data-state="scheduled"] {
+.filterpill-mark[data-mark="scheduled"] {
   background: var(--ground);
   box-shadow: inset 0 0 0 1px var(--home-waiting);
 }
@@ -234,13 +107,11 @@ div.home-main,
 
 /* A thumb presses a row's title and the Pipeline link through an invisible 44px layer. */
 @media (pointer: coarse) {
-  .home-row-title,
-  .home-section > .panel > .panel-head .link-button {
+  .home-row-title {
     position: relative;
   }
 
-  .home-row-title::before,
-  .home-section > .panel > .panel-head .link-button::before {
+  .home-row-title::before {
     content: "";
     position: absolute;
     inset-inline: 0;
@@ -248,16 +119,6 @@ div.home-main,
   }
 }
 
-.home-ownership-title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-3) var(--space-4) var(--space-2);
-  border-bottom: 1px solid var(--borderSubtle);
-}
-
-.home-ownership-title .t-num,
 .home-row-owner {
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);
@@ -313,10 +174,6 @@ div.home-main,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-bar > i {
-    transition: none;
-  }
-
   .home-row-new {
     animation: none;
   }
@@ -489,12 +346,6 @@ div.home-main,
   color: var(--textPrimary);
 }
 
-/* The right column. */
-.home-rail-done {
-  display: grid;
-  gap: var(--space-4);
-}
-
 @media (max-width: 1360px) {
   .home-row.panel-row {
     grid-template-columns: var(--space-1) minmax(0, 1fr) 6.5rem 9rem;
@@ -538,20 +389,6 @@ div.home-main,
 }
 
 @media (max-width: 720px) {
-  .home-top {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-4);
-  }
-
-  .home-cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .home-filters {
-    flex-wrap: wrap;
-  }
-
   .home-row.panel-row {
     grid-template-columns: var(--space-1) minmax(0, 1fr) auto;
     row-gap: var(--space-2);
@@ -583,53 +420,8 @@ div.home-main,
   }
 }
 
-.home-section-meta {
-  color: var(--textSecondary);
-}
-
 .home-row-say-inline {
   flex: 1 1 12rem;
-}
-
-/* The section header is a tinted band with the count beside the title. */
-.home-section > .panel > .panel-head {
-  background: var(--accentLight);
-}
-
-.home-section > .panel > .panel-head .panel-title {
-  margin-right: 0;
-  color: var(--accentText);
-}
-
-.home-section > .panel > .panel-head .link-button {
-  margin-left: auto;
-}
-
-/* Filters: the lighter chip, with the state's colour as a small mark. */
-.home-port .filterpills {
-  /* ds:ignore the dummy's tighter chip row; no role names it */
-  gap: var(--space-1);
-}
-
-.home-port .filterpill {
-  /* ds:ignore the dummy's lighter chip; no role names it */
-  padding-inline: var(--space-2);
-  border-color: transparent;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--textSecondary);
-  font: var(--fontBodySmall);
-  font-weight: var(--fontWeightMedium);
-}
-
-.home-port .filterpill:hover:not(:disabled, [aria-disabled="true"]) {
-  border-color: transparent;
-  background: var(--groundHover);
-  color: var(--textSecondary);
-}
-
-.home-port .filterpill[aria-pressed="true"] {
-  border-color: transparent;
 }
 
 @media (min-width: 721px) and (max-width: 1360px) {

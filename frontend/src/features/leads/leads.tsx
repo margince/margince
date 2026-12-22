@@ -9,14 +9,19 @@ import {
 } from "../../components/latestinbound";
 import { MeetingBriefDrawer } from "../../components/meetingbrief";
 import { ViewOnly } from "../../components/viewonly";
-import { QueryGate } from "../../design-system/querystates";
+import { QueryStates } from "../../design-system/querystates";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { useRecordTimeline } from "../../design-system/recordtimeline";
 import { RecordView } from "../../design-system/recordview";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
+import { useDealReviewHref } from "../../lib/leaddealreview";
 import { leadIdentityName } from "../../lib/leadname";
-import { ACTION_PARAM, QUALIFY_ACTION } from "../../lib/leads.address";
+import {
+  ACTION_PARAM,
+  QUALIFY_ACTION,
+  REVIEW_DEAL_ACTION,
+} from "../../lib/leads.address";
 import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
 import { unwrap } from "../../lib/problem";
@@ -114,7 +119,11 @@ function useLadderRefresh(id: string): () => void {
  * render prop, and moving the mutation above the gate would have it guarding a
  * record it had not read yet.
  */
-function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
+function LeadRecord({
+  lead,
+  id,
+  action,
+}: Readonly<{ lead: Lead; id: string; action: string | null }>) {
   const readerZone = useViewerZone();
   const t = useT();
   const queryClient = useQueryClient();
@@ -132,16 +141,18 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
   const threadQuery = useRecordTimeline("lead", id);
   const [openEmail, setOpenEmail] = useOpenEmail();
   const [briefedMeeting, openBrief] = useBriefedMeeting();
-  // A link from a surface that met this lead while creating a contact opens
-  // the Qualify dialog, so the reader converts in one step.
-  const [params] = useUrlParams();
   const [pressed, setPressed] = useState<"qualify" | "disqualify" | null>(null);
-  const addressed =
-    params.get(ACTION_PARAM) === QUALIFY_ACTION && !lead.archived_at
-      ? "qualify"
-      : null;
-  const dialog = pressed ?? addressed;
+  const reviewDeal = useDealReviewHref(lead);
   const { replaceDial } = useAddressWriters();
+  // A refresh can withdraw a suggestion while the seller is typing.
+  useEffect(() => {
+    if (action === REVIEW_DEAL_ACTION && reviewDeal) {
+      replaceDial(ACTION_PARAM, QUALIFY_ACTION);
+    }
+  }, [action, reviewDeal, replaceDial]);
+  const addressed =
+    action === QUALIFY_ACTION && !lead.archived_at ? "qualify" : null;
+  const dialog = pressed ?? addressed;
   // The address goes with it, or Back would reopen what the reader closed.
   const closeDialog = () => {
     setPressed(null);
@@ -322,7 +333,11 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
 
 export function LeadScreen({ id }: Readonly<{ id: string }>) {
   const t = useT();
+  const [params] = useUrlParams();
+  const action = params.get(ACTION_PARAM) ?? null;
+  const reviewing = action === REVIEW_DEAL_ACTION;
   const leadQuery = useQuery({
+    refetchOnMount: !reviewing,
     queryKey: leadKey(id),
     queryFn: async ({ signal }) => {
       return unwrap(
@@ -334,20 +349,42 @@ export function LeadScreen({ id }: Readonly<{ id: string }>) {
     },
   });
 
+  const { refetch } = leadQuery;
+  const [verified, setVerified] = useState<Lead>();
+  if (!reviewing && verified) setVerified(undefined);
+  // A review link can target a fresh cache entry while this screen stays mounted.
+  useEffect(() => {
+    if (!reviewing) return;
+    let current = true;
+    void refetch({ cancelRefetch: false }).then((result) => {
+      if (current && result.isSuccess && result.data.id === id)
+        setVerified(result.data);
+    });
+    return () => {
+      current = false;
+    };
+  }, [reviewing, id, refetch]);
+  const lead = leadQuery.data;
   return (
     <div className="wrap lead-surface">
-      <QueryGate
+      <QueryStates
+        keep
         query={leadQuery}
         pendingLabel={t("nav.leads")}
         gone={<RecordGone kind="lead" />}
       >
-        {(lead) => (
+        {lead && (
           // Keyed by lead: every piece of page state below — the open dialog,
           // the tab, a half-typed score override — is about THIS lead, and
           // this screen stays mounted from one to the next.
-          <LeadRecord key={lead.id} lead={lead} id={id} />
+          <LeadRecord
+            key={lead.id}
+            lead={lead}
+            id={id}
+            action={reviewing && verified !== lead ? null : action}
+          />
         )}
-      </QueryGate>
+      </QueryStates>
     </div>
   );
 }

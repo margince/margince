@@ -55,7 +55,7 @@ const (
 
 func TestProductListSortsByEveryOfferedColumn(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := asCatalogueReader(e.WS, "product")
 
 	// Seeded so that creation order disagrees with every sort below: a list
@@ -96,7 +96,7 @@ func TestProductListSortsByEveryOfferedColumn(t *testing.T) {
 
 func TestOfferTemplateListSortsByEveryOfferedColumn(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := asCatalogueReader(e.WS, "offer_template")
 
 	const seedTemplate = `INSERT INTO offer_template (id, name, locale, is_default, layout, created_at, updated_at)

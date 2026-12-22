@@ -1,84 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { DEAL_STATES, displayState } from "../../lib/homedealrow";
 import type {
-  HomeDealRow,
   HomeDealState,
   HomeDeals,
   HomeSectionState,
 } from "../../lib/homedeals";
 
-export { DEAL_STATES };
-
 /** Act now, Suggested and Review are full rows with a button. */
 export function isFullRow(state: HomeDealState): boolean {
   return state === "act_now" || state === "suggested" || state === "review";
-}
-
-export type DealFilter = HomeDealState | "all";
-
-/** Deals in the server's order, narrowed to one state or all of them. */
-export function dealsIn(
-  deals: readonly HomeDealRow[],
-  filter: DealFilter,
-): HomeDealRow[] {
-  return [...deals]
-    .sort((a, b) => a.rank - b.rank)
-    .filter((deal) => filter === "all" || displayState(deal) === filter);
-}
-
-export function stateCounts(
-  deals: readonly HomeDealRow[],
-): Record<HomeDealState, number> {
-  const counts: Record<string, number> = {};
-  for (const state of DEAL_STATES) counts[state] = 0;
-  for (const deal of deals)
-    counts[displayState(deal)] = (counts[displayState(deal)] ?? 0) + 1;
-  return counts as Record<HomeDealState, number>;
-}
-
-/** From this many deals the bar shows one segment per state, not per deal. */
-export const BAR_PER_STATE_FROM = 40;
-
-export type BarSegment = Readonly<{
-  key: string;
-  state: HomeDealState;
-  weight: number;
-}>;
-
-/**
- * The segments of the bar. One per deal, sized by amount, up to
- * BAR_PER_STATE_FROM deals, then one per state sized by its count. A deal
- * whose amount is masked takes the mean of the visible ones, so it is
- * drawn and never counted as nothing.
- */
-export function barSegments(deals: readonly HomeDealRow[]): BarSegment[] {
-  const ordered = dealsIn(deals, "all");
-  const byState = DEAL_STATES.flatMap((state) =>
-    ordered.filter((deal) => displayState(deal) === state),
-  );
-  if (byState.length >= BAR_PER_STATE_FROM) {
-    const counts = stateCounts(byState);
-    return DEAL_STATES.filter((state) => counts[state] > 0).map((state) => ({
-      key: state,
-      state,
-      weight: counts[state],
-    }));
-  }
-  const seen = byState
-    .map((deal) => deal.amount?.amount_minor ?? 0)
-    .filter((amount) => amount > 0);
-  const mean = seen.length
-    ? seen.reduce((sum, amount) => sum + amount, 0) / seen.length
-    : 1;
-  return byState.map((deal) => ({
-    key: deal.id,
-    state: displayState(deal),
-    weight: deal.amount_masked
-      ? mean
-      : Math.max(deal.amount?.amount_minor ?? 0, 1),
-  }));
 }
 
 /** The five ways a section can be, and the sixth, a read that gave nothing. */
@@ -111,24 +42,6 @@ export function currencyOf(
       : "confirmed_empty";
   }
   return "current";
-}
-
-/**
- * The counts of the sentence, in the order it says them, and their sum, which
- * is the number the button shows. The one sum serves both, so they cannot
- * disagree whatever the read's own total says.
- */
-export function sentenceCounts(counts: HomeDeals["counts"]) {
-  const parts = {
-    deals: counts.deals_need_you,
-    leads: counts.leads_need_you,
-    others: counts.other_things,
-    suggested: counts.suggested,
-  };
-  return {
-    ...parts,
-    total: parts.deals + parts.leads + parts.others + parts.suggested,
-  };
 }
 
 /** Every section answered in full, so "all clear" may be said. */

@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { Button, Modal } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -107,11 +108,15 @@ export function PurgeDialog({
       </div>
       <div className="actions">
         <span className="actions-pair">
-          <Button type="button" onClick={onClose} disabled={purge.isPending}>
+          <DialogCancel
+            type="button"
+            onClose={onClose}
+            disabled={purge.isPending}
+          >
             {(previewed && actionable) || !outcome
               ? t("create.cancel")
               : t("capturePurge.done")}
-          </Button>
+          </DialogCancel>
           {!outcome && (
             <Button
               type="button"

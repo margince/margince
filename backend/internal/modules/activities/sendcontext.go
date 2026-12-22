@@ -214,6 +214,7 @@ func replySendInput(req crmcontracts.SendEmailRequest) (SendEmailInput, error) {
 		req.To, req.Cc, req.Bcc, req.Subject, req.Body, req.HtmlBody, req.AttachmentIds,
 		legacyPurposeOf(req.ConsentPurpose), req.DraftRef,
 	))
+	in.FollowUpGuard = req.FollowUpGuard
 	in.MailDraftID = optionalID(req.MailDraftId)
 	in.Replaces = optionalID(req.ReplacesScheduledSendId)
 	in.FromConnection = optionalID(req.FromConnectionId)

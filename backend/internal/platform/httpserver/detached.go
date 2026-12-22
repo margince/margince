@@ -7,6 +7,7 @@ import (
 	"context"
 	"log/slog"
 	"runtime/debug"
+	"sync"
 	"time"
 )
 
@@ -41,11 +42,13 @@ type DetachedSend struct {
 	Done func()
 }
 
+type detachedSendsKey struct{}
+
 // Start runs the send in its own goroutine and returns at once.
 func (d DetachedSend) Start(parent context.Context) {
 	// release runs in the goroutine, which outlives the caller.
 	work, release := context.WithTimeout(context.WithoutCancel(parent), d.Budget)
-	go func() {
+	send := func() {
 		defer release()
 		if d.Done != nil {
 			defer d.Done()
@@ -58,5 +61,10 @@ func (d DetachedSend) Start(parent context.Context) {
 		outcome, releaseOutcome := context.WithTimeout(context.WithoutCancel(work), DetachedOutcomeTimeout)
 		defer releaseOutcome()
 		d.Record(outcome, sendErr)
-	}()
+	}
+	if sends, ok := parent.Value(detachedSendsKey{}).(*sync.WaitGroup); ok {
+		sends.Go(send)
+		return
+	}
+	go send()
 }

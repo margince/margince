@@ -27,11 +27,7 @@ func (s *Service) currentMoveFacts(ctx context.Context, tx pgx.Tx, dealIDs []ids
 	if s.seatsOf != nil && s.seatBatch == nil {
 		return nil, errors.New("the deal seat batch reader is not configured")
 	}
-	if err := s.moveActivities(ctx, tx, dealIDs, out, now); err != nil {
-		return nil, err
-	}
-	followUps, err := s.activities.NextMeetingFollowUpsByDealTx(ctx, tx, now, dealIDs)
-	if err != nil {
+	if err := s.moveActivities(ctx, tx, dealIDs, out, now, nil); err != nil {
 		return nil, err
 	}
 	var seats map[ids.UUID][]Seat
@@ -42,14 +38,13 @@ func (s *Service) currentMoveFacts(ctx context.Context, tx pgx.Tx, dealIDs []ids
 		}
 	}
 	for id, f := range out {
-		f.followUps, f.seats = followUps[id], seats[id]
+		f.seats = seats[id]
 		out[id] = f
 	}
 	return out, nil
 }
 
 func (s *Service) moveDeals(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.Time) (map[ids.UUID]facts, error) {
-	lang, say := string(identity.BaseLanguageForRecord(ctx, tx)), string(identity.ReaderLanguageForRecord(ctx, tx))
 	limit := 200
 	in := deals.ListDealsInput{IDs: dealIDs, Limit: &limit}
 	out := map[ids.UUID]facts{}
@@ -58,47 +53,49 @@ func (s *Service) moveDeals(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 		if err != nil {
 			return nil, err
 		}
-		owners := make([]*ids.UUID, 0, len(page))
 		for _, deal := range page {
-			owners = append(owners, dealOwner(deal))
-		}
-		zones, err := LoadDealZones(ctx, tx, owners...)
-		if err != nil {
-			return nil, err
-		}
-		for _, deal := range page {
-			out[ids.UUID(deal.Id)] = facts{deal: deal, now: now, loc: zones.For(dealOwner(deal)), lang: lang, say: say, contactChecked: true}
+			out[ids.UUID(deal.Id)] = facts{deal: deal, now: now}
 		}
 		if !next.HasMore {
-			return out, nil
+			return out, configureFacts(ctx, tx, out)
 		}
 		in.Cursor = &next.NextCursor
 	}
 }
 
-func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, out map[ids.UUID]facts, now time.Time) error {
+func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, out map[ids.UUID]facts, now time.Time, card *ids.UUID) error {
+	limit := 1
+	if card != nil {
+		limit = timelineWindow
+	}
+	// A card shows the full request history, collapsing the same message
+	// across mailboxes. A queue needs only the first admitted row per deal.
+	read := func(in activities.ListActivitiesInput) (map[ids.UUID]activities.DealActivityList, error) {
+		in.FactsOnly = true
+		if card == nil {
+			return activities.ListActivitiesByDealTx(ctx, tx, dealIDs, in)
+		}
+		entity := linkDeal
+		in.EntityType, in.EntityID, in.CollapseSeatCopies = &entity, card, true
+		rows, _, err := s.activities.ListActivitiesIn(ctx, tx, in)
+		return map[ids.UUID]activities.DealActivityList{*card: {Activities: rows}}, err
+	}
 	one := 1
 	mail := string(crmcontracts.ActivityKindEmail)
-	current, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Kind: &mail, Limit: &one, RequestCurrentAsOf: &now, ReadableOnly: true,
-	})
+	current, err := read(activities.ListActivitiesInput{Kind: &mail, Limit: &limit, RequestCurrentAsOf: &now, ReadableOnly: true})
 	if err != nil {
 		return err
 	}
-	review, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Kind: &mail, Limit: &one, RequestReviewAsOf: &now, ReadableOnly: true,
-	})
+	review, err := read(activities.ListActivitiesInput{Kind: &mail, Limit: &limit, RequestReviewAsOf: &now, ReadableOnly: true})
 	if err != nil {
 		return err
 	}
-	exchanges, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Limit: &one, InteractionsAsOf: &now,
-	})
+	exchanges, err := read(activities.ListActivitiesInput{Limit: &one, InteractionsAsOf: &now})
 	if err != nil {
 		return err
 	}
 	open, err := activities.OpenTasksByDealTx(ctx, tx, dealIDs, activities.ListOpenTasksInput{
-		AsOf: now, Limit: one, ExcludeSystemMinted: true, AssignedToDealOwner: true,
+		AsOf: now, Limit: limit, ExcludeSystemMinted: true, AssignedToDealOwner: true,
 	})
 	if err != nil {
 		return err
@@ -115,26 +112,52 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 		return err
 	}
 	meeting := string(crmcontracts.ActivityKindMeeting)
-	held, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Kind: &meeting, Limit: &one, InteractionsAsOf: &now,
-	})
+	held, err := read(activities.ListActivitiesInput{Kind: &meeting, Limit: &one, InteractionsAsOf: &now})
 	if err != nil {
 		return err
 	}
 	for id, f := range out {
 		f.currentRequests, f.requests = current[id].Activities, review[id].Activities
 		f.openTasks, f.moreTasks = open[id].Tasks, open[id].Truncated
-		if rows := exchanges[id].Activities; len(rows) > 0 {
-			f.lastExchange = &rows[0]
-		}
+		f.lastExchange = latestInteraction(exchanges[id].Activities)
 		if meeting, ok := meetings[id]; ok {
 			f.nextMeeting = &meeting
 		}
 		f.reviews = reviewsOf(reviews[id].Tasks)
-		if rows := held[id].Activities; len(rows) > 0 {
-			f.lastHeld = &rows[0]
-		}
+		f.lastHeld = latestInteraction(held[id].Activities)
 		out[id] = f
 	}
 	return nil
+}
+
+func latestInteraction(rows []crmcontracts.Activity) *crmcontracts.Activity {
+	if len(rows) == 0 {
+		return nil
+	}
+	return &rows[0]
+}
+
+func configureFacts(ctx context.Context, tx pgx.Tx, current map[ids.UUID]facts) error {
+	owners := make([]*ids.UUID, 0, len(current))
+	for _, f := range current {
+		owners = append(owners, dealOwner(f.deal))
+	}
+	zones, err := LoadDealZones(ctx, tx, owners...)
+	if err != nil {
+		return err
+	}
+	lang, say := string(identity.BaseLanguageForRecord(ctx, tx)), string(identity.ReaderLanguageForRecord(ctx, tx))
+	for id, f := range current {
+		f.lang, f.say, f.loc, f.contactChecked = lang, say, zones.For(dealOwner(f.deal)), true
+		current[id] = f
+	}
+	return nil
+}
+
+func dealOwner(deal crmcontracts.Deal) *ids.UUID {
+	if deal.OwnerId == nil {
+		return nil
+	}
+	owner := ids.UUID(*deal.OwnerId)
+	return &owner
 }

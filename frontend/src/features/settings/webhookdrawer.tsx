@@ -5,6 +5,7 @@ import type { components } from "../../api/schema";
 import { ifMatch } from "../../api/version";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
 import { Button, Field, Modal, TextInput } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -358,9 +359,9 @@ export function WebhookSubscriptionDrawer({
         <WriteRefused titleKey="webhooks.notSaved" message={generalError} />
       </DrawerBody>
       <DrawerFoot className="actions">
-        <Button onClick={onClose} disabled={save.isPending}>
+        <DialogCancel onClose={onClose} disabled={save.isPending}>
           {t("webhooks.drawer.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           variant="primary"
           data-testid="save-webhook-subscription"

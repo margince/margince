@@ -81,3 +81,17 @@ func TestPickProposalStage(t *testing.T) {
 		})
 	}
 }
+
+// A stage reads the same offer words a sent file's name does, so a word the
+// file matcher knows names the stage too.
+func TestAStageNameUsesTheSharedOfferWords(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"Kostenvoranschlag", "Báo giá", "Đề xuất", "Angebot gesendet"} {
+		if !nameIsProposalStage([]string{name}) {
+			t.Errorf("stage %q is not read as the proposal stage", name)
+		}
+	}
+	if nameIsProposalStage([]string{"Vertrag"}) {
+		t.Error("a contract stage is read as the proposal stage")
+	}
+}

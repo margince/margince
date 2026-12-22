@@ -72,3 +72,89 @@
   align-items: baseline;
   gap: var(--space-2);
 }
+
+/* The list's line and the way into the one-by-one review, on one row. */
+.held-threads-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* The box sits before the subject, centred on its first lines. */
+.held-threads-row {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.held-threads-decision {
+  display: inline-flex;
+  gap: var(--gapActions);
+}
+
+.held-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.held-review-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.held-review-mail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.held-review-next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.held-review-next-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.held-review-next-subject {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The answers stay in reach while a long mail scrolls under them. */
+.held-review-actions {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--gapActions);
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--borderSubtle);
+  background: var(--ground);
+}
+
+.held-review-keys {
+  text-align: end;
+}
+
+/* A touch screen has no keys to press. */
+@media (pointer: coarse) {
+  .held-review-keys {
+    display: none;
+  }
+}

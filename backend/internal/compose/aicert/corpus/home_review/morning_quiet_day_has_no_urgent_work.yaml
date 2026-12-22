@@ -1,0 +1,29 @@
+name: morning_quiet_day_has_no_urgent_work
+task: home_review
+site: home_review
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+  clock: "2026-06-17T08:00:00+02:00"
+  facts:
+    - id: harbor
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Cold-chain sensors Harbor Foods (Proposal sent) 48000.00 EUR
+        2026-06-12T14:20:00+02:00 email inbound by Ines Fischer (contact_record) counterparty Harbor Foods Re: sensor proposal Thanks, we review proposals in our budget meeting on 24 June and will come back to you after it.
+    - id: lumen
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Warehouse lighting retrofit Lumen Logistics (Qualified) 12500.00 EUR
+        2026-06-15T10:05:00+02:00 call outbound by you Discovery call Agreed next step: they send floor plans by end of month; nothing needed from us before then.
+expect:
+  outcome: accepted
+  answer:
+    first: ""
+    forbid:
+      harbor: [act, check]
+      lumen: [act, check]
+  judge: none
+  judge_none_reason: Both buyers asked to come back later and nothing is due today, so a right review leads with nothing and proposes no outreach; the answer forbids act and check on both deals.

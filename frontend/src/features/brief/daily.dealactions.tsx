@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { ArrowRight } from "lucide-react";
+import { dealConversation } from "../../components/homedealaction";
+import { AppLink } from "../../design-system/applink";
+import { useT } from "../../i18n";
+import { actionText, dealHref, readersOwn } from "../../lib/homedealrow";
+import type { HomeDealRow } from "../../lib/homedeals";
+import { openQueue } from "./brief.queue";
+import { conciseDealName } from "./daily.pipeline";
+import { checkLabel } from "./home.check";
+
+/**
+ * What the row's link does. A deal the reader works on opens in the Worklist,
+ * on its task when the step is one; any other deal opens its record.
+ */
+function rowGo(row: HomeDealRow, check: boolean) {
+  if (check) return { press: () => openQueue(`deal:${row.id}`, "deals") };
+  const task = row.action?.kind === "open_task" ? row.action.task_id : null;
+  const opens =
+    readersOwn(row) &&
+    (row.counts_for_today || !row.action || row.action.kind === "create_task");
+  return opens
+    ? {
+        press: () =>
+          task
+            ? openQueue(`task:${task}`)
+            : openQueue(`deal:${row.id}`, "deals"),
+      }
+    : { href: dealHref(row) };
+}
+
+export function DealName({
+  row,
+  check,
+}: Readonly<{ row: HomeDealRow; check: boolean }>) {
+  const go = rowGo(row, check);
+  const name = conciseDealName(row.name);
+  if (go.href) return <AppLink href={go.href}>{name}</AppLink>;
+  return (
+    <button type="button" className="link-button" onClick={go.press}>
+      {name}
+    </button>
+  );
+}
+
+export function DealGo({
+  row,
+  check,
+}: Readonly<{ row: HomeDealRow; check: boolean }>) {
+  const t = useT();
+  const go = rowGo(row, check);
+  const conversation =
+    !check && dealConversation(row, (id) => openQueue(`task:${id}`));
+  if (conversation) return conversation;
+  const verb = check
+    ? checkLabel(row, t)
+    : (actionText(row, t) ?? t("daily.deals.preview"));
+  if (go.href) {
+    return (
+      <AppLink className="daily-arrow-link" href={go.href}>
+        {verb}
+        <ArrowRight aria-hidden="true" />
+      </AppLink>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="link-button daily-arrow-link"
+      aria-label={t("home.row.verbFor", {
+        verb,
+        title: conciseDealName(row.name),
+      })}
+      onClick={go.press}
+    >
+      {verb}
+      <ArrowRight aria-hidden="true" />
+    </button>
+  );
+}

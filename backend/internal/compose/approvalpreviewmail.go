@@ -104,8 +104,8 @@ func mailPreviewDetails(input activities.SendEmailInput, to []string) []crmcontr
 
 // appendMailFooter previews the footer under the category the send will use,
 // which the consent engine may widen to marketing for one recipient.
-func (r approvalPreviewReader) appendMailFooter(ctx context.Context, origin activities.SendOrigin, links []activities.ActivityLinkInput, in activities.SendEmailInput, out *crmcontracts.ApprovalPreview) error {
-	footer, err := r.activities.PreviewMailFooter(ctx, origin, links, in, consentGateOn(r.db))
+func (r approvalPreviewReader) appendMailFooter(ctx context.Context, origin activities.SendOrigin, links []activities.ActivityLinkInput, in activities.SendEmailInput, sign activities.SignOff, out *crmcontracts.ApprovalPreview) error {
+	footer, err := r.activities.PreviewMailFooter(ctx, origin, links, in, sign, consentGateOn(r.db))
 	if err != nil {
 		return err
 	}

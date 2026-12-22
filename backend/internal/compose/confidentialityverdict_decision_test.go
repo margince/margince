@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -193,6 +194,16 @@ func TestAConfidentialityAnswerNamesTheThreadByItsRef(t *testing.T) {
 		payload := confidentialityPayload{Results: []confidentialityResult{{ID: id, Verdict: confidentialityOrdinary, Confidence: 0.9}}}
 		if msg := validateConfidentialityPayload(payload, row); !strings.Contains(msg, "was not requested") {
 			t.Errorf("an answer about %q was not refused: %q", id, msg)
+		}
+	}
+}
+
+func TestInvalidConfidenceNeverOpensMail(t *testing.T) {
+	for _, confidence := range []float64{math.NaN(), math.Inf(1), 1.1, -0.1} {
+		answer := decision.Answer{Choice: confidentialityOrdinary, Confidence: confidence}
+		thread := capture.PendingThread{}
+		if confidentialityDecisionGate(answer) == ai.DecisionAccepted || confidentialityOpens(readConfidentialityDecision(thread, answer), thread) {
+			t.Errorf("ordinary answer with confidence %v could open mail", confidence)
 		}
 	}
 }

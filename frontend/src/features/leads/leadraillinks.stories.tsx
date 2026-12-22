@@ -14,7 +14,7 @@ import {
 import { LeadScreen } from "./leads";
 
 // The lead's Deals tab, where the deal it opened and the project it names
-// live. It also covers the tags its details reveal behind "Show N empty fields".
+// live. It also covers the tags under its More details.
 
 type Lead = components["schemas"]["Lead"];
 
@@ -78,8 +78,8 @@ export const AttachingAProject: Story = {
 };
 
 /**
- * The lead's tags, behind "Show N empty fields", applied and removable by a
- * reader who may change the lead.
+ * The lead's tags under More details, for a reader who may change the
+ * lead and so may change them through Change Tags.
  */
 export const Tagged: Story = {
   render: () => {

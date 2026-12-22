@@ -23,7 +23,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/auditverb"
@@ -51,7 +52,7 @@ var weekBirth = weekClock.AddDate(0, 0, -9)
 // side the reconstruction reads.
 func openDealFor(t *testing.T, e *weekEnv, name string) (ids.DealID, ids.StageID) {
 	t.Helper()
-	pipeline, open, won := integration.DealFixture(t, e.Env)
+	pipeline, open, won := recordfixture.DealFixture(t, e.Env)
 	repOwner := ids.From[ids.UserKind](e.Rep1)
 	created, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: name, PipelineID: pipeline, StageID: open,
@@ -68,7 +69,7 @@ func openDealFor(t *testing.T, e *weekEnv, name string) (ids.DealID, ids.StageID
 // bornInTheWeek dates a seeded deal into the week the review covers.
 func bornInTheWeek(t *testing.T, id ids.DealID) {
 	t.Helper()
-	if _, err := integration.OwnerConn(t).Exec(context.Background(),
+	if _, err := testworkspace.OwnerConn(t).Exec(context.Background(),
 		`UPDATE deal SET created_at = $2 WHERE id = $1`, id, weekBirth); err != nil {
 		t.Fatalf("dating the deal into the week under review: %v", err)
 	}
@@ -176,7 +177,7 @@ func TestADealCreatedAfterTheWeekEndedIsNotCountedInIt(t *testing.T) {
 	// Seeded WITHOUT the back-dating every other case here applies: this deal is
 	// born at wall-clock now, which is after the reviewed week closed. That is
 	// the whole premise, so it cannot share the helper.
-	pipeline, open, _ := integration.DealFixture(t, e.Env)
+	pipeline, open, _ := recordfixture.DealFixture(t, e.Env)
 	repOwner := ids.From[ids.UserKind](e.Rep1)
 	if _, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Neumann Erstauftrag", PipelineID: pipeline, StageID: open,
@@ -209,7 +210,7 @@ func TestADealCreatedAfterTheWeekEndedIsNotCountedInIt(t *testing.T) {
 func TestADealBehindAnErasureIsReportedRatherThanCountedAtTodaysValues(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	ctx := context.Background()
 	id, wonStage := openDealFor(t, e, "Vogel Ablösung")
 
@@ -338,7 +339,7 @@ func TestUndoingAnEditDoesNotReadAsUnarchivingTheDeal(t *testing.T) {
 func TestADealArchivedBeforeAndAgainAfterTheWeekIsNotReportedOpen(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	ctx := context.Background()
 	id, _ := openDealFor(t, e, "Seidel Altvertrag")
 

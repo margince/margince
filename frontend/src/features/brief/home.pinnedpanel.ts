@@ -6,7 +6,7 @@ import { useT } from "../../i18n";
 import { useHostedCompose } from "../../lib/channelreply";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerId } from "../../lib/session";
-import { mayAct } from "./home.focus";
+import { mayAct } from "./home.dealfocus";
 import {
   holdCall,
   type Pinned,
@@ -31,7 +31,7 @@ export function usePinnedPanel(asked: string | null, view: string) {
   const composes = useHostedCompose() !== null;
   const call = useHeldCall(asked);
   const [draft, setDraft] = useState<
-    (Pinned & Readonly<{ deal: HomeDealRow }>) | null
+    (Pinned & Readonly<{ deal: HomeDealRow; generate: boolean }>) | null
   >(null);
   // Another tab lists other rows, so the seller has left this one.
   const [drawnView, setDrawnView] = useState(view);
@@ -51,6 +51,8 @@ export function usePinnedPanel(asked: string | null, view: string) {
     pinned: call ?? (draft as Pinned | null),
     /** The deal whose mail the panel writes, as it was when the draft began. */
     mail: call ? undefined : draft?.deal,
+    /** Whether the mail opens on a drafted text, or empty for the reader to write. */
+    generates: draft?.generate ?? true,
     isAnswered,
     startCall: (entry: Extract<QueueEntry, { kind: "deal" | "lead" }>) => {
       const said =
@@ -59,18 +61,23 @@ export function usePinnedPanel(asked: string | null, view: string) {
           : leadSentence(entry.lead, t);
       holdCall(seat, pinnedAt(entry, said));
     },
-    /** Called while rendering: a mail row in the panel is a draft from then on. */
-    startDraft: (entry: QueueEntry) => {
+    /**
+     * A mail row in the panel is a draft from then on. Called while rendering,
+     * or on the reader's press, which says whether to draft the text or not.
+     */
+    startDraft: (entry: QueueEntry, generate = true) => {
       if (
         draft === null &&
         composes &&
         entry.kind === "deal" &&
+        entry.reviewAction !== "check" &&
         mayAct(entry.deal, "email", t) &&
         !isAnswered(entry)
       ) {
         setDraft({
           ...pinnedAt(entry, entry.deal.sentence.text),
           deal: entry.deal,
+          generate,
         });
       }
     },

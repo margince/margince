@@ -35,3 +35,48 @@ export function heldThreadList(
     ...over,
   };
 }
+
+/**
+ * The mail behind a held row, as the email-presentation read answers a reader
+ * who was on the thread and may change who sees it.
+ */
+export function heldThreadPresentation(row: HeldThread) {
+  const id = row.activity_id ?? "";
+  return {
+    id,
+    lifecycle: "delivered",
+    occurred_at: row.occurred_at ?? "2026-08-30T09:12:00Z",
+    summary: {
+      activity_id: id,
+      occurred_at: row.occurred_at ?? "2026-08-30T09:12:00Z",
+      version: 1,
+      subject: row.subject,
+      display_status: "participants",
+      move: "none",
+      attachment_count: 0,
+    },
+    body: "Hello Lena,\n\nthe revised terms are attached. Could you confirm the start date by Friday?\n\nBest, Marta",
+    thread_key: row.thread_key,
+    from: [{ address: "m.ortiz@steireif.de", name: "Marta Ortiz" }],
+    to: [],
+    cc: [],
+    bcc: [],
+    bcc_withheld: false,
+    attachments: [],
+    links: [],
+    thread: { members: [], next_cursor: null },
+    access: {
+      content_state: "available",
+      audience: "participants",
+      selected_members: [],
+      display_status: "participants",
+      can_change: true,
+      change_mode: "thread_contribution",
+      held_by_others: false,
+    },
+    can_reply: false,
+    can_forward: true,
+    can_relink: false,
+    version: 1,
+  };
+}

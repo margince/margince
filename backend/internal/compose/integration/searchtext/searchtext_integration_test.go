@@ -11,13 +11,27 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/activityfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
+
+type searchEnv struct {
+	testworkspace.Fixture
+	Activities *activities.Store
+}
+
+func setup(t *testing.T) *searchEnv {
+	t.Helper()
+	ws := testworkspace.Setup(t)
+	return &searchEnv{Fixture: *ws, Activities: activityfixture.Store(ws.DB())}
+}
 
 // found is the predicate lexical search asks of an activity row.
 const found = `SELECT count(*) FROM activity WHERE id = $1 AND search_tsv @@ websearch_to_tsquery('simple', $2)`
@@ -32,7 +46,7 @@ const (
 	quotedReply = "\n\nOn Mon, 3 Mar 2025 at 10:15, Sales <sales@seller.example> wrote:\n> Can you take the walnut cabinets?\n"
 )
 
-func logMail(t *testing.T, e *integration.Env, subject, body string, links ...activities.ActivityLinkInput) ids.UUID {
+func logMail(t *testing.T, e *searchEnv, subject, body string, links ...activities.ActivityLinkInput) ids.UUID {
 	t.Helper()
 	row, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "email", Source: "manual", Subject: &subject, Body: &body, Links: links,
@@ -43,7 +57,7 @@ func logMail(t *testing.T, e *integration.Env, subject, body string, links ...ac
 	return ids.UUID(row.Id)
 }
 
-func assertFound(t *testing.T, e *integration.Env, id ids.UUID, word string, want bool) {
+func assertFound(t *testing.T, e *searchEnv, id ids.UUID, word string, want bool) {
 	t.Helper()
 	if got := e.WsCount(t, found, id, word) == 1; got != want {
 		t.Errorf("search for %q finds the mail: %t, want %t", word, got, want)
@@ -52,7 +66,7 @@ func assertFound(t *testing.T, e *integration.Env, id ids.UUID, word string, wan
 
 func TestMailSearchReadsTheSendersWordsAndNotTheMailTheyQuote(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := setup(t)
 	mail := logMail(t, e, "Re: Cabinets", ownWords+quotedReply)
 
 	assertFound(t, e, mail, "delivery", true)
@@ -76,7 +90,7 @@ func TestMailSearchReadsTheSendersWordsAndNotTheMailTheyQuote(t *testing.T) {
 // tells search whether the mail under it is passed on or quoted.
 func TestAForwardIsFoundByTheMailItPassesOn(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := setup(t)
 	body := "Zur Info.\n\nVon: Max Muster <max@kunde.de>\nGesendet: Dienstag, 12. August 2026 09:14\nAn: Vertrieb\nBetreff: Schrank\n\nDer Nussbaum passt.\n"
 	forward := logMail(t, e, "WG: Schrank", body)
 	reply := logMail(t, e, "AW: Schrank", body)
@@ -95,7 +109,7 @@ func TestAForwardIsFoundByTheMailItPassesOn(t *testing.T) {
 // quote hold letters of two and three bytes, and the stored words lose accents.
 func TestTheEndCutsAMailWithLettersOfSeveralBytesAtTheQuote(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := setup(t)
 	mail := logMail(t, e, "Trả lời", "Bên em đồng ý với điều khoản. Grüße aus Köln.\n\n> Thứ Sáu giao tủ óc chó được không?\n")
 	assertFound(t, e, mail, "koln", true)
 	assertFound(t, e, mail, "khoan", true)
@@ -107,7 +121,7 @@ func TestTheEndCutsAMailWithLettersOfSeveralBytesAtTheQuote(t *testing.T) {
 // dictionary reads it a second time as written. Both find the word.
 func TestTheBodyIsReadOnceWhenTheLanguageHasNoDictionary(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := setup(t)
 	mail := logMail(t, e, "Cabinets", "Walnut cabinets arriving.")
 	const weights = `SELECT (search_tsv::text LIKE '%C%')::int FROM activity WHERE id = $1`
 	e.WsExec(t, `UPDATE activity SET language = NULL WHERE id = $1`, mail)
@@ -124,7 +138,7 @@ func TestTheBodyIsReadOnceWhenTheLanguageHasNoDictionary(t *testing.T) {
 
 func TestANoteIsSearchedWhole(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := setup(t)
 	subject, body := "Call notes", "They said:\n> walnut is too dark\n"
 	note, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{Kind: "note", Source: "manual", Subject: &subject, Body: &body})
 	if err != nil {
@@ -138,7 +152,7 @@ func TestANoteIsSearchedWhole(t *testing.T) {
 
 func TestTheSearchValueFollowsEveryWriteOfItsSources(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := setup(t)
 	mail := logMail(t, e, "Re: Cabinets", ownWords+quotedReply)
 	for _, write := range []string{
 		`UPDATE activity SET subject = 'Re: Shelves' WHERE id = $1`,
@@ -162,7 +176,7 @@ func TestTheSearchValueFollowsEveryWriteOfItsSources(t *testing.T) {
 // so a second copy shows as rows written to the table's out-of-line store.
 func TestAWriteThatLeavesTheTextAloneLeavesTheSearchValueAlone(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := setup(t)
 	var words strings.Builder
 	for range 3000 {
 		words.WriteString(ids.NewV7().String())
@@ -203,8 +217,14 @@ func TestAWriteThatLeavesTheTextAloneLeavesTheSearchValueAlone(t *testing.T) {
 
 func TestAnErasedMailKeepsNoEndAndNoSearchableWord(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	contact := e.SeedContact(t, "Selma Subject", nil)
+	e := setup(t)
+	record, err := contacts.NewStore(e.DB()).CreateContact(e.Admin(), contacts.CreateContactInput{
+		FullName: "Selma Subject", Source: provenance.RecordSourceManual,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	contact := ids.UUID(record.Id)
 	mail := logMail(t, e, "Re: Cabinets", ownWords+quotedReply,
 		activities.ActivityLinkInput{EntityType: "contact", EntityID: contact})
 	assertFound(t, e, mail, "delivery", true)

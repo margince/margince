@@ -25,7 +25,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -34,7 +35,7 @@ import (
 func TestASnoozeWaitingForAReplyLiftsWhenOneArrives(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -66,7 +67,7 @@ func TestASnoozeWaitingForAReplyLiftsWhenOneArrives(t *testing.T) {
 	// The reply arrives, linked to the same deal and after the set-down.
 	replyAt := setDown.Add(time.Hour)
 	reply := seedInbound(t, owner, "they wrote back", replyAt)
-	integration.LinkActivity(t, owner, reply, "deal", b.dealA)
+	recordfixture.LinkActivity(t, owner, reply, "deal", b.dealA)
 
 	if visible := readableDeals(t, b, replyAt.Add(time.Hour)); !visible[item.DealID] {
 		t.Fatal("the reply arrived and the item stayed set aside; the rep is now the one keeping the customer waiting")
@@ -80,7 +81,7 @@ func TestASnoozeWaitingForAReplyLiftsWhenOneArrives(t *testing.T) {
 func TestAnInboundBeforeTheSnoozeIsNotTheReplyBeingWaitedFor(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -94,7 +95,7 @@ func TestAnInboundBeforeTheSnoozeIsNotTheReplyBeingWaitedFor(t *testing.T) {
 	// the assertion it is named for.
 	setDown := briefClock.Add(3 * time.Hour)
 	old := seedInbound(t, owner, "last week's mail", setDown.Add(-2*time.Hour))
-	integration.LinkActivity(t, owner, old, "deal", b.dealA)
+	recordfixture.LinkActivity(t, owner, old, "deal", b.dealA)
 
 	if _, err := b.engine.MarkSnoozed(b.repCtx, item.ID, values.ReopenOnReply, nil, nil, setDown, nil); err != nil {
 		t.Fatal(err)
@@ -110,7 +111,7 @@ func TestAnInboundBeforeTheSnoozeIsNotTheReplyBeingWaitedFor(t *testing.T) {
 func TestAFutureDatedReplyDoesNotLiftASnoozeYet(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -122,7 +123,7 @@ func TestAFutureDatedReplyDoesNotLiftASnoozeYet(t *testing.T) {
 		t.Fatal(err)
 	}
 	ahead := seedInbound(t, owner, "dated next week", setDown.AddDate(0, 0, 7))
-	integration.LinkActivity(t, owner, ahead, "deal", b.dealA)
+	recordfixture.LinkActivity(t, owner, ahead, "deal", b.dealA)
 
 	if visible := readableDeals(t, b, setDown.Add(4*time.Hour)); visible[item.DealID] {
 		t.Fatal("a reply dated next week lifted the snooze today")
@@ -135,7 +136,7 @@ func TestAFutureDatedReplyDoesNotLiftASnoozeYet(t *testing.T) {
 func TestOurOwnOutboundIsNotTheCustomerReplying(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -147,9 +148,9 @@ func TestOurOwnOutboundIsNotTheCustomerReplying(t *testing.T) {
 		t.Fatal(err)
 	}
 	chasedAt := setDown.Add(time.Hour)
-	ours := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by, direction)
+	ours := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by, direction)
 		VALUES ($1, 'email', 'just chasing', $2, 'manual', 'human:x', 'outbound')`, chasedAt)
-	integration.LinkActivity(t, owner, ours, "deal", b.dealA)
+	recordfixture.LinkActivity(t, owner, ours, "deal", b.dealA)
 
 	if visible := readableDeals(t, b, chasedAt.Add(time.Hour)); visible[item.DealID] {
 		t.Fatal("our own chaser lifted the snooze; the rep is waiting on the customer, not on themselves")
@@ -159,7 +160,7 @@ func TestOurOwnOutboundIsNotTheCustomerReplying(t *testing.T) {
 func TestASnoozeWaitingForAMeetingLiftsOnceItIsOver(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -168,7 +169,7 @@ func TestASnoozeWaitingForAMeetingLiftsOnceItIsOver(t *testing.T) {
 	item := run.Items[0]
 	setDown := briefClock.Add(time.Hour)
 	meetsAt := setDown.Add(4 * time.Hour)
-	meeting := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+	meeting := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'meeting', 'the demo', $2, 'manual', 'human:x')`, meetsAt)
 	if _, err := b.engine.MarkSnoozed(b.repCtx, item.ID, values.ReopenOnMeeting, nil, &meeting, setDown, nil); err != nil {
 		t.Fatal(err)
@@ -189,14 +190,14 @@ func TestASnoozeWaitingForAMeetingLiftsOnceItIsOver(t *testing.T) {
 func TestACancelledMeetingReturnsTheWorkRatherThanHoldingItForever(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
 		t.Fatal(err)
 	}
 	item := run.Items[0]
-	meeting := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+	meeting := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'meeting', 'the demo', $2, 'manual', 'human:x')`, briefClock.AddDate(0, 0, 16))
 	if _, err := b.engine.MarkSnoozed(b.repCtx, item.ID, values.ReopenOnMeeting, nil, &meeting, briefClock.Add(time.Hour), nil); err != nil {
 		t.Fatal(err)
@@ -222,7 +223,7 @@ func TestACancelledMeetingReturnsTheWorkRatherThanHoldingItForever(t *testing.T)
 func TestTheMarkGuardAgreesWithTheReadAboutAnEventSnooze(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -239,7 +240,7 @@ func TestTheMarkGuardAgreesWithTheReadAboutAnEventSnooze(t *testing.T) {
 	}
 	replyAt := setDown.Add(time.Hour)
 	reply := seedInbound(t, owner, "they wrote back", replyAt)
-	integration.LinkActivity(t, owner, reply, "deal", b.dealA)
+	recordfixture.LinkActivity(t, owner, reply, "deal", b.dealA)
 
 	// The reply arrived: the guard admits the mark without the read having run
 	// first, which is the stale-screen case it exists for.
@@ -288,7 +289,7 @@ func TestASnoozeShapeIsRefusedBeforeItReachesTheDatabase(t *testing.T) {
 // wrong side of the snooze and turn a real assertion into a vacuous one.
 func seedInbound(t *testing.T, owner *pgx.Conn, subject string, at time.Time) ids.UUID {
 	t.Helper()
-	return integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by, direction)
+	return testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by, direction)
 		VALUES ($1, 'email', $2, $3, 'manual', 'human:x', 'inbound')`, subject, at)
 }
 
@@ -300,7 +301,7 @@ func seedInbound(t *testing.T, owner *pgx.Conn, subject string, at time.Time) id
 func TestASnoozeCannotWaitForSomethingThatIsNotAMeeting(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -309,7 +310,7 @@ func TestASnoozeCannotWaitForSomethingThatIsNotAMeeting(t *testing.T) {
 	item := run.Items[0]
 	at := briefClock.Add(time.Hour)
 
-	email := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by, direction)
+	email := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by, direction)
 		VALUES ($1, 'email', 'not a meeting', $2, 'manual', 'human:x', 'inbound')`, briefClock.Add(-24*time.Hour))
 	missing := ids.NewV7()
 
@@ -335,7 +336,7 @@ func TestASnoozeCannotWaitForSomethingThatIsNotAMeeting(t *testing.T) {
 func TestAMeetingSnoozeHoldsUntilTheMeetingHasENDED(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
@@ -344,7 +345,7 @@ func TestAMeetingSnoozeHoldsUntilTheMeetingHasENDED(t *testing.T) {
 	item := run.Items[0]
 	setDown := briefClock.Add(time.Hour)
 	startsAt := setDown.Add(2 * time.Hour)
-	meeting := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, duration_seconds, source, captured_by)
+	meeting := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, duration_seconds, source, captured_by)
 		VALUES ($1, 'meeting', 'the demo', $2, 3600, 'manual', 'human:x')`, startsAt)
 	if _, err := b.engine.MarkSnoozed(b.repCtx, item.ID, values.ReopenOnMeeting, nil, &meeting, setDown, nil); err != nil {
 		t.Fatal(err)
@@ -364,14 +365,14 @@ func TestAMeetingSnoozeHoldsUntilTheMeetingHasENDED(t *testing.T) {
 func TestACancelledMeetingStatusReturnsTheWork(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {
 		t.Fatal(err)
 	}
 	item := run.Items[0]
-	meeting := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, meeting_status, source, captured_by)
+	meeting := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, meeting_status, source, captured_by)
 		VALUES ($1, 'meeting', 'the demo', $2, 'booked', 'manual', 'human:x')`, briefClock.AddDate(0, 0, 16))
 	if _, err := b.engine.MarkSnoozed(b.repCtx, item.ID, values.ReopenOnMeeting, nil, &meeting, briefClock.Add(time.Hour), nil); err != nil {
 		t.Fatal(err)

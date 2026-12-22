@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/rolemailboxseats"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -25,7 +25,7 @@ import (
 // Rep3 still are, and the role mailbox's answer stays on the meeting.
 func TestTheTaskTakesTheSeatOffARoleMailboxAnswerAndLeavesTheRest(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	meeting := ids.NewV7()
 	e.WsExec(t, `INSERT INTO activity (id, kind, direction, meeting_status, subject, occurred_at, thread_key, source, captured_by)
 		VALUES ($1, 'meeting', 'outbound', 'held', 'Team call', now() - interval '3 days', 'role-call', 'manual', 'connector:google_calendar')`, meeting)
@@ -88,7 +88,7 @@ func TestTheTaskTakesTheSeatOffARoleMailboxAnswerAndLeavesTheRest(t *testing.T) 
 // seedBindingsTheTaskMustKeep adds three bound rows the task must leave alone
 // and returns how many are still bound. They are a seat whose own login is
 // sales@, a row a member relinked, and an answer on a meeting a member logged.
-func seedBindingsTheTaskMustKeep(t *testing.T, e *integration.Env) func() int {
+func seedBindingsTheTaskMustKeep(t *testing.T, e *testworkspace.Fixture) func() int {
 	t.Helper()
 	sales := ids.NewV7()
 	e.WsExec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, 'sales@forecast.test', 'Sales Seat')`, sales)

@@ -166,8 +166,8 @@ export const VatFlowPhone: Story = {
   tags: ["uat-phone"],
 };
 
-// The address a crawled record actually has: none of it. The row folds behind
-// "Show N empty fields" with the other blanks.
+// The address a crawled record actually has: none of it. An empty row is not
+// drawn, so the address is missing from More details.
 export const AddressAbsent: Story = {
   render: () => (
     <Details

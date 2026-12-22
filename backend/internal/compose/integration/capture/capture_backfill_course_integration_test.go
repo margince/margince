@@ -14,7 +14,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -23,7 +23,7 @@ import (
 
 func TestARetriedPageKeepsTheCommittedCountAndSaysItIsRetrying(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	prov := &reportingConnector{pagedConnector: &pagedConnector{messages: 20, pageSize: 10}}
 	registry, grantCtx, runID := startReportingBackfill(t, e, prov, 0)
 	wsCtx := context.Background()
@@ -64,7 +64,7 @@ func TestARetriedPageKeepsTheCommittedCountAndSaysItIsRetrying(t *testing.T) {
 
 func TestARestartedScanIsReportedAsARestartNotAsLostWork(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	prov := &reportingConnector{pagedConnector: &pagedConnector{messages: 20, pageSize: 10}}
 	registry, grantCtx, runID := startReportingBackfill(t, e, prov, 0)
 	wsCtx := context.Background()
@@ -104,7 +104,7 @@ func TestARestartedScanIsReportedAsARestartNotAsLostWork(t *testing.T) {
 
 func TestContinuingAFailedRunKeepsItsRestartCount(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, runID := startFlakyBackfill(t, e, []error{nil, connector.ErrCursorGone, nil, connector.ErrAuthRejected})
 	wsCtx := context.Background()
 	grantCtx := humanWithScopes(e, e.Rep1, []principal.Scope{principal.ScopeRead})

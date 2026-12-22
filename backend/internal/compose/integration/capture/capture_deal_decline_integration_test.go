@@ -17,7 +17,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,7 +25,7 @@ import (
 )
 
 // decline posts body to the decline route as ctx's principal.
-func decline(ctx context.Context, t *testing.T, e *integration.SearchEnv, mail ids.UUID, body string) (int, crmcontracts.ActivityDealDecline) {
+func decline(ctx context.Context, t *testing.T, e *testworkspace.TwoTeams, mail ids.UUID, body string) (int, crmcontracts.ActivityDealDecline) {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/activities/"+mail.String()+"/deal-decline", strings.NewReader(body))
@@ -43,7 +43,7 @@ func dealBody(deal ids.UUID) string { return `{"deal_id":"` + deal.String() + `"
 
 // wantMark fails unless the mail's link to deal carries want, spelled
 // "relevance/source", or no mark when want is empty.
-func wantMark(t *testing.T, e *integration.SearchEnv, sourceID string, deal ids.UUID, want string) {
+func wantMark(t *testing.T, e *testworkspace.TwoTeams, sourceID string, deal ids.UUID, want string) {
 	t.Helper()
 	query := `SELECT count(*) FROM activity a JOIN activity_link l ON l.activity_id = a.id AND l.deal_id = '` + deal.String() + `'
 		WHERE a.source_id = '` + sourceID + `' AND coalesce(l.deal_relevance || '/' || l.relevance_source, '') = '` + want + `'`

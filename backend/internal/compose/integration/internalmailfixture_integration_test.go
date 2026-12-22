@@ -68,7 +68,7 @@ func (p internalMailLiveProvider) Sync(ctx context.Context, _ connector.Auth, cu
 
 func newInternalMailRegistryFixture(t *testing.T) (context.Context, *capture.Registry, keyvault.Vault, ids.WorkspaceID, *pgxpool.Pool) {
 	t.Helper()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := principal.WithCorrelationID(e.AsTeamRep(e.Rep1, e.Team1), ids.NewV7())
 	vault := keyvault.NewMemory()
 	ws := ids.From[ids.WorkspaceKind](e.WS)

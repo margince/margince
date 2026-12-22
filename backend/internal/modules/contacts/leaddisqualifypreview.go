@@ -67,6 +67,22 @@ func readDisqualifiableLead(ctx context.Context, tx pgx.Tx, id ids.LeadID, in Di
 	if err := refuseIfVersionMoved(entityLead, current.Version, options); err != nil {
 		return empty, err
 	}
+	// A new activity need not change the lead version. Recheck both under the lock.
+	if in.DormantVersion != nil {
+		if !auth.ReadGranted(ctx, entityLead) || !auth.ReadGranted(ctx, "activity") {
+			return empty, apperrors.ErrPermissionDenied
+		}
+		if in.ReasonID == nil {
+			return empty, &UnknownDisqualifyReasonError{}
+		}
+
+		if current.AssessmentStatus == nil || *current.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant {
+			return empty, apperrors.ErrVersionSkew
+		}
+		if err := refuseIfVersionMoved(entityLead, current.Version, writeOptions{atVersion: in.DormantVersion}); err != nil {
+			return empty, err
+		}
+	}
 	if err := ensureDisqualifyReasonIfNamed(ctx, tx, in.ReasonID); err != nil {
 		return empty, err
 	}

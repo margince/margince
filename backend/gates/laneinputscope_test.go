@@ -339,9 +339,23 @@ func subMakes(command string) []subMake {
 // simpleCommands splits a recipe line where a shell ends one simple command:
 // at `;`, `&&`, `||` and `|` outside quotes, so `echo "a; b"` stays one.
 func simpleCommands(line string) []string {
-	var commands []string
+	var texts []string
+	for _, command := range shellList(line) {
+		texts = append(texts, command.text)
+	}
+	return texts
+}
+
+// shellCommand is one simple command and the operator that comes before it,
+// empty for the first.
+type shellCommand struct {
+	text, after string
+}
+
+func shellList(line string) []shellCommand {
+	var commands []shellCommand
 	var quote byte
-	start := 0
+	start, after := 0, ""
 	for i := 0; i < len(line); i++ {
 		switch c := line[i]; {
 		case quote != 0:
@@ -355,14 +369,16 @@ func simpleCommands(line string) []string {
 		case c == '\'' || c == '"':
 			quote = c
 		case c == ';' || c == '|' || (c == '&' && i+1 < len(line) && line[i+1] == '&'):
-			commands = append(commands, line[start:i])
+			commands = append(commands, shellCommand{line[start:i], after})
+			after = string(c)
 			if c != ';' && i+1 < len(line) && line[i+1] == c {
+				after += string(c)
 				i++
 			}
 			start = i + 1
 		}
 	}
-	return append(commands, line[start:])
+	return append(commands, shellCommand{line[start:], after})
 }
 
 func sorted(set map[string]bool) []string {

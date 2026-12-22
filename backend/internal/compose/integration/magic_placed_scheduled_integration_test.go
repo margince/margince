@@ -85,7 +85,9 @@ func TestDoneForYouShowsAScheduledSendOnlyToItsAuthor(t *testing.T) {
 	const key = "magic.action.schedule_send"
 
 	team := []ids.UUID{p.authorsTeam(t)}
-	author, worklist := placedLines(p.scheduledReader(t, uuidOf(t, p.user), team), t, &Env{Pool: p.Pool})
+	env := new(Env)
+	env.Pool = p.Pool
+	author, worklist := placedLines(p.scheduledReader(t, uuidOf(t, p.user), team), t, env)
 	if author[key] != deal {
 		t.Fatalf("Home names %v for the author's scheduled email, want the deal %v (lines %v)", author[key], deal, author)
 	}
@@ -96,7 +98,7 @@ func TestDoneForYouShowsAScheduledSendOnlyToItsAuthor(t *testing.T) {
 		"a teammate on the deal":      p.scheduledReader(t, ids.NewV7(), team),
 		"the author without activity": p.scheduledReader(t, uuidOf(t, p.user), team, objActivity),
 	} {
-		home, worklist := placedLines(reader, t, &Env{Pool: p.Pool})
+		home, worklist := placedLines(reader, t, env)
 		if _, shown := home[key]; shown {
 			t.Errorf("Home shows the scheduled email to %s", name)
 		}

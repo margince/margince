@@ -11,6 +11,7 @@ import {
   TextInput,
 } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
@@ -383,9 +384,9 @@ function DeclareDialog({ onClose }: Readonly<{ onClose: () => void }>) {
           )}
       </form>
       <div className="actions">
-        <Button variant="ghost" onClick={onClose} type="button">
+        <DialogCancel variant="ghost" onClose={onClose} type="button">
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button type="submit" form={formId} disabled={add.isPending}>
           {t("ownerIdentities.confirm")}
         </Button>

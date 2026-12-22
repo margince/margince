@@ -9,7 +9,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/tasktaken"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -27,13 +28,13 @@ var colleaguePerms = principal.Permissions{
 }
 
 // seatOf is user as a full seat, the kind that may hold work.
-func seatOf(e *integration.Env, user ids.UUID) context.Context {
-	return integration.OnSeat(e.As(user, nil, colleaguePerms), principal.SeatFull)
+func seatOf(e *recordfixture.Env, user ids.UUID) context.Context {
+	return testworkspace.OnSeat(e.As(user, nil, colleaguePerms), principal.SeatFull)
 }
 
 // unassignedTaskOn files an open task under contact and clears the assignee a
 // task filed by hand would get, as automatic work leaves it.
-func unassignedTaskOn(t *testing.T, e *integration.Env, contact ids.UUID) ids.ActivityID {
+func unassignedTaskOn(t *testing.T, e *recordfixture.Env, contact ids.UUID) ids.ActivityID {
 	t.Helper()
 	row, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "task", Subject: new("Send the price list"), Source: provenance.RecordSourceManual,
@@ -48,7 +49,7 @@ func unassignedTaskOn(t *testing.T, e *integration.Env, contact ids.UUID) ids.Ac
 
 func TestTakingATaskTellsTheOwnerOfItsRecordOnce(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	contact := e.SeedContact(t, "Ada Example", &e.Rep1)
 	task := unassignedTaskOn(t, e, contact)
@@ -69,7 +70,7 @@ func TestTakingATaskTellsTheOwnerOfItsRecordOnce(t *testing.T) {
 
 func TestTheOwnerTakingTheirOwnRecordsTaskTellsNobody(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	contact := e.SeedContact(t, "Ada Example", &e.Rep1)
 	task := unassignedTaskOn(t, e, contact)
@@ -85,7 +86,7 @@ func TestTheOwnerTakingTheirOwnRecordsTaskTellsNobody(t *testing.T) {
 
 func TestATaskOnARecordWithNoOwnerTellsNobody(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	contact := e.SeedContact(t, "Ada Example", nil)
 	e.WsExec(t, `UPDATE contact SET owner_id = NULL WHERE id = $1`, contact)
@@ -100,7 +101,7 @@ func TestATaskOnARecordWithNoOwnerTellsNobody(t *testing.T) {
 	}
 }
 
-func takeAsRep2(t *testing.T, e *integration.Env, task ids.ActivityID) {
+func takeAsRep2(t *testing.T, e *recordfixture.Env, task ids.ActivityID) {
 	t.Helper()
 	version := int64(e.WsCount(t, `SELECT version FROM activity WHERE id = $1`, task.UUID))
 	if _, err := e.Activities.TakeTask(seatOf(e, e.Rep2), task, version); err != nil {
@@ -108,12 +109,12 @@ func takeAsRep2(t *testing.T, e *integration.Env, task ids.ActivityID) {
 	}
 }
 
-func linkTask(t *testing.T, e *integration.Env, task ids.ActivityID, contact ids.UUID) {
+func linkTask(t *testing.T, e *recordfixture.Env, task ids.ActivityID, contact ids.UUID) {
 	t.Helper()
 	e.WsExec(t, `INSERT INTO activity_link (id, activity_id, entity_type, contact_id) VALUES ($1, $2, 'contact', $3)`, ids.NewV7(), task.UUID, contact)
 }
 
-func noticesTo(t *testing.T, e *integration.Env, user ids.UUID) int {
+func noticesTo(t *testing.T, e *recordfixture.Env, user ids.UUID) int {
 	t.Helper()
 	return e.WsCount(t, `SELECT count(*) FROM notice WHERE kind = 'task_taken' AND recipient_user_id = $1`, user)
 }
@@ -122,7 +123,7 @@ func noticesTo(t *testing.T, e *integration.Env, user ids.UUID) int {
 // cannot read is still told, as is the owner of the one they can.
 func TestEveryLinkedRecordsOwnerIsToldNotOnlyThoseTheTakerCanRead(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	seen := e.SeedContact(t, "Ada Example", &e.Rep1)
 	hidden := e.SeedContact(t, "Bo Private", &e.Rep3)
@@ -144,7 +145,7 @@ func TestEveryLinkedRecordsOwnerIsToldNotOnlyThoseTheTakerCanRead(t *testing.T) 
 
 func TestAnOwnerOfTwoLinkedRecordsIsToldOnce(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	first := e.SeedContact(t, "Ada Example", &e.Rep1)
 	second := e.SeedContact(t, "Bo Example", &e.Rep1)
@@ -160,7 +161,7 @@ func TestAnOwnerOfTwoLinkedRecordsIsToldOnce(t *testing.T) {
 
 func TestAnOwnerWhoLeftIsToldNothing(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	left := e.SeedContact(t, "Ada Example", &e.Rep3)
 	task := unassignedTaskOn(t, e, left)
@@ -175,7 +176,7 @@ func TestAnOwnerWhoLeftIsToldNothing(t *testing.T) {
 
 func TestAnOwnerOutsideASelectedAudienceLearnsNothing(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	contact := e.SeedContact(t, "Ada Example", &e.Rep1)
 	task := unassignedTaskOn(t, e, contact)

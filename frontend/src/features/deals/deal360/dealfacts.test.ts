@@ -162,9 +162,23 @@ describe("where a value comes from", () => {
       "close",
       "amount",
     ]);
-    expect(out[0].sub).toBe(t("deal.value.probability.stage"));
+    expect(out[0].sub).toBe(
+      t("deal.winProbability.reason.stage", {
+        stage: t("deal.winProbability.reason.stageUnnamed"),
+      }),
+    );
     expect(out[1].sub).toBe(t("deal.value.closeProvisional"));
     expect(out[2].sub).toBe(t("deal.value.amountUnconfirmed"));
+  });
+
+  it("does not attribute a manual probability to someone else without a setter", () => {
+    const origins = valueOrigins(
+      { ...open, win_probability_source: "human" },
+      AS_OF,
+      words,
+    );
+    expect(origins[0].sub).toContain(t("deal.winProbability.reason.human"));
+    expect(origins[0].sub).not.toMatch(/colleague|you set/i);
   });
 
   it("names the colleague who set a probability", () => {
@@ -177,7 +191,9 @@ describe("where a value comes from", () => {
       AS_OF,
       words,
     );
-    expect(out[0].sub).toBe(t("deal.value.probability.human", { name: "Mai" }));
+    expect(out[0].sub).toContain(
+      t("deal.winProbability.reason.colleague", { name: "Mai" }),
+    );
   });
 
   it("says nothing about a closed deal", () => {

@@ -39,7 +39,7 @@ Each cell counts the calls in the group that ran for the role, and those a gate 
 
 | Group | Calls | admin | management | manager | ops | read_only | rep |
 |---|---:|---|---|---|---|---|---|
-| [Business operations](#business-operations) | 404 | 402✓ 2✗ | 386✓ 18✗ | 388✓ 16✗ | 374✓ 30✗ | 187✓ 217✗ | 357✓ 47✗ |
+| [Business operations](#business-operations) | 405 | 403✓ 2✗ | 387✓ 18✗ | 389✓ 16✗ | 375✓ 30✗ | 187✓ 218✗ | 358✓ 47✗ |
 | [Compliance and privacy](#compliance-and-privacy) | 49 | 49✓ 0✗ | 29✓ 20✗ | 29✓ 20✗ | 34✓ 15✗ | 11✓ 38✗ | 28✓ 21✗ |
 | [Capture and connectors](#capture-and-connectors) | 44 | 44✓ 0✗ | 38✓ 6✗ | 38✓ 6✗ | 44✓ 0✗ | 28✓ 16✗ | 37✓ 7✗ |
 | [Workspace settings a non-admin can reach](#workspace-settings-a-non-admin-can-reach) | 40 | 40✓ 0✗ | 40✓ 0✗ | 40✓ 0✗ | 40✓ 0✗ | 35✓ 5✗ | 40✓ 0✗ |
@@ -222,6 +222,7 @@ Each cell counts the calls in the group that ran for the role, and those a gate 
 | `change_activities.decline_deal` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.discard_draft` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.log` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
+| `change_activities.mail_attention` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.preview_inquiry_assignment` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.preview_sign_off` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `change_activities.read_transcript` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
@@ -1240,6 +1241,7 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Activities, mail and tasks | `change_activities.decline_deal` | `decline_activity_deal` | `activity.update` `deal.read` `deal.update` |
 | Activities, mail and tasks | `change_activities.discard_draft` | `discard_mail_draft` | `activity.create` |
 | Activities, mail and tasks | `change_activities.log` | `log_activity` | `activity.create` `activity.read` |
+| Activities, mail and tasks | `change_activities.mail_attention` | `set_mail_attention` | `activity.read` `activity.update` |
 | Activities, mail and tasks | `change_activities.preview_inquiry_assignment` | `preview_website_inquiry_assignment` | `activity.read` `activity.update` `lead.read` `relationship.read` |
 | Activities, mail and tasks | `change_activities.preview_sign_off` | `preview_email_sign_off` |  |
 | Activities, mail and tasks | `change_activities.read_transcript` | `read_transcript_for_next_steps` | `activity.create` `activity.read` `company.read` `contact.read` `relationship.read` |
@@ -1822,7 +1824,7 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Health, data tasks and repair | `read_workspace.extension_ingest_health` | `read_extension_ingest_health` | `job_health.read` |
 | Health, data tasks and repair | `read_workspace.job_health` | `read_job_health` | `job_health.read` |
 | Health, data tasks and repair | `read_workspace.recovery_health` | `read_recovery_health` | `job_health.read` |
-| Health, data tasks and repair | `read_workspace.system_health` | `read_system_health` | `ai_diagnostics.read` `data_task.read` `installation_settings.update` `job_health.read` `job_health.read,data_task.read,embedding_reindex.read,installation_settings.update` |
+| Health, data tasks and repair | `read_workspace.system_health` | `read_system_health` | `ai_diagnostics.read` `data_task.read` `embedding_reindex.read` `installation_settings.update` `job_health.read` `job_health.read,data_task.read,embedding_reindex.read,installation_settings.update` |
 | Health, data tasks and repair | `run_research.preview_home_repair` | `preview_home_repair` | `activity.read` `data_task.read` |
 | Search index | `read_workspace.embed_reindex_identities` | `embed_reindex_identities` | `embedding_reindex.read` |
 | Search index | `read_workspace.embed_reindex_preview` | `embed_reindex_preview` | `embedding_reindex.read` |

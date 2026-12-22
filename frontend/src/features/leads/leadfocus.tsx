@@ -19,6 +19,7 @@ import { taskDueOnDay } from "../../format/calendarday";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { useCompanyZone } from "../../lib/companyzone";
+import { unconfirmedReplyScore } from "../../lib/leadassessment";
 import { useLeadDisqualifyReasons } from "../../lib/leaddisqualifyreasons";
 import { useMemberName } from "../../lib/membernames";
 import { navigate } from "../../lib/router";
@@ -70,10 +71,9 @@ export function LeadFocusCard({
   const ctx: ReadingContext = { t, locale, zone, record: zone, asOf, markedBy };
   const reasons = standingReasons(useLeadDisqualifyReasons());
   const explain = useLeadScore(lead);
-  const factors =
-    explain.isSuccess && explain.data.explained
-      ? (explain.data.current?.factors ?? [])
-      : undefined;
+  const factors = explain.data?.explained
+    ? (explain.data.current?.factors ?? [])
+    : undefined;
   const [logging, setLogging] = useState(false);
   const focus = leadFocusStatus(lead, ctx, reasons);
   const move = leadFocusMove(lead, ctx);
@@ -132,7 +132,8 @@ export function LeadFocusCard({
         signals={leadFocusSignals(lead, factors, ctx)}
         driving={focus.driving}
         measures={
-          lead.archived_at ? undefined : (
+          lead.archived_at ||
+          unconfirmedReplyScore(lead, factors) ? undefined : (
             <StandingDims
               label={t("lead.score")}
               dims={leadDims(factors, ctx)}

@@ -142,7 +142,7 @@ func TestHomeDealsRowsFromTheIssueTable(t *testing.T) {
 	out := homeDealsAt(t, e, x.perms, now)
 	rows := homeRowsOf(out)
 
-	t.Run("a deal with a task and an unanswered mail is one row and no other work", func(t *testing.T) {
+	t.Run("an unanswered request and a distinct future task both survive", func(t *testing.T) {
 		if _, ok := rows[both]; !ok {
 			t.Fatal("the deal has no row")
 		}
@@ -155,10 +155,10 @@ func TestHomeDealsRowsFromTheIssueTable(t *testing.T) {
 		if n != 1 {
 			t.Errorf("the deal has %d rows, want 1", n)
 		}
-		for _, item := range out.OtherWork {
-			if subjectIs(item, both) {
-				t.Errorf("the deal's own work is in Other work too: %+v", item.Title)
-			}
+		if !slices.ContainsFunc(out.OtherWork, func(item crmcontracts.WorklistItem) bool {
+			return subjectIs(item, both) && item.Source == crmcontracts.WorklistItemSourceTask
+		}) {
+			t.Fatal("the separate reference list task was lost behind the unanswered quote request")
 		}
 		if got := rows[both].State; got != crmcontracts.HomeDealRowStateActNow {
 			t.Errorf("the deal is %s, want act_now for the unanswered request", got)

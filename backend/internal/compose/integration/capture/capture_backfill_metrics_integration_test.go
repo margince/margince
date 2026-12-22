@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/capture/capturemetrics"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -38,7 +38,7 @@ func pageSample(t *testing.T, result string) float64 {
 //
 //testdb:serial measures process-wide counters that other backfills increment.
 func TestEveryBackfillPageIsCountedUnderItsProviderByResult(t *testing.T) {
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, runID := startFlakyBackfill(t, e, []error{&connector.RateLimitedError{}})
 	jobCtx := capturemetrics.WithRun(context.Background())
 	limitedBefore, okBefore := pageSample(t, "rate_limited"), pageSample(t, "ok")

@@ -10,7 +10,6 @@ package dealstatus
 
 import (
 	"cmp"
-	"context"
 	"fmt"
 	"slices"
 
@@ -20,7 +19,6 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
@@ -65,8 +63,13 @@ func reviewMove(f facts, review activities.OpenTask) crmcontracts.DealStatusCard
 		days := elapsed.Days(f.now, *review.DueAt, f.loc)
 		reason = fmt.Sprintf(said.Say(statusWords.ReviewDue), said.untilOrSince(days))
 	}
-	return ruleMove(ruleOpenReview, reason, map[string]any{argActivityID: id},
+	move := ruleMove(ruleOpenReview, reason, map[string]any{argActivityID: id},
 		untimed(&id, fmt.Sprintf(said.Say(statusWords.ReviewTask), review.Subject)))
+	if review.FollowUpMove != nil && review.FollowUpMove.Basis != nil {
+		move.FollowUpMove = review.FollowUpMove
+		move.TaskSubject = &review.Subject
+	}
+	return move
 }
 
 // untilOrSince spells a day count that may lie in the past.
@@ -81,20 +84,4 @@ func (said statusCopy) untilOrSince(days int) string {
 func heldSince(f facts) string {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
 	return said.since(f.now, activitywhen.MomentOf(*f.lastHeld), f.loc)
-}
-
-// readReviews reads the open quiet-deal reminders the product filed for the
-// deal's owner. Another seat's reminder and any other system task are left out.
-func (s *Service) readReviews(ctx context.Context, dealID ids.DealID, f *facts) error {
-	entityType, owner := linkDeal, ownerOf(*f)
-	system, _, err := s.activities.ListOpenTasks(ctx, activities.ListOpenTasksInput{
-		AsOf:       f.now,
-		EntityType: &entityType, EntityID: &dealID.UUID, Limit: reviewLookupLimit,
-		OnlySourceSystems: provenance.EngineReminderSources(), AssignedToOrNobody: &owner,
-	})
-	if err != nil {
-		return fmt.Errorf("deal status: reading the reviews the product filed: %w", err)
-	}
-	f.reviews = reviewsOf(system)
-	return nil
 }

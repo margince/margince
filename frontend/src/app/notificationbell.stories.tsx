@@ -11,6 +11,7 @@ import {
   notice,
   noticesRoute,
   openCentre,
+  overflowingNotices,
 } from "./notifications.storykit";
 
 const meta: Meta<typeof NotificationBell> = {
@@ -53,27 +54,20 @@ export const WaitingDark: Story = {
   globals: { theme: "dark" },
 };
 
-const backlog = Array.from({ length: 134 }, (_, index) =>
-  notice(`n${index}`, `Lead ${index + 1} is past its deadline`, {
-    created_at: hoursAgo(index),
-  }),
-);
-
 export const Overflowing: Story = {
-  render: bellStage(noticesRoute(backlog)),
+  render: bellStage(noticesRoute(overflowingNotices)),
   play: async ({ canvasElement }) => {
-    // browser: layout, the 99+ disc sits on the glyph's corner inside the strip
+    // browser: layout, the 99+ disc stays inside the strip and never past the bell
     const bell = await within(canvasElement).findByRole("button", {
       name: /134 waiting/,
     });
     const disc = await within(bell).findByText("99+");
-    const glyph = bell.querySelector("svg") as SVGElement;
     const strip = canvasElement.querySelector(".topbar") as HTMLElement;
     await expect(disc.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       strip.getBoundingClientRect().top,
     );
-    await expect(disc.getBoundingClientRect().left).toBeGreaterThan(
-      glyph.getBoundingClientRect().left,
+    await expect(disc.getBoundingClientRect().right).toBeLessThanOrEqual(
+      bell.getBoundingClientRect().right,
     );
   },
 };

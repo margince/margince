@@ -75,6 +75,9 @@ func writeSpec(b *strings.Builder, name string, def kindDef) {
 	if def.InboundCapture {
 		b.WriteString("\t\tInboundCapture: true,\n")
 	}
+	if def.retains() {
+		b.WriteString("\t\tRetention: true,\n")
+	}
 	fmt.Fprintf(b, "\t\tQueue: %q,\n", def.Queue)
 	fmt.Fprintf(b, "\t\tTimeout: %s,\n", timeoutLiteral(*def.Timeout))
 	if def.MaxAttempts != nil {

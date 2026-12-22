@@ -28,7 +28,7 @@ func LockCompanyRosterTx(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID
 		if err := storekit.LockWriteIdentity(ctx, tx, employmentKind, contact.String()); err != nil {
 			return nil, err
 		}
-		if err := auth.EnsureLinkTarget(ctx, tx, contactEntity, contact.UUID); err != nil {
+		if err := auth.HoldLiveAnchor(ctx, tx, contactEntity, contact.UUID); err != nil {
 			return nil, err
 		}
 		held[contact] = true

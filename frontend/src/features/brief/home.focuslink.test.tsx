@@ -115,8 +115,10 @@ it("selects the deal row a mail links and stays on Home", async () => {
   window.location.hash = "#/home?deal=d2";
   render(<BriefScreen />);
   const linked = await screen.findByText("Deal d2");
-  expect(linked).toHaveAttribute("aria-current", "true");
-  expect(screen.getByText("Deal d1")).not.toHaveAttribute("aria-current");
+  expect(linked.closest("li")).toHaveAttribute("aria-current", "true");
+  expect(screen.getByText("Deal d1").closest("li")).not.toHaveAttribute(
+    "aria-current",
+  );
   expect(window.location.hash).toContain("#/home");
   expect(window.location.hash).not.toContain("/deals/");
 });

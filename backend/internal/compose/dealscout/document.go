@@ -14,26 +14,15 @@ package dealscout
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/margince/margince/backend/internal/platform/doctext"
+	"github.com/margince/margince/backend/internal/shared/kernel/offerwords"
 )
 
-// proposalWords are the file-name words that name a proposal, a quote or a
-// contract, in German, English and Vietnamese, written without accents
-// because names are compared after folding them away. A two-word entry
-// matches two neighbouring words.
-//
-//nolint:goconst // these are words a file name may carry; the constants goconst points at name record types that happen to be spelled the same
-var proposalWords = []string{
-	"angebot", "kostenvoranschlag", "vertrag", "rahmenvertrag", "vertragsentwurf",
-	"proposal", "quote", "quotation", "offer", "contract", "agreement", "sow", "msa",
-	"statement of work",
-	"bao gia", "baogia", "hop dong", "hopdong",
-}
-
-// A file that names a bill or a piece of marketing is not a proposal, whatever
-// else its name says: these words outrank proposalWords.
+// A file that names a bill or a piece of marketing is not a proposal.
+// These words outrank the offer and contract words.
 var (
 	billingWords   = []string{"invoice", "rechnung", "receipt", "quittung", "gutschrift", "hoa don", "hoadon", "bien lai"}
 	marketingWords = []string{"newsletter", "brochure", "broschure", "flyer", "catalog", "katalog"}
@@ -51,17 +40,27 @@ func filenameWordsSQL(filename string) string {
 	return `(' ' || btrim(regexp_replace(` + split + `, '[^[:alnum:]]+', ' ', 'g')) || ' ')`
 }
 
-// proposalDocumentSQL is the condition that an attachment is a document whose
+// ProposalDocumentSQL is the condition that an attachment is a document whose
 // name says it is a proposal or a contract. arg binds the vocabularies.
 func ProposalDocumentSQL(filename, contentType string, arg func(any) int) string {
+	return namedDocumentSQL(filename, contentType, arg, slices.Concat(offerwords.Offer, offerwords.Contract))
+}
+
+// OfferDocumentSQL is ProposalDocumentSQL for a name that says proposal, offer
+// or quote. A name that says only contract does not match.
+func OfferDocumentSQL(filename, contentType string, arg func(any) int) string {
+	return namedDocumentSQL(filename, contentType, arg, offerwords.Offer)
+}
+
+func namedDocumentSQL(filename, contentType string, arg func(any) int, named []string) string {
 	words := filenameWordsSQL(filename)
 	bareType := `lower(btrim(split_part(coalesce(` + contentType + `, ''), ';', 1)))`
 	ext := `lower(coalesce(substring(` + filename + ` from '\.[^./]*$'), ''))`
-	outranking := append(append([]string{}, billingWords...), marketingWords...)
-	return fmt.Sprintf(`((%[1]s = ANY($%[3]d) OR (%[1]s = '' AND %[2]s = ANY($%[4]d)))
+	outranking := slices.Concat(billingWords, marketingWords)
+	return fmt.Sprintf(`((%[1]s = ANY($%[3]d) OR (%[1]s = ANY($%[8]d) AND %[2]s = ANY($%[4]d)))
 	   AND %[5]s LIKE ANY($%[6]d) AND NOT %[5]s LIKE ANY($%[7]d))`,
 		bareType, ext, arg(doctext.OfficeTypes), arg(doctext.OfficeExtensions),
-		words, arg(likeWords(proposalWords)), arg(likeWords(outranking)))
+		words, arg(likeWords(named)), arg(likeWords(outranking)), arg(doctext.SniffedOfficeTypes))
 }
 
 // likeWords frames each vocabulary entry as a whole-word LIKE pattern.

@@ -15,7 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -28,7 +29,7 @@ import (
 )
 
 // repairTask is the task as compose registers it, with capture's own eraser.
-func repairTask(e *integration.Env) datatask.Task {
+func repairTask(e *contactenv.Env) datatask.Task {
 	return DataTask(capture.NewPendingStore(e.DB()).PurgeRawCaptureTx)
 }
 
@@ -41,7 +42,7 @@ func repairTask(e *integration.Env) datatask.Task {
 // which is the whole reason the repair exists.
 func TestTheRepairMasksAPasswordStoredBeforeTheRulesAndLeavesTypedTextAlone(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	system := principal.WithActor(e.Admin(),
 		principal.Principal{Type: principal.PrincipalSystem, ID: "system:credential-repair"})
 
@@ -132,7 +133,7 @@ var certificateVariants = []struct{ name, statement string }{
 // mask on write now. The state is unreachable through them, which is why a
 // repair is owed at all.
 func seedAMailWithACredentialInItsAuditImage(
-	t *testing.T, e *integration.Env,
+	t *testing.T, e *contactenv.Env,
 ) (mail, auditRow ids.UUID) {
 	t.Helper()
 	mail = ids.NewV7()
@@ -147,7 +148,7 @@ func seedAMailWithACredentialInItsAuditImage(
 //
 // Apart from the activity's own seed, because a held mail is written held: the
 // restriction columns carry constraints an UPDATE cannot satisfy on its own.
-func seedAnAuditImageOfAnEditTo(t *testing.T, e *integration.Env, mail ids.UUID) ids.UUID {
+func seedAnAuditImageOfAnEditTo(t *testing.T, e *contactenv.Env, mail ids.UUID) ids.UUID {
 	t.Helper()
 	auditRow := ids.NewV7()
 	e.WsExec(t, `
@@ -166,7 +167,7 @@ func seedAnAuditImageOfAnEditTo(t *testing.T, e *integration.Env, mail ids.UUID)
 // the other.
 func TestTheRepairMasksAnAuditImageOnlyUnderItsOwnSetting(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	system := principal.WithActor(e.Admin(),
 		principal.Principal{Type: principal.PrincipalSystem, ID: "system:credential-repair"})
 
@@ -241,7 +242,7 @@ func TestTheRepairMasksAnAuditImageOnlyUnderItsOwnSetting(t *testing.T) {
 // The steps are driven here in the order the task declares them.
 func TestTheRepairErasesTheStoredOriginalOfAMailItMasked(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	system := principal.WithActor(e.Admin(),
 		principal.Principal{Type: principal.PrincipalSystem, ID: "system:credential-repair"})
 
@@ -319,7 +320,7 @@ func TestTheRepairErasesTheStoredOriginalOfAMailItMasked(t *testing.T) {
 // from under it.
 func TestTheRepairLeavesAMailUnderAStatutoryHoldAlone(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	system := principal.WithActor(e.Admin(),
 		principal.Principal{Type: principal.PrincipalSystem, ID: "system:credential-repair"})
 
@@ -361,7 +362,7 @@ func TestTheRepairLeavesAMailUnderAStatutoryHoldAlone(t *testing.T) {
 // mechanism: a reader who changes how search is fed should see this fail.
 func TestTheRepairTakesTheMaskedPasswordOutOfSearch(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	system := principal.WithActor(e.Admin(),
 		principal.Principal{Type: principal.PrincipalSystem, ID: "system:credential-repair"})
 
@@ -396,7 +397,7 @@ func TestTheRepairTakesTheMaskedPasswordOutOfSearch(t *testing.T) {
 // migration, read from that migration's down file.
 func restoreTheStrictTrigger(t *testing.T) {
 	t.Helper()
-	owner := integration.FreshOwnerConn(t)
+	owner := testworkspace.FreshOwnerConn(t)
 	ctx := context.Background()
 	if _, err := owner.Exec(ctx, theRepairsOwnMigration(t, "down")); err != nil {
 		t.Fatalf("restoring the strict trigger: %v", err)
@@ -430,7 +431,7 @@ func theRepairsOwnMigration(t *testing.T, direction string) string {
 // trail alone and reports nothing, rather than failing the repair.
 func TestTheRepairSkipsTheAuditStepWhereTheTrailRefusesIt(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	system := principal.WithActor(e.Admin(),
 		principal.Principal{Type: principal.PrincipalSystem, ID: "system:credential-repair"})
 
@@ -478,7 +479,7 @@ func TestTheRepairSkipsTheAuditStepWhereTheTrailRefusesIt(t *testing.T) {
 // sibling query.
 func TestTheRepairLeavesTheAuditImagesOfAHeldMailAlone(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	system := principal.WithActor(e.Admin(),
 		principal.Principal{Type: principal.PrincipalSystem, ID: "system:credential-repair"})
 
@@ -521,7 +522,7 @@ var errAcceptedOnPurpose = errors.New("accepted, rolled back on purpose")
 // A reader that joined the record would read those images as absent.
 func TestTheRepairMasksTheTrailOfAMailThatIsGone(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	system := principal.WithActor(e.Admin(),
 		principal.Principal{Type: principal.PrincipalSystem, ID: "system:credential-repair"})
 
@@ -552,7 +553,7 @@ func TestTheRepairMasksTheTrailOfAMailThatIsGone(t *testing.T) {
 // the rules rather than naming them again.
 func TestTheRepairMasksEveryRecordTypeTheRulesReach(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	system := principal.WithActor(e.Admin(),
 		principal.Principal{Type: principal.PrincipalSystem, ID: "system:credential-repair"})
 
@@ -586,7 +587,7 @@ func TestTheRepairMasksEveryRecordTypeTheRulesReach(t *testing.T) {
 
 // runSteps drives the named steps of the repair in order, each in a
 // transaction of its own as the engine runs them. It answers what each changed.
-func runSteps(t *testing.T, e *integration.Env, steps ...int) []int {
+func runSteps(t *testing.T, e *contactenv.Env, steps ...int) []int {
 	t.Helper()
 	system := principal.WithActor(e.Admin(),
 		principal.Principal{Type: principal.PrincipalSystem, ID: "system:credential-repair"})
@@ -605,7 +606,7 @@ func runSteps(t *testing.T, e *integration.Env, steps ...int) []int {
 
 // seedMailWithAnOriginal writes a mail of kind with its stored original, the way
 // capture stored mail before the masking rules.
-func seedMailWithAnOriginal(t *testing.T, e *integration.Env, kind, sourceID, subject, body string) (mail, original ids.UUID) {
+func seedMailWithAnOriginal(t *testing.T, e *contactenv.Env, kind, sourceID, subject, body string) (mail, original ids.UUID) {
 	t.Helper()
 	mail, original = ids.NewV7(), ids.NewV7()
 	e.WsExec(t, `INSERT INTO raw_capture (id, source_system, source_id, payload)
@@ -622,7 +623,7 @@ func seedMailWithAnOriginal(t *testing.T, e *integration.Env, kind, sourceID, su
 // was not masked by this repair, so it keeps its stored original.
 func TestAMailWhoseSenderTypedTheMarkerKeepsItsOriginal(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	const body = "The export shows [masked] where a field was hidden."
 	mail, original := seedMailWithAnOriginal(t, e, "email", "typed-marker", "Export", body)
 
@@ -641,7 +642,7 @@ func TestAMailWhoseSenderTypedTheMarkerKeepsItsOriginal(t *testing.T) {
 // an archived mail under no hold. It erases each one's original.
 func TestTheRepairReachesEveryMailItsRulesMask(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	message, messageOriginal := seedMailWithAnOriginal(t, e, "message", "chat-1",
 		"", "Passwort: "+seededCredential)
 	subjectOnly, subjectOriginal := seedMailWithAnOriginal(t, e, "email", "subject-1",
@@ -672,7 +673,7 @@ func TestTheRepairReachesEveryMailItsRulesMask(t *testing.T) {
 // nothing in it to change, and does not mask the marker a second time.
 func TestTheRepairLeavesASentMailAsTheSendPathStoredIt(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	contact := e.SeedContact(t, "Anna Example", nil)
 	outbound := "outbound"
 	sent, _, err := e.Activities.LogActivity(e.Admin(), activities.SentRecord(activities.LogActivityInput{
@@ -703,24 +704,24 @@ func TestAHoldPlacedAfterTheStepReadItsPageIsRespected(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		step int
-		kept func(e *integration.Env, mail, original, auditRow ids.UUID) string
+		kept func(e *contactenv.Env, mail, original, auditRow ids.UUID) string
 	}{
-		{"the audit step", 1, func(e *integration.Env, _, _, auditRow ids.UUID) string {
+		{"the audit step", 1, func(e *contactenv.Env, _, _, auditRow ids.UUID) string {
 			return e.WsScalar(t, `SELECT (before::text LIKE '%'||$2||'%')::text FROM audit_log WHERE id = $1`,
 				auditRow, seededCredential)
 		}},
-		{"the raw-capture step", 2, func(e *integration.Env, _, original, _ ids.UUID) string {
+		{"the raw-capture step", 2, func(e *contactenv.Env, _, original, _ ids.UUID) string {
 			return e.WsScalar(t, `SELECT (count(*) = 1)::text FROM raw_capture WHERE id = $1`, original)
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			e := integration.Setup(t)
+			e := contactenv.Setup(t)
 			mail, original := seedMailWithAnOriginal(t, e, "email", "race-"+c.name, "Race",
 				"Passwort: "+seededCredential)
 			auditRow := seedAnAuditImageOfAnEditTo(t, e, mail)
 			runSteps(t, e, 0)
 
-			holder, err := integration.FreshOwnerConn(t).Begin(context.Background())
+			holder, err := testworkspace.FreshOwnerConn(t).Begin(context.Background())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -748,7 +749,7 @@ func TestAHoldPlacedAfterTheStepReadItsPageIsRespected(t *testing.T) {
 				defer close(returned)
 				changed = runStepsQuietly(e, c.step)
 			}()
-			prober := integration.FreshOwnerConn(t)
+			prober := testworkspace.FreshOwnerConn(t)
 			testdb.WaitForContention(t, returned,
 				"the step finished without waiting for the hold's row lock",
 				"the step never queued behind the hold",
@@ -772,7 +773,7 @@ func TestAHoldPlacedAfterTheStepReadItsPageIsRespected(t *testing.T) {
 
 // runStepsQuietly is runSteps for a goroutine: it reports a failed step as no
 // result instead of calling t.Fatal off the test's goroutine.
-func runStepsQuietly(e *integration.Env, steps ...int) []int {
+func runStepsQuietly(e *contactenv.Env, steps ...int) []int {
 	system := principal.WithActor(e.Admin(),
 		principal.Principal{Type: principal.PrincipalSystem, ID: "system:credential-repair"})
 	var changed []int

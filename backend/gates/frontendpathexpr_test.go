@@ -531,7 +531,7 @@ func (r *tsReader) evalJoin(file string, at int, args []string, depth int) []pat
 			return r.cutShort(file, at, arg, values)
 		}
 		for _, segment := range segments {
-			if text, ok := jsStringLiteral(strings.TrimSpace(segment)); ok && text == "" {
+			if text, ok := jsStringLiteral(strings.TrimSpace(segment)); ok && text == "" && !strings.Contains(segment, "${") {
 				continue
 			}
 			parts := r.eval(file, at, segment, depth)
@@ -608,10 +608,14 @@ func (r *tsReader) spreadElements(file string, at int, expr string, depth int) (
 	initialiser := parsed.text(declared.init, parsed.statementEnd(declared.init))
 	elements, ok := r.spreadElements(file, declared.init, initialiser, depth+1)
 	for _, call := range parsed.calls {
-		switch call.callee {
-		case expr + ".push":
+		changes := call.callee == expr+".push" || call.callee == expr+".unshift"
+		switch {
+		case changes && call.at >= at:
+			r.mark("a list a call changes after the read, which may run before it")
+			return nil, false
+		case call.callee == expr+".push":
 			elements = append(elements, parsed.args(call.at)...)
-		case expr + ".unshift":
+		case call.callee == expr+".unshift":
 			elements = append(parsed.args(call.at), elements...)
 		}
 	}

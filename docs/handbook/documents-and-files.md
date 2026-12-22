@@ -219,10 +219,11 @@ Use hide when the file does not matter here; use delete when it should not be on
 Also called: delete an attachment, remove a document.
 
 ### How do I edit or delete a document I uploaded?
-To change or remove an uploaded document in Margince, open the **⋯** menu on its tile or row in **Documents**. This works on a contact, a company and a deal. Choose **Edit** or **Delete**. The menu is missing when you may not edit the record. It is also missing on a file that came with an email or chat message, because that file belongs to its message.
+To change or remove an uploaded document in Margince, open the **⋯** menu on its tile or row in **Documents**. This works on a contact, a company and a deal. Choose **Edit** or **Delete**. The menu is missing when you may not edit the record.
+- **Change category**: a file that came with an email belongs to its message, so it has no **Edit** or **Delete**. On a deal, if you may edit emails, its menu offers this instead. The dialog shows the file's **Category**, which starts at **Email attachment**. Pick **Proposal/Offer**, **SOW/Contract**, **NDA/Legal** or **Other** and click **Save**. A file you mark **Proposal/Offer** shows on the deal's **Offers** card once your side sent it by email. A link that an email carried keeps its category.
 - **Edit**: opens a small dialog for **Title**, **Category** and **State** (**Draft**, **Current**, **Final** or **Superseded**). Only the fields you change are saved. On a company's library, a **Superseded** document leaves the list until you choose **Show superseded**. On a contact or a deal it stays in the list and is marked as superseded.
 - **Delete**: asks first and names the file. The file leaves every Documents list that showed it. A saved link to it then opens a page that says "This file was deleted or is no longer accessible."
-Also called: rename a document, change a document's category, mark a document superseded, remove a wrong upload.
+Also called: rename a document, change a document's category, change the category of an email attachment, mark a document superseded, remove a wrong upload.
 
 ## Document sets — asking your documents questions
 

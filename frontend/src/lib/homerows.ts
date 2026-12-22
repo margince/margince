@@ -83,8 +83,9 @@ export function dueToday(item: WorklistItem): boolean {
  * Home's read without the rows, matched by source and id. The counts follow
  * the rows that were due today, so the sentence and the button name only what
  * stays. A task that is a deal's main action also takes that deal out of the
- * day's work. The deal stays listed but no longer counts for today, so the
- * queue and the counts drop it. The next read brings back any row that returns.
+ * day's work. The deal stays listed without that action and no longer counts
+ * for today. The queue, the counts and the recommendation that named the task
+ * drop it. The next read brings back any row that returns.
  */
 export function homeWithoutRows(
   rows: readonly HomeRow[],
@@ -93,15 +94,22 @@ export function homeWithoutRows(
   const named = (item: { id: string }, source: string) =>
     rows.some((row) => row.id === item.id && row.source === source);
   const gone = home.other_work.filter((item) => named(item, item.source));
-  const settled = home.deals.filter(
+  const linked = home.deals.filter(
     (deal) =>
-      deal.counts_for_today &&
       deal.action?.kind === "open_task" &&
       !!deal.action.task_id &&
       named({ id: deal.action.task_id }, "task"),
   );
-  if (gone.length === 0 && settled.length === 0) return home;
-  const today = gone.filter(dueToday).length;
+  const settled = linked.filter((deal) => deal.counts_for_today);
+  if (gone.length === 0 && linked.length === 0) return home;
+  const today = gone.filter(
+    (item) =>
+      dueToday(item) &&
+      !(
+        item.source === "task" &&
+        settled.some((deal) => deal.action?.task_id === item.id)
+      ),
+  ).length;
   const own = (state: string) =>
     settled.filter((deal) => deal.state === state).length;
   const needYou = own("act_now") + own("review");
@@ -109,7 +117,9 @@ export function homeWithoutRows(
   return {
     ...home,
     deals: home.deals.map((deal) =>
-      settled.includes(deal) ? { ...deal, counts_for_today: false } : deal,
+      linked.includes(deal)
+        ? { ...deal, action: undefined, counts_for_today: false }
+        : deal,
     ),
     other_work: home.other_work.filter((item) => !gone.includes(item)),
     counts: {

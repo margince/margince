@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/messengeraccounts"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
@@ -53,10 +54,10 @@ func (c *authorityMessenger) Send(context.Context, messaging.Send) (messaging.Re
 
 func TestMessengerRechecksLiveAuthorityBeforeSendingWithAnOldSession(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	e.GrantRole(t, e.AdminUser, "admin")
 	e.GrantRole(t, e.Rep1, "rep")
-	ctx := integration.OnSeat(e.As(e.Rep1, nil, integration.AccountRepPerms), principal.SeatFull)
+	ctx := testworkspace.OnSeat(e.As(e.Rep1, nil, testworkspace.AccountRepPerms), principal.SeatFull)
 	company := e.SeedCompany(t, "Account", &e.Rep1)
 	connection := ids.NewV7()
 	e.WsExec(t, `INSERT INTO channel_connection
@@ -85,7 +86,7 @@ func TestMessengerRechecksLiveAuthorityBeforeSendingWithAnOldSession(t *testing.
 	if err != nil || first.State != "accepted" || client.sends != 1 {
 		t.Fatalf("live sender: %+v %v sends=%d", first, err, client.sends)
 	}
-	admin := identity.Identity{UserID: ids.From[ids.UserKind](e.AdminUser), WorkspaceID: ids.From[ids.WorkspaceKind](e.WS), Roles: []string{"admin"}, SeatType: "full", Permissions: integration.AdminPerms}
+	admin := identity.Identity{UserID: ids.From[ids.UserKind](e.AdminUser), WorkspaceID: ids.From[ids.WorkspaceKind](e.WS), Roles: []string{"admin"}, SeatType: "full", Permissions: testworkspace.AdminPerms}
 	members := identity.NewServiceFor(e.DB()).WithMemberGrantWithdrawal(chatlinks.WithdrawMemberGrantsTx)
 	identity.NewHandlers(members).WithCaptureCredentialReaper(func(ctx context.Context, user ids.UserID) {
 		if err := store.ReapWithdrawnMemberCredentials(ctx, user); err != nil {
@@ -124,7 +125,7 @@ func TestMessengerRechecksLiveAuthorityBeforeSendingWithAnOldSession(t *testing.
 	assertReactivatedMemberNeedsNewGrant(ctx, t, e, members, admin, store)
 }
 
-func assertReactivatedMemberNeedsNewGrant(ctx context.Context, t *testing.T, e *integration.Env, members *identity.Service, admin identity.Identity, store *chatlinks.Store) {
+func assertReactivatedMemberNeedsNewGrant(ctx context.Context, t *testing.T, e *contactenv.Env, members *identity.Service, admin identity.Identity, store *chatlinks.Store) {
 	t.Helper()
 	if err := members.ReactivateUser(e.Admin(), admin, ids.From[ids.UserKind](e.Rep1)); err != nil {
 		t.Fatal(err)
@@ -143,7 +144,7 @@ func assertReactivatedMemberNeedsNewGrant(ctx context.Context, t *testing.T, e *
 
 func TestAMembersAgentGetsTheMembersLiveGrantsAndKeepsItsPassportScopes(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	e.GrantRole(t, e.Rep1, "rep")
 	stale := principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:linker", UserID: e.Rep1, OnBehalfOf: e.Rep1, PassportID: ids.NewV7(),
@@ -170,7 +171,7 @@ func TestAMembersAgentGetsTheMembersLiveGrantsAndKeepsItsPassportScopes(t *testi
 	}
 }
 
-func memberAuthorityOf(e *integration.Env, caller principal.Principal) (context.Context, error) {
+func memberAuthorityOf(e *contactenv.Env, caller principal.Principal) (context.Context, error) {
 	var live context.Context
 	ctx := principal.WithActor(context.Background(), caller)
 	err := e.DB().Tx(ctx, func(tx pgx.Tx) error {

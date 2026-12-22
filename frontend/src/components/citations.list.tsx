@@ -24,6 +24,7 @@ import {
   type OpenReceipt,
   RECEIPT_CITATIONS,
 } from "./citations.chips";
+import "./citations.css";
 
 /**
  * Citations renders the chips for one sentence.

@@ -197,6 +197,9 @@ func recordedCriteria() []string {
 // point: a waiver nobody had to justify is how a second spelling survives
 // review for a year.
 var retired = gatekit.Waive(map[string]string{
+	"backend/internal/compose/ownerprompts.go":                              "the mail prompt distinguishes first-person commitments from quoted words",
+	"docs/reference/ai-prompts.json":                                        "the prompt catalog quotes the language of a mail decision",
+	"docs/reference/ai-prompts.md":                                          "the prompt catalog quotes the language of a mail decision",
 	"backend/gates/productiongrant_test.go":                                 "people and persons describe licensed seats in deliberately withdrawn grant wording, never contact records",
 	"backend/internal/compose/meetingbrief/coachingcopy.go":                 "German human-role wording names the sales colleague and accountable actor, not the contact record type",
 	"backend/internal/compose/meetingbrief/objectivecopy.go":                "German human-role wording names the responsible colleague or buying role, not the contact record type",
@@ -294,6 +297,12 @@ var retired = gatekit.Waive(map[string]string{
 	"docs/handbook/roles-and-permissions.md": "the Settings group label People, which is the heading a " +
 		"reader navigating Settings actually sees",
 	"backend/internal/modules/knowledge/handbook/roles-and-permissions.md": "the embedded copy of the page above",
+	"docs/handbook/records.md": "the record details section People, which holds the owner and is the heading a " +
+		"reader editing a contact or company actually sees",
+	"backend/internal/modules/knowledge/handbook/records.md": "the embedded copy of the page above",
+	"docs/handbook/leads-deals-and-projects.md": "the record details section People, which holds the owner and is the " +
+		"heading a reader editing a lead, deal or project actually sees",
+	"backend/internal/modules/knowledge/handbook/leads-deals-and-projects.md": "the embedded copy of the page above",
 	"docs/handbook/plain-words.txt": "the handbook's plain word list must admit every word its " +
 		"pages use: the seats settings group, the trust mark for a value a human typed, and a deal won in person",
 

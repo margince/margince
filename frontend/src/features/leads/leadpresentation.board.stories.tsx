@@ -4,13 +4,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { within } from "storybook/test";
 import { type Locale, translate } from "../../i18n";
+import { buyerReview } from "../../testing/leadreview.fixture";
 import { UNNARROWED_LIST_QUERY } from "../../testing/listquery.fixture";
+import { WRITES_RECORDS } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
+import type { Lead } from "./leadpresentation";
 import { LeadBoard } from "./leadpresentation.board";
 
 // A German board. A built-in origin reads in the reader's language, not as the
@@ -73,10 +76,14 @@ const eventOrigin = {
   updated_at: "2026-01-01T00:00:00Z",
 };
 
-function board(locale: Locale, shown: typeof rows) {
+function board(locale: Locale, shown: Lead[]) {
   return () => {
     installFetchStub({
-      "GET /me": meRoute({ lead: ["read"] }),
+      "GET /me": meRoute(
+        shown.some((row) => row.suggest_deal)
+          ? WRITES_RECORDS
+          : { lead: ["read"] },
+      ),
       "GET /lead-origins": () => jsonResponse({ data: [eventOrigin] }),
       "POST /reports/leads-by-status": () =>
         jsonResponse({ rows: [{ status: "promoted", leads: 2 }] }),
@@ -116,9 +123,16 @@ const scored = [
   { ...lead, id: "l-5", full_name: "Ole Hansen", company_name: "" },
 ];
 
+export const Buyer: Story = {
+  render: board("en", [{ ...lead, ...buyerReview }]),
+};
 export const ScoresAndCompanies: Story = { render: board("en", scored) };
 
 export const ScoresAndCompaniesDark: Story = {
   render: board("en", scored),
   globals: { theme: "dark" },
+};
+
+export const WaitingInTheNewStage: Story = {
+  render: board("en", [{ ...lead, assessment_status: "waiting" }]),
 };

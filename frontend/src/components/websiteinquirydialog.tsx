@@ -7,6 +7,7 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { ifMatch, requireVersion } from "../api/version";
 import { Badge, Button, Field, TextInput } from "../design-system/atoms";
+import { DialogCancel } from "../design-system/dialogcancel";
 import { ErrorLine } from "../design-system/errorline";
 import { QueryStates, WriteRefused } from "../design-system/querystates";
 import { RecordFormDialog } from "../design-system/recordformdialog";
@@ -104,7 +105,9 @@ export function WebsiteInquiryDialog({
       title={t("inquiry.handling")}
       onClose={onClose}
       fieldCount={1}
-      actions={<Button onClick={onClose}>{t("deals.cancel")}</Button>}
+      actions={
+        <DialogCancel onClose={onClose}>{t("deals.cancel")}</DialogCancel>
+      }
       form={
         canRead ? (
           <QueryStates query={query} pendingLabel={t("inquiry.handling")}>
@@ -318,12 +321,18 @@ function InquiryPolicyEditor({
       }
       actions={
         <>
-          <Button
-            disabled={save.isPending}
-            onClick={reviewing ? () => setReviewing(false) : onClose}
-          >
-            {t(reviewing ? "inquiry.back" : "deals.cancel")}
-          </Button>
+          {reviewing ? (
+            <Button
+              disabled={save.isPending}
+              onClick={() => setReviewing(false)}
+            >
+              {t("inquiry.back")}
+            </Button>
+          ) : (
+            <DialogCancel disabled={save.isPending} onClose={onClose}>
+              {t("deals.cancel")}
+            </DialogCancel>
+          )}
           {reviewing ? (
             <HandlingSaveButtons
               on={opening.automation?.status === "enabled"}

@@ -7,6 +7,7 @@ import { useObjectCustomFields } from "./customfields.form";
 
 export type ActivityCustomFields = Readonly<{
   controls: ReactNode;
+  dirty: boolean;
   /** The values as the create body's cf_ keys. */
   body: () => Record<string, unknown>;
   reset: () => void;
@@ -33,6 +34,7 @@ export function useActivityCustomFields(kind: string): ActivityCustomFields {
     });
   }
   return {
+    dirty: Object.keys(values).length > 0,
     controls: (
       <CustomFieldControls
         fields={catalog.formFields}

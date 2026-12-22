@@ -23,7 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -32,7 +32,7 @@ import (
 
 // connectedMailbox builds a registry with one connected mailbox for e.Rep1,
 // and hands back the registry plus the context that owns it.
-func connectedMailbox(t *testing.T, e *integration.SearchEnv) (*capturemod.Registry, context.Context) {
+func connectedMailbox(t *testing.T, e *testworkspace.TwoTeams) (*capturemod.Registry, context.Context) {
 	t.Helper()
 	registry := capturemod.NewRegistry(e.DB(), capturemod.NewSink(e.DB()), fakeAuthority{}, newTestKeyvault(t, e))
 	registry.Register(&grantingFake{granted: []string{"Mail.Read"}})
@@ -60,7 +60,7 @@ func listedAnswer(ctx context.Context, t *testing.T, registry *capturemod.Regist
 
 func TestAMailboxStartsWithNoAnswerOfItsOwn(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, owner := connectedMailbox(t, e)
 
 	// A freshly connected mailbox follows the tenant default, and says so by
@@ -73,7 +73,7 @@ func TestAMailboxStartsWithNoAnswerOfItsOwn(t *testing.T) {
 
 func TestAMailboxKeepsItsOwnSignatureAnswer(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, owner := connectedMailbox(t, e)
 
 	off := false
@@ -95,7 +95,7 @@ func TestAMailboxKeepsItsOwnSignatureAnswer(t *testing.T) {
 
 func TestAMailboxCanHandTheQuestionBackToTheTenantDefault(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, owner := connectedMailbox(t, e)
 
 	on := true
@@ -112,7 +112,7 @@ func TestAMailboxCanHandTheQuestionBackToTheTenantDefault(t *testing.T) {
 
 func TestSettingSignatureEnrichmentAuditsTheChange(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, owner := connectedMailbox(t, e)
 
 	off := false
@@ -144,7 +144,7 @@ func TestSettingSignatureEnrichmentAuditsTheChange(t *testing.T) {
 
 func TestSettingSignatureEnrichmentRefusesAMailboxTheCallerHasNot(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry := capturemod.NewRegistry(e.DB(), capturemod.NewSink(e.DB()), fakeAuthority{}, newTestKeyvault(t, e))
 	registry.Register(&grantingFake{granted: []string{"Mail.Read"}})
 	caller := humanWithScopes(e, e.Rep1, []principal.Scope{principal.ScopeRead})

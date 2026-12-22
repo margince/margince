@@ -85,7 +85,7 @@ Also called: approval failed, approved but nothing happened, retry an approval.
 ### Who approves agent actions?
 An agent action in Margince is approved by the colleague the agent acts for, or by a colleague who could have made the same change. You only see approvals whose target you can see and whose effect you could carry out. No agent may approve a proposal staged for somebody else, or a send it proposed itself. An agent running on a schedule, with nobody watching, approves nothing, and every message it would send waits for you. An administrator has no override past their own permissions. In a chat with your AI assistant, it asks you there instead, unless the change cannot be undone.
 
-Two kinds are the exception. Only the colleague who made a promise read from mail or a meeting may answer it. Only the colleague whose mailbox a new sender wrote to may answer **Add contact from mail**.
+Three kinds are the exception. Only the colleague who made a promise read from mail or a meeting may answer it. Only the colleague whose mailbox a new sender wrote to may answer **Add contact from mail**. Only a mailbox's owner or stand-in may answer a request to share its email. See [Ask a colleague to share an email](ask-a-colleague-to-share-an-email.md).
 Also called: approver, who signs off, permission to approve.
 
 ### Who is told about an approval?
@@ -101,9 +101,9 @@ The email goes out about three minutes after the approval is staged. Approvals w
 Also called: approval email, decision needed, who gets notified, approval notice.
 
 ### Who is asked about a promise read from mail or a meeting?
-A promise one of your colleagues made goes only to that colleague, as their task or as a request they confirm. Nobody else can see, answer or be told about it. A colleague who was invited and has not signed in yet counts: the task or request waits for them, and a request waits 30 days.
+A promise one of your colleagues made goes only to that colleague, as their task or as a request they confirm. Nobody else can see, answer or be told about it. A colleague who was invited and has not signed in yet counts: the task or request waits for them, and a request waits 30 days. The card ranks as work a customer waits on only when the promise was made to a contact outside your company. It shows **Promised by** only when Margince knows who made it. A source line from a note written by AI starts with "AI summary:".
 
-When Margince cannot give the promise to the colleague who made it, it asks nobody. That happens when nobody is named, the colleague has left, or the promise is in mail only another colleague may read. The promise then stays on the contact's record.
+When Margince cannot give the promise to the colleague who made it, it asks nobody. That happens when nobody is named, the colleague has left, or the promise is in mail only another colleague may read. The promise then stays on the contact's record. **Create task** adds a task with this text for the colleague named on the card. **Reject** removes the card, and the same quote is not proposed again. The edit button changes the text or the owner first, and **Approval detail** shows who asked and why you can decide.
 
 To keep such a promise yourself, press **I’ll take this** beside it on the contact's record. It becomes your task, and the record shows that you took it and when. Only one colleague can take a promise, and Margince names whoever was first. Opening or reading a promise never takes it. Mail private to another colleague is theirs alone to take. Margince refuses, and says why, a promise from mail that reaches more than one company or was added by hand to a thread.
 
@@ -111,7 +111,7 @@ The email for such a request names the deal or company and the mail or meeting i
 Also called: commitment, promise task, promised by, who owns this promise, take over a promise.
 
 ### How do I ask a colleague for edit access to their record?
-To change a contact, company, lead, deal or project a colleague owns, press **Ask … for edit access**, which names the owner. It is in the **View only** chip under the record's name, and under **Access** in the record's **Ownership** details.
+To change a contact, company, lead, deal or project a colleague owns, press **Ask … for edit access**, which names the owner. It is in the **View only** chip under the record's name.
 The request waits on the owner's **Worklist** for 7 days. Only the owner can answer it, and their agent can decline it but not accept it.
 
 If the owner approves, the record is shared with you for writing, and the owner stays its owner. A notice tells you when the owner approves or declines and when the request runs out. After a decline the same owner is not asked again; if the record changes owner, you can ask the new one. **Withdraw edit access request** in the same place takes it back.

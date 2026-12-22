@@ -13,8 +13,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import type { CreateFieldOption } from "../../components/create.fields";
 import { armHoverIntent } from "../../design-system/hoverintent-testing";
+import { cellShows } from "../../design-system/listgrid.marks";
 import { type ListColumn, ListTable } from "../../design-system/listtable";
-import { LocaleProvider, useT } from "../../i18n";
+import { crowdedOut } from "../../design-system/listtable.sizes";
+import { UTC_ZONE } from "../../format/timezone";
+import { LocaleProvider, translate, useT } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { useCompanyZone } from "../../lib/companyzone";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
@@ -61,7 +64,7 @@ function Cell({
   );
   if (!column) throw new Error(`no ${columnKey} column`);
   onColumn(column);
-  return <div data-testid="cell">{column.cell(row)}</div>;
+  return <div data-testid="cell">{cellShows(column, row, "table")}</div>;
 }
 
 // A reader who may open companies, so a linked company is named by its own name.
@@ -119,6 +122,18 @@ describe("the lead table's columns", () => {
     expect(screen.getByTestId("cell").textContent).toBe("New");
   });
 
+  it("mark a colleague's test in the status cell and in the phone row's words", () => {
+    const test = { ...lead, colleague_test_at: "2026-06-02T00:00:00Z" };
+    const column = renderCell("status", test);
+    expect(screen.getByTestId("cell").textContent).toBe(
+      `New${englishCopy["lead.colleagueTest"]}`,
+    );
+    expect(column.folded?.(test)).toBe(
+      `New · ${englishCopy["lead.colleagueTest"]}`,
+    );
+    expect(column.folded?.(lead)).toBe("New");
+  });
+
   it("order the signal by the next step's due day, and say so", () => {
     const column = renderCell("nextTask");
     expect(column.sort).toBe("next_task_due_at");
@@ -170,17 +185,35 @@ describe("the lead table's columns", () => {
     ).not.toBeNull();
   });
 
+  // The wire drops a linked company the reader cannot open. So an empty cell
+  // may hide one, and never tells a screen reader there is none.
+  it("say no company the reader can see, never Not set, for an empty company", () => {
+    renderCell("company", { ...lead, company_name: null });
+    const cell = screen.getByTestId("cell");
+    expect(cell).toHaveTextContent(englishCopy["lead.company.noneVisible"]);
+    expect(cell).not.toHaveTextContent(englishCopy["field.unset"]);
+    expect(cell).not.toHaveTextContent(englishCopy["state.withheld"]);
+  });
+
   it("name the lead beside its monogram, with no company after it", () => {
     renderCell("name");
     const cell = screen.getByTestId("cell");
     expect(cell.querySelector(".avatar")).toHaveTextContent("AE");
-    expect(cell).toHaveTextContent(/^AEAnna Example$/);
+    expect(cell.querySelector(".avatar-row")).toHaveTextContent(
+      /^AEAnna Example$/,
+    );
+    expect(screen.getByRole("time")).toHaveAttribute(
+      "datetime",
+      lead.created_at,
+    );
   });
 
   it("draw no letters for a lead with neither name nor address", () => {
     renderCell("name", { ...lead, full_name: null, email: null });
     const cell = screen.getByTestId("cell");
-    expect(cell).toHaveTextContent(/^Unnamed lead$/);
+    expect(cell.querySelector(".avatar-row")).toHaveTextContent(
+      /^Unnamed lead$/,
+    );
     expect(cell.querySelector(".avatar")).toBeEmptyDOMElement();
   });
 
@@ -295,7 +328,7 @@ describe("the referring partner column", () => {
 });
 
 describe("the lead score cell", () => {
-  it("shows the score alone, described by its reason, with no tab stop", () => {
+  it("keeps the score on one line, its dimension and reason in the tip", () => {
     renderCell("score", {
       ...lead,
       score: 72,
@@ -303,11 +336,10 @@ describe("the lead score cell", () => {
     });
     const score = screen.getByText("72").closest(".readonly-value");
     if (!(score instanceof HTMLElement)) throw new Error("no score anchor");
-    expect(score).toHaveAccessibleDescription("Decision-maker title");
+    expect(score).toHaveAccessibleDescription("Fit · Decision-maker title");
     expect(score).not.toHaveAttribute("tabindex");
-    expect(
-      screen.getByText(englishCopy["lead.factor.decision_maker_title"]),
-    ).not.toBeVisible();
+    expect(screen.getByText("Fit · Decision-maker title")).not.toBeVisible();
+    expect(screen.getByTestId("cell").querySelector(".lt-gloss")).toBeNull();
   });
 
   it("raises the reason as a tip once the pointer settles on the score", async () => {
@@ -316,6 +348,35 @@ describe("the lead score cell", () => {
     renderCell("score", { ...lead, score: 12 });
     await user.hover(screen.getByText("12"));
     expect(await screen.findByRole("tooltip")).toHaveTextContent("No signals");
+  });
+
+  // No factor on record and a 0 read alike as a number; only a factor makes it a score.
+  it("marks a score no signal stands behind as not set", () => {
+    const column = renderCell("score", { ...lead, score: 0 });
+    expect(column.cell({ ...lead, score: 0 })).toBeNull();
+    const cell = screen.getByTestId("cell");
+    expect(cell).toHaveTextContent(englishCopy["field.unset"]);
+    expect(cell.querySelector(".badge")).toBeNull();
+  });
+
+  it("keeps a computed 0 its factors net to, and a 0 set by hand", () => {
+    renderCell("score", {
+      ...lead,
+      score: 0,
+      score_reason: "low_intent_source",
+    });
+    expect(
+      screen.getByTestId("cell").querySelector(".badge"),
+    ).toHaveTextContent(/^0$/);
+    cleanup();
+    renderCell("score", {
+      ...lead,
+      score: 0,
+      score_override_reason: "Bought from a competitor last week.",
+    });
+    expect(
+      screen.getByTestId("cell").querySelector(".badge"),
+    ).toHaveTextContent(/^0$/);
   });
 });
 
@@ -349,8 +410,9 @@ describe("the lead table's default columns", () => {
     ).toEqual([
       "Name",
       "Company",
-      "Score",
+      "Potential",
       "Status",
+      "Assessment",
       "Signal",
       "Owner",
       "Created",
@@ -423,7 +485,28 @@ describe("a lead's row on a phone", () => {
     renderTable([{ ...lead, company_name: null }]);
     const row = await phoneRowOf("Anna Example");
     expect(row.caption).toEqual(["New"]);
+    expect(row.end).toEqual([]);
     expect(row.row).not.toHaveTextContent(englishCopy["lead.noNextTask"]);
+  });
+
+  it("reads the status and the assessment as words among the facts", async () => {
+    stubWindowWidth(390);
+    renderTable([
+      {
+        ...lead,
+        assessment_status: "review",
+        next_task_subject: "Follow up with the new lead",
+      },
+    ]);
+    const row = await phoneRowOf("Anna Example");
+    expect(row.caption).toEqual([
+      "Northwind Traders",
+      "New",
+      englishCopy["lead.assessment.review"],
+      "Follow up with the new lead",
+    ]);
+    const caption = row.row.querySelector('td[data-phone="caption"]');
+    expect(caption?.querySelector(".badge, .cell-stack")).toBeNull();
   });
 
   it("names a linked company as words, not as a second link in the row", async () => {
@@ -451,5 +534,90 @@ describe("a lead's row on a phone", () => {
     stubWindowWidth(1440);
     renderTable([lead]);
     expect(screen.queryByRole("columnheader", { name: "Due date" })).toBeNull();
+  });
+});
+
+describe("the lead's assessment", () => {
+  it("keeps an outbound prospect in its list when a first reply is due", () => {
+    renderCell("assessment", {
+      ...lead,
+      lead_flow: "outbound",
+      reply_due: true,
+      assessment_status: "review",
+    });
+    expect(screen.getByTestId("cell")).toHaveTextContent(
+      englishCopy["lead.replyDue"],
+    );
+  });
+
+  it("keeps delivery failures visible despite a reply flag", () => {
+    renderCell("assessment", {
+      ...lead,
+      reply_due: true,
+      assessment_status: "delivery_failed",
+    });
+    expect(screen.getByTestId("cell")).toHaveTextContent(
+      englishCopy["lead.assessment.failed"],
+    );
+  });
+
+  it("has a column of its own, apart from the stage and the reason", () => {
+    const row: Lead = {
+      ...lead,
+      assessment_status: "waiting",
+      assessment_reason: "The team sent the requested quote.",
+    };
+    renderCell("status", row);
+    expect(screen.getByTestId("cell").textContent).toBe("New");
+    cleanup();
+    renderCell("assessment", row);
+    expect(screen.getByTestId("cell").textContent).toBe(
+      englishCopy["lead.assessment.waiting"],
+    );
+    cleanup();
+    renderCell("nextTask", row);
+    expect(screen.getByTestId("cell").textContent).toBe(
+      "The team sent the requested quote.",
+    );
+  });
+
+  it("leaves the signal one line: a promised task, not the word over it", () => {
+    renderCell("nextTask", {
+      ...lead,
+      assessment_status: "waiting",
+      next_task_subject: "Send the diagram",
+    });
+    const cell = screen.getByTestId("cell");
+    expect(cell.textContent).toBe("Send the diagram");
+    expect(cell.querySelector(".cell-stack, .badge")).toBeNull();
+  });
+
+  it("marks a lead with none, and a closed lead, as not set", () => {
+    renderCell("assessment");
+    expect(screen.getByTestId("cell")).toHaveTextContent(
+      englishCopy["field.unset"],
+    );
+    cleanup();
+    renderCell("assessment", {
+      ...lead,
+      assessment_status: "review",
+      archived_at: "2026-07-01T00:00:00Z",
+    });
+    expect(screen.getByTestId("cell")).toHaveTextContent(
+      englishCopy["field.unset"],
+    );
+  });
+
+  // The other default columns' minimums sum to 910px: there the table still fits unscrolled.
+  it("gives way first when the default columns would not fit", () => {
+    const columns = leadColumns(
+      (key) => translate("en", key),
+      "en",
+      UTC_ZONE,
+      undefined,
+    );
+    // The signal counts the 180px its short values take before the name grows.
+    expect(crowdedOut(columns, 950)).toEqual(["assessment"]);
+    expect(crowdedOut(columns, 1070)).toEqual([]);
   });
 });

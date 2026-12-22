@@ -53,7 +53,7 @@ func TestARestoredIdentityComesBackAsItWas(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e
 	store := capturemod.NewOwnerIdentityStore(e.DB())
-	seat := seatContext(e, e.Rep1)
+	seat := seatContext(e.Rep1)
 	original := declareAndWithdraw(seat, t, store, ownerAlias)
 
 	restored, err := store.RestoreRemoval(seat, original.ID)
@@ -79,9 +79,9 @@ func TestOnlyTheSeatThatWithdrewCanRestore(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e
 	store := capturemod.NewOwnerIdentityStore(e.DB())
-	original := declareAndWithdraw(seatContext(e, e.Rep1), t, store, ownerAlias)
+	original := declareAndWithdraw(seatContext(e.Rep1), t, store, ownerAlias)
 
-	if _, err := store.RestoreRemoval(seatContext(e, e.Rep3), original.ID); !errors.Is(err, apperrors.ErrNotFound) {
+	if _, err := store.RestoreRemoval(seatContext(e.Rep3), original.ID); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("a colleague restoring Rep1's withdrawal → %v, want not-found", err)
 	}
 }
@@ -91,7 +91,7 @@ func TestARestoreOfAnAddressDeclaredAgainConflicts(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e
 	store := capturemod.NewOwnerIdentityStore(e.DB())
-	seat := seatContext(e, e.Rep1)
+	seat := seatContext(e.Rep1)
 	original := declareAndWithdraw(seat, t, store, ownerAlias)
 	if _, err := store.Add(seat, capturemod.IdentityKindAddress, ownerAlias); err != nil {
 		t.Fatalf("declaring the alias again: %v", err)
@@ -108,7 +108,7 @@ func TestARestoreAfterALaterWithdrawalHasMovedOn(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e
 	store := capturemod.NewOwnerIdentityStore(e.DB())
-	seat := seatContext(e, e.Rep1)
+	seat := seatContext(e.Rep1)
 	first := declareAndWithdraw(seat, t, store, ownerAlias)
 	second := declareAndWithdraw(seat, t, store, ownerAlias)
 
@@ -125,7 +125,7 @@ func TestAWithdrawalPastItsUndoIsPurged(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e
 	store := capturemod.NewOwnerIdentityStore(e.DB())
-	seat := seatContext(e, e.Rep1)
+	seat := seatContext(e.Rep1)
 	original := declareAndWithdraw(seat, t, store, ownerAlias)
 	expireWithdrawals(t, env)
 
@@ -144,7 +144,7 @@ func TestAWithdrawnLearnedAliasIsNotLearnedAgain(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e
 	store := capturemod.NewOwnerIdentityStore(e.DB())
-	seat := seatContext(e, e.Rep1)
+	seat := seatContext(e.Rep1)
 	learned := learnAlias(t, env, store)
 	if err := store.Remove(seat, learned); err != nil {
 		t.Fatalf("withdrawing the learned alias: %v", err)
@@ -168,7 +168,7 @@ func learnAlias(t *testing.T, env captureEnv, store *capturemod.OwnerIdentitySto
 	env.sync(t,
 		deliveredMail(forwardingAlias, "", "buyer@customer.example", "learn-1@customer.example"),
 		deliveredMail(forwardingAlias, "", "other@customer.example", "learn-2@customer.example"))
-	listed, err := store.List(seatContext(env.e, env.e.Rep1))
+	listed, err := store.List(seatContext(env.e.Rep1))
 	if err != nil {
 		t.Fatalf("listing the seat's addresses: %v", err)
 	}
@@ -187,7 +187,7 @@ func TestUndoingTheWithdrawalOfALearnedAliasLiftsItsRefusal(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
 	store := capturemod.NewOwnerIdentityStore(env.e.DB())
-	seat := seatContext(env.e, env.e.Rep1)
+	seat := seatContext(env.e.Rep1)
 	learned := learnAlias(t, env, store)
 	if err := store.Remove(seat, learned); err != nil {
 		t.Fatalf("withdrawing the learned alias: %v", err)
@@ -206,7 +206,7 @@ func TestRestoringATypedAddressKeepsALearnedAliasRefused(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
 	store := capturemod.NewOwnerIdentityStore(env.e.DB())
-	seat := seatContext(env.e, env.e.Rep1)
+	seat := seatContext(env.e.Rep1)
 	if err := store.Remove(seat, learnAlias(t, env, store)); err != nil {
 		t.Fatalf("withdrawing the learned alias: %v", err)
 	}

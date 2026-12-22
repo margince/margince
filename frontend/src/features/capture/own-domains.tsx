@@ -15,6 +15,7 @@ import {
   TextInput,
 } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { useFocusHandoff } from "../../design-system/focushandoff";
 import { Heading } from "../../design-system/heading";
@@ -382,9 +383,9 @@ function AddOwnDomainDialog({ onClose }: Readonly<{ onClose: () => void }>) {
         )}
       </form>
       <div className="actions">
-        <Button type="button" onClick={onClose}>
+        <DialogCancel type="button" onClose={onClose}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           type="submit"
           form={formId}

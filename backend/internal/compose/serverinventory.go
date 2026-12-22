@@ -82,6 +82,7 @@ type Server struct {
 	weeklyHandlers weekly.Handlers
 	// The day's one surface across approvals, dedupe and tasks. Named: briefs.Handlers claims the name.
 	attentionHandlers attention.Handlers
+	refreshReview     func(context.Context) error
 	magicHandlers     magic.Handlers
 	// magicService binds the undo judge to the reversal route's restore seam.
 	magicService *magic.Service
@@ -125,6 +126,7 @@ type Server struct {
 	recordReferenceHandlers
 	marginceChangeHandlers
 	ownershipRequestHandlers
+	mailShareHandlers
 	homeOutcomeHandlers
 	dealCommitmentHandlers
 	promiseTakeOverHandlers

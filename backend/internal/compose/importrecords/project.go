@@ -129,6 +129,7 @@ func (r projectRecord) birthOf(fields map[string]string, typed map[string]any, s
 		StartedAt:     dayFrom(fields, typed, ProjectStartedAt),
 		TargetEndDate: dayFrom(fields, typed, ProjectTargetEndDate),
 		CustomFields:  CustomFieldsFrom(fields, typed),
+		DealStatuses:  projects.OpenDealsOnly,
 	}
 	if name := Text(fields, ProjectName); name != nil {
 		in.Name = *name

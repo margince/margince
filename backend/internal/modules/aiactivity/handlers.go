@@ -122,6 +122,7 @@ func toWire(items []Item) []crmcontracts.AiActivityItem {
 			State:         crmcontracts.AiActivityItemState(item.State),
 			StartedAt:     item.StartedAt,
 			FinishedAt:    item.FinishedAt,
+			Recovered:     item.Recovered,
 			DegradeReason: item.DegradeReason,
 			Summary:       item.Summary,
 			SubjectLabel:  item.SubjectLabel,

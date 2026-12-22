@@ -5,6 +5,7 @@ import { useT } from "../i18n";
 import { isParagraphCommit } from "../lib/fieldcommit";
 import { isImeCommit } from "../lib/imecommit";
 import { Button, Modal } from "./atoms";
+import { DialogCancel } from "./dialogcancel";
 import { ErrorLine } from "./errorline";
 import { refuseUnreadableField } from "./formvalidity";
 import { Heading } from "./heading";
@@ -191,9 +192,9 @@ export function ConfirmModal({
             on its way to the server would leave the reader believing they
             stopped something they did not. */}
         <span className="actions-pair">
-          <Button onClick={onClose} disabled={pending}>
+          <DialogCancel onClose={onClose} disabled={pending}>
             {cancelLabel ?? t("create.cancel")}
-          </Button>
+          </DialogCancel>
           {/* The compound this dialog used to carry — `pending || confirmDisabled`
             — folded two unrelated facts into one attribute: a write in flight
             and a precondition the caller has not met. Split, each is drawn as

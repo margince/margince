@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
 	"github.com/margince/margince/backend/internal/modules/capture/gmail"
@@ -83,7 +84,7 @@ func gcalStub(t *testing.T, owner string) *httptest.Server {
 
 func TestGcalConnectorSyncsExternalMeetingAndSkipsInternal(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	const owner = "rep@ws.example"
 	stub := gcalStub(t, owner)
 
@@ -161,7 +162,7 @@ func TestGcalConnectorSyncsExternalMeetingAndSkipsInternal(t *testing.T) {
 // listConnectors / the fleet due-poll / disconnectConnector for the one gcal
 // connection: it lists connected, is paced out right after a sync, becomes due
 // again once the pacing clock passes, and after disconnect the poller skips it.
-func assertGcalConnectionSurface(grantCtx context.Context, e *integration.SearchEnv, t *testing.T, registry *capturemod.Registry, connID ids.UUID) {
+func assertGcalConnectionSurface(grantCtx context.Context, e *testworkspace.TwoTeams, t *testing.T, registry *capturemod.Registry, connID ids.UUID) {
 	t.Helper()
 	views, err := registry.Connections(grantCtx)
 	if err != nil {

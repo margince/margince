@@ -26,14 +26,9 @@ func WithEmailRowFacts(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activ
 	if err := stampChangeOverruled(ctx, tx, page); err != nil {
 		return err
 	}
-	parties, err := pageParties(ctx, tx, page)
-	if err != nil {
+	if err := withCorrespondents(ctx, tx, page); err != nil {
 		return err
 	}
-	if err := withMessageVoices(ctx, tx, page, parties); err != nil {
-		return err
-	}
-	applyCounterparties(page, parties)
 	if err := withMessageMoves(ctx, tx, page, asOf); err != nil {
 		return err
 	}
@@ -72,6 +67,18 @@ func WithEmailRowFacts(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activ
 		return err
 	}
 	return withCalendarChanges(ctx, tx, page)
+}
+
+func withCorrespondents(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+	parties, err := pageParties(ctx, tx, page)
+	if err != nil {
+		return err
+	}
+	if err := withMessageVoices(ctx, tx, page, parties); err != nil {
+		return err
+	}
+	applyCounterparties(page, parties)
+	return nil
 }
 
 // applyCounterparties names the far side on each readable email row. It uses
@@ -150,7 +157,7 @@ func withMessageMoves(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activi
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	wanted := arg(messages)
-	in, err := moveInputs(ctx, tx, arg, asOf)
+	in, err := moveInputs(ctx, arg, asOf)
 	if err != nil {
 		return err
 	}

@@ -124,7 +124,7 @@ func (s *Store) PreviewProjectCreationForActor(ctx context.Context, in CreatePro
 		}
 		// The creator's authority, because the create links the deal as them.
 		if out.DealID != nil {
-			if err := s.checkDeal(creatorCtx, tx, *out.DealID, out.CompanyID); err != nil {
+			if err := s.checkDeal(creatorCtx, tx, *out.DealID, out.CompanyID, out.DealStatuses); err != nil {
 				return err
 			}
 		}

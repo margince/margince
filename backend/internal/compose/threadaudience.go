@@ -14,6 +14,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -101,61 +102,110 @@ func (s *ThreadAudienceSetter) DecideFor(ctx context.Context, threadKey string, 
 	if err != nil {
 		return ThreadAudienceOutcome{}, err
 	}
-	if seat == ids.Nil {
-		seat = actor.UserID
-	}
 	var outcome ThreadAudienceOutcome
 	var anchor ids.UUID
+	var current string
 	err = withRetryingWorkspaceTx(ctx, s.pool, func(tx pgx.Tx) error {
-		outcome = ThreadAudienceOutcome{}
-
-		current, messages, every, err := ownedDecisionThread(ctx, tx, threadKey, seat, &anchor)
-		if err != nil {
-			return err
-		}
-		threadKey = current
-		if err := s.threads.DecideForSeat(ctx, tx, threadKey, share, seat); err != nil {
-			return err
-		}
-		if share {
-			if err := liftHoldsOnShareTx(ctx, tx, threadKey, seat, every); err != nil {
-				return err
-			}
-		}
-		if err := activities.RecomputeAudiencesTx(ctx, tx, asActivityIDs(every)); err != nil {
-			return err
-		}
-		outcome.Messages = len(messages)
-		if seat != actor.UserID {
-			if err := auditStandInDecision(ctx, tx, messages[0], seat, share); err != nil {
-				return err
-			}
-		}
-		// Import ownership does not grant access to every linked record.
-		readable, err := readableActivityIDsTx(ctx, tx, messages)
-		if err != nil {
-			return err
-		}
-		outcome.ActivityIDs = readable
-		held, err := othersHoldingTx(ctx, tx, messages, seat)
-		if err != nil {
-			return err
-		}
-		outcome.HeldByOthers = held
-		outcome.Shared = share && held == 0
-		return nil
+		var err error
+		outcome, current, err = s.decideTx(ctx, tx, actor, threadKey, share, seat, &anchor)
+		return err
 	})
 	if err != nil {
 		return ThreadAudienceOutcome{}, err
 	}
 	if outcome.Shared {
-		s.released.releaseThread(ctx, threadKey)
+		s.released.releaseThread(ctx, current)
 	}
 	return outcome, nil
 }
 
-// authorizeThreadDecision answers who may decide a thread's audience, and
-// returns the caller's own principal.
+// ThreadDecisionTarget names one thread of a batch and the seat whose hold
+// the decision changes: ids.Nil for the caller's own.
+type ThreadDecisionTarget struct {
+	ThreadKey string
+	Seat      ids.UUID
+}
+
+// ThreadBatchOutcome is what a batch reached. Decided holds an outcome per key
+// in request order; Skipped holds the keys the caller may not decide.
+// Unfinished holds the keys a failure kept the batch from reaching.
+type ThreadBatchOutcome struct {
+	Decided    []DecidedThread
+	Skipped    []string
+	Unfinished []string
+}
+
+// DecidedThread pairs a key as the caller named it with what deciding it did.
+type DecidedThread struct {
+	ThreadKey string
+	Outcome   ThreadAudienceOutcome
+}
+
+// MaxThreadBatch bounds one batch, so a request holds the API for seconds at most.
+const MaxThreadBatch = 200
+
+// DecideMany is DecideFor over each target in turn, one transaction each, so a
+// thread that cannot be decided never undoes the others. A not-found thread is
+// skipped where the single decision would refuse it. Any other error stops
+// the batch and comes back with the outcome so far. The threads decided before
+// it stay decided, and the rest are listed as unfinished.
+func (s *ThreadAudienceSetter) DecideMany(ctx context.Context, targets []ThreadDecisionTarget, share bool) (ThreadBatchOutcome, error) {
+	if len(targets) == 0 || len(targets) > MaxThreadBatch {
+		return ThreadBatchOutcome{}, fmt.Errorf("name between 1 and %d threads: %w", MaxThreadBatch, apperrors.ErrInvalidArgument)
+	}
+	out := ThreadBatchOutcome{Decided: []DecidedThread{}, Skipped: []string{}, Unfinished: []string{}}
+	seen := make(map[ThreadDecisionTarget]bool, len(targets))
+	for i, target := range targets {
+		if seen[target] {
+			continue
+		}
+		seen[target] = true
+		outcome, err := s.DecideFor(ctx, target.ThreadKey, share, target.Seat)
+		switch {
+		case errors.Is(err, apperrors.ErrNotFound):
+			out.Skipped = append(out.Skipped, target.ThreadKey)
+		case err != nil:
+			out.Unfinished = unreachedKeys(targets[i:], seen, target)
+			return out, err
+		default:
+			out.Decided = append(out.Decided, DecidedThread{ThreadKey: target.ThreadKey, Outcome: outcome})
+		}
+	}
+	return out, nil
+}
+
+// unreachedKeys lists the failed target and every later one not already
+// decided, each once, in request order.
+func unreachedKeys(rest []ThreadDecisionTarget, seen map[ThreadDecisionTarget]bool, failed ThreadDecisionTarget) []string {
+	keys := []string{failed.ThreadKey}
+	for _, target := range rest[1:] {
+		if seen[target] {
+			continue
+		}
+		seen[target] = true
+		keys = append(keys, target.ThreadKey)
+	}
+	return keys
+}
+
+// DecideForInTx is DecideFor inside the caller's transaction, so a decision
+// commits or rolls back with the approval that asked for it. It answers the
+// thread key as it stands now. The caller runs ReleaseThread after its commit.
+func (s *ThreadAudienceSetter) DecideForInTx(ctx context.Context, tx pgx.Tx, threadKey string, share bool, seat ids.UUID) (ThreadAudienceOutcome, string, error) {
+	actor, err := authorizeThreadDecision(ctx, threadKey)
+	if err != nil {
+		return ThreadAudienceOutcome{}, "", err
+	}
+	var anchor ids.UUID
+	return s.decideTx(ctx, tx, actor, threadKey, share, seat, &anchor)
+}
+
+// ReleaseThread releases the contacts a shared thread was holding. It is the
+// step DecideFor takes after its commit, for a caller that decided in its own.
+func (s *ThreadAudienceSetter) ReleaseThread(ctx context.Context, threadKey string) {
+	s.released.releaseThread(ctx, threadKey)
+}
+
 func authorizeThreadDecision(ctx context.Context, threadKey string) (principal.Principal, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !actor.HumanOrItsAgent() || actor.UserID == ids.Nil {
@@ -194,6 +244,50 @@ func liftHoldsOnShareTx(ctx context.Context, tx pgx.Tx, threadKey string, seat i
 	return nil
 }
 
+func (s *ThreadAudienceSetter) decideTx(ctx context.Context, tx pgx.Tx, actor principal.Principal, threadKey string, share bool, seat ids.UUID, anchor *ids.UUID) (ThreadAudienceOutcome, string, error) {
+	if seat == ids.Nil {
+		seat = actor.UserID
+	}
+	var outcome ThreadAudienceOutcome
+	current, messages, every, err := ownedDecisionThread(ctx, tx, threadKey, seat, anchor)
+	if err != nil {
+		return outcome, "", err
+	}
+	threadKey = current
+	if err := s.threads.DecideForSeat(ctx, tx, threadKey, share, seat); err != nil {
+		return outcome, "", err
+	}
+	if share {
+		if err := liftHoldsOnShareTx(ctx, tx, threadKey, seat, every); err != nil {
+			return outcome, "", err
+		}
+	}
+	if err := activities.RecomputeAudiencesTx(ctx, tx, asActivityIDs(every)); err != nil {
+		return outcome, "", err
+	}
+	outcome.Messages = len(messages)
+	if seat != actor.UserID {
+		if err := auditStandInDecision(ctx, tx, messages[0], seat, share); err != nil {
+			return outcome, "", err
+		}
+	} else if err := activities.CompleteHolderReviewsTx(ctx, tx, *anchor, seat, nil); err != nil {
+		return outcome, "", err
+	}
+	// Import ownership does not grant access to every linked record.
+	readable, err := readableActivityIDsTx(ctx, tx, messages)
+	if err != nil {
+		return outcome, "", err
+	}
+	outcome.ActivityIDs = readable
+	held, err := othersHoldingTx(ctx, tx, messages, seat)
+	if err != nil {
+		return outcome, "", err
+	}
+	outcome.HeldByOthers = held
+	outcome.Shared = share && held == 0
+	return outcome, threadKey, nil
+}
+
 // readableActivityIDsTx keeps only the ids the caller may actually read.
 //
 // ActivityDiscoverClause is the weaker of the two activity gates and the one
@@ -230,63 +324,28 @@ func readableActivityIDsTx(ctx context.Context, tx pgx.Tx, ids0 []ids.UUID) ([]i
 	return out, rows.Err()
 }
 
-// othersHoldingTx counts the OTHER seats whose contribution still holds the
-// caller's OWN messages.
+// othersHoldingTx counts the other seats whose contribution still holds the
+// caller's own messages.
 //
-// It is what makes a share honest: an owner who shares a thread a colleague is
-// holding gets a 200 and a message that stayed private, and being told the
-// count is the difference between "the product ignored me" and "somebody else
-// has a say here too".
+// It counts over the activity ids the caller imported, never the thread key.
+// A key comes from a sender's header, so a count by it would read a membership
+// a held message hides.
 //
-// Over the activity ids the caller imported, NEVER over the thread key. A
-// thread key is the RFC822 References root taken verbatim from a sender's
-// header, so it is both guessable and forgeable, and the workspace shares one
-// namespace of them. Counting by thread key would walk messages the caller
-// never received — and a capture_import row is itself an arm of the audience
-// gate (platform/auth ActivityContentClause), so the count would read exactly
-// the membership a held message hides. A seat could then map which colleagues
-// are on which private conversations, one thread key at a time, without ever
-// reading a word of them.
-//
-// It is also the honest number: the caller is owed how many colleagues co-hold
-// THEIR messages, not how many hold a stranger's message that happens to carry
-// the same header value.
-//
-// Whether one row holds is activities' question, answered by the same
-// predicate the audience derivation runs (activities.ImportRowHolds). The
-// count and the recompute read the same rows, so a second spelling here is a
-// second answer, and the one time this had one they disagreed: the last owner
-// to share a two-mailbox message was told a colleague still held it while the
-// recompute opened it to the workspace.
+// Who holds is activities.HoldersTx, the answer the audience recompute uses.
+// Two spellings once disagreed, and a share was reported as held after it opened.
 func othersHoldingTx(ctx context.Context, tx pgx.Tx, messages []ids.UUID, user ids.UUID) (int, error) {
-	if len(messages) == 0 {
-		return 0, nil
-	}
-	// A shared mailbox holding the message is one holder too: its readers keep it closed.
-	rows, err := tx.Query(ctx, `
-		SELECT coalesce(i.user_id, i.connection_id), i.posture_at_import, i.verdict_status
-		  FROM capture_import i
-		 WHERE i.activity_id = ANY($1) AND (i.user_id IS NULL OR i.user_id <> $2)`,
-		messages, user)
+	holders, err := activities.HoldersTx(ctx, tx, messages)
 	if err != nil {
 		return 0, fmt.Errorf("compose: counting the seats still holding a thread: %w", err)
 	}
-	defer rows.Close()
-	holding := map[ids.UUID]struct{}{}
-	for rows.Next() {
-		var seat ids.UUID
-		var posture, status *string
-		if err := rows.Scan(&seat, &posture, &status); err != nil {
-			return 0, fmt.Errorf("compose: counting the seats still holding a thread: %w", err)
-		}
-		if activities.ImportRowHolds(posture, status) {
-			holding[seat] = struct{}{}
+	// A shared mailbox holding the message is one holder too: its readers keep it closed.
+	others := 0
+	for _, held := range holders {
+		if held.Seat == nil || *held.Seat != user {
+			others++
 		}
 	}
-	if err := rows.Err(); err != nil {
-		return 0, fmt.Errorf("compose: counting the seats still holding a thread: %w", err)
-	}
-	return len(holding), nil
+	return others, nil
 }
 
 // ownedDecisionThread locks the thread of anchor. It answers the current key,
@@ -320,9 +379,6 @@ func ownedDecisionThread(ctx context.Context, tx pgx.Tx, key string, seat ids.UU
 	return current, decided, all, nil
 }
 
-// auditRoleKey names the evidence field that says in what capacity the caller acted.
-const auditRoleKey = "role"
-
 // auditStandInDecision records a decision a stand-in made for a departed member.
 // The audit row names the member the caller acted for, on the first message the
 // decision reached. The import rows and the verdict stay the
@@ -334,6 +390,6 @@ func auditStandInDecision(ctx context.Context, tx pgx.Tx, first ids.UUID, member
 	}
 	_, err := storekit.AuditEventWithEvidence(ctx, tx, "update", "activity", first,
 		map[string]any{"thread_decision": decision},
-		map[string]any{"acting_for_user": member, auditRoleKey: "mail_stand_in"})
+		map[string]any{"acting_for_user": member, "role": "mail_stand_in"}) //nolint:goconst // an evidence key, not a shared name
 	return err
 }

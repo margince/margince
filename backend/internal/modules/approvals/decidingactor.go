@@ -60,7 +60,7 @@ var sendingKinds = map[string]bool{
 // an agent reading it could be steered by. None is delegated to a credential.
 var humanAcceptedKinds = map[string]bool{
 	approvalsubject.KindOwnershipTransfer: true, approvalsubject.KindEmployerChange: true,
-	approvalsubject.KindEditAccess: true,
+	approvalsubject.KindEditAccess: true, approvalsubject.KindMailShare: true,
 }
 
 // ReleaseSends reports whether APPROVING this kind puts a message on the wire at

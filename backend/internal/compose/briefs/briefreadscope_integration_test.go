@@ -17,17 +17,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestBriefReadServesAReassignedDealLikeTheDealReadDoes(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	// A team-scoped rep, not the all-scope fixture: an unbounded principal
 	// renders no clause at all and would prove nothing about either read.
-	rep := b.As(b.Rep1, []ids.UUID{b.Team1}, integration.RepPerms)
+	rep := b.As(b.Rep1, []ids.UUID{b.Team1}, testworkspace.RepPerms)
 
 	run, err := b.engine.SnapshotRun(rep, briefClock)
 	if err != nil {

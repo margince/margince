@@ -711,6 +711,8 @@ export interface components {
             name: string;
             /** @description Whether this pipeline is the workspace default. */
             is_default: boolean;
+            /** @description The template that names deals Margince opens in this pipeline. Absent when none is set. */
+            deal_name_template?: string;
             /** @description The pipeline's initial stages, in the order created. */
             stages: components["schemas"]["PublicEventPipelineCreatedStage"][];
         };
@@ -1100,6 +1102,8 @@ export interface components {
             commitment_admissions_changed?: boolean;
             /** @description The request's settlement verdict, or the ask to judge it again, changed; fetch the request through its normal access gate. */
             request_settlement_changed?: boolean;
+            /** @description Who took part in the call or meeting changed. The names are not carried; fetch the activity through its normal access gate. */
+            participants_changed?: boolean;
             /** @description The calendar invite's own description changed. An attendee who said they were ready is asked to confirm again. The description is not carried. */
             agenda_changed?: boolean;
             /** @description True when explicit request acceptance restores an archived unfinished reminder. */
@@ -1490,7 +1494,7 @@ export interface components {
             /** @description The delivery report's stated reason, bounded and safe to show an operator; empty when the report carried none. */
             reason?: string;
         };
-        /** @description Payload for engagement.reply (CAP-FORMULA-1). An inbound message in a thread where we already wrote outbound is a reply. It feeds the engagement signal scoring (capture/sinkreply.go's emitReply). */
+        /** @description Payload for engagement.reply (CAP-FORMULA-1). A human message in a thread where we already wrote outbound is a reply. It feeds the engagement signal scoring (capture/sinkreply.go's emitReply). */
         PublicEventEngagementReply: {
             /**
              * Format: uuid

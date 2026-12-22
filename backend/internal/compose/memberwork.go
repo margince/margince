@@ -153,6 +153,9 @@ func (s memberWork) Retire(ctx context.Context, tx pgx.Tx, source ids.UUID, targ
 	if err := assignments.ArchiveRetiredMemberAssignmentsTx(ctx, tx, source); err != nil {
 		return err
 	}
+	if err := assignments.EndAutomaticMemberAssignmentsOnRemovalTx(ctx, tx, source); err != nil {
+		return err
+	}
 	before, err := s.Inspect(ctx, tx, source, target, true)
 	if err != nil {
 		return err

@@ -3,20 +3,9 @@
 
 package auth
 
-// The activity_link visibility rules. An activity has no owner of its own —
-// its free-text inherits the sensitivity of the records it attaches to — so
-// two different questions are answered from the same disjunction, and both
-// live here so they cannot drift apart (ADR-0054 §8: scope policy has
-// exactly one spelling).
-//
-//   - MAY I READ THIS ACTIVITY: yes if ANY of its links points at a record
-//     I can see (ActivityDiscoverClause, inheritedscope.go), and MAY I
-//     READ IT when its audience is limited (ActivityContentClause).
-//   - MAY I BE TOLD WHAT IT IS ABOUT: per link, because the any-link answer
-//     above does not license disclosing the other records it touches.
-//   - MAY I POINT A LINK AT THIS RECORD: EnsureLinkTarget, the write-side
-//     question, which the FK cannot answer because it is checked as the table
-//     owner and carries no row scope at all.
+// One visible link can make an activity discoverable. Its audience still
+// limits who can read the content, and each target needs its own visibility
+// check. A foreign key alone cannot enforce the caller's scope on a new link.
 
 import (
 	"context"
@@ -44,22 +33,9 @@ const (
 	projectIDColumn = "project_id"
 )
 
-// LinkTargetVisibleClause answers, for ONE activity_link row, whether the
-// record it points at is visible under the caller's row scope. An empty
-// string means a caller for whom every target is visible — which, since
-// contact and company carry capture privacy, is the system principal
-// alone.
-//
-// It exists because "may I read this activity" and "may I be told what this
-// activity is about" are different questions. The activity gate above is an
-// ANY-link rule: an activity reachable through one visible contact is
-// readable in full. Projecting its link rows back to the client would then
-// hand over the ids of the OTHER records it touches — a colleague's deal,
-// say — which the caller may not read. So the projection carries its own
-// per-row predicate, built from the same disjunction the gate uses, because
-// scope policy has exactly one spelling (ADR-0054 §8).
-//
-// alias names the activity_link table in the caller's query.
+// LinkTargetVisibleClause filters individual links so a visible contact
+// cannot expose a colleague's deal on the same activity. The alias names
+// activity_link. An empty clause means every target is visible.
 func LinkTargetVisibleClause(ctx context.Context, alias string, arg func(any) int) (string, error) {
 	return linkTargetClause(ctx, alias, arg, everyLinkTarget)
 }
@@ -139,13 +115,18 @@ func linkTargetArm(alias, column, table, probe, predicate string) string {
 		alias, column, table, probe, predicate)
 }
 
-// EnsureLinkTarget verifies a link's target exists, is live and is visible to
-// the caller. The foreign key carries no row scope, so a guessed id would
-// otherwise persist a link to a record the caller may not read.
-//
-// It takes FOR SHARE so an archive cannot commit between probe and insert.
-// Share conflicts with the archive but not with another reference.
+// EnsureLinkTarget gives a link write the same archive refusal as an edit.
+// A read of the same anchor must still answer not found.
 func EnsureLinkTarget(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {
+	if err := HoldLiveAnchor(ctx, tx, table, id); err != nil {
+		return ArchivedOrHidden(ctx, tx, table, id, err)
+	}
+	return nil
+}
+
+// HoldLiveAnchor hides archived and out-of-scope rows alike. FOR SHARE keeps
+// the anchor live until the caller finishes reading or linking it.
+func HoldLiveAnchor(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {
 	if recordkinds.IsExtensionName(table) {
 		return ensureExtensionRecord(ctx, tx, table, id, true)
 	}

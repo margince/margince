@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
@@ -118,6 +119,11 @@ func (s *Store) PreviewSend(ctx context.Context, origin SendOrigin, in PreviewSe
 		return SendPreview{}, errNoPreviewAuthority
 	}
 	links, err := origin.Resolve(ctx, s)
+	// An agent must read every link before staging a new message.
+	// Its preview cannot reveal a project that read would hide.
+	if !origin.isReply() && actsUnattended(ctx) && errors.Is(err, apperrors.ErrArchived) {
+		return SendPreview{}, linkRefusal(true, apperrors.ErrNotFound)
+	}
 	if err != nil {
 		return SendPreview{}, err
 	}

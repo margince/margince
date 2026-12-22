@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "de8e8be6883a8f66d6791b4cdeb38637aabceac003db4a913b54c0c3c291fba5"
+const JobContractHash = "1b919a39cb4769e3e348ec362631c28c82d899875cd2751772d2a2c8d48fa241"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -54,6 +54,7 @@ var specs = map[string]Spec{
 		Kind:        "agent_task_retention",
 		GoType:      "AgentTaskRetentionArgs",
 		Role:        Worker,
+		Retention:   true,
 		Queue:       "default",
 		Timeout:     TimeoutPolicy{Fixed: 5 * time.Minute},
 		MaxAttempts: 3,
@@ -89,7 +90,7 @@ var specs = map[string]Spec{
 		Timeout:     TimeoutPolicy{Fixed: 2 * time.Minute},
 		MaxAttempts: 1,
 		OptsOwner:   OptsArgs,
-		Cadence:     Cadence{Fixed: 1 * time.Minute},
+		Cadence:     Cadence{OnDemand: true},
 	},
 	"ai_price_sync_sweep": {
 		Kind:      "ai_price_sync_sweep",
@@ -109,7 +110,7 @@ var specs = map[string]Spec{
 		Timeout:     TimeoutPolicy{Fixed: 2 * time.Minute},
 		MaxAttempts: 1,
 		OptsOwner:   OptsArgs,
-		Cadence:     Cadence{Fixed: 1 * time.Minute},
+		Cadence:     Cadence{OnDemand: true},
 	},
 	"approval_expiry": {
 		Kind:        "approval_expiry",
@@ -262,7 +263,7 @@ var specs = map[string]Spec{
 		Queue:     "default",
 		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
 		OptsOwner: OptsCaller,
-		Cadence:   Cadence{Fixed: 10 * time.Second},
+		Cadence:   Cadence{OnDemand: true},
 	},
 	"capture_part_slim": {
 		Kind:         "capture_part_slim",
@@ -273,6 +274,17 @@ var specs = map[string]Spec{
 		OptsOwner:    OptsCaller,
 		Cadence:      Cadence{Fixed: 5 * time.Minute},
 		Registration: Registration{When: []string{"Blobstore"}},
+	},
+	"capture_retention": {
+		Kind:      "capture_retention",
+		GoType:    "CaptureRetentionArgs",
+		Role:      Worker,
+		Fleet:     true,
+		Retention: true,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 20 * time.Minute},
+		OptsOwner: OptsCaller,
+		Cadence:   Cadence{Fixed: 24 * time.Hour},
 	},
 	"capture_sync": {
 		Kind:           "capture_sync",
@@ -288,15 +300,15 @@ var specs = map[string]Spec{
 		Args:           []ArgField{{Name: "ConnectionID"}, {Name: "Provider", Scalar: true, Reason: "the connector family the connection belongs to (gmail, gcal). It selects the sync path before any row is read, so the job cannot resolve it from the connection it names without first knowing which connector owns that row. A member of a fixed set this build compiles, and a fact about a code path rather than about anyone."}},
 	},
 	"capture_trace_sweep": {
-		Kind:           "capture_trace_sweep",
-		GoType:         "CaptureTraceSweepArgs",
-		Role:           Worker,
-		Fleet:          true,
-		InboundCapture: true,
-		Queue:          "default",
-		Timeout:        TimeoutPolicy{Fixed: 5 * time.Minute},
-		OptsOwner:      OptsCaller,
-		Cadence:        Cadence{Fixed: 1 * time.Hour},
+		Kind:      "capture_trace_sweep",
+		GoType:    "CaptureTraceSweepArgs",
+		Role:      Worker,
+		Fleet:     true,
+		Retention: true,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 5 * time.Minute},
+		OptsOwner: OptsCaller,
+		Cadence:   Cadence{Fixed: 1 * time.Hour},
 	},
 	"captured_deal_refile": {
 		Kind:        "captured_deal_refile",
@@ -730,27 +742,6 @@ var specs = map[string]Spec{
 		Registration:   Registration{When: []string{"GmailRegistry.OffersGraph", "GraphWatch.NotificationURL"}},
 		Args:           []ArgField{{Name: "ConnectionID"}},
 	},
-	"home_advice_catchup": {
-		Kind:         "home_advice_catchup",
-		GoType:       "HomeAdviceCatchupArgs",
-		Role:         Worker,
-		Queue:        "default",
-		Timeout:      TimeoutPolicy{Fixed: 5 * time.Minute},
-		MaxAttempts:  3,
-		OptsOwner:    OptsArgs,
-		Cadence:      Cadence{Fixed: 24 * time.Hour},
-		Registration: Registration{When: []string{"StandingLineBrain"}},
-	},
-	"home_advice_rewrite": {
-		Kind:         "home_advice_rewrite",
-		GoType:       "HomeAdviceRewriteArgs",
-		Role:         Worker,
-		Queue:        "ai_capture",
-		Timeout:      TimeoutPolicy{Fixed: 4 * time.Minute},
-		OptsOwner:    OptsCaller,
-		Registration: Registration{When: []string{"StandingLineBrain"}},
-		Args:         []ArgField{{Name: "DealID"}},
-	},
 	"home_day_version_compact": {
 		Kind:      "home_day_version_compact",
 		GoType:    "HomeDayVersionCompactArgs",
@@ -765,6 +756,7 @@ var specs = map[string]Spec{
 		GoType:    "IdempotencyRetentionArgs",
 		Role:      Worker,
 		Fleet:     true,
+		Retention: true,
 		Queue:     "default",
 		Timeout:   TimeoutPolicy{Fixed: 5 * time.Minute},
 		OptsOwner: OptsCaller,
@@ -787,7 +779,7 @@ var specs = map[string]Spec{
 		Queue:     "default",
 		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
 		OptsOwner: OptsCaller,
-		Cadence:   Cadence{Fixed: 1 * time.Minute},
+		Cadence:   Cadence{OnDemand: true},
 	},
 	"import_undo": {
 		Kind:      "import_undo",
@@ -873,6 +865,7 @@ var specs = map[string]Spec{
 		Kind:        "mail_draft_retention",
 		GoType:      "MailDraftRetentionArgs",
 		Role:        Worker,
+		Retention:   true,
 		Queue:       "default",
 		Timeout:     TimeoutPolicy{Fixed: 5 * time.Minute},
 		MaxAttempts: 3,
@@ -934,6 +927,7 @@ var specs = map[string]Spec{
 		Kind:        "oauth_client_unused_sweep",
 		GoType:      "OAuthClientUnusedSweepArgs",
 		Role:        Worker,
+		Retention:   true,
 		Queue:       "default",
 		Timeout:     TimeoutPolicy{Fixed: 2 * time.Minute},
 		MaxAttempts: 3,
@@ -975,6 +969,7 @@ var specs = map[string]Spec{
 		Kind:        "privacy_request_proof_expiry",
 		GoType:      "RequestProofExpiryArgs",
 		Role:        Worker,
+		Retention:   true,
 		Queue:       "default",
 		Timeout:     TimeoutPolicy{Fixed: 5 * time.Minute},
 		MaxAttempts: 3,
@@ -1052,7 +1047,7 @@ var specs = map[string]Spec{
 		Queue:     "default",
 		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
 		OptsOwner: OptsCaller,
-		Cadence:   Cadence{Fixed: 1 * time.Minute},
+		Cadence:   Cadence{OnDemand: true},
 	},
 	"report_schedule_sweep": {
 		Kind:      "report_schedule_sweep",
@@ -1073,6 +1068,16 @@ var specs = map[string]Spec{
 		Timeout:   TimeoutPolicy{Fixed: 5 * time.Minute},
 		OptsOwner: OptsCaller,
 		Cadence:   Cadence{Fixed: 1 * time.Hour},
+	},
+	"routine_due": {
+		Kind:      "routine_due",
+		GoType:    "RoutineDueArgs",
+		Role:      Worker,
+		Fleet:     true,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 30 * time.Second},
+		OptsOwner: OptsCaller,
+		Cadence:   Cadence{Fixed: 1 * time.Minute},
 	},
 	"signal_scan": {
 		Kind:      "signal_scan",
@@ -1129,6 +1134,7 @@ var specs = map[string]Spec{
 		GoType:       "StoredObjectReapArgs",
 		Role:         Worker,
 		Fleet:        true,
+		Retention:    true,
 		Queue:        "default",
 		Timeout:      TimeoutPolicy{Fixed: 5 * time.Minute},
 		OptsOwner:    OptsCaller,
@@ -1272,7 +1278,7 @@ var specs = map[string]Spec{
 		FanOutUnit: FanOutBuild,
 		FanOutTo:   "voice_build",
 		OptsOwner:  OptsCaller,
-		Cadence:    Cadence{Fixed: 1 * time.Minute},
+		Cadence:    Cadence{OnDemand: true},
 	},
 	"waiting_horizon_refresh": {
 		Kind:        "waiting_horizon_refresh",

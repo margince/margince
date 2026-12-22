@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
+import { useAssignableUserOptions } from "../../components/assigneepicker";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
@@ -24,45 +25,108 @@ import {
 import type { HomeDealRow } from "../../lib/homedeals";
 import { homeDealsKey } from "../../lib/homedeals";
 import { useOpenTasks } from "../../lib/opentasks";
+import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
+import { conciseDealName } from "./daily.pipeline";
+import { checkLabel, colleague } from "./home.check";
+import { HomeForecast } from "./home.forecast";
 import { notRightNote } from "./home.notright";
 
-function DealTasks({
-  id,
+function taskDraft(
+  row: HomeDealRow,
+  check: string | undefined,
+  question: string | undefined,
+) {
+  const suggested =
+    row.sentence.made_by === "model" ? row.sentence.text.trim() : "";
+  const who = check && colleague(row);
+  if (who && check && question)
+    return {
+      subject: [check, conciseDealName(row.name)].join(" · "),
+      body: question,
+      assigneeId: who.id,
+      taskType: "review" as const,
+    };
+  const [headline, ...details] = suggested.split("\n");
+  return suggested
+    ? {
+        subject: headline && headline.length <= 120 ? headline : row.name,
+        body:
+          headline && headline.length <= 120
+            ? details.join("\n").trim()
+            : suggested,
+        aiAssisted: true,
+        taskType: "review" as const,
+      }
+    : undefined;
+}
+
+export function DealTasks({
+  row,
+  check = false,
+  question,
   open,
-}: Readonly<{ id: string; open: (id: string) => void }>) {
+}: Readonly<{
+  row: HomeDealRow;
+  check?: boolean;
+  question?: string;
+  open: (id: string) => void;
+}>) {
+  const id = row.id;
+  const viewer = useViewerId();
   const t = useT();
   const client = useQueryClient();
   const canRead = useCan("activity", "read");
   const canAdd = useCanWrite("activity", "create");
+  const recipient = check ? colleague(row) : undefined;
+  const { options } = useAssignableUserOptions(!!recipient && canAdd);
   const tasks = useOpenTasks("deal", canRead ? id : null);
   // A cached answer waits for this mount's first read, so a task added
   // elsewhere never shows Add task. A later read keeps an open form mounted.
   if (!canRead || !tasks.isSuccess) return null;
   if (tasks.isFetching && !tasks.isFetchedAfterMount) return null;
-  if (tasks.data.length)
-    return (
-      <>
-        {tasks.data.map((task) => (
-          <Button key={task.id} onClick={() => open(task.id)}>
-            {t("deal360.openTask")} · {task.subject}
-          </Button>
-        ))}
-      </>
-    );
-  return canAdd ? (
-    <LogActivityAction
-      entityType="deal"
-      entityId={id}
-      askedKind="task"
-      onLogged={() => {
-        client.invalidateQueries({ queryKey: homeDealsKey });
-        client.invalidateQueries({ queryKey: ["deal-status", id] });
-        client.invalidateQueries({ queryKey: ["activities", "deal", id] });
-      }}
-    />
-  ) : null;
+  const canPlan =
+    canAdd &&
+    (check
+      ? !!question &&
+        recipient &&
+        recipient.id !== viewer &&
+        options.some((option) => option.value === recipient.id) &&
+        !tasks.data.some(
+          (task) => task.assignee_id === recipient.id && task.body === question,
+        )
+      : tasks.data.length === 0);
+  return (
+    <>
+      {tasks.data.map((task) => (
+        <Button key={task.id} onClick={() => open(task.id)}>
+          {t("deal360.openTask")} · {task.subject}
+        </Button>
+      ))}
+      {canPlan && check && (
+        <small>{t("activity.audience.workspaceHint")}</small>
+      )}
+      {canPlan && (
+        <LogActivityAction
+          initialDraft={taskDraft(
+            row,
+            check ? checkLabel(row, t) : undefined,
+            question,
+          )}
+          about={row.name}
+          entityType="deal"
+          entityId={id}
+          askedKind="task"
+          onLogged={() => {
+            client.invalidateQueries({ queryKey: homeDealsKey });
+            client.invalidateQueries({ queryKey: ["deal-status", id] });
+            client.invalidateQueries({ queryKey: ["activities", "deal", id] });
+          }}
+        />
+      )}
+    </>
+  );
 }
 
 export function HomeDealDetail({
@@ -99,13 +163,14 @@ export function HomeDealDetail({
       {dealSentence(row, t) && (
         <p className="home-detail-say t-voice-lead">{dealSentence(row, t)}</p>
       )}
+      <HomeForecast row={row} />
       {refused && <p className="home-held-note">{refused}</p>}
       <div className="form-actions">
         <AppLink className="btn btn-primary" href={dealHref(row)}>
           {t("compose.why.openDeal")}
         </AppLink>
         {onOpenTask && readersOwn(row) && (
-          <DealTasks key={row.id} id={row.id} open={onOpenTask} />
+          <DealTasks key={row.id} row={row} open={onOpenTask} />
         )}
       </div>
       <dl className="home-detail-facts">
@@ -141,9 +206,12 @@ export function SentenceMadeBy({ row }: Readonly<{ row: HomeDealRow }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
   if (
+    !row.sentence.text ||
     !dealSentence(row, t) ||
     (row.source.email_excerpt && row.sentence.made_by === "rule") ||
-    (row.source.task_title && !row.pause_ends_at)
+    (row.source.task_title &&
+      !row.pause_ends_at &&
+      row.sentence.made_by === "rule")
   )
     return null;
   return (

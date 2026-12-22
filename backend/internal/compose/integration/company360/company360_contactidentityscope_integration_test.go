@@ -30,7 +30,7 @@ import (
 	"testing"
 
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -38,10 +38,10 @@ import (
 // seedIntroducibleContact puts one contact on one account with everything the
 // intro draft needs to write about them: an employment, a message they
 // authored, and a colleague who corresponds with them.
-func seedIntroducibleContact(t *testing.T, e *integration.Env, name string) (company, contact ids.UUID) {
+func seedIntroducibleContact(t *testing.T, e *recordfixture.Env) (company, contact ids.UUID) {
 	t.Helper()
 	company = e.SeedCompany(t, "Brandt GmbH", &e.Rep1)
-	contact = e.SeedContact(t, name, nil)
+	contact = e.SeedContact(t, "Ute Sommer", nil)
 	employ(t, e, contact, company, "Chief Financial Officer")
 	wrote(t, e, contact, company, "Re: Angebot", "We will review the scope this week.", 2)
 	e.WsExec(t, `INSERT INTO graph_interaction_edge
@@ -53,7 +53,7 @@ func seedIntroducibleContact(t *testing.T, e *integration.Env, name string) (com
 
 // draftIntro asks for the introduction the way the endpoint does, as whichever
 // seat the case is about.
-func draftIntro(as context.Context, t *testing.T, e *integration.Env, company, contact ids.UUID) (string, error) {
+func draftIntro(as context.Context, t *testing.T, e *recordfixture.Env, company, contact ids.UUID) (string, error) {
 	t.Helper()
 	svc := company360Service(e)
 	draft, err := svc.IntroRequestDraft(as, nil, nil, ids.CompanyID{UUID: company},
@@ -68,8 +68,8 @@ func draftIntro(as context.Context, t *testing.T, e *integration.Env, company, c
 // about, even naming them by id.
 func TestAnIntroDraftWillNotNameAColleaguesUnpromotedContact(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	company, contact := seedIntroducibleContact(t, e, "Ute Sommer")
+	e := recordfixture.Setup(t)
+	company, contact := seedIntroducibleContact(t, e)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, company360NoDealPerms)
 
 	body, err := draftIntro(rep, t, e, company, contact)
@@ -98,8 +98,8 @@ func TestAnIntroDraftWillNotNameAColleaguesUnpromotedContact(t *testing.T) {
 // the test above would still pass.
 func TestNotEvenAnAdminDraftsAboutAColleaguesUnpromotedContact(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	company, contact := seedIntroducibleContact(t, e, "Ute Sommer")
+	e := recordfixture.Setup(t)
+	company, contact := seedIntroducibleContact(t, e)
 
 	if _, err := draftIntro(e.Admin(), t, e, company, contact); err != nil {
 		t.Fatalf("the baseline draft was refused for an admin, so this fixture proves nothing: %v", err)
@@ -121,8 +121,8 @@ func TestNotEvenAnAdminDraftsAboutAColleaguesUnpromotedContact(t *testing.T) {
 // nothing else on this path would notice.
 func TestAnIntroDraftWillNotNameAnArchivedContact(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	company, contact := seedIntroducibleContact(t, e, "Ute Sommer")
+	e := recordfixture.Setup(t)
+	company, contact := seedIntroducibleContact(t, e)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, company360NoDealPerms)
 
 	if _, err := draftIntro(rep, t, e, company, contact); err != nil {

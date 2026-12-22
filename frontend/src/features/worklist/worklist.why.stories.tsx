@@ -186,3 +186,23 @@ export const RequestNotChecked: Story = {
     },
   },
 };
+
+/** A folded group names a few members, how many more it holds, and one Review button. */
+export const FoldedGroup: Story = {
+  args: {
+    item: row({
+      id: "domain_questions",
+      source: "batch",
+      category: "decisions",
+      level: 6,
+      consequence: "data_drifts",
+      because: [{ kind: "routine" }],
+      actions: [],
+      batch: {
+        key: "domain_questions",
+        count: 24,
+        sample: ["a.example", "b.example", "c.example"],
+      },
+    }),
+  },
+};

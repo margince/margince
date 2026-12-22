@@ -27,7 +27,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -48,11 +49,11 @@ func withSignalRead(base principal.Permissions) principal.Permissions {
 // graphRepPerms is the rep the 360 suite uses, plus the signal grant.
 // Team-scoped on purpose: an unbounded admin short-circuits every scope
 // clause, and the row-scope prune is the whole point of this suite.
-var graphRepPerms = withSignalRead(integration.AccountRepPerms)
+var graphRepPerms = withSignalRead(testworkspace.AccountRepPerms)
 
 // graphAdminPerms is the unbounded admin plus the signal grant, for the
 // shape tests where row scope is not what is under examination.
-var graphAdminPerms = withSignalRead(integration.AdminPerms)
+var graphAdminPerms = withSignalRead(testworkspace.AdminPerms)
 
 // graphNodeKinds counts the nodes of each kind, which is how a test states
 // "the contacts are gone" without depending on their order.
@@ -123,9 +124,9 @@ type oneHopFixture struct {
 // seedOneHop builds that account. The two-hop records are seeded here too: a
 // suite that only ever seeds what should appear cannot tell a one-hop walk
 // from a walk with no limit at all.
-func seedOneHop(t *testing.T, e *integration.Env) oneHopFixture {
+func seedOneHop(t *testing.T, e *recordfixture.Env) oneHopFixture {
 	t.Helper()
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 	f := oneHopFixture{
 		parent:   e.SeedCompany(t, "Holding", &e.Rep1),
 		company:  e.SeedCompany(t, "Acme", &e.Rep1),
@@ -157,7 +158,7 @@ func seedOneHop(t *testing.T, e *integration.Env) oneHopFixture {
 // parent and partner all arrive, and nothing two hops out does.
 func TestCompanyGraphCentresOnTheAccountAndWalksOneHop(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	f := seedOneHop(t, e)
 
 	graph, err := company360Service(e).Graph(e.As(e.Rep1, nil, graphAdminPerms),
@@ -249,7 +250,7 @@ func assertNoDanglingEdge(t *testing.T, graph crmcontracts.CompanyGraph) {
 // set either way.
 func TestCompanyGraphRelatedCapCountsCompaniesNotEdges(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 
@@ -310,7 +311,7 @@ func TestCompanyGraphRelatedCapCountsCompaniesNotEdges(t *testing.T) {
 // its parent's parent would invert the whole card.
 func TestCompanyGraphHierarchyEdgePointsParentToChild(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 
 	parent := e.SeedCompany(t, "Holding", &e.Rep1)
@@ -345,7 +346,7 @@ func TestCompanyGraphHierarchyEdgePointsParentToChild(t *testing.T) {
 // let the service's gates decide and hand back the assembled body.
 func TestCompanyGraphTransportServesAWorkspace(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	handlers := company360svc.NewHandlers(company360Service(e))
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, graphRepPerms)

@@ -26,7 +26,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -72,7 +73,7 @@ func attend(t *testing.T, owner *pgx.Conn, activity, contact ids.UUID) {
 
 // employ ties a contact to a company as a current employee, in the role
 // the graph draws them in.
-func employ(t *testing.T, e *integration.Env, contact, company ids.UUID, title string) {
+func employ(t *testing.T, e *recordfixture.Env, contact, company ids.UUID, title string) {
 	t.Helper()
 	e.WsExec(t, `INSERT INTO relationship (kind, contact_id, company_id, role, source, captured_by)
 		VALUES ('employment', $1, $2, $3, 'manual', 'human:x')`, contact, company, title)
@@ -80,7 +81,7 @@ func employ(t *testing.T, e *integration.Env, contact, company ids.UUID, title s
 
 // employAt ties a contact to a company. endedOn nil is a live employment;
 // a date ends it.
-func employAt(t *testing.T, e *integration.Env, contact, company ids.UUID, endedOn *time.Time) {
+func employAt(t *testing.T, e *recordfixture.Env, contact, company ids.UUID, endedOn *time.Time) {
 	t.Helper()
 	e.WsExec(t, `INSERT INTO relationship
 		(kind, contact_id, company_id, started_at, ended_at, source, captured_by)
@@ -88,7 +89,7 @@ func employAt(t *testing.T, e *integration.Env, contact, company ids.UUID, ended
 }
 
 // accountTimeline lists the account's timeline the way GET /activities does.
-func accountTimeline(ctx context.Context, t *testing.T, e *integration.Env, company ids.UUID, limit int, cursor string) ([]ids.UUID, string) {
+func accountTimeline(ctx context.Context, t *testing.T, e *recordfixture.Env, company ids.UUID, limit int, cursor string) ([]ids.UUID, string) {
 	t.Helper()
 	entityType := "company"
 	in := activities.ListActivitiesInput{EntityType: &entityType, EntityID: &company, Limit: &limit}
@@ -116,14 +117,14 @@ func containsActivity(got []ids.UUID, want ids.UUID) bool {
 // because the section is that list.
 func TestAccountTimelineReachesMailThroughItsContactsAndDeals(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	other := e.SeedCompany(t, "Globex", &e.Rep1)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	employee := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	employAt(t, e, employee, company, nil)
@@ -137,15 +138,15 @@ func TestAccountTimelineReachesMailThroughItsContactsAndDeals(t *testing.T) {
 	e.WsExec(t, `UPDATE deal SET company_id = $2 WHERE id = $1`, deal, company)
 
 	direct := accountMailAt(t, owner, e.WS, "direct", company360Clock.Add(-1*time.Hour))
-	integration.LinkToCompany(t, e, direct, company)
+	recordfixture.LinkToCompany(t, e, direct, company)
 	viaContact := accountMailAt(t, owner, e.WS, "via a current employee", company360Clock.Add(-2*time.Hour))
-	integration.LinkActivity(t, owner, viaContact, "contact", employee)
+	recordfixture.LinkActivity(t, owner, viaContact, "contact", employee)
 	viaDeal := accountMailAt(t, owner, e.WS, "via the deal", company360Clock.Add(-3*time.Hour))
-	integration.LinkActivity(t, owner, viaDeal, "deal", deal)
+	recordfixture.LinkActivity(t, owner, viaDeal, "deal", deal)
 	viaLeaver := accountMailAt(t, owner, e.WS, "via a former employee", company360Clock.Add(-4*time.Hour))
-	integration.LinkActivity(t, owner, viaLeaver, "contact", leaver)
+	recordfixture.LinkActivity(t, owner, viaLeaver, "contact", leaver)
 	viaStranger := accountMailAt(t, owner, e.WS, "via another account's contact", company360Clock.Add(-5*time.Hour))
-	integration.LinkActivity(t, owner, viaStranger, "contact", stranger)
+	recordfixture.LinkActivity(t, owner, viaStranger, "contact", stranger)
 
 	listed, _ := accountTimeline(rep, t, e, company, 25, "")
 	for _, want := range []struct {
@@ -203,12 +204,12 @@ func TestAccountTimelineReachesMailThroughItsContactsAndDeals(t *testing.T) {
 // attendee works somewhere else.
 func TestAccountTimelineReachesAMeetingThroughSomebodyInTheRoom(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	other := e.SeedCompany(t, "Globex", &e.Rep1)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	employee := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	employAt(t, e, employee, company, nil)
@@ -249,11 +250,11 @@ func TestAccountTimelineReachesAMeetingThroughSomebodyInTheRoom(t *testing.T) {
 // a colleague's capture-private contact.
 func TestTheAccountWalkDoesNotWidenTheCallersReadScope(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	// Both contacts work at the account; one is capture-private to Rep3.
 	mine := e.SeedContact(t, "My Contact", &e.Rep1)
@@ -263,9 +264,9 @@ func TestTheAccountWalkDoesNotWidenTheCallersReadScope(t *testing.T) {
 	employAt(t, e, theirs, company, nil)
 
 	visible := accountMailAt(t, owner, e.WS, "terms", company360Clock.Add(-1*time.Hour))
-	integration.LinkActivity(t, owner, visible, "contact", mine)
+	recordfixture.LinkActivity(t, owner, visible, "contact", mine)
 	hidden := accountMailAt(t, owner, e.WS, "confidential terms", company360Clock.Add(-2*time.Hour))
-	integration.LinkActivity(t, owner, hidden, "contact", theirs)
+	recordfixture.LinkActivity(t, owner, hidden, "contact", theirs)
 
 	listed, _ := accountTimeline(rep, t, e, company, 25, "")
 	if containsActivity(listed, hidden) {
@@ -285,11 +286,11 @@ func TestTheAccountWalkDoesNotWidenTheCallersReadScope(t *testing.T) {
 // duplicate and a duplicate is what shifts a keyset page boundary.
 func TestAccountTimelinePagesWithoutDuplicatesOrOmissions(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	employAt(t, e, contact, company, nil)
 
@@ -299,10 +300,10 @@ func TestAccountTimelinePagesWithoutDuplicatesOrOmissions(t *testing.T) {
 	for i := range 5 {
 		mail := accountMailAt(t, owner, e.WS, "thread", company360Clock.Add(-time.Duration(i+1)*time.Hour))
 		if i%2 == 0 {
-			integration.LinkToCompany(t, e, mail, company)
+			recordfixture.LinkToCompany(t, e, mail, company)
 		}
 		if i%2 == 1 || i == 2 {
-			integration.LinkActivity(t, owner, mail, "contact", contact)
+			recordfixture.LinkActivity(t, owner, mail, "contact", contact)
 		}
 		want = append(want, mail)
 	}
@@ -345,25 +346,25 @@ func TestAccountTimelinePagesWithoutDuplicatesOrOmissions(t *testing.T) {
 // "0 new" above three unread emails would stop trusting the marker.
 func TestSinceLastVisitCountsMailRolledUpThroughAContact(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	companyID := ids.From[ids.CompanyKind](company)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	employAt(t, e, contact, company, nil)
 
 	// Mail that arrived BEFORE the visit is not new; the ack pins the baseline
 	// at the read's own instant.
 	before := accountMailAt(t, owner, e.WS, "old thread", company360Clock.Add(-time.Hour))
-	integration.LinkActivity(t, owner, before, "contact", contact)
+	recordfixture.LinkActivity(t, owner, before, "contact", contact)
 	if _, err := svc.Acknowledge(rep, companyID); err != nil {
 		t.Fatalf("acknowledging the visit: %v", err)
 	}
 	after := accountMailAt(t, owner, e.WS, "new thread", company360Clock.Add(time.Hour))
-	integration.LinkActivity(t, owner, after, "contact", contact)
+	recordfixture.LinkActivity(t, owner, after, "contact", contact)
 
 	view, err := svc.Assemble(rep, companyID)
 	if err != nil {
@@ -388,25 +389,25 @@ func TestSinceLastVisitCountsMailRolledUpThroughAContact(t *testing.T) {
 // fortnight ago with no reply reads identically to one that just wrote to us.
 func TestLastTouchSeparatesWhoWroteLastAndWalksTheSameThreeLinks(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Scale Commerce", &e.Rep1)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	employee := e.SeedContact(t, "Christian Contact", &e.Rep1)
 	employAt(t, e, employee, company, nil)
 
 	// The newest inbound reaches the account only through its contact, which
 	// is how capture files real mail. The older one is filed on the account
 	// alone, so it moves neither clock: the clocks roll up the contacts'.
-	oldInbound := integration.AccountMailDirectedAt(t, owner, e.WS, "old reply", "inbound", company360Clock.Add(-90*time.Hour))
-	integration.LinkToCompany(t, e, oldInbound, company)
-	newInbound := integration.AccountMailDirectedAt(t, owner, e.WS, "their reply", "inbound", company360Clock.Add(-30*time.Hour))
-	integration.LinkActivity(t, owner, newInbound, "contact", employee)
-	integration.LinkActivitySender(t, owner, newInbound, employee)
-	outbound := integration.AccountMailDirectedAt(t, owner, e.WS, "our nudge", "outbound", company360Clock.Add(-2*time.Hour))
-	integration.LinkActivity(t, owner, outbound, "contact", employee)
+	oldInbound := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "old reply", "inbound", company360Clock.Add(-90*time.Hour))
+	recordfixture.LinkToCompany(t, e, oldInbound, company)
+	newInbound := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "their reply", "inbound", company360Clock.Add(-30*time.Hour))
+	recordfixture.LinkActivity(t, owner, newInbound, "contact", employee)
+	recordfixture.LinkActivitySender(t, owner, newInbound, employee)
+	outbound := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "our nudge", "outbound", company360Clock.Add(-2*time.Hour))
+	recordfixture.LinkActivity(t, owner, outbound, "contact", employee)
 
 	view, err := svc.Assemble(rep, ids.From[ids.CompanyKind](company))
 	if err != nil {
@@ -425,16 +426,16 @@ func TestLastTouchSeparatesWhoWroteLastAndWalksTheSameThreeLinks(t *testing.T) {
 // answer; an absent section would be the caller's.
 func TestLastTouchIsNullRatherThanZeroWhenNothingWasCaptured(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Silent Co", &e.Rep1)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	employee := e.SeedContact(t, "Quiet Contact", &e.Rep1)
 	employAt(t, e, employee, company, nil)
-	outbound := integration.AccountMailDirectedAt(t, owner, e.WS, "our first mail", "outbound", company360Clock.Add(-time.Hour))
-	integration.LinkActivity(t, owner, outbound, "contact", employee)
+	outbound := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "our first mail", "outbound", company360Clock.Add(-time.Hour))
+	recordfixture.LinkActivity(t, owner, outbound, "contact", employee)
 
 	view, err := svc.Assemble(rep, ids.From[ids.CompanyKind](company))
 	if err != nil {

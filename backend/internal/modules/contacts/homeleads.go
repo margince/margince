@@ -31,13 +31,19 @@ const homeLeadRows = 500
 
 // HomeLead is one open lead as Home draws it.
 type HomeLead struct {
-	ID      ids.UUID
-	Version int64
-	Name    string
-	Company *string
-	Status  string
-	Score   int
-	OwnerID *ids.UUID
+	ID               ids.UUID
+	Version          int64
+	Name             string
+	Company          *string
+	Title            *string
+	Status           string
+	AssessmentStatus string
+	UpcomingMeeting  *ids.UUID
+	LastActivityAt   *time.Time
+	LastCaptureAt    *time.Time
+	ActivityIDs      []ids.UUID
+	Score            int
+	OwnerID          *ids.UUID
 	// Source is the channel the lead arrived by, Origin the label of its origin.
 	Source    string
 	Origin    *string
@@ -53,16 +59,34 @@ type HomeLead struct {
 	Deadline  *time.Time
 	SLAState  *crmcontracts.LeadSlaState
 	// LastInboundAt and LastOutboundAt are the newest message each way.
-	LastInboundAt  *time.Time
-	LastOutboundAt *time.Time
+	SharedEmailAt        *time.Time
+	SharedEmailPrecision *crmcontracts.OccurredPrecision
+	FirstResponseAt      *time.Time
+	LastInboundAt        *time.Time
+	LastInboundPrecision *crmcontracts.OccurredPrecision
+	InboundIDs           []ids.UUID
+	LastOutboundAt       *time.Time
 	// NextTaskSubject and NextTaskDueAt describe the earliest open task.
-	NextTaskSubject *string
-	NextTaskDueAt   *time.Time
-	NextTaskHasTime bool
+	NextTaskID        *ids.UUID
+	NextTaskSubject   *string
+	NextTaskDueAt     *time.Time
+	NextTaskDueIntent *crmcontracts.IntentTime
+	NextTaskHasTime   bool
 	// ContactIDs are the contacts that hold this lead's address.
 	ContactIDs []ids.UUID
 	// Masked names the fields the reader's role withholds, which are blank here.
 	Masked []string
+}
+
+// Historical separates past context from a current promise or meeting.
+func (l HomeLead) Historical(now time.Time) bool {
+	return l.LastActivityAt != nil && l.LastActivityAt.Before(now.Add(-dormantAge)) && l.UpcomingMeeting == nil && l.NextTaskID == nil && !l.OwesReply
+}
+
+// RecentEnquiry uses the buyer's message date. Import time, copies and a
+// seller's own mail say nothing about whether the buyer has been in touch.
+func (l HomeLead) RecentEnquiry(now time.Time) bool {
+	return l.LastInboundAt != nil && !l.LastInboundAt.Before(now.Add(-dormantAge))
 }
 
 // HomeLeadsTx lists the leads Home shows the reader, under the reader's own
@@ -70,6 +94,15 @@ type HomeLead struct {
 // onTeam is a SQL predicate on the reader, bound as $1, that holds for a seat on
 // the SDR team. Only such a seat is offered the unassigned leads.
 func HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string) ([]HomeLead, error) {
+	return readHomeLeads(ctx, tx, reader, now, onTeam, true)
+}
+
+// PersonalLeadsTx leaves dormant imports to the list's ordinary keyset.
+func PersonalLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) ([]HomeLead, error) {
+	return readHomeLeads(ctx, tx, reader, now, "FALSE", false)
+}
+
+func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string, includeDormant bool) ([]HomeLead, error) {
 	if err := auth.Require(ctx, leadEntity, principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -97,12 +130,15 @@ func HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time,
 		where = "(" + scope + ")"
 	}
 	pool := homeLeadPool{policy: policy, mayTake: auth.Allows(ctx, leadEntity, principal.ActionUpdate), onTeam: onTeam, scope: where}
+	if !includeDormant {
+		where += " AND NOT (" + dormantLeadSQL(ctx, arg) + ")"
+	}
 	query := `SELECT id, version,
 			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
-			status, score, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
+			NULLIF(btrim(title), ''), status, score, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
 			COALESCE(email, '') <> '', COALESCE(phone, '') <> '', COALESCE(phone, ''),
 			` + leadOwesAReplySQL + `, routed_at, first_response_at,
-			` + homeLeadMailAtSQL("inbound") + `, ` + homeLeadMailAtSQL("outbound") + `,
+			` + leadAssessmentSQL(ctx, true, arg) + `,
 			` + leadTaskSummarySQL(work) + `,
 			ARRAY(SELECT ce.contact_id FROM contact_email ce
 			       WHERE ce.email = lead.email AND ce.archived_at IS NULL)
@@ -142,6 +178,7 @@ const (
 // homeLeadWithheld blanks what each maskable lead field shows on a Home row.
 var homeLeadWithheld = map[string]func(*HomeLead){
 	maskFullName:    func(l *HomeLead) { l.Name = "" },
+	fieldTitle:      func(l *HomeLead) { l.Title = nil },
 	maskCompany:     func(l *HomeLead) { l.Company = nil },
 	maskScore:       func(l *HomeLead) { l.Score = 0 },
 	maskSource:      func(l *HomeLead) { l.Source, l.Origin = "", nil },
@@ -170,7 +207,7 @@ type homeLeadPool struct {
 // reply is overdue, when the reader is on the SDR team and may take it. That arm
 // keeps the oldest homeLeadRows deadlines among the leads the reader may see.
 func (p homeLeadPool) where(arg func(any) int) string {
-	const open = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged')`
+	const open = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged') AND colleague_test_at IS NULL`
 	pool := "FALSE"
 	if p.policy.enabled && p.mayTake {
 		start := "COALESCE(routed_at, created_at)"
@@ -181,40 +218,41 @@ func (p homeLeadPool) where(arg func(any) int) string {
 	return `(` + open + ` AND (owner_id = $1 OR ` + pool + `))`
 }
 
-// homeLeadMailAtSQL is the newest mail of one direction the reader's audience
-// may see on the lead. An inbound mail must come from the lead's address. An
-// outbound mail must be addressed to it, and a copy to the lead does not count.
-func homeLeadMailAtSQL(direction string) string {
-	party := leadTookPartSQL("lead.id")
-	if direction == touchOutbound {
-		party = leadAddressedSQL("lead.id")
-	}
-	return `(SELECT max(a.occurred_at) FROM activity_link l JOIN activity a ON a.id = l.activity_id
-	   WHERE l.lead_id = lead.id AND a.kind = 'email' AND a.direction = '` + direction + `'
-	     AND a.archived_at IS NULL AND a.restricted_at IS NULL` + auth.AudienceWorkspaceOnly("a") + `
-	     AND ` + party + `)`
-}
-
 func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader textlang.Lang) (HomeLead, error) {
 	var l HomeLead
+	var assessment leadAssessment
 	var routedAt, firstResponseAt *time.Time
 	var openTasks int
 	var nextTask []byte
 	var dueAt *time.Time
-	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Status, &l.Score, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
-		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &routedAt, &firstResponseAt, &l.LastInboundAt, &l.LastOutboundAt,
+	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Title, &l.Status, &l.Score, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
+		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &routedAt, &firstResponseAt, assessment.scan(),
 		pgtype.CompositeFields{&openTasks, &nextTask, &dueAt}, &l.ContactIDs); err != nil {
 		return l, err
 	}
+	l.AssessmentStatus = string(assessment.status(l.CreatedAt, now))
+	l.LastInboundAt, l.LastOutboundAt = assessment.inbound, assessment.outbound
+	l.UpcomingMeeting = assessment.upcoming
+	l.LastActivityAt, l.ActivityIDs = assessment.last, assessment.activityIDs
+	l.LastCaptureAt = assessment.capture
+	if at := assessment.sharedEmail; at != nil && assessment.last != nil && !at.Before(now.Add(-dormantAge)) && at.Equal(*assessment.last) {
+		l.SharedEmailAt, l.SharedEmailPrecision = at, assessment.sharedPrecision
+	}
+	l.InboundIDs = assessment.inboundIDs
+	l.FirstResponseAt = firstResponseAt
+	l.LastInboundPrecision = assessment.inboundPrecision
 	if l.OwesReply {
 		l.Deadline, l.SLAState = leadSLAFields(now, policy, routedAt, l.CreatedAt, firstResponseAt, nil)
 	}
-	var task crmcontracts.Lead
-	task.NextTaskDueAt = dueAt
-	if err := nameNextTask(&task, nextTask, reader); err != nil {
+	task, subject, err := decodeNextTask(nextTask, reader)
+	if err != nil {
 		return l, err
 	}
-	l.NextTaskSubject, l.NextTaskDueAt = task.NextTaskSubject, dueAt
-	l.NextTaskHasTime = task.NextTaskDueHasTime != nil && *task.NextTaskDueHasTime
+	l.NextTaskSubject, l.NextTaskDueAt = subject, dueAt
+	if task != nil {
+		l.NextTaskID = task.ID
+		l.NextTaskDueIntent = task.DueIntent
+		l.NextTaskHasTime = task.DueHasTime && dueAt != nil
+	}
 	return l, nil
 }

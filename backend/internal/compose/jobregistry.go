@@ -165,8 +165,12 @@ func addGovernedWorker[T river.JobArgs](reg *jobRegistry, w jobs.WorkOnly[T]) {
 
 // pausedFor is the pause a kind waits on: capture keeps running through the
 // read-only period, so an inbound_capture kind waits only on a full lock. A
-// runner wired with no capture pause holds capture to the one it has.
+// runner wired with no capture pause holds capture to the one it has. A
+// retention kind waits on nothing.
 func (r *jobRegistry) pausedFor(spec jobs.Spec) func(context.Context) bool {
+	if spec.Retention {
+		return nil
+	}
 	if spec.InboundCapture && r.capturePaused != nil {
 		return r.capturePaused
 	}

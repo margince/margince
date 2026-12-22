@@ -6,12 +6,14 @@ import { DealSignalBadge } from "../design-system/dealcard";
 import { CellStrip } from "../design-system/listtable";
 import { type AgeParts, formatAgeParts } from "../format/format";
 import { listDayNear } from "../format/listformat";
+import { formatAgeAgo, formatAgeAhead } from "../format/relativetime";
 import { type Locale, useLocale, useT } from "../i18n";
 import type { RowSignal } from "../lib/rowsignal";
 
 /**
- * A row's live signal. What asks the reader to act is a warning `Badge` in
- * words; a neutral fact is secondary text.
+ * A row's live signal: its state first, then how long, in whole words
+ * ("Quiet 250 days"). What asks the reader to act is a warning `Badge`; a
+ * neutral fact is secondary text.
  */
 export function RowSignalView({
   signal,
@@ -43,13 +45,9 @@ export function RowSignalView({
           {t("list.signal.neverTouched")}
         </Badge>
       );
-    case "untouched":
-      return (
-        <span className="lt-signal-fact">{t("deals.lastSignalNone")}</span>
-      );
     case "replyDue": {
       const words = t("list.signal.replyDue", {
-        age: formatAgeParts(signal.within, locale),
+        when: formatAgeAhead(signal.within, locale),
       });
       return signal.soon ? (
         <Badge job="status" tone="warning">
@@ -72,18 +70,23 @@ export function RowSignalView({
   }
 }
 
-/** A touch with no whole unit behind it is "just now", or "today" for a dated one. */
+/** A touch under an hour is "just now"; one on today's or the day before's date is named by its day. */
 function touchedWords(
   age: AgeParts,
   t: ReturnType<typeof useT>,
   locale: Locale,
 ): string {
-  if (age.count > 0) {
-    return t("list.signal.touched", { age: formatAgeParts(age, locale) });
+  if (age.unit === "day" && age.count <= 1) {
+    return t(
+      age.count === 0
+        ? "list.signal.touchedToday"
+        : "list.signal.touchedYesterday",
+    );
   }
-  return age.unit === "day"
-    ? t("list.signal.touchedToday")
-    : t("list.signal.touchedJustNow");
+  if (age.count === 0) {
+    return t("list.signal.touchedJustNow");
+  }
+  return t("list.signal.touched", { when: formatAgeAgo(age, locale) });
 }
 
 function NextStep({

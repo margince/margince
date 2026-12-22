@@ -1,119 +1,3 @@
-/* The first section: the row in hand as a card, and the rest of the day's
-   order under it. The row carries its own layout from worklist.row.css; this
-   sheet is the card around it and the ranked list's presses. */
-
-/* ── The first section ────────────────────────────────────────────────────
- * The page's one raised surface is the card in hand; the section around it is
- * page ground, headed by its eyebrow with the card's place in the day on the
- * far edge, and the rest of the morning listed under the card. */
-.brief-first {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-/* The section's name on a tinted band, the way the voice page heads its
-   sections, with the count and the way into the whole queue on it. */
-.brief-first-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  border: 1px solid var(--accentMed);
-  border-radius: var(--r-md);
-  background: var(--accentLight);
-}
-.brief-first-head > .t-eyebrow {
-  margin: 0;
-}
-.brief-morning .brief-first-head > .t-eyebrow {
-  color: var(--accentText);
-}
-.brief-first-count {
-  min-inline-size: var(--space-5);
-  padding: 0 var(--space-2);
-  border-radius: var(--r-full);
-  background: var(--ground);
-  color: var(--accentText);
-  text-align: center;
-}
-.brief-triage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* ── A card still waiting ─────────────────────────────────────────────────
- * A to-do: the tick, then one press that opens it, holding the name, what to
- * do, and when, what kind and with whom. */
-.brief-task {
-  display: grid;
-  grid-template-columns: var(--space-8) minmax(0, 1fr);
-  column-gap: var(--space-3);
-  align-items: start;
-  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-3);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-rest);
-}
-.brief-task-ask {
-  grid-column: 2;
-}
-.brief-task-tick {
-  display: grid;
-  place-items: center;
-  min-block-size: var(--space-8);
-}
-.brief-task-tick svg {
-  color: var(--textSecondary);
-  transition: color var(--dur-state) var(--ease-out);
-}
-.brief-task-tick
-  button:hover:where(:not(:disabled, [aria-disabled="true"]))
-  svg {
-  color: var(--accentText);
-}
-.brief-task-open {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  gap: var(--space-1);
-  min-width: 0;
-  padding: var(--space-1) 0 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.brief-task-open:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--r-sm);
-}
-.brief-task-title {
-  font: var(--fontHeadingXSmall);
-  text-wrap: balance;
-  transition: color var(--dur-state) var(--ease-out);
-}
-.brief-task-open:hover:where(:not(:disabled, [aria-disabled="true"]))
-  .brief-task-title {
-  color: var(--accentText);
-}
-/* What to do, two lines at most until the card opens. */
-.brief-task-line {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  font: var(--fontBody);
-  color: var(--textSecondary);
-}
-
 /* ── The card in hand ─────────────────────────────────────────────────────
  * One thing to answer, drawn whole: the name, what to do and the words, then
  * when and whose, then the verbs. The row inside is a `PanelRow` laid open
@@ -127,40 +11,8 @@
   inherits: false;
   initial-value: 0deg;
 }
-.brief-triage-frame {
-  --brief-ring-angle: 0deg;
-  position: relative;
-  isolation: isolate;
-  border-radius: var(--r-lg);
-}
-.brief-triage-frame::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -1px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: conic-gradient(
-    from var(--brief-ring-angle),
-    transparent 0deg,
-    var(--ai) 60deg,
-    transparent 140deg,
-    var(--accent) 220deg,
-    transparent 300deg
-  );
-  opacity: 0.4;
-}
-.brief-triage-frame:focus {
-  outline: none;
-}
-.brief-triage-frame:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
+
 @media (prefers-reduced-motion: no-preference) {
-  .brief-triage-frame {
-    animation: brief-ring-turn 9s linear infinite;
-  }
   .brief-triage-lead {
     animation: brief-card-open var(--dur-move) var(--ease-out);
   }
@@ -188,23 +40,7 @@
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-rest);
 }
-.brief-triage-body {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  gap: var(--space-3);
-  min-width: 0;
-  padding-block-start: var(--space-1);
-}
-/* The card's wait spans the card, not the width of its widest bar. */
-.brief-triage-pending {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-6);
-}
-.brief-triage-pending > .pending {
-  align-self: stretch;
-}
+
 /* The open card reads top to bottom as the design does: the name, what to do,
    its chips and figures, the source as a quote with why it matters, then the
    verbs. The row inside is laid open so its parts take these places. */
@@ -224,16 +60,7 @@
 .brief-triage-lead .worklist-row-title {
   order: 1;
 }
-.brief-triage-lead-head {
-  display: contents;
-}
-.brief-triage-lead-head > .heading {
-  order: 1;
-}
-.brief-triage-lead-head > .task-meta {
-  order: 3;
-  margin: 0;
-}
+
 .brief-triage-lead .worklist-row-context,
 .brief-triage-lead .worklist-row-detail,
 .brief-triage-lead .worklist-row-sample,
@@ -276,11 +103,7 @@
   padding-block-start: var(--space-3);
   border-block-start: 1px solid var(--borderSubtle);
 }
-.brief-triage-lead-asks .worklist-row-ask {
-  order: 2;
-  font: var(--fontBodyLarge);
-  color: var(--textPrimary);
-}
+
 /* The chips already say whose it is, when it is due and that it is late, so
    the rank, the kind, and the captions saying so draw nothing. */
 .brief-triage-lead .worklist-rank,
@@ -304,17 +127,6 @@
   margin-inline-start: var(--space-2);
 }
 
-/* Next task ends the title line, apart from the verbs that answer the task. */
-.brief-triage-title {
-  order: 1;
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  inline-size: 100%;
-}
-.brief-triage-title > .heading {
-  min-width: 0;
-}
 /* Outranks the title's own link ink: this is a way on, not the task's name. */
 .brief-triage-lead .btn.btn-link.brief-triage-next {
   flex: none;
@@ -345,8 +157,7 @@
     flex-wrap: wrap;
   }
 }
-.brief-triage-lead p.worklist-row-title,
-.brief-triage-lead-head > .heading {
+.brief-triage-lead p.worklist-row-title {
   white-space: normal;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -405,7 +216,6 @@
 }
 
 @media (max-width: 720px) {
-  .brief-task,
   .brief-triage-lead {
     padding-inline-end: var(--space-4);
   }
@@ -417,18 +227,6 @@
   }
 }
 
-/* The tick is round, as a to-do's is; the verb under it is the house glyph. */
-.brief-task-tick .icon-action .btn.btn-icon {
-  border-color: transparent;
-  border-radius: var(--r-full);
-  background: none;
-  box-shadow: none;
-}
-.brief-task-tick
-  .icon-action
-  .btn.btn-icon:hover:where(:not(:disabled, [aria-disabled="true"])) {
-  background: var(--accentLight);
-}
 /* The name is a press into the task, set in the card's ink like every name. */
 .brief-triage-lead .worklist-row-title .btn-link {
   color: var(--textPrimary);
@@ -441,67 +239,6 @@
   }
 }
 
-/* On the open card the deal cards lead the verb row, and their two verbs join
-   it, so Link email to deal is the row's last and only filled verb. */
-.brief-triage-lead .which-deal-choice,
-.brief-triage-lead .which-deal-verbs {
-  display: contents;
-}
-.brief-triage-lead .which-deal-choice > fieldset {
-  order: -2;
-  flex-basis: 100%;
-}
-.brief-triage-lead .which-deal-verbs > .btn-primary {
-  order: 2;
-}
-
-/* ── A clear morning ──────────────────────────────────────────────────────
- * One quiet card: a tick that draws once, the word, and when Margince last
- * looked. Motion is stroke and scale only, and stops for reduced motion. */
-.brief-caughtup {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-  padding: var(--space-10) var(--space-8) var(--space-8);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-rest);
-  text-align: center;
-}
-/* The tick sits on two quiet rings, all drawn in one SVG. */
-.brief-caughtup-mark {
-  inline-size: calc(var(--space-16) + var(--space-8));
-  block-size: calc(var(--space-16) + var(--space-8));
-  margin-block-end: var(--space-2);
-  overflow: visible;
-  animation: brief-caughtup-ring var(--dur-enter) var(--ease-out) both;
-}
-.brief-caughtup-halo {
-  fill: color-mix(in srgb, var(--accentLight) 25%, transparent);
-}
-.brief-caughtup-ring {
-  fill: color-mix(in srgb, var(--accentLight) 55%, transparent);
-}
-.brief-caughtup-disc {
-  fill: var(--accentLight);
-}
-.brief-caughtup-tick {
-  fill: none;
-  stroke: var(--accentText);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: brief-caughtup-draw var(--dur-enter) var(--ease-out)
-    calc(var(--dur-enter) / 2) forwards;
-}
-.brief-caughtup-line {
-  margin: 0;
-  max-inline-size: 52ch;
-  font: var(--fontBody);
-  color: var(--textSecondary);
-  text-wrap: pretty;
-}
 @keyframes brief-caughtup-draw {
   to {
     stroke-dashoffset: 0;
@@ -510,43 +247,5 @@
 @keyframes brief-caughtup-ring {
   from {
     scale: 0.92;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .brief-caughtup-mark,
-  .brief-caughtup-tick {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-}
-@media (max-width: 640px) {
-  .brief-caughtup {
-    padding: var(--space-8) var(--space-5) var(--space-6);
-  }
-}
-
-/* ── Done for you ──────────────────────────────────────────────────────────── */
-/* In its card it reads as a list, not a band of cards: one hairline row per
-   deal, ruled as the card's other rows are. */
-.brief-morning .brief-done-deals {
-  gap: 0;
-}
-.brief-morning .card.brief-done-deal {
-  padding: var(--space-3) 0; /* ds:ignore a hairline row, flush with the head */
-  border: 0;
-  border-block-start: 1px solid var(--borderSubtle);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.brief-morning .brief-done-name {
-  font: var(--fontBody);
-  font-weight: var(--fontWeightMedium);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .brief-task-tick svg,
-  .brief-task-title {
-    transition: none;
   }
 }

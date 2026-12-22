@@ -119,11 +119,16 @@ func (w *adviceWorld) meetingHeld(deal ids.UUID, at time.Time) crmcontracts.Acti
 // sentFile files an outbound mail with one PDF on it and returns the mail and
 // the file. The file keeps the category capture gave it.
 func (w *adviceWorld) sentFile(deal ids.UUID, name string, at time.Time) (mail, file ids.UUID) {
+	return w.mailFile(deal, name, "outbound", at)
+}
+
+// mailFile files a mail in the given direction with one PDF on it.
+func (w *adviceWorld) mailFile(deal ids.UUID, name, direction string, at time.Time) (mail, file ids.UUID) {
 	w.t.Helper()
 	w.serial++
-	subject, outbound := "Our mail "+name, "outbound"
+	subject := "Mail with " + name
 	logged, _, err := w.store.LogActivity(w.reader, activities.LogActivityInput{
-		Kind: "email", Subject: &subject, Direction: &outbound, ThreadKey: fmt.Sprintf("advice-%d", w.serial), OccurredAt: &at,
+		Kind: "email", Subject: &subject, Direction: &direction, ThreadKey: fmt.Sprintf("advice-%d", w.serial), OccurredAt: &at,
 		Source: "manual", Links: w.link(deal),
 	})
 	if err != nil {
@@ -133,18 +138,18 @@ func (w *adviceWorld) sentFile(deal ids.UUID, name string, at time.Time) (mail, 
 	return ids.UUID(logged.Id), file
 }
 
-// proposalMail files an outbound mail whose PDF the seller marked as an offer.
+// proposalMail files an outbound mail with Proposal.pdf as capture stores it:
+// still marked Email attachment, because no user has changed the mark.
 func (w *adviceWorld) proposalMail(deal ids.UUID, at time.Time) ids.UUID {
 	w.t.Helper()
-	mail, file := w.sentFile(deal, "Proposal.pdf", at)
-	w.markOffer(file)
+	mail, _ := w.sentFile(deal, "Proposal.pdf", at)
 	return mail
 }
 
 func (w *adviceWorld) markOffer(file ids.UUID) {
 	w.t.Helper()
 	offer := string(crmcontracts.AttachmentCategoryOffer)
-	if _, err := w.store.UpdateAttachmentMetadata(w.reader, file, activities.DocumentMetadata{Category: &offer}); err != nil {
+	if _, err := w.store.UpdateAttachmentMetadataByUser(w.reader, file, activities.DocumentMetadata{Category: &offer}); err != nil {
 		w.t.Fatalf("marking the file as an offer: %v", err)
 	}
 }

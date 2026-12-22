@@ -2,7 +2,7 @@
 jurisdiction: cn
 version: 1
 created: 2026-11-19
-source-checked: 2026-12-09
+source-checked: 2026-12-16
 instruments:
   - name: "Measures for the Administration of Internet E-mail Services (MII Order No. 38)"
     effective: 2006-03-30
@@ -10,21 +10,23 @@ instruments:
     source-url: https://www.gov.cn/zhengce/2022-08/23/content_5722728.htm
     text-version: as-published
     text-digest: b58d6462eac5f6f8d9599ad8d75451d429437bd176ae50269c292f31bf4ba770
-    text-fetched: 2026-12-09
+    text-fetched: 2026-12-16
   - name: Advertising Law of the PRC
     effective: 2015-09-01
     provision: "art. 43"
     source-url: https://scjgj.beijing.gov.cn/cxfw/flfgcxfw/ggl/202204/t20220401_2646388.html
-    text-version: as-published
+    versions-url: "https://flk.npc.gov.cn/law-search/search/flfgDetails?bbbs=ff8081817ab231eb017abd6bd860052d"
     text-digest: f79fdabce09cc7ac6f46c1f8526a83cc42c6e5c16ae9d7d74205ee2d35bba4f0
-    text-fetched: 2026-12-09
+    text-fetched: 2026-12-16
+    versions-digest: 0eab21f9a0dbcaf635a681c765c105b096e787f576a04c27a31c60f05b4641d6
   - name: Personal Information Protection Law of the PRC (PIPL)
     effective: 2021-11-01
     provision: "arts. 13 and 17"
     source-url: https://www.cac.gov.cn/2021-08/20/c_1631050028355286.htm
-    text-version: as-published
+    versions-url: "https://flk.npc.gov.cn/law-search/search/flfgDetails?bbbs=ff8081817b6472a3017b656cc2040044"
     text-digest: b003ad1a08795d192844ef7ca3147384996513924d965f8b0e48985e4aa5a006
-    text-fetched: 2026-12-09
+    text-fetched: 2026-12-16
+    versions-digest: 684e21366f78fa136818cceb14380a278d498046c185e272ba58d72ff7759daa
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions: []

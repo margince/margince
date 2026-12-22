@@ -12,6 +12,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Project } from "../../components/projectform";
 import { en } from "../../i18n/en";
 import { jsonResponse } from "../../testing/company.fixtures";
 import { render as hostedRender } from "../../testing/compose.testkit";
@@ -19,7 +20,6 @@ import { meFixture } from "../../testing/mefixture";
 import { project, project360 } from "../../testing/projects.fixtures";
 import { RecordShell } from "../../testing/recordshell.testkit";
 import { ProjectScreen } from "./project360";
-import type { Project } from "./projects.form";
 import { projectsBackend } from "./projects.testing";
 
 const NOT_YOURS = /You cannot edit this project/;

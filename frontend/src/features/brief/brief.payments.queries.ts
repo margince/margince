@@ -3,11 +3,14 @@
 
 import {
   focusManager,
+  type InfiniteData,
+  type QueryClient,
   useInfiniteQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { api } from "../../api/client";
+import type { components } from "../../api/schema";
 import { grants } from "../../lib/accessgrants";
 import { healthScope } from "../../lib/healthscopekey";
 import { problemFieldErrorsOf, unwrap } from "../../lib/problem";
@@ -15,6 +18,24 @@ import { useMe } from "../../lib/session";
 
 /** How long the tab must be hidden before the payments are read again. */
 export const PAYMENTS_AWAY_MS = 5 * 60_000;
+
+const paymentsKey = (scope: string | undefined) => ["customer-payments", scope];
+
+type PaymentPages = InfiniteData<
+  components["schemas"]["CustomerPayments"],
+  string
+>;
+
+// The newest page stays until the first one arrives. Emptied data would unmount
+// the card, and with it a drawer the reader has open.
+function readFromFirstPage(client: QueryClient, scope: string | undefined) {
+  const queryKey = paymentsKey(scope);
+  client.setQueryData<PaymentPages>(queryKey, (data) => {
+    const newest = data?.pages.at(-1);
+    return newest && { pages: [newest], pageParams: [""] };
+  });
+  void client.refetchQueries({ queryKey, exact: true });
+}
 
 export function useCustomerPayments(enabled: boolean) {
   const client = useQueryClient();
@@ -26,7 +47,7 @@ export function useCustomerPayments(enabled: boolean) {
     grants(me.data, "finance", "read") &&
     grants(me.data, "company", "read");
   const query = useInfiniteQuery({
-    queryKey: ["customer-payments", scope],
+    queryKey: paymentsKey(scope),
     enabled: enabled && allowed && scope !== undefined,
     staleTime: 0,
     refetchOnWindowFocus: false,
@@ -59,10 +80,7 @@ export function useCustomerPayments(enabled: boolean) {
         allowed &&
         scope !== undefined
       ) {
-        void client.resetQueries({
-          queryKey: ["customer-payments", scope],
-          exact: true,
-        });
+        readFromFirstPage(client, scope);
       }
     });
   }, [client, enabled, allowed, scope]);
@@ -81,10 +99,7 @@ export function useCustomerPayments(enabled: boolean) {
       (latest &&
         pages?.some((page) => page.access_scope !== latest.access_scope))
     ) {
-      void client.resetQueries({
-        queryKey: ["customer-payments", scope],
-        exact: true,
-      });
+      readFromFirstPage(client, scope);
     }
   }, [staleCursor, latest, pages, client, scope]);
   return {

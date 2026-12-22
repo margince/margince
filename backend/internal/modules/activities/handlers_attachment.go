@@ -324,7 +324,7 @@ func (h Handlers) UpdateAttachmentMetadata(w http.ResponseWriter, r *http.Reques
 			in.Supersedes = &target
 		}
 	}
-	out, err := h.store.UpdateAttachmentMetadata(r.Context(), ids.UUID(id), in)
+	out, err := h.store.UpdateAttachmentMetadataByUser(r.Context(), ids.UUID(id), in)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return

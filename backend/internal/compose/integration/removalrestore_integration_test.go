@@ -342,8 +342,8 @@ func TestAMemberRestoreHidesARemovalThatIsNotTheCallers(t *testing.T) {
 	if _, err := f.e.Contacts.ArchiveContact(f.e.Admin(), ContactIDOf(member), nil); err != nil {
 		t.Fatalf("archiving the contact: %v", err)
 	}
-	if _, err := f.store.RestoreMemberRemoval(f.rep, gone, byRep); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("restoring an archived record → %v, want ErrNotFound", err)
+	if _, err := f.store.RestoreMemberRemoval(f.rep, gone, byRep); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("restoring an archived record → %v, want ErrArchived", err)
 	}
 
 	kept, held := f.shortlistByRep(t, "Rep Lost The Grant")
@@ -372,8 +372,8 @@ func TestAnErasedMembersNoteLeavesNoCopyAndItsRemovalCannotComeBack(t *testing.T
 	if held := f.e.WsCount(t, copies, memberNote); held != 0 {
 		t.Fatalf("%d rows still hold the erased member's note, want none", held)
 	}
-	if _, err := f.store.RestoreMemberRemoval(f.e.Admin(), list, removal); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Fatalf("restoring a removal whose subject was erased → %v, want ErrNotFound", err)
+	if _, err := f.store.RestoreMemberRemoval(f.e.Admin(), list, removal); !errors.Is(err, apperrors.ErrArchived) {
+		t.Fatalf("restoring a removal whose subject was erased → %v, want ErrArchived", err)
 	}
 }
 

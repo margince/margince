@@ -2,7 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { dealSignal, overdueSignal, stallSignal } from "./dealsignal";
+import {
+  dealRowSignal,
+  dealSignal,
+  overdueSignal,
+  stallSignal,
+} from "./dealsignal";
 
 const ZONE = "Europe/Berlin";
 // Read at noon on 11 Dec 2026 in the record's zone, whatever the machine's clock.
@@ -112,5 +117,13 @@ describe("a deal's stall and missed close day, read apart", () => {
       kind: "overdue",
       days: 5,
     });
+  });
+});
+
+describe("a deal row's signal", () => {
+  it("calls a deal with no activity never touched, the state other lists name", () => {
+    expect(
+      dealRowSignal({ idleSince: "2026-12-01T09:00:00Z" }, null, NOW, ZONE),
+    ).toEqual({ kind: "neverTouched" });
   });
 });

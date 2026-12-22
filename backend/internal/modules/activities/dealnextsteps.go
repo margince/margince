@@ -78,7 +78,7 @@ func OpenTasksByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, in Li
 	for rows.Next() {
 		var dealID ids.UUID
 		var task OpenTask
-		if err := rows.Scan(&dealID, &task.ID, &task.Subject, &task.DueAt, &task.DueHasTime, &task.AssigneeID, &task.AssigneeName, &task.CreatedAt, &task.DueIntent, &task.Version, &task.Overdue, &task.SourceSystem, &task.SourceActivityID); err != nil {
+		if err := rows.Scan(&dealID, &task.ID, &task.Subject, &task.DueAt, &task.DueHasTime, &task.AssigneeID, &task.AssigneeName, &task.CreatedAt, &task.DueIntent, &task.Version, &task.Overdue, &task.SourceSystem, &task.sourceKey, &task.SourceActivityID, &task.systemText); err != nil {
 			return nil, err
 		}
 		task.DueHasTime = task.DueHasTime && task.DueAt != nil
@@ -90,7 +90,17 @@ func OpenTasksByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, in Li
 		}
 		out[dealID] = page
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	pages := make([][]OpenTask, 0, len(out))
+	for _, page := range out {
+		pages = append(pages, page.Tasks)
+	}
+	if err := attachOpenTaskEvidence(ctx, tx, in.AsOf, pages...); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // NextBookedMeetingsByDealTx checks each deal through the shared booked predicate.

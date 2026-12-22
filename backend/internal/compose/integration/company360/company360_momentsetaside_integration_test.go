@@ -15,19 +15,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestSettingTheAccountMomentAsideHandsTheCardToTheNextPromise(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	logCompanyTask(t, e, company.UUID, "Send the contract", company360Clock.Add(24*time.Hour))
 	logCompanyTask(t, e, company.UUID, "Send the invoice", company360Clock.Add(72*time.Hour))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	const first, second = "You owe them: Send the contract", "You owe them: Send the invoice"
 	before, err := svc.Assemble(rep, company)
@@ -77,7 +78,7 @@ func TestSettingTheAccountMomentAsideHandsTheCardToTheNextPromise(t *testing.T) 
 
 // logCompanyTask files one open task against the account through the real
 // activity writer, held by the rep (Rep1), whose card it then headlines.
-func logCompanyTask(t *testing.T, e *integration.Env, company ids.UUID, subject string, due time.Time) {
+func logCompanyTask(t *testing.T, e *recordfixture.Env, company ids.UUID, subject string, due time.Time) {
 	t.Helper()
 	if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "task", Subject: &subject, DueAt: &due, Source: "manual", AssigneeID: new(ids.From[ids.UserKind](e.Rep1)),

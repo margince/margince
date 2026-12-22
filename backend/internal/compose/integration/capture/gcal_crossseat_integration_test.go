@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -25,7 +25,7 @@ const crossSeatUID = "review@google.com"
 // colleagueCalendarMeeting writes a meeting as a colleague's Outlook calendar
 // capture leaves it. It carries their seat's stamp and the provider's guest
 // list, and claims the meeting identity under the event's iCal UID and start.
-func colleagueCalendarMeeting(t *testing.T, e *integration.SearchEnv, colleague ids.UUID, start time.Time, guests ...string) ids.UUID {
+func colleagueCalendarMeeting(t *testing.T, e *testworkspace.TwoTeams, colleague ids.UUID, start time.Time, guests ...string) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
 	ctx := context.Background()
@@ -51,7 +51,7 @@ func colleagueCalendarMeeting(t *testing.T, e *integration.SearchEnv, colleague 
 	return id
 }
 
-func liveMeetingsAt(t *testing.T, e *integration.SearchEnv, start time.Time) int {
+func liveMeetingsAt(t *testing.T, e *testworkspace.TwoTeams, start time.Time) int {
 	t.Helper()
 	return countRows(t, e, `SELECT count(*) FROM activity WHERE kind = 'meeting' AND archived_at IS NULL
 		AND occurred_at = '`+start.UTC().Format(time.RFC3339)+`'`)

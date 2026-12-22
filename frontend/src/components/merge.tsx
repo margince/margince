@@ -4,6 +4,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useId, useState } from "react";
 import { Button, Modal } from "../design-system/atoms";
+import { DialogCancel } from "../design-system/dialogcancel";
 import { ErrorLine } from "../design-system/errorline";
 import { Heading } from "../design-system/heading";
 import {
@@ -151,9 +152,9 @@ export function MergeAction<Survivor extends { id: string }>({
           <ErrorLine error={mutation.error} />
         </div>
         <div className="actions">
-          <Button onClick={close} disabled={mutation.isPending}>
+          <DialogCancel onClose={close} disabled={mutation.isPending}>
             {t("create.cancel")}
-          </Button>
+          </DialogCancel>
           <Button
             variant="danger"
             disabled={!target}

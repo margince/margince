@@ -30,6 +30,7 @@ import (
 func TestEveryProducerStatesAnOwner(t *testing.T) {
 	t.Parallel()
 	rows := classifyDay(dayOfEveryLane(), rankInstant, dayMoney{})
+	rows = append(rows, websiteReply(crmcontracts.Lead{Id: openapi_types.UUID(ids.NewV7()), OwnerId: new(openapi_types.UUID(ids.NewV7()))}, rankInstant))
 	rows = append(rows, relationshipCandidates(dayOfEveryLane())...)
 	planService := meetingPrepService(nil).WithWeeklyPlans(planWorkStub{entries: []PlanWork{{ID: ids.NewV7(), OwnerID: readerOf(meetingPrepReader()), Label: "Prepare proposal", DueAt: rankInstant}}})
 	planService.taskScope = TasksMine
@@ -39,13 +40,9 @@ func TestEveryProducerStatesAnOwner(t *testing.T) {
 	}
 	rows = append(rows, planRows.planRows...)
 	// Waiting messages are read beside the assembled day.
-	met, actionable := classifyMeetingFollowUp(AwaitedReply{SentAt: rankInstant, DealID: ids.NewV7()}, rankInstant, time.UTC)
-	if !actionable {
-		t.Fatal("a meeting filed on a deal produced no follow-up row, so this census misses its lane")
-	}
 	rows = append(rows,
 		classifyWaiting(WaitingCustomer{Since: rankInstant}, rankInstant),
-		classifyAwaiting(AwaitedReply{SentAt: rankInstant}, rankInstant, time.UTC), met)
+		classifyAwaiting(AwaitedReply{SentAt: rankInstant}, rankInstant, time.UTC))
 	// And the FOLD, which mints rows of its own after everything above has run.
 	// A census that stopped at the classifiers never met the one producer that
 	// synthesises a row rather than classifying one, so a batch reached readers
@@ -72,8 +69,8 @@ func TestEveryProducerStatesAnOwner(t *testing.T) {
 	// passes on a day that produced three sources: a producer added later would
 	// be as unexamined as it was before anybody wrote this test.
 	for _, source := range ClassifiedSources() {
-		// The public enum retains the retired bare-lead source for older clients.
-		if source == sourceLeadResponse {
+		// Saved worklists can still carry retired source names.
+		if retiredSource(source) {
 			continue
 		}
 		if !seen[source] {
@@ -205,18 +202,17 @@ func assignedTask(id string) crmcontracts.AttentionItem {
 // the whole set rather than the lanes somebody remembered.
 func dayOfEveryLane() crmcontracts.Attention {
 	return crmcontracts.Attention{
-		AsOf:               rankInstant,
-		Meetings:           lane(item("meeting", "meeting")),
-		MeetingsUnreported: lane(item("meeting-over", "meeting_outcome")),
-		ThisMorning:        []crmcontracts.AttentionItem{item("brief", "brief_item", withCurrentIntervention())},
-		Commitments:        lane(item("promise", "conversation_claim")),
-		DidNotRun:          lane(item("failed", "failed_approval")),
-		Dsr:                lane(item("dsr", "dsr")),
-		NoticeCases:        lane(item("notice_case", "notice_case")),
-		AtRisk:             lane(item("deal", "deal_at_risk")),
-		Planned:            []crmcontracts.AttentionItem{item("task", "task")},
-		Bounces:            lane(item("bounce", "bounce")),
-		Undelivered:        lane(item("undelivered", "undelivered")),
+		AsOf:        rankInstant,
+		Meetings:    lane(item("meeting", "meeting")),
+		ThisMorning: []crmcontracts.AttentionItem{item("brief", "brief_item", withCurrentIntervention())},
+		Commitments: lane(item("promise", "conversation_claim")),
+		DidNotRun:   lane(item("failed", "failed_approval")),
+		Dsr:         lane(item("dsr", "dsr")),
+		NoticeCases: lane(item("notice_case", "notice_case")),
+		AtRisk:      lane(item("deal", "deal_at_risk")),
+		Planned:     []crmcontracts.AttentionItem{item("task", "task")},
+		Bounces:     lane(item("bounce", "bounce")),
+		Undelivered: lane(item("undelivered", "undelivered")),
 		NeedsYou: []crmcontracts.AttentionItem{
 			item("approval", "approval"), item("pair", "dedupe_candidate"), item("suggestion", "deal_suggestion"),
 			item("tag-suggestion", "tag_suggestion"), item("case", "contact_case"),

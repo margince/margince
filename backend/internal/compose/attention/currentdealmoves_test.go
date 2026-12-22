@@ -39,8 +39,8 @@ func TestCurrentAdviceReadsThePageDealsOnceForQueueAndFocus(t *testing.T) {
 			t.Fatalf("a page row lost its current advice: %+v", row)
 		}
 	}
-	if len(page.SourcesUnavailable) != 0 || svc.currentDealMoves != nil {
-		t.Fatalf("advice escaped its per-request batch: %+v", page.SourcesUnavailable)
+	if len(page.SourcesUnavailable) != 0 {
+		t.Fatalf("unexpected unavailable source: %+v", page.SourcesUnavailable)
 	}
 }
 

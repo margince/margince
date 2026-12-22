@@ -22,6 +22,7 @@ import {
   WithInstallationBrand,
 } from "../testing/story-utils";
 import { type NavCounts, recordKindOf } from "./nav";
+import { noticesRoute, overflowingNotices } from "./notifications.storykit";
 import { CommandPalette, useBuiltinCommands } from "./palette";
 import { PageTitle, WorkspaceRail } from "./shell";
 import { TopBar } from "./topbar";
@@ -175,6 +176,12 @@ export const ListRoute: Story = {
   render: () => <BarStory route={{ screen: "deals" }} />,
 };
 
+/** Home: the quiet Worklist entry leads the end controls and opens the drawer on Focus. */
+export const HomeWithWorklistEntry: Story = {
+  name: "Home, the Worklist entry before the end controls",
+  render: () => <BarStory route={{ screen: "home" }} />,
+};
+
 /** The same route with the sidebar at 56px; the search moves with the card. */
 export const ListRouteCollapsed: Story = {
   name: "a list route, sidebar collapsed",
@@ -291,6 +298,27 @@ export const Narrow: Story = {
   ),
 };
 
+// Each glyph is one control square inside the bar, a --space-1 from the next.
+async function expectEvenStrip(bar: HTMLElement) {
+  const edge = bar.getBoundingClientRect();
+  const token = (name: string) =>
+    Number.parseFloat(getComputedStyle(bar).getPropertyValue(name));
+  const boxes = [
+    ...bar.querySelectorAll(".topbar-search, .topbar-trail button"),
+  ].map((control) => control.getBoundingClientRect());
+  await expect(boxes.length).toBeGreaterThan(1);
+  for (const [at, box] of boxes.entries()) {
+    await expect(box.width).toBe(token("--controlHeight"));
+    await expect(box.height).toBe(token("--controlHeight"));
+    await expect(box.top).toBeGreaterThanOrEqual(edge.top);
+    await expect(box.bottom).toBeLessThanOrEqual(edge.bottom);
+    const before = boxes[at - 1];
+    if (before) {
+      await expect(box.left - before.right).toBe(token("--space-1"));
+    }
+  }
+}
+
 /**
  * Phone width, where the sidebar is the bottom bar and the company's mark leads
  * the strip. `uat-phone` drives the capture gate to 390px.
@@ -310,23 +338,35 @@ export const Phone: Story = {
     await within(bar).findByRole("link", {
       name: /^(G )?Gradion GmbH home, powered by Margince$/,
     });
-    // Each glyph is one control square inside the bar, a --space-1 from the next.
-    const edge = bar.getBoundingClientRect();
-    const token = (name: string) =>
-      Number.parseFloat(getComputedStyle(bar).getPropertyValue(name));
-    const boxes = [
-      ...bar.querySelectorAll(".topbar-search, .topbar-trail button"),
-    ].map((control) => control.getBoundingClientRect());
-    await expect(boxes.length).toBeGreaterThan(1);
-    for (const [at, box] of boxes.entries()) {
-      await expect(box.width).toBe(token("--controlHeight"));
-      await expect(box.height).toBe(token("--controlHeight"));
-      await expect(box.top).toBeGreaterThanOrEqual(edge.top);
-      await expect(box.bottom).toBeLessThanOrEqual(edge.bottom);
-      const before = boxes[at - 1];
-      if (before) {
-        await expect(box.left - before.right).toBe(token("--space-1"));
-      }
+    await expectEvenStrip(bar);
+  },
+};
+
+/** The same strip with a "99+" count: the gaps hold and the disc stays off the chip. */
+export const PhoneWithCount: Story = {
+  name: "phone, a count on the bell",
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  render: () => (
+    <BarStory
+      route={{ screen: "deals" }}
+      routes={noticesRoute(overflowingNotices)}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, a count leaves the gaps as drawn and the disc clear of the chip
+    const bar = canvasElement.querySelector<HTMLElement>(".topbar");
+    if (!bar) {
+      throw new Error("the top bar is missing");
     }
+    const disc = await within(bar).findByText("99+");
+    const chip = bar.querySelector<HTMLElement>(".account-trigger");
+    if (!chip) {
+      throw new Error("the account chip is missing");
+    }
+    await expectEvenStrip(bar);
+    await expect(disc.getBoundingClientRect().right).toBeLessThanOrEqual(
+      chip.getBoundingClientRect().left,
+    );
   },
 };

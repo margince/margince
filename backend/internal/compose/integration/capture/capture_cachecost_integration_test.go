@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
@@ -27,7 +27,7 @@ func TestWorkerCacheReportsHistoryPreparationCost(t *testing.T) {
 	// To see what a lower capacity costs before you set it, add it here.
 	for _, capacity := range []int{256, 512} {
 		t.Run(fmt.Sprintf("cache-%d", capacity), func(t *testing.T) {
-			e := integration.SetupSearch(t)
+			e := testworkspace.SetupTwoTeams(t)
 			seedCaptureRole(t, e)
 			cfg, err := database.WorkerPoolConfig(testdb.For(t).AppDSN, compose.WorkerQueueConcurrency(), 8, capacity)
 			if err != nil {

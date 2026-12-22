@@ -4,7 +4,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { buyerReview } from "../../testing/leadreview.fixture";
 import { playOpenView } from "../../testing/listview.play";
+import { WRITES_RECORDS } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -59,7 +61,12 @@ function leads(
 ) {
   return () => {
     installFetchStub({
-      "GET /me": meRoute({ lead: ["read", "update", "create"] }, identity),
+      "GET /me": meRoute(
+        rows.some((row) => row.suggest_deal)
+          ? WRITES_RECORDS
+          : { lead: ["read", "update", "create"] },
+        identity,
+      ),
       "GET /leads": () =>
         jsonResponse({ data: rows, page: { next_cursor: null } }),
       "GET /leads/settings": () =>
@@ -112,6 +119,19 @@ export const RepOpensOnTheirOwn: Story = {
 
 /** Nobody has routed a lead here yet. An empty queue is a real state and says
  *  so, rather than drawing a table with no rows. */
+export const BuyerAndVendor: Story = {
+  render: leads([
+    lead(buyerReview),
+    lead({
+      id: "l-2",
+      full_name: "Lena Klein",
+      email: "lena@example.test",
+      lead_intent: "vendor",
+      assessment_status: "review",
+      assessment_reason: "The sender offers training.",
+    }),
+  ]),
+};
 export const EmptyQueue: Story = { render: leads([]) };
 
 /** `#/leads/new`: the queue with its create form open, as `C` opens it. */
@@ -121,6 +141,25 @@ export const CreateFormOpen: Story = {
     // state: the create dialog opens from the address
     await screen.findByRole("dialog", { name: "New lead" });
   },
+};
+
+export const InquiriesAndProspects: Story = {
+  render: leads([
+    lead({
+      source: "webform",
+      lead_flow: "inbound",
+      score: 20,
+      reply_due: true,
+      assessment_status: "review",
+    }),
+    lead({
+      id: "l-2",
+      full_name: "Marta Alvarez",
+      source: "import",
+      lead_flow: "outbound",
+      score: 15,
+    }),
+  ]),
 };
 
 /** Four-digit scores: the width at which de-DE first groups, read down one
@@ -185,7 +224,19 @@ export const LongNames: Story = {
   ]),
 };
 
-// A worked lead, and one known only by its address with nothing on it yet.
+/**
+ * A lead linked to a company this seat may not read reads hidden, as no typed
+ * name stands in. A lead that names no company reads not set.
+ */
+export const CompanyHidden: Story = {
+  render: leads([
+    lead({ company_id: "o-hidden", company_name: null }),
+    lead({ id: "l-2", full_name: "Mira Hoang", company_name: null }),
+  ]),
+};
+
+// A worked lead, one under review with a task and no score yet, and one known
+// only by its address with nothing on it yet.
 const phoneQueue = [
   lead({
     status: "engaged",
@@ -193,6 +244,15 @@ const phoneQueue = [
     next_task_subject: "Send the price sheet",
     next_task_due_at: "2026-09-03T09:00:00Z",
     open_task_count: 2,
+  }),
+  lead({
+    id: "l-3",
+    full_name: "Marta Alvarez",
+    company_name: "Voss Logistics",
+    score: 0,
+    score_reason: null,
+    assessment_status: "review",
+    next_task_subject: "Follow up with the new lead",
   }),
   lead({
     id: "l-2",
@@ -212,8 +272,9 @@ export const Monograms: Story = {
   },
 };
 
-/** At 390px line one ends in the status and its SLA state; under it the
- *  company, the next task and its due day, each only when there is one. */
+/** At 390px line one ends in the score, or in nothing when no signal stands
+ *  behind it. Under it, as words: the company, status, assessment and signal,
+ *  each only when there is one, with a dot only between two. */
 export const Phone: Story = {
   parameters: { layout: "fullscreen" },
   globals: { viewport: { value: "phone" } },
@@ -315,4 +376,32 @@ export const ViewPanelPhone: Story = {
   tags: ["uat-phone"],
   render: leads([lead(), lead({ id: "l-2", status: "contacted" })]),
   play: layoutInView,
+};
+
+export const Assessments: Story = {
+  render: leads([
+    lead({
+      assessment_status: "waiting",
+      assessment_reason: "You sent the updated order yesterday.",
+    }),
+    lead({
+      id: "l-2",
+      full_name: "Lea Meyer",
+      assessment_status: "dormant",
+      created_at: "2025-12-03T08:00:00Z",
+      updated_at: "2025-12-03T08:00:00Z",
+      score: 0,
+      score_reason: null,
+      source: "import",
+    }),
+    lead({
+      id: "l-3",
+      full_name: "Ben Hahn",
+      assessment_status: "automatic_reply",
+    }),
+  ]),
+};
+export const AssessmentsDark: Story = {
+  ...Assessments,
+  globals: { theme: "dark" },
 };

@@ -9,6 +9,7 @@ import { Button } from "../../design-system/atoms";
 import { IconAction } from "../../design-system/iconaction";
 import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { useT } from "../../i18n";
+import { useDealReviewHref } from "../../lib/leaddealreview";
 import { leadIdentityName } from "../../lib/leadname";
 import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
 import { useShortcut } from "../../lib/shortcuts";
@@ -46,6 +47,7 @@ function PromoteVerb({
   onQualify,
 }: Readonly<{ lead: Lead; onQualify: () => void }>) {
   const t = useT();
+  const reviewDeal = useDealReviewHref(lead);
   return (
     <Button
       variant="primary"
@@ -55,7 +57,8 @@ function PromoteVerb({
     >
       {/* No `size`: the button owns its icon's geometry, and a call site
           that names one is a second author of it. */}
-      <Check aria-hidden="true" /> {t("lead.promote")}
+      <Check aria-hidden="true" />{" "}
+      {t(reviewDeal ? "lead.intent.reviewDeal" : "lead.promote")}
     </Button>
   );
 }

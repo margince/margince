@@ -6,7 +6,11 @@ import { useState } from "react";
 import { browserZone } from "../../format/timezone";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
-import { StoryProviders } from "../../testing/story-utils";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { HomeDial } from "./home.dial";
 import { HomeFocus } from "./home.focus";
 import { HomeNothingDue } from "./home.nothingdue";
@@ -45,6 +49,9 @@ const day = homeDeals(
 );
 
 function Drawer() {
+  installFetchStub({
+    "GET /me": meRoute({ deal: ["read"], activity: ["read"] }),
+  });
   const entries = buildQueue(day, NOW, "en", browserZone());
   const [key, setKey] = useState(entries[0]?.key);
   const entry = entries.find((e) => e.key === key);
@@ -54,7 +61,7 @@ function Drawer() {
         entries={entries}
         selectedKey={key}
         onPick={(e) => setKey(e.key)}
-        now={NOW}
+        lane="story:home-drawer"
       />
       <section className="home-focus">
         {entry && (
@@ -74,6 +81,26 @@ function Drawer() {
 }
 
 export const QueueAndFocus: Story = { render: () => <Drawer /> };
+
+const waiting = dealRow("w", "waiting", {
+  name: "Studio retainer",
+  company: { id: "co-w", name: "Pinecrest Media" },
+  counts_for_today: false,
+});
+
+/** The Waiting list: a deal in Waiting says so where a deadline would stand. */
+export const WaitingRows: Story = {
+  render: () => (
+    <div className="home-drawer">
+      <HomeQueueList
+        entries={[{ key: "deal:w", kind: "deal", deal: waiting }]}
+        selectedKey="deal:w"
+        onPick={() => {}}
+        lane="story:home-drawer-waiting"
+      />
+    </div>
+  ),
+};
 
 const pilot = dealRow("a", "act_now", {
   name: "Pilot rollout",

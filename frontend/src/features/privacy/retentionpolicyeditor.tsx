@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { api } from "../../api/client";
 import { Button, Field, Modal, TextInput } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Select } from "../../design-system/select";
@@ -149,7 +150,7 @@ function PolicyEditorBody({
           </span>
         )}
         <span className="actions-pair">
-          <Button onClick={onClose}>{t("deals.cancel")}</Button>
+          <DialogCancel onClose={onClose}>{t("deals.cancel")}</DialogCancel>
           <Button
             variant="primary"
             disabled={days === null || patch.isPending}

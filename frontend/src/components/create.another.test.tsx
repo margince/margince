@@ -162,13 +162,15 @@ describe("a create form with a second verb that keeps it open", () => {
     expect(kept[0]).toHaveValue("222");
   });
 
-  it("leaves a form opened since the save alone, though the record was made", async () => {
+  it("stays open under a Cancel pressed while the save is out, then empties for the next record", async () => {
     let finish: (created: { id: string }) => void = () => undefined;
+    let sent = false;
     const onCreated = vi.fn();
     mount({
       onCreated,
       create: () =>
         new Promise((resolve) => {
+          sent = true;
           finish = resolve;
         }),
     });
@@ -176,16 +178,12 @@ describe("a create form with a second verb that keeps it open", () => {
     fireEvent.change(nameBox(), { target: { value: "Ada" } });
     fireEvent.click(saveAnother());
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    fireEvent.click(screen.getByText("New contact"));
-    fireEvent.change(await screen.findByRole("textbox", { name: /^Name/ }), {
-      target: { value: "Ada" },
-    });
+    expect(screen.queryByText(en["unsaved.title"])).toBeNull();
+    await waitFor(() => expect(sent).toBe(true));
     await act(async () => finish({ id: "c1" }));
     expect(onCreated).toHaveBeenCalledWith({ id: "c1" }, { another: true });
-    expect(nameBox()).toHaveProperty("value", "Ada");
-    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-    expect(await screen.findByText(en["unsaved.title"])).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(nameBox()).toHaveProperty("value", "");
   });
 
   it("saves, stays open and empties the form for the next record", async () => {

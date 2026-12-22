@@ -94,10 +94,14 @@ const familyName = (word: string | undefined) =>
  */
 export function greetingNameOf(seat: GreetableSeat | undefined): string | null {
   const chosen = seat?.greeting_name?.trim();
-  if (chosen) {
+  if (chosen && !chosen.includes("@")) {
     return chosen;
   }
-  const words = seat?.display_name?.trim().split(/\s+/).filter(Boolean) ?? [];
+  const words =
+    seat?.display_name
+      ?.trim()
+      .split(/\s+/)
+      .filter((word) => word && !word.includes("@")) ?? [];
   // A name that also ends with a family name is in Western order already.
   const familyFirst =
     words.length > 1 && familyName(words[0]) && !familyName(words.at(-1));

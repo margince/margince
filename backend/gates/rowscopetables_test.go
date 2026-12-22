@@ -67,6 +67,7 @@ var scopeSpellingTable = map[string]scopeSpelling{
 	"HoldWritableLive":   {argument: 2},
 	"EnsureReadable":     {argument: 2},
 	"EnsureChangeable":   {argument: 2},
+	"HoldLiveAnchor":     {argument: 2},
 	"EnsureLinkTarget":   {argument: 2},
 	// The attach direction's probe opens with EnsureLinkTarget and adds write
 	// authority, so it bounds a reference at least as tightly.
@@ -372,7 +373,8 @@ const (
 	// statements. This counts statements, so a new one inside a waived function
 	// still fails. It may only fall. Raised by 1 for spokenBuyerContactSQL, the buyer lookup of a call request.
 	// Raised by 5 for Home's reads: HomeSourcesTx, HomeWithheldSourcesTx and the three statements of queueQualifyingEvents.
-	modulesTierUnscopedCeiling = 183
+	// Raised by 5 for carryMissingLinksTx, which copies a calendar copy's record links onto its booking.
+	modulesTierUnscopedCeiling = 186
 )
 
 // modulesTierUnscopedReads names, per function, what bounds a module read that
@@ -382,6 +384,7 @@ const (
 // narrow to. Narrowing such a pass to one seat would leave every other seat's
 // records unrepaired while the pass reported success.
 var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
+	"internal/modules/activities:reviewBuyersSQL":            "tests whether any or all original addressees received a follow-up from the task holder. No contact identifier or address leaves the predicate",
 	"internal/modules/activities:DeliveryReportsTx":          "the delivery-report repair pages imported mail under auth.RequireSystem over the whole workspace; each lead id goes only to contacts.ReDeriveLeadFromRemainingTouchesTx, which probes writability",
 	"internal/modules/activities:LockBusinessReplyTx":        "a conversation plan's hand-out runs on the engine's system principal; the contact id goes only to contacts.LockContactOwnerTx and OwnUnownedContactTx, which gate the contact themselves, and no caller is shown it",
 	"internal/modules/activities:HomeSourcesTx":              "the contact id is the first contact an activity the reader may open is filed under; it reaches a reader only through contacts.HomeContactsTx, which applies ScopeClauseFor for contact, and a contact it does not return is never named",
@@ -392,12 +395,11 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 	"internal/modules/activities:askLeadsToQualifyTx":        "files the qualify task on each lead a held meeting is filed on, inside the write that recorded it held; the lead ids feed that task writer and are returned to no caller",
 	"internal/modules/activities:attachAttendeeResponses":    "reads each meeting answer, then keeps a contact's answer only when the contact is in shownContacts, the links the reader already sees on the meeting",
 	"internal/modules/activities:backfillParticipants":       "the participant backfill is one INSERT ... SELECT over the workspace's stored mail; contact ids move between tables inside the statement and only a row count is returned",
+	"internal/modules/activities:carryMissingLinksTx":        "files a booked meeting under the records its calendar copy is filed under, inside the fold's own transaction under a system job or a calendar sync; the ids move between two link rows of one meeting and only the record types are returned",
 	"internal/modules/activities:carryMissingParticipantsTx": "copies a folded meeting copy's guests onto the meeting that stays, under a system job or a calendar sync; the contacts move between two rows of one meeting and none is returned",
 	"internal/modules/activities:copyEchoLinks":              "an echo's links are copied onto the human send that survives it, inside the fold's own transaction; the company, deal, lead and project ids move between link rows and none is returned",
 	"internal/modules/activities:lastTouchCandidateQuery":    "the quiet-account candidate scan, behind auth.RequireReadForReaders; the account arm groups by company to fold its last touch, and the reminder writer applies each record's scope before a card shows",
-	"internal/modules/activities:linkedLeads":                "the follow-up auto-resolve consumer asks which leads a captured activity touches, as the event worker; the lead ids select tasks to close and never reach a reader",
 	"internal/modules/activities:lockMeetingFacts":           "reads a meeting's participant contact ids only to hash them into the preparation's guest-list fingerprint; changeReadiness has already taken EnsureActivityContentVisibleLive on the meeting, and no id is returned",
-	"internal/modules/activities:meetingAttendeesSQL":        "a CTE fragment that resolves each follow-up candidate's recipients; meetingFollowUpsPage wraps it in the follow-up gates and the addressable-contact clause before any contact is named",
 	"internal/modules/activities:reachableOnConversation":    "the reply goes to this conversation's counterparty: the links were visibility-checked when the anchor was read under EnsureActivityContentVisible, and each is re-checked when the reply's own links are inserted",
 	"internal/modules/activities:readPreparations":           "reads attendee contact ids only to hash them into the preparation fingerprint, for meetings the caller already read under the content clause; no id is returned",
 	"internal/modules/activities:refoldTargetsTx":            "the clock refold reads the contact, deal, company and project an activity whose time has come is filed under, behind auth.RequireSystem; the ids go straight into the refold and none reaches a reader",
@@ -421,7 +423,7 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 
 	"internal/modules/collections:compareSnapshot": "writes a Live List's entered and left events under the system checker, which must see every record for the history to be whole; every read of those events applies the reader's row scope",
 
-	"internal/modules/consent:queueQualifyingEvents":             "each statement joins the contact ids it is handed, which ContactChannelGuardsTx cut with auth.VisibleSubset for contact, and returns only ids from that join; it names no contact the reader cannot read",
+	"internal/modules/consent:qualifyingContactsSQL":             "both branches join only the contact ids ContactChannelGuardsTx filtered through auth.VisibleSubset for contact",
 	"internal/modules/consent:RecordHardBounceTx":                "runs under the connector principal that carried the delivery report, with no seat; the caller chooses no id, and the one contact id it reads only decides which record the audit row hangs from",
 	"internal/modules/consent:bindWithdrawalSubject":             "the send path mints a withdrawal link under the system principal that composes mail; the caller hands over the address the mail goes to, and two matching records bind no subject at all",
 	"internal/modules/consent:deliveryLinks":                     "the transmit gate reads the deal ids the delivery's activity is filed under, for the live-deal arm; the ids decide whether a send proceeds and never leave the gate",

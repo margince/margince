@@ -58,17 +58,14 @@ func scopedTaskClause(alias string, asOf time.Time, identities string, arg func(
 	// answered. They ask it once: the answer test is the largest part of
 	// this clause, and Postgres keeps a plan of every copy per connection.
 	unanswered := `NOT EXISTS (SELECT 1 FROM activity answered_source WHERE answered_source.id = ` + provenance.TaskSourceActivitySQL(alias) + `
- AND ` + InboundReplySQL("answered_source") + ` AND ` + AnsweredSQL("answered_source", instant) + `)`
-	ahead := `EXISTS (SELECT 1 FROM activity prepared_meeting WHERE prepared_meeting.id = ` + alias + `.source_activity_id
- AND prepared_meeting.archived_at IS NULL AND NOT ` + occurredday.BegunSQL("prepared_meeting", instant) + `)`
+ AND ` + relstrength.InboundMessageSQL("answered_source") + ` AND ` + AnsweredSQL("answered_source", instant) + `)`
 	return fmt.Sprintf(`(`+HumanOrImportedTaskSQL(alias)+` OR `+HumanWroteActivityClause(alias)+`
  OR (`+pinner+`, %[1]s.id::text) IN (SELECT reader_id, row_id FROM `+auth.EffectiveWorklistPinsSQL(arg)+` adopted WHERE adopted.source='task')
  OR %[1]s.source_system = ANY($%[4]d)
- OR (%[1]s.source_system = ANY($%[6]d) AND `+ahead+`)
  OR (%[1]s.source_system = $%[2]d AND `+source+`)
  OR (((%[1]s.source_system = $%[3]d AND (`+request+` OR `+spoken+`))
    OR (%[1]s.source_system = ANY($%[5]d) AND `+engagement+`)) AND `+unanswered+`))`, alias, arg(provenance.CommitmentTaskSource), arg(provenance.EmailRequestSource),
-		arg(taskSourcesOf(currentByItsWriter)), arg(taskSourcesOf(currentByLeadEngagement)), arg(taskSourcesOf(currentUntilItsMeeting)))
+		arg(taskSourcesOf(currentByItsWriter)), arg(taskSourcesOf(currentByLeadEngagement)))
 }
 
 // HumanOrImportedTaskSQL names the tasks that stay current by their own
@@ -96,9 +93,8 @@ const (
 	// by the task's lifecycle.
 	currentByItsWriter
 	currentByLeadEngagement
-	// currentUntilItsMeeting: it readies its source meeting, so it is work
-	// only while that meeting is live and has not begun.
-	currentUntilItsMeeting
+	// Retired tasks stay in history unless a rep edits or pins them.
+	humanAdoptionOnly
 )
 
 // Native task provenance shares its current-work and date policy here.
@@ -140,7 +136,7 @@ var taskSourceFamilies = map[string]taskSourcePolicy{
 		taskType: crmcontracts.TaskTypeReview,
 	},
 	provenance.PrivacyRequestTaskSource: {currency: currentByItsWriter, dated: true, taskType: crmcontracts.TaskTypeDo},
-	provenance.FirstMeetingPrepSource:   {currency: currentUntilItsMeeting, dated: true, taskType: crmcontracts.TaskTypeDo},
+	provenance.FirstMeetingPrepSource:   {currency: humanAdoptionOnly, dated: true, taskType: crmcontracts.TaskTypeDo},
 	provenance.HolderReviewTaskSource:   {currency: currentByItsWriter, undated: true, taskType: crmcontracts.TaskTypeReview},
 }
 
@@ -251,6 +247,6 @@ func taskSourcesWith(keep func(taskSourcePolicy) bool) []string {
 // TaskRepairPolicy derives repair scope from the same current-work policy as reads.
 func TaskRepairPolicy(source string) (supported, requiresSource bool) {
 	policy, known := taskSourceFamilies[source]
-	return known && (policy.currency == currentByLeadEngagement || policy.generatedDate),
+	return known && (policy.currency == currentByLeadEngagement || policy.currency == humanAdoptionOnly || policy.generatedDate),
 		known && policy.currency == currentByLeadEngagement
 }

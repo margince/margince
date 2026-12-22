@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -32,7 +32,7 @@ func capturedBy(user ids.UUID) string { return "human:" + user.String() }
 // lastWeek is an instant inside the week weekClock's review covers.
 func lastWeek(t *testing.T, at time.Time) time.Time {
 	t.Helper()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	var thisWeek time.Time
 	if err := owner.QueryRow(context.Background(),
 		`SELECT date_trunc('week', $1::timestamptz)::date`, at).Scan(&thisWeek); err != nil {
@@ -48,7 +48,7 @@ func lastWeek(t *testing.T, at time.Time) time.Time {
 func TestAnUnroutedLeadStillCountsInTheWeekItArrived(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	ctx := context.Background()
 	inWeek := lastWeek(t, weekClock)
 
@@ -88,7 +88,7 @@ func TestAnUnroutedLeadStillCountsInTheWeekItArrived(t *testing.T) {
 func TestOnlyMeetingsThatWereHeldCountTowardTheWeek(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	ctx := context.Background()
 	inWeek := lastWeek(t, weekClock)
 
@@ -179,7 +179,7 @@ func TestAFirstWeekNamesNoPriorReview(t *testing.T) {
 func TestTheNewCountsAreFrozenAgainstLaterEdits(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	ctx := context.Background()
 	inWeek := lastWeek(t, weekClock)
 
@@ -240,7 +240,7 @@ func TestTheNewCountsAreFrozenAgainstLaterEdits(t *testing.T) {
 // come here and argue with this test rather than quietly introducing the drift.
 func TestNoDeltaIsStoredBesideTheTwoFrozenRows(t *testing.T) {
 	t.Parallel()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	ctx := context.Background()
 
 	rows, err := owner.Query(ctx, `

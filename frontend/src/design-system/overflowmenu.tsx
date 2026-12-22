@@ -325,6 +325,7 @@ export function OverflowMenu({
   };
   const triggerProps = {
     ref: triggerRef,
+    "aria-haspopup": "menu" as const,
     "aria-expanded": open,
     "aria-controls": panelId,
     "aria-label": verbName(word, label),

@@ -35,7 +35,7 @@ func CheckSubject(ctx context.Context, pool *pgxpool.Pool, subject datasource.En
 		return refuseSubject(err)
 	}
 	return refuseSubject(database.WithTx(ctx, pool, func(tx pgx.Tx) error {
-		return auth.EnsureLinkTarget(ctx, tx, table, subject.ID)
+		return auth.HoldLiveAnchor(ctx, tx, table, subject.ID)
 	}))
 }
 

@@ -67,8 +67,8 @@ func fileCopyUnder(t *testing.T, s seatCopyEnv, seat, copyID ids.UUID, entityTyp
 // mail as want, and that opening any copy the reader may open draws it once.
 func assertEveryReaderShowsOnly(t *testing.T, s seatCopyEnv, reader, want ids.UUID, readable ...ids.UUID) {
 	t.Helper()
-	ctx := readerCtx(s.e, reader)
-	page, err := s.e.Store.Search(ctx, search.Input{Query: "Telematics", Types: []string{"activity"}, Limit: 10})
+	ctx := readerCtx(reader)
+	page, err := search.NewStore(s.e.DB()).Search(ctx, search.Input{Query: "Telematics", Types: []string{"activity"}, Limit: 10})
 	if err != nil {
 		t.Fatalf("searching as %s: %v", reader, err)
 	}
@@ -89,7 +89,7 @@ func assertEveryReaderShowsOnly(t *testing.T, s seatCopyEnv, reader, want ids.UU
 // assistant reads them.
 func recentTouches(t *testing.T, s seatCopyEnv, reader ids.UUID) []ids.UUID {
 	t.Helper()
-	picture, err := search.NewRetriever(s.e.Store, nil).AssembleContext(readerCtx(s.e, reader),
+	picture, err := search.NewRetriever(search.NewStore(s.e.DB()), nil).AssembleContext(readerCtx(reader),
 		datasource.EntityRef{Type: datasource.EntityContact, ID: s.contact.UUID}, retrieval.AssembleOptions{MaxItems: 10})
 	if err != nil {
 		t.Fatalf("assembling the sender's context as %s: %v", reader, err)
@@ -109,7 +109,7 @@ func recentTouches(t *testing.T, s seatCopyEnv, reader ids.UUID) []ids.UUID {
 // thread members that are not it.
 func drawnMessages(t *testing.T, s seatCopyEnv, reader, opened ids.UUID) int {
 	t.Helper()
-	shown, err := activities.NewStore(s.e.DB()).GetEmailPresentation(readerCtx(s.e, reader), ids.From[ids.ActivityKind](opened), nil)
+	shown, err := activities.NewStore(s.e.DB()).GetEmailPresentation(readerCtx(reader), ids.From[ids.ActivityKind](opened), nil)
 	if err != nil {
 		t.Fatalf("opening %s as %s: %v", opened, reader, err)
 	}

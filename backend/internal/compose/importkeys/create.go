@@ -39,7 +39,7 @@ func ProductSKUHeldWhy(sku string) migration.Reason {
 // the run already started a project from. The words are the projects store's own
 // refusal of a deal that names a project.
 func ProjectDealTakenWhy() migration.Reason {
-	return migration.Why(migration.ReasonProjectDealRefused, "detail", projects.RefuseDealForNewProject("open", true, nil).Error())
+	return migration.Why(migration.ReasonProjectDealRefused, "detail", projects.DealHasProjectError().Error())
 }
 
 // KeyCheck is one key the create door refuses: held by an earlier row of the

@@ -28,8 +28,8 @@ import { pinnedCountFindings } from "./pinned-count";
 export const LEDGER_FILE = "census/motion-ledger.txt";
 
 // The sum of the ledger's counts. It may only fall: a file that reads the
-// ladder lowers its line and this number in the same change.
-export const MOTION_LITERALS = 60;
+// ladder lowers its line and this number in the same change. Last: brief.feed.css.
+export const MOTION_LITERALS = 59;
 
 const LEDGER_WORDS: LedgerWords = {
   file: LEDGER_FILE,

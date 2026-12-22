@@ -120,14 +120,14 @@ func (s *Service) nameWorklistRows(
 	for _, list := range lists {
 		rows = append(rows, *list...)
 	}
-	advised, adviceErr := s.readingDealMoves(ctx, rows)
+	adviceErr := s.readingDealMoves(ctx, rows)
 	if adviceErr != nil {
 		page.SourcesUnavailable = append(page.SourcesUnavailable, s.stampSources([]crmcontracts.WorklistSourceUnavailable{*adviceErr})...)
 	}
-	if err := advised.nameRows(ctx, rows, findings); err != nil {
+	if err := s.nameRows(ctx, rows, findings); err != nil {
 		return err
 	}
-	if employersErr := advised.nameTheEmployers(ctx, rows); employersErr != nil {
+	if employersErr := s.nameTheEmployers(ctx, rows); employersErr != nil {
 		page.SourcesUnavailable = append(page.SourcesUnavailable, s.stampSources([]crmcontracts.WorklistSourceUnavailable{*employersErr})...)
 	}
 	for _, list := range lists {
@@ -138,9 +138,6 @@ func (s *Service) nameWorklistRows(
 
 // Both projections expose the same actions, standing, and ownership labels.
 func (s *Service) nameRows(ctx context.Context, rows []crmcontracts.WorklistItem, findings map[ids.UUID]string) error {
-	if err := s.nameTheStep(ctx, rows); err != nil {
-		return err
-	}
 	if err := s.nameTheStanding(ctx, rows, findings); err != nil {
 		return err
 	}

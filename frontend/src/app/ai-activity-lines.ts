@@ -79,6 +79,14 @@ export const ACTIVITY_LINE: Readonly<
     Readonly<Record<ActivityState, MessageKey>> | NotDisplayed
   >
 > = {
+  home_review: {
+    queued: "agent.activity.homeReview.queued",
+    running: "agent.activity.homeReview.running",
+    stalled: "agent.activity.homeReview.stalled",
+    done: "agent.activity.homeReview.done",
+    degraded: "agent.activity.homeReview.degraded",
+    failed: "agent.activity.homeReview.failed",
+  },
   morning_brief: {
     queued: "agent.activity.morningBrief.queued",
     running: "agent.activity.morningBrief.running",
@@ -188,6 +196,7 @@ export const ACTIVITY_LINE: Readonly<
   },
   brief_ranking: SYSTEM_SWEEP,
   capture_classify: SYSTEM_SWEEP,
+  mail_assessment: SYSTEM_SWEEP,
   owed_verdict: SYSTEM_SWEEP,
   tag_suggest: SYSTEM_SWEEP,
   chat_summary: SYSTEM_SWEEP,

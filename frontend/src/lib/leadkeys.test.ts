@@ -30,6 +30,7 @@ describe("the keys themselves", () => {
   it("carries the list, the detail page, the history and its lists on every write", () => {
     expect(leadWriteKeys("l-1")).toEqual([
       ["leads"],
+      ["worklist"],
       ["lead", "l-1"],
       ["record-history", "lead", "l-1"],
       ["lists", "record", "lead", "l-1"],

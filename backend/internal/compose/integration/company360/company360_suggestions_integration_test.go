@@ -24,7 +24,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,10 +34,10 @@ import (
 
 // seedUnansweredOutbound logs an outbound email old enough to be worth
 // chasing, linked to the account.
-func seedUnansweredOutbound(t *testing.T, e *integration.Env, company ids.UUID) {
+func seedUnansweredOutbound(t *testing.T, e *recordfixture.Env, company ids.UUID) {
 	t.Helper()
-	owner := integration.OwnerConn(t)
-	sent := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, direction, subject, occurred_at, created_at, source, captured_by)
+	owner := testworkspace.OwnerConn(t)
+	sent := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, direction, subject, occurred_at, created_at, source, captured_by)
 		VALUES ($1, 'email', 'outbound', 'Proposal — following up',
 		        '2026-05-10T09:00:00Z', '2026-05-10T09:00:00Z', 'manual', 'human:x')`)
 	e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, company_id)
@@ -49,14 +50,14 @@ func seedUnansweredOutbound(t *testing.T, e *integration.Env, company ids.UUID) 
 // seedUnansweredCall logs an outbound call as old, with a contact who works at
 // the account. A call has no History badge, so its direction alone says the
 // account waits on them, for every reader of the account alike.
-func seedUnansweredCall(t *testing.T, e *integration.Env, company ids.UUID) {
+func seedUnansweredCall(t *testing.T, e *recordfixture.Env, company ids.UUID) {
 	t.Helper()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	buyer := e.SeedContact(t, "Anna Buyer", &e.Rep1)
 	employ(t, e, buyer, company, "Buyer")
-	called := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, direction, subject, occurred_at, created_at, source, captured_by)
+	called := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, direction, subject, occurred_at, created_at, source, captured_by)
 		VALUES ($1, 'call', 'outbound', 'Proposal call', '2026-05-10T09:00:00Z', '2026-05-10T09:00:00Z', 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, called, "contact", buyer)
+	recordfixture.LinkActivity(t, owner, called, "contact", buyer)
 }
 
 // The rules must look PAST the section page cap.
@@ -67,8 +68,8 @@ func seedUnansweredCall(t *testing.T, e *integration.Env, company ids.UUID) {
 // which is the one thing this surface must never say wrongly.
 func TestSuggestionsLookPastTheSectionPageCap(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	seedUnansweredOutbound(t, e, company.UUID)
@@ -89,7 +90,7 @@ func TestSuggestionsLookPastTheSectionPageCap(t *testing.T) {
 			VALUES ($1, 'company', $2)`, note, company.UUID)
 	}
 
-	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), company)
+	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), company)
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -126,17 +127,17 @@ func TestSuggestionsLookPastTheSectionPageCap(t *testing.T) {
 // answer the outbound email and silence the chase.
 func TestAFutureDatedReplyDoesNotAnswerTheOutboundEmail(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	seedUnansweredOutbound(t, e, company.UUID)
-	reply := integration.SeedIDRow(t, integration.OwnerConn(t), fmt.Sprintf(`INSERT INTO activity (id, kind, direction, subject, occurred_at, created_at, source, captured_by)
+	reply := testworkspace.SeedIDRow(t, testworkspace.OwnerConn(t), fmt.Sprintf(`INSERT INTO activity (id, kind, direction, subject, occurred_at, created_at, source, captured_by)
 		VALUES ($1, 'email', 'inbound', 'Re: Proposal', '%s', '%s', 'manual', 'human:x')`,
 		company360Clock.Add(30*24*time.Hour).Format(time.RFC3339), company360Clock.Format(time.RFC3339)))
 	e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, company_id)
 		VALUES ($1, 'company', $2)`, reply, company.UUID)
 
-	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), company)
+	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), company)
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -159,11 +160,11 @@ func TestAFutureDatedReplyDoesNotAnswerTheOutboundEmail(t *testing.T) {
 // each kind, or the ordering never binds and the test passes on an accident.
 func TestTheMostUrgentAdviceLeadsAFullCard(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
-	pipelineID, stage, _ := integration.DealFixture(t, e)
+	pipelineID, stage, _ := recordfixture.DealFixture(t, e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	seedUnansweredOutbound(t, e, company.UUID)
 	const stalled = maxListedSuggestions + 2
@@ -212,11 +213,11 @@ const maxListedSuggestions = 3
 // changed.
 func TestSuggestionCountsAreTheAccountsNotTheReads(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
-	pipelineID, stage, _ := integration.DealFixture(t, e)
+	pipelineID, stage, _ := recordfixture.DealFixture(t, e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	// Eight open deals, every one idle long enough to be stalled — more than the
 	// card lists, so the listing is bounded while the figures must not be.
@@ -268,12 +269,12 @@ func TestSuggestionCountsAreTheAccountsNotTheReads(t *testing.T) {
 // uses, by linking the only task through the DEAL rather than to the account.
 func TestNoNextStepSeesATaskThePageDoesNot(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
-	pipelineID, stage, _ := integration.DealFixture(t, e)
+	pipelineID, stage, _ := recordfixture.DealFixture(t, e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	deal := e.SeedDeal(t, "Renewal", pipelineID, stage, &e.Rep1)
 	e.WsExec(t, `UPDATE deal SET company_id = $2 WHERE id = $1`, deal, company.UUID)
 
@@ -311,9 +312,9 @@ func TestNoNextStepSeesATaskThePageDoesNot(t *testing.T) {
 // would cost them advice they are entitled to.
 func TestSuggestionsSurviveWithoutTheActivityGrant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
-	pipelineID, stage, _ := integration.DealFixture(t, e)
+	pipelineID, stage, _ := recordfixture.DealFixture(t, e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	deal := e.SeedDeal(t, "Fleet retrofit", pipelineID, stage, &e.Rep1)
 	e.WsExec(t, `UPDATE deal SET company_id = $2, created_at = $3, last_activity_at = $3
@@ -362,9 +363,9 @@ func TestSuggestionsSurviveWithoutTheActivityGrant(t *testing.T) {
 // a pass cannot be the row clause doing the work.
 func TestStalledDealAdviceIsWithheldWithoutTheDealGrant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
-	pipelineID, stage, _ := integration.DealFixture(t, e)
+	pipelineID, stage, _ := recordfixture.DealFixture(t, e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	deal := e.SeedDeal(t, "Fleet retrofit", pipelineID, stage, &e.Rep1)
 	e.WsExec(t, `UPDATE deal SET company_id = $2, created_at = $3, last_activity_at = $3
@@ -396,7 +397,7 @@ func TestStalledDealAdviceIsWithheldWithoutTheDealGrant(t *testing.T) {
 // from, so the section is omitted and named rather than answering empty.
 func TestSuggestionsAreOmittedWhenNeitherInputReachesTheCaller(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	seedUnansweredOutbound(t, e, company.UUID)
@@ -442,7 +443,7 @@ func TestSuggestionsAreOmittedWhenNeitherInputReachesTheCaller(t *testing.T) {
 // which a test refusing everybody would also produce.
 func TestBothReadersOfTheDismissalLedgerGateOnTheAccount(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Someone Else's Account", &e.Rep2))
 	// Capture privacy: a connector-minted account answers to its owner alone

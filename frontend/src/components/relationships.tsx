@@ -11,6 +11,7 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Button, Field, Modal, TextInput } from "../design-system/atoms";
 import { DateInput, type ISODate } from "../design-system/dateinput";
+import { DialogCancel } from "../design-system/dialogcancel";
 import { Heading } from "../design-system/heading";
 import { RecordPicker } from "../design-system/recordpicker";
 import { Select } from "../design-system/select";
@@ -399,9 +400,9 @@ export function AddRelationshipAction({
           <ErrorLine error={mutation.error} />
         </div>
         <div className="actions">
-          <Button onClick={close} disabled={mutation.isPending}>
+          <DialogCancel onClose={close} disabled={mutation.isPending}>
             {t("create.cancel")}
-          </Button>
+          </DialogCancel>
           <Button
             variant="primary"
             disabled={!target || mutation.isPending}

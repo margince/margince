@@ -19,7 +19,10 @@ func presentMove(ctx context.Context, f facts, card crmcontracts.DealStatusCard)
 	if systemtext.HasLocale(ctx) || f.say == "" {
 		f.say = string(systemtext.Locale(ctx))
 	}
-	rendered := decideMove(f)
+	if f.say == f.lang {
+		return card
+	}
+	rendered := nextMove(f)
 	next := *card.Next
 	next.Reason = rendered.Reason
 	if rendered.Arguments != nil {
@@ -60,17 +63,17 @@ func (s *Service) read(ctx context.Context, userID ids.UserID, dealID ids.DealID
 	return reading{facts: f, move: mv, input: in, fingerprint: fingerprint}, err
 }
 
-func (s *Service) cardAndTimeline(
+func (s *Service) cardAndFacts(
 	ctx context.Context, dealID ids.DealID, policy cardReadPolicy,
-) (crmcontracts.DealStatusCard, []crmcontracts.Activity, error) {
+) (crmcontracts.DealStatusCard, facts, error) {
 	userID, err := actingUser(ctx)
 	if err != nil {
-		return crmcontracts.DealStatusCard{}, nil, err
+		return crmcontracts.DealStatusCard{}, facts{}, err
 	}
 	// Authorize fresh facts before consulting a cached card.
 	read, err := s.read(ctx, userID, dealID)
 	if err != nil {
-		return crmcontracts.DealStatusCard{}, nil, err
+		return crmcontracts.DealStatusCard{}, facts{}, err
 	}
 	f, mv, in, fingerprint := read.facts, read.move, read.input, read.fingerprint
 	verdict := s.decideFromCache(ctx, userID, dealID, fingerprint, policy, f.now)
@@ -88,16 +91,16 @@ func (s *Service) cardAndTimeline(
 			next.Recommendation, next.Arguments = mv.Recommendation, mv.Arguments
 			card.Next = &next
 		}
-		return presentMove(ctx, f, card), factActivities(f), nil
+		return presentMove(ctx, f, card), f, nil
 	}
 	card, laneFailed := s.write(ctx, f, mv, in, verdict.askModel && !policy.factsOnly && mayWriteTheCard(ctx))
 	if !mayWriteTheCard(ctx) {
-		return presentMove(ctx, f, card), factActivities(f), nil
+		return presentMove(ctx, f, card), f, nil
 	}
 	if laneFailed {
 		// Caching a fallback would preserve a transient model failure
 		// until the facts change.
-		return presentMove(ctx, f, card), factActivities(f), nil
+		return presentMove(ctx, f, card), f, nil
 	}
 	if err := s.save(ctx, userID, dealID, stored{
 		Access:      accessForCard(f, in, mv),
@@ -110,7 +113,7 @@ func (s *Service) cardAndTimeline(
 		again, err := s.read(ctx, userID, dealID)
 		return again.fingerprint, err
 	}); err != nil {
-		return crmcontracts.DealStatusCard{}, nil, err
+		return crmcontracts.DealStatusCard{}, facts{}, err
 	}
-	return presentMove(ctx, f, card), factActivities(f), nil
+	return presentMove(ctx, f, card), f, nil
 }

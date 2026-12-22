@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package sellerday
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+type savedReview struct {
+	Access [sha256.Size]byte
+	Advice bool
+}
+
+type reviewStamp struct {
+	proof                      savedReview
+	reader, passport, revision ids.UUID
+	cursor, access, saved      [sha256.Size]byte
+	valid                      bool
+	canQualify                 bool
+	next                       int64
+}
+
+// Reuse the same cursor for a single read and the entire scheduling pass.
+// Older publications use this byte format including microseconds at expiry.
+const reviewCursorSQL = `sha256(convert_to(concat_ws('/',g.user_id,g.passport_id,
+    (` + homeDayCounterSQL + `)::bigint, (extract(epoch FROM expiry.until)*1000000)::bigint),'UTF8'))`
+
+const reviewNowParam = "now"
+
+const reviewGrantSQL = `
+ FROM agent_standing_grant g
+ JOIN passport p ON p.id=g.passport_id AND p.on_behalf_of=g.user_id
+ LEFT JOIN home_review r ON r.user_id=g.user_id
+ CROSS JOIN LATERAL (
+    SELECT COALESCE(min(expires_at),'epoch') AS until FROM record_grant
+    WHERE expires_at > @now AND ((subject_type='user' AND subject_id=g.user_id)
+      OR (subject_type='team' AND subject_id=ANY(`
+
+const liveReviewSQL = `)))) expiry
+ WHERE g.agent_spec=@spec AND g.state='granted'
+ AND p.revoked_at IS NULL AND p.expires_at>greatest(@now,clock_timestamp())
+ AND 'read'=ANY(p.scopes)`
+
+const reviewStampSQL = `
+ SELECT g.passport_id, ` + reviewCursorSQL + `,
+    (SELECT COALESCE(sum(access_version),0) FROM home_day_version_everyone), expiry.until,
+    COALESCE(r.revision,'00000000-0000-0000-0000-000000000000'),
+    COALESCE((extract(epoch FROM r.next_at)*1000000)::bigint,0), r.cursor_hash, coalesce(r.next_at > @now,false),
+    COALESCE(r.proof, home_review_proof(r.result), '{}'::jsonb),
+    CASE WHEN @withResult THEN r.result END
+ ` + reviewGrantSQL + `@teams::uuid[]` + liveReviewSQL + ` AND g.user_id=@reader`
+
+type reviewSeat struct {
+	UserID     ids.UserID
+	PassportID ids.PassportID
+}
+
+// This selects work only. seedReview authenticates each candidate again.
+func (s Scheduler) dueReviews(ctx context.Context, now time.Time, spec string) ([]reviewSeat, error) {
+	if err := auth.RequireSystem(ctx); err != nil {
+		return nil, err
+	}
+	// A team array lets the grant subject index serve both branches.
+	const query = `SELECT g.user_id,g.passport_id` + reviewGrantSQL + `ARRAY(
+   SELECT m.team_id FROM team_membership m JOIN team t ON t.id=m.team_id
+   WHERE m.user_id=g.user_id AND t.archived_at IS NULL)
+ ` + liveReviewSQL + `
+ AND (r.next_at IS NULL OR r.next_at<=@now OR r.cursor_hash<>` + reviewCursorSQL + `)
+ ORDER BY g.user_id`
+	var seats []reviewSeat
+	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, query, pgx.NamedArgs{reviewNowParam: now, "spec": spec})
+		if err != nil {
+			return err
+		}
+		seats, err = pgx.CollectRows(rows, pgx.RowToStructByPos[reviewSeat])
+		return err
+	})
+	return seats, err
+}
+
+// Read holds the grant and publication from the same snapshot.
+type Read struct {
+	stamp reviewStamp
+	body  []byte
+}
+
+// Queue lets Home check the review in the same round trip as the rest of the page.
+func (r *Read) Queue(ctx context.Context, batch *pgx.Batch, now time.Time, withResult bool) {
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID.IsZero() || !actor.HumanOrItsAgent() || actor.Areas.Limited ||
+		(actor.ActsAsItsUser() && !actor.Scopes.Has(principal.ScopeRead)) {
+		return
+	}
+	batch.Queue(reviewStampSQL, pgx.NamedArgs{"reader": actor.UserID, "spec": runner.HomeReviewSpec().Name, reviewNowParam: now, "teams": actor.TeamIDs, "withResult": withResult}).QueryRow(func(row pgx.Row) error {
+		var cursor, current []byte
+		var access int64
+		var until time.Time
+		stamp := reviewStamp{reader: actor.UserID, canQualify: auth.Allows(ctx, "lead", principal.ActionUpdate) && auth.Allows(ctx, "contact", principal.ActionCreate) && auth.Allows(ctx, "deal", principal.ActionCreate)}
+		err := row.Scan(&stamp.passport, &current, &access, &until, &stamp.revision, &stamp.next, &cursor, &stamp.valid, &stamp.proof, &r.body)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("read Home review version: %w", err)
+		}
+		copy(stamp.cursor[:], current)
+		copy(stamp.saved[:], cursor)
+		stamp.access = sha256.Sum256(fmt.Appendf(nil, "%s/%s/%d/%d", stamp.reader, stamp.passport, access, until.UnixMicro()))
+		stamp.valid = stamp.valid && bytes.Equal(cursor, stamp.cursor[:])
+		r.stamp = stamp
+		return nil
+	})
+}
+
+func readReviewStamp(ctx context.Context, tx pgx.Tx, now time.Time, withResult bool) (reviewStamp, []byte, error) {
+	var batch pgx.Batch
+	var read Read
+	read.Queue(ctx, &batch, now, withResult)
+	if batch.Len() == 0 {
+		return reviewStamp{}, nil, nil
+	}
+	err := tx.SendBatch(ctx, &batch).Close()
+	return read.stamp, read.body, err
+}
+
+// Granted distinguishes a pending review from missing permission.
+func (r Read) Granted() bool { return !r.stamp.passport.IsZero() }
+
+// Current distinguishes a fresh assessment from the last saved advice.
+func (r Read) Current() bool { return r.stamp.valid }
+
+type publication struct {
+	homereview.Result
+	Access [sha256.Size]byte
+}
+
+// Legacy advice without an access proof is valid only for the exact snapshot.
+func (s reviewStamp) authorized() bool {
+	access := s.proof.Access
+	return !s.revision.IsZero() && (access == s.access || (access == [sha256.Size]byte{} && s.valid))
+}
+
+func (s reviewStamp) readable() bool {
+	return s.authorized() && (s.valid || s.proof.Advice)
+}
+
+// Result can still display the last review while its replacement is pending.
+func (r Read) Result() (homereview.Result, bool, error) {
+	if !r.Granted() || len(r.body) == 0 {
+		return homereview.Result{}, false, nil
+	}
+	var result publication
+	if err := json.Unmarshal(r.body, &result); err != nil {
+		return homereview.Result{}, false, fmt.Errorf("decode Home review: %w", err)
+	}
+	if result.Reader != r.stamp.reader.String() || result.Revision != r.stamp.revision.String() {
+		return homereview.Result{}, false, nil
+	}
+	if !result.SourcesKnown() || !r.stamp.readable() || result.Access != r.stamp.proof.Access {
+		return homereview.Result{}, false, nil
+	}
+	if !r.stamp.canQualify {
+		for i := range result.Decisions {
+			result.Decisions[i].SuggestDeal = false
+		}
+	}
+	return result.Result, true, nil
+}
+
+// HomeReviewTx reads the review under the caller’s transaction and authority.
+func HomeReviewTx(ctx context.Context, tx pgx.Tx, now time.Time) (Read, error) {
+	stamp, body, err := readReviewStamp(ctx, tx, now, true)
+	return Read{stamp, body}, err
+}
+
+func (s reviewStamp) check(ctx context.Context, tx pgx.Tx, now time.Time) error {
+	current, _, err := readReviewStamp(ctx, tx, now, false)
+	if err != nil {
+		return err
+	}
+	if current != s || current.reader.IsZero() {
+		return apperrors.ErrConflict
+	}
+	return nil
+}
+
+func (s reviewStamp) lockPublication(ctx context.Context, tx pgx.Tx, result homereview.Result, now time.Time) error {
+	actor, ok := principal.Actor(ctx)
+	if !ok || !actor.ActsAsItsUser() || actor.PassportID != s.passport || actor.UserID != s.reader ||
+		result.Reader != s.reader.String() {
+		return apperrors.ErrPermissionDenied
+	}
+	// Serialise only publication against erasure. The counter must be
+	// checked after waiting for an in-flight scrub or grant withdrawal.
+	if _, err := tx.Exec(ctx, `SELECT id FROM passport WHERE id=$1 FOR SHARE`, s.passport); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `LOCK TABLE home_review IN ROW EXCLUSIVE MODE`); err != nil {
+		return err
+	}
+	return s.check(ctx, tx, now)
+}
+
+// A verified publication with unchanged access only needs a fresh cursor.
+// Leave the prepared time, forecast and stored model response untouched.
+func (s reviewStamp) confirm(ctx context.Context, tx pgx.Tx, result homereview.Result, now time.Time) error {
+	if err := s.lockPublication(ctx, tx, result, now); err != nil {
+		return err
+	}
+	tag, err := tx.Exec(ctx, `UPDATE home_review SET cursor_hash=$1
+	WHERE user_id=$2 AND passport_id=$3 AND revision=$4 AND cursor_hash=$5`,
+		s.cursor[:], s.reader, s.passport, s.revision, s.saved[:])
+	if err != nil {
+		return fmt.Errorf("confirm Home review: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return apperrors.ErrConflict
+	}
+	return s.recordPublication(ctx, tx, result, nil)
+}
+
+func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.Result, prior *homereview.Result, now, next time.Time) error {
+	if err := s.lockPublication(ctx, tx, result, now); err != nil {
+		return err
+	}
+	revision, err := ids.Parse(result.Revision)
+	if err != nil {
+		return fmt.Errorf("invalid Home review revision: %w", err)
+	}
+	tag, err := tx.Exec(ctx, `
+  INSERT INTO home_review (user_id,revision,passport_id,cursor_hash,reviewed_at,next_at,result)
+   VALUES ($1,$2,$3,$4,$5,$6,$7)
+   ON CONFLICT (user_id) DO UPDATE SET revision=excluded.revision,passport_id=excluded.passport_id,
+    cursor_hash=excluded.cursor_hash,reviewed_at=excluded.reviewed_at,next_at=excluded.next_at,
+    result=excluded.result WHERE home_review.revision=$8
+    AND (home_review.cursor_hash,home_review.revision,home_review.next_at,home_review.reviewed_at)
+        IS DISTINCT FROM (excluded.cursor_hash,excluded.revision,excluded.next_at,excluded.reviewed_at)`,
+		s.reader, revision, s.passport, s.cursor[:], result.At, next, publication{Result: result, Access: s.access}, s.revision)
+	if err != nil {
+		return fmt.Errorf("publish Home review: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return apperrors.ErrConflict
+	}
+	return s.recordPublication(ctx, tx, result, prior)
+}
+
+func (s reviewStamp) recordPublication(ctx context.Context, tx pgx.Tx, result homereview.Result, prior *homereview.Result) error {
+	const object = "home_review"
+	action := "update"
+	before := map[string]string{"revision": s.revision.String()}
+	if s.revision.IsZero() {
+		action = "create"
+		before = nil
+	}
+	image := map[string]string{"revision": result.Revision}
+	audit, err := storekit.AuditWithEvidence(ctx, tx, action, object, s.reader, before, image, result.PriorityHistory(prior))
+	if err != nil {
+		return err
+	}
+	return storekit.Emit(ctx, tx, audit, "reporting.changed", object, s.reader, crmcontracts.InternalEventReportingChanged{Object: object, Action: "published"})
+}

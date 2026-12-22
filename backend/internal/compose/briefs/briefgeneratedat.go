@@ -30,10 +30,18 @@ type HomeBrief struct {
 // A deal the last email did not name has no record, and Home then does not call
 // it unchanged.
 func HomeBriefTx(ctx context.Context, tx pgx.Tx, userID ids.UUID, now time.Time) (HomeBrief, error) {
+	var batch pgx.Batch
 	var out HomeBrief
+	out.Queue(&batch, userID, now)
+	err := tx.SendBatch(ctx, &batch).Close()
+	return out, err
+}
+
+// Queue lets Home fetch the brief and the current assessment in one trip.
+func (out *HomeBrief) Queue(batch *pgx.Batch, userID ids.UUID, now time.Time) {
 	var sentAt *time.Time
 	var raw []byte
-	err := tx.QueryRow(ctx, `
+	batch.Queue(`
 		SELECT (SELECT generated_at FROM brief_run WHERE user_id = $1
 		         ORDER BY generated_at DESC, id DESC LIMIT 1),
 		       m.mail_submitted_at, m.mail_decisions
@@ -42,17 +50,18 @@ func HomeBriefTx(ctx context.Context, tx pgx.Tx, userID ids.UUID, now time.Time)
 		    SELECT mail_submitted_at, coalesce(mail_decisions, '{}'::jsonb) AS mail_decisions
 		      FROM brief_run
 		     WHERE user_id = $1 AND mail_submitted_at IS NOT NULL AND mail_submitted_at < $2
-		     ORDER BY mail_submitted_at DESC LIMIT 1) m ON true`, userID, now.UTC()).
-		Scan(&out.GeneratedAt, &sentAt, &raw)
-	if err != nil {
-		return HomeBrief{}, err
-	}
-	if sentAt != nil {
-		sent := SubmittedMail{At: *sentAt, Decisions: map[string]string{}}
-		if err := json.Unmarshal(raw, &sent.Decisions); err != nil {
-			return HomeBrief{}, fmt.Errorf("brief: the last mail's decisions are unreadable: %w", err)
+		     ORDER BY mail_submitted_at DESC LIMIT 1) m ON true`, userID, now.UTC()).QueryRow(func(row pgx.Row) error {
+		err := row.Scan(&out.GeneratedAt, &sentAt, &raw)
+		if err != nil {
+			return err
 		}
-		out.Sent = &sent
-	}
-	return out, nil
+		if sentAt != nil {
+			sent := SubmittedMail{At: *sentAt, Decisions: map[string]string{}}
+			if err := json.Unmarshal(raw, &sent.Decisions); err != nil {
+				return fmt.Errorf("brief: the last mail's decisions are unreadable: %w", err)
+			}
+			out.Sent = &sent
+		}
+		return nil
+	})
 }

@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -37,7 +37,7 @@ var storedOriginalJoin = storekit.StoredOriginalSQL("a", "r")
 var chatChangeEpoch = time.Date(2026, 7, 30, 9, 0, 0, 0, time.UTC)
 
 type chatChangeEnv struct {
-	e       *integration.SearchEnv
+	e       *testworkspace.TwoTeams
 	sink    *capturemod.Sink
 	binding connector.ChatBinding
 }
@@ -263,7 +263,7 @@ func TestADeletionOnACompanyAccountRemovesNothing(t *testing.T) {
 		Ownership: connector.ChatOwnedByWorkspace, SeatID: chatSeatFor(t, e, "shared", true),
 	}
 	c := chatChangeEnv{e: e, sink: sink, binding: binding}
-	ctx := workspaceConnectorCtx(e)
+	ctx := workspaceConnectorCtx()
 	if _, err := capturemod.FileChatMessage(ctx, sink, binding, chatOriginal("12", "for the team")); err != nil {
 		t.Fatalf("filing: %v", err)
 	}
@@ -329,7 +329,7 @@ func TestAChangeNeedsTheBindingChecksFilingNeeds(t *testing.T) {
 	}
 }
 
-func wsCount(t *testing.T, e *integration.SearchEnv, query string, args ...any) int {
+func wsCount(t *testing.T, e *testworkspace.TwoTeams, query string, args ...any) int {
 	t.Helper()
 	var n int
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -340,7 +340,7 @@ func wsCount(t *testing.T, e *integration.SearchEnv, query string, args ...any) 
 	return n
 }
 
-func wsScalar(t *testing.T, e *integration.SearchEnv, query string, args ...any) string {
+func wsScalar(t *testing.T, e *testworkspace.TwoTeams, query string, args ...any) string {
 	t.Helper()
 	var out string
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

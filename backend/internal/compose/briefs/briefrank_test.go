@@ -87,10 +87,7 @@ func TestBriefCompositeReproducesTheSpecWorkedExamples(t *testing.T) {
 	}
 
 	facts := map[ids.UUID]briefDealFacts{a.dealID: a, b.dealID: b, c.dealID: c}
-	queue, candidates := briefQueue([]BriefQueueItem{itemB, itemC, itemA}, facts)
-	if candidates != 2 {
-		t.Fatalf("candidate count = %d, want 2 (Deal C sits below the 0.15 bar)", candidates)
-	}
+	queue := briefCandidateOrder([]BriefQueueItem{itemB, itemC, itemA}, facts)
 	if len(queue) != 2 || queue[0].DealID != a.dealID || queue[1].DealID != b.dealID {
 		t.Fatalf("queue = %v, want [Deal A, Deal B] with Deal C excluded", queueDeals(queue))
 	}
@@ -187,7 +184,7 @@ func TestBriefTieBreaksAreStable(t *testing.T) {
 
 	// Higher base value first; equal values → the sooner close; equal
 	// values and dates → the lowest deal id; the smallest base last.
-	queue, _ := briefQueue(scored, facts)
+	queue := briefCandidateOrder(scored, facts)
 	want := []ids.UUID{richer.dealID, sooner.dealID, lowestID.dealID, higherID.dealID, poorer.dealID}
 	for i, id := range want {
 		if queue[i].DealID != id {
@@ -214,7 +211,8 @@ func TestBriefQueueIsHonestlyShortNeverPadded(t *testing.T) {
 		scored = append(scored, briefScore(f, briefRevenueNormFallbackMinor, briefTestClock))
 	}
 
-	queue, candidates := briefQueue(scored, facts)
+	ordered := briefCandidateOrder(scored, facts)
+	queue, candidates := briefQueue(ordered), len(ordered)
 	if candidates != 3 || len(queue) != 3 {
 		t.Fatalf("3 deals clear the bar but queue/candidates = %d/%d — the queue must not be padded", len(queue), candidates)
 	}
@@ -231,7 +229,8 @@ func TestBriefQueueIsHonestlyShortNeverPadded(t *testing.T) {
 		facts[f.dealID] = f
 		scored[i] = briefScore(f, briefRevenueNormFallbackMinor, briefTestClock)
 	}
-	queue, candidates = briefQueue(scored, facts)
+	ordered = briefCandidateOrder(scored, facts)
+	queue, candidates = briefQueue(ordered), len(ordered)
 	if candidates != 12 || len(queue) != briefQueueTarget {
 		t.Fatalf("12 candidates → queue %d (candidates %d), want the %d target", len(queue), candidates, briefQueueTarget)
 	}
@@ -383,20 +382,19 @@ func TestBriefEvidenceIsTheDealThenItsActivityRows(t *testing.T) {
 	}
 }
 
-func TestScoreBars(t *testing.T) {
-	cases := []struct {
-		composite float64
-		want      int
-	}{{0.0, 0}, {0.29, 0}, {0.3, 1}, {0.49, 1}, {0.5, 2}, {0.69, 2}, {0.7, 3}, {1.0, 3}}
-	for _, tc := range cases {
-		if got := ScoreBars(tc.composite); got != tc.want {
-			t.Errorf("ScoreBars(%v) = %d, want %d", tc.composite, got, tc.want)
-		}
+func TestBriefRanksKnownValueAndDateAboveMissingFacts(t *testing.T) {
+	known, noDate, noValue := uuidAt(3), uuidAt(2), uuidAt(1)
+	facts := map[ids.UUID]briefDealFacts{
+		known:   {baseValueMinor: new(int64), expectedClose: closeIn(7)},
+		noDate:  {baseValueMinor: new(int64)},
+		noValue: {expectedClose: closeIn(1)},
+	}
+	queue := briefCandidateOrder([]BriefQueueItem{{DealID: noValue, Composite: 0.5}, {DealID: noDate, Composite: 0.5}, {DealID: known, Composite: 0.5}}, facts)
+	if len(queue) != 3 || queue[0].DealID != known || queue[1].DealID != noDate || queue[2].DealID != noValue {
+		t.Fatalf("unexpected tie order %v", queueDeals(queue))
 	}
 }
 
-// A deal 120 days late ranks below one closing in 20 days, and the stale one
-// does not reach three bars on timing alone.
 func TestStaleDealRanksBelowUpcoming(t *testing.T) {
 	stale := briefDealFacts{dealID: uuidAt(1), winProbability: 50, expectedClose: closeIn(-120)}
 	soon := briefDealFacts{dealID: uuidAt(2), winProbability: 50, expectedClose: closeIn(20)}
@@ -404,8 +402,5 @@ func TestStaleDealRanksBelowUpcoming(t *testing.T) {
 	b := briefScore(soon, briefRevenueNormFallbackMinor, briefTestClock)
 	if a.Composite >= b.Composite {
 		t.Fatalf("stale %v should rank below upcoming %v", a.Composite, b.Composite)
-	}
-	if ScoreBars(a.Composite) == 3 {
-		t.Fatalf("stale deal shows three bars (composite %v)", a.Composite)
 	}
 }

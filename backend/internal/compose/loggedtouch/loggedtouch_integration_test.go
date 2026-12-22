@@ -15,7 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -32,7 +32,7 @@ import (
 // hide it, and the draft does not write to them as a stranger.
 func TestAMeetingOlderThanAPageOfActivityStillCountsAsContact(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	contact := e.SeedContact(t, "Einmal Getroffen", nil)
 	now := clocktest.Now(t)
 	log := func(kind, subject string, at time.Time, status *string) ids.UUID {
@@ -89,7 +89,7 @@ func TestAMeetingOlderThanAPageOfActivityStillCountsAsContact(t *testing.T) {
 // calendar files a meeting by its attendees. A note about a colleague does not.
 func TestAMeetingTheContactAttendedCountsWithoutALink(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	guest := e.SeedContact(t, "Priya Raman", nil)
 	colleague := e.SeedContact(t, "Bob Becker", nil)
 	now := clocktest.Now(t)

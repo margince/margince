@@ -113,7 +113,7 @@ func TestAHoldAnswerWithADeclaredReasonHoldsAndLinksOnly(t *testing.T) {
 		return w, nil
 	}
 	out, changes := New(serve(unit(hold))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
-	if !out.Hold || !out.LinkOnly || len(changes) != 1 || changes[0].Result != capture.HookChanged {
+	if !out.Hold || !out.LinkOnly || len(changes) != 1 || changes[0].Result != capture.HookChanged || changes[0].Effect != capture.EffectHeld {
 		t.Fatalf("out = %+v, changes = %+v", out, changes)
 	}
 	out, changes = New(serve(unit(hold))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{Hold: true})

@@ -17,6 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -263,7 +264,7 @@ func emailAbout(msgID, refs, subject string) []byte {
 	return []byte(strings.Join(lines, "\r\n"))
 }
 
-func countRows(t *testing.T, e *integration.SearchEnv, query string) int {
+func countRows(t *testing.T, e *testworkspace.TwoTeams, query string) int {
 	t.Helper()
 	var n int
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -284,7 +285,7 @@ func countRows(t *testing.T, e *integration.SearchEnv, query string) int {
 // activity UPDATE is there because filing a message under a project bumps the
 // activity's version and changes who it reaches, so the ladder requires that
 // grant rather than riding the create the capture already made.
-func seedCaptureRole(t *testing.T, e *integration.SearchEnv) {
+func seedCaptureRole(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var roleID string
@@ -310,7 +311,7 @@ func seedCaptureRole(t *testing.T, e *integration.SearchEnv) {
 // tier gate are what these tests prove), a connected gmail connection, and the
 // two pull shapes. Built per test so each starts from a clean mailbox.
 type captureEnv struct {
-	e        *integration.SearchEnv
+	e        *testworkspace.TwoTeams
 	sync     func(t *testing.T, raws ...[]byte)
 	syncSent func(t *testing.T, sent map[string]bool, raws ...[]byte)
 	// syncFiledUnderDeal is the same pull with the connector filing the listed
@@ -347,7 +348,7 @@ var captureNow = time.Date(2026, 6, 5, 8, 0, 0, 0, time.UTC)
 // suite runs with one present. It receives no mail.
 const fixtureSharedMailbox = "desk@myco.example"
 
-func connectFixtureSharedMailbox(t *testing.T, e *integration.SearchEnv, registry *capturemod.Registry) {
+func connectFixtureSharedMailbox(t *testing.T, e *testworkspace.TwoTeams, registry *capturemod.Registry) {
 	t.Helper()
 	registry.Register(&mailBatchConnector{name: sharedMailboxProvider, accountLabel: fixtureSharedMailbox})
 	integration.ConnectSharedMailbox(t, registry, e.WS, integration.SharedMailbox{
@@ -375,7 +376,7 @@ func newCaptureEnvWithBlob(t *testing.T, now time.Time, blob blobstore.Store) ca
 // clock and the deal topic model are the harness's own and replace cfg's.
 func newCaptureEnvConfigured(t *testing.T, now time.Time, cfg compose.CaptureConfig) captureEnv {
 	t.Helper()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	conn := &mailBatchConnector{}
 	topic := &topicModel{}
 	cfg.Now, cfg.DealTopicBrain = func() time.Time { return now }, topic

@@ -26,6 +26,9 @@ import "./tooltip.css";
 const ANCHOR_GAP = 6;
 const VIEWPORT_MARGIN = 8;
 
+/** `below-end` hangs the tip under the anchor, flush with its end edge. */
+export type TipSide = "above" | "below-end";
+
 type TipFrame = Readonly<{
   left: number;
   // Exactly one of these is set, for the same reason as the select popup's
@@ -37,7 +40,8 @@ type TipFrame = Readonly<{
 
 /**
  * Where the tip goes: above the anchor by default, below it when the room
- * above is not enough, and never past the viewport's side edges.
+ * above is not enough, and never past the viewport's side edges. `below-end`
+ * turns the preference over, for a glyph whose line above must stay readable.
  *
  * Above by default because these anchors are headings and row labels — what a
  * reader wants next is directly under them, and a tip that covers it answers
@@ -47,14 +51,19 @@ function frameFor(
   rect: DOMRect,
   tip: DOMRect,
   view: { width: number; height: number },
+  side: TipSide,
 ): TipFrame {
-  const below = rect.top - ANCHOR_GAP - VIEWPORT_MARGIN < tip.height;
+  const roomAbove = rect.top - ANCHOR_GAP - VIEWPORT_MARGIN >= tip.height;
+  const roomBelow =
+    view.height - rect.bottom - ANCHOR_GAP - VIEWPORT_MARGIN >= tip.height;
+  const below = side === "below-end" ? roomBelow || !roomAbove : !roomAbove;
+  const start = side === "below-end" ? rect.right - tip.width : rect.left;
   const rightEdge = view.width - tip.width - VIEWPORT_MARGIN;
   // The clamp reads left-to-right: never past the right edge, never before the
   // left margin. VIEWPORT_MARGIN wins when the tip is wider than the viewport,
   // which is a tip that has to overflow somewhere and does it on the side the
   // reader is not reading from.
-  const left = Math.max(VIEWPORT_MARGIN, Math.min(rect.left, rightEdge));
+  const left = Math.max(VIEWPORT_MARGIN, Math.min(start, rightEdge));
   return below
     ? { left, top: rect.bottom + ANCHOR_GAP }
     : { left, bottom: view.height - rect.top + ANCHOR_GAP };
@@ -87,6 +96,7 @@ function useTipFrame(
   tip: RefObject<HTMLElement | null>,
   open: boolean,
   onLost: () => void,
+  side: TipSide,
 ): TipFrame | null {
   const [frame, setFrame] = useState<TipFrame | null>(null);
 
@@ -112,7 +122,7 @@ function useTipFrame(
         onLost();
         return;
       }
-      setFrame(frameFor(rect, box.getBoundingClientRect(), view));
+      setFrame(frameFor(rect, box.getBoundingClientRect(), view, side));
     };
     place();
     // Capture phase: scroll does not bubble, so a listener on the window never
@@ -123,7 +133,7 @@ function useTipFrame(
       globalThis.removeEventListener("scroll", place, true);
       globalThis.removeEventListener("resize", place);
     };
-  }, [open, anchor, tip, onLost]);
+  }, [open, anchor, tip, onLost, side]);
 
   return frame;
 }
@@ -165,6 +175,7 @@ type Tooltip<T extends HTMLElement> = Readonly<{
   trigger: Readonly<{
     "aria-describedby"?: string;
     tabIndex?: number;
+    "data-tooltip-stop"?: "";
     onPointerEnter: () => void;
     onPointerLeave: () => void;
     onFocus: (event: ReactFocusEvent<HTMLElement>) => void;
@@ -224,8 +235,9 @@ export function useTruncationTooltipAround<T extends HTMLElement = HTMLElement>(
  */
 export function useTooltip<T extends HTMLElement = HTMLElement>(
   text: string,
+  side: TipSide = "above",
 ): Tooltip<T> {
-  return useTip<T>(text, always, false);
+  return useTip<T>(text, always, false, side);
 }
 
 /**
@@ -241,6 +253,45 @@ export function useDetailTooltip<T extends HTMLElement = HTMLElement>(
   tabStop = true,
 ): Tooltip<T> {
   return useTip<T>(text, always, tabStop);
+}
+
+// Only a control that opens a menu or popover claims `aria-haspopup`; a
+// disclosure toggle is `aria-expanded` alone, and its tip must stay.
+const OPEN_POPUP =
+  '[aria-expanded="true"][aria-haspopup]:not([aria-haspopup="false"])';
+
+// Whether the anchor is, or holds, the control whose menu or popover is open.
+function hasOpenPopup(anchor: HTMLElement | null): boolean {
+  return (
+    anchor?.matches(OPEN_POPUP) === true ||
+    anchor?.querySelector(OPEN_POPUP) != null
+  );
+}
+
+// A tip that covers the popup its own control just opened hides the menu's
+// first items, so it steps aside the moment the popup's `aria-expanded` flips.
+function useClosesWithPopup(
+  open: boolean,
+  anchor: RefObject<HTMLElement | null>,
+  close: () => void,
+): void {
+  useEffect(() => {
+    const node = anchor.current;
+    if (!open || !node) {
+      return;
+    }
+    const watch = new MutationObserver(() => {
+      if (hasOpenPopup(node)) {
+        close();
+      }
+    });
+    watch.observe(node, {
+      attributes: true,
+      attributeFilter: ["aria-expanded"],
+      subtree: true,
+    });
+    return () => watch.disconnect();
+  }, [open, anchor, close]);
 }
 
 /**
@@ -268,7 +319,9 @@ export function useEscapeDismisses(
       }
       close();
       // A focus-raised tip was not asked for, so Escape still leaves the layer.
-      if (raisedBy.current === "pointer") {
+      // The same holds for a tip on a control whose own popup is open. The
+      // press is that popup's to close, and a swallowed one leaves it up.
+      if (raisedBy.current === "pointer" && !hasOpenPopup(anchor.current)) {
         event.preventDefault();
         event.stopPropagation();
       }
@@ -290,6 +343,7 @@ function useTip<T extends HTMLElement>(
   text: string,
   worthShowing: (anchor: T | null) => boolean,
   earnsTabStop: boolean,
+  side: TipSide = "above",
 ): Tooltip<T> {
   const anchor = useRef<T | null>(null);
   const box = useRef<HTMLDivElement | null>(null);
@@ -301,7 +355,7 @@ function useTip<T extends HTMLElement>(
   const [reachable, setReachable] = useState(false);
   const id = useId();
   const close = useCallback(() => setOpen(false), []);
-  const frame = useTipFrame(anchor, box, open, close);
+  const frame = useTipFrame(anchor, box, open, close, side);
 
   // Measured after every render, not when `text` changes: the room for the text
   // moves with things this hook never sees. Setting the same answer is a no-op.
@@ -343,10 +397,11 @@ function useTip<T extends HTMLElement>(
     (by: "pointer" | "focus") => {
       const worth = worthShowing(anchor.current);
       setReachable(worth);
-      if (worth) {
+      const shown = worth && !hasOpenPopup(anchor.current);
+      if (shown) {
         raisedBy.current = by;
       }
-      setOpen(worth);
+      setOpen(shown);
     },
     [worthShowing],
   );
@@ -365,6 +420,7 @@ function useTip<T extends HTMLElement>(
     ownsState: true,
   });
   useEscapeDismisses(open, anchor, raisedBy, close);
+  useClosesWithPopup(open, anchor, close);
 
   return {
     ref: anchor,
@@ -374,6 +430,9 @@ function useTip<T extends HTMLElement>(
       // tab stop: without it the whole of it is reachable by pointer only.
       // Untruncated, it earns nothing and takes none.
       tabIndex: earnsTabStop && reachable ? 0 : undefined,
+      // Styled in tooltip.css: a tab stop made here is no control, so it has
+      // no ring of its own.
+      "data-tooltip-stop": earnsTabStop && reachable ? "" : undefined,
       onPointerEnter: hover.onPointerEnter,
       onPointerLeave: hover.onPointerLeave,
       onFocus: revealForFocus,

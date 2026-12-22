@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
-import { ScheduleMenu } from "./composeschedule";
+import { momentShort, ScheduleMenu } from "./composeschedule";
 import { ScheduleDialog } from "./composescheduledialog";
 
 const ZONE = "Europe/Berlin";
@@ -80,9 +80,14 @@ describe("the zone the dialog names", () => {
   // Not the runner's own zone, so a caption that read the browser's would differ.
   const away =
     browserZone() === "Pacific/Auckland"
-      ? { zone: "America/Lima", name: "Peru Standard Time · UTC-5" }
+      ? {
+          zone: "America/Lima",
+          caption: "Peru Standard Time",
+          name: "Peru Standard Time · UTC-5",
+        }
       : {
           zone: "Pacific/Auckland",
+          caption: "New Zealand Time",
           name: "New Zealand Standard Time · UTC+12",
         };
 
@@ -93,7 +98,7 @@ describe("the zone the dialog names", () => {
     });
     const user = userEvent.setup();
     render(<Dialog now={AFTERNOON} zone={away.zone} />);
-    expect(screen.getByText(away.name)).toBeTruthy();
+    expect(screen.getByText(away.caption)).toBeTruthy();
 
     await user.click(
       screen.getByRole("button", { name: englishCopy["compose.schedulePick"] }),
@@ -114,6 +119,35 @@ describe("the presets", () => {
     const preset = screen.getByRole("button", { name: /^Tomorrow morning/ });
     expect(preset.classList.contains("btn")).toBe(true);
   });
+
+  // The zone is named once above them, so each preset is its day and hour alone.
+  // It names no offset, which a preset past a clock change would contradict.
+  it("name the weekday, day and hour, and the zone once", () => {
+    render(<Dialog now={AFTERNOON} />);
+
+    expect(
+      screen.getByRole("button", {
+        name: "Tomorrow morning Tue 15 Sept · 08:00",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: "Monday morning Mon 21 Sept · 08:00",
+      }),
+    ).toBeTruthy();
+    expect(screen.getAllByText("Central European Time")).toHaveLength(1);
+    expect(screen.queryByText(/UTC\+2/)).toBeNull();
+  });
+
+  it("write the year only for a moment in another year", () => {
+    const newYearsEve = new Date("2026-12-31T12:00:00Z");
+    expect(
+      momentShort(new Date("2026-12-31T16:00:00Z"), "en", ZONE, newYearsEve),
+    ).toBe("Thu 31 Dec · 17:00");
+    expect(
+      momentShort(new Date("2027-01-01T07:00:00Z"), "en", ZONE, newYearsEve),
+    ).toBe("Fri 1 Jan 2027 · 08:00");
+  });
 });
 
 describe("choosing a date and time to send", () => {
@@ -131,7 +165,7 @@ describe("choosing a date and time to send", () => {
     ).toBeNull();
 
     await user.click(yesterday);
-    expect(screen.getByText(/^Sends 14\/09\/2026, 17:00/)).toBeTruthy();
+    expect(screen.getByText(/^Sends Mon 14 Sept · 17:00 · /)).toBeTruthy();
   });
 
   it("refuses the hours already past today and says why", async () => {
@@ -159,7 +193,7 @@ describe("choosing a date and time to send", () => {
     await openPicker(AFTERNOON);
 
     expect(hour("17:00").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText(/^Sends 14\/09\/2026, 17:00/)).toBeTruthy();
+    expect(screen.getByText(/^Sends Mon 14 Sept · 17:00 · /)).toBeTruthy();
   });
 
   it("opens on tomorrow's first hour once today has none left", async () => {
@@ -167,7 +201,7 @@ describe("choosing a date and time to send", () => {
 
     expect(hour("08:00").getAttribute("aria-pressed")).toBe("true");
     expect(hour("08:00").disabled).toBe(false);
-    expect(screen.getByText(/^Sends 15\/09\/2026, 08:00/)).toBeTruthy();
+    expect(screen.getByText(/^Sends Tue 15 Sept · 08:00 · /)).toBeTruthy();
     expect(
       screen
         .getByRole("button", { name: /^Monday, 14 September 2026, / })
@@ -186,7 +220,7 @@ describe("choosing a date and time to send", () => {
     );
 
     expect(hour("17:00").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText(/^Sends 14\/09\/2026, 17:00/)).toBeTruthy();
+    expect(screen.getByText(/^Sends Mon 14 Sept · 17:00 · /)).toBeTruthy();
   });
 
   it("refuses to schedule a time that passed while the dialog stayed open", async () => {
@@ -244,7 +278,7 @@ describe("choosing a date and time to send", () => {
     );
 
     // 17:00 has passed, so today is refused and the picker opens tomorrow.
-    expect(screen.getByText(/^Sends 15\/09\/2026, 08:00/)).toBeTruthy();
+    expect(screen.getByText(/^Sends Tue 15 Sept · 08:00 · /)).toBeTruthy();
     expect(
       screen
         .getByRole("button", { name: /^Monday, 14 September 2026, / })
@@ -356,12 +390,12 @@ describe("opening the dialog again", () => {
     await user.click(
       screen.getByRole("button", { name: "Tuesday, 15 September 2026" }),
     );
-    expect(screen.getByText(/^Sends 15\/09\/2026, 17:00/)).toBeTruthy();
+    expect(screen.getByText(/^Sends Tue 15 Sept · 17:00 · /)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
     await pickAgain();
-    expect(screen.getByText(/^Sends 14\/09\/2026, 17:00/)).toBeTruthy();
+    expect(screen.getByText(/^Sends Mon 14 Sept · 17:00 · /)).toBeTruthy();
   });
 });
 

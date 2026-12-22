@@ -271,18 +271,14 @@ func (s *Store) linkCapturedLead(ctx context.Context, tx pgx.Tx, in EnsureCounte
 	if err := linkActivityToLead(ctx, tx, in.ActivityID, lead); err != nil {
 		return err
 	}
-	inbound, err := activityIsInbound(ctx, tx, in.ActivityID)
-	if err != nil {
+	if s.leadQualifyTasks == nil {
+		return nil
+	}
+	reply, err := activityIsLeadReply(ctx, tx, in.ActivityID)
+	if err != nil || !reply {
 		return err
 	}
-	if inbound {
-		if s.leadQualifyTasks != nil {
-			if err := s.leadQualifyTasks.FileLeadReplyTx(ctx, tx, lead, in.ActivityID.UUID); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+	return s.leadQualifyTasks.FileLeadReplyTx(ctx, tx, lead, in.ActivityID.UUID)
 }
 
 // CounterpartyLeadTx is the live lead an address names when no live contact

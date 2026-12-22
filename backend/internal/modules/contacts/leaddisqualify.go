@@ -17,18 +17,20 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
 
-// DisqualifyLeadInput is why the lead is closed. Both fields are optional on
+// DisqualifyLeadInput is why the lead is closed. Fields are optional on
 // the wire so the governed agent path still works; the UI always sends a
 // reason. Disqualifying is the one path enforcing "disqualified ⇒ archived"
 // (DELETE /leads/{id} in the contract).
 type DisqualifyLeadInput struct {
-	ReasonID *ids.UUID `json:"reason_id"`
-	Note     *string   `json:"note"`
+	DormantVersion *int64    `json:"dormant_version,omitempty"`
+	ReasonID       *ids.UUID `json:"reason_id"`
+	Note           *string   `json:"note"`
 }
 
 // ensureDisqualifyReasonIfNamed checks a reason the caller supplied and stands
@@ -66,6 +68,9 @@ func (s *Store) DisqualifyLead(
 			if archived, err := auth.ArchivedAlready(ctx, tx, entityLead, id.UUID); err != nil || archived {
 				if err != nil {
 					return out, err
+				}
+				if in.DormantVersion != nil {
+					return out, apperrors.ErrVersionSkew
 				}
 				return readLead(ctx, tx, id, storekit.IncludeArchived, active)
 			}

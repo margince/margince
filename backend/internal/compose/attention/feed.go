@@ -59,23 +59,6 @@ const (
 // on the page rather than a scrollback.
 const doneCap = 8
 
-// unansweredLookbackDays is how far back the lane of meetings owing an outcome
-// reaches, and it exists because the answer to "how did it go" does not expire
-// at midnight.
-//
-// That lane once opened at the start of the reader's own day, which made the
-// question survivable only for the hours left in it: a meeting at 17:00 was
-// asked about for seven hours, one at 23:30 for thirty minutes, and at local
-// midnight every unanswered meeting fell out of the window still carrying
-// `meeting_status` NULL. Nothing re-raised it, because nothing else reads that
-// column looking for work — so the record simply stayed wrong.
-//
-// A fortnight rather than forever: an unbounded lookback would, on the first
-// read after this ships, hand a reader every meeting their installation has
-// ever left unanswered, which is a queue nobody can clear and so a queue
-// nobody reads.
-const unansweredLookbackDays = 14
-
 // Clock is the read's instant, injected so the lane boundaries a test asserts
 // are the ones it set.
 type Clock func() time.Time
@@ -83,6 +66,7 @@ type Clock func() time.Time
 // Service assembles the feed. Every dependency is an interface a compose seam
 // binds to the owning module, so this package imports no module directly.
 type Service struct {
+	websiteLeads    WebsiteLeads
 	handledReceipts Receipts
 	approvals       Approvals
 	duplicates      Duplicates
@@ -108,11 +92,7 @@ type Service struct {
 	// an installation can warn about deals without deriving relationships.
 	decay    Decay
 	meetings Meetings
-	// meetingsAwaitingOutcome is the counterpart lane, and OPTIONAL separately:
-	// an installation can prepare a rep for their day without asking them to
-	// close off what already happened.
-	meetingsAwaitingOutcome MeetingsAwaitingOutcome
-	horizon                 MeetingHorizon
+	horizon  MeetingHorizon
 	// zone resolves the installation timezone the day boundary is measured in;
 	// nil is UTC, for the reason WithZone gives.
 	zone Zone
@@ -194,8 +174,7 @@ type Service struct {
 	rooms MeetingRooms
 	// dealMoves is OPTIONAL in the same way: nil means a deal row names its
 	// problem and no step, which is what every deal row did before this seam.
-	dealMoves        DealMoves
-	currentDealMoves *preparedDealMoves
+	dealMoves DealMoves
 	// dealStandings is OPTIONAL in the same way: nil means a deal row says what
 	// to do and not how the deal is standing, which is what every deal row did
 	// before this seam. dealstanding.go states the three-source order.
@@ -217,6 +196,8 @@ type Service struct {
 	// routine contact decision joins. Nil means every address reads as a
 	// contact's, which under-groups rather than hiding anything.
 	machine MachineSender
+	// audience marks promises owed outside the company; nil marks none.
+	audience PromiseAudience
 	// domainQuestions is the reader's own undecided domains. Optional in the
 	// ordinary way: nil is a feed that does not read the triage ledger at all,
 	// which the queue reports as an absent source rather than an empty one.
@@ -486,9 +467,9 @@ func (s *Service) decisionsToDepth(ctx context.Context, depth int) ([]crmcontrac
 	for _, pair := range pairs {
 		duplicates = append(duplicates, s.duplicateItem(pair, named, decidable, settleable, s.pairRecipient(ctx, pair)))
 	}
-	approvals := make([]crmcontracts.AttentionItem, 0, len(staged))
-	for _, approval := range staged {
-		approvals = append(approvals, approvalItem(approval, s.machine))
+	approvals, err := s.approvalItems(ctx, staged)
+	if err != nil {
+		return nil, laneCount{}, err
 	}
 	count := laneCount{items: openCases + openPairs + openStaged, duplicates: openCases + openPairs, approvals: openStaged}
 	suggestions, tagged := s.suggestionLanes(ctx, depth, &count)

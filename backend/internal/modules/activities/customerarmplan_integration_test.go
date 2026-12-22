@@ -20,36 +20,31 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // The other links outnumber perMeetingSteps a candidate. So a step that runs
 // once for every link on record fails the per-candidate bound.
 const (
-	armSentMail   = 150
-	armQuestions  = 150
-	armOtherLinks = 2000
+	planMeetings    = 201
+	planDeals       = 20
+	perMeetingSteps = 8
+	armSentMail     = 150
+	armQuestions    = 150
+	armOtherLinks   = 2000
 )
-
-func TestTheMeetingFollowUpTestsOnlyEachMeetingsOwnLinksWhenLinksLookEmpty(t *testing.T) {
-	t.Parallel()
-	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, _ pgx.Tx, asOf time.Time) (string, []any, error) {
-		return meetingFollowUpsStatement(e.as(), asOf, 3, everyMeetingFollowUp, AwaitingReplyScanCap)
-	})
-	if want := min(planMeetings, AwaitingReplyScanCap); plan.ActualRows != float64(want) {
-		t.Fatalf("the read answered %.0f meetings, want %d", plan.ActualRows, want)
-	}
-	assertStepsRunPerCandidate(t, plan, planMeetings, openDealArm)
-}
 
 func TestTheAwaitingReplyTestsOnlyEachMailsOwnLinksWhenLinksLookEmpty(t *testing.T) {
 	t.Parallel()
-	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, _ pgx.Tx, asOf time.Time) (string, []any, error) {
-		return awaitingRepliesStatement(e.as(), asOf, 3, nil)
-	})
-	if plan.ActualRows != armSentMail {
-		t.Fatalf("the read answered %.0f messages, want %d", plan.ActualRows, armSentMail)
+	for _, includeCommitments := range []bool{false, true} {
+		plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, _ pgx.Tx, asOf time.Time) (string, []any, error) {
+			return awaitingRepliesStatement(e.as(), asOf, 3, nil, includeCommitments)
+		})
+		if plan.ActualRows != armSentMail {
+			t.Fatalf("the read answered %.0f messages, want %d", plan.ActualRows, armSentMail)
+		}
+		assertStepsRunPerCandidate(t, plan, armSentMail, openDealArm)
 	}
-	assertStepsRunPerCandidate(t, plan, armSentMail, openDealArm)
 }
 
 func TestTheCustomerMeetingListTestsOnlyEachMeetingsOwnLinksWhenLinksLookEmpty(t *testing.T) {
@@ -188,7 +183,7 @@ func explainWithLinksLookingEmpty(t *testing.T, statementFor func(*promiseEnv, p
 		t.Fatal(err)
 	}
 	defer reanalyzeWithoutTheSeed(ctx, t, tx)
-	seedDealMeetingsAmongOtherMail(ctx, t, tx, e.rep, 0, 0)
+	seedDealMeetings(ctx, t, tx, e.rep)
 	seedSentMailToDeals(ctx, t, tx)
 	seedCustomerQuestions(ctx, t, tx)
 	seedOtherContactsMail(ctx, t, tx)
@@ -326,5 +321,46 @@ func seedCustomerQuestions(ctx context.Context, t *testing.T, tx pgx.Tx) {
 	  SELECT q.id, seat.email, 'to' FROM arm_question q, plan_seed s JOIN app_user seat ON seat.id = s.rep;
 	INSERT INTO activity_link (activity_id, entity_type, contact_id) SELECT id, 'contact', contact FROM arm_question`); err != nil {
 		t.Fatalf("seeding the customers' questions: %v", err)
+	}
+}
+
+// pinAnalyzedEmpty leaves contacts, links and participants as an analyze right after
+// a reset leaves them. They hold pages but no rows, so the planner sees none.
+func pinAnalyzedEmpty(ctx context.Context, t *testing.T, tx pgx.Tx) {
+	t.Helper()
+	if _, err := tx.Exec(ctx, `UPDATE pg_class SET reltuples = 0,
+	  relpages = greatest(1, pg_relation_size(oid) / current_setting('block_size')::int)
+	 WHERE relnamespace = 'public'::regnamespace AND relname IN ('contact', 'activity_link', 'activity_participant')`); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func seedDealMeetings(ctx context.Context, t *testing.T, tx pgx.Tx, rep ids.UUID) {
+	t.Helper()
+	if _, err := tx.Exec(ctx, `CREATE TEMP TABLE plan_seed AS
+	  SELECT $1::uuid rep, $2::timestamptz at, gen_random_uuid() pipeline, $3::int meetings, $4::int deals`,
+		rep, clocktest.Now(t), planMeetings, planDeals); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `
+	INSERT INTO pipeline (id, name) SELECT pipeline, 'Plan pipeline' FROM plan_seed;
+	INSERT INTO stage (id, pipeline_id, name, "position") SELECT pipeline, pipeline, 'Qualified', 1 FROM plan_seed;
+	CREATE TEMP TABLE plan_deal AS SELECT n, gen_random_uuid() id FROM plan_seed s, generate_series(1, s.deals) n;
+	INSERT INTO deal (id, name, status, owner_id, pipeline_id, stage_id, source, captured_by)
+	  SELECT d.id, 'Deal '||d.n, 'open', s.rep, s.pipeline, s.pipeline, 'manual', 'system' FROM plan_deal d, plan_seed s;
+	CREATE TEMP TABLE plan_meeting AS
+	  SELECT gen_random_uuid() id, gen_random_uuid() contact, g, d.id deal,
+	         s.at - interval '4 days' - random() * interval '12 days' at_time
+	    FROM plan_seed s CROSS JOIN LATERAL generate_series(1, s.meetings) g
+	    JOIN plan_deal d ON d.n = greatest(1, g - (s.meetings - s.deals));
+	INSERT INTO contact (id, full_name, source, captured_by, owner_id)
+	  SELECT m.contact, 'Attendee '||m.g, 'manual', 'human:seed', s.rep FROM plan_meeting m, plan_seed s;
+	INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by, meeting_status)
+	  SELECT id, 'meeting', 'Meeting '||g, at_time, 'outbound', 'manual', 'human:seed', 'held' FROM plan_meeting;
+	INSERT INTO activity_participant (activity_id, address, user_id, role)
+	  SELECT m.id, 'rep@mine.example', s.rep, 'attendee' FROM plan_meeting m, plan_seed s;
+	INSERT INTO activity_link (activity_id, entity_type, contact_id) SELECT id, 'contact', contact FROM plan_meeting;
+	INSERT INTO activity_link (activity_id, entity_type, deal_id) SELECT id, 'deal', deal FROM plan_meeting`); err != nil {
+		t.Fatalf("seeding the meetings: %v", err)
 	}
 }

@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -28,7 +28,7 @@ import (
 // change after the read settled is seen by the next request.
 func TestConcurrentOpensQueueOneReadAndAChangeIsSeenAfterwards(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Kranich Fördertechnik GmbH", &e.AdminUser))
 	now := clocktest.Now(t)
@@ -82,7 +82,7 @@ func TestConcurrentOpensQueueOneReadAndAChangeIsSeenAfterwards(t *testing.T) {
 
 // settleTheQueuedRead runs the queued read the way the worker does, with no
 // lane bound, so the row settles on the rules' floor under a fingerprint.
-func settleTheQueuedRead(t *testing.T, e *integration.Env, svc *Service, company ids.CompanyID) {
+func settleTheQueuedRead(t *testing.T, e *recordfixture.Env, svc *Service, company ids.CompanyID) {
 	t.Helper()
 	ctx := e.Admin()
 	var stored row
@@ -102,7 +102,7 @@ func settleTheQueuedRead(t *testing.T, e *integration.Env, svc *Service, company
 // queued. Only an explicit force carries the refusal.
 func TestAnOpenWithNoModelConnectedIsQuietAndAForcedOneIsRefused(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Kranich Fördertechnik GmbH", &e.AdminUser))
 	now := clocktest.Now(t)

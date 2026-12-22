@@ -75,13 +75,23 @@ export type CreateField = BoxHints & {
     | "repeatable"
     | "textarea";
   required?: boolean;
+  // What a new form holds in this field. A caller sets it from the record the
+  // reader is on, or from the board stage the form was opened in.
+  initial?: string;
   options?: CreateFieldOption[];
+  // A required select whose few options all stay in view as one segmented row,
+  // each word led by its glyph when it has one.
+  segments?: Readonly<{ icons?: Record<string, ReactNode> }>;
+  // Dates one press fills in, offered over a date field's box.
+  presets?: readonly CreateFieldOption[];
   multiselectEncoding?: "json";
   placeholder?: string;
   maxLength?: number;
   requiredWhen?: (values: Record<string, string>) => boolean;
   // Already translated guidance beneath the control.
   hint?: ReactNode;
+  // Guidance read from the form's current answers, in place of `hint`.
+  hintFor?: (values: Record<string, string>) => ReactNode;
   // A validation refusal blocks Save and is announced through Field.error.
   // The server remains authoritative for uniqueness and cross-record rules.
   validate?: (
@@ -206,7 +216,9 @@ export function createDefaults(
 ): Record<string, string> {
   const defaults: Record<string, string> = {};
   for (const field of fields) {
-    if (field.type === "select" && field.required) {
+    if (field.initial !== undefined) {
+      defaults[field.key] = field.initial;
+    } else if (field.type === "select" && field.required) {
       defaults[field.key] = field.options?.[0]?.value ?? "";
     }
   }

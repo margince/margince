@@ -4,6 +4,7 @@
 import { useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { Button, Modal, PendingBody } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
@@ -59,9 +60,9 @@ export function IntroReplacement({
       />
       {graph.data ? <RoutesPanel graph={graph.data} onAsk={setRoute} /> : null}
       <div className="actions">
-        <Button variant="ghost" onClick={onClose}>
+        <DialogCancel variant="ghost" onClose={onClose}>
           {t("contact.intro.cancel")}
-        </Button>
+        </DialogCancel>
       </div>
     </Modal>
   );

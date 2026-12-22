@@ -14,9 +14,10 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dealseats"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -29,7 +30,7 @@ import (
 // world is one open deal at a customer, its owner, a colleague and the
 // customer's contacts, with the consumer that seats them.
 type world struct {
-	*integration.Env
+	*recordfixture.Env
 	trigger   *dealseats.Trigger
 	company   ids.UUID
 	deal      ids.UUID
@@ -39,12 +40,12 @@ type world struct {
 
 func newWorld(t *testing.T, description string) *world {
 	t.Helper()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	w := &world{Env: e, trigger: dealseats.New(e.Pool, e.Contacts, slog.Default()), colleague: e.Rep2}
 	w.company = e.SeedCompany(t, "newgen AG", &e.AdminUser)
 	w.daniel = w.employ(t, "Daniel Terwersche", w.company)
 	w.rename(t, e.Rep2, "Josh Ziethen")
-	pipeline, open, _ := integration.DealFixture(t, e)
+	pipeline, open, _ := recordfixture.DealFixture(t, e)
 	companyID := ids.From[ids.CompanyKind](w.company)
 	d, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Source: provenance.RecordSourceManual, Name: "AI engineering audit",
@@ -249,4 +250,64 @@ func TestATaskSeatsTheColleagueItIsAssignedTo(t *testing.T) {
 	w.handle(t, "activity.captured", "activity", ids.UUID(a.Id), crmcontracts.PublicEventActivityCaptured{Kind: "task"})
 	_, colleagues := w.seats(t)
 	only(t, "colleagues after the task", colleagues, w.colleague)
+}
+
+// A colleague's seat ends when they leave, and a later activity that names
+// them does not seat them again.
+func TestAnEndedSeatIsNotBroughtBackByANewActivity(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, "")
+	w.note(t, "Josh Ziethen took the call.")
+	_, colleagues := w.seats(t)
+	only(t, "colleagues after the first note", colleagues, w.colleague)
+
+	err := database.WithTx(w.Admin(), w.Pool, func(tx pgx.Tx) error {
+		return assignments.EndAutomaticMemberAssignmentsOnRemovalTx(w.Admin(), tx, w.colleague)
+	})
+	if err != nil {
+		t.Fatalf("ending the seat: %v", err)
+	}
+	w.note(t, "Josh Ziethen joined the next call.")
+	_, colleagues = w.seats(t)
+	none(t, "colleagues after the seat ended and a new note named them", colleagues)
+}
+
+// A colleague added to a logged call afterwards is seated as if named at
+// logging. A seat that was ended stays ended when the list is saved again.
+func TestAColleagueAddedToALoggedCallIsSeated(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, "")
+	subject := "Call with Daniel"
+	logged, _, err := w.Activities.LogActivity(w.Admin(), activities.LogActivityInput{
+		Kind: string(crmcontracts.ActivityKindCall), Subject: &subject, Source: "manual",
+		Links: []activities.ActivityLinkInput{
+			{EntityType: "deal", EntityID: w.deal}, {EntityType: "contact", EntityID: w.daniel},
+		},
+	})
+	if err != nil {
+		t.Fatalf("logging the call: %v", err)
+	}
+	call := ids.UUID(logged.Id)
+	w.handle(t, "activity.captured", "activity", call, crmcontracts.PublicEventActivityCaptured{Kind: "call"})
+	_, colleagues := w.seats(t)
+	none(t, "colleagues before anyone is added", colleagues)
+
+	attendees := []ids.UserID{ids.From[ids.UserKind](w.colleague)}
+	if _, err := w.Activities.UpdateActivity(w.Admin(), ids.From[ids.ActivityKind](call), activities.UpdateActivityInput{AttendeeUserIDs: &attendees}); err != nil {
+		t.Fatalf("adding the colleague: %v", err)
+	}
+	changed := crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{ParticipantsChanged: new(true)}}
+	w.handle(t, "activity.updated", "activity", call, changed)
+	_, colleagues = w.seats(t)
+	only(t, "colleagues after the colleague is added to the call", colleagues, w.colleague)
+
+	err = database.WithTx(w.Admin(), w.Pool, func(tx pgx.Tx) error {
+		return assignments.EndAutomaticMemberAssignmentsOnRemovalTx(w.Admin(), tx, w.colleague)
+	})
+	if err != nil {
+		t.Fatalf("ending the seat: %v", err)
+	}
+	w.handle(t, "activity.updated", "activity", call, changed)
+	_, colleagues = w.seats(t)
+	none(t, "colleagues after the seat ended and the call was saved again", colleagues)
 }

@@ -36,6 +36,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
 )
@@ -90,7 +91,7 @@ func TestCaptureToTimelineLatencyBudget(t *testing.T) {
 
 // capturePostgresVersion asks the server under measurement what it is. A
 // latency is a claim about that server as much as about this code.
-func capturePostgresVersion(t *testing.T, e *integration.SearchEnv) string {
+func capturePostgresVersion(t *testing.T, e *testworkspace.TwoTeams) string {
 	t.Helper()
 	return integration.PostgresVersion(func(sql string) (string, error) {
 		var version string
@@ -138,7 +139,7 @@ func captureOneThread(t *testing.T, env captureEnv, sample int) time.Duration {
 // counterparty's timeline BEFORE anything about them has been captured: the
 // read must answer — promptly, and with nothing — rather than wait for a
 // capture that is not coming.
-func assertTimelineRenderIsNotBlockedByCapture(t *testing.T, e *integration.SearchEnv) {
+func assertTimelineRenderIsNotBlockedByCapture(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(e.Admin(), renderNotBlockedTimeout)
 	defer cancel()
@@ -159,7 +160,7 @@ func assertTimelineRenderIsNotBlockedByCapture(t *testing.T, e *integration.Sear
 
 // timelineActivityCount is what "visible on the matched timeline" means in the
 // schema: activities linked to the contact the message was matched to.
-func timelineActivityCount(t *testing.T, e *integration.SearchEnv, email string) int {
+func timelineActivityCount(t *testing.T, e *testworkspace.TwoTeams, email string) int {
 	t.Helper()
 	var n int
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

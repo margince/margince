@@ -2235,9 +2235,10 @@ backend|./internal/compose/integration|TestEverySentenceTheDossierWritesCanBeOpe
 backend|./internal/compose/integration|TestEverySettingsResponseReportsItsLocks|4.58
 backend|./internal/compose/integration|TestEverySurfaceNamesTheSameAuthor|4.58
 backend|./internal/compose/integration|TestEveryUncasedAcquisitionGetsItsDuty|2.85
-backend|./internal/compose/integration|TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice1|141.19
-backend|./internal/compose/integration|TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice2|140.35
-backend|./internal/compose/integration|TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice3|138.68
+backend|./internal/compose/integration|TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice1|130.00
+backend|./internal/compose/integration|TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice2|130.00
+backend|./internal/compose/integration|TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice3|130.00
+backend|./internal/compose/integration|TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice4|130.00
 backend|./internal/compose/integration|TestEvidenceOutlivesADeletedActivity|2.78
 backend|./internal/compose/integration|TestEvidenceShowsASourceTheReaderCannotOpenAsMissing|5.05
 backend|./internal/compose/integration|TestExactlyAHundredChangesStillFire|8.18

@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/qualifytasks"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -43,22 +44,7 @@ func leadScoresFollowOriginDataTask(now func() time.Time) datatask.Task {
 					return datatask.AdvanceUUID(in, scanned, changed)
 				},
 			},
-			{
-				Name: "rescore_open_leads", Limit: 100, MinLimit: 10,
-				Audit:    datatask.AuditPolicy{PerRecord: true},
-				Estimate: estimateOpenLeads,
-				Batch: func(ctx context.Context, tx pgx.Tx, in datatask.BatchIn) (datatask.BatchOut, error) {
-					after, err := datatask.UUIDCursor(in.Cursor)
-					if err != nil {
-						return datatask.BatchOut{}, err
-					}
-					scanned, changed, err := contacts.RescoreOpenLeadsTx(ctx, tx, after, in.Limit, now().UTC())
-					if err != nil {
-						return datatask.BatchOut{}, err
-					}
-					return datatask.AdvanceUUID(in, scanned, changed)
-				},
-			},
+			qualifytasks.RescoreOpenLeadsStep(now),
 		},
 	}
 }
@@ -68,14 +54,6 @@ func estimateLeadOriginBackfill(ctx context.Context, q datatask.Querier, maximum
 		return 0, false, err
 	}
 	count, err := contacts.CountLeadOriginBackfills(ctx, q, maximum)
-	return min(count, maximum), count > maximum, err
-}
-
-func estimateOpenLeads(ctx context.Context, q datatask.Querier, maximum int64) (int64, bool, error) {
-	if err := auth.Require(ctx, "data_task", principal.ActionRead); err != nil {
-		return 0, false, err
-	}
-	count, err := contacts.CountOpenLeads(ctx, q, maximum)
 	return min(count, maximum), count > maximum, err
 }
 

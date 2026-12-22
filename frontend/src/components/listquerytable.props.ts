@@ -3,10 +3,12 @@
 
 import type { ReactNode } from "react";
 import type {
+  FilterDrawerSpec,
   ListChip,
   ListColumn,
   ListRefusal,
   ListSelection,
+  SortControl,
   ViewRow,
 } from "../design-system/listtable";
 import type { MessageKey } from "../i18n/en";
@@ -49,6 +51,8 @@ export type ListQueryTableProps<Row> = Readonly<{
   bodyCount?: ReactNode;
   /** What the table's count names its rows as part of (the deals pipeline). */
   countScope?: string;
+  /** The server's order in words, for the count line; see `SortControl`. */
+  order?: Pick<SortControl, "unsorted" | "ties">;
   /** See the design-system table's own `hideShortChrome`. */
   hideShortChrome?: boolean;
   /**
@@ -101,6 +105,8 @@ export type ListQueryTableProps<Row> = Readonly<{
   tools?: ReactNode;
   /** A scope picker before the search (the deals pipeline); see `Toolbar`. */
   lead?: ReactNode;
+  /** Filters behind a Filters button and drawer; see `Toolbar`. */
+  filterDrawer?: FilterDrawerSpec;
   /** Table or Board, at the top of the View panel; see `ListSurface`. */
   layout?: ReactNode;
   /** The screen's own dials in the View panel (a pipeline); see `ListSurface`. */

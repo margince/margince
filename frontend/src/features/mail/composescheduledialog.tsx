@@ -5,20 +5,21 @@ import { CalendarDays } from "lucide-react";
 import { useId, useState } from "react";
 import { Button, Modal, SegmentedControl } from "../../design-system/atoms";
 import { Calendar, dateOf, type ISODay } from "../../design-system/calendar";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { Heading } from "../../design-system/heading";
 import { calendarDay, localDateTimeValue } from "../../format/calendarday";
-import { formatDateAbbrev, formatDateTime } from "../../format/format";
+import { formatDateAbbrev } from "../../format/format";
 import { useNow } from "../../format/now";
 import {
   instantAtWallClock,
   startOfDayInZone,
   wallClockTime,
-  zoneNameAndOffset,
 } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
-import { momentLabel, momentOf, schedulePresets } from "./composeschedule";
+import { momentInZone, momentOf } from "./composeschedule";
+import { MomentPicker } from "./scheduledmoment";
 
 // The hours a business message is scheduled for. Four, not a clock: start of
 // the day, mid-morning, after lunch, end of the day.
@@ -101,7 +102,6 @@ function ScheduleSteps({
   sampledAt: number | undefined;
 }>) {
   const t = useT();
-  const { locale } = useLocale();
   const { current, latest } = useOpenClock(now, sampledAt);
   const [picking, setPicking] = useState(false);
   return (
@@ -119,25 +119,14 @@ function ScheduleSteps({
           onClose={onClose}
         />
       ) : (
-        <div className="schedule-presets">
-          <p className="t-caption">
-            {zoneNameAndOffset(locale, current, zone)}
-          </p>
-          {schedulePresets(current, zone).map((preset) => (
-            <Button
-              key={preset.key}
-              className="schedule-preset"
-              onClick={() => {
-                onChoose(localMoment(preset.at, zone));
-                onClose();
-              }}
-            >
-              <span className="t-body">{t(preset.key)}</span>
-              <span className="t-caption">
-                {formatDateTime(preset.at.toISOString(), locale, zone)}
-              </span>
-            </Button>
-          ))}
+        <MomentPicker
+          now={current}
+          zone={zone}
+          onPick={(local) => {
+            onChoose(local);
+            onClose();
+          }}
+        >
           <Button variant="ghost" onClick={() => setPicking(true)}>
             <CalendarDays aria-hidden="true" />
             {t("compose.schedulePick")}
@@ -155,7 +144,7 @@ function ScheduleSteps({
               {t("compose.scheduleNow")}
             </Button>
           )}
-        </div>
+        </MomentPicker>
       )}
     </>
   );
@@ -301,12 +290,12 @@ function SchedulePick({
         </div>
         <p className="t-caption schedule-foot">
           {t("compose.scheduleGoesOut", {
-            when: momentLabel(picked, locale, zone),
+            when: momentInZone(picked, locale, zone, now),
           })}
         </p>
       </div>
       <div className="actions">
-        <Button onClick={onClose}>{t("create.cancel")}</Button>
+        <DialogCancel onClose={onClose}>{t("create.cancel")}</DialogCancel>
         <Button
           variant="primary"
           reason={past ? t("compose.schedulePast") : undefined}

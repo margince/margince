@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -38,7 +38,7 @@ func threadedReply(msgID string, references ...string) []byte {
 // shareable, and SAW the address the reply comes from — without that the inherit
 // path reopens the ledger instead of inheriting, and the reply's birth would decide
 // the case rather than the join.
-func clearThreadOf(t *testing.T, e *integration.SearchEnv, user ids.UUID, sourceID, seen string) {
+func clearThreadOf(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, sourceID, seen string) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
@@ -58,7 +58,7 @@ func clearThreadOf(t *testing.T, e *integration.SearchEnv, user ids.UUID, source
 // message is filed under, modelled the way seedPersonalThread models it: the
 // capture pass opens the row and the classifier answers it, and the answer is
 // what a fixture can state without an LLM in the lane.
-func holdThreadOf(t *testing.T, e *integration.SearchEnv, user ids.UUID, sourceID string) {
+func holdThreadOf(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, sourceID string) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
@@ -73,7 +73,7 @@ func holdThreadOf(t *testing.T, e *integration.SearchEnv, user ids.UUID, sourceI
 	}
 }
 
-func threadKeyOf(t *testing.T, e *integration.SearchEnv, sourceID string) string {
+func threadKeyOf(t *testing.T, e *testworkspace.TwoTeams, sourceID string) string {
 	t.Helper()
 	var key string
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

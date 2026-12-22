@@ -30,7 +30,8 @@ import (
 	"time"
 
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -44,16 +45,16 @@ type movableClock struct{ at time.Time }
 
 func (c *movableClock) now() time.Time { return c.at }
 
-func company360ServiceAt(e *integration.Env, clock *movableClock) *company360svc.Service {
+func company360ServiceAt(e *recordfixture.Env, clock *movableClock) *company360svc.Service {
 	return company360svc.NewService(e.Pool, contacts.NewStore(e.DB()), e.Deals, e.Projects,
 		approvals.NewService(e.DB()), clock.now)
 }
 
 func TestAResumedContactPageRanksAgainstTheWalksOwnInstant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	clock := &movableClock{at: company360Clock}
 	svc := company360ServiceAt(e, clock)
 
@@ -61,9 +62,9 @@ func TestAResumedContactPageRanksAgainstTheWalksOwnInstant(t *testing.T) {
 	for i := range 5 {
 		contact := e.SeedContact(t, string(rune('A'+i))+" Contact", nil)
 		employ(t, e, contact, company, "Fleet")
-		mail := integration.AccountMailDirectedAt(t, owner, e.WS, "Re: your proposal",
+		mail := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Re: your proposal",
 			"inbound", company360Clock.AddDate(0, 0, -(i+1)))
-		integration.LinkActivity(t, owner, mail, "contact", contact)
+		recordfixture.LinkActivity(t, owner, mail, "contact", contact)
 	}
 
 	limit := 2
@@ -158,7 +159,7 @@ func computedAtOf(t *testing.T, rows []crmcontracts.CompanyContact) time.Time {
 // sentence rather than a control.
 func TestAForgedWalkInstantIsRefused(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	clock := &movableClock{at: company360Clock}
 	svc := company360ServiceAt(e, clock)
@@ -219,9 +220,9 @@ func forgeCursor(t *testing.T, pos contactCursorForTest) string {
 // the account exactly once, so that is what this counts.
 func TestAContactWalkSurvivesItsAnchorLeavingTheAccount(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	clock := &movableClock{at: company360Clock}
 	svc := company360ServiceAt(e, clock)
 
@@ -229,9 +230,9 @@ func TestAContactWalkSurvivesItsAnchorLeavingTheAccount(t *testing.T) {
 	for i := range 5 {
 		contact := e.SeedContact(t, string(rune('A'+i))+" Contact", nil)
 		employ(t, e, contact, company, "Fleet")
-		mail := integration.AccountMailDirectedAt(t, owner, e.WS, "Re: your proposal",
+		mail := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Re: your proposal",
 			"inbound", company360Clock.AddDate(0, 0, -(i+1)))
-		integration.LinkActivity(t, owner, mail, "contact", contact)
+		recordfixture.LinkActivity(t, owner, mail, "contact", contact)
 	}
 
 	limit := 2
@@ -290,9 +291,9 @@ func TestAContactWalkSurvivesItsAnchorLeavingTheAccount(t *testing.T) {
 // give once the anchor is gone.
 func TestAContactWalkResumesATokenMintedBeforeTheAnchorCarriedItsPosition(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	clock := &movableClock{at: company360Clock}
 	svc := company360ServiceAt(e, clock)
 
@@ -300,9 +301,9 @@ func TestAContactWalkResumesATokenMintedBeforeTheAnchorCarriedItsPosition(t *tes
 	for i := range 3 {
 		contact := e.SeedContact(t, string(rune('A'+i))+" Contact", nil)
 		employ(t, e, contact, company, "Fleet")
-		mail := integration.AccountMailDirectedAt(t, owner, e.WS, "Re: your proposal",
+		mail := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Re: your proposal",
 			"inbound", company360Clock.AddDate(0, 0, -(i+1)))
-		integration.LinkActivity(t, owner, mail, "contact", contact)
+		recordfixture.LinkActivity(t, owner, mail, "contact", contact)
 	}
 
 	limit := 1

@@ -306,17 +306,35 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		}
 		acc.StepsUsed++
 
-		callCap := min(budget.MaxOutputTokens-acc.OutputTokens, retry.ceiling)
-		resp, meta, err := r.brain.Complete(ctx, win.asRequest(callCap, r.brain.PromptWindow()))
+		remaining := budget.MaxOutputTokens - acc.OutputTokens
+		turn, callCap := acc.StepsUsed, min(remaining, retry.ceiling)
+		if job.Home != nil {
+			turn, callCap = budget.homeTurn(turn, remaining)
+		}
+		req, err := job.request(ctx, win, callCap, r.brain.PromptWindow(), turn)
 		if err != nil {
+			return Result{}, err
+		}
+		resp, meta, err := r.brain.Complete(ctx, req)
+		if err != nil {
+			if job.Home != nil {
+				return Result{}, fmt.Errorf("review provider: %w", err)
+			}
 			return r.degradeFromCause(acc, job, modelCallReason(err), err), nil
 		}
 		acc.OutputTokens += resp.OutputTokens
 
-		step, parseErr := parseStep(resp.Text)
+		step, parseErr := parseStep(resp.Text, job, turn)
 		if parseErr != nil {
 			if meta.Reject != nil {
 				meta.Reject()
+			}
+			if job.Home != nil && resp.FinishReason == model.FinishReasonLength {
+				if turn == budget.MaxSteps {
+					return r.degradeFromCause(acc, job, reasonOutputTokenBudgetExhausted, parseErr), nil
+				}
+				win.observeThen(outputValidatorSource, "The answer was cut off.", "Return a shorter final assessment.")
+				continue
 			}
 			if reason, giveUp := retry.refuse(win, callCap, resp, parseErr); giveUp {
 				return r.degradeFromCause(acc, job, reason, parseErr), nil
@@ -338,51 +356,41 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 			return acc, nil
 		}
 
-		out, err := r.invokePermitted(ctx, job, step.Tool, step.Args)
-		var staged *workflow.StagedApprovalError
-		switch {
-		case errors.As(err, &staged) && staged.AlreadyApproved:
-			// A human has ALREADY answered this exact call, so there is nothing
-			// to wait for — and waiting here strands the run for good: a
-			// suspended run is resumed by the approval.decided event
-			// (compose/runnerservice.go), which for this approval fired before
-			// this step ever ran. Spend it now, exactly as Resume spends the
-			// decision it was woken for.
-			out, err = r.retryWithApproval(ctx, job, step, staged.ApprovalID)
-			if err == nil {
-				acc.recordCall(job, step.Tool, step.Args, out)
-				win.observe(step.Tool, string(out))
-				acc.Steps = append(acc.Steps, Step{
-					Tool: step.Tool, Args: step.Args, Observation: truncate(string(out)),
-					ModelID: meta.ModelID, Tier: meta.Tier, TokensIn: resp.InputTokens, TokensOut: resp.OutputTokens,
-					Admission: "executed",
-				})
-				continue
-			}
-			// The release did not hold after all — the decision lapsed, the
-			// target moved, the passport died. That is a refusal the model can
-			// re-plan around, not a run to park on an id nothing will resume.
-			acc.Steps = append(acc.Steps, observeRefusal(win, step, r.refusalText(ctx, step.Tool, err), err, meta, resp))
-		case errors.As(err, &staged):
-			// 🟡 mid-loop: the proposal is durably staged; suspend, never
-			// block (§5). The snapshot makes the run resumable.
-			return suspend(acc, staged.ApprovalID, step, win, meta, resp), nil
-		case err != nil:
-			// Refusals (scope, tier, seat, unknown tool, bad args) feed
-			// back as observations — the model learns it cannot do that
-			// and re-plans; agent ≤ human holds without the loop knowing
-			// the policy.
-			acc.Steps = append(acc.Steps, observeRefusal(win, step, r.refusalText(ctx, step.Tool, err), err, meta, resp))
-		default:
-			acc.recordCall(job, step.Tool, step.Args, out)
-			win.observe(step.Tool, string(out))
-			acc.Steps = append(acc.Steps, Step{
-				Tool: step.Tool, Args: step.Args, Observation: truncate(string(out)),
-				ModelID: meta.ModelID, Tier: meta.Tier, TokensIn: resp.InputTokens, TokensOut: resp.OutputTokens,
-				Admission: "executed",
-			})
+		var parked bool
+		acc, parked = r.applyStep(ctx, job, win, acc, step, meta, resp)
+		if parked {
+			return acc, nil
 		}
 	}
+}
+
+func (r *Runner) applyStep(ctx context.Context, job Job, win *window, acc Result, step modelStep, meta Meta, resp model.Response) (Result, bool) {
+	out, err := r.invokePermitted(ctx, job, step.Tool, step.Args)
+	if job.Home != nil && err == nil {
+		if len(out) > 16000 || requestTokens(win.system, win.schema, win.msgs)+len(out)/estimatedBytesPerToken+256 > HomeInputLimit {
+			out = json.RawMessage(`{"omitted":"record too large to inspect, treat as unknown"}`)
+		}
+		out = json.RawMessage(job.Home.Observation(step.Args, out))
+	}
+	if staged, ok := errors.AsType[*workflow.StagedApprovalError](err); ok {
+		if !staged.AlreadyApproved {
+			return suspend(acc, staged.ApprovalID, step, win, meta, resp), true
+		}
+		// The approval event already fired. Waiting for it would strand the run.
+		out, err = r.retryWithApproval(ctx, job, step, staged.ApprovalID)
+	}
+	if err != nil {
+		acc.Steps = append(acc.Steps, observeRefusal(win, step, r.refusalText(ctx, step.Tool, err), err, meta, resp))
+	} else {
+		acc.recordCall(job, step.Tool, step.Args, out)
+		win.observe(step.Tool, string(out))
+		acc.Steps = append(acc.Steps, Step{
+			Tool: step.Tool, Args: step.Args, Observation: truncate(string(out)),
+			ModelID: meta.ModelID, Tier: meta.Tier, TokensIn: resp.InputTokens, TokensOut: resp.OutputTokens,
+			Admission: "executed",
+		})
+	}
+	return acc, false
 }
 
 // suspend records the staged proposal and the state a Resume needs: the

@@ -1,0 +1,251 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package homereview
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"slices"
+	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
+)
+
+// EvidenceLimit is the most fact text one review sends, in bytes. The rest of a
+// turn's limit holds the goal and a retry. A record read with no room left is
+// answered as omitted, because a missing deal costs more than a missing detail.
+const EvidenceLimit = 76 << 10
+
+// room is how many runes one entry's text keeps: what may hold work for the
+// reader, the newest entries, then the rest.
+type room struct{ open, newest, rest int }
+
+// rooms go from a light day to a full one. Older entries shrink first, because
+// the state of a deal stands in its newest ones. A mail still to answer and a
+// recap keep their text: the request can stand anywhere in it.
+var rooms = []room{
+	{3000, 3000, 3000}, {3000, 1600, 1600}, {3000, 800, 800}, {3000, 800, 400}, {3000, 600, 250}, {3000, 400, 120}, {3000, 400, 80}, {3000, 300, 60},
+}
+
+// lastRooms are for a day of long open mails, once nothing calm is left to drop.
+var lastRooms = []room{{2000, 300, 60}, {1000, 240, 60}, {400, 120, 60}}
+
+// termsRunes is what a recent entry of ours keeps beside an obligation: it may
+// hold the offer or the promise that work is about.
+const termsRunes = 240
+
+// newestKept is how far down a history received words and notes count as new.
+const newestKept = 3
+
+func (r *Review) selectFacts(in Input, now time.Time) ([]Fact, error) {
+	rows := make([]Fact, 0, len(in.Facts))
+	prior := in.leadAdvice(now)
+	r.dealEvidence = in.dealProofs()
+	briefs := r.priorBriefs()
+	r.input.Facts = make([]Fact, 0, len(in.Facts))
+	leadSlots := 24
+	for _, f := range in.Facts {
+		if _, ok := r.facts[f.ID]; ok || f.ID == "" {
+			return nil, errors.New("each source needs its own identifier")
+		}
+		if err := f.checkDates(); err != nil {
+			return nil, err
+		}
+		r.facts[f.ID] = f
+		if d, ok := briefs[f.ID]; ok && slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record == d.Evidence }) {
+			r.reused = append(r.reused, d)
+		} else if f.Kind != leadKind || !r.reuseLead(f, prior) {
+			if f.Kind == leadKind && !f.Obligation && f.Due == "" {
+				if leadSlots == 0 {
+					r.input.Partial = true
+					delete(r.leadEvidence, f.ID)
+					continue
+				}
+				leadSlots--
+			}
+			rows = append(rows, f)
+		}
+		r.input.Facts = append(r.input.Facts, f)
+	}
+	return rows, nil
+}
+
+// Budget six bytes per alias without issuing labels for dropped records.
+func (f Fact) labelSavings() int {
+	saved := max(0, len(f.ID)-6)
+	for _, id := range f.sources() {
+		if _, err := ids.Parse(id); err == nil {
+			saved += len(id) - 6
+		}
+	}
+	return saved
+}
+
+// Cut again after a drop so another copy gets the text of a dropped message.
+func (r *Review) fit(rows []Fact) ([]Fact, error) {
+	limit := EvidenceLimit
+	for _, f := range rows {
+		limit += f.labelSavings()
+	}
+	beside := besideWork(rows)
+	var sized []Fact
+	var body bytes.Buffer
+	encoder := json.NewEncoder(&body)
+	for i, space := range slices.Concat(rooms, lastRooms) {
+		for {
+			sized = withRoom(rows, space, beside)
+			body.Reset()
+			if err := encoder.Encode(sized); err != nil || body.Len() <= limit {
+				return sized, err
+			}
+			at := calmest(rows, beside)
+			if at < 0 {
+				break
+			}
+			dropHistory := i == 2 && rows[at].HistoryOnly && len(rows) > 1
+			if i != len(rooms)-1 && !dropHistory {
+				break
+			}
+			limit -= rows[at].labelSavings()
+			r.drop(rows[at].ID)
+			rows = slices.Delete(rows, at, at+1)
+		}
+	}
+	return sized, nil
+}
+
+// withRoom cuts each entry's text to space and gives a message its text once:
+// in its own fact, or else where it first stands.
+func withRoom(rows []Fact, space room, beside map[string]bool) []Fact {
+	own, shown := map[string]bool{}, map[string]bool{}
+	widest := map[string]int{}
+	for _, f := range rows {
+		for j, e := range f.Entries {
+			own[e.Record] = own[e.Record] || (e.Record != "" && e.Record == f.Record)
+			widest[e.Record] = max(widest[e.Record], entryRoom(f, j, space, beside))
+		}
+	}
+	out := slices.Clone(rows)
+	for i := range out {
+		out[i].Entries = slices.Clone(out[i].Entries)
+		for j := range out[i].Entries {
+			e := &out[i].Entries[j]
+			limit := entryRoom(out[i], j, space, beside)
+			if e.Record != "" {
+				// The one copy kept gets the room of its widest place.
+				limit = widest[e.Record]
+			}
+			e.Keep, e.Open = false, false
+			switch {
+			case own[e.Record] && e.Record != out[i].Record:
+				e.Text = "[text is in its own fact]"
+				continue
+			case e.Record != "" && shown[e.Record]:
+				e.Text = "[text is above]"
+			case e.Text != "":
+				e.Text = textcut.HeadTail(e.Text, limit)
+			}
+			shown[e.Record] = true
+		}
+	}
+	return out
+}
+
+// entryRoom is how much text the entry at j of f may keep.
+func entryRoom(f Fact, j int, space room, beside map[string]bool) int {
+	e := f.Entries[j]
+	switch {
+	case e.Open:
+		return space.open
+	case e.Keep && j < newestKept, j == 0 && f.Kind != leadKind:
+		return space.newest
+	case beside[f.ID] && j < newestKept:
+		return max(space.rest, termsRunes)
+	}
+	return space.rest
+}
+
+func (f Fact) sources() []string {
+	keys := []string{f.Record, f.Thread, f.SourceActivity}
+	for _, e := range f.Entries {
+		keys = append(keys, e.Record)
+	}
+	return keys
+}
+
+// Preserve terms behind obligations even if the task only links the message.
+func besideWork(rows []Fact) map[string]bool {
+	work := map[string]bool{}
+	for _, f := range rows {
+		if f.Obligation {
+			for _, id := range f.sources() {
+				work[id] = true
+			}
+		}
+	}
+	delete(work, "")
+	beside := map[string]bool{}
+	for _, f := range rows {
+		beside[f.ID] = slices.ContainsFunc(f.sources(), func(id string) bool { return work[id] })
+	}
+	return beside
+}
+
+// calmest is the fact a full day gives up first. That is work a colleague
+// holds, then a quiet lead, then a sent follow-up, then the reader's own quiet
+// work, the latest listed first. A lead with a date waits for us, and one who
+// wrote to us may, so neither is quiet. What belongs to an obligation goes after
+// all of these. It answers -1 when only obligations are left.
+func calmest(rows []Fact, beside map[string]bool) int {
+	at, rank := -1, 0
+	for i, f := range slices.Backward(rows) {
+		if n := calmRank(f, beside[f.ID]); n > rank {
+			at, rank = i, n
+		}
+	}
+	return at
+}
+
+func calmRank(f Fact, beside bool) int {
+	switch {
+	case f.Obligation:
+		return 0
+	case beside:
+		return 1
+	case f.HistoryOnly:
+		return 6
+	case f.Owner != "me":
+		return 5
+	case f.Kind == leadKind && f.Due == "" && len(f.BuyerEvidence) == 0:
+		return 4
+	case f.Kind == sentKind:
+		return 3
+	}
+	return 2
+}
+
+// drop leaves a fact out of this review and says the review is partial.
+func (r *Review) drop(id string) {
+	r.input.Partial = true
+	delete(r.leadEvidence, id)
+	r.input.Facts = slices.DeleteFunc(r.input.Facts, func(f Fact) bool { return f.ID == id })
+}
+
+func (f Fact) checkDates() error {
+	if f.WaitingUntil != "" {
+		if _, err := time.Parse(time.DateOnly, f.WaitingUntil); err != nil {
+			return errors.New("invalid pause date")
+		}
+	}
+	if f.Due != "" {
+		if _, err := time.Parse(time.RFC3339, f.Due); err != nil {
+			if _, dateErr := time.Parse(time.DateOnly, f.Due); dateErr != nil {
+				return errors.New("invalid obligation deadline")
+			}
+		}
+	}
+	return nil
+}

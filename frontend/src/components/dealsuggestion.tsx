@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { DialogCancel } from "../design-system/dialogcancel";
 import { suggestedName } from "./dealsuggestions.queries";
 // A Deal Scout suggestion, wherever it is shown — the pipeline board, the
 // Worklist and the company page — and the two answers a rep gives it.
@@ -403,9 +404,9 @@ export function AcceptSuggestionDialog({
         <ErrorLine error={accept.error} />
       </div>
       <div className="actions">
-        <Button onClick={onClose} disabled={accept.isPending}>
+        <DialogCancel onClose={onClose} disabled={accept.isPending}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           variant="primary"
           disabled={accept.isPending}

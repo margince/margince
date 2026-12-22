@@ -135,6 +135,16 @@ func (s *Store) ListFor(ctx context.Context, limit int, cursor string) (CentrePa
 		if err != nil {
 			return err
 		}
+		var links bookingLinks
+		for i := range items {
+			links.add(&items[i].Notice)
+		}
+		if err := links.bind(ctx, tx); err != nil {
+			return err
+		}
+		for i := range items {
+			items[i].Target = items[i].ReaderTarget()
+		}
 		page.Items, page.NextCursor, err = trimToPage(items, pageSize)
 		return err
 	}); err != nil {
@@ -272,7 +282,7 @@ func scanCentreItems(ctx context.Context, rows pgx.Rows) ([]CentreItem, error) {
 		if approval, ok := approvalOfNoticeKey(item.Kind, dedupeKey); ok {
 			item.Target = Target{Type: TargetApproval, ID: approval}
 		}
-		item.Target = resolvedNoticeTarget(item.Target, item.Kind, item.SystemText)
+		item.resolveTarget(dedupeKey)
 		item.SystemDisplay = noticeSystemDisplay(ctx, item.SystemText, item.Subject, item.Body)
 		items = append(items, item)
 	}

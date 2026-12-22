@@ -46,24 +46,8 @@ func completeInput(in Input) error {
 	return nil
 }
 
-// CheckForInput checks recap bounds and reconfirmation quotes against the supplied source.
+// CheckForInput checks recap bounds and decision quotes against the supplied source.
 func CheckForInput(reply Reply, in Input) error {
-	if question := reply.Reconfirmation; question != nil {
-		if !reply.Relevant || strings.TrimSpace(question.Question) == "" || strings.TrimSpace(question.Quote) == "" || utf8.RuneCountInString(question.Question) > maxItemRunes || utf8.RuneCountInString(question.Quote) > approvals.MaxEvidenceSnippet {
-			return errors.New("a reconfirmation needs a bounded question and an exact source quote")
-		}
-		grounded := false
-		for _, message := range in.Messages {
-			if strings.Contains(message.Text, question.Quote) {
-				grounded = true
-				break
-			}
-		}
-		if !grounded {
-			return errors.New("the reconfirmation quote is absent from the allowed source")
-		}
-	}
-
 	if !in.FromCRM && !in.Chosen && reply.Relevant {
 		if err := verifyDecisionQuotes(reply, in.Messages); err != nil {
 			return err

@@ -22,10 +22,10 @@ import "../../design-system/recordcard.css";
 import "../companies/company360.css";
 import "../companies/companyrailprojects.css";
 import { useEntityName } from "../../components/entityref";
+import type { Project } from "../../components/projectform";
 import { problemMessageOf } from "../../lib/problem";
 import { useProjectRecord } from "../projects/projectrecord";
 import { PhaseBadge } from "../projects/projects";
-import type { Project } from "../projects/projects.form";
 import { searchProjectReferences } from "../records/recordreferences";
 import type { LeadWriter } from "./leads";
 

@@ -1,12 +1,11 @@
 import type { components } from "../../api/schema";
-import { leadStatusLabel } from "../../format/leadstatus";
+import { isOpenStatus, leadStatusLabel } from "../../format/leadstatus";
 import type { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { isOpenStatus } from "./leadpresentation.board";
+
+export { isOpenStatus, LEAD_OPEN_STATUSES } from "../../format/leadstatus";
 
 export {
-  isOpenStatus,
-  LEAD_OPEN_STATUSES,
   LeadBoard,
   LeadScore,
   SlaBadge,

@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -45,7 +45,7 @@ func (p *heldHistoryPage) BackfillPage(ctx context.Context, auth connector.Auth,
 
 func TestAReplacedHistoryExecutionCannotWriteMailOrCompleteItsSuccessor(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	vault := newTestKeyvault(t, e)
 	first := compose.NewCaptureRegistry(e.Pool, vault, compose.CaptureConfig{})

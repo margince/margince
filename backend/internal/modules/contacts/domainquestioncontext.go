@@ -205,16 +205,47 @@ func contactVisibleSQL(ctx context.Context, bind func(any) int) (string, error) 
 }
 
 // suggestDomainQuestionCompaniesTx offers an existing company only when one
-// visible, live company qualifies, and no second one does. Nothing is linked here: the
-// reader still confirms it.
+// visible, live company qualifies, no second one does, and the reader may change
+// it. Confirming adds the domain to the company, so a company the keep would
+// refuse is never offered. Nothing is linked here: the reader still confirms it.
 func suggestDomainQuestionCompaniesTx(ctx context.Context, tx pgx.Tx, evidence map[string]domainQuestionEvidence, out map[string]DomainQuestionContext) error {
+	candidates, err := suggestionCandidatesTx(ctx, tx, evidence, out)
+	if err != nil {
+		return err
+	}
+	single := make([]ids.UUID, 0, len(candidates))
+	for _, companies := range candidates {
+		if len(companies) == 1 {
+			single = append(single, companies[0].CompanyID.UUID)
+		}
+	}
+	if len(single) == 0 {
+		return nil
+	}
+	writable, err := auth.WritableSubset(ctx, tx, entityCompany, single)
+	if err != nil {
+		return fmt.Errorf("contacts: checking which suggested companies the reader may change: %w", err)
+	}
+	for domain, companies := range candidates {
+		if len(companies) == 1 && writable[companies[0].CompanyID.UUID] {
+			one := out[domain]
+			one.Suggestion = &companies[0]
+			out[domain] = one
+		}
+	}
+	return nil
+}
+
+// suggestionCandidatesTx reads, per domain, the distinct visible companies its
+// evidence points at.
+func suggestionCandidatesTx(ctx context.Context, tx pgx.Tx, evidence map[string]domainQuestionEvidence, out map[string]DomainQuestionContext) (map[string][]DomainQuestionSuggestion, error) {
 	query, args, err := suggestionCandidatesSQL(ctx, evidence, out)
 	if err != nil || query == "" {
-		return err
+		return nil, err
 	}
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
-		return fmt.Errorf("contacts: reading the companies an open question could suggest: %w", err)
+		return nil, fmt.Errorf("contacts: reading the companies an open question could suggest: %w", err)
 	}
 	defer rows.Close()
 	candidates := map[string][]DomainQuestionSuggestion{}
@@ -222,23 +253,13 @@ func suggestDomainQuestionCompaniesTx(ctx context.Context, tx pgx.Tx, evidence m
 		var domain string
 		var one DomainQuestionSuggestion
 		if err := rows.Scan(&domain, &one.CompanyID, &one.Name, &one.Basis); err != nil {
-			return fmt.Errorf("contacts: reading the companies an open question could suggest: %w", err)
+			return nil, fmt.Errorf("contacts: reading the companies an open question could suggest: %w", err)
 		}
 		if !slices.ContainsFunc(candidates[domain], func(seen DomainQuestionSuggestion) bool { return seen.CompanyID == one.CompanyID }) {
 			candidates[domain] = append(candidates[domain], one)
 		}
 	}
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	for domain, companies := range candidates {
-		if len(companies) == 1 {
-			one := out[domain]
-			one.Suggestion = &companies[0]
-			out[domain] = one
-		}
-	}
-	return nil
+	return candidates, rows.Err()
 }
 
 // suggestionCandidatesSQL unions the three sources a suggestion may come

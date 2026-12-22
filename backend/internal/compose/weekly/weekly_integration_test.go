@@ -19,7 +19,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/weekly/narrative"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,14 +31,14 @@ import (
 var weekClock = time.Date(2026, 6, 10, 9, 0, 0, 0, time.UTC)
 
 type weekEnv struct {
-	*integration.Env
+	*recordfixture.Env
 	engine *Engine
 	repCtx context.Context
 }
 
 func setupWeekly(t *testing.T) *weekEnv {
 	t.Helper()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	return &weekEnv{
 		Env: e,
 		// No membership seam: this suite is about the PER-REP weekly, which is
@@ -45,7 +46,7 @@ func setupWeekly(t *testing.T) *weekEnv {
 		// on. A seam bound here would be wiring the tests need and production
 		// does not exercise on this path.
 		engine: NewEngine(e.Pool, nil),
-		repCtx: e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms),
+		repCtx: e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AdminPerms),
 	}
 }
 
@@ -56,7 +57,7 @@ func setupWeekly(t *testing.T) *weekEnv {
 func TestAWeeklyNeverBecomesTheLatestMorningBrief(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	if _, _, err := e.engine.AssembleFor(e.repCtx, weekClock); err != nil {
 		t.Fatalf("assembling the week: %v", err)
@@ -82,13 +83,13 @@ func TestAWeeklyNeverBecomesTheLatestMorningBrief(t *testing.T) {
 func TestAPastWeekSurvivesItsDealsBeingDeleted(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	ctx := context.Background()
 
 	// A deal won inside the week under review, seeded through the REAL writer:
 	// a hand-inserted row is one the product never produces, and a test that
 	// supplies its own version of production proves nothing about production.
-	pipeline, _, _ := integration.DealFixture(t, e.Env)
+	pipeline, _, _ := recordfixture.DealFixture(t, e.Env)
 	var stage ids.UUID
 	if err := owner.QueryRow(ctx,
 		`SELECT id FROM stage WHERE pipeline_id = $1 ORDER BY position LIMIT 1`, pipeline).
@@ -168,7 +169,7 @@ func TestAPastWeekSurvivesItsDealsBeingDeleted(t *testing.T) {
 func TestASecondAssemblyInOneWeekReadsTheFirst(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	first, created, err := e.engine.AssembleFor(e.repCtx, weekClock)
 	if err != nil || !created {
@@ -203,7 +204,7 @@ func TestAnotherRepsWeekIsNeverServedAsMine(t *testing.T) {
 	if _, _, err := e.engine.AssembleFor(e.repCtx, weekClock); err != nil {
 		t.Fatal(err)
 	}
-	rep2 := e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AdminPerms)
+	rep2 := e.As(e.Rep2, []ids.UUID{e.Team1}, testworkspace.AdminPerms)
 	if _, err := e.engine.LatestReview(rep2, nil); err == nil {
 		t.Error("rep2 was served rep1's weekly review")
 	}
@@ -215,7 +216,7 @@ func TestAnotherRepsWeekIsNeverServedAsMine(t *testing.T) {
 func TestTheReviewMeasuresTheWeekThatClosed(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	review, _, err := e.engine.AssembleFor(e.repCtx, weekClock)
 	if err != nil {
@@ -240,10 +241,10 @@ func TestTheReviewMeasuresTheWeekThatClosed(t *testing.T) {
 func TestTheMovedCountAgreesWithTheMovedLines(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	ctx := context.Background()
 
-	pipeline, _, _ := integration.DealFixture(t, e.Env)
+	pipeline, _, _ := recordfixture.DealFixture(t, e.Env)
 	var first, second ids.UUID
 	rows, err := owner.Query(ctx,
 		`SELECT id FROM stage WHERE pipeline_id = $1 ORDER BY position LIMIT 2`, pipeline)
@@ -313,13 +314,13 @@ func TestTheMovedCountAgreesWithTheMovedLines(t *testing.T) {
 func TestDeliveredNeverExceedsPromised(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	// A task due BEFORE the week but finished inside it: real work, and not
 	// part of this week's promise.
 	before := weekClock.AddDate(0, 0, -20)
 	inWeek := weekClock.AddDate(0, 0, -4)
-	id := integration.SeedIDRow(t, owner, `
+	id := testworkspace.SeedIDRow(t, owner, `
 		INSERT INTO activity (id, kind, subject, occurred_at, due_at, is_done, done_at,
 		                      assignee_id, source, captured_by)
 		VALUES ($1, 'task', 'older promise', $2, $2, true, $3, $4, 'manual', 'human:x')`,
@@ -404,7 +405,7 @@ func TestAnotherRepsWeekCannotBeNarrated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rep2 := e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AdminPerms)
+	rep2 := e.As(e.Rep2, []ids.UUID{e.Team1}, testworkspace.AdminPerms)
 	if err := e.engine.Narrate(rep2, review.ID, "not yours to say", weekClock); err == nil {
 		t.Error("rep2 wrote a sentence onto rep1's week")
 	}
@@ -450,18 +451,18 @@ func TestTheWriterRefusesProseTheColumnCannotHold(t *testing.T) {
 func TestTheWeekCountsMeetingsByHostRatherThanByWhoFiledThem(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	inWeek := weekClock.AddDate(0, 0, -3)
 
 	// Hosted by Rep1, filed by somebody else: the connector-import shape.
-	integration.SeedIDRow(t, owner, `
+	testworkspace.SeedIDRow(t, owner, `
 		INSERT INTO activity (id, kind, subject, occurred_at, meeting_status,
 		                      host_user_id, source, captured_by)
 		VALUES ($1, 'meeting', 'Imported', $2, 'held', $3, 'manual', 'human:' || $4::text)`,
 		inWeek, e.Rep1, e.Rep3)
 	// Hosted by a colleague. Without it the fixture reads 1 either way, and the
 	// assertion could not tell host attribution from capturer attribution.
-	integration.SeedIDRow(t, owner, `
+	testworkspace.SeedIDRow(t, owner, `
 		INSERT INTO activity (id, kind, subject, occurred_at, meeting_status,
 		                      host_user_id, source, captured_by)
 		VALUES ($1, 'meeting', 'Not mine', $2, 'held', $3, 'manual', 'human:' || $4::text)`,
@@ -478,7 +479,7 @@ func TestTheWeekCountsMeetingsByHostRatherThanByWhoFiledThem(t *testing.T) {
 	// The other side of the same question, in the same test: the contact who
 	// FILED both meetings hosted neither, and must be credited with none. A
 	// broken NULL-guard in the fallback would show up here and nowhere else.
-	filer := e.As(e.Rep3, []ids.UUID{e.Team1}, integration.AdminPerms)
+	filer := e.As(e.Rep3, []ids.UUID{e.Team1}, testworkspace.AdminPerms)
 	theirs, _, err := e.engine.AssembleFor(filer, weekClock)
 	if err != nil {
 		t.Fatal(err)
@@ -498,10 +499,10 @@ func TestTheWeekCountsMeetingsByHostRatherThanByWhoFiledThem(t *testing.T) {
 func TestAMeetingsNextStepMustBeRaisedInsideTheWeek(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	inWeek := weekClock.AddDate(0, 0, -3)
 
-	meeting := integration.SeedIDRow(t, owner, `
+	meeting := testworkspace.SeedIDRow(t, owner, `
 		INSERT INTO activity (id, kind, subject, occurred_at, meeting_status,
 		                      host_user_id, source, captured_by)
 		VALUES ($1, 'meeting', 'The meeting', $2, 'held', $3, 'manual', 'human:x')`,
@@ -509,14 +510,14 @@ func TestAMeetingsNextStepMustBeRaisedInsideTheWeek(t *testing.T) {
 	// A meeting is with a CONTACT — the schema refuses a company link, and says
 	// the company sees it through them — so the shared record the join runs
 	// over is the attendee.
-	contact := integration.SeedIDRow(t, owner,
+	contact := testworkspace.SeedIDRow(t, owner,
 		`INSERT INTO contact (id, full_name, source, captured_by)
 		 VALUES ($1, 'The attendee', 'manual', 'human:x')`)
 	linkToContact(t, owner, meeting, contact)
 
 	// Raised AFTER the week closed, on the same account. Real work, and not
 	// this meeting's outcome.
-	late := integration.SeedIDRow(t, owner, `
+	late := testworkspace.SeedIDRow(t, owner, `
 		INSERT INTO activity (id, kind, subject, occurred_at, created_at,
 		                      assignee_id, source, captured_by)
 		VALUES ($1, 'task', 'Weeks later', $2, $2, $3, 'manual', 'human:x')`,
@@ -538,16 +539,16 @@ func TestAMeetingsNextStepMustBeRaisedInsideTheWeek(t *testing.T) {
 func TestADayMeetingsNextStepMayBeRaisedTheMorningOfItsDate(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	year, month, day := weekClock.AddDate(0, 0, -3).UTC().Date()
 	noon := time.Date(year, month, day, 12, 0, 0, 0, time.UTC)
 
-	meeting := integration.SeedIDRow(t, owner, `
+	meeting := testworkspace.SeedIDRow(t, owner, `
 		INSERT INTO activity (id, kind, subject, occurred_at, occurred_precision, meeting_status,
 		                      host_user_id, source, captured_by)
 		VALUES ($1, 'meeting', 'The day meeting', $2, 'day', 'held', $3, 'manual', 'human:x')`,
 		noon, e.Rep1)
-	integration.SeedIDRow(t, owner, `
+	testworkspace.SeedIDRow(t, owner, `
 		INSERT INTO activity (id, kind, subject, occurred_at, created_at, source_activity_id,
 		                      assignee_id, source, captured_by)
 		VALUES ($1, 'task', 'Send the proposal', $2, $2, $3, $4, 'manual', 'human:x')`,

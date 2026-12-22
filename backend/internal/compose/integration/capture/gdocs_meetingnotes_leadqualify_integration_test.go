@@ -9,15 +9,15 @@ import (
 	"context"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/qualifytest"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // leadOnMeeting files the meeting on a new lead, owned by owner when one is named.
-func leadOnMeeting(t *testing.T, e *integration.SearchEnv, email string, meeting ids.UUID, owner *ids.UUID) ids.UUID {
+func leadOnMeeting(t *testing.T, e *testworkspace.TwoTeams, email string, meeting ids.UUID, owner *ids.UUID) ids.UUID {
 	t.Helper()
 	lead, _, err := contacts.NewStore(e.DB()).CreateLead(e.AsFullUser(), contacts.CreateLeadInput{FullName: new("Lena Prospect"), Email: &email, Source: "manual"})
 	if err != nil {

@@ -18,6 +18,7 @@ export function RecordFormDialog({
   actions,
   unsaved,
   closeDisabled,
+  closeHeld,
   returnFocusTo,
 }: Readonly<{
   open: boolean;
@@ -30,6 +31,7 @@ export function RecordFormDialog({
   unsaved?: boolean;
   /** Holds the X, Escape and the backdrop while the caller's save is out. */
   closeDisabled?: boolean;
+  closeHeld?: () => boolean;
   /** Where focus goes on close, for an opener that is not mounted while the dialog is open. */
   returnFocusTo?: () => HTMLElement | null;
 }>) {
@@ -48,6 +50,7 @@ export function RecordFormDialog({
       intent={shape}
       unsaved={unsaved}
       closeDisabled={closeDisabled}
+      closeHeld={closeHeld}
       returnFocusTo={returnFocusTo}
       commitSubmits
     >

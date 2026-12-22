@@ -33,6 +33,7 @@ import {
 import { nearestRank } from "../src/testing/quantile";
 import {
   AnswerLog,
+  DAY_ROOT,
   fixedProfile,
   HOME_TOP,
   holdHomeRead,
@@ -94,13 +95,15 @@ const HOME_MARKS: JourneyMark[] = [
 ];
 
 // CSS for what runs inside the page (the frame sampler, the click probe),
-// where a role query does not exist. "The day is on screen" is the lead card
-// of a day with work, or the empty plate of a reader who has none. The rows
-// are the first deal or task row of Home's two sections.
+// where a role query does not exist. "The day is on screen" is the first deal
+// of a day with work, or the empty Deals section of a reader who has none.
+// The Worklist opens from the lead's primary button; a quiet day without one
+// opens it from the paper's foot.
 const DAY_ON_SCREEN = EXPECTED.work
-  ? ".home-main .home-row"
-  : ".home-main .surfacestate-empty";
-const QUEUE_BUTTON = ".home-tools .btn-primary";
+  ? "#home-deals .daily-deal"
+  : "#home-deals .surfacestate-empty";
+const QUEUE_BUTTON =
+  ".daily-lead-go button.btn-primary, .daily-colophon-links button:last-child";
 const QUEUE_OPEN = '[role="dialog"]';
 const HOME_LINK = 'nav a[href="/#/home"]';
 
@@ -114,7 +117,7 @@ const railLink = (page: Page, name: string) =>
 const awayLink = (page: Page) => railLink(page, de["nav.contacts"]);
 const homeLink = (page: Page) => railLink(page, de["nav.brief"]);
 const queueButton = (page: Page, open: boolean): Locator =>
-  page.locator(open ? QUEUE_OPEN : QUEUE_BUTTON);
+  page.locator(open ? QUEUE_OPEN : QUEUE_BUTTON).first();
 
 type Reader = { id: string; greeting: string | null };
 const phaseLogs = new WeakMap<Page, HomePhaseLog>();
@@ -293,7 +296,7 @@ async function returnHome(
   const away = `away-${sample}`;
   log.begin(away);
   await awayLink(page).click();
-  await expect(page.locator("#brief-today")).toHaveCount(0);
+  await expect(page.locator(DAY_ROOT)).toHaveCount(0);
   const journey = `return-${sample}`;
   log.begin(journey);
   await log.close(away);
@@ -631,7 +634,7 @@ test.describe("vitals: pages built to break or keep the budget", () => {
   const PAGE = "http://vitals.test/";
   const TEXT = "Pipeline review for the week ahead. ".repeat(40);
   const BLOCK = `<p style="font-size:40px;margin:0">${TEXT}</p>`;
-  const SECTION = `<section id="brief-today" elementtiming="${HOME_DAY_TIMING}">`;
+  const SECTION = `<section class="daily-lead-title" elementtiming="${HOME_DAY_TIMING}">`;
   const DAY = `${SECTION}<p>Today</p></section>`;
   // `complete()` sets Home's final mark, where the bench starts to settle.
   const COMPLETE = `<script>
@@ -784,6 +787,18 @@ test.describe("vitals: pages built to break or keep the budget", () => {
     );
     expect(reasons).toEqual(["load 1: Home's day content never painted"]);
   });
+
+  for (const title of ["daily-strip-title", "daily-clear-title"]) {
+    test(`the ${title} heading counts on a day without a lead`, async ({
+      page,
+    }) => {
+      const reasons = await vitalsOf(
+        page,
+        `<main><h2 class="${title}" elementtiming="${HOME_DAY_TIMING}">Today</h2></main><script>complete();</script>`,
+      );
+      expect(reasons).toEqual([]);
+    });
+  }
 
   test("a page with two day roots fails", async ({ page }) => {
     const reasons = await vitalsOf(

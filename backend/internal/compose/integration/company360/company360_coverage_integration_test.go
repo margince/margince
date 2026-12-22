@@ -10,7 +10,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -22,9 +23,9 @@ import (
 // page carries must still count all of them.
 func TestCoverageCountsTheWholeAccount(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
@@ -37,10 +38,10 @@ func TestCoverageCountsTheWholeAccount(t *testing.T) {
 	}
 	// One inbound with no reply from us: the contact is waiting, not answered —
 	// receiving mail is not the same fact as having answered it.
-	mail := integration.AccountMailDirectedAt(t, owner, e.WS, "Re: proposal",
+	mail := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Re: proposal",
 		"inbound", company360Clock.AddDate(0, 0, -3))
-	integration.LinkActivity(t, owner, mail, "contact", waiting)
-	integration.LinkActivitySender(t, owner, mail, waiting)
+	recordfixture.LinkActivity(t, owner, mail, "contact", waiting)
+	recordfixture.LinkActivitySender(t, owner, mail, waiting)
 
 	got, err := svc.Coverage(ctx, ids.CompanyID{UUID: company}, nil)
 	if err != nil {
@@ -69,17 +70,17 @@ func TestCoverageCountsTheWholeAccount(t *testing.T) {
 // recommends, and naming the least-cold contact would dress one up as the other.
 func TestCoverageNamesNoWayInWhenNobodyHasAnswered(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 	contact := e.SeedContact(t, "Philipp Koenigs", nil)
 	employ(t, e, contact, company, "CFO")
-	out := integration.AccountMailDirectedAt(t, owner, e.WS, "Introduction",
+	out := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Introduction",
 		"outbound", company360Clock.AddDate(0, 0, -10))
-	integration.LinkActivity(t, owner, out, "contact", contact)
+	recordfixture.LinkActivity(t, owner, out, "contact", contact)
 
 	got, err := svc.Coverage(ctx, ids.CompanyID{UUID: company}, nil)
 	if err != nil {
@@ -97,12 +98,12 @@ func TestCoverageNamesNoWayInWhenNobodyHasAnswered(t *testing.T) {
 // A missing champion is reported only when the committee could be read whole.
 func TestCoverageReportsAChampionGapOnACompleteCommittee(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
-	pipeline, openStage, _ := integration.DealFixture(t, e)
+	pipeline, openStage, _ := recordfixture.DealFixture(t, e)
 	deal := e.SeedDeal(t, "Retrofit 2026", pipeline, openStage, nil)
 	buyer := e.SeedContact(t, "Ute Sommer", nil)
 	employ(t, e, buyer, company, "Procurement")
@@ -138,9 +139,9 @@ func TestCoverageReportsAChampionGapOnACompleteCommittee(t *testing.T) {
 // seat and only the champion is a gap.
 func TestCoverageReadsAHeldRoleInAnyCase(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
-	pipeline, openStage, _ := integration.DealFixture(t, e)
+	pipeline, openStage, _ := recordfixture.DealFixture(t, e)
 	deal := e.SeedDeal(t, "Retrofit 2026", pipeline, openStage, nil)
 	buyer := e.SeedContact(t, "Ute Sommer", nil)
 	employ(t, e, buyer, company, "Procurement")
@@ -161,7 +162,7 @@ func TestCoverageReadsAHeldRoleInAnyCase(t *testing.T) {
 // become the way to learn that a company exists.
 func TestCoverageHidesAnAccountItCannotRead(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 
 	_, err := svc.Coverage(e.Admin(), ids.CompanyID{UUID: ids.NewV7()}, nil)
@@ -178,7 +179,7 @@ func TestCoverageHidesAnAccountItCannotRead(t *testing.T) {
 // committee, which is different from being unable to look.
 func TestCoverageSeparatesNoDealFromNoAccess(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -216,12 +217,12 @@ func TestCoverageSeparatesNoDealFromNoAccess(t *testing.T) {
 // from len(seats).
 func TestCoverageReportsNoGapWhenASeatIsUnlisted(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
-	pipeline, openStage, _ := integration.DealFixture(t, e)
+	pipeline, openStage, _ := recordfixture.DealFixture(t, e)
 	deal := e.SeedDeal(t, "Retrofit 2026", pipeline, openStage, nil)
 	e.WsExec(t, `UPDATE deal SET company_id = $1 WHERE id = $2`, company, deal)
 
@@ -258,11 +259,11 @@ func TestCoverageReportsNoGapWhenASeatIsUnlisted(t *testing.T) {
 // scopeClause and never for the object grant behind it.
 func TestCoverageWithholdsDealsFromAReaderWithoutTheGrant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
-	pipeline, openStage, _ := integration.DealFixture(t, e)
+	pipeline, openStage, _ := recordfixture.DealFixture(t, e)
 	deal := e.SeedDeal(t, "Retrofit 2026", pipeline, openStage, nil)
 	e.WsExec(t, `UPDATE deal SET company_id = $1 WHERE id = $2`, company, deal)
 	buyer := e.SeedContact(t, "Ute Sommer", nil)
@@ -298,13 +299,13 @@ func TestCoverageWithholdsDealsFromAReaderWithoutTheGrant(t *testing.T) {
 // disagree about which colleague to ask.
 func TestCoverageSeatsCarryTheirRoutes(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
-	pipeline, openStage, _ := integration.DealFixture(t, e)
+	pipeline, openStage, _ := recordfixture.DealFixture(t, e)
 	deal := e.SeedDeal(t, "Retrofit 2026", pipeline, openStage, nil)
 	e.WsExec(t, `UPDATE deal SET company_id = $1 WHERE id = $2`, company, deal)
 
@@ -341,12 +342,12 @@ func TestCoverageSeatsCarryTheirRoutes(t *testing.T) {
 // the committee is the product's reading and which a colleague asserted.
 func TestCoverageMarksASeatTheProductRead(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
-	pipeline, openStage, _ := integration.DealFixture(t, e)
+	pipeline, openStage, _ := recordfixture.DealFixture(t, e)
 	deal := e.SeedDeal(t, "Retrofit 2026", pipeline, openStage, nil)
 	e.WsExec(t, `UPDATE deal SET company_id = $1 WHERE id = $2`, company, deal)
 
@@ -387,12 +388,12 @@ func TestCoverageMarksASeatTheProductRead(t *testing.T) {
 // unrelated deal somewhere else.
 func TestCoverageMarksPerDealRatherThanPerContact(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
-	pipeline, openStage, _ := integration.DealFixture(t, e)
+	pipeline, openStage, _ := recordfixture.DealFixture(t, e)
 	here := e.SeedDeal(t, "Retrofit 2026", pipeline, openStage, nil)
 	elsewhere := e.SeedDeal(t, "Service renewal", pipeline, openStage, nil)
 	e.WsExec(t, `UPDATE deal SET company_id = $1 WHERE id = $2`, company, here)

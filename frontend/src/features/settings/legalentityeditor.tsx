@@ -10,6 +10,7 @@ import {
   TextInput,
 } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { WriteRefused } from "../../design-system/querystates";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
 import { useFieldFaults } from "../../design-system/savepage";
@@ -268,9 +269,9 @@ export function EditEntityDialog({
       }
       actions={
         <>
-          <Button disabled={busy} onClick={onClose}>
+          <DialogCancel disabled={busy} onClose={onClose}>
             {t("deals.cancel")}
-          </Button>
+          </DialogCancel>
           <Button
             type="submit"
             form={formId}

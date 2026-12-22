@@ -68,6 +68,14 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "features/worklist/taskdetail.home.test.tsx",
+    why: "A date-only deadline set in Honolulu is read on the company's day: a zone behind Berlin stores an instant still ahead when that day has ended.",
+  },
+  {
+    file: "features/brief/daily.week.test.ts",
+    why: "The strip groups meetings by the viewer's own day: a fixed zone makes the day boundaries exact.",
+  },
+  {
     file: "app/noticewhen.test.ts",
     why: "A notice's day group is cut at the reader's midnight: UTC makes the boundaries exact, and Berlin shows the same instant on the next day.",
   },
@@ -508,7 +516,7 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The allowance period resets on the server’s UTC month boundary; the card explicitly labels this operational clock UTC rather than presenting it as a record or viewer date.",
   },
   {
-    file: "features/worklist/worklist.reader.test.ts",
+    file: "lib/worklistreader.test.ts",
     why: "Pins different viewer and record zones to prove a delayed notification dates the original change in the viewer’s zone.",
   },
   {
@@ -868,6 +876,18 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "features/mail/scheduledorigin.sentanyway.test.tsx",
     why: "The member's stored zone is served by the provider, and a mail set in another named zone must name it; both must differ from the host's.",
+  },
+  {
+    file: "features/mail/scheduledsends.bulk.test.tsx",
+    why: "One choice is asserted in the zone every ticked message shares, and in the reader's zone when two named zones differ.",
+  },
+  {
+    file: "features/mail/scheduledsends.bulk.stories.tsx",
+    why: "The bulk picker's mixed-zone note needs a row in a zone NOT the host's, so it picks whichever of two named zones differs.",
+  },
+  {
+    file: "features/mail/scheduledsends.reschedule.test.tsx",
+    why: "A preset past the end of summer time is asserted in a zone that has one, so the picker's zone caption is read where an offset would contradict a preset.",
   },
   {
     file: "features/mail/scheduledtimeline.test.ts",

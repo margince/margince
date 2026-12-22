@@ -42,12 +42,17 @@
 #                                     of the rescuer on purpose
 #
 # inbound_capture: true marks a kind that brings mail and calendar events in:
-# the sync, its dispatcher, the push watches and the history backfill. The sweep
-# that deletes capture traces past their 24 hours runs with them. Such a kind
+# the sync, its dispatcher, the push watches and the history backfill. Such a kind
 # keeps running in a lapsed license's 10-day read-only period, so records keep
 # what arrives in it. Every other kind waits, so nothing sends mail or
 # changes data outside Margince. Omitted is the strict posture: the kind waits.
 # A dispatcher and the kind it fans out to declare the same value.
+#
+# retention: true marks a kind that only deletes or erases data past its
+# window. It runs under every lock, so no window grows while Margince is locked.
+
+# Every kind with a cadence declares retention, since neither default is safe:
+# waiting breaks a retention window, and running breaks a lock.
 #
 # fault: and args: are both declared by EXCEPTION, and both are read that way
 # on purpose — an omission is the strict posture, never a licence.
@@ -283,6 +288,7 @@ kinds:
     max_attempts: 1
     opts_owner: args
     cadence: {setting: installation.agent_runner_interval_seconds}
+    retention: false
     registration: {when: [AgentScheduler.Service], absent: registers_nothing}
     reason: >-
       One attempt, not three: this pass's retry is its own next tick, which is
@@ -300,6 +306,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 24h
+    retention: false
     reason: >-
       Daily, and run at boot like every pass here, so the captured backlog an
       installation already carries is enriched on the first start rather than a
@@ -324,6 +331,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 6h
+    retention: false
     reason: >-
       Four times a day, and at boot like every pass here. An accounting source
       is not a stream: invoices are issued and settled on a human timetable, so
@@ -371,6 +379,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 10m
+    retention: false
     reason: Seed missing correction progress and restore an interrupted executor job.
 
   capture_backfill_reconcile:
@@ -382,6 +391,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 15s
+    retention: false
     registration: always
     reason: >-
       Restore durable paging jobs and admit queued imports without exceeding
@@ -412,6 +422,19 @@ kinds:
       and both the fetch and the failure-recording write fail as a spurious
       "unreachable".
 
+  routine_due:
+    role: worker
+    fleet: true
+    go_type: RoutineDueArgs
+    queue: default
+    timeout: 30s
+    opts_owner: caller
+    cadence: 1m
+    retention: false
+    reason: >-
+      Check for unfinished work once per installation. Each worker still
+      checks its own permissions, deadlines and locks before acting.
+
   capture_history_narrowing:
     role: worker
     fleet: true
@@ -419,12 +442,13 @@ kinds:
     queue: default
     timeout: 2m
     opts_owner: caller
-    cadence: 10s
+    cadence: on_demand
+    retention: false
     registration: always
     reason: >-
       Narrow one batch of one mailbox's earlier mail per run, after a posture
-      change asked for it. The cadence is the pause between batches, and a
-      database lock keeps one mailbox narrowing at a time across every process.
+      change asked for it. Requests and batches queue their own
+      continuation. The timer recovers interrupted work under the same lock.
 
   capture_classify:
     role: worker
@@ -434,6 +458,7 @@ kinds:
     timeout: 15m
     opts_owner: caller
     cadence: 1h
+    retention: false
     registration: {when: [ClassifyBrain], absent: registers_nothing}
     reason: >-
       An hourly catch-up (ADR-0063). The nightly suite reruns the same engine,
@@ -449,6 +474,7 @@ kinds:
     timeout: 15m
     opts_owner: caller
     cadence: 1h
+    retention: false
     registration: {when: [OwedBrain], absent: registers_anyway}
     reason: >-
       Hourly, like the capture-label pass it is modelled on, and for the same
@@ -464,6 +490,7 @@ kinds:
     timeout: 20m
     opts_owner: caller
     cadence: {setting: installation.capture_counterparty_verdict_interval_seconds}
+    retention: false
     reason: >-
       Every ten minutes by default, an installation setting, like
       capture_confidentiality_verdict and for the same reason: the ledger's
@@ -472,10 +499,19 @@ kinds:
       hour was the wrong price on the other side — a sender who writes just
       after a tick waited most of an hour to become a record, and the contact
       waiting for them cannot tell that from the message not having arrived.
-      Every stage runs in dependency order inside one workspace's job — judging
-      fills the unsure backlog that staging then offers, and redaction only ever
-      acts on windows that closed before the tick.
 
+  capture_retention:
+    role: worker
+    fleet: true
+    go_type: CaptureRetentionArgs
+    queue: default
+    timeout: 20m
+    opts_owner: caller
+    cadence: 24h
+    retention: true
+    reason: >-
+      The undo windows last days. A daily pass drains expired mail in batches
+      independently of sender checks.
 
   capture_confidentiality_verdict:
     role: worker
@@ -485,6 +521,7 @@ kinds:
     timeout: 20m
     opts_owner: caller
     cadence: {setting: installation.capture_confidentiality_verdict_interval_seconds}
+    retention: false
     reason: >-
       Ten minutes by default, an installation setting, faster than the sender
       verdict's hour, because this decides
@@ -503,7 +540,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 1h
-    inbound_capture: true
+    retention: true
     reason: >-
       Hourly, because the window is 24h and an hour of overshoot costs nothing a
       tighter cadence would buy back — while a slower one would leave message
@@ -519,6 +556,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 1m
+    retention: false
     reason: >-
       Every minute, so a colleague who forwarded messages to a company chat
       account is asked who wrote them soon after the forwards stop, which is
@@ -535,6 +573,7 @@ kinds:
     timeout: 15m
     opts_owner: caller
     cadence: 1h
+    retention: false
     registration: {when: [ChannelVault], absent: registers_nothing}
     reason: >-
       Hourly. A disconnect destroys the sealed credentials of a chat connection
@@ -576,6 +615,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 1h
+    retention: false
     fans_out_to: captured_deal_refile
     fan_out_unit: installation
     reason: >-
@@ -592,6 +632,7 @@ kinds:
     timeout: 10m
     opts_owner: caller
     cadence: 1h
+    retention: false
     reason: >-
       Hourly, not daily, because the morning it aims at is the installation's
       local one — an hourly tick crosses the briefing hour in every zone the
@@ -607,6 +648,7 @@ kinds:
     timeout: 10m
     opts_owner: caller
     cadence: 1h
+    retention: false
     reason: >-
       Hourly ticks reach each recipient's bounded personal delivery window.
       The reporting week remains the installation's last closed week;
@@ -624,6 +666,7 @@ kinds:
     args:
       Pending: {scalar: true, reason: "Selects the durable pending cohort; absent means the existing full repair pass."}
     cadence: 24h
+    retention: false
     registration: {when: [EnrichBrain], absent: registers_nothing}
     reason: >-
       Daily — the ADR-0063 nightly cadence rides this job until the nightly
@@ -672,6 +715,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 24h
+    retention: false
     reason: >-
       Daily, because the check is what the Forecast tab's readiness verdict,
       coverage line and findings are all read from, and a check that never runs
@@ -721,6 +765,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: {setting: installation.close_date_sweep_interval_seconds}
+    retention: false
 
 
   comms_send_email:
@@ -744,6 +789,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 24h
+    retention: false
     args: {}
     reason: >-
       The outbound engine has run in observe mode since it shipped: it decides,
@@ -773,6 +819,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 15m
+    retention: false
     registration: {when: [SendRegistry, SendDelivery], absent: registers_nothing}
     args: {}
     fault:
@@ -803,6 +850,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 15m
+    retention: false
     args: {}
     fault:
       nil_after_logging: >-
@@ -864,6 +912,7 @@ kinds:
         exists to keep it out of.
     opts_owner: caller
     cadence: 15m
+    retention: false
     registration: {when: [Embedder], absent: registers_nothing}
     reason: >-
       Most passes read only the activity, contact and company rows written in
@@ -897,6 +946,7 @@ kinds:
         inside that is a document the ceiling should have refused.
     opts_owner: caller
     cadence: on_demand
+    retention: false
     args:
       DocumentID: id
 
@@ -914,6 +964,7 @@ kinds:
         a large card.
     opts_owner: caller
     cadence: on_demand
+    retention: false
     args:
       Activity: id
 
@@ -931,6 +982,7 @@ kinds:
         search.ReembedClaim.StealAfter exists to answer.
     opts_owner: caller
     cadence: on_demand
+    retention: false
     registration: {when: [Embedder], absent: registers_anyway}
     args:
       Run: id
@@ -967,6 +1019,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 24h
+    retention: false
     reason: >-
       Daily, because a snapshot is the frozen state the movement waterfall
       differences and the shares point at, and a forecast that is never frozen
@@ -984,6 +1037,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 1h
+    retention: false
     reason: >-
       Removes the company fields a meeting filled once its transcript was
       narrowed, restricted, archived or redacted, or no participant works at
@@ -999,6 +1053,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 15m
+    retention: false
     reason: >-
       Gives each meeting transcript the readers its meeting has now. A guest
       added to or taken off the meeting by calendar sync or any other writer
@@ -1014,6 +1069,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 15m
+    retention: false
     reason: >-
       Closes a promise to invite someone once a guest accepted a later meeting its
       owner may read, and reopens that close when the guest declines or leaves or
@@ -1029,6 +1085,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 15m
+    retention: false
     reason: >-
       Dates the membership of every live sales initiative. A record that starts
       matching a rule gets a joined row and one that stops matching gets its
@@ -1044,6 +1101,7 @@ kinds:
     timeout: 6m
     opts_owner: caller
     cadence: 5m
+    retention: false
     reason: >-
       Materializes durable reporting executions and resumes at most twenty ready
       runs. Each evaluation has a sixty-second timeout and a ninety-second lease;
@@ -1057,6 +1115,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 1h
+    retention: false
     reason: >-
       The first successful pass after local midnight records the set of
       deals the day starts with, and every later pass that day finds the day
@@ -1075,6 +1134,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: {setting: installation.follow_up_reconcile_interval_seconds}
+    retention: false
 
 
   fx_rate_refresh:
@@ -1098,6 +1158,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 30s
+    retention: false
     registration: {when: [GmailRegistry], absent: registers_nothing}
     fans_out_to: capture_sync
     fan_out_unit: connection
@@ -1114,6 +1175,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: {setting: installation.gmail_watch_scan_interval_seconds}
+    retention: false
     registration: {when: [GmailRegistry, GmailWatch.Topic], absent: registers_nothing}
     fans_out_to: gmail_watch_renew_connection
     fan_out_unit: connection
@@ -1141,6 +1203,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: {setting: installation.graph_watch_scan_interval_seconds}
+    retention: false
     registration: {when: [GmailRegistry.OffersGraph, GraphWatch.NotificationURL], absent: registers_nothing}
     fans_out_to: graph_watch_renew_connection
     fan_out_unit: connection
@@ -1176,6 +1239,7 @@ kinds:
     args:
       Pending: {scalar: true, reason: "Selects the durable pending cohort; absent means the existing full repair pass."}
     cadence: 24h
+    retention: false
     reason: >-
       Daily, because the 90-day window counts go stale through the passage of
       time and nothing emits an event for that. This pass is what bounds the
@@ -1205,6 +1269,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: 5m
+    retention: false
     reason: >-
       Clear pending-decision notices whose approval was withdrawn, replaced or
       erased without a decision event. Each attempt reads at most 200 notices
@@ -1222,6 +1287,7 @@ kinds:
     max_attempts: 1
     opts_owner: args
     cadence: 5m
+    retention: false
     reason: >-
       Expiry is a REFUSAL nobody chose ("unactioned means rejected",
       APPR-PARAM-1), so the lag between a window closing and the refusal being
@@ -1245,6 +1311,7 @@ kinds:
     max_attempts: 1
     opts_owner: args
     cadence: 1h
+    retention: false
     reason: >-
       An unanswered introduction blocks two things at once, and only one of them
       is a stale row. The rep waits on a colleague who has moved on, because a
@@ -1272,6 +1339,7 @@ kinds:
     max_attempts: 1
     opts_owner: args
     cadence: 10m
+    retention: false
     reason: >-
       The last-activity clocks count only what has happened, and no row changes
       when a booked meeting's start passes, so no trigger moves the clock of
@@ -1290,7 +1358,8 @@ kinds:
     timeout: 2m
     max_attempts: 1
     opts_owner: args
-    cadence: 1m
+    cadence: on_demand
+    retention: false
     reason: >-
       A proposal a rep has put on automatic is one they have already answered,
       so every minute it sits pending is a minute the product asks a question
@@ -1367,6 +1436,7 @@ kinds:
     timeout: 10m
     opts_owner: caller
     cadence: 1h
+    retention: false
     reason: >-
       Hourly, not daily, for the reason brief_generate ticks hourly: the morning
       it aims at is the installation's local one, an hourly tick crosses that
@@ -1398,6 +1468,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: 1h
+    retention: true
     reason: >-
       Hourly, and for the same reason the idempotency sweep is: a completed MCP
       task stores the verbatim tool result its execution produced, which for most
@@ -1413,6 +1484,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: 15m
+    retention: false
     reason: >-
       The AI-activity projection is fed by an at-least-once bus, and a consumer
       group that falls behind the stream's trim horizon loses events for good —
@@ -1437,6 +1509,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: 24h
+    retention: false
     reason: >-
       Daily, because what it drops is a settled occurrence past a fourteen-day
       window and nothing reads one after that. The window is wider than the
@@ -1452,6 +1525,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: 1h
+    retention: true
     reason: >-
       Hourly, because each pass is capped (mailDraftRetentionBatch) and the
       cadence is what drains a backlog deeper than one batch — the shape
@@ -1471,6 +1545,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: 1h
+    retention: true
     reason: >-
       Hourly, because each pass is capped (unusedClientSweepBatch) and the
       cadence drains a backlog deeper than one batch. It deletes the clients
@@ -1487,6 +1562,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: 24h
+    retention: true
     reason: >-
       Daily, and the pass deletes only in January: a proof is kept until the
       start of the fourth year after the year its request was answered in, so
@@ -1504,6 +1580,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: 6h
+    retention: false
     reason: >-
       Every six hours, because readers treat a stored horizon older than a day
       as missing (waitingHorizonStaleAfter): two missed passes still leave a
@@ -1519,6 +1596,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: 1h
+    retention: false
     reason: >-
       Hourly, so stage evidence follows an own domain added or removed within
       the hour, whichever writer changed the set: the admin list or the own
@@ -1533,6 +1611,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 1h
+    retention: true
     reason: >-
       Hourly rather than daily: the rows hold verbatim record snapshots and the
       replay window they serve is only 24h, so a daily pass would leave a day of
@@ -1549,6 +1628,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 1h
+    retention: false
     registration: {when: [JournalBlobstore], absent: registers_nothing}
     reason: >-
       Hourly, and the cadence answers how much of the journal a restore may
@@ -1565,6 +1645,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 1h
+    retention: true
     registration: {when: [Blobstore], absent: registers_nothing}
     reason: >-
       Hourly, and the cadence is the grace period's neighbour rather than a
@@ -1585,6 +1666,7 @@ kinds:
     timeout: 10m
     opts_owner: caller
     cadence: 1h
+    retention: false
     reason: >-
       Hourly rather than daily, because the window it covers is a workspace's
       first day: an export uploaded during onboarding waits on a capture
@@ -1600,6 +1682,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 24h
+    retention: false
     reason: >-
       Daily, after the enrich pass has had a night to collect the signatures
       this one weighs.
@@ -1612,6 +1695,7 @@ kinds:
     timeout: 10m
     opts_owner: caller
     cadence: 24h
+    retention: false
     reason: >-
       Nightly. The cohort-promote consumer already repairs an ordering as it
       happens, so this is the backstop for the deliveries it did not get — a
@@ -1628,6 +1712,7 @@ kinds:
     timeout: 10m
     opts_owner: caller
     cadence: 24h
+    retention: false
     reason: >-
       Daily. The pass is a catch-up and not a deadline — new mail already
       arrives with its participants stamped — but it stays periodic because a
@@ -1642,7 +1727,8 @@ kinds:
     queue: default
     timeout: 2m
     opts_owner: caller
-    cadence: 1m
+    cadence: on_demand
+    retention: false
     reason: >-
       Every minute, so new mail is stamped soon after it arrives. A pass is at
       most replySettledBatchesPerTick (20) batches of replySettledBatch (500)
@@ -1662,6 +1748,7 @@ kinds:
     timeout: 15m
     opts_owner: caller
     cadence: 5m
+    retention: false
     registration: {when: [Blobstore], absent: registers_nothing}
     args: {}
 
@@ -1679,6 +1766,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: {setting: installation.retention_sweep_interval_seconds}
+    retention: false
 
   provider_run_submit:
     role: worker
@@ -1780,7 +1868,8 @@ kinds:
     queue: default
     timeout: 2m
     opts_owner: caller
-    cadence: 1m
+    cadence: on_demand
+    retention: false
     reason: >-
       Settles every import run nothing else will move. A commit or undo slice
       or test run whose process died stops heartbeating, and the sweep queues a
@@ -1800,6 +1889,7 @@ kinds:
     timeout: 10m
     opts_owner: caller
     cadence: 24h
+    retention: false
     reason: >-
       Closes open duplicate pairs the filing rule no longer files, so a rule
       that grew stricter also empties the queue it built before. Then it files
@@ -1815,6 +1905,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 30s
+    retention: false
     reason: Applies bounded retained employment evidence without any vendor lookup; also reconciles historical purchases after upgrade.
 
   provider_run_poll_sweep:
@@ -1825,6 +1916,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 30s
+    retention: false
     registration: {when: [ProviderRuns.Registry, ProviderRuns.Vault], absent: registers_nothing}
     reason: >-
       Surfe resolves a bulk enrichment in seconds, so a 30-second scan keeps
@@ -1842,6 +1934,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 1m
+    retention: false
     registration: {when: [ProviderRuns.Registry, ProviderRuns.Vault], absent: registers_nothing}
     reason: >-
       The catch-up pass over contacts a run never covered — everybody who
@@ -1860,6 +1953,7 @@ kinds:
     timeout: 20m
     opts_owner: caller
     cadence: 1h
+    retention: false
     reason: >-
       Hourly, like capture_classify and for the same reason: a caught-up
       workspace costs one indexed probe, and an account whose own mail ends a
@@ -1877,6 +1971,7 @@ kinds:
     timeout: 10m
     opts_owner: caller
     cadence: 15m
+    retention: false
     reason: >-
       Every fifteen minutes, because a Live List's history is only as fine as
       its checks: a record that joins and leaves between two checks is never
@@ -1894,6 +1989,7 @@ kinds:
     timeout: 10m
     opts_owner: caller
     cadence: 24h
+    retention: false
     reason: >-
       Daily, because its inputs move by the day: the quiet rule counts thirty
       days without a filed activity, and a task is overdue once its due date
@@ -1911,6 +2007,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 1h
+    retention: false
     reason: >-
       Hourly, like signal_scan, whose signals are half of what it reads: a
       proposal sent this morning should be a suggestion by lunch, not
@@ -1927,6 +2024,7 @@ kinds:
     timeout: 15m
     opts_owner: caller
     cadence: 1h
+    retention: false
     registration: {when: [TagSuggestBrain], absent: registers_anyway}
     reason: >-
       Hourly, like deal_scout: a mail asking about a product this morning
@@ -2028,6 +2126,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: {setting: installation.geocode_backfill_interval_seconds, off_at_zero: true}
+    retention: false
     registration: {when: [Geocoder], absent: registers_nothing}
     reason: >-
       One indexed read and up to GeocodeBackfillBatch (50) enqueues, no
@@ -2048,6 +2147,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: 10m
+    retention: false
     registration: {when: [Geocoder], absent: registers_nothing}
     reason: >-
       At most addressCountryLookupsPerRun (4) provider lookups a pass. The pacer
@@ -2093,6 +2193,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: {setting: installation.technical_backfill_interval_seconds, off_at_zero: true}
+    retention: false
     registration: {when: [TechnicalEnricher], absent: registers_nothing}
     reason: >-
       One indexed read and up to TechnicalEnrichBatch enqueues, with no
@@ -2152,46 +2253,12 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 1h
+    retention: false
     reason: >-
       Folds the Home counter rows of database backends that no longer run into
       one base row per seller, so the tables do not grow with every new
       connection and the Home read adds up few rows. Each sum stays the same,
       so no held Home tag changes. A backend still running keeps its row.
-
-  home_advice_rewrite:
-    role: worker
-    go_type: HomeAdviceRewriteArgs
-    queue: ai_capture
-    timeout: 4m
-    opts_owner: caller
-    registration: {when: [StandingLineBrain], absent: registers_nothing}
-    args:
-      DealID: id
-    reason: >-
-      One model call for one deal's Home sentence, with the structured lane's
-      retry headroom, after one recompute of the deal's standing. The model is
-      asked only when the evidence the sentence was written from changed, and
-      at most once in five minutes per deal; a change inside the window snoozes
-      the job to the window's end. Unique on the deal while one waits or runs, so
-      ten mails in a thread within a minute are one job, and a change during the
-      run is seen by the run's own check afterwards and runs it again. Skipped
-      without a model lane: Home keeps the rule sentence.
-
-  home_advice_catchup:
-    role: worker
-    go_type: HomeAdviceCatchupArgs
-    queue: default
-    timeout: 5m
-    max_attempts: 3
-    opts_owner: args
-    cadence: 24h
-    registration: {when: [StandingLineBrain], absent: registers_nothing}
-    reason: >-
-      The overnight run only catches up. It lists the open deals whose sentence
-      was never written, was written from other evidence or lost its model call,
-      and queues the rewrite job for each, at most five hundred a night. It calls
-      no model itself, so a night after a day with no changes makes no call. The
-      rewrite job keeps the five-minute floor.
 
   deal_standing_recompute:
     role: worker
@@ -2215,6 +2282,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: 24h
+    retention: false
     reason: >-
       Daily, as the safety net behind the five-minute due sweep. A stored standing
       holds times and the clock moves it with no event: a day rolling over, or
@@ -2230,6 +2298,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: 5m
+    retention: false
     reason: >-
       A stored standing holds times, and some rules move with the clock and no
       event: a booked meeting starts, a request ages out of the current
@@ -2362,6 +2431,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 1m
+    retention: false
     registration: {when: [ChannelVault], absent: registers_nothing}
     fans_out_to: chat_pull
     fan_out_unit: connection
@@ -2408,6 +2478,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 30m
+    retention: false
     registration: {when: [ChannelVault], absent: registers_nothing}
     reason: >-
       Zalo's access token lives 25 hours and the renewal replaces it once it has
@@ -2466,6 +2537,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 30s
+    retention: false
     registration: {when: [ChannelVault], absent: registers_nothing}
     fans_out_to: telegram_poll
     fan_out_unit: connection
@@ -2482,6 +2554,7 @@ kinds:
     timeout: 10m
     opts_owner: caller
     cadence: {setting: installation.time_scan_interval_seconds}
+    retention: false
 
 
   voice_build:
@@ -2507,7 +2580,8 @@ kinds:
     timeout: 2m
     max_attempts: 1
     opts_owner: args
-    cadence: 1m
+    cadence: on_demand
+    retention: false
     reason: >-
       Reconcile durable budget deferrals after allowance changes and late commits.
       Carrier recovery preserves the original request and its attempt policy.
@@ -2521,6 +2595,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 24h
+    retention: false
     reason: >-
       Daily, and at boot like every pass here: a vendor changes a price on its own
       timetable, and a day's lag is what the Model prices card promises. A pass reads
@@ -2533,7 +2608,8 @@ kinds:
     queue: default
     timeout: 2m
     opts_owner: caller
-    cadence: 1m
+    cadence: on_demand
+    retention: false
     fans_out_to: voice_build
     fan_out_unit: build
     reason: >-
@@ -2563,6 +2639,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: {setting: installation.webhook_retry_interval_seconds}
+    retention: false
     registration: {when: [WebhookRetry.Deliverer], absent: registers_nothing}
 
   meeting_delivery:
@@ -2574,6 +2651,7 @@ kinds:
     max_attempts: 1
     opts_owner: args
     cadence: 15s
+    retention: false
     reason: >-
       Calendar commands survive request disconnects and worker restarts. A bounded
       pass retries stable provider identities while reservations remain held.

@@ -77,7 +77,7 @@ export function useAnnounceOutcome(
     if (here && !here.contains(document.activeElement)) {
       here
         .querySelector<HTMLElement>(
-          ".home-focus-title h2, .home-focus-empty h2",
+          ".home-focus-title h2, .home-focus-empty h2, .daily-drawer-note h2",
         )
         ?.focus();
     }

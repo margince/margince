@@ -73,7 +73,9 @@ func TestTheCopyHoldsWhatASnapshotOfTheTreeHolds(t *testing.T) {
 	root := repository(t, map[string]string{"table_gen.txt": "committed\n", ".gitignore": "node_modules/\nbuild/\n", "gone.txt": "x\n"})
 	writeFiles(t, root, map[string]string{
 		"table_gen.txt": "edited\n", "notes.txt": "mine\n",
-		"frontend/node_modules/pkg/index.js": "module\n", "build/out.bin": "ignored\n",
+		"frontend/node_modules/.vite/deps/react.js":  "live",
+		"frontend/node_modules/.vite-temp/config.js": "live",
+		"frontend/node_modules/pkg/index.js":         "module\n", "build/out.bin": "ignored\n",
 	})
 	if err := os.Remove(filepath.Join(root, "gone.txt")); err != nil {
 		t.Fatal(err)
@@ -101,6 +103,11 @@ func TestTheCopyHoldsWhatASnapshotOfTheTreeHolds(t *testing.T) {
 		}
 		if got := readFile(t, filepath.Join(tree, "frontend/node_modules/pkg/index.js")); got != "module\n" {
 			t.Errorf("the copy reads the installed package as %q, want the work tree's", got)
+		}
+		for _, dir := range []string{".vite", ".vite-temp"} {
+			if _, err := os.Lstat(filepath.Join(tree, "frontend/node_modules", dir)); !os.IsNotExist(err) {
+				t.Errorf("the generator copy shares %s with the dev server: %v", dir, err)
+			}
 		}
 		if _, err := os.Stat(filepath.Join(tree, "build")); !os.IsNotExist(err) {
 			t.Errorf("the copy holds an ignored folder that is not node_modules: %v", err)

@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -29,7 +29,7 @@ import (
 )
 
 // seedShippedRoles writes the roles a new installation starts with.
-func seedShippedRoles(t *testing.T, e *integration.SearchEnv) {
+func seedShippedRoles(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := identity.SeedSystemRoles(context.Background(), tx)
@@ -40,7 +40,7 @@ func seedShippedRoles(t *testing.T, e *integration.SearchEnv) {
 }
 
 // holdOnlyRole makes the shipped role key the member's one role.
-func holdOnlyRole(t *testing.T, e *integration.SearchEnv, user ids.UUID, key string) {
+func holdOnlyRole(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, key string) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(context.Background(), `DELETE FROM role_assignment WHERE user_id = $1`, user); err != nil {
@@ -61,7 +61,7 @@ func holdOnlyRole(t *testing.T, e *integration.SearchEnv, user ids.UUID, key str
 // the creates capture's writers make.
 func TestTheShippedRolesThatCannotCaptureAreReadOnlyAlone(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedShippedRoles(t, e)
 	authority := identity.NewService(e.Pool)
 	var keys []string
@@ -104,7 +104,7 @@ func (c *countingConnector) Sync(ctx context.Context, auth connector.Auth, curso
 
 func TestConnectRefusesAMemberWhoseRoleCannotCapture(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedShippedRoles(t, e)
 	holdOnlyRole(t, e, e.Rep1, "read_only")
 	registry := capturemod.NewRegistry(e.DB(), capturemod.NewSink(e.DB()), identity.NewService(e.Pool), newTestKeyvault(t, e))
@@ -126,7 +126,7 @@ func TestConnectRefusesAMemberWhoseRoleCannotCapture(t *testing.T) {
 	}
 }
 
-func lastSuccessAt(t *testing.T, e *integration.SearchEnv, connID ids.UUID) *time.Time {
+func lastSuccessAt(t *testing.T, e *testworkspace.TwoTeams, connID ids.UUID) *time.Time {
 	t.Helper()
 	var at *time.Time
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -140,7 +140,7 @@ func lastSuccessAt(t *testing.T, e *integration.SearchEnv, connID ids.UUID) *tim
 
 func TestAMemberMovedToReadOnlyStopsWithoutAProviderCallAndResumesWhenRestored(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedShippedRoles(t, e)
 	holdOnlyRole(t, e, e.Rep1, "rep")
 	provider := &countingConnector{name: "gmail"}

@@ -32,6 +32,7 @@ export const ACTIVITY_LANE: Readonly<Record<ActivityKind, AgentLane>> = {
   // and the reader's own past writing. In every case the agent is taking
   // something in that it did not have a moment ago.
   capture_classify: "ingest",
+  mail_assessment: "ingest",
   owed_verdict: "ingest",
   tag_suggest: "ingest",
   chat_summary: "ingest",
@@ -73,6 +74,7 @@ export const ACTIVITY_LANE: Readonly<Record<ActivityKind, AgentLane>> = {
   deal_health: "working",
   draft_reply: "working",
   growth_fit: "working",
+  home_review: "working",
   morning_brief: "working",
   nl_search: "working",
   reader_rendering: "working",

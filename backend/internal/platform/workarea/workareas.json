@@ -853,6 +853,7 @@
     "setDealRoomExpiry": "business",
     "setFxRate": "admin_settings",
     "setLeadManualSignal": "business",
+    "setMailAttention": "business",
     "setProjectCompany": "business",
     "setProjectStakeholder": "business",
     "setThreadAudience": "business",
@@ -1873,6 +1874,7 @@
     "refreshAiModelRates": "rates",
     "refreshCompanyDossier": "companies",
     "refreshCompanyGrowthFit": "companies",
+    "refreshHomeReview": "worklist",
     "refreshOfferFromDeal": "offers",
     "refuseUnroutedAddress": "capture_triage",
     "regenerateCompanyBrief": "companies",
@@ -1936,6 +1938,7 @@
     "requestDetailsConfirmation": "consent",
     "requestEditAccess": "sharing",
     "requestLegalReview": "legal_reviews",
+    "requestMailShare": "activities",
     "requestMemberMerge": "members",
     "requestOwnershipTransfer": "sharing",
     "requestPasswordReset": "sign_in",
@@ -2047,6 +2050,7 @@
     "setFxRate": "rates",
     "setGoogleDirectory": "installation",
     "setLeadManualSignal": "leads",
+    "setMailAttention": "activities",
     "setMyAgentGrant": "agent_limits",
     "setOauthApp": "installation",
     "setPassportAreas": "passports",
@@ -2055,6 +2059,7 @@
     "setRoleObjectGrant": "members",
     "setSalesGoalYear": "reports",
     "setThreadAudience": "activities",
+    "setThreadAudiences": "activities",
     "setTransitionPolicy": "pipelines",
     "setUpPartner": "companies",
     "setWeeklyPlanCommitmentState": "worklist",
@@ -2197,6 +2202,7 @@
     "withdrawEditAccessRequest": "sharing",
     "withdrawExistingCustomerNotice": "consent",
     "withdrawLegalReview": "legal_reviews",
+    "withdrawMailShareRequest": "activities",
     "withdrawOwnershipOffer": "sharing",
     "withdrawOwnershipRequest": "sharing",
     "withdrawSalesGoalPlan": "reports"
@@ -4141,6 +4147,9 @@
     ],
     "set_lead_manual_signal": [
       "leads"
+    ],
+    "set_mail_attention": [
+      "activities"
     ],
     "set_thread_audience": [
       "activities"
@@ -6282,6 +6291,9 @@
       "admin_settings"
     ],
     "set_lead_manual_signal": [
+      "business"
+    ],
+    "set_mail_attention": [
       "business"
     ],
     "set_thread_audience": [

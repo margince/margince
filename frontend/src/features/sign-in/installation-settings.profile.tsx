@@ -10,6 +10,7 @@ import {
   TextInput,
 } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -318,9 +319,9 @@ export function InstallationProfileDialog({
         </form>
       </DrawerBody>
       <DrawerFoot className="actions">
-        <Button variant="ghost" type="button" onClick={onClose}>
+        <DialogCancel variant="ghost" type="button" onClose={onClose}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           type="submit"
           form={formId}

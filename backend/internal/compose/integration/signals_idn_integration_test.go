@@ -13,7 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (e *SearchEnv) seedCompanyOnFoldedDomain(t *testing.T, name, domain string) ids.UUID {
+func (e *teamEnv) seedCompanyOnFoldedDomain(t *testing.T, name, domain string) ids.UUID {
 	t.Helper()
 	companyID := e.SeedID(t,
 		`INSERT INTO company (id, display_name, owner_id, source, captured_by)
@@ -30,7 +30,7 @@ func (e *SearchEnv) seedCompanyOnFoldedDomain(t *testing.T, name, domain string)
 // reaches the company stored under the punycode form.
 func TestASignalInEitherSpellingResolvesToTheCompanyOnThatDomain(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := signalStore(e)
 	company := e.seedCompanyOnFoldedDomain(t, "Bücher Verlag", "xn--bcher-kva.example")
 	admin := e.adminSignals()
@@ -54,7 +54,7 @@ func TestASignalInEitherSpellingResolvesToTheCompanyOnThatDomain(t *testing.T) {
 // signal is left for a human instead of picking one by id.
 func TestASignalOnADomainTwoCompaniesHoldIsNotAttributed(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := signalStore(e)
 	e.seedCompanyOnFoldedDomain(t, "Bücher Verlag", "xn--bcher-kva.example")
 	e.seedCompanyOnFoldedDomain(t, "Buecher Handel", "bücher.example")

@@ -3,30 +3,17 @@
 
 package compose
 
-// Reading one attached document for the deal facts it states (RD-WIRE-N-1),
-// and staging each with the quote it was read from.
-//
-// What this site may claim is bounded by what a document IS: a statement of
-// terms. So a field here is always "the document says the amount is X", never
-// "this deal is worth X" — the second is a judgment about the account, and no
-// invoice states it. Every field cites the text it was read from and writes
-// NOTHING to any record until a human accepts it (GATE-AI-1); accepting goes
-// through the same RBAC-gated deal update a rep's own edit takes.
-//
-// It mirrors transcriptpropose.go deliberately — same fenced prompt, same pure
-// request builder, same validator-then-floor split — because the two sites do
-// the same job on different material, and one shape is what lets a reader who
-// knows either one read the other.
-
 import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -57,14 +44,15 @@ const (
 	maxDocumentValue = 200
 )
 
-// The four fields a reading may propose, which is exactly the closed set the
-// accept path can write onto a deal (RD-PARAM-N-3). The coercion below turns
-// each into the value setAcceptedDealField takes.
+// Each proposed key must also be writable through the acceptance path.
 const (
 	documentFieldName     = acceptFieldName
 	documentFieldAmount   = acceptFieldAmountMinor
 	documentFieldCurrency = acceptFieldCurrency
 	documentFieldClose    = acceptFieldExpectedClose
+	documentStart         = "work_starts_on"
+	documentMonths        = "billing_months"
+	documentBilling       = "billing_model"
 )
 
 // modelFieldAmount is what the AMOUNT is called when the model is asked for it,
@@ -122,6 +110,13 @@ The close date is the day the document says the deal takes effect: the deadline 
 accept or return it, or the day it says charges begin. When it prints both, the deadline is the close date, and the day charges begin is the close date only when no such deadline is printed. A date that fits this is a printed value like any other and scores like one, so "charges begin on
 cutover, 15 March 2027" with no deadline gives a close date of 2027-03-15 at 0.9 or higher.
 A term or a notice period is a length of time and is never a close date.
+
+Work start is the explicit service start, never the issue or signature date. Use YYYY-MM-DD
+for a stated day or YYYY-MM for a stated month with a year. Billing months is the explicit
+contract duration as an integer from 1 to 1200, never payment terms, renewal or notice.
+Billing model is recurring only for explicit monthly invoicing and one_time only for a single
+payment. Omit unsupported schedules, alternatives and unstated terms. Do not infer billing
+from a monthly price, or months from dates. Quote the words specifying each term.
 
 The name is decided by what the document records:
 - A purchase, an engagement or an agreement (an order form, a quote, a contract): the name is
@@ -220,10 +215,6 @@ var errRefusedDocument = errors.New("compose: the reading could not be used")
 
 // documentExtractRequest builds the model call for one document.
 //
-// It is a PURE function of the source so the certification case can issue the
-// SHIPPING request rather than a copy of it — a cert that grades a
-// hand-rewritten prompt certifies nothing about what runs.
-//
 //promptlang:exempt every value returned is copied out of the document verbatim and carries a source_quote proving it — groundOneField checks the quote against the document's own bytes, so instructing a language here would ask the model to translate the one thing that has to match character for character.
 //promptvoice:exempt every value returned is copied out of the document verbatim and carries a source_quote checked against the document's own bytes.
 func documentExtractRequest(src documentSource) model.Request {
@@ -287,11 +278,9 @@ func documentExtractRequest(src documentSource) model.Request {
 }
 
 // documentFieldOrder is the closed field set, in the order the prompt asks for
-// them and the order a reading reports them. Derived from nothing — written
-// once, here, and read by the prompt, the validator and the coercion alike, so
-// widening the set is one edit rather than three that can disagree.
+// them and the order a reading reports them.
 func documentFieldOrder() []string {
-	return []string{documentFieldName, documentFieldAmount, documentFieldCurrency, documentFieldClose}
+	return []string{documentFieldName, documentFieldAmount, documentFieldCurrency, documentFieldClose, documentStart, documentMonths, documentBilling}
 }
 
 // modelFieldOrder is the same closed set in the model's own vocabulary.
@@ -325,11 +314,6 @@ func documentExtractSchema() json.RawMessage {
 
 // groundDocumentFields turns a validated reply into what the reading stores:
 // grounded fields, and honest omissions with the reason each was omitted.
-//
-// Every field this site asked for comes back, always. A field missing from the
-// output entirely would leave the panel unable to say whether the document was
-// silent about it or the reading forgot to look — and "the document does not
-// state a close date" is information a rep acts on.
 func groundDocumentFields(q documentQuestion, payload documentPayload) []extraction.ExtractedField {
 	reported := make(map[string]documentField, len(payload.fields()))
 	for _, field := range payload.fields() {
@@ -360,7 +344,7 @@ func groundOneField(q documentQuestion, name string, field documentField) extrac
 		return omitted
 	}
 	value, ok := q.coerce(name, field.Value)
-	if !ok {
+	if !ok || !commercialEvidence(name, value, field.Quote) {
 		// The document states something this field cannot hold — an amount that
 		// is not a number, a currency that is not a code. Silence is the wrong
 		// word for it, so it takes the same reason a low-confidence read does:
@@ -388,14 +372,7 @@ func documentConfidenceBand(confidence schema.Confidence) string {
 	return string(crmcontracts.ExtractedFieldConfidenceMedium)
 }
 
-// coerceDocumentValue turns one reported value into the string the accept path
-// takes, refusing anything it could not write.
-//
-// The arithmetic is HERE and not in the prompt: the model is asked for the
-// figure the document prints, and minor units are computed from it by the same
-// table that renders them back (values.MinorUnits). A model asked to multiply
-// by a hundred is a model that can be wrong by a hundred, and an amount wrong
-// by a hundred is exactly the error nobody catches on a scan.
+// coerceDocumentValue leaves scaling to the currency-aware second pass.
 func coerceDocumentValue(name, raw string) (string, bool) {
 	raw = strings.TrimSpace(raw)
 	switch name {
@@ -407,6 +384,17 @@ func coerceDocumentValue(name, raw string) (string, bool) {
 			return "", false
 		}
 		return code, true
+	case documentStart:
+		if len(raw) == 7 {
+			raw += "-01"
+		}
+		day, err := time.Parse(time.DateOnly, raw)
+		return raw, err == nil && day.Year() > 0
+	case documentMonths:
+		months, err := strconv.Atoi(raw)
+		return strconv.Itoa(months), err == nil && months >= 1 && months <= 1200
+	case documentBilling:
+		return raw, raw == deals.BillingOneTime || raw == deals.BillingRecurring
 	case documentFieldClose:
 		if _, err := time.Parse(time.DateOnly, raw); err != nil {
 			return "", false
@@ -421,14 +409,7 @@ func coerceDocumentValue(name, raw string) (string, bool) {
 	return "", false
 }
 
-// resolveDocumentAmount scales the amount by the currency the SAME reading
-// grounded, and omits it when there is none.
-//
-// An amount without a currency is not a number this system can store: 12500
-// means twelve thousand five hundred euros or a hundred and twenty-five of
-// them depending on a value that is not in the field. So the two fields stand
-// or fall together, and a document that prints an amount with no recognisable
-// currency yields no amount at all rather than one scaled by a guess.
+// Amounts are meaningful only in the currency grounded by this reading.
 func resolveDocumentAmount(fields []extraction.ExtractedField) []extraction.ExtractedField {
 	currency := ""
 	for _, f := range fields {
@@ -457,12 +438,7 @@ func resolveDocumentAmount(fields []extraction.ExtractedField) []extraction.Extr
 	return fields
 }
 
-// readDocumentFields is the whole reading, from a validated reply to what the
-// row stores: parse, ground each field, then resolve the amount against the
-// currency its own reading found.
-//
-// The certification case calls THIS, not a copy of it, so what a corpus scores
-// is what a deal gets.
+// Certification and real readings share the same grounding and scaling.
 func readDocumentFields(output string) ([]extraction.ExtractedField, error) {
 	return readQuestionFields(dealFactsQuestion(), output)
 }

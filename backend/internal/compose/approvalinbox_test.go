@@ -168,6 +168,8 @@ func TestEveryReleasableKindSaysWhetherItsReleaseSends(t *testing.T) {
 		"merge_records": true,
 		// Accepting a share or edit access request writes one record grant.
 		"contact_share": true, "edit_access": true,
+		// Accepting opens an email conversation to the company. It sends no message.
+		"mail_share": true,
 		// Writes one task's due date.
 		"task_due_date": true,
 		// Moves a record and its open work to a colleague.

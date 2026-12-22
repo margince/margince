@@ -14,6 +14,7 @@ import {
   SegmentedControl,
 } from "../../design-system/atoms";
 import { describedByIds } from "../../design-system/describedby";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -29,7 +30,7 @@ import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useRouting } from "../../lib/ai-routing-query";
 import { aiTaskLabel } from "../../lib/ai-task-label";
-import { tierLabel } from "../../lib/ai-tier-label";
+import { DECIDE_RUNG, tierLabel } from "../../lib/ai-tier-label";
 import { useCan } from "../../lib/capability";
 import { problemCodeOf, throwProblem, unwrap } from "../../lib/problem";
 import {
@@ -40,6 +41,7 @@ import {
   type Window,
 } from "./ai-call-figures";
 import { executionModeLabel } from "./ai-decision-labels";
+import { TaskTierChoice, useTaskDecisionTier } from "./ai-task-decision-tier";
 import { TaskName } from "./ai-task-name";
 import { LatencyAgainstTimeout, TaskOutcome } from "./ai-task-outcome";
 import { ReadProblem, SaveProblem, TimeoutField } from "./ai-task-sheet-fields";
@@ -148,11 +150,12 @@ export function TaskSheet({
   // Nothing is editable until that read has answered.
   const canRoute = useCan("ai_routing", "read");
   const routing = useRouting(canRoute);
+  const notManaging = canManage ? undefined : t("aiRouting.adminOnly");
   const refusal = lockReasonOr(
     routing.data?.routing.locks,
     "ai.task_overrides",
     t,
-    canManage ? undefined : t("aiRouting.adminOnly"),
+    notManaging,
   );
   const reasonId = useRefusalId(refusal);
   const mayEdit = refusal === undefined;
@@ -162,16 +165,20 @@ export function TaskSheet({
   const saved = draftOf(stored.data?.overrides[route.task], defaults);
   const [edited, setEdited] = useState<Draft | null>(null);
   const draft = edited ?? saved;
-  const changed = !same(draft, saved);
+  const tier = useTaskDecisionTier(route);
+  const overridesChanged = !same(draft, saved);
+  const changed = overridesChanged || tier.changed;
   useUnsavedGuard(changed);
   const save = useSaveOverrides(onClose);
+  const pending = save.isPending || tier.save.isPending;
   const submit = () => {
     if (!stored.data) return;
     const next = {
       ...stored.data.overrides,
       [route.task]: overrideOf(draft, defaults, decides),
     };
-    save.mutate({ overrides: next, version: stored.data.version });
+    const vars = { overrides: next, version: stored.data.version };
+    tier.saveThen(() => (overridesChanged ? save.mutate(vars) : onClose()));
   };
   return (
     <Modal
@@ -215,29 +222,35 @@ export function TaskSheet({
             {refusal}
           </p>
         ) : null}
+        <TaskTierChoice
+          tier={tier}
+          routing={routing.data?.routing}
+          notManaging={notManaging}
+          busy={locksPending || pending}
+        />
         <TaskSettings
           draft={draft}
           defaults={defaults}
           decides={decides}
           canManage={mayEdit}
           reasonId={reasonId}
-          busy={!mayEdit || locksPending || save.isPending || !stored.data}
+          busy={!mayEdit || locksPending || pending || !stored.data}
           onChange={setEdited}
         />
         <ContractFacts route={route} />
-        <SaveProblem error={save.isError ? save.error : null} />
+        <SaveProblem error={save.error ?? tier.save.error ?? null} />
       </DrawerBody>
       <DrawerFoot className="actions">
         <span className="t-caption actions-lead">
           {changed ? t("aiTaskSheet.unsaved") : t("aiTaskSheet.applies")}
         </span>
         <span className="actions-pair">
-          <Button onClick={onClose} disabled={save.isPending}>
+          <DialogCancel onClose={onClose} disabled={pending}>
             {t("aiAdmin.cancel")}
-          </Button>
+          </DialogCancel>
           <Button
             variant="primary"
-            pending={save.isPending}
+            pending={pending}
             disabled={!changed || locksPending || !stored.data}
             reasonId={reasonId}
             onClick={submit}
@@ -431,14 +444,16 @@ function TaskRecentCalls({
   const [window, setWindow] = useState<Window>("7d");
   const windows = useWindowLabels();
   const flow = useTaskFlow(route.task, window, true);
-  // The latency read against the timeout that stops it: the decision model's
-  // calls on a deciding task, every attempt otherwise.
+  // The latency read against the timeout that stops it: the calls of the
+  // decision model the task asks, every attempt otherwise.
   const stats = useCallStats(
     { window, task: route.task, group: decides ? "tier" : "task" },
     true,
   );
   const row = stats.data?.rows.find((r) =>
-    decides ? r.key === "decide" : r.key === route.task,
+    decides
+      ? r.key === (route.decision_candidate?.tier ?? DECIDE_RUNG)
+      : r.key === route.task,
   );
   return (
     <section className="ai-sheet-section">

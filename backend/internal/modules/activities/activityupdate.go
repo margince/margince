@@ -19,17 +19,20 @@ import (
 
 // UpdateActivityInput is a sparse activity edit. A nil field stays as stored.
 type UpdateActivityInput struct {
-	doneAt             *time.Time
-	sourceAuthority    SourceAuthority
-	FollowUpTask       *crmcontracts.ActivityFollowUpTask
-	DueIntent          *crmcontracts.IntentTime
-	RemindIntent       *crmcontracts.IntentTime
-	MeetingIntent      *crmcontracts.IntentTime
-	DealFiling         *crmcontracts.ActivityDealFiling
-	recordedAt         *time.Time
-	sourceActivityID   *ids.UUID
-	recordsMeeting     bool
-	calendarSettlement bool
+	doneAt          *time.Time
+	sourceAuthority SourceAuthority
+	FollowUpTask    *crmcontracts.ActivityFollowUpTask
+	DueIntent       *crmcontracts.IntentTime
+	RemindIntent    *crmcontracts.IntentTime
+	MeetingIntent   *crmcontracts.IntentTime
+	DealFiling      *crmcontracts.ActivityDealFiling
+	recordedAt      *time.Time
+	// answersHolderReview lets a holder's answer complete the question about a
+	// conversation, which nothing else may mark done.
+	answersHolderReview bool
+	sourceActivityID    *ids.UUID
+	recordsMeeting      bool
+	calendarSettlement  bool
 	// recordZone dates a stored instant made a day; the store sets it (WithRecordZone).
 	recordZone RecordZone
 	// Trail names what the audit trail calls this write; zero is an update.
@@ -59,6 +62,10 @@ type UpdateActivityInput struct {
 	// A patch cannot change kind, so MeetingStatus is checked against the stored kind.
 	MeetingStatus     *string
 	MeetingCanceledBy *string
+	// AttendeeContactIDs and AttendeeUserIDs are the whole new lists of contacts and
+	// colleagues who took part; nil leaves that list alone (participantedit.go).
+	AttendeeContactIDs *[]ids.UUID
+	AttendeeUserIDs    *[]ids.UserID
 	// CallOutcome is how a call ended; refused on another kind, like
 	// MeetingStatus, against the kind the row carries.
 	CallOutcome *string

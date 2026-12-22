@@ -11,6 +11,7 @@ import {
 } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { describedByIds } from "../../design-system/describedby";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { KeyedName } from "../../design-system/keyedname";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
@@ -422,9 +423,9 @@ function ExcludeDialog({
         )}
       </form>
       <div className="actions">
-        <Button type="button" onClick={onClose}>
+        <DialogCancel type="button" onClose={onClose}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           type="submit"
           form={formId}

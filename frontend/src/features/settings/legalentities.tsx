@@ -9,6 +9,7 @@ import {
   OverflowMenu,
 } from "../../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { FilterPills } from "../../design-system/filterpills";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
@@ -380,9 +381,9 @@ function NewEntityDialog({ onClose }: Readonly<{ onClose: () => void }>) {
       }
       actions={
         <>
-          <Button disabled={create.isPending} onClick={onClose}>
+          <DialogCancel disabled={create.isPending} onClose={onClose}>
             {t("deals.cancel")}
-          </Button>
+          </DialogCancel>
           <Button
             type="submit"
             form={formId}

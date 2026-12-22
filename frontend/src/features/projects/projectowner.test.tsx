@@ -14,10 +14,10 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Project } from "../../components/projectform";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { AssignProjectOwnerAction } from "./projectowner";
-import type { Project } from "./projects.form";
 
 // The one path that hands a project directly to a NAMED colleague from the
 // project's own screen, backed by the server's existing owner_id field

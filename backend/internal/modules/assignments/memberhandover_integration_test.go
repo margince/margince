@@ -72,7 +72,7 @@ func TestMemberHandoverMovesResponsibilitiesWithoutChangingTheirHistory(t *testi
 			var moved int
 			if err := e.store.db.Tx(ctx, func(tx pgx.Tx) error {
 				var err error
-				moved, err = TransferMemberAssignmentsTx(ctx, tx, former, receiver)
+				moved, _, err = TransferMemberAssignmentsTx(ctx, tx, former, receiver)
 				return err
 			}); err != nil {
 				t.Fatal(err)
@@ -115,5 +115,44 @@ func TestMemberHandoverMovesResponsibilitiesWithoutChangingTheirHistory(t *testi
 				t.Fatalf("the move emitted %d events", events)
 			}
 		})
+	}
+}
+
+func TestAResponsibilityAnotherWriterMovedIsNeitherMovedNorReportedAsStayed(t *testing.T) {
+	t.Parallel()
+	e := setupRoleEnv(t)
+	former := e.seedColleague(t, "Former")
+	receiverID := e.seedColleague(t, "Receiver")
+	third := e.seedColleague(t, "Third")
+	company := e.seedCompany(t, e.admin, "workspace")
+	ctx := e.actingAs(e.admin, companyCRUD, principal.RowScopeAll)
+	created, err := e.store.CreateAssignment(ctx, staffing(company, former, e.accountManager(t)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	receiver, present := principal.Actor(e.actingAs(receiverID, companyCRUD, principal.RowScopeOwn))
+	if !present {
+		t.Fatal("the receiving fixture has no actor")
+	}
+	receiver.SeatType = principal.SeatFull
+	stayed := func() bool {
+		var named bool
+		if err := e.store.db.Tx(ctx, func(tx pgx.Tx) error {
+			var err error
+			_, named, err = stayedAssignment(ctx, tx, ids.UUID(created.Id), former, receiver)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return named
+	}
+	if !stayed() {
+		t.Fatal("a responsibility the receiver cannot take was not reported")
+	}
+	if _, err := e.store.UpdateAssignment(ctx, ids.UUID(created.Id), UpdateAssignmentInput{SubjectID: &third}); err != nil {
+		t.Fatal(err)
+	}
+	if stayed() {
+		t.Fatal("a responsibility another writer gave to someone else was reported as still with the member")
 	}
 }

@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/companyprofiles"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -26,7 +26,7 @@ import (
 
 func TestCompanyOfferCorrectionRunsThroughTheExecutor(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:test")
 	var idsToClear []ids.UUID
 	for _, name := range []string{"Offer A", "Offer B"} {

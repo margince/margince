@@ -104,7 +104,7 @@ func alignEnum(missing []string) string {
 // one nobody thought about.
 func producedKinds() []string {
 	out := []string{documentReadingKind, websiteReadingKind, transcriptReadKind, voiceBuildKind, companyscan.ActivityKind}
-	for _, spec := range runner.Catalog() {
+	for _, spec := range append(runner.Catalog(), runner.HomeReviewSpec()) {
 		out = append(out, spec.Name)
 	}
 	for task, source := range ai.RailOwners() {
@@ -263,7 +263,7 @@ func crmYAMLMaxLengths(t *testing.T, schema string) map[string]int {
 // it, which is the other half of "the rail renders nothing".
 func TestEverySpecNameCanBeAMessageKeySegment(t *testing.T) {
 	t.Parallel()
-	for _, spec := range runner.Catalog() {
+	for _, spec := range append(runner.Catalog(), runner.HomeReviewSpec()) {
 		if strings.ContainsAny(spec.Name, " .") || spec.Name == "" {
 			t.Errorf("spec name %q cannot key a locale message", spec.Name)
 		}

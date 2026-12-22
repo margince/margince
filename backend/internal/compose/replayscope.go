@@ -122,13 +122,17 @@ const (
 // one key. It is the full create's own endpoint, so it names no other route's claims.
 const contactCreateScope = "POST /v1/contacts"
 
+// handoverRoute is the handover operation, whose replayed body handoverReplayRestore re-names.
+const handoverRoute = "POST /v1/users/{id}/handover"
+
 var replayableOperations = map[string]replayTarget{
-	"POST /v1/users/{id}/merge":       {object: replayMemberAdminObject, rowNote: "the response is only a boolean acknowledgment; it contains no member record or private content"},
-	"POST /v1/scheduling/invitations": {object: tableActivity, table: tableActivity, idPath: "id"},
-	"POST /v1/scheduling/proposals":   {object: tableActivity, table: tableActivity, idPath: "id"},
-	"POST /v1/analytics/decisions":    {object: tableActivity, table: tableActivity, idPath: "id"},
-	"POST /v1/forecast/calls":         {object: "forecast", rowNote: "the answer is the call the caller just recorded under their own write authority; it carries no deal or other row-scoped record"},    //nolint:goconst // the replay gates read this map's keys as string literals
-	"POST /v1/analytics/reports":      {object: "report_definition", rowNote: "the answer is the report the caller just created and owns; it carries no row-scoped record, only the selection they sent"}, //nolint:goconst // the replay gates read this map's keys as string literals
+	"POST /v1/users/{id}/merge":                   {object: replayMemberAdminObject, rowNote: "the response is only a boolean acknowledgment; it contains no member record or private content"},
+	"POST /v1/scheduling/invitations":             {object: tableActivity, table: tableActivity, idPath: "id"},
+	"POST /v1/scheduling/proposals":               {object: tableActivity, table: tableActivity, idPath: "id"}, //nolint:goconst // the replay gates read this map's keys as string literals
+	"POST /v1/activities/{id}/mail-share-request": {object: tableActivity, rowNote: "the answer names the mailboxes holding an email the caller may discover; it carries no row-scoped record"},
+	"POST /v1/analytics/decisions":                {object: tableActivity, table: tableActivity, idPath: "id"},                                                                                                        //nolint:goconst // the replay gates read this map's keys as string literals
+	"POST /v1/forecast/calls":                     {object: "forecast", rowNote: "the answer is the call the caller just recorded under their own write authority; it carries no deal or other row-scoped record"},    //nolint:goconst // the replay gates read this map's keys as string literals
+	"POST /v1/analytics/reports":                  {object: "report_definition", rowNote: "the answer is the report the caller just created and owns; it carries no row-scoped record, only the selection they sent"}, //nolint:goconst // the replay gates read this map's keys as string literals
 	"PUT /v1/analytics/sales-goals/{owner_id}/{year}/draft": {
 		object: replaySalesTargetObject, moduleProbe: probeSalesGoalPlan, pathParam: salesGoalPlanOwnerParam, rowNote: salesGoalPlanReplayNote,
 	},
@@ -212,7 +216,7 @@ var replayableOperations = map[string]replayTarget{
 		objectNote:  "one route over three record types: the undo was gated per record on the caller's grant and write authority when it ran",
 		moduleProbe: probeBulkBatch, idPath: "batch_id",
 	},
-	"POST /v1/users/{id}/handover":         {object: replayMemberAdminObject, rowNote: "the response is counts, not a record: each moved row was gated on the caller's write authority when it ran, and a replay hands back the numbers alone"},
+	handoverRoute:                          {object: replayMemberAdminObject, rowNote: "the counts were gated when it ran; the records it lists are named again under the caller's grants on replay by handoverReplayRestore"},
 	"POST /v1/projects/transfer-ownership": {object: tableProject, rowNote: "the response is a count, not a record: the handover's rows were each gated on the caller's write authority when it ran, and a replay hands back the number alone"},
 	"POST /v1/leads":                       {object: tableLead, table: tableLead, idPath: "id"},
 	"PATCH /v1/leads/{id}":                 {object: tableLead, table: tableLead, idPath: "id"},

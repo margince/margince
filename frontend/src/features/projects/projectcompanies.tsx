@@ -136,6 +136,7 @@ export function ProjectCompanies({
         detachTitle: t("projectCompanies.detachTitle"),
         detachConfirm: t("projectCompanies.detachConfirm"),
         search: t("projectCompanies.searchLabel"),
+        empty: t("projectCompanies.empty"),
       }}
     />
   );

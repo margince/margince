@@ -28,6 +28,23 @@ afterEach(() => {
 });
 
 describe("what the ranked queue tells a reader", () => {
+  it("renders the reader's task title on a Vietnamese row", async () => {
+    const title = "Xem xét điều kiện của Lena";
+    stub(
+      day({
+        queue: [
+          row({
+            id: "t1",
+            title: "Review qualification for Lena",
+            system_display: { locale: "vi", subject: title },
+          }),
+        ],
+      }),
+    );
+    renderWorklist("vi");
+    expect((await screen.findAllByText(title)).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Review qualification for Lena")).toBeNull();
+  });
   it("draws no panel to report a zero", async () => {
     stub(day());
     renderWorklist();

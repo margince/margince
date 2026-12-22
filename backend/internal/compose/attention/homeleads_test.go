@@ -153,3 +153,276 @@ func TestAReplySentTodayLeavesTheRowsAndShowsAsWaitingUntilTheLeadAnswersOrAnAtt
 		t.Fatalf("folded = %+v, want the lead replied to yesterday", got.Folded)
 	}
 }
+
+func TestDormantAndReviewedLeadsOnHome(t *testing.T) {
+	day := leadDay()
+	old := contacts.HomeLead{ID: ids.NewV7(), AssessmentStatus: "dormant"}
+	pitch := waitingLead("pitch", 10, 9)
+	due := dueAttempt("call", -2, 4)
+	buyer := contacts.HomeLead{ID: ids.NewV7(), AssessmentStatus: "waiting", HasEmail: true}
+	at := day.asOf.Add(-time.Hour)
+	day.review = &crmcontracts.HomeReview{AsOf: &at, Decisions: []crmcontracts.HomeDecision{
+		{Obligation: "lead:" + pitch.ID.String(), LeadIntent: new(crmcontracts.LeadIntentVendor), Action: crmcontracts.HomeDecisionActionSkip},
+		{Obligation: "lead:" + due.ID.String(), Action: crmcontracts.HomeDecisionActionWait},
+		{Obligation: "lead:" + buyer.ID.String(), Action: crmcontracts.HomeDecisionActionCheck, Why: "Check the reply."},
+	}}
+	rows := []contacts.HomeLead{old, pitch, buyer, due}
+	section := homeLeadSection(rows, day)
+	if section.DormantCount == nil || *section.DormantCount != 1 || section.Folded == nil || section.Folded.Count != 1 || len(section.Rows) != 2 {
+		t.Fatalf("unexpected section %+v", section)
+	}
+	for _, r := range section.Rows {
+		if r.Id.String() == buyer.ID.String() && (r.AssessmentReason == nil || *r.AssessmentReason != "Check the reply." || r.Action.Kind != crmcontracts.HomeLeadActionKindOpenLead) {
+			t.Fatalf("wrong lead advice %+v", r)
+		}
+	}
+	day.review.Decisions[0].LeadIntent = nil
+	if got := homeLeadSection(rows, day); len(got.Rows) != 3 {
+		t.Fatal("generic skip hid an unanswered inquiry")
+	}
+	day.review.Decisions[0].LeadIntent = new(crmcontracts.LeadIntentVendor)
+	rows[1].LastActivityAt = &at
+	rows[1].LastCaptureAt = &day.asOf
+	if got := homeLeadSection(rows, day); len(got.Rows) != 3 {
+		t.Fatal("older skip hid a new enquiry")
+	}
+}
+
+func TestDealReviewDoesNotPromptAnotherEmailDuringAWait(t *testing.T) {
+	day := leadDay()
+	at := day.asOf.Add(-48 * time.Hour)
+	sent := at.Add(time.Hour)
+	lead := contacts.HomeLead{ID: ids.NewV7(), OwnerID: new(ids.NewV7()), Status: "engaged", HasEmail: true, LastInboundAt: &at, LastOutboundAt: &sent}
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + lead.ID.String(), Action: crmcontracts.HomeDecisionActionWait, LeadIntent: new(crmcontracts.LeadIntentBuyer), SuggestDeal: new(true), Why: "Review the project while waiting for the reply."}}}
+	got := homeLeadSection([]contacts.HomeLead{lead}, day)
+	if len(got.Rows) != 1 || got.Rows[0].SuggestDeal == nil || !*got.Rows[0].SuggestDeal || got.Rows[0].Action.Kind != crmcontracts.HomeLeadActionKindOpenLead {
+		t.Fatalf("internal review missing: %+v", got)
+	}
+	lead.HasEmail = false
+	if len(homeLeadSection([]contacts.HomeLead{lead}, day).Rows) != 0 {
+		t.Fatal("a masked address still prompted qualification")
+	}
+}
+
+func TestNoticeCannotReviveSavedBuyerAdvice(t *testing.T) {
+	for _, status := range []string{"automatic_reply", "delivery_failed"} {
+		day := leadDay()
+		lead := dueAttempt("Call", -2, 4)
+		lead.AssessmentStatus = status
+		key := "lead:" + lead.ID.String()
+		day.review = &crmcontracts.HomeReview{First: &key, Decisions: []crmcontracts.HomeDecision{{Obligation: key, Action: crmcontracts.HomeDecisionActionAct, Why: "They replied.", SuggestDeal: new(true)}}}
+		rows := homeLeadSection([]contacts.HomeLead{lead}, day).Rows
+		if len(rows) != 1 || rows[0].NextAttempt == nil || rows[0].State != crmcontracts.HomeLeadRowStateAttemptDue || rows[0].AssessmentReason != nil || rows[0].SuggestDeal != nil || day.review.First != nil || len(day.review.Decisions) != 0 {
+			t.Fatalf("%s lost the call or retained advice: %+v", status, rows)
+		}
+		lead.NextTaskDueAt = nil
+		if got := len(homeLeadSection([]contacts.HomeLead{lead}, day).Rows); (got == 1) != (status == "delivery_failed") {
+			t.Fatalf("%s has %d actions", status, got)
+		}
+	}
+}
+
+func TestFoldedLeadsKeepReviewedContextOutsideTheQueue(t *testing.T) {
+	day := leadDay()
+	host := contacts.HomeLead{ID: ids.NewV7(), Name: "Host", AssessmentStatus: "review"}
+	leads := []contacts.HomeLead{host, {ID: ids.NewV7(), AssessmentStatus: "dormant"}}
+	for range 55 {
+		leads = append(leads, contacts.HomeLead{ID: ids.NewV7(), CreatedAt: day.asOf})
+	}
+	day.review = &crmcontracts.HomeReview{AsOf: &day.asOf, Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + host.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadIntent: new(crmcontracts.LeadIntentNonSales), Why: "Guest invitation."}}}
+	got := homeLeadSection(leads, day)
+	if len(got.Rows) != 0 || got.Folded == nil || got.Folded.Count != 56 || got.Folded.Entries == nil || len(*got.Folded.Entries) != 50 {
+		t.Fatalf("unexpected section %+v", got)
+	}
+	first := (*got.Folded.Entries)[0]
+	if first.Name != host.Name || first.LeadIntent == nil || *first.LeadIntent != crmcontracts.LeadIntentNonSales || first.AssessmentReason == nil || *first.AssessmentReason != "Guest invitation." {
+		t.Fatalf("missing assessment %+v", first)
+	}
+	later := day.asOf.Add(time.Minute)
+	host.LastCaptureAt = &later
+	stale := homeLeadSection([]contacts.HomeLead{host}, day)
+	if stale.Folded == nil || stale.Folded.Entries == nil || (*stale.Folded.Entries)[0].AssessmentReason != nil {
+		t.Fatal("new evidence kept old advice")
+	}
+}
+
+func TestRoutineNonBuyerDoesNotCreateSalesWorkOrHideAPromise(t *testing.T) {
+	t.Parallel()
+	for _, intent := range []crmcontracts.LeadIntent{crmcontracts.LeadIntentNonSales, crmcontracts.LeadIntentVendor, crmcontracts.LeadIntentRecruitment, crmcontracts.LeadIntentSpam, crmcontracts.LeadIntentBuyer} {
+		lead := waitingLead("Sender", 30, 15)
+		day := leadDay()
+		day.review = &crmcontracts.HomeReview{AsOf: &day.asOf, Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + lead.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadIntent: &intent, Why: "Review the invitation."}}}
+		section := func() crmcontracts.HomeLeads { return homeLeadSection([]contacts.HomeLead{lead}, day) }
+		if intent == crmcontracts.LeadIntentBuyer {
+			if len(section().Rows) != 1 {
+				t.Fatal("buyer deadline hidden")
+			}
+			continue
+		}
+		if got := section(); len(got.Rows) != 0 || got.Folded == nil || got.Folded.Count != 1 {
+			t.Fatalf("%s created buyer work", intent)
+		}
+		lead.NextTaskDueAt = &day.asOf
+		if rows := section().Rows; len(rows) != 1 || rows[0].Action.Kind != crmcontracts.HomeLeadActionKindOpenLead {
+			t.Fatalf("%s lost a planned task or encouraged outreach", intent)
+		}
+		lead.NextTaskDueAt = nil
+		lead.LastCaptureAt = new(day.asOf.Add(time.Minute))
+		if rows := section().Rows; len(rows) != 1 || rows[0].LeadIntent != nil {
+			t.Fatalf("%s suppressed newer evidence", intent)
+		}
+	}
+}
+
+func TestQuietLeadPreviewShowsCurrentBuyerEvidenceAndCommitments(t *testing.T) {
+	day := leadDay()
+	old := day.asOf.Add(-400 * 24 * time.Hour)
+	recent := day.asOf.Add(-2 * 24 * time.Hour)
+	fresh := day.asOf.Add(-24 * time.Hour)
+	host := contacts.HomeLead{ID: ids.NewV7(), Name: "Host", LastInboundAt: &fresh, SharedEmailAt: &fresh}
+	day.review = &crmcontracts.HomeReview{AsOf: &day.asOf, Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + host.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadIntent: new(crmcontracts.LeadIntentNonSales), Why: "Guest interview"}}}
+	leads := []contacts.HomeLead{
+		host,
+		{ID: ids.NewV7(), Name: "Shared", SharedEmailAt: &fresh},
+		{ID: ids.NewV7(), Name: "Automatic", AssessmentStatus: "automatic_reply", SharedEmailAt: &fresh},
+		{ID: ids.NewV7(), Name: "Imported yesterday", CreatedAt: fresh, LastInboundAt: &old},
+		{ID: ids.NewV7(), Name: "Copy", CreatedAt: fresh, LastActivityAt: &fresh},
+		{ID: ids.NewV7(), Name: "Cold outreach", LastOutboundAt: &fresh},
+		{ID: ids.NewV7(), Name: "Replied", LastInboundAt: &recent, LastOutboundAt: &fresh},
+		{ID: ids.NewV7(), Name: "Old lead, new enquiry", CreatedAt: old, LastInboundAt: &fresh},
+		{ID: ids.NewV7(), Name: "Promise", CreatedAt: old, NextTaskDueAt: new(day.asOf.Add(48 * time.Hour))},
+		{ID: ids.NewV7(), Name: "Earlier enquiry", CreatedAt: fresh, LastInboundAt: &recent},
+	}
+	got := homeLeadSection(leads, day)
+	if got.Folded == nil || got.Folded.Entries == nil || len(*got.Folded.Entries) != len(leads) || got.Folded.Count != len(leads) {
+		t.Fatalf("missing records: %+v", got)
+	}
+	want := []string{"Old lead, new enquiry", "Earlier enquiry", "Promise", "Replied", "Shared"}
+	for i, row := range *got.Folded.Entries {
+		if (row.SharedEmailAt != nil) != (row.Name == "Shared") || row.Preview == nil || *row.Preview != (i < len(want)) || i < len(want) && row.Name != want[i] {
+			t.Fatalf("row %d: %+v", i, row)
+		}
+	}
+}
+
+func TestHomeProspectsRequireReviewedCommercialEvidence(t *testing.T) {
+	owner := ids.NewV7()
+	var leads []contacts.HomeLead
+	for i := range 1000 {
+		leads = append(leads, contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Import", HasEmail: true, AssessmentStatus: "dormant", CreatedAt: leadNow.Add(time.Duration(i-1000) * time.Hour)})
+	}
+	leads[0].Score = 30
+	leads[1].Score = 15
+	out := homeLeadSection(leads, leadDay())
+	if out.Prospects != nil || *out.DormantCount != 1000 || len(out.Rows) != 0 || out.Folded != nil {
+		t.Fatal("dormant imports became sales recommendations")
+	}
+	old := leadNow.AddDate(-1, 0, 0)
+	recent := contacts.HomeLead{ID: ids.NewV7(), Name: "Known", Title: new("Director"), OwnerID: &owner, HasPhone: true, Score: 15, LastActivityAt: &old, AssessmentStatus: "review"}
+	leads = append(leads, recent)
+	day := leadDay()
+	if homeLeadSection(leads, day).Prospects != nil {
+		t.Fatal("title recommended without a review")
+	}
+	decision := crmcontracts.HomeDecision{Obligation: "lead:" + recent.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadEngagement: new(crmcontracts.LeadEngagementNetworking), Why: "They exchanged introductions."}
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{decision}}
+	if homeLeadSection(leads, day).Prospects != nil {
+		t.Fatal("networking became buying intent")
+	}
+	decision.LeadEngagement = new(crmcontracts.LeadEngagementCommercial)
+	decision.Why = "They discussed a pilot. Check whether the project resumed."
+	day.review.Decisions[0] = decision
+	out = homeLeadSection(leads, day)
+	if out.Prospects == nil || len(*out.Prospects) != 1 || (*out.Prospects)[0].AssessmentReason == nil || *(*out.Prospects)[0].AssessmentReason != decision.Why || out.Folded.Count != 1 {
+		t.Fatalf("missing commercial context: %+v", out)
+	}
+	leads = append(leads, waitingLead("Enquiry", 10, 1))
+	if dayOut := homeLeadSection(leads, day); dayOut.Prospects != nil || len(dayOut.Rows) != 1 {
+		t.Fatalf("due work = %+v", dayOut)
+	}
+}
+
+func TestOnlyTheDisplayedLeadAttemptAbsorbsItsUrgentTask(t *testing.T) {
+	day := leadDay()
+	day.represented = map[string]bool{}
+	lead := dueAttempt("Buyer", -5, 30)
+	task := ids.NewV7()
+	lead.NextTaskID = &task
+	leads := homeLeadSection([]contacts.HomeLead{lead}, day)
+	queue := []crmcontracts.WorklistItem{
+		{Id: task.String(), Source: sourceTask, Subject: aboutRecord(subjectLead, lead.ID), Urgent: new(true)},
+		{Id: "second", Source: sourceTask, Subject: aboutRecord(subjectLead, lead.ID), Urgent: new(true)},
+	}
+	other, _, _ := sortHomeDay(queue, nil, day.represented)
+	counts := homeCounts(nil, other, 0, len(leads.Rows), day.asOf, day.loc)
+	if len(leads.Rows) != 1 || len(other) != 1 || other[0].Id != "second" || counts.WorkThrough != 2 {
+		t.Fatalf("lost a second task or repeated an attempt: %+v, %+v", other, counts)
+	}
+}
+
+func TestAHomeLeadRowCarriesTheDayTheLeadWasCreated(t *testing.T) {
+	lead := waitingLead("Contact A", 30, 50)
+	lead.CreatedAt = leadNow.Add(-7 * 24 * time.Hour)
+	row := homeLeadRow(homeLeadEntry{lead: lead, state: crmcontracts.HomeLeadRowStateReplyDue}, 0, leadDay())
+	if !row.ArrivedAt.Equal(lead.CreatedAt) {
+		t.Fatalf("arrived_at = %v, want %v", row.ArrivedAt, lead.CreatedAt)
+	}
+}
+
+func TestFreshInquiryPrecedesDeadlinesWithoutAskingForAVendorReply(t *testing.T) {
+	t.Parallel()
+	day := leadDay()
+	before := leadNow.Add(-2 * time.Hour)
+	day.brief = &before
+	pitch := waitingLead("pitch", 30, 1)
+	pitch.CreatedAt = leadNow.AddDate(0, -1, 0)
+	pitch.LastInboundAt = new(leadNow.Add(-time.Minute))
+	pitch.InboundIDs = []ids.UUID{ids.NewV7()}
+	spam := waitingLead("spam", 10, 99)
+	spam.LastInboundAt = &leadNow
+	spam.NextTaskDueAt = new(leadNow.Add(48 * time.Hour))
+	earlier := waitingLead("earlier", -10, 90)
+	earlier.LastInboundAt = &before
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
+		{Obligation: "lead:" + pitch.ID.String(), LeadIntent: new(crmcontracts.LeadIntentVendor), Action: crmcontracts.HomeDecisionActionSkip, Why: "They offer recruiting services."},
+		{Obligation: "lead:" + spam.ID.String(), LeadIntent: new(crmcontracts.LeadIntentSpam), Action: crmcontracts.HomeDecisionActionSkip},
+	}}
+	got := homeLeadSection([]contacts.HomeLead{earlier, spam, pitch}, day)
+	if len(got.Rows) != 2 || got.Rows[0].Name != "pitch" || got.Rows[1].Name != "earlier" {
+		t.Fatalf("priority: %v", names(got.Rows))
+	}
+	row := got.Rows[0]
+	if !row.NewSinceBrief || row.LastInboundAt == nil || !row.LastInboundAt.Equal(*pitch.LastInboundAt) || !row.ArrivedAt.Equal(pitch.CreatedAt) || row.LastInboundId == nil || ids.UUID(*row.LastInboundId) != pitch.InboundIDs[0] || row.AssessmentReason == nil || row.Action.Kind != crmcontracts.HomeLeadActionKindOpenLead {
+		t.Fatalf("inquiry: %+v", row)
+	}
+	pitch.LastOutboundAt = &leadNow
+	if got := homeLeadSection([]contacts.HomeLead{pitch}, day); len(got.Rows) != 0 {
+		t.Fatal("answered pitch stayed at the front")
+	}
+	pitch.LastOutboundAt = nil
+	pitch.FirstResponseAt = &leadNow
+	if got := homeLeadSection([]contacts.HomeLead{pitch}, day); len(got.Rows) != 0 {
+		t.Fatal("recorded first response did not settle an inquiry")
+	}
+	pitch.FirstResponseAt = nil
+	day.asOf = leadNow.Add(24 * time.Hour)
+	if got := homeLeadSection([]contacts.HomeLead{pitch}, day); len(got.Rows) != 0 {
+		t.Fatal("old pitch stayed at the front")
+	}
+}
+
+func TestSpamKeepsOnlyTheTaskDueToday(t *testing.T) {
+	t.Parallel()
+	day := leadDay()
+	spam := waitingLead("junk", 5, 95)
+	spam.LastInboundAt = &leadNow
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + spam.ID.String(), LeadIntent: new(crmcontracts.LeadIntentSpam)}}}
+	if got := homeLeadSection([]contacts.HomeLead{spam}, day); len(got.Rows) != 0 {
+		t.Fatal("spam created a reply obligation")
+	}
+	spam.NextTaskDueAt = &leadNow
+	got := homeLeadSection([]contacts.HomeLead{spam}, day)
+	if len(got.Rows) != 1 || got.Rows[0].State != crmcontracts.HomeLeadRowStateAttemptDue {
+		t.Fatalf("lost the real task: %+v", got.Rows)
+	}
+}

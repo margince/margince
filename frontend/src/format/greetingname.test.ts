@@ -5,6 +5,15 @@ import { describe, expect, it } from "vitest";
 import { greetingNameOf } from "./greetingname";
 
 describe("greetingNameOf", () => {
+  it("uses a name or neutral greeting when an imported address occupies a name field", () => {
+    expect(
+      greetingNameOf({
+        greeting_name: "ava@example.test",
+        display_name: "Ava Rivers",
+      }),
+    ).toBe("Ava");
+    expect(greetingNameOf({ display_name: "ava@example.test" })).toBeNull();
+  });
   it("greets the name a colleague chose", () => {
     expect(
       greetingNameOf({

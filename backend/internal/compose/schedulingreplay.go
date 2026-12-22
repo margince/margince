@@ -33,6 +33,19 @@ func settleHTTPClaim(ctx context.Context, pool *pgxpool.Pool, hold claimHold, ro
 	return settleClaim(ctx, pool, hold, rec.status, body, rec.Header().Get("Content-Type"), committed)
 }
 
+// chainReplayRestores runs each restore in order over the body the last one left.
+func chainReplayRestores(restores ...replayRestore) replayRestore {
+	return func(ctx context.Context, route, body string) (string, error) {
+		for _, restore := range restores {
+			var err error
+			if body, err = restore(ctx, route, body); err != nil {
+				return "", err
+			}
+		}
+		return body, nil
+	}
+}
+
 func schedulingReplayRestore(store *activities.Store) replayRestore {
 	return func(ctx context.Context, route, body string) (string, error) {
 		if route != proposalRoute {

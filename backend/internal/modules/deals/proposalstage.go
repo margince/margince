@@ -22,6 +22,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/namematch"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/offerwords"
 )
 
 // ProposalStageKind is the approvals kind of the question. The approvals
@@ -78,13 +79,8 @@ func (m ProposalStageMove) ToStageNameIn(language string) string {
 	return m.ToStageName
 }
 
-// proposalWords name a proposal in German, English and Vietnamese, folded to
-// unaccented lower-case words. A stage called "Contract" is not the proposal
-// stage, so contract words are not here.
-var proposalWords = []string{"proposal", "quote", "quotation", "offer", "angebot", "bao gia", "de xuat"}
-
 // laterWords say the proposal is already answered, so a stage carrying one is
-// a later stage than the proposal stage. They outrank proposalWords in a name.
+// a later stage than the proposal stage. They outrank the offer words in a name.
 var laterWords = []string{"accepted", "signed", "won", "angenommen", "unterschrieben", "chap nhan", "da ky"}
 
 // sentWords say a proposal left. A criterion needs one beside a proposal word.
@@ -145,7 +141,7 @@ func hasAny(words string, vocabulary []string) bool {
 func nameIsProposalStage(names []string) bool {
 	for _, name := range names {
 		words := foldWords(name)
-		if hasAny(words, proposalWords) && !hasAny(words, laterWords) {
+		if hasAny(words, offerwords.Offer) && !hasAny(words, laterWords) {
 			return true
 		}
 	}
@@ -155,7 +151,7 @@ func nameIsProposalStage(names []string) bool {
 func criterionSaysProposalSent(texts []string) bool {
 	for _, text := range texts {
 		words := foldWords(text)
-		if hasAny(words, proposalWords) && hasAny(words, sentWords) {
+		if hasAny(words, offerwords.Offer) && hasAny(words, sentWords) {
 			return true
 		}
 	}

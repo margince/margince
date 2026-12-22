@@ -4,7 +4,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
-import { viewMenuName } from "../src/testing/listview.names";
+import { filtersStepName, viewMenuName } from "../src/testing/listview.names";
 import { expectNoAaViolations, settleAnimations } from "./a11y";
 import {
   CORE_SCREENS,
@@ -13,6 +13,7 @@ import {
 } from "./screens";
 import { mockApi } from "./seed";
 import { openSharedLinks } from "./sharedlinks";
+import { completeCopyLoaded } from "./waits";
 
 test.beforeAll(async () => {
   await loadLocale("de");
@@ -253,6 +254,7 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     await page.goto("/#/home");
     await page.waitForLoadState("networkidle");
     await expectShellRendered(page);
+    await completeCopyLoaded(page);
     await page.keyboard.press("ControlOrMeta+k");
     await expect(
       page.getByRole("dialog", { name: "Befehlspalette" }),
@@ -288,15 +290,25 @@ test.describe("WCAG 2.2 AA (axe)", () => {
           await page.goto(`/#/${screen}`);
           await page.waitForLoadState("networkidle");
           await expectShellRendered(page);
-          await page
-            .getByRole("button", { name: viewMenuName("de") })
-            .first()
-            .click();
-          const panel = page.locator(".lt-vpanel");
-          await expect(panel).toBeVisible();
-          if (step) {
-            await panel.locator(`[data-view-row="${step}"]`).click();
-            await expect(panel.locator(".lt-vstep")).toBeVisible();
+          // Deals keeps its filters in a drawer behind the toolbar's Filters.
+          if (screen === "deals" && step === "filters") {
+            await page
+              .getByRole("button", {
+                name: new RegExp(`^${filtersStepName("de")}`),
+              })
+              .click();
+            await expect(page.locator(".lt-fdrawer")).toBeVisible();
+          } else {
+            await page
+              .getByRole("button", { name: viewMenuName("de") })
+              .first()
+              .click();
+            const panel = page.locator(".lt-vpanel");
+            await expect(panel).toBeVisible();
+            if (step) {
+              await panel.locator(`[data-view-row="${step}"]`).click();
+              await expect(panel.locator(".lt-vstep")).toBeVisible();
+            }
           }
           // Off the panel first: a row under the pointer would start its hover
           // fade after the settle, and the scan would read it mid-fade.
@@ -637,7 +649,7 @@ test.describe("WCAG 2.2 AA (axe), Home and the drawer", () => {
     );
     await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
     await page.goto("/");
-    await page.locator(".home-row").first().waitFor();
+    await page.locator(".daily-deal").first().waitFor();
     await page.waitForLoadState("networkidle");
   }
 

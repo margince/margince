@@ -64,7 +64,7 @@ var sanctionedMintSites = gatekit.Waive(map[string]string{
 	"internal/modules/contacts/lead.go": "the direct lead write shape",
 
 	// Test seeding, not a product path.
-	"internal/compose/integration/seed.go": "integration-harness row seeding",
+	"internal/compose/integration/recordfixture/rows.go": "integration-harness row seeding",
 })
 
 func TestEveryIdentityInsertGoesThroughTheChokepoint(t *testing.T) {

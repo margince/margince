@@ -126,8 +126,12 @@
      "attach task recipients",
     "attendee":
      "attendee",
+    "attendee_contact_ids":
+     "Contacts who took part",
     "attendee_host_named":
      "Entered address",
+    "attendee_user_ids":
+     "Colleagues who took part",
     "attendees":
      "Invited attendees",
     "audience":
@@ -234,6 +238,8 @@
      "Messages linked",
     "cohort_promoted":
      "Messages attributed",
+    "colleague_test_at":
+     "Test by a colleague",
     "commercial_mode":
      "Commercial model",
     "commercial_motion":
@@ -732,6 +738,8 @@
      "Start (UTC offset included)",
     "meeting_status":
      "Meeting outcome",
+    "meeting_work_carried":
+     "Work taken from a calendar copy",
     "member_retirement_":
      "member retirement ",
     "member_source":
@@ -2916,6 +2924,26 @@
      "Unknown",
     "attendee/boolean/true":
      "Yes",
+    "attendee_contact_ids/lifecycle/customer":
+     "Customer",
+    "attendee_contact_ids/lifecycle/disqualified":
+     "Disqualified",
+    "attendee_contact_ids/lifecycle/former_customer":
+     "Former customer",
+    "attendee_contact_ids/lifecycle/live":
+     "Live",
+    "attendee_contact_ids/lifecycle/onboarding":
+     "Onboarding",
+    "attendee_contact_ids/lifecycle/opportunity":
+     "Opportunity",
+    "attendee_contact_ids/lifecycle/prospect":
+     "Prospect",
+    "attendee_contact_ids/lifecycle/target":
+     "Target",
+    "attendee_contact_ids/lifecycle/unknown":
+     "Unknown",
+    "attendee_contact_ids/boolean/true":
+     "Yes",
     "attendee_host_named/lifecycle/customer":
      "Customer",
     "attendee_host_named/lifecycle/disqualified":
@@ -2935,6 +2963,26 @@
     "attendee_host_named/lifecycle/unknown":
      "Unknown",
     "attendee_host_named/boolean/true":
+     "Yes",
+    "attendee_user_ids/lifecycle/customer":
+     "Customer",
+    "attendee_user_ids/lifecycle/disqualified":
+     "Disqualified",
+    "attendee_user_ids/lifecycle/former_customer":
+     "Former customer",
+    "attendee_user_ids/lifecycle/live":
+     "Live",
+    "attendee_user_ids/lifecycle/onboarding":
+     "Onboarding",
+    "attendee_user_ids/lifecycle/opportunity":
+     "Opportunity",
+    "attendee_user_ids/lifecycle/prospect":
+     "Prospect",
+    "attendee_user_ids/lifecycle/target":
+     "Target",
+    "attendee_user_ids/lifecycle/unknown":
+     "Unknown",
+    "attendee_user_ids/boolean/true":
      "Yes",
     "attendees/lifecycle/customer":
      "Customer",
@@ -3985,6 +4033,26 @@
     "cohort_promoted/lifecycle/unknown":
      "Unknown",
     "cohort_promoted/boolean/true":
+     "Yes",
+    "colleague_test_at/lifecycle/customer":
+     "Customer",
+    "colleague_test_at/lifecycle/disqualified":
+     "Disqualified",
+    "colleague_test_at/lifecycle/former_customer":
+     "Former customer",
+    "colleague_test_at/lifecycle/live":
+     "Live",
+    "colleague_test_at/lifecycle/onboarding":
+     "Onboarding",
+    "colleague_test_at/lifecycle/opportunity":
+     "Opportunity",
+    "colleague_test_at/lifecycle/prospect":
+     "Prospect",
+    "colleague_test_at/lifecycle/target":
+     "Target",
+    "colleague_test_at/lifecycle/unknown":
+     "Unknown",
+    "colleague_test_at/boolean/true":
      "Yes",
     "commercial_mode/lifecycle/customer":
      "Customer",
@@ -9080,6 +9148,26 @@
      "Unknown",
     "meeting_status/boolean/true":
      "Yes",
+    "meeting_work_carried/lifecycle/customer":
+     "Customer",
+    "meeting_work_carried/lifecycle/disqualified":
+     "Disqualified",
+    "meeting_work_carried/lifecycle/former_customer":
+     "Former customer",
+    "meeting_work_carried/lifecycle/live":
+     "Live",
+    "meeting_work_carried/lifecycle/onboarding":
+     "Onboarding",
+    "meeting_work_carried/lifecycle/opportunity":
+     "Opportunity",
+    "meeting_work_carried/lifecycle/prospect":
+     "Prospect",
+    "meeting_work_carried/lifecycle/target":
+     "Target",
+    "meeting_work_carried/lifecycle/unknown":
+     "Unknown",
+    "meeting_work_carried/boolean/true":
+     "Yes",
     "member_retirement_/lifecycle/customer":
      "Customer",
     "member_retirement_/lifecycle/disqualified":
@@ -11512,6 +11600,10 @@
      "Rated against",
     "merge_profile_field/text/assignee_id":
      "Assignee",
+    "merge_profile_field/text/attendee_contact_ids":
+     "Contacts who took part",
+    "merge_profile_field/text/attendee_user_ids":
+     "Colleagues who took part",
     "merge_profile_field/text/attendees":
      "Invited attendees",
     "merge_profile_field/text/audience":
@@ -11574,6 +11666,8 @@
      "Messages linked",
     "merge_profile_field/text/cohort_promoted":
      "Messages attributed",
+    "merge_profile_field/text/colleague_test_at":
+     "Test by a colleague",
     "merge_profile_field/text/commercial_mode":
      "Commercial model",
     "merge_profile_field/text/commercial_motion":
@@ -11830,6 +11924,8 @@
      "Internal meeting notes",
     "merge_profile_field/text/meeting_status":
      "Meeting outcome",
+    "merge_profile_field/text/meeting_work_carried":
+     "Work taken from a calendar copy",
     "merge_profile_field/text/members":
      "Members",
     "merge_profile_field/text/merged_from_id":
@@ -12204,6 +12300,10 @@
      "Rated against",
     "merge_profile_field/lifecycle/assignee_id":
      "Assignee",
+    "merge_profile_field/lifecycle/attendee_contact_ids":
+     "Contacts who took part",
+    "merge_profile_field/lifecycle/attendee_user_ids":
+     "Colleagues who took part",
     "merge_profile_field/lifecycle/attendees":
      "Invited attendees",
     "merge_profile_field/lifecycle/audience":
@@ -12266,6 +12366,8 @@
      "Messages linked",
     "merge_profile_field/lifecycle/cohort_promoted":
      "Messages attributed",
+    "merge_profile_field/lifecycle/colleague_test_at":
+     "Test by a colleague",
     "merge_profile_field/lifecycle/commercial_mode":
      "Commercial model",
     "merge_profile_field/lifecycle/commercial_motion":
@@ -12522,6 +12624,8 @@
      "Internal meeting notes",
     "merge_profile_field/lifecycle/meeting_status":
      "Meeting outcome",
+    "merge_profile_field/lifecycle/meeting_work_carried":
+     "Work taken from a calendar copy",
     "merge_profile_field/lifecycle/members":
      "Members",
     "merge_profile_field/lifecycle/merged_from_id":
@@ -20878,11 +20982,23 @@
      "Not set",
     "attendee/execution":
      "Set when applied",
+    "attendee_contact_ids/boolean":
+     "No",
+    "attendee_contact_ids/empty":
+     "Not set",
+    "attendee_contact_ids/execution":
+     "Set when applied",
     "attendee_host_named/boolean":
      "No",
     "attendee_host_named/empty":
      "Not set",
     "attendee_host_named/execution":
+     "Set when applied",
+    "attendee_user_ids/boolean":
+     "No",
+    "attendee_user_ids/empty":
+     "Not set",
+    "attendee_user_ids/execution":
      "Set when applied",
     "attendees/boolean":
      "No",
@@ -21205,6 +21321,12 @@
     "cohort_promoted/empty":
      "Not set",
     "cohort_promoted/execution":
+     "Set when applied",
+    "colleague_test_at/boolean":
+     "No",
+    "colleague_test_at/empty":
+     "Not set",
+    "colleague_test_at/execution":
      "Set when applied",
     "commercial_mode/boolean":
      "No",
@@ -22699,6 +22821,12 @@
     "meeting_status/empty":
      "Not set",
     "meeting_status/execution":
+     "Set when applied",
+    "meeting_work_carried/boolean":
+     "No",
+    "meeting_work_carried/empty":
+     "Not set",
+    "meeting_work_carried/execution":
      "Set when applied",
     "member_retirement_/boolean":
      "No",
@@ -25696,8 +25824,12 @@
      "attach task recipients",
     "attendee":
      "attendee",
+    "attendee_contact_ids":
+     "Teilnehmende Kontakte",
     "attendee_host_named":
      "Eingegebene Adresse",
+    "attendee_user_ids":
+     "Teilnehmende aus dem Team",
     "attendees":
      "Eingeladene Teilnehmende",
     "audience":
@@ -25804,6 +25936,8 @@
      "Verknüpfte Nachrichten",
     "cohort_promoted":
      "Zugeordnete Nachrichten",
+    "colleague_test_at":
+     "Test eines Teammitglieds",
     "commercial_mode":
      "Geschäftsmodell",
     "commercial_motion":
@@ -26302,6 +26436,8 @@
      "Beginn (mit UTC-Abweichung)",
     "meeting_status":
      "Ergebnis des Termins",
+    "meeting_work_carried":
+     "Arbeit aus einer Kalenderkopie übernommen",
     "member_retirement_":
      "member retirement ",
     "member_source":
@@ -28486,6 +28622,26 @@
      "Unbekannt",
     "attendee/boolean/true":
      "Ja",
+    "attendee_contact_ids/lifecycle/customer":
+     "Kunde",
+    "attendee_contact_ids/lifecycle/disqualified":
+     "Disqualifiziert",
+    "attendee_contact_ids/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "attendee_contact_ids/lifecycle/live":
+     "Live",
+    "attendee_contact_ids/lifecycle/onboarding":
+     "Onboarding",
+    "attendee_contact_ids/lifecycle/opportunity":
+     "Chance",
+    "attendee_contact_ids/lifecycle/prospect":
+     "Interessent",
+    "attendee_contact_ids/lifecycle/target":
+     "Zielunternehmen",
+    "attendee_contact_ids/lifecycle/unknown":
+     "Unbekannt",
+    "attendee_contact_ids/boolean/true":
+     "Ja",
     "attendee_host_named/lifecycle/customer":
      "Kunde",
     "attendee_host_named/lifecycle/disqualified":
@@ -28505,6 +28661,26 @@
     "attendee_host_named/lifecycle/unknown":
      "Unbekannt",
     "attendee_host_named/boolean/true":
+     "Ja",
+    "attendee_user_ids/lifecycle/customer":
+     "Kunde",
+    "attendee_user_ids/lifecycle/disqualified":
+     "Disqualifiziert",
+    "attendee_user_ids/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "attendee_user_ids/lifecycle/live":
+     "Live",
+    "attendee_user_ids/lifecycle/onboarding":
+     "Onboarding",
+    "attendee_user_ids/lifecycle/opportunity":
+     "Chance",
+    "attendee_user_ids/lifecycle/prospect":
+     "Interessent",
+    "attendee_user_ids/lifecycle/target":
+     "Zielunternehmen",
+    "attendee_user_ids/lifecycle/unknown":
+     "Unbekannt",
+    "attendee_user_ids/boolean/true":
      "Ja",
     "attendees/lifecycle/customer":
      "Kunde",
@@ -29555,6 +29731,26 @@
     "cohort_promoted/lifecycle/unknown":
      "Unbekannt",
     "cohort_promoted/boolean/true":
+     "Ja",
+    "colleague_test_at/lifecycle/customer":
+     "Kunde",
+    "colleague_test_at/lifecycle/disqualified":
+     "Disqualifiziert",
+    "colleague_test_at/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "colleague_test_at/lifecycle/live":
+     "Live",
+    "colleague_test_at/lifecycle/onboarding":
+     "Onboarding",
+    "colleague_test_at/lifecycle/opportunity":
+     "Chance",
+    "colleague_test_at/lifecycle/prospect":
+     "Interessent",
+    "colleague_test_at/lifecycle/target":
+     "Zielunternehmen",
+    "colleague_test_at/lifecycle/unknown":
+     "Unbekannt",
+    "colleague_test_at/boolean/true":
      "Ja",
     "commercial_mode/lifecycle/customer":
      "Kunde",
@@ -34650,6 +34846,26 @@
      "Unbekannt",
     "meeting_status/boolean/true":
      "Ja",
+    "meeting_work_carried/lifecycle/customer":
+     "Kunde",
+    "meeting_work_carried/lifecycle/disqualified":
+     "Disqualifiziert",
+    "meeting_work_carried/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "meeting_work_carried/lifecycle/live":
+     "Live",
+    "meeting_work_carried/lifecycle/onboarding":
+     "Onboarding",
+    "meeting_work_carried/lifecycle/opportunity":
+     "Chance",
+    "meeting_work_carried/lifecycle/prospect":
+     "Interessent",
+    "meeting_work_carried/lifecycle/target":
+     "Zielunternehmen",
+    "meeting_work_carried/lifecycle/unknown":
+     "Unbekannt",
+    "meeting_work_carried/boolean/true":
+     "Ja",
     "member_retirement_/lifecycle/customer":
      "Kunde",
     "member_retirement_/lifecycle/disqualified":
@@ -37086,6 +37302,10 @@
      "Bewertet gegen",
     "merge_profile_field/text/assignee_id":
      "Zugewiesen an",
+    "merge_profile_field/text/attendee_contact_ids":
+     "Teilnehmende Kontakte",
+    "merge_profile_field/text/attendee_user_ids":
+     "Teilnehmende aus dem Team",
     "merge_profile_field/text/attendees":
      "Eingeladene Teilnehmende",
     "merge_profile_field/text/audience":
@@ -37148,6 +37368,8 @@
      "Verknüpfte Nachrichten",
     "merge_profile_field/text/cohort_promoted":
      "Zugeordnete Nachrichten",
+    "merge_profile_field/text/colleague_test_at":
+     "Test eines Teammitglieds",
     "merge_profile_field/text/commercial_mode":
      "Geschäftsmodell",
     "merge_profile_field/text/commercial_motion":
@@ -37404,6 +37626,8 @@
      "Interne Notizen zum Termin",
     "merge_profile_field/text/meeting_status":
      "Ergebnis des Termins",
+    "merge_profile_field/text/meeting_work_carried":
+     "Arbeit aus einer Kalenderkopie übernommen",
     "merge_profile_field/text/members":
      "Personen",
     "merge_profile_field/text/merged_from_id":
@@ -37782,6 +38006,10 @@
      "Bewertet gegen",
     "merge_profile_field/lifecycle/assignee_id":
      "Zugewiesen an",
+    "merge_profile_field/lifecycle/attendee_contact_ids":
+     "Teilnehmende Kontakte",
+    "merge_profile_field/lifecycle/attendee_user_ids":
+     "Teilnehmende aus dem Team",
     "merge_profile_field/lifecycle/attendees":
      "Eingeladene Teilnehmende",
     "merge_profile_field/lifecycle/audience":
@@ -37844,6 +38072,8 @@
      "Verknüpfte Nachrichten",
     "merge_profile_field/lifecycle/cohort_promoted":
      "Zugeordnete Nachrichten",
+    "merge_profile_field/lifecycle/colleague_test_at":
+     "Test eines Teammitglieds",
     "merge_profile_field/lifecycle/commercial_mode":
      "Geschäftsmodell",
     "merge_profile_field/lifecycle/commercial_motion":
@@ -38100,6 +38330,8 @@
      "Interne Notizen zum Termin",
     "merge_profile_field/lifecycle/meeting_status":
      "Ergebnis des Termins",
+    "merge_profile_field/lifecycle/meeting_work_carried":
+     "Arbeit aus einer Kalenderkopie übernommen",
     "merge_profile_field/lifecycle/members":
      "Personen",
     "merge_profile_field/lifecycle/merged_from_id":
@@ -46456,11 +46688,23 @@
      "Nicht gesetzt",
     "attendee/execution":
      "Wird beim Anwenden festgelegt",
+    "attendee_contact_ids/boolean":
+     "Nein",
+    "attendee_contact_ids/empty":
+     "Nicht gesetzt",
+    "attendee_contact_ids/execution":
+     "Wird beim Anwenden festgelegt",
     "attendee_host_named/boolean":
      "Nein",
     "attendee_host_named/empty":
      "Nicht gesetzt",
     "attendee_host_named/execution":
+     "Wird beim Anwenden festgelegt",
+    "attendee_user_ids/boolean":
+     "Nein",
+    "attendee_user_ids/empty":
+     "Nicht gesetzt",
+    "attendee_user_ids/execution":
      "Wird beim Anwenden festgelegt",
     "attendees/boolean":
      "Nein",
@@ -46783,6 +47027,12 @@
     "cohort_promoted/empty":
      "Nicht gesetzt",
     "cohort_promoted/execution":
+     "Wird beim Anwenden festgelegt",
+    "colleague_test_at/boolean":
+     "Nein",
+    "colleague_test_at/empty":
+     "Nicht gesetzt",
+    "colleague_test_at/execution":
      "Wird beim Anwenden festgelegt",
     "commercial_mode/boolean":
      "Nein",
@@ -48277,6 +48527,12 @@
     "meeting_status/empty":
      "Nicht gesetzt",
     "meeting_status/execution":
+     "Wird beim Anwenden festgelegt",
+    "meeting_work_carried/boolean":
+     "Nein",
+    "meeting_work_carried/empty":
+     "Nicht gesetzt",
+    "meeting_work_carried/execution":
      "Wird beim Anwenden festgelegt",
     "member_retirement_/boolean":
      "Nein",
@@ -51274,8 +51530,12 @@
      "attach task recipients",
     "attendee":
      "attendee",
+    "attendee_contact_ids":
+     "Liên hệ đã tham dự",
     "attendee_host_named":
      "Địa chỉ được nhập",
+    "attendee_user_ids":
+     "Đồng nghiệp đã tham dự",
     "attendees":
      "Khách được mời",
     "audience":
@@ -51382,10 +51642,12 @@
      "Tin nhắn đã liên kết",
     "cohort_promoted":
      "Tin nhắn đã quy về",
+    "colleague_test_at":
+     "Bản thử của đồng nghiệp",
     "commercial_mode":
      "Mô hình thương mại",
     "commercial_motion":
-     "Hình thức bán hàng",
+     "Loại deal",
     "commercial_revision":
      "Phiên bản dữ liệu thương mại",
     "commitment_admission":
@@ -51425,7 +51687,7 @@
     "confirmed":
      "confirmed",
     "confirmed_billing_total_minor":
-     "Tổng doanh thu của chúng ta từ toàn bộ hợp đồng",
+     "Tổng giá trị hợp đồng",
     "consent":
      "consent",
     "consent_contact":
@@ -51823,7 +52085,7 @@
     "lost":
      "lost",
     "lost_reason":
-     "Lý do thua",
+     "Lý do thất bại",
     "lost_reason_basis":
      "Bằng chứng cho lý do mất",
     "lost_reason_code":
@@ -51880,6 +52142,8 @@
      "Bắt đầu (kèm độ lệch UTC)",
     "meeting_status":
      "Kết quả cuộc họp",
+    "meeting_work_carried":
+     "Công việc được chuyển từ bản sao lịch",
     "member_retirement_":
      "member retirement ",
     "member_source":
@@ -52351,7 +52615,7 @@
     "promotion_contact_title":
      "Chức danh sẽ thêm",
     "promotion_deal_amount":
-     "Tổng doanh thu của chúng ta từ toàn bộ hợp đồng",
+     "Tổng giá trị hợp đồng",
     "promotion_deal_name":
      "Tên deal mới",
     "promotion_deal_owner":
@@ -54064,6 +54328,26 @@
      "Chưa rõ",
     "attendee/boolean/true":
      "Có",
+    "attendee_contact_ids/lifecycle/customer":
+     "Khách hàng",
+    "attendee_contact_ids/lifecycle/disqualified":
+     "Đã loại",
+    "attendee_contact_ids/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "attendee_contact_ids/lifecycle/live":
+     "Đang vận hành",
+    "attendee_contact_ids/lifecycle/onboarding":
+     "Đang triển khai",
+    "attendee_contact_ids/lifecycle/opportunity":
+     "Cơ hội",
+    "attendee_contact_ids/lifecycle/prospect":
+     "Tiềm năng",
+    "attendee_contact_ids/lifecycle/target":
+     "Mục tiêu",
+    "attendee_contact_ids/lifecycle/unknown":
+     "Chưa rõ",
+    "attendee_contact_ids/boolean/true":
+     "Có",
     "attendee_host_named/lifecycle/customer":
      "Khách hàng",
     "attendee_host_named/lifecycle/disqualified":
@@ -54083,6 +54367,26 @@
     "attendee_host_named/lifecycle/unknown":
      "Chưa rõ",
     "attendee_host_named/boolean/true":
+     "Có",
+    "attendee_user_ids/lifecycle/customer":
+     "Khách hàng",
+    "attendee_user_ids/lifecycle/disqualified":
+     "Đã loại",
+    "attendee_user_ids/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "attendee_user_ids/lifecycle/live":
+     "Đang vận hành",
+    "attendee_user_ids/lifecycle/onboarding":
+     "Đang triển khai",
+    "attendee_user_ids/lifecycle/opportunity":
+     "Cơ hội",
+    "attendee_user_ids/lifecycle/prospect":
+     "Tiềm năng",
+    "attendee_user_ids/lifecycle/target":
+     "Mục tiêu",
+    "attendee_user_ids/lifecycle/unknown":
+     "Chưa rõ",
+    "attendee_user_ids/boolean/true":
      "Có",
     "attendees/lifecycle/customer":
      "Khách hàng",
@@ -55133,6 +55437,26 @@
     "cohort_promoted/lifecycle/unknown":
      "Chưa rõ",
     "cohort_promoted/boolean/true":
+     "Có",
+    "colleague_test_at/lifecycle/customer":
+     "Khách hàng",
+    "colleague_test_at/lifecycle/disqualified":
+     "Đã loại",
+    "colleague_test_at/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "colleague_test_at/lifecycle/live":
+     "Đang vận hành",
+    "colleague_test_at/lifecycle/onboarding":
+     "Đang triển khai",
+    "colleague_test_at/lifecycle/opportunity":
+     "Cơ hội",
+    "colleague_test_at/lifecycle/prospect":
+     "Tiềm năng",
+    "colleague_test_at/lifecycle/target":
+     "Mục tiêu",
+    "colleague_test_at/lifecycle/unknown":
+     "Chưa rõ",
+    "colleague_test_at/boolean/true":
      "Có",
     "commercial_mode/lifecycle/customer":
      "Khách hàng",
@@ -60228,6 +60552,26 @@
      "Chưa rõ",
     "meeting_status/boolean/true":
      "Có",
+    "meeting_work_carried/lifecycle/customer":
+     "Khách hàng",
+    "meeting_work_carried/lifecycle/disqualified":
+     "Đã loại",
+    "meeting_work_carried/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "meeting_work_carried/lifecycle/live":
+     "Đang vận hành",
+    "meeting_work_carried/lifecycle/onboarding":
+     "Đang triển khai",
+    "meeting_work_carried/lifecycle/opportunity":
+     "Cơ hội",
+    "meeting_work_carried/lifecycle/prospect":
+     "Tiềm năng",
+    "meeting_work_carried/lifecycle/target":
+     "Mục tiêu",
+    "meeting_work_carried/lifecycle/unknown":
+     "Chưa rõ",
+    "meeting_work_carried/boolean/true":
+     "Có",
     "member_retirement_/lifecycle/customer":
      "Khách hàng",
     "member_retirement_/lifecycle/disqualified":
@@ -62662,6 +63006,10 @@
      "Đánh giá theo",
     "merge_profile_field/text/assignee_id":
      "Giao cho",
+    "merge_profile_field/text/attendee_contact_ids":
+     "Liên hệ đã tham dự",
+    "merge_profile_field/text/attendee_user_ids":
+     "Đồng nghiệp đã tham dự",
     "merge_profile_field/text/attendees":
      "Khách được mời",
     "merge_profile_field/text/audience":
@@ -62724,10 +63072,12 @@
      "Tin nhắn đã liên kết",
     "merge_profile_field/text/cohort_promoted":
      "Tin nhắn đã quy về",
+    "merge_profile_field/text/colleague_test_at":
+     "Bản thử của đồng nghiệp",
     "merge_profile_field/text/commercial_mode":
      "Mô hình thương mại",
     "merge_profile_field/text/commercial_motion":
-     "Hình thức bán hàng",
+     "Loại deal",
     "merge_profile_field/text/commercial_revision":
      "Phiên bản dữ liệu thương mại",
     "merge_profile_field/text/commitment_admission":
@@ -62943,7 +63293,7 @@
     "merge_profile_field/text/logo_icon":
      "Biểu tượng công ty",
     "merge_profile_field/text/lost_reason":
-     "Lý do thua",
+     "Lý do thất bại",
     "merge_profile_field/text/lost_reason_basis":
      "Bằng chứng cho lý do mất",
     "merge_profile_field/text/lost_reason_code":
@@ -62980,6 +63330,8 @@
      "Ghi chú nội bộ của cuộc họp",
     "merge_profile_field/text/meeting_status":
      "Kết quả cuộc họp",
+    "merge_profile_field/text/meeting_work_carried":
+     "Công việc được chuyển từ bản sao lịch",
     "merge_profile_field/text/members":
      "Thành viên",
     "merge_profile_field/text/merged_from_id":
@@ -63356,6 +63708,10 @@
      "Đánh giá theo",
     "merge_profile_field/lifecycle/assignee_id":
      "Giao cho",
+    "merge_profile_field/lifecycle/attendee_contact_ids":
+     "Liên hệ đã tham dự",
+    "merge_profile_field/lifecycle/attendee_user_ids":
+     "Đồng nghiệp đã tham dự",
     "merge_profile_field/lifecycle/attendees":
      "Khách được mời",
     "merge_profile_field/lifecycle/audience":
@@ -63418,10 +63774,12 @@
      "Tin nhắn đã liên kết",
     "merge_profile_field/lifecycle/cohort_promoted":
      "Tin nhắn đã quy về",
+    "merge_profile_field/lifecycle/colleague_test_at":
+     "Bản thử của đồng nghiệp",
     "merge_profile_field/lifecycle/commercial_mode":
      "Mô hình thương mại",
     "merge_profile_field/lifecycle/commercial_motion":
-     "Hình thức bán hàng",
+     "Loại deal",
     "merge_profile_field/lifecycle/commercial_revision":
      "Phiên bản dữ liệu thương mại",
     "merge_profile_field/lifecycle/commitment_admission":
@@ -63637,7 +63995,7 @@
     "merge_profile_field/lifecycle/logo_icon":
      "Biểu tượng công ty",
     "merge_profile_field/lifecycle/lost_reason":
-     "Lý do thua",
+     "Lý do thất bại",
     "merge_profile_field/lifecycle/lost_reason_basis":
      "Bằng chứng cho lý do mất",
     "merge_profile_field/lifecycle/lost_reason_code":
@@ -63674,6 +64032,8 @@
      "Ghi chú nội bộ của cuộc họp",
     "merge_profile_field/lifecycle/meeting_status":
      "Kết quả cuộc họp",
+    "merge_profile_field/lifecycle/meeting_work_carried":
+     "Công việc được chuyển từ bản sao lịch",
     "merge_profile_field/lifecycle/members":
      "Thành viên",
     "merge_profile_field/lifecycle/merged_from_id":
@@ -70067,7 +70427,7 @@
     "state/boolean/true":
      "Có",
     "status/text/lost":
-     "Thua",
+     "Thất bại",
     "status/text/open":
      "Đang mở",
     "status/text/won":
@@ -72030,11 +72390,23 @@
      "Chưa đặt",
     "attendee/execution":
      "Được xác định khi áp dụng",
+    "attendee_contact_ids/boolean":
+     "Không",
+    "attendee_contact_ids/empty":
+     "Chưa đặt",
+    "attendee_contact_ids/execution":
+     "Được xác định khi áp dụng",
     "attendee_host_named/boolean":
      "Không",
     "attendee_host_named/empty":
      "Chưa đặt",
     "attendee_host_named/execution":
+     "Được xác định khi áp dụng",
+    "attendee_user_ids/boolean":
+     "Không",
+    "attendee_user_ids/empty":
+     "Chưa đặt",
+    "attendee_user_ids/execution":
      "Được xác định khi áp dụng",
     "attendees/boolean":
      "Không",
@@ -72357,6 +72729,12 @@
     "cohort_promoted/empty":
      "Chưa đặt",
     "cohort_promoted/execution":
+     "Được xác định khi áp dụng",
+    "colleague_test_at/boolean":
+     "Không",
+    "colleague_test_at/empty":
+     "Chưa đặt",
+    "colleague_test_at/execution":
      "Được xác định khi áp dụng",
     "commercial_mode/boolean":
      "Không",
@@ -73851,6 +74229,12 @@
     "meeting_status/empty":
      "Chưa đặt",
     "meeting_status/execution":
+     "Được xác định khi áp dụng",
+    "meeting_work_carried/boolean":
+     "Không",
+    "meeting_work_carried/empty":
+     "Chưa đặt",
+    "meeting_work_carried/execution":
      "Được xác định khi áp dụng",
     "member_retirement_/boolean":
      "Không",

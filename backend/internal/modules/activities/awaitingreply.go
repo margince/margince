@@ -3,10 +3,6 @@
 
 package activities
 
-// "Who owes ME an answer": the mirror of the waiting queue. It finds a message
-// the reader sent to a customer that nobody answered within the follow-up
-// window. The worklist then reminds them to follow up.
-
 import (
 	"context"
 	"errors"
@@ -44,26 +40,33 @@ const ImportedHistorySQL = "starts_with(COALESCE(a.source_system, ''), '" + prov
 const AwaitingReplyScanCap = 200
 
 // AwaitingReply is one message the reader sent that nobody has answered.
-// The ids are zero when the message is filed under no such record.
 type AwaitingReply struct {
-	ActivityID ids.UUID
-	Subject    string
-	SentAt     time.Time
-	ContactID  ids.UUID
-	CompanyID  ids.UUID
-	DealID     ids.UUID
-	// Recipients is who a meeting follow-up goes to, best first; ContactID is
-	// the first of them. Empty on a sent message.
-	Recipients []ids.UUID
-	// Precision is how to read SentAt: a logged day email or a meeting dated
-	// only by day names its date, not a moment.
-	Precision string
+	DirectCommitment bool
+	CalendarReminder bool
+	ActivityID       ids.UUID
+	Subject          string
+	ThreadKey        string
+	SentAt           time.Time
+	ContactID        ids.UUID
+	CompanyID        ids.UUID
+	DealID           ids.UUID
+	Precision        string
 }
 
 // AwaitingReplies answers which messages the reader sent that are still the
 // last word with their customer. Each was sent at least the follow-up window
 // before asOf, inside the lookback. It also returns the window it applied.
 func (s *Store) AwaitingReplies(ctx context.Context, asOf time.Time) ([]AwaitingReply, int, error) {
+	return s.readAwaitingReplies(ctx, asOf, false)
+}
+
+// ReviewFollowUps includes a seller's sent commitments before a contact
+// has an account or a deal. The reviewer decides which warrant a reminder.
+func (s *Store) ReviewFollowUps(ctx context.Context, asOf time.Time) ([]AwaitingReply, int, error) {
+	return s.readAwaitingReplies(ctx, asOf, true)
+}
+
+func (s *Store) readAwaitingReplies(ctx context.Context, asOf time.Time, includeCommitments bool) ([]AwaitingReply, int, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, 0, err
 	}
@@ -79,7 +82,7 @@ func (s *Store) AwaitingReplies(ctx context.Context, asOf time.Time) ([]Awaiting
 		if err != nil {
 			return err
 		}
-		rows, err := s.queryAwaitingReplies(ctx, tx, asOf, days, readerAddresses)
+		rows, err := s.queryAwaitingReplies(ctx, tx, asOf, days, readerAddresses, includeCommitments)
 		if err != nil {
 			return err
 		}
@@ -206,24 +209,25 @@ func followUpStatement(candidates string, g followUpGates, body string, sets ...
 	return "WITH " + strings.Join(with, ",\n") + "\n" + body
 }
 
-// scanFollowUps reads the rows both follow-up statements select.
 func scanFollowUps(rows pgx.Rows, what string) ([]AwaitingReply, error) {
 	defer rows.Close()
 	var out []AwaitingReply
 	for rows.Next() {
 		var r AwaitingReply
-		if err := rows.Scan(&r.ActivityID, &r.Subject, &r.SentAt, &r.ContactID, &r.CompanyID, &r.DealID, &r.Precision); err != nil {
+		var reminder string
+		if err := rows.Scan(&r.ActivityID, &r.Subject, &r.SentAt, &r.ContactID, &r.CompanyID, &r.DealID, &r.Precision, &r.ThreadKey, &r.DirectCommitment, &reminder); err != nil {
 			return nil, fmt.Errorf("activities: reading %s: %w", what, err)
 		}
+		r.CalendarReminder = reminder != "" && CalendarNotice("", r.Subject, reminder)
 		out = append(out, r)
 	}
 	return out, rows.Err()
 }
 
 func (s *Store) queryAwaitingReplies(
-	ctx context.Context, tx pgx.Tx, asOf time.Time, windowDays int, readerAddresses []string,
+	ctx context.Context, tx pgx.Tx, asOf time.Time, windowDays int, readerAddresses []string, includeCommitments bool,
 ) ([]AwaitingReply, error) {
-	query, args, err := awaitingRepliesStatement(ctx, asOf, windowDays, readerAddresses)
+	query, args, err := awaitingRepliesStatement(ctx, asOf, windowDays, readerAddresses, includeCommitments)
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +241,7 @@ func (s *Store) queryAwaitingReplies(
 // awaitingRepliesStatement is the follow-up read of sent mail, newest first,
 // holding at most AwaitingReplyScanCap messages.
 func awaitingRepliesStatement(
-	ctx context.Context, asOf time.Time, windowDays int, readerAddresses []string,
+	ctx context.Context, asOf time.Time, windowDays int, readerAddresses []string, includeCommitments bool,
 ) (string, []any, error) {
 	args := []any{}
 	arg := func(v any) int { args = append(args, v); return len(args) }
@@ -247,12 +251,19 @@ func awaitingRepliesStatement(
 		return "", nil, err
 	}
 	at := fmt.Sprintf("$%d", instant)
-	sentBy := sentByReaderSQL(fmt.Sprintf("$%d", reader), fmt.Sprintf("$%d", addresses))
+	sentBy := mailAttentionScope(ctx, sentByReaderSQL(fmt.Sprintf("$%d", reader), fmt.Sprintf("$%d", addresses)), reader)
+	customer := salesLinkSQL("a", g.customer)
+	direct := scopeNothing
+	if includeCommitments {
+		direct = "(a.capture_label = 'commitment' AND " + auth.WorkspaceAudienceSQL("a") +
+			" AND wl.contact_id IS NOT NULL AND " + recipientAddressedSQL("a", "wl.contact_id", "'to'") + ")"
+		customer = "(" + customer + " OR " + direct + ")"
+	}
 	parts := []any{
 		instant, g.content, g.links, addresses, window,
 		AwaitingReplyLookbackDays, g.later, relstrength.InteractionCountsSQL("later", at),
 		reader, messageSnoozeLiftedSQL(at, g.back),
-		g.customer, AwaitingReplyScanCap,
+		customer, AwaitingReplyScanCap, direct,
 	}
 	return followUpStatement(awaitingCandidatesSQL(at, sentBy, fmt.Sprintf("$%d", window)), g,
 		fmt.Sprintf(awaitingRepliesSQL, parts...), fmt.Sprintf(awaitingHeardSinceSQL, parts...)), args, nil
@@ -271,7 +282,7 @@ const (
 // may not read decides nothing. A calendar copy asks nobody a question. A
 // thread key is chosen by the sender, so a later message counts only when
 // filed under the same record. Id order only picks which of our two mails waits.
-// Mail that never reached them waits on nobody.
+// Mail that never reached them, or whose own words only close the thread, waits on nobody.
 func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) string {
 	// A chat message statement gates its later rows inline, so a second use of
 	// that gate would plan it twice. A meeting answers mail, not a chat.
@@ -288,6 +299,7 @@ func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) stri
 	   AND NOT ` + calendarCopySQL + `
 	   AND ` + sentByReader + `
 	   AND NOT ` + undeliveredSQL("a") + `
+	   AND a.closes_thread IS NOT TRUE
 	   AND NOT EXISTS (SELECT 1 FROM activity later
 	                    WHERE later.archived_at IS NULL
 	                      AND ` + laterContent + `
@@ -427,7 +439,7 @@ var awaitingHeardSinceSQL = followUpHeardSince + ` AS MATERIALIZED (
 //     addresses, 5. the follow-up window in days, 6. the lookback in days past
 //     it, 7. content gate on later, 8. what counts as contact for later, 9. the
 //     reader, 10. a snooze lifted, 11. the customer arms the reader may read,
-//  12. the cap.
+//  12. the cap, 13. a direct commitment.
 var awaitingRepliesSQL = `
 	SELECT a.id, COALESCE(a.subject, ''), a.occurred_at,
 	       COALESCE((array_agg(wl.contact_id ORDER BY wl.contact_id::text)
@@ -439,8 +451,9 @@ var awaitingRepliesSQL = `
 	       COALESCE((array_agg(wl.deal_id ORDER BY wl.deal_id::text)
 	                 FILTER (WHERE wl.deal_id IS NOT NULL))[1],
 	                '00000000-0000-0000-0000-000000000000'::uuid),
-	       a.occurred_precision
-	  FROM activity a
+	       a.occurred_precision, COALESCE(a.thread_key, ''), bool_or(%[13]s) IS TRUE,
+	       CASE WHEN a.subject LIKE '%% · %%' THEN left(coalesce(a.body,''),2048) ELSE '' END
+      FROM activity a
 	  %[3]s
 	 WHERE ` + awaitingTheirAnswerSQL("$%[1]d", sentByReaderSQL("$%[9]d", "$%[4]d"), "%[7]s", mailKinds) + `
 	   AND a.occurred_at <= $%[1]d::timestamptz - make_interval(days => $%[5]d::int) -- occurred_at raw: an age of whole days
@@ -448,30 +461,14 @@ var awaitingRepliesSQL = `
 	   AND %[2]s
 	   -- Nor any contact since with someone it went to: awaitingHeardSinceSQL.
 	   AND a.id NOT IN (SELECT id FROM ` + followUpHeardSince + `)
-	   -- A customer: a lead, someone at a prospect or customer company, or a
-	   -- record with an open deal or a lead being worked.
-	   AND ` + salesLinkSQL("a", "%[11]s") + `
+	   AND %[11]s
+	   AND NOT EXISTS (SELECT 1 FROM activity_commitment_admission adm
+	                   WHERE adm.source_activity_id=a.id AND adm.outcome='calendar_notice')
 	   AND NOT ` + readerSetAsideSQL("$%[9]d", "%[10]s") + `
 	   AND NOT ` + promiseKeptSQL("$%[9]d") + `
 	 GROUP BY a.id, a.subject, a.occurred_at
 	 ORDER BY a.occurred_at DESC, a.id DESC
 	 LIMIT %[12]d`
-
-// promiseKeptSQL is true when the reader completed a task derived from the
-// mail on alias a and has none of them open. The task stood for the follow-up
-// on the worklist, so completing it completes the reminder too.
-func promiseKeptSQL(reader string) string {
-	derived := `SELECT 1 FROM activity promise
-	    WHERE promise.source_activity_id = a.id AND promise.kind = 'task' AND ` + readersPromiseSQL("promise", reader)
-	return `(EXISTS (` + derived + ` AND promise.is_done) AND NOT EXISTS (` + derived + ` AND NOT promise.is_done))`
-}
-
-// readersPromiseSQL is a live row the reader holds. A task matched to a mail
-// by its source_activity_id is then that mail's promise. The Worklist fold
-// (attention.ownPromise) takes a task by the same terms.
-func readersPromiseSQL(alias, reader string) string {
-	return alias + `.archived_at IS NULL AND ` + alias + `.assignee_id = ` + reader
-}
 
 // threadNeedSQL names each of candidates and the live rows on its thread. A
 // statement gates that set once when its later-message and snooze-lift tests
@@ -480,4 +477,13 @@ func readersPromiseSQL(alias, reader string) string {
 func threadNeedSQL(candidates string) string {
 	return `SELECT c.id FROM ` + candidates + ` c
 	 UNION SELECT t.id FROM ` + candidates + ` c JOIN activity t ON ` + correspondence.ThreadSQL("t", "c") + ` AND t.restricted_at IS NULL`
+}
+
+// promiseKeptSQL is true when the reader completed a task derived from the
+// mail on alias a and has none of them open. The task stood for the follow-up
+// on the worklist, so completing it completes the reminder too.
+func promiseKeptSQL(reader string) string {
+	derived := `SELECT 1 FROM activity promise
+	    WHERE promise.restricted_at IS NULL AND promise.source_activity_id = a.id AND promise.kind = 'task' AND ` + readersPromiseSQL("promise", reader)
+	return `(EXISTS (` + derived + ` AND promise.is_done) AND NOT EXISTS (` + derived + ` AND NOT promise.is_done))`
 }

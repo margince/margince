@@ -1,3 +1,4 @@
+import type { BriefMeeting } from "../../components/meetingbrief/facts";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -108,7 +109,7 @@ export function ContactTabPanel({
   tab: ContactTab;
   contactId: string;
   view: Contact360;
-  onBriefMeeting: (activityId: string) => void;
+  onBriefMeeting: BriefMeeting;
   /** Opens one message in the record's drawer, which the page owns. */
   onOpenEmail?: (activityId: string) => void;
   // The page's one action loop, which every moment action opens through. It

@@ -46,19 +46,20 @@ WITH gone AS (
     DELETE FROM home_day_version_everyone e
      WHERE e.backend <> 0
        AND NOT EXISTS (SELECT 1 FROM pg_stat_activity a WHERE a.pid = e.backend)
- RETURNING e.version
+ RETURNING e.version, e.access_version
 ), folded AS (
-    SELECT sum(version) AS version FROM gone HAVING count(*) > 0
+    SELECT sum(version) AS version, sum(access_version) AS access_version FROM gone HAVING count(*) > 0
 )
-INSERT INTO home_day_version_everyone (backend, version)
-SELECT 0, version FROM folded
+INSERT INTO home_day_version_everyone (backend, version, access_version)
+SELECT 0, version, access_version FROM folded
 ON CONFLICT (backend)
-DO UPDATE SET version = home_day_version_everyone.version + EXCLUDED.version, bumped_at = now()`
+DO UPDATE SET version = home_day_version_everyone.version + EXCLUDED.version,
+    access_version = home_day_version_everyone.access_version + EXCLUDED.access_version, bumped_at = now()`
 )
 
 // CompactHomeDayVersion folds the counter rows of backends that no longer run
-// into the base row of their seller, and of everyone. Every sum stays the same,
-// so no held Home tag changes.
+// into the base row of their seller, and of everyone. The sum of every counter
+// column stays the same, so no held Home tag or review access stamp changes.
 func CompactHomeDayVersion(ctx context.Context, pool *pgxpool.Pool) error {
 	for _, statement := range []string{foldHomeDayVersionSQL, foldHomeDayVersionEveryoneSQL} {
 		// pool-exempt: folds the Home day-version counters, bookkeeping no audit row describes; each statement is atomic on its own.

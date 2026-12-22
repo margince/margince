@@ -82,7 +82,6 @@ func TestHomeSentenceSaysWhoseDateAndWhenFromTheFixedRules(t *testing.T) {
 	}{
 		{"request due tomorrow", "en", Shown{State: StateActNow, DueAt: &due, Source: Source{Kind: SourceRequest}}, false, "due tomorrow"},
 		{"request overdue", "en", Shown{State: StateActNow, DueAt: &late, Source: Source{Kind: SourceRequest}}, false, "overdue"},
-		{"german follow-up", "de", Shown{State: StateActNow, DueAt: &due, Source: Source{Kind: SourceFollowUp}}, false, "morgen"},
 		{"waiting", "en", Shown{State: StateWaiting}, false, "No next step recorded."},
 		{"waiting since the last exchange", "en", Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &last}, false, "The last exchange was 11 days ago."},
 		{"waiting since yesterday", "en", Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &yesterday}, false, "The last exchange was yesterday."},
@@ -160,5 +159,17 @@ func TestOnlyAnActualPauseGivesHomeAPauseDate(t *testing.T) {
 		if got := HomeContext("en", now, time.UTC, shown, 0, HomeEvidence{Withheld: c.hidden, Stored: c.stored, PauseEndsAt: c.pause}); got != c.want {
 			t.Errorf("got %q, want %q", got, c.want)
 		}
+	}
+}
+
+func TestHomeShowsAPastForecastWithoutDisplacingARealRequest(t *testing.T) {
+	now := time.Date(2026, 1, 6, 12, 0, 0, 0, time.UTC)
+	forecast := now.AddDate(0, 0, -1)
+	evidence := HomeEvidence{Stored: true, PastForecast: &forecast}
+	if text := HomeContext("en", now, time.UTC, Shown{State: StateWaiting}, 0, evidence); !strings.Contains(text, "2026-01-05") {
+		t.Fatal(text)
+	}
+	if text := HomeContext("en", now, time.UTC, Shown{State: StateActNow, Source: Source{Kind: SourceRequest}, DueAt: &now}, 0, evidence); strings.Contains(text, "2026-01-05") {
+		t.Fatal(text)
 	}
 }

@@ -2,13 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { en } from "../../i18n/en";
 import { OpenSourceProvider } from "../../lib/opensource";
@@ -115,17 +109,9 @@ test("a reminder an automation wrote says which one and what it asks", async () 
     await screen.findByText(en["tasks.origin.no_activity_reminder"]),
   ).toBeTruthy();
   expect(screen.getByText(en["worklist.why.title"])).toBeTruthy();
-  const reasons = screen.getByRole("list", {
-    name: en["worklist.why.reasons"],
-  });
   expect(
-    within(reasons)
-      .getAllByRole("listitem")
-      .map((reason) => reason.textContent),
-  ).toEqual([
-    en["worklist.because.due_today"],
-    en["worklist.because.unassigned"],
-  ]);
+    screen.getByText(`due today, ${en["worklist.because.unassigned"]}`),
+  ).toBeTruthy();
 });
 
 test("the details leave out how the row ranks against the queue", async () => {
@@ -134,14 +120,10 @@ test("the details leave out how the row ranks against the queue", async () => {
     because: [{ kind: "due_today" }, { kind: "material" }, { kind: "routine" }],
   });
 
-  const reasons = await screen.findByRole("list", {
-    name: en["worklist.why.reasons"],
-  });
-  expect(
-    within(reasons)
-      .getAllByRole("listitem")
-      .map((reason) => reason.textContent),
-  ).toEqual([en["worklist.because.due_today"]]);
+  const now = await screen.findByText(en["worklist.why.now"]);
+  expect(now.closest("section")?.querySelector("p")?.textContent).toBe(
+    "due today",
+  );
 });
 
 test("an automation with no family of its own still says it was one", async () => {
@@ -201,10 +183,11 @@ test("an overdue task keeps its reason, since nothing else dates it", async () =
     because: [{ kind: "overdue" }, { kind: "unassigned" }],
   });
 
-  const reasons = await screen.findByRole("list", {
-    name: en["worklist.why.reasons"],
-  });
-  expect(within(reasons).getAllByRole("listitem")).toHaveLength(2);
+  expect(
+    await screen.findByText(
+      `${en["worklist.because.overdue"]}, ${en["worklist.because.unassigned"]}`,
+    ),
+  ).toBeTruthy();
 });
 
 test("a task opened from a record page has no list to explain it", async () => {
@@ -220,9 +203,7 @@ test("a row with no reasons still says what to do", async () => {
   expect(
     await screen.findByText(EXPLANATION.sentences[2]?.text ?? ""),
   ).toBeTruthy();
-  expect(
-    screen.queryByRole("list", { name: en["worklist.why.reasons"] }),
-  ).toBeNull();
+  expect(screen.queryByText(en["worklist.why.now"])).toBeNull();
 });
 
 const REQUEST_REMINDER = {
@@ -249,9 +230,7 @@ test("a reminder Margince cannot check says so and opens our last reply", async 
     (id) => opened.push(id),
   );
 
-  expect(
-    await screen.findByText(en["worklist.ask.task_unchecked"]),
-  ).toBeTruthy();
+  expect(await screen.findByText(en["worklist.ask.task_partial"])).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /^Latest reply sent: / }));
   expect(opened).toEqual(["reply-1"]);
 });
@@ -262,9 +241,7 @@ test("a reminder Margince cannot check names no reply the reader cannot open", a
     request_check: { state: "text_not_checked" },
   });
 
-  expect(
-    await screen.findByText(en["worklist.ask.task_unchecked"]),
-  ).toBeTruthy();
+  expect(await screen.findByText(en["worklist.ask.task_partial"])).toBeTruthy();
   expect(screen.queryByText(/^Latest reply sent: /)).toBeNull();
 });
 
@@ -279,8 +256,30 @@ test("a reminder Margince cannot check keeps its ask outside a heading no recomm
     { ...EXPLANATION, sentences: EXPLANATION.sentences.slice(0, 1) },
   );
 
-  expect(
-    await screen.findByText(en["worklist.ask.task_unchecked"]),
-  ).toBeTruthy();
+  expect(await screen.findByText(en["worklist.ask.task_partial"])).toBeTruthy();
   expect(screen.queryByText(en["worklist.why.todo"])).toBeNull();
+});
+
+test("a partial source has one warning and a named deal link", async () => {
+  openTask(
+    REQUEST_REMINDER,
+    { ...ROW, request_check: { state: "text_not_checked" } },
+    () => {},
+    {
+      ...EXPLANATION,
+      sentences: [
+        {
+          text: "The customer asked for terms.",
+          nature: "fact",
+          evidence: [
+            { entity_type: "deal", entity_id: "deal-1", name: "Acme renewal" },
+          ],
+        },
+      ],
+    },
+  );
+  await screen.findByText(en["worklist.ask.task_partial"]);
+  expect(screen.queryByText(en["worklist.ask.task_unchecked"])).toBeNull();
+  const chip = screen.getByText(/Acme renewal/);
+  expect(chip.closest("button,a")).toBeTruthy();
 });

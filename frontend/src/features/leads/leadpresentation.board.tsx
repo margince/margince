@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { ifMatch, requireVersion } from "../../api/version";
+import { LeadDealReview } from "../../components/leaddealreview";
+import { LeadArrival } from "../../components/leadinquiry";
 import type { ListQuery } from "../../components/listquery";
 import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -11,8 +13,15 @@ import {
   PipelineBoard,
 } from "../../design-system/pipelineboard";
 import { LoadMoreButton } from "../../design-system/querystates";
+import { StatusBadge } from "../../design-system/statusbadge";
 import { formatNumber } from "../../format/format";
+import { isOpenStatus } from "../../format/leadstatus";
 import { translatePlural, useLocale, useT } from "../../i18n";
+import {
+  allowsReplyClock,
+  leadAssessment,
+  unconfirmedReplyScore,
+} from "../../lib/leadassessment";
 import { leadWriteKeys } from "../../lib/leadkeys";
 import { leadIdentityName } from "../../lib/leadname";
 import { originLabelFor, useLeadOrigins } from "../../lib/leadorigins";
@@ -125,6 +134,7 @@ function LeadCard({
 }>) {
   const t = useT();
   const { locale } = useLocale();
+  const assessment = !lead.archived_at && leadAssessment(lead, t);
   const origin = originLabelFor(lead, useLeadOrigins().data);
   // A div with a stretched opener, as the deal card has. A company link inside
   // a button would be invalid markup and would not take its own click.
@@ -144,14 +154,27 @@ function LeadCard({
           </span>
         </span>
       )}
+      <LeadArrival lead={lead} />
       <span className="deal-flags">
-        <span>
-          <span className="sr-only">{t("lead.score")} </span>
-          <LeadScore score={lead.score} />
-        </span>
-        <SlaBadge state={lead.sla_state} />
+        {(!unconfirmedReplyScore(lead) || lead.score_override_reason) && (
+          <span>
+            <span className="sr-only">{t("lead.score")} </span>
+            <LeadScore score={lead.score} />
+          </span>
+        )}
+        {assessment && (
+          <StatusBadge
+            kind={assessment.tone === "danger" ? "failure" : "neutral"}
+            label={assessment.word}
+          />
+        )}
+        {allowsReplyClock(lead) && <SlaBadge state={lead.sla_state} />}
         {lead.title && <span>{lead.title}</span>}
       </span>
+      {assessment && <span className="t-caption">{assessment.driver}</span>}
+      {lead.suggest_deal && (
+        <LeadDealReview lead={lead} className="deal-company-link" />
+      )}
       <span className="deal-flags">
         {origin && <Badge>{origin}</Badge>}
         <span>
@@ -420,13 +443,4 @@ export function LeadBoard({
       )}
     </>
   );
-}
-
-// The open ladder, as the page's open-step predicate reads it.
-export const LEAD_OPEN_STATUSES = ["new", "contacted", "engaged"] as const;
-
-type LeadOpenStatus = (typeof LEAD_OPEN_STATUSES)[number];
-
-export function isOpenStatus(status: Lead["status"]): status is LeadOpenStatus {
-  return status === "new" || status === "contacted" || status === "engaged";
 }

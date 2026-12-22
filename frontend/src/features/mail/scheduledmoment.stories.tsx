@@ -2,8 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
-import { MomentFields, useMomentChoice, ZoneAside } from "./scheduledmoment";
+import {
+  MomentFields,
+  MomentPicker,
+  useMomentChoice,
+  ZoneAside,
+} from "./scheduledmoment";
 import type { ScheduledSend } from "./scheduledqueue";
 
 // A message scheduled in another zone names that moment beside the reader's time.
@@ -50,19 +56,39 @@ export const SameZoneAddsNothing: Story = {
   ),
 };
 
-function MomentPicker() {
-  const choice = useMomentChoice(
-    "Asia/Ho_Chi_Minh",
-    new Date("2026-08-19T09:00:00Z"),
+const NOW = new Date("2026-08-19T09:00:00Z");
+
+function DayAndTime() {
+  const choice = useMomentChoice("Asia/Ho_Chi_Minh", NOW);
+  return (
+    <MomentFields
+      choice={choice}
+      dayLabel={englishCopy["compose.scheduleDate"]}
+      timeLabel={englishCopy["compose.scheduleTime"]}
+    />
   );
-  return <MomentFields choice={choice} dayLabel="Day" timeLabel="Time" />;
 }
 
-/** A new moment is picked as a day and a time. */
+/** A new moment is picked as a day and a time, each under its label. */
 export const PickAMoment: Story = {
   render: () => (
     <StoryProviders>
-      <MomentPicker />
+      <DayAndTime />
+    </StoryProviders>
+  ),
+};
+
+/** The presets under the zone they are read in, then the caller's own way on. */
+export const Presets: Story = {
+  render: () => (
+    <StoryProviders>
+      <div style={{ maxInlineSize: "22rem" }}>
+        <MomentPicker now={NOW} zone="Asia/Ho_Chi_Minh" onPick={() => {}}>
+          <div className="momentpicker-custom">
+            <DayAndTime />
+          </div>
+        </MomentPicker>
+      </div>
     </StoryProviders>
   ),
 };

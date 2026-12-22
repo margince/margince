@@ -260,6 +260,7 @@ function useMemberSelection(
     selected: chosen.selected,
     limit: chosen.limit,
     selectable: (row) => row.archived_at == null,
+    unselectableReason: () => t("bulk.archivedNoBulk"),
     onChange: chosen.onChange,
     label: (row) => t("bulk.selectRow", { name: memberName(row, t) }),
     bar: (

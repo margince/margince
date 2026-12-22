@@ -665,5 +665,61 @@ carol_id="$(contact_id "Carol Wagner" "carol@demo.test")"
 # thread_key makes one, which this API refuses to write.
 ensure_conversation "conversation:quarterly-review" "Quarterly review with Demo GmbH" meeting - 40 "$bob_id" "$carol_id"
 
+# A meeting at a working hour, so upcoming rows do not carry the minute the seed ran.
+iso_meeting() { # iso_meeting <days> <hour>
+  local day
+  day="$(iso_in_days "$1")"
+  printf '%sT%02d:00:00Z' "${day%%T*}" "$2"
+}
+
+# Notes and the canceling party are refused on create, so they ride a PATCH,
+# and only when the row does not hold them yet.
+patch_meeting() { # patch_meeting <subject> <slug> <field> <json-body>
+  local subject="$1" slug="$2" field="$3" patch="$4" row id version status
+  row="$(find_first "/activities?q=$(url_encode "$subject")" '.source_system == "seed" and .source_id == $k' --arg k "$slug")"
+  [[ -n "$row" ]] || fail "meeting $slug is not readable back, so its $field cannot be set"
+  if [[ -n "$(jq -r --arg f "$field" '.[$f] // empty' <<<"$row")" ]]; then
+    return
+  fi
+  id="$(jq -r '.id' <<<"$row")"
+  version="$(jq -r '.version' <<<"$row")"
+  status="$(curl -sS --max-time 30 -o "$workdir/body" -w '%{http_code}' \
+    -X PATCH "$API_BASE/v1/activities/$id" \
+    -H 'Content-Type: application/json' -H "If-Match: $version" \
+    ${SESSION:+--cookie "crm_session=$SESSION"} --data "$patch" || true)"
+  [[ "$status" = "200" ]] || {
+    cat "$workdir/body" >&2
+    fail "PATCH /v1/activities/$id ($slug $field) returned HTTP $status"
+  }
+  echo "  OK: set $field on $slug"
+}
+
+# ensure_meeting <slug> <subject> <days> <hour> <minutes> <status|-> <canceled-by|-> <notes|-> <contact-id>…
+ensure_meeting() {
+  local slug="meeting:$1" subject="$2" days="$3" hour="$4" minutes="$5" mstatus="$6" by="$7" notes="$8" links body
+  shift 8
+  links="$(printf '%s\n' "$@" | jq -R '{entity_type:"contact",entity_id:.}' | jq -s '.')"
+  body="$(jq -n --arg s "$subject" --arg at "$(iso_meeting "$days" "$hour")" --arg key "$slug" \
+    --argjson d "$((minutes * 60))" --argjson l "$links" --arg st "$mstatus" \
+    '{kind:"meeting",subject:$s,occurred_at:$at,duration_seconds:$d,source:"api",
+      source_system:"seed",source_id:$key,links:$l} + (if $st == "-" then {} else {meeting_status:$st} end)')"
+  ensure_activity "meeting \"$subject\"" "$subject" "$slug" "$body"
+  if [[ "$notes" != "-" ]]; then
+    patch_meeting "$subject" "$slug" meeting_notes "$(jq -n --arg n "$notes" '{meeting_notes:$n}')"
+  fi
+  if [[ "$by" != "-" ]]; then
+    patch_meeting "$subject" "$slug" meeting_canceled_by "$(jq -n --arg b "$by" '{meeting_status:"canceled",meeting_canceled_by:$b}')"
+  fi
+}
+
+ensure_meeting kickoff-planning "Project kickoff planning with Demo GmbH" 1 10 45 booked - - "$alice_id" "$bob_id"
+ensure_meeting site-walkthrough "Site walkthrough for the retrofit" 9 14 60 booked - - "$alice_id"
+ensure_meeting scope-review "Scope review with Demo GmbH" -3 11 30 held - \
+  "Agreed the retrofit scope. Bob sends the revised floor plans by Friday; Alice confirms the budget with finance." "$alice_id" "$bob_id"
+ensure_meeting budget-check-in "Budget check-in" -12 15 30 no_show - - "$alice_id"
+ensure_meeting supplier-intro "Supplier introduction call" -20 13 30 canceled them - "$carol_id"
+ensure_meeting contract-review "Contract terms review" -30 9 45 - - - "$alice_id"
+ensure_meeting long-subject "Annual planning workshop covering the retrofit roadmap, procurement milestones, staffing, reporting cadence and handover to operations" 20 10 120 booked - - "$alice_id" "$bob_id" "$carol_id"
+
 echo ""
 echo "seed-dev: DONE — log in at $API_BASE with $ADMIN_EMAIL / $ADMIN_PASSWORD"

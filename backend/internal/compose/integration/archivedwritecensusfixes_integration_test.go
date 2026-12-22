@@ -41,6 +41,8 @@ var censusRequestFixes = map[string]func(b *requestBuilder, req *censusRequest){
 	"recordIntroduction":        toColleague("introduced_user_id"),
 	"shareCompanyContacts":      toColleague("subject_id"),
 	"createRecordGrant":         toColleague("subject_id"),
+	"createRecordLink":          linkBetweenRecords,
+	"createRelationship":        relationshipWithEndpoint,
 	"createSignal":              signalOnLiveCompany,
 	"pinWorklistRow":            worklistRowSource,
 	"unpinWorklistRow":          worklistRowSource,
@@ -60,6 +62,38 @@ var censusRequestFixes = map[string]func(b *requestBuilder, req *censusRequest){
 	"updatePipeline":            billingStageOfPipeline,
 	"recordCallOutcome":         callOutcomeRequest,
 	"undoCallOutcome":           undoCallOutcomeRequest,
+}
+
+func linkBetweenRecords(b *requestBuilder, req *censusRequest) {
+	body := AnyMap{"link_type": "related_to", "from_type": b.kind, "to_type": b.kind}
+	other := "from_id"
+	if b.place.at == other {
+		other = "to_id"
+	}
+	body[b.place.at], body[other] = b.archived, b.liveRecord(b.place.door)
+	req.body = body
+}
+
+// The sampled body fills all six endpoints. Each relationship kind accepts only two.
+func relationshipWithEndpoint(b *requestBuilder, req *censusRequest) {
+	body := AnyMap{"source": "manual", b.place.at: b.archived}
+	switch b.place.at {
+	case "company_id":
+		body["kind"], body["contact_id"] = "employment", b.liveRecord("archiveContact")
+	case "contact_id":
+		body["kind"], body["company_id"] = "employment", b.liveRecord("archiveCompany")
+	case "counterparty_company_id":
+		body["kind"], body["company_id"] = "partner_of", b.liveRecord("archiveCompany")
+	case "counterparty_contact_id":
+		body["kind"], body["contact_id"] = "works_with", b.liveRecord("archiveContact")
+	case "deal_id":
+		body["kind"], body["contact_id"] = "deal_stakeholder", b.liveRecord("archiveContact")
+	case "project_id":
+		body["kind"], body["contact_id"] = "project_stakeholder", b.liveRecord("archiveContact")
+	default:
+		b.t.Fatalf("no relationship for endpoint %s", b.place.at)
+	}
+	req.body = body
 }
 
 // withFields sets fields to the values a valid request holds.

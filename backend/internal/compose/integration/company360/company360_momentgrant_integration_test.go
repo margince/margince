@@ -15,7 +15,8 @@ package company360
 import (
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -24,11 +25,11 @@ import (
 // company360LogReaderPerms is the full account rep with the one grant the card's
 // verb needs taken away, and nothing else changed: whatever the assertions
 // below see is the activity WRITE grant answering, not a narrower page.
-var company360LogReaderPerms = integration.ActivityReadOnly(integration.AccountRepPerms)
+var company360LogReaderPerms = testworkspace.ActivityReadOnly(testworkspace.AccountRepPerms)
 
 func TestTheAccountCardWithholdsItsLogVerbFromAReaderWhoCannotLog(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	companyID := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 
@@ -61,7 +62,7 @@ func TestTheAccountCardWithholdsItsLogVerbFromAReaderWhoCannotLog(t *testing.T) 
 
 	// The control: the same account and the same rung for a rep who may log.
 	// Without it, a card that stopped firing at all would pass everything above.
-	rep := integration.OnSeat(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), principal.SeatFull)
+	rep := testworkspace.OnSeat(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), principal.SeatFull)
 	granted, err := svc.Assemble(rep, companyID)
 	if err != nil {
 		t.Fatalf("assemble for a rep who may log: %v", err)

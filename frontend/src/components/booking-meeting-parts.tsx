@@ -57,7 +57,7 @@ export function InvitationBadge({
       tone={valueFor(STATUS_TONE, status, "default")}
       live={INVITATION_IN_FLIGHT.has(status)}
     >
-      {t(`scheduling.${status}`)}
+      {t(`scheduling.badge.${status}`)}
     </Badge>
   );
 }

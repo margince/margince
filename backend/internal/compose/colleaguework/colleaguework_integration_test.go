@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/introductions"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -42,13 +42,13 @@ var (
 )
 
 type workEnv struct {
-	e      *integration.Env
+	e      *contactenv.Env
 	intros *introductions.Store
 }
 
 func setupWork(t *testing.T) workEnv {
 	t.Helper()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	clock := func() time.Time { return time.Date(2026, 7, 20, 12, 0, 0, 0, time.UTC) }
 	return workEnv{e: e, intros: introductions.NewStore(e.DB(), clock)}
 }

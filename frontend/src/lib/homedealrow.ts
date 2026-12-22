@@ -12,6 +12,7 @@ import { relativeTimeFormat } from "../format/formatters";
 import { formatRelativeTime } from "../format/relativetime";
 import type { Locale, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
+import { looksLikeEmail } from "./emailshape";
 import { recordRoute } from "./entity";
 import type { HomeDealRow, HomeDealState } from "./homedeals";
 import { routeHash } from "./router";
@@ -62,7 +63,22 @@ export const stateWord = (state: string, t: Translator): string => {
   return key ? t(key) : "";
 };
 
-const firstName = (name: string | undefined) => name?.split(" ")[0] ?? "";
+function labelName(label?: string | null) {
+  return label && !looksLikeEmail(label) ? label.trim() : undefined;
+}
+
+const firstName = (name: string | undefined) =>
+  labelName(name)?.split(" ")[0] ?? "";
+
+function sourceName(row: HomeDealRow) {
+  const party = row.source.party;
+  return (
+    labelName(party?.name) ||
+    (party?.id && party.id === row.contact?.id
+      ? labelName(row.contact.name)
+      : undefined)
+  );
+}
 
 /** The day or the clock a due time reads as: "11:00", "today", "15 Dec". */
 export function whenText(
@@ -93,7 +109,7 @@ export function dueText(row: HomeDealRow, words: RowWords): string | undefined {
   const when = whenText(due.at, due.has_time, words);
   const { t } = words;
   if (due.owner === "buyer") {
-    const who = firstName(row.source.party?.name);
+    const who = firstName(sourceName(row));
     if (due.window_passed) {
       return who
         ? t("home.due.windowPassed", { name: who, when })
@@ -157,9 +173,8 @@ const ACTIVITY_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
 
 function taskSource(source: HomeDealRow["source"], words: RowWords): string {
   const { t } = words;
-  const assigned = source.task_assignee
-    ? t("home.source.assigned", { name: source.task_assignee })
-    : undefined;
+  const name = labelName(source.task_assignee);
+  const assigned = name ? t("home.source.assigned", { name }) : undefined;
   const created = source.at
     ? t("home.source.created", { when: sourceWhen(source.at, words) })
     : undefined;
@@ -195,9 +210,10 @@ export function sourceText(
   const named = NAMED_SOURCE[source.kind];
   const kinds = named && ACTIVITY_SOURCE[source.activity_kind ?? ""];
   const pair = kinds ?? named;
-  const key = pair ? pair[source.party ? 0 : 1] : SOURCE_KIND[source.kind];
+  const name = sourceName(row);
+  const key = pair ? pair[name ? 0 : 1] : SOURCE_KIND[source.kind];
   if (!key) return undefined;
-  const what = t(key, { name: source.party?.name ?? "" });
+  const what = t(key, { name: name ?? "" });
   const when = source.at ? sourceWhen(source.at, words) : "";
   return [what, when].filter(Boolean).join(" · ");
 }
@@ -246,6 +262,17 @@ export function dealSentence(
   row: HomeDealRow,
   t: Translator,
 ): string | undefined {
+  if (!row.sentence.text) return row.source.task_title;
+  // The live due time outlasts the relative date written in the brief.
+  if (
+    row.state === "scheduled" &&
+    row.due &&
+    row.source.kind === "meeting" &&
+    row.sentence.made_by === "rule" &&
+    !row.pause_ends_at &&
+    !row.source.email_excerpt
+  )
+    return undefined;
   if (row.source.email_excerpt && row.sentence.made_by === "rule") {
     const excerpt = t("commitment.quote", { quote: row.source.email_excerpt });
     return row.pause_ends_at ? `${row.sentence.text} · ${excerpt}` : excerpt;
@@ -261,17 +288,31 @@ export function dealSentence(
     row.sentence.made_by === "rule"
   )
     return undefined;
-  return row.pause_ends_at
-    ? [row.source.task_title, row.sentence.text].filter(Boolean).join(" · ")
-    : row.source.task_title || row.sentence.text;
+  const task = row.source.task_title;
+  if (!task || task === row.sentence.text) return row.sentence.text;
+  return row.pause_ends_at || row.sentence.made_by === "model"
+    ? `${task} · ${row.sentence.text}`
+    : task;
+}
+
+function colleagueName(row: HomeDealRow, party: { id: string; name: string }) {
+  const group = row.colleague;
+  return [
+    party,
+    group?.answering,
+    group?.last_contact?.by,
+    group?.holder?.by,
+  ].find((label) => party.id && label?.id === party.id && labelName(label.name))
+    ?.name;
 }
 
 export function ownerText(row: HomeDealRow, t: Translator): string | undefined {
   if (readersOwn(row)) return undefined;
   const owner = row.colleague?.answering;
   if (!owner) return t("home.colleague.unowned");
-  return owner.name
-    ? t("home.colleague.owner", { name: owner.name })
+  const name = colleagueName(row, owner);
+  return name
+    ? t("home.colleague.owner", { name })
     : t("home.colleague.ownerUnnamed");
 }
 
@@ -296,7 +337,7 @@ export function exchangeNotes(
     notes.push({
       tone: "info",
       text: t(CONTACT_KIND[last.kind] ?? "home.colleague.contacted", {
-        name: last.by.name,
+        name: colleagueName(row, last.by) ?? t("deal.facts.colleague"),
         when: formatRelativeTime(last.at, locale, new Date(now)),
       }),
     });
@@ -306,7 +347,7 @@ export function exchangeNotes(
     notes.push({
       tone: "info",
       text: t("home.colleague.holder", {
-        name: holder.by.name,
+        name: colleagueName(row, holder.by) ?? t("magic.by.colleague"),
         when: formatRelativeTime(holder.at, locale, new Date(now)),
       }),
     });
@@ -338,17 +379,9 @@ export function heldText(
   { t }: RowWords,
 ): string | undefined {
   if (!readersOwn(row)) return undefined;
-  if (row.pause_ends_at) return undefined;
+  if (row.pause_ends_at || row.private_check) return undefined;
   if (consentUnread(row)) return t("home.held.consentUnread");
-  if (!row.action) {
-    const contact = row.contact;
-    if (!contact || (!contact.call.permitted && !contact.email.permitted)) {
-      return contact
-        ? t("home.held.noChannel", { name: firstName(contact.name) })
-        : t("home.held.noChannelAnon");
-    }
-    return undefined;
-  }
+  if (!row.action) return undefined;
   const kind = row.action.kind;
   const channel =
     kind === "call" || kind === "email" ? row.contact?.[kind] : undefined;
@@ -380,7 +413,7 @@ export function actionText(
   }
   const key = ACTION_WORD[action.kind];
   if (!key) return action.label.verb;
-  const name = firstName(action.label.object ?? row.contact?.name);
+  const name = firstName(action.label.object?.trim() || row.contact?.name);
   if (row.due?.window_passed && action.kind === "email") {
     return name
       ? t("home.action.newTime", { name })

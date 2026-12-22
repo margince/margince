@@ -93,8 +93,8 @@ function companyTabCounts(
   return counts;
 }
 
-// The tab holds both lists, so its figure is their sum, and only while both
-// are whole. One cut-short list makes the sum a floor, not a count.
+// The tab's figure sums open deals, won deals and projects while each list is
+// whole. A cut-short or missing list gives no number.
 function dealsAndProjectsCount(view: Company360View): number | undefined {
   const deals = wholeCount(view.deals);
   if (
@@ -104,7 +104,11 @@ function dealsAndProjectsCount(view: Company360View): number | undefined {
   ) {
     return undefined;
   }
-  return deals + view.projects.length;
+  const won = view.deals?.won;
+  if (!won || view.deals?.won_page?.has_more !== false) {
+    return undefined;
+  }
+  return deals + won.length + view.projects.length;
 }
 
 function companyTabsFor(

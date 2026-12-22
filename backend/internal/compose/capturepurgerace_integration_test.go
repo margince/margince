@@ -5,10 +5,8 @@
 
 package compose
 
-// A colleague files a tag, a list membership or a note on a contact while a
-// sender purge is deciding about it. Whichever commits first wins: work that
-// lands first keeps the contact, and work that comes second finds it gone.
-// Never both, which would erase a record somebody had just worked on.
+// Work committed before the purge keeps the contact. Once the purge
+// holds the lock, no new work may land on the scrubbed contact.
 
 import (
 	"context"
@@ -28,14 +26,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// colleagueWork is one piece of work on a contact. write puts it there inside
-// tx through the production writer, and landed reports whether it is there.
 type colleagueWork struct {
-	write  func(ctx context.Context, tx pgx.Tx, contact ids.UUID) error
-	landed func(t *testing.T) bool
+	afterScrub error
+	write      func(ctx context.Context, tx pgx.Tx, contact ids.UUID) error
+	landed     func(t *testing.T) bool
 }
 
-// colleagueWorkKinds prepares each kind of work the purge's recheck reads.
 var colleagueWorkKinds = map[string]func(t *testing.T, e *integration.Env, contact ids.UUID) colleagueWork{
 	"a tag": func(t *testing.T, e *integration.Env, contact ids.UUID) colleagueWork {
 		store := collections.NewStore(e.DB())
@@ -44,6 +40,7 @@ var colleagueWorkKinds = map[string]func(t *testing.T, e *integration.Env, conta
 			t.Fatalf("creating the tag: %v", err)
 		}
 		return colleagueWork{
+			afterScrub: apperrors.ErrArchived,
 			write: func(ctx context.Context, tx pgx.Tx, contact ids.UUID) error {
 				_, err := store.ApplyTagTx(ctx, tx, tag.ID, "contact", contact)
 				return err
@@ -60,6 +57,7 @@ var colleagueWorkKinds = map[string]func(t *testing.T, e *integration.Env, conta
 			t.Fatalf("creating the list: %v", err)
 		}
 		return colleagueWork{
+			afterScrub: apperrors.ErrArchived,
 			write: func(ctx context.Context, tx pgx.Tx, contact ids.UUID) error {
 				_, err := store.AddMemberTx(ctx, tx, list.ID,
 					collections.MemberChange{EntityType: "contact", EntityID: contact, Reason: collections.ReasonChosen})
@@ -72,6 +70,7 @@ var colleagueWorkKinds = map[string]func(t *testing.T, e *integration.Env, conta
 	},
 	"a note": func(t *testing.T, e *integration.Env, contact ids.UUID) colleagueWork {
 		return colleagueWork{
+			afterScrub: apperrors.ErrArchived,
 			write: func(ctx context.Context, tx pgx.Tx, contact ids.UUID) error {
 				body := "Rückruf vereinbart"
 				_, _, err := e.Activities.LogActivityTx(ctx, tx, activities.LogActivityInput{
@@ -157,9 +156,6 @@ func TestASenderPurgeWaitsForWorkInFlightAndKeepsTheContact(t *testing.T) {
 	}
 }
 
-// The purge has decided and is scrubbing when the colleague writes. The write
-// waits for the scrub, then finds the contact gone: it is refused, or it leaves
-// the contact out.
 func TestWorkWrittenDuringASenderPurgesScrubWaitsAndMissesTheContact(t *testing.T) {
 	t.Parallel()
 	for name, prepare := range colleagueWorkKinds {
@@ -204,8 +200,8 @@ func TestWorkWrittenDuringASenderPurgesScrubWaitsAndMissesTheContact(t *testing.
 				t.Fatalf("anonymised %d (err=%v), want 1: nothing had worked on the contact when the purge decided",
 					anonymised, err)
 			}
-			if err := within(t, written); err != nil && !errors.Is(err, apperrors.ErrNotFound) {
-				t.Fatalf("writing %s after the scrub answered %v, want success or not found", name, err)
+			if err := within(t, written); !errors.Is(err, work.afterScrub) {
+				t.Fatalf("writing %s after the scrub answered %v, want %v", name, err, work.afterScrub)
 			}
 			if work.landed(t) {
 				t.Fatalf("%s landed on a contact the purge had already anonymised", name)

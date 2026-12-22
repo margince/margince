@@ -22,7 +22,8 @@ import (
 	"time"
 
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -32,10 +33,10 @@ import (
 
 func TestCompanyViewAckIsMonotonicAndPerUser(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep1 := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep1 := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	first, err := svc.Acknowledge(rep1, company)
 	if err != nil {
@@ -60,7 +61,7 @@ func TestCompanyViewAckIsMonotonicAndPerUser(t *testing.T) {
 
 	// Rep2 shares Rep1's team and can read the same account, but has never
 	// visited it: the baseline is per user, not per record.
-	rep2 := e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep2 := e.As(e.Rep2, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	view, err := svc.Assemble(rep2, company)
 	if err != nil {
 		t.Fatalf("assemble as the second rep: %v", err)
@@ -78,10 +79,10 @@ func TestCompanyViewAckIsMonotonicAndPerUser(t *testing.T) {
 // or the "what changed" answer destroys itself on first sight.
 func TestCompany360DoesNotAdvanceTheVisitBaseline(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	if _, err := svc.Assemble(rep, company); err != nil {
 		t.Fatalf("assemble: %v", err)
@@ -109,14 +110,14 @@ func TestCompany360DoesNotAdvanceTheVisitBaseline(t *testing.T) {
 // point of a briefing that says what is waiting.
 func TestCompany360RefusesTheVisitBaselineToAnAgentAndStillShowsWhatIsWaiting(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 
-	if _, err := svc.Acknowledge(integration.AgentWithCompanyRead(e), company); !errors.Is(err, apperrors.ErrPermissionDenied) {
+	if _, err := svc.Acknowledge(testworkspace.AgentWithCompanyRead(&e.Fixture), company); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("agent acknowledgment → %v, want ErrPermissionDenied", err)
 	}
-	view, err := svc.Assemble(integration.AgentWithCompanyRead(e), company)
+	view, err := svc.Assemble(testworkspace.AgentWithCompanyRead(&e.Fixture), company)
 	if err != nil {
 		t.Fatalf("assemble as an agent: %v", err)
 	}
@@ -134,14 +135,14 @@ func TestCompany360RefusesTheVisitBaselineToAnAgentAndStillShowsWhatIsWaiting(t 
 // counting the deal's creation — so it is seeded both ways.
 func TestCompany360CountsWhatChangedSinceTheAcknowledgedVisit(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
-	pipeline, stage, won := integration.DealFixture(t, e)
+	pipeline, stage, won := recordfixture.DealFixture(t, e)
 	// A REAL seeded user, not e.Admin()'s synthetic one: the baseline row
 	// carries a composite foreign key to app_user, so only a user that
 	// exists can acknowledge a visit.
-	admin := e.As(e.Rep1, nil, integration.AdminPerms)
+	admin := e.As(e.Rep1, nil, testworkspace.AdminPerms)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 
 	// A deal created and an activity logged BEFORE the visit: neither is news.
@@ -151,7 +152,7 @@ func TestCompany360CountsWhatChangedSinceTheAcknowledgedVisit(t *testing.T) {
 	// accident rather than by design.
 	before := e.SeedDeal(t, "Old deal", pipeline, stage, &e.Rep1)
 	e.WsExec(t, `UPDATE deal SET company_id = $2 WHERE id = $1`, before, company.UUID)
-	old := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, created_at, source, captured_by)
+	old := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, created_at, source, captured_by)
 		VALUES ($1, 'note', 'before the visit', '2026-05-01T09:00:00Z', '2026-05-01T09:00:00Z', 'manual', 'human:x')`)
 	e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, company_id)
 		VALUES ($1, 'company', $2)`, old, company.UUID)
@@ -162,13 +163,13 @@ func TestCompany360CountsWhatChangedSinceTheAcknowledgedVisit(t *testing.T) {
 
 	// Now: one new activity, one real stage move, and one NEW deal — whose
 	// creation writes a first-stage history row that must not count as a move.
-	fresh := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, created_at, source, captured_by)
+	fresh := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, created_at, source, captured_by)
 		VALUES ($1, 'note', 'after the visit', '2026-06-15T09:00:00Z', '2026-06-15T09:00:00Z', 'manual', 'human:x')`)
 	e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, company_id)
 		VALUES ($1, 'company', $2)`, fresh, company.UUID)
 	created := e.SeedDeal(t, "Brand new deal", pipeline, stage, &e.Rep1)
 	e.WsExec(t, `UPDATE deal SET company_id = $2 WHERE id = $1`, created, company.UUID)
-	if _, err := e.Deals.AdvanceDeal(admin, ids.From[ids.DealKind](before), deals.AdvanceDealInput{ToStageID: won, WonWithoutContractReason: integration.WonByImport()}); err != nil {
+	if _, err := e.Deals.AdvanceDeal(admin, ids.From[ids.DealKind](before), deals.AdvanceDealInput{ToStageID: won, WonWithoutContractReason: recordfixture.WonByImport()}); err != nil {
 		t.Fatalf("advancing the old deal: %v", err)
 	}
 
@@ -200,11 +201,11 @@ func TestCompany360CountsWhatChangedSinceTheAcknowledgedVisit(t *testing.T) {
 // the account gets the whole history counted, against a null baseline.
 func TestCompany360CountsTheWholeHistoryOnAFirstVisit(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	logged := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+	logged := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'note', 'first contact', now(), 'manual', 'human:x')`)
 	e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, company_id)
 		VALUES ($1, 'company', $2)`, logged, company.UUID)

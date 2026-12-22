@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -33,7 +33,7 @@ import (
 
 // readersOf answers which seats can read one activity's content through the
 // real visibility gate.
-func readersOf(t *testing.T, e *integration.SearchEnv, activity ids.UUID) []ids.UUID {
+func readersOf(t *testing.T, e *testworkspace.TwoTeams, activity ids.UUID) []ids.UUID {
 	t.Helper()
 	seats := map[ids.UUID][]ids.UUID{
 		e.Rep1: {e.Team1}, e.Rep3: {e.Team2},
@@ -78,7 +78,7 @@ func TestAChatMessageFollowsItsContactsSharingExactlyAsMailDoes(t *testing.T) {
 // chatSeatFor gives the chat account its seat under one posture. A team seat is
 // read by a team of the mail's owner alone. Until the contact is shared, the
 // seat and the owner's mail then have the same readers.
-func chatSeatFor(t *testing.T, e *integration.SearchEnv, posture string, team bool) ids.UUID {
+func chatSeatFor(t *testing.T, e *testworkspace.TwoTeams, posture string, team bool) ids.UUID {
 	t.Helper()
 	var seat ids.UUID
 	admin := principal.WithCorrelationID(e.Admin(), ids.NewV7())
@@ -110,7 +110,7 @@ func chatSeatFor(t *testing.T, e *integration.SearchEnv, posture string, team bo
 // contact, under one seat posture. The contact is private to its owner.
 type chatFixture struct {
 	env     captureEnv
-	e       *integration.SearchEnv
+	e       *testworkspace.TwoTeams
 	mail    ids.UUID
 	contact ids.ContactID
 	binding connector.ChatBinding
@@ -161,7 +161,7 @@ func newChatFixture(t *testing.T, posture string, team bool) chatFixture {
 	ctx := connectorSeatCtx(e)
 	if team {
 		binding.Ownership, binding.OwnerUserID = connector.ChatOwnedByWorkspace, ids.Nil
-		ctx = workspaceConnectorCtx(e)
+		ctx = workspaceConnectorCtx()
 	}
 	return chatFixture{env: env, e: e, mail: mail, contact: contact, binding: binding, ctx: ctx}
 }
@@ -219,7 +219,7 @@ func chatFollowsContactSharing(t *testing.T, posture string, team bool) {
 
 // ownerOf is the member whose mail and chat the fixture holds, acting through
 // the contact and activity writers.
-func ownerOf(e *integration.SearchEnv) context.Context {
+func ownerOf(e *testworkspace.TwoTeams) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -235,7 +235,7 @@ func ownerOf(e *integration.SearchEnv) context.Context {
 
 // connectorSeatCtx is the connector principal the chat ingest runs as, acting
 // for the seat that owns the connection.
-func connectorSeatCtx(e *integration.SearchEnv) context.Context {
+func connectorSeatCtx(e *testworkspace.TwoTeams) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -253,7 +253,7 @@ func connectorSeatCtx(e *integration.SearchEnv) context.Context {
 
 // workspaceConnectorCtx is the connector principal the chat ingest runs as for a
 // company account: it acts for no member.
-func workspaceConnectorCtx(e *integration.SearchEnv) context.Context {
+func workspaceConnectorCtx() context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{

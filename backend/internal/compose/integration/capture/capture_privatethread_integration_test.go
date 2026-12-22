@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -27,7 +27,7 @@ import (
 
 // seedPersonalThread lands the verdict row the classifier writes for a thread it
 // judged to be the mailbox owner's own life.
-func seedPersonalThread(t *testing.T, e *integration.SearchEnv, user ids.UUID, threadKey string, seen []string) {
+func seedPersonalThread(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, threadKey string, seen []string) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		// The capture pass opens the row; the classifier answers it. Upsert so
@@ -205,7 +205,7 @@ func TestAStrangerCannotBorrowSomebodyElsesPrivateThread(t *testing.T) {
 
 // readPrivacyOfCapture answers whether the ladder read one captured message as
 // belonging to a private conversation, by the trace reason it recorded.
-func readPrivacyOfCapture(t *testing.T, e *integration.SearchEnv, sourceID string) (bool, error) {
+func readPrivacyOfCapture(t *testing.T, e *testworkspace.TwoTeams, sourceID string) (bool, error) {
 	t.Helper()
 	var private bool
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

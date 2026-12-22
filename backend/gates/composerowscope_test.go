@@ -5,25 +5,10 @@
 
 package gates
 
-// A returned record reference is a read. Compose joins row-scoped records
-// across modules, so references inherit current access rather than access at
-// write time. The module RBAC gate holds object grants; this census holds
-// compose's row scope.
-//
-// What the gate asks, in three derived steps:
-//
-//   - the row-scoped VOCABULARY is read out of platform/auth's own
-//     ownerScopedTables, so a table that becomes row-scoped widens this census
-//     without anyone remembering to;
-//   - the SITES are every SQL select list in the tier naming a `<table>_id`
-//     column for one of those tables, resolved out of the string literals
-//     themselves — a new read model inherits the obligation — minus the reads
-//     that only re-key ids the caller passed IN (boundToCallerArgument);
-//   - the OBLIGATION is that the enclosing function transitively reaches a
-//     row-scope spelling. Object admission (auth.Require) deliberately does not
-//     count: both halves of #632 passed auth.Require(ctx, "deal", ActionRead)
-//     and served a deal the caller could not open, so a gate that accepted it
-//     would have read green over the defect it was written for.
+// Returning a stored reference checks the reader's current scope. An object
+// grant alone cannot tell whether the reader may open that particular row.
+// The census derives scoped tables from auth and follows each SELECT back
+// to the enclosing function's scope checks. It excludes IDs the caller supplied.
 
 import (
 	"go/ast"
@@ -55,6 +40,8 @@ const (
 
 // unscopedReferenceReads names the authority used instead of row scope, keyed by package and function.
 var unscopedReferenceReads = gatekit.Waive(map[string]string{
+	"internal/compose:evidencedCompanyIDs":            "the meeting evidence read hands back company ids only to attentionNames.Labels, which applies the reader's company grant and row scope before any name is shown, used or restricted on",
+	"internal/compose:linkedRecordIDs":                "the deal and contact ids a meeting is filed on go only to attentionNames.Labels, which applies the reader's grants and row scope before any name reaches the model",
 	"internal/compose/dealseats:readDeal":             "system event routing under the deal seats consumer's system principal (system:deal_seats) reads one deal's company, owner and description to decide whom its own records name. It serves no record to a human; each seat it writes goes through the owning module's writer and gates",
 	"internal/compose/dealseats:dealsOf":              "system event routing reads the deal ids an activity is filed on, so the seat consumer can fill those deals. Only ids leave the query, to the writer",
 	"internal/compose/dealseats:participants":         "the contact ids at the deal's company who took part in a workspace-visible activity filed on the deal, read under the deal seats consumer's system principal (system:deal_seats). Only ids leave, into the stakeholder writer, which re-asks the deal's write gate",
@@ -207,7 +194,7 @@ var rowScopeSpellings = map[string]bool{
 	"ScopeClause": true, "ScopeClauseFor": true,
 	"OwnerPredicate": true, "VisiblePredicate": true,
 	"EnsureVisible": true, "EnsureVisibleLive": true, "EnsureVisibleExisting": true, "EnsureVisibleForSubjectRights": true,
-	"EnsureLinkTarget": true, "EnsureAttachTarget": true,
+	"HoldLiveAnchor": true, "EnsureLinkTarget": true, "EnsureAttachTarget": true,
 	"VisibleTo": true, "LinkTargetVisibleClause": true, "LinkTargetReadableClause": true,
 	"ActivityDiscoverClause": true, "ActivityContentClause": true, "ActivityMessageContentClause": true,
 	"EnsureActivityVisible": true, "EnsureActivityVisibleLive": true,

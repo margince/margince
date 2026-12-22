@@ -35,6 +35,9 @@ func NewTaskCensus() (*aitasks.Registry, error) {
 		register(ai.SiteKindMultiTurn, task, variant, c)
 	}
 
+	for _, owner := range ownerCases() {
+		oneShot(ai.TaskMailAssessment, owner.site, owner)
+	}
 	oneShot(ai.TaskCaptureClassify, "classify", captureClassifyCases{})
 	oneShot(ai.TaskCaptureClassify, "deal_topic", dealTopicCases{})
 	oneShot(ai.TaskOwedVerdict, "owed", owedVerdictCases{})
@@ -97,9 +100,13 @@ func NewTaskCensus() (*aitasks.Registry, error) {
 	multiTurn(ai.TaskColdStart, "company_message", onboardingCompanyMessageCases{})
 	multiTurn(ai.TaskColdStart, "sitereadmessage", companyReadMessageCases{})
 	multiTurn(ai.TaskColdStart, "acts", onboardingActCases{})
+	registerReviewerSites(register)
+	return r, r.Validate()
+}
+
+func registerReviewerSites(register func(string, ai.Task, string, aitasks.CaseFactory)) {
+	register(ai.SiteKindAgentLoop, ai.TaskHomeReview, homeReviewSpec().Name, homeCases{})
 	for _, agent := range ai.AgentsFor(ai.TaskAgentLoop) {
 		register(ai.SiteKindAgentLoop, ai.TaskAgentLoop, agent.Name, agentLoopCases{agent: agent.Name})
 	}
-
-	return r, r.Validate()
 }

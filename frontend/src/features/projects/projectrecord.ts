@@ -3,7 +3,7 @@
 
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import type { Project } from "./projects.form";
+import type { Project } from "../../components/projectform";
 
 /**
  * One project, whole — for the callers that need more of it than its name.

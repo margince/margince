@@ -85,7 +85,9 @@ const callRow = (
 function englishHomeSentences(): string[] {
   const german = de as Record<string, string>;
   return Object.entries(en as Record<string, string>)
-    .filter(([key]) => key.startsWith("home.") || key.startsWith("brief.queue"))
+    .filter(([key]) =>
+      ["home.", "daily.", "brief.queue"].some((part) => key.startsWith(part)),
+    )
     .filter(([, text]) => text.length >= 8 && !text.includes("{"))
     .filter(([key, text]) => german[key] !== text)
     .map(([, text]) => text);
@@ -140,32 +142,21 @@ it("shows a German seller no English sentence on Home or in the drawer, except t
   });
   const user = userEvent.setup();
   renderGerman(<BriefScreen />);
-  const count = await waitFor(() => {
+  const lead = await waitFor(() => {
     const line = document.getElementById("brief-today");
-    if (!line?.textContent) throw new Error("the count sentence is not drawn");
+    if (!line?.textContent) throw new Error("the lead is not drawn");
     return line;
   });
-  expect(count.textContent).toContain("2 Deals und 1 weitere Aufgabe fällig");
+  expect(lead.textContent).toBe(de["daily.priority.quiet"]);
   expect(document.body.textContent).toContain("Mira wollte:");
   expectNoEnglish(document.body);
+  const article = lead.closest("section");
+  if (!article) throw new Error("the lead is not a section");
   await user.click(
-    await screen.findByRole("button", { name: "Worklist öffnen" }),
+    within(article).getByRole("button", { name: de["home.workThrough"] }),
   );
   expect(await screen.findByText(/\d noch offen/)).toBeTruthy();
   expectNoEnglish(document.body);
-});
-
-it("says the count in the singular for one deal, in German", async () => {
-  stubApi({
-    "GET /home/deals": () => jsonResponse(homeDeals([dealRow("a", "act_now")])),
-  });
-  renderGerman(<BriefScreen />);
-  const line = await waitFor(() => {
-    const el = document.getElementById("brief-today");
-    if (!el?.textContent) throw new Error("the count sentence is not drawn");
-    return el;
-  });
-  expect(line.textContent).toContain("1 Deal");
 });
 
 it("labels the buyer's quotation in the reader's language and never translates it", async () => {
@@ -313,10 +304,10 @@ function leafTexts(): Set<string> {
   return out;
 }
 
-// What the fixture itself supplies: names, titles and figures. They read the
-// same in both languages, and are the only text allowed to match.
+// What the fixture itself supplies (names, titles and figures) and the paper's
+// own name. They read the same in both languages; nothing else may match.
 const FROM_THE_DATA =
-  /^(The sentence for |Deals$|Leads$|Worklist$|Deal |Company |Lead |Vertrag|Mira|Felix|Anna|Jonas|Proposal|[\d\s.,:€$%+\-·]+$)/;
+  /^(The sentence for |Margince Daily$|Deals$|Leads$|Worklist$|Deal |Company |Lead |Vertrag|Mira|Felix|Anna|Jonas|Proposal|[\d\s.,:€$%+\-·]+$)/;
 
 const everyState: HomeDealRow[] = [
   callRow("act_now", {

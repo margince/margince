@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import type { ColumnKind } from "./listtable.sizes";
 
+/** An order in words, each way: a creation date reads "newest first". */
+export type SortWords = Readonly<{ asc: string; desc: string }>;
+
 /** A phone-only column needs a phone place, or it would never be drawn. */
 type PhonePlacement =
   | {
@@ -30,6 +33,13 @@ export type ListColumn<Row> = PhonePlacement & {
   sort?: string;
   /** What the sort orders by, where the header alone does not say it. */
   sortLabel?: string;
+  /** The count line's words for this order, where they say more than "sorted by" the header. */
+  sortWords?: SortWords;
+  /**
+   * The value the server orders by, where the cell can show nothing for a value
+   * that still sorts among the rest. Only null or undefined sorts last.
+   */
+  sortValue?: (row: Row) => string | number | null | undefined;
   /** Right-aligns, and makes the first sort click descending. */
   numeric?: boolean;
   /**
@@ -72,8 +82,13 @@ export type ListSelection<Row> = {
   onChange: (rows: readonly Row[], selected: boolean) => void;
   /** The checkbox's accessible name for a row, e.g. "Select Anna Weber". */
   label: (row: Row) => string;
-  /** Rows the verbs cannot act on carry no checkbox. Default: every row. */
+  /**
+   * Rows the verbs cannot act on carry no checkbox, only its empty slot, so
+   * every name starts on one edge. Default: every row.
+   */
   selectable?: (row: Row) => boolean;
+  /** Why a row has no checkbox: the slot's tip, and the row's description. */
+  unselectableReason?: (row: Row) => string;
   /** The bulk bar: the count and the verbs. Rendered while anything is selected. */
   bar: ReactNode;
   /**

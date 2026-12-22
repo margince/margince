@@ -96,16 +96,21 @@ func (w attentionWaiting) Hidden(
 func (w attentionWaiting) Unanswered(
 	ctx context.Context, asOf time.Time, narrow attention.WaitingFor,
 ) ([]attention.WaitingCustomer, bool, error) {
-	kept, cut, err := w.waitingPages(ctx, asOf, narrow)
-	if err != nil {
-		return nil, false, err
-	}
-	summaries, err := w.emailRows(ctx, kept, asOf)
+	kept, summaries, cut, err := w.unansweredMail(ctx, asOf, narrow)
 	if err != nil {
 		return nil, false, err
 	}
 	rows, err := w.asWaitingCustomers(ctx, kept, summaries)
 	return rows, cut, err
+}
+
+func (w attentionWaiting) unansweredMail(ctx context.Context, asOf time.Time, narrow attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error) {
+	kept, cut, err := w.waitingPages(ctx, asOf, narrow)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	summaries, err := w.emailRows(ctx, kept, asOf)
+	return kept, summaries, cut, err
 }
 
 // asWaitingCustomers carries the module's rows across in the queue's

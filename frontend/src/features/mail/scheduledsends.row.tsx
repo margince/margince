@@ -1,13 +1,32 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useId } from "react";
-import { SendPermission } from "../../components/sendpermission";
-import { Badge, Button, Card } from "../../design-system/atoms";
-import { useToast } from "../../design-system/toast";
 import {
-  formatDateTime,
+  CircleAlert,
+  Globe,
+  SendHorizontal,
+  ShieldAlert,
+  ShieldQuestion,
+  TriangleAlert,
+} from "lucide-react";
+import { type ReactNode, useId } from "react";
+import {
+  decidingRecipient,
+  SendPermission,
+} from "../../components/sendpermission";
+import { Badge, Button } from "../../design-system/atoms";
+import { ErrorLine } from "../../design-system/errorline";
+import type { RowFocusProps } from "../../design-system/listgrid.rowfocus";
+import { PanelRow } from "../../design-system/panel";
+import { Popover } from "../../design-system/popover";
+import { useToast } from "../../design-system/toast";
+import { calendarDay } from "../../format/calendarday";
+import { dateTileParts } from "../../format/datetile";
+import {
+  formatDayMonth,
   formatNumber,
   formatTimeOfDay,
+  formatWeekdayTime,
 } from "../../format/format";
+import { zoneNameAndOffset } from "../../format/timezone";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import {
@@ -21,26 +40,28 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { DirectSendAction } from "./directsendaction";
 import { directSendOutcomeKey } from "./directsendmodal";
 import { ReviewRefusals, useHeldReview } from "./reviewrefusals";
-import { dropsOperatorReason, isEditable } from "./schedulededit";
-import { messageZone, ZoneAside } from "./scheduledmoment";
-import type { ScheduledSend, Status } from "./scheduledqueue";
-import { isParkedRelease, ParkedVerbs } from "./scheduledsends.parked";
-import { type Move, RescheduleMenu } from "./scheduledsends.reschedule";
-import { StatusBadge } from "./scheduledsends.status";
+import { messageZone, otherZone } from "./scheduledmoment";
+import {
+  type QueueTab,
+  type ScheduledSend,
+  STILL_MOVABLE,
+  sendTitle,
+} from "./scheduledqueue";
+import { isParkedRelease } from "./scheduledsends.parked";
+import { RowNote } from "./scheduledsends.parts";
+import type { Move } from "./scheduledsends.reschedule";
+import { SendStatusBadge, statusOf } from "./scheduledsends.status";
 import {
   isStoppedBeforeSending,
   isUndelivered,
-  offersTryAgain,
   UndeliveredLine,
-  UndeliveredVerbs,
 } from "./scheduledsends.undelivered";
+import { RowVerbs } from "./scheduledsends.verbs";
+import { rowMoment } from "./scheduledtimeline";
 import { heldSendReview, isCommunicationReview } from "./sendreview";
 
-// Why a human has to look at it, in the contract's own closed set. Rendered as
-// words because `held_reason` is a wire token and a rep cannot act on
-// `timer_exhausted`.
-// Keyed by the contract's own type, so a reason the contract adds fails the
-// build here until it has words.
+// Why a human has to look at it, in the contract's own closed set. Keyed by the
+// contract's own type, so a reason the contract adds fails the build here.
 const HELD_REASON_LABEL: Record<
   NonNullable<ScheduledSend["held_reason"]>,
   MessageKey
@@ -57,52 +78,8 @@ const HELD_REASON_LABEL: Record<
   recipient_replied: "sched.held.recipientReplied",
 };
 
-// Which statuses the server will still let a rep move or delete. It mirrors
-// the store's own `status IN ('scheduled','held')` predicate, and it is spelled
-// here so a row cannot offer a verb the write is about to refuse.
-const STILL_MOVABLE: ReadonlySet<Status> = new Set<Status>([
-  "scheduled",
-  "held",
-]);
-
-/**
- * One row's moment, in the reader's zone. A message scheduled in another zone
- * also shows its time there, so a rep in Hanoi sees what Berlin was promised.
- *
- * `timeOnly` is for a row under a day heading, where the date is already said.
- */
-function Moment({
-  send,
-  readerZone,
-  timeOnly,
-  labelled,
-}: Readonly<{
-  send: ScheduledSend;
-  readerZone: string;
-  timeOnly: boolean;
-  /** Says what the time is, for a row that is no longer waiting for it. */
-  labelled: boolean;
-}>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const when = timeOnly
-    ? formatTimeOfDay(send.scheduled_at, locale, readerZone)
-    : formatDateTime(send.scheduled_at, locale, readerZone);
-  return (
-    <span className="scheduledsends-moment">
-      {labelled ? t("sched.scheduledFor", { when }) : when}
-      <ZoneAside send={send} readerZone={readerZone} />
-    </span>
-  );
-}
-
-/** What the row is called: the subject, or a channel reply's own name. */
-export function sendTitle(send: ScheduledSend, t: Translator): string {
-  return send.channel_provider ? t("sched.channelReply") : send.subject;
-}
-
 /** The To line, with the rest counted rather than listed. */
-function recipientLine(
+export function recipientLine(
   send: ScheduledSend,
   t: Translator,
   locale: Locale,
@@ -110,12 +87,8 @@ function recipientLine(
   // A channel reply names no address; it answers its conversation.
   if (send.channel_provider) return t("sched.channelReplyTo");
   const [first, ...rest] = send.to;
-  if (!first) {
-    // Required on the wire and non-empty in every path that writes it. Stated
-    // rather than rendered as an empty cell, which reads as a message addressed
-    // to nobody.
-    return t("sched.recipientsUnknown");
-  }
+  // Required on the wire; said rather than drawn as a message to nobody.
+  if (!first) return t("sched.recipientsUnknown");
   return rest.length === 0
     ? first
     : t("sched.recipientsMore", {
@@ -124,54 +97,37 @@ function recipientLine(
       });
 }
 
-/** Why the row's Edit is refused, as one line the button points at. */
-function EditRefusalLine({
+/**
+ * The moment in the zone the message was scheduled in, when that is not the
+ * reader's. The weekday joins the time when that zone's calendar is a day off.
+ */
+function ZoneNote({
   send,
-  id,
-}: Readonly<{ send: ScheduledSend; id: string }>) {
+  readerZone,
+}: Readonly<{ send: ScheduledSend; readerZone: string }>) {
   const t = useT();
-  if (!dropsOperatorReason(send)) {
-    return null;
-  }
+  const { locale } = useLocale();
+  const zone = otherZone(send, readerZone);
+  if (!zone) return null;
+  const at = new Date(send.scheduled_at);
+  const sameDay = calendarDay(at, zone) === calendarDay(at, readerZone);
+  const time = sameDay
+    ? formatTimeOfDay(send.scheduled_at, locale, zone)
+    : formatWeekdayTime(send.scheduled_at, locale, zone);
   return (
-    <span id={id} className="t-caption">
-      {t("sched.editRefused.operatorReason")}
-    </span>
-  );
-}
-
-function EditVerb({
-  send,
-  refusalId,
-  onEdit,
-}: Readonly<{
-  send: ScheduledSend;
-  refusalId: string;
-  onEdit: (send: ScheduledSend) => void;
-}>) {
-  const t = useT();
-  const refused = dropsOperatorReason(send);
-  if (!refused && !isEditable(send)) {
-    return null;
-  }
-  return (
-    <Button
-      variant="ghost"
-      reasonId={refused ? refusalId : undefined}
-      onClick={() => onEdit(send)}
-    >
-      <span aria-hidden>{t("sched.edit")}</span>
-      <span className="sr-only">
-        {t("sched.editFor", { subject: sendTitle(send, t) })}
-      </span>
-    </Button>
+    <RowNote icon={Globe}>
+      {t("sched.zoneNote", {
+        time,
+        zone: zoneNameAndOffset(locale, at, zone),
+      })}
+    </RowNote>
   );
 }
 
 /**
  * The review a held message's refusal opened, for a reader the server lets
- * confirm it. The message is already due, so the row says the sender picks
- * now or a new moment, and tells them what came of it.
+ * confirm it. The message is already due, so the sender picks now or a new
+ * moment, and the toast says what came of it.
  */
 function HeldReview({ send }: Readonly<{ send: ScheduledSend }>) {
   const t = useT();
@@ -186,7 +142,7 @@ function HeldReview({ send }: Readonly<{ send: ScheduledSend }>) {
     return null;
   }
   return (
-    <>
+    <div className="scheduledsends-review">
       <p className="t-caption">{t("sched.held.confirmChoosesWhen")}</p>
       <DirectSendAction
         review={review}
@@ -196,25 +152,27 @@ function HeldReview({ send }: Readonly<{ send: ScheduledSend }>) {
           void queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
         }}
       />
-    </>
+    </div>
   );
 }
 
 /**
- * What a held message needs, said once. The sentence is the hold's own reason.
- * Under it, when a review stands over the refusal, come the recipients, the
- * consent basis and the missing footer details. The exception dialog draws the
- * same review the same way, so the row and the dialog name the same recipients.
+ * Why a held message stopped, said once: the hold's reason, then what the
+ * review under it names. The exception dialog draws the same review.
  */
-function HeldExplanation({
-  send,
-  reasonKey,
-}: Readonly<{ send: ScheduledSend; reasonKey: MessageKey | undefined }>) {
+function HeldExplanation({ send }: Readonly<{ send: ScheduledSend }>) {
   const t = useT();
   const review = useHeldReview(send.review_id);
+  const reasonKey = send.held_reason
+    ? valueFor(HELD_REASON_LABEL, send.held_reason, undefined)
+    : undefined;
   return (
     <>
-      {reasonKey && <p className="scheduledsends-held">{t(reasonKey)}</p>}
+      {reasonKey && (
+        <RowNote icon={TriangleAlert} tone="warning">
+          {t(reasonKey)}
+        </RowNote>
+      )}
       {review.data && isCommunicationReview(review.data) && (
         <ReviewRefusals review={review.data} />
       )}
@@ -222,56 +180,39 @@ function HeldExplanation({
   );
 }
 
-/** Where a message that already fired stands: sent, on its way, or not delivered. */
-export function DeliveryLine({
-  send,
-  readerZone,
-}: Readonly<{ send: ScheduledSend; readerZone: string }>) {
+/** Where a message that already fired stands: on its way, or not delivered. */
+function DeliveryLine({ send }: Readonly<{ send: ScheduledSend }>) {
   const t = useT();
-  const { locale } = useLocale();
-  const openSource = useOpenSource();
-  const copyId = send.activity_id;
+  if (isUndelivered(send)) return <UndeliveredLine send={send} />;
+  if (send.status === "released" && send.delivery_status === "in_progress") {
+    return <RowNote icon={SendHorizontal}>{t("sched.sending")}</RowNote>;
+  }
+  if (send.delivery_status !== "parked") return null;
   return (
-    <>
-      {send.sent_at && (
-        <p className="t-caption">
-          {t("sched.sentAt", {
-            when: formatDateTime(send.sent_at, locale, readerZone),
-          })}
-        </p>
+    <RowNote icon={CircleAlert} tone="warning">
+      {t(
+        deliveryUnconfirmed(send.delivery_reason_code)
+          ? "sched.unconfirmed"
+          : "sched.parked",
+        {
+          outcome: deliveryReasonSentence(
+            t,
+            send.delivery_reason_code,
+            send.channel_provider,
+          ),
+        },
       )}
-      {isUndelivered(send) && <UndeliveredLine send={send} />}
-      {send.status === "released" &&
-        send.delivery_status === "in_progress" &&
-        !isUndelivered(send) && (
-          <p className="t-caption">{t("sched.sending")}</p>
-        )}
-      {send.delivery_status === "parked" && (
-        <p className="scheduledsends-held">
-          {t(
-            deliveryUnconfirmed(send.delivery_reason_code)
-              ? "sched.unconfirmed"
-              : "sched.parked",
-            {
-              outcome: deliveryReasonSentence(
-                t,
-                send.delivery_reason_code,
-                send.channel_provider,
-              ),
-            },
-          )}
-        </p>
+      {isParkedRelease(send) && !send.can_send_again && (
+        <>
+          {" "}
+          <span>{t("sched.noSendAgain")}</span>
+        </>
       )}
-      {copyId && openSource && !isStoppedBeforeSending(send) && (
-        <Button variant="ghost" onClick={() => openSource(copyId)}>
-          {t("sched.openSent")}
-        </Button>
-      )}
-    </>
+    </RowNote>
   );
 }
 
-/** The first line of a message, for a row that says what the message is. */
+/** The first line of a message, so the row says what it is about. */
 function previewOf(body: string | undefined): string | null {
   const line = body
     ?.trim()
@@ -280,106 +221,39 @@ function previewOf(body: string | undefined): string | null {
   return line ? line : null;
 }
 
-/** The badge and the verbs a row offers, which depend on whether it still waits for the sender. */
-function RowSide({
-  send,
-  now,
-  isNext,
-  movePending,
-  refusalId,
-  onMove,
-  onEdit,
-  onDelete,
-}: Readonly<{
-  send: ScheduledSend;
-  now: Date;
-  isNext: boolean;
-  movePending: boolean;
-  refusalId: string;
-  onMove: (move: Move) => void;
-  onEdit: (send: ScheduledSend) => void;
-  onDelete: (send: ScheduledSend) => void;
-}>) {
+/** The subject, which opens the sent copy once there is one. */
+function Subject({ send, id }: Readonly<{ send: ScheduledSend; id: string }>) {
   const t = useT();
+  const openSource = useOpenSource();
+  const title = sendTitle(send, t);
+  const copyId = send.activity_id;
+  if (!copyId || !openSource || isStoppedBeforeSending(send)) {
+    return (
+      <strong id={id} className="scheduledsends-subject">
+        {title}
+      </strong>
+    );
+  }
   return (
-    <div className="scheduledsends-side">
-      {isNext ? (
-        <Badge tone="accent">{t("sched.nextBadge")}</Badge>
-      ) : (
-        send.status !== "scheduled" && <StatusBadge send={send} />
-      )}
-      {isParkedRelease(send) && (
-        <ParkedVerbs
-          send={send}
-          subject={sendTitle(send, t)}
-          onDiscard={onDelete}
-        />
-      )}
-      {offersTryAgain(send) && (
-        <UndeliveredVerbs send={send} subject={sendTitle(send, t)} />
-      )}
-      {STILL_MOVABLE.has(send.status) && (
-        <div className="scheduledsends-verbs">
-          {!send.channel_provider && (
-            <RescheduleMenu
-              send={send}
-              now={now}
-              pending={movePending}
-              onMove={onMove}
-            />
-          )}
-          <EditVerb send={send} refusalId={refusalId} onEdit={onEdit} />
-          {send.status === "held" && !send.channel_provider && (
-            <span className="t-caption">{t("sched.retryNote")}</span>
-          )}
-          <Button variant="danger" onClick={() => onDelete(send)}>
-            <span aria-hidden>{t("sched.delete")}</span>
-            <span className="sr-only">
-              {t("sched.deleteFor", { subject: sendTitle(send, t) })}
-            </span>
-          </Button>
-        </div>
-      )}
-    </div>
+    <Button
+      variant="link"
+      align="start"
+      className="scheduledsends-subject"
+      aria-label={t("sched.openSentFor", { subject: title })}
+      onClick={() => openSource(copyId)}
+    >
+      <span id={id}>{title}</span>
+    </Button>
   );
 }
 
-export function SendRow({
-  send,
-  readerZone,
-  now,
-  timeOnly,
-  isNext,
-  movePending,
-  onMove,
-  onEdit,
-  onDelete,
-}: Readonly<{
-  send: ScheduledSend;
-  readerZone: string;
-  now: Date;
-  timeOnly: boolean;
-  isNext: boolean;
-  movePending: boolean;
-  onMove: (move: Move) => void;
-  onEdit: (send: ScheduledSend) => void;
-  onDelete: (send: ScheduledSend) => void;
-}>) {
+/**
+ * What the engine says about a waiting message now, asked the way the fire
+ * asks. Only a stop is drawn; a check that did not complete is one quiet note.
+ */
+function SendCheck({ send }: Readonly<{ send: ScheduledSend }>) {
   const t = useT();
-  const { locale } = useLocale();
-  const refusalId = useId();
-  const actionable = STILL_MOVABLE.has(send.status);
-  const held = send.status === "held";
-  const fired = !actionable;
-  const heldReasonKey = send.held_reason
-    ? valueFor(HELD_REASON_LABEL, send.held_reason, undefined)
-    : undefined;
-  const preview = previewOf(send.body);
-  // What the engine says about this message now, for a message that will still
-  // go. It is asked the way the fire asks: every addressee, the frozen claim and
-  // the frozen records. So the row cannot say "will send" about a message the
-  // fire then holds. A closed row is not asked: nothing about it will change on
-  // its own, and a verdict on a cancelled message is noise.
+  const waiting = send.status === "scheduled" && !send.channel_provider;
   const permission = useSendPermission({
     recipients: [...send.to, ...(send.cc ?? []), ...(send.bcc ?? [])],
     anchorActivityId: send.anchor_activity_id ?? undefined,
@@ -395,62 +269,155 @@ export function SendRow({
       htmlBody: send.html_body,
       attachmentIds: send.attachments?.map((file) => file.id),
     },
-    enabled: actionable && !held && !send.channel_provider,
+    enabled: waiting,
   });
+  if (!waiting) return null;
+  if (permission.unanswered) {
+    return (
+      <RowNote icon={ShieldQuestion}>{t("sendPermission.unanswered")}</RowNote>
+    );
+  }
+  const { state } = decidingRecipient(permission.preview);
+  if (state !== "unproven" && state !== "refused") return null;
   return (
-    <Card
-      as="li"
-      className={[
-        "scheduledsends-send",
-        isNext && "scheduledsends-send-next",
-        send.status === "held" && "scheduledsends-send-held",
-      ]
-        .filter(Boolean)
-        .join(" ")}
+    <RowNote
+      icon={state === "refused" ? ShieldAlert : ShieldQuestion}
+      tone={state === "refused" ? "warning" : undefined}
     >
-      <Moment
-        send={send}
-        readerZone={readerZone}
-        timeOnly={timeOnly}
-        labelled={held || fired}
-      />
-      <div className="scheduledsends-summary">
-        <strong>{sendTitle(send, t)}</strong>
-        <span className="t-caption">{recipientLine(send, t, locale)}</span>
-        {preview && (
-          <span className="scheduledsends-preview t-caption">{preview}</span>
+      <Popover
+        label={t(
+          state === "refused"
+            ? "sendPermission.refused"
+            : "sendPermission.unproven",
         )}
-        {/* A held message says why on the row rather than in a tooltip, once:
-            the hold's reason, then what the review under it names. The live
-            permission preview is not drawn beside it, because it is asked
-            about the message as it stands now and can say something else. */}
-        {held && <HeldExplanation send={send} reasonKey={heldReasonKey} />}
-        {held && <HeldReview send={send} />}
-        {fired && <DeliveryLine send={send} readerZone={readerZone} />}
-        {actionable && <EditRefusalLine send={send} id={refusalId} />}
-        {/* What the engine says about a waiting message now: whose decision
-            a stop would be, in the words the composer uses. Read-only: the
-            queue moves or deletes a message, and an override belongs where the
-            message is written. */}
-        {actionable && !held && (
-          <SendPermission
-            preview={permission.preview}
-            asking={permission.asking}
-            unanswered={permission.unanswered}
-            namesRecipients
-          />
-        )}
-      </div>
-      <RowSide
-        send={send}
-        now={now}
-        isNext={isNext}
-        movePending={movePending}
-        refusalId={refusalId}
-        onMove={onMove}
-        onEdit={onEdit}
-        onDelete={onDelete}
-      />
-    </Card>
+        width="wide"
+        dialog
+      >
+        {/* Read-only here: an override belongs where the message is written. */}
+        <SendPermission preview={permission.preview} namesRecipients />
+      </Popover>
+    </RowNote>
+  );
+}
+
+type RowProps = Readonly<{
+  send: ScheduledSend;
+  readerZone: string;
+  now: Date;
+  tab: QueueTab;
+  isNext: boolean;
+  movePending: boolean;
+  /** The row just moved here, so it arrives with a short slide. */
+  arrived?: boolean;
+  /** A write on this row the server refused. */
+  error?: unknown;
+  onMove: (move: Move) => void;
+  onEdit: (send: ScheduledSend) => void;
+  onDelete: (send: ScheduledSend) => void;
+  /** The row's leading box, on a tab whose rows can be ticked. */
+  pick?: ReactNode;
+  /** The row's place in the page's key walk. */
+  focus?: RowFocusProps<HTMLLIElement>;
+  onMoveClose?: (moved: boolean) => void;
+}>;
+
+export function SendRow({
+  send,
+  readerZone,
+  now,
+  tab,
+  isNext,
+  movePending,
+  arrived = false,
+  error = null,
+  onMove,
+  onEdit,
+  onDelete,
+  pick,
+  focus,
+  onMoveClose,
+}: RowProps) {
+  const t = useT();
+  const { locale } = useLocale();
+  const timeId = useId();
+  const subjectId = useId();
+  const at = rowMoment(send, tab);
+  // History reads as a log: who it went to, not what it said.
+  const preview = tab === "history" ? null : previewOf(send.body);
+  return (
+    <li
+      data-send={send.id}
+      aria-labelledby={focus ? `${timeId} ${subjectId}` : undefined}
+      {...focus}
+    >
+      <PanelRow
+        record
+        className={[
+          "scheduledsends-send",
+          tab === "history" && "scheduledsends-send-log",
+          arrived && "scheduledsends-send-arrived",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        <span
+          className="scheduledsends-rail"
+          data-dot={isNext ? "next" : (statusOf(send)?.kind ?? "waiting")}
+          aria-hidden="true"
+        />
+        {pick && <span className="scheduledsends-pickcell">{pick}</span>}
+        <time id={timeId} className="scheduledsends-time" dateTime={at}>
+          {tab === "history" ? (
+            <>
+              <span>
+                {dateTileParts(at, locale, readerZone).weekday}{" "}
+                {formatDayMonth(at, locale, readerZone)}
+              </span>
+              <span className="scheduledsends-clock t-caption">
+                {formatTimeOfDay(at, locale, readerZone)}
+              </span>
+            </>
+          ) : (
+            formatTimeOfDay(at, locale, readerZone)
+          )}
+        </time>
+        <div className="scheduledsends-head">
+          <Subject send={send} id={subjectId} />
+          {isNext ? (
+            <Badge tone="accent">{t("sched.nextBadge")}</Badge>
+          ) : (
+            <SendStatusBadge send={send} />
+          )}
+        </div>
+        <p className="scheduledsends-caption t-caption">
+          <span>{recipientLine(send, t, locale)}</span>
+          {preview && (
+            <>
+              {" "}
+              <span aria-hidden="true">·</span> <span>{preview}</span>
+            </>
+          )}
+        </p>
+        <div className="scheduledsends-notes">
+          {STILL_MOVABLE.has(send.status) && (
+            <ZoneNote send={send} readerZone={readerZone} />
+          )}
+          {send.status === "held" && <HeldExplanation send={send} />}
+          {send.status === "held" && <HeldReview send={send} />}
+          <DeliveryLine send={send} />
+          <SendCheck send={send} />
+          <ErrorLine error={error} />
+        </div>
+        <RowVerbs
+          send={send}
+          now={now}
+          movePending={movePending}
+          onMove={onMove}
+          onMoveClose={onMoveClose}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
+      </PanelRow>
+    </li>
   );
 }

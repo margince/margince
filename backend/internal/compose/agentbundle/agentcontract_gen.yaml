@@ -208,7 +208,7 @@ paths:
       description: |-
         Requires data_task:read and each record's content permissions. This operation changes no work.
         Classification review uses the ordinary model check and holds its proposed results for fifteen minutes.
-        Classification pages contain at most 25 records; suggestion and proposal pages contain at most 200.
+        Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ. Suggestion and proposal pages contain at most 200.
         Other pages accept up to 1000 records, but activation also limits the encoded selection to 256 KiB.
         The application reviews 25 records per page.
 
@@ -226,7 +226,15 @@ paths:
               properties:
                 limit: {type: integer, minimum: 1, maximum: 1000}
                 after: {type: string, format: uuid}
-                source: {type: string, enum: [task, approval, suggestion, verdict, settlement], default: task}
+                source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement], default: task}
+                activity_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 25
+                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
+                  items: {type: string, format: uuid}
+                occurred_from: {type: string, format: date-time, description: Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.}
+                occurred_to: {type: string, format: date-time, description: Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.}
       responses:
         '200':
           description: Exact reviewed identities, dispositions and rule version. Use the last identity to read the next page.
@@ -5617,7 +5625,7 @@ paths:
         `deal_id` points that deal at the new project in the same transaction, under the check
         `updateDeal.project_id` takes: the caller must be able to write the deal, and the deal
         must be on the project's company (422 `project_company_mismatch` naming `deal_id`). Only
-        an open deal that names no project is taken (422 `deal_not_open`, `deal_has_project`).
+        an open or won deal that names no project is taken (422 `deal_not_open`, `deal_has_project`).
         A `company_id` that names a company the caller cannot read answers 422 naming `company_id`,
         the same for a missing record and for one hidden by row scope.
 
@@ -6128,6 +6136,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
       description: |-
         Attach a contact to a project with a role (idempotent per contact).
@@ -6191,6 +6200,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /projects/{id}/companies/{company_id}:
     parameters:
@@ -6988,6 +6998,11 @@ paths:
           schema: {type: string}
           description: >-
             One provider conversation. The company view's timeline groups by thread client-side over the page it holds, so a group cut off by that page completes itself through this rather than by widening the page for every account that has no long thread.
+        - name: my_meetings
+          in: query
+          schema: {type: boolean}
+          description: >-
+            Only readable meetings on the signed-in reader's schedule, including internal meetings. Combine with occurred_after and occurred_before for a calendar window.
         - name: occurred_after
           in: query
           schema: {type: string, format: date-time}
@@ -7240,6 +7255,33 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/EmailPresentation'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /activities/{id}/mail-attention:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Activities]
+      operationId: setMailAttention
+      security: [{bearerAuth: []}]
+      summary: Correct the importing reader's private attention category for one email.
+      description: |-
+        Read mail_attention from the email presentation first. Return its digest and version
+        unchanged. Use clear to withdraw a choice and leave the message undecided. A correction
+        never changes access, archives mail, creates work or changes another reader's choice.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SetMailAttentionRequest'}
+      responses:
+        '204': {description: "The reader's private decision was recorded."}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /activities/{id}/audience:
     parameters:
@@ -8112,6 +8154,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /emails:sign-off:
     post:
@@ -9143,8 +9186,15 @@ paths:
       summary: List leads (their OWN list, distinct from contacts; cursor-paginated).
       description: |-
         Leads are segregated by construction: they never appear in /contacts.
-        Without an explicit `sort`, the operational queue is ordered by SLA urgency
-        (breached, at risk, within SLA), then score descending, then oldest first.
+        Without an explicit `sort`, the inbound view orders by latest visible inquiry
+        descending, using creation time when there is no inquiry. For the current
+        owner's list, the personal Home and Worklist order applies before pagination.
+        If that order changes between pages, restart without a cursor on a
+        malformed_cursor field error to avoid missing or repeating leads.
+        Dormant imports follow open work and conversation history. Other views
+        put unanswered inquiries first even without an SLA.
+        A response target puts breached inquiries first, then those at risk.
+        Score descending and oldest first break ties within each band.
         Explicit sort values retain their documented field ordering.
       parameters:
         - name: salutation
@@ -9161,7 +9211,7 @@ paths:
         - $ref: '#/components/parameters/AiWritten'
         - name: status
           in: query
-          schema: {type: string, enum: [new, contacted, engaged, promoted, disqualified]}
+          schema: {type: string, enum: [new, contacted, engaged, promoted, disqualified, dormant]}
         - name: owner_id
           in: query
           schema: {type: string, format: uuid}
@@ -9183,6 +9233,10 @@ paths:
           in: query
           schema: {type: string, enum: [api, automation, capture, import, manual, webform]}
           description: Filter by the channel the lead arrived by. Not the origin; use `origin` to filter by where the lead came from.
+        - name: lead_flow
+          in: query
+          schema: {type: string, enum: [inbound, outbound, unclassified]}
+          description: Filter by how the relationship started. An outbound prospect can still need a reply.
         - name: origin
           in: query
           schema: {type: string}
@@ -9195,6 +9249,12 @@ paths:
           in: query
           schema: {type: integer}
           description: Triage by score.
+        - name: colleague_test
+          in: query
+          schema: {type: boolean}
+          description: |-
+            `false` leaves out the leads a colleague's website form test made, which are nobody's
+            work. `true` returns only those. Omitted returns both.
         - name: industry
           in: query
           schema:
@@ -10989,6 +11049,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
       description: |-
         Take one record off a Shortlist, with an optional note on why.
@@ -26578,7 +26639,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422':
           description: >-
-            `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a value outside the closed vocabulary; `category_not_assertable` when the patch claims a provenance category (`email_attachment`, `message_attachment`) on an uploaded file, which has no arrival to claim.
+            `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a value outside the closed vocabulary; `category_not_assertable` when the patch claims a provenance category (`email_attachment`, `message_attachment`) on an uploaded file, which has no arrival to claim; `file_belongs_to_message` when a patch on a file of an email or chat message carries any field besides `category`, even one that repeats the stored value, so such a patch sends `category` alone.
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -29103,17 +29164,17 @@ components:
     CaptureTraceFiling:
       type: [object, 'null']
       description: >-
-        Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later.
+        Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. For a chat message the decision is how its sender is filed: `renamed`, `link_only` or `held`.
       required: [actor, result]
       properties:
         actor: {type: string}
         hook:
           type: [string, 'null']
-          enum: [parties, deal, null]
+          enum: [parties, deal, counterparty, null]
           description: 'Which hook point, for an extension actor. Absent for `core`.'
         result:
           type: string
-          enum: [linked, none, ambiguous, parties_changed, failed, ignored, moved, retracted]
+          enum: [linked, none, ambiguous, parties_changed, failed, ignored, moved, retracted, renamed, link_only, held]
         reason:
           type: [string, 'null']
           description: >-
@@ -29353,6 +29414,20 @@ components:
           $ref: '#/components/schemas/AiEmbeddingsBinding'
         decisions:
           $ref: '#/components/schemas/AiDecisionsBinding'
+        premium_decisions:
+          $ref: '#/components/schemas/AiDecisionsBinding'
+          description: |-
+            The Premium decision model, asked by the tasks `task_decisions` (or the task contract)
+            puts on the Premium tier. Absent, those tasks go to their ladders. Each decision model
+            answers only its own tasks, never in place of the other.
+        task_decisions:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [default, premium]
+          description: |-
+            A task name to the decision tier that answers it. Only a task that declares a decision
+            form may be named. A task left out keeps the tier its contract declares.
         task_ladders:
           type: object
           additionalProperties:
@@ -30707,6 +30782,54 @@ components:
             it. Absent while the content is withheld, and empty for mail only personal
             mailboxes captured.
           items: {$ref: '#/components/schemas/EmailSharedMailbox'}
+        holders:
+          type: array
+          description: |-
+            Present only while the content is withheld: each mailbox that holds the message back,
+            named, so the reader knows whom to ask. It never says why the message is held, and
+            it names nobody a reader who may not discover the row could find. Empty when no
+            mailbox holds it (a company-wide setting does). `POST /activities/{id}/mail-share-request`
+            asks every holder at once.
+          items: {$ref: '#/components/schemas/EmailHolder'}
+    EmailHolder:
+      type: object
+      description: One mailbox holding a withheld message, and where the caller's request to it stands.
+      required: [kind, left, ask_goes_to, request, can_ask]
+      properties:
+        kind:
+          type: string
+          enum: [member, shared_mailbox]
+        name:
+          type: [string, 'null']
+          description: |-
+            The member's display name, or a shared mailbox's address. Null for a member whose seat
+            was archived: the reader is then told only that a colleague held it.
+        left:
+          type: boolean
+          description: The member has left the company. Always false for a shared mailbox.
+        ask_goes_to:
+          type: string
+          enum: [holder, stand_in, nobody]
+          description: |-
+            Who answers a request. `stand_in` is the colleague who took over a member who left.
+            `nobody` for a shared mailbox, whose readers an administrator sets, for a member who
+            left with nobody taking over, and for a member whose copy no colleague may open.
+        request:
+          type: string
+          enum: [none, asked, declined]
+          description: |-
+            `asked` when the caller has an open request here. `declined` when this holder declined
+            this conversation, for every colleague: it is final until the holder shares it by themselves.
+        asked_at:
+          type: [string, 'null']
+          format: date-time
+          description: When the caller asked. Present with `asked` as the request state.
+        can_ask:
+          type: boolean
+          description: |-
+            Whether `POST /activities/{id}/mail-share-request` would ask this holder for the caller.
+            True only for a seat that can edit, and only where `ask_goes_to` is not `nobody` and
+            `request` is `none`.
     EmailSharedMailbox:
       type: object
       description: A shared mailbox that captured a message, and the team that reads its mail.
@@ -30743,6 +30866,30 @@ components:
         decodes, so its text can never be checked. Automatic work (commitments, requests and their
         settlement, and the events read from a conversation) is read only from a `complete` mail
         body.
+    SetMailAttentionRequest:
+      type: object
+      additionalProperties: false
+      required: [digest, version, category]
+      properties:
+        digest: {type: string, minLength: 64, maxLength: 64, pattern: '^[0-9a-f]{64}$', description: Opaque evidence revision for this reader.}
+        version: {type: integer, format: int64, minimum: 0, description: The reader's current decision version.}
+        category:
+          type: string
+          enum: [work, personal, automation, marketing, spam, noise, clear]
+    MailAttention:
+      type: object
+      additionalProperties: false
+      required: [digest, version, category, reason, origin, fresh, can_correct, requests, promises]
+      properties:
+        digest: {type: string, minLength: 64, maxLength: 64, pattern: '^[0-9a-f]{64}$', description: Opaque evidence revision for this reader.}
+        version: {type: integer, format: int64, minimum: 0, description: The reader's current decision version.}
+        category: {type: string, enum: [work, personal, automation, marketing, spam, noise, unresolved]}
+        origin: {type: string, enum: [machine, human, delegate, unknown]}
+        reason: {type: string, enum: [notice, acknowledgment, decision, uncertain, corrected, cleared]}
+        fresh: {type: boolean}
+        can_correct: {type: boolean}
+        requests: {type: integer, minimum: 0, maximum: 16}
+        promises: {type: integer, minimum: 0, maximum: 16}
     EmailPresentation:
       type: object
       description: |-
@@ -30751,6 +30898,7 @@ components:
         write, so what this says a caller may do is what the caller may do.
       required: [id, lifecycle, occurred_at, occurred_precision, summary, access, version, from, to, cc, bcc, attachments, links, bcc_withheld, can_reply, can_forward, can_relink]
       properties:
+        mail_attention: {$ref: '#/components/schemas/MailAttention'}
         id: {type: string, format: uuid}
         lifecycle:
           type: string
@@ -31987,8 +32135,12 @@ components:
         decision_first: {type: boolean, description: 'The configured decision lane answers this feature before its LLM ladder. A bound lane needs no certification record; each site validates the answer against its own floor.'}
         decision_skip_reason:
           type: string
-          enum: [unbound]
-          description: 'Why a feature that declares a decision form is not answered by the decision lane; absent when it is, and for a feature with no decision form.'
+          enum: [unbound, split_mail_hosts, mail_outside_eu]
+          description: 'Why a feature that declares a decision form is not answered by its decision model; absent when it is, and for a feature with no decision form. unbound: no model sits on its decision tier. split_mail_hosts and mail_outside_eu are mail assessment''s: no tier of its ladder answers at its decision model''s host, or eu_hosted meets a decision vendor with no EU region.'
+        decision_tier:
+          type: string
+          enum: [default, premium]
+          description: 'The decision tier that answers this feature; present on every feature that declares a decision form.'
         decision_candidate:
           $ref: '#/components/schemas/AiRouteCandidate'
         decides: {type: boolean, description: 'The task declares a decision form, so a decision model may answer it first and its decision timeout applies.'}
@@ -32104,7 +32256,7 @@ components:
       properties:
         lane:
           type: string
-          description: 'The lane the binding sits on, named as the router names it: a tier name, `embed` or `decide`.'
+          description: 'The lane the binding sits on, named as the router names it: a tier name, `embed`, `decide` or `decide_premium`.'
         provider: {type: string}
         model: {type: string}
         key_env:
@@ -36076,13 +36228,14 @@ components:
           type: string
           enum: [open, won, lost]
           description: |-
-            Always `open` in the 360's `deals.data`: closed deals are reported by
-            `won_lifetime` and `lost_count`, not listed. The full vocabulary is declared
+            Always `open` in the 360's `deals.data` and always `won` in `deals.won`. Lost
+            deals are reported by `lost_count`, not listed. The full vocabulary is declared
             because this is the deal's own status field, not a filter echo.
         stage_id: {type: [string, 'null'], format: uuid}
         stage_name: {type: [string, 'null']}
         amount: {$ref: '#/components/schemas/Money'}
         expected_close_date: {type: [string, 'null'], format: date}
+        closed_at: {type: [string, 'null'], format: date-time, description: 'When the deal was closed. Set on the rows of `deals.won`, null on an open deal.'}
         stalled: {type: boolean, description: 'No linked activity inside the 60-day stall window, and no booked meeting ahead.'}
         attention: {$ref: '#/components/schemas/Company360WorkAttention'}
     Company360ProjectPhase:
@@ -36119,11 +36272,19 @@ components:
             Present on the company record page, which decorates the row from the account's own tasks and captured commitments. The contact page carries the same project row without it: the question "why does this need a contact" is asked of an account, not of a contact.
     Company360Deals:
       type: object
-      description: The account's open deals plus the two lifetime figures the header needs.
+      description: The account's open deals, its won deals, and the two lifetime figures the header needs.
       required: [data, page, won_lifetime, lost_count]
       properties:
         data: {type: array, items: {$ref: '#/components/schemas/Company360Deal'}}
         page: {$ref: '#/components/schemas/PageInfo'}
+        won:
+          type: array
+          items: {$ref: '#/components/schemas/Company360Deal'}
+          description: The account's won deals, newest close first, under the same row scope and money masks as `data`. Absent on a server that predates this field.
+        won_page: {$ref: '#/components/schemas/PageInfo'}
+        list_openable:
+          type: boolean
+          description: Whether the deals list accepts a filter by this company for the reader. A role that masks `company_id` on some deals is refused that filter, so the page draws no link to it. Absent on a server that predates this field.
         won_lifetime:
           allOf: [{$ref: '#/components/schemas/Money'}]
           description: Every won deal on this account, converted at each deal's frozen close-time rate. Never a live re-conversion.
@@ -38510,7 +38671,8 @@ components:
         proposals:
           type: array
           items: {$ref: '#/components/schemas/DealAdviceProposal'}
-          description: Files the seller sent by mail on this deal that the reader may see, newest first.
+          description: >-
+            Proposals the seller emailed on this deal that the reader may see, newest first, and at most the 25 newest; there is no next page. A file marked Proposal/Offer counts whatever its name and type. A file that still carries the capture's Email attachment mark counts when it is a PDF or office document and its name says proposal, offer or quote, unless the name also says invoice, receipt, newsletter or the like. Any other mark set by hand keeps it off, and so does a name that says only contract.
       additionalProperties: false
     DealAdviceTask:
       type: object
@@ -38666,6 +38828,8 @@ components:
         to send; absent for `none`.
       required: [action, reason, evidence]
       properties:
+        follow_up_move: {$ref: '#/components/schemas/WorklistMove'}
+        task_subject: {type: string}
         recommendation: {$ref: '#/components/schemas/RecommendationReceipt'}
         mail_coverage: {$ref: '#/components/schemas/MailCaptureCoverage'}
         action: {type: string}
@@ -42135,11 +42299,37 @@ components:
         to_user_id: {type: string, format: uuid, description: 'The colleague who takes the work over.'}
     UserHandoverResult:
       type: object
-      required: [moved, left, mail_draft_discarded]
+      required: [moved, left, mail_draft_discarded, left_records, left_records_more]
       properties:
         moved: {$ref: '#/components/schemas/HandoverCounts'}
         left: {$ref: '#/components/schemas/HandoverCounts'}
         mail_draft_discarded: {type: integer, minimum: 0, description: "The member's saved drafts deleted because the receiver already had a draft in the same place."}
+        left_records:
+          type: array
+          maxItems: 50
+          description: |-
+            Records the handover could not move, each with what stayed and why. Only records the
+            caller may read are named. Leads, contacts, companies, deals and responsibilities on
+            companies, deals and projects are listed; the other kinds show in `left` alone.
+          items: {$ref: '#/components/schemas/UserHandoverStayed'}
+        left_records_more: {type: integer, minimum: 0, description: 'How many more records stayed beyond the ones in `left_records`.'}
+    UserHandoverStayed:
+      type: object
+      required: [record_type, record_id, name, reason]
+      properties:
+        record_type: {type: string, enum: [lead, contact, company, deal, project]}
+        record_id: {type: string, format: uuid}
+        name: {type: string, description: The record's own name.}
+        stayed: {type: string, description: 'The responsibility that stayed, such as its role label. Absent when the record itself stayed with the member.'}
+        reason:
+          type: string
+          enum: [receiver_cannot_edit, caller_cannot_edit, role_unavailable, other]
+          description: |-
+            `receiver_cannot_edit`: the receiving colleague may not edit the record.
+            `caller_cannot_edit`: the admin handing over may not edit it.
+            `role_unavailable`: the responsibility's role is turned off or no longer fits the record.
+            `other`: any other refusal; `message` holds the record's own text when there is one.
+        message: {type: string}
     BulkRecordType:
       type: string
       description: |-
@@ -42614,6 +42804,7 @@ components:
       required: [id, name, is_default, position]
       properties:
         billing_asked_from_stage_id: {type: [string, 'null'], format: uuid, description: 'Ask for work start and billing at this open stage and later stages. Null asks only at win.'}
+        deal_name_template: {type: [string, 'null'], maxLength: 120, description: 'Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.'}
         id: {type: string, format: uuid}
         name: {type: string}
         is_default: {type: boolean, default: false, description: At most one default per company.}
@@ -42630,6 +42821,7 @@ components:
       required: [name]
       properties:
         name: {type: string, maxLength: 120}
+        deal_name_template: {type: [string, 'null'], maxLength: 120, description: 'Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.'}
         is_default: {type: boolean, default: false}
         position: {type: integer, default: 0}
         stages:
@@ -42661,6 +42853,7 @@ components:
       type: object
       properties:
         billing_asked_from_stage_id: {type: [string, 'null'], format: uuid, description: 'Ask for work start and billing at this open stage and later stages. Null asks only at win.'}
+        deal_name_template: {type: [string, 'null'], maxLength: 120, description: 'Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company.'}
         name: {type: string, maxLength: 120}
         is_default: {type: boolean}
         position: {type: integer}
@@ -43380,6 +43573,10 @@ components:
           type: boolean
           description: >-
             Whether Write email on this row opens with a recipient filled in: true exactly when `GET /activities/{id}/reply-recipient` answers a non-empty `address` for a call, meeting, note or task. Both are computed by one rule, the one `email_target` states. Always false for an email or a message, which are answered with Reply instead, for an archived row, for a task the product filed itself (`automatic_kind` product), and for a row whose content is withheld from the caller. False for a company target too, which has no single address: the composer asks which of the company's contacts the mail is for.
+        follow_up_move:
+          allOf: [{$ref: '#/components/schemas/WorklistMove'}]
+          readOnly: true
+          description: The current reader's next step for an overnight review.
         task_type:
           allOf: [{$ref: '#/components/schemas/TaskType'}]
           readOnly: true
@@ -43393,8 +43590,25 @@ components:
             Task only. For a `reply` or `reach_out` task, the kind of the activity it follows (`source_activity_id`), so the answer goes back the way the conversation went: a commitment made in a mail is kept by mail. Null for every other type, and for a task with no source of one of these kinds.
         email_target:
           $ref: '#/components/schemas/ActivityEmailTarget'
+        held_conversation_answers:
+          type: array
+          readOnly: true
+          description: |-
+            On an open question to its holder about who may read a conversation filed on a deal, the
+            answers this caller may give. `share` shares the conversation and `keep_private` keeps it
+            closed, both through `setThreadAudience`; each needs a mailbox of the caller's own that
+            imported the conversation. `not_about_deal` is `declineActivityDeal` with `conversation: true`
+            on `source_activity_id` and the deal the task is filed on; it needs the right to change the deal.
+            Absent on every other row and for everyone but the holder.
+          items: {type: string, enum: [share, keep_private, not_about_deal]}
         business_reply:
           $ref: '#/components/schemas/ActivityBusinessReply'
+        follow_up_mail_id:
+          type: [string, 'null']
+          format: uuid
+          readOnly: true
+          description: >-
+            Task only. The sent mail a follow-up task from the overnight review can draft its reply on. Present only while that mail is still the newest one the reader may read in its thread, no reply the reader may read has answered it, and it is filed on the task's deal. A later reply the reader may not read does not count. Absent for a source that is not a mail, a mail with a reply the reader may read, one refiled on another deal, an archived or restricted one, and one the reader may not read. A client drafts the follow-up as a reply on this mail when it is present, and otherwise as a new mail on the task's deal.
         source:
           type: string
           description: >-
@@ -44053,6 +44267,13 @@ components:
           type: string
           format: uuid
           description: The deal the message is not about. Leave it out to answer "none of them".
+        conversation:
+          type: boolean
+          description: |-
+            With `deal_id`, the whole conversation of the message is not about the deal. Every
+            message of it is declined there, a later reply is not filed on the deal by an automatic
+            pass, and the caller's open question about who may read the conversation closes. Needs
+            `deal_id`.
     SetActivityDealRelevanceRequest:
       type: object
       additionalProperties: false
@@ -44214,6 +44435,18 @@ components:
             `field_not_valid_for_kind` fault on the field otherwise: the same refusal create
             gives, held against the kind the row already carries rather than one the
             patch names, because a patch cannot change a kind.
+        attendee_contact_ids:
+          type: array
+          maxItems: 25
+          items: {type: string, format: uuid}
+          description: >-
+            Meeting or call logged by hand: the whole new list of contacts who took part. Each added contact is linked to the activity and recorded as a participant, so the entry shows in their History and their company's. A contact left out is unlinked and removed as a participant, but only if you may see it; a contact you may not see stays. A list that is not sent changes nothing. A change that would leave the activity filed under no record returns `422 code: would_leave_unfiled`. A meeting or call that a calendar captured or manages returns `422 code: calendar_managed`. Any other kind returns `422 code: field_not_valid_for_kind`, and more than 25 ids return `422 code: too_many_attendees`.
+        attendee_user_ids:
+          type: array
+          maxItems: 25
+          items: {type: string, format: uuid}
+          description: >-
+            Meeting or call logged by hand: the whole new list of colleagues who attended besides the one who logged it, who always stays. A colleague who is added must be an active member of your company (`422 code: not_a_colleague` otherwise); one who has left stays listed until a list leaves them out. A list that is not sent changes nothing, and an empty list removes every attending colleague. The refusals of `attendee_contact_ids` apply here too.
       additionalProperties: true
       description: >-
         A sparse patch. The company's active activity custom fields travel as extra top-level `cf_` keys, and an explicit `null` clears one. A key that is not `cf_`-prefixed, names no active activity field, or carries a value of the wrong shape for its field returns `422`. A value for a field that does not apply to the stored kind returns `422 field_not_valid_for_kind`; a `null` clears it all the same.
@@ -44574,11 +44807,22 @@ components:
       required: [requested]
       properties:
         requested: {type: boolean}
+    FollowUpGuard:
+      type: object
+      additionalProperties: false
+      required: [task_id, task_version, source_version]
+      properties:
+        task_id: {type: string, format: uuid}
+        task_version: {$ref: '#/components/schemas/RowVersion'}
+        source_version: {$ref: '#/components/schemas/RowVersion'}
     DraftSteering:
       type: object
       description: >-
         What every draft-email route takes to steer a draft: the caller's ask and, for a rewrite, the words on the composer's screen. Each route extends it with the fields its own record needs.
       properties:
+        follow_up_guard:
+          description: Accepted only when drafting on the activity that anchors the reply.
+          allOf: [{$ref: '#/components/schemas/FollowUpGuard'}]
         subject:
           type: [string, 'null']
           maxLength: 998
@@ -44824,6 +45068,7 @@ components:
       type: object
       required: [subject, body, to]
       properties:
+        follow_up_guard: {$ref: '#/components/schemas/FollowUpGuard'}
         from_connection_id:
           type: [string, 'null']
           format: uuid
@@ -45776,11 +46021,31 @@ components:
             never uploaded here. Each is snapshotted at staging so
             archiving or superseding one later cannot rewrite what the timeline says a
             sent message carried.
+    LeadEngagement:
+      type: string
+      enum: [commercial, networking, rejection, colleague, irrelevant, uncertain]
+      description: The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+    LeadIntent:
+      type: string
+      enum: [buyer, vendor, recruitment, spam, prospect, non_sales, unclear]
+      description: The direction and purpose of a lead conversation according to the current reader’s review.
+    LeadAssessmentStatus:
+      type: string
+      enum: [dormant, prospect, review, waiting, delivery_failed, automatic_reply]
+      description: Current evidence about this open lead. Its workflow stage is independent.
     Lead:
       type: object
       description: A thin, segregated prospect. Mirrors the `lead` table.
       required: [id, status, score, source, captured_by, created_at, updated_at]
       properties:
+        last_inbound_precision: {$ref: '#/components/schemas/OccurredPrecision', readOnly: true}
+        last_inbound_id: {type: string, format: uuid, readOnly: true, description: Activity to open for the latest visible inquiry.}
+        last_inbound_at: {type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions.}
+        lead_engagement: {$ref: '#/components/schemas/LeadEngagement', readOnly: true}
+        lead_intent: {$ref: '#/components/schemas/LeadIntent', readOnly: true}
+        suggest_deal: {type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.'}
+        assessment_status: {$ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true}
+        assessment_reason: {type: string, readOnly: true, description: 'The current reader’s review of this lead, when available.'}
         salutation: {$ref: '#/components/schemas/Salutation'}
         legal_hold:
           type: boolean
@@ -45840,6 +46105,7 @@ components:
           description: >-
             Set when this lead was merged away into another, and null otherwise. It is what separates a merged-away lead from a disqualified one: both are archived and neither carries a `promoted_contact_id`, so without this a reader can only see that the lead ended, not which of two very different things happened to it. Disqualified says a human judged the lead not worth pursuing; merged says it was the same lead as another one. The id names the survivor to read instead. `contact` and `company` already carry the same field for the same reason.
         promoted_at: {type: [string, 'null'], format: date-time}
+        colleague_test_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'Set when a colleague tested the website form with their own address. Such a lead stays out of every list of work and closes by itself a week later.'}
         routed_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'When routing assigned an owner.'}
         first_response_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'First real response to this lead: an outbound activity, a human status change off `new`, or an explicit disposition. A cold-outbound auto-touch does NOT satisfy it.'}
         first_response_marked_by:
@@ -45868,6 +46134,15 @@ components:
         source: {type: string, description: 'The channel this lead arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older lead can show another value until the background correction reaches it. It never scores; use `origin` for where the lead came from.'}
         web_form_name: {type: [string, 'null'], readOnly: true, description: 'The current name of the website form this lead came through; null for every other lead, and for one whose form was deleted.'}
         origin: {type: [string, 'null'], description: 'Where the lead came from, a key from `/lead-origins`. Null when nobody has classified the lead; such a lead scores neutral. Set by a human, an importer or capture, and the only lead fact the score and the origin filter read.'}
+        lead_flow:
+          type: string
+          enum: [inbound, outbound, unclassified]
+          readOnly: true
+          description: How the lead started. Import alone leaves the direction unclassified. Separate from whether it needs a reply today.
+        reply_due:
+          type: boolean
+          readOnly: true
+          description: An open inquiry or a new message after outreach needs a reply, even without a response target.
         origin_label: {type: [string, 'null'], readOnly: true, description: 'The label `/lead-origins` gives `origin`; null when `origin` is null.'}
         origin_detail: {type: [string, 'null'], maxLength: 500, description: 'A short free-text note beside `origin`: the wording the source system used when it did not match a catalog key, or what a human adds ("Berlin summit, booth 4").'}
         disqualify_reason_id: {type: [string, 'null'], format: uuid, readOnly: true, description: 'Set by DELETE /leads/{id} with a reason; null on an open lead.'}
@@ -46679,8 +46954,9 @@ components:
             is set.
     DisqualifyLeadRequest:
       type: object
-      description: Why the lead is closed. Both fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason.
+      description: Why the lead is closed. The fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason.
       properties:
+        dormant_version: {type: integer, format: int64, minimum: 1, description: 'When supplied, disqualify only if this version is still dormant. A change returns a conflict.'}
         reason_id: {type: [string, 'null'], format: uuid}
         note: {type: [string, 'null']}
     LeadManualSignalKind:
@@ -47508,6 +47784,9 @@ components:
           type: array
           items: {type: string, enum: [subject, body]}
         source_version: {type: integer, format: int64}
+        subject_by_system:
+          type: boolean
+          description: Margince or its model wrote the subject, so a client marks it as not the author's own words. The server decides this once for every client.
     FilterProposalRequest:
       type: object
       description: A list described in plain words, to be turned into filter clauses.
@@ -52269,6 +52548,8 @@ components:
           items: {$ref: '#/components/schemas/ComposedExtensionSetupItem'}
         mail_hooks:
           $ref: '#/components/schemas/ComposedExtensionMailHooks'
+        chat_hooks:
+          $ref: '#/components/schemas/ComposedExtensionChatHooks'
     ComposedExtensionSetupItem:
       type: object
       additionalProperties: false
@@ -52303,6 +52584,31 @@ components:
         body_characters:
           type: integer
           description: How many characters of the mail's text a hook reads.
+        reasons:
+          type: array
+          description: The reason keys the unit's answers may give, sorted.
+          items: {type: string}
+    ComposedExtensionChatHooks:
+      type: object
+      additionalProperties: false
+      required: [counterparty, recap, reads, text_characters, reasons]
+      description: >-
+        The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
+      properties:
+        counterparty:
+          type: boolean
+          description: True when the unit may narrow how core files a chat message under its sender.
+        recap:
+          type: boolean
+          description: True when the unit may add facts to a channel recap or adjust the recap note.
+        reads:
+          type: array
+          description: >-
+            What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`).
+          items: {type: string, enum: [provider, channel, sender, text, recap_record, recap_note]}
+        text_characters:
+          type: integer
+          description: How many characters of a chat message's text the counterparty hook reads.
         reasons:
           type: array
           description: The reason keys the unit's answers may give, sorted.
@@ -52818,9 +53124,11 @@ components:
       required: [id, version, action, reason]
       properties:
         id: {type: string, format: uuid}
-        source: {type: string, enum: [task, approval, suggestion, verdict, settlement]}
+        source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement]}
         before_verdict: {type: string, enum: [asks_us, informs_us]}
+        before_reply: {type: string, description: The reply result stored before review. Set only for source `reply`.}
         after_verdict: {type: string, enum: [asks_us, informs_us]}
+        after_reply: {type: string, description: The reply result the review would store. Set only for source `reply`.}
         snapshot: {type: string, minLength: 64, maxLength: 64}
         version: {type: integer, format: int64}
         action:
@@ -53921,8 +54229,10 @@ components:
       enum:
         - account_scan
         - agent_loop
+        - home_review
         - brief_ranking
         - capture_classify
+        - mail_assessment
         - capture_confidentiality_verdict
         - capture_counterparty_verdict
         - chat_summary
@@ -53960,7 +54270,7 @@ components:
         - weekly_review
     AiActivityKind:
       type: string
-      enum: [morning_brief, overnight_at_risk_sweep, document_extract, site_read, brief_ranking, capture_classify, capture_confidentiality_verdict, capture_counterparty_verdict, cert_judge, cold_start, deal_health, draft_reply, enrich, extension_task, growth_fit, nl_search, offer_draft, rate_extract, signal_extract, site_extract, site_fact_extract, site_triage, stage_evidence_extract, summarize, transcript, transcript_propose, voice_build, corpus_ask, weekly_review, weekly_learnings, propose_roles, owed_verdict, request_settlement, account_scan, tag_suggest, report_setup, report_interpret, reader_rendering, deal_verdict, rewrite, chat_summary, chat_task_reading]
+      enum: [home_review, morning_brief, overnight_at_risk_sweep, document_extract, site_read, brief_ranking, capture_classify, mail_assessment, capture_confidentiality_verdict, capture_counterparty_verdict, cert_judge, cold_start, deal_health, draft_reply, enrich, extension_task, growth_fit, nl_search, offer_draft, rate_extract, signal_extract, site_extract, site_fact_extract, site_triage, stage_evidence_extract, summarize, transcript, transcript_propose, voice_build, corpus_ask, weekly_review, weekly_learnings, propose_roles, owed_verdict, request_settlement, account_scan, tag_suggest, report_setup, report_interpret, reader_rendering, deal_verdict, rewrite, chat_summary, chat_task_reading]
       description: |-
         What kind of AI work an occurrence is. Every AI task this build can run reports here,
         because a task that reports nothing is AI work the product performed and then denied.
@@ -53978,6 +54288,9 @@ components:
           enum: [queued, running, stalled, done, degraded, failed]
           description: |-
             `done` is a clean finish; `degraded` kept partial state and MUST NOT read as done.
+        recovered:
+          type: boolean
+          description: True on a fault when a later successful Home review replaced it for this caller.
         started_at:
           type: string
           format: date-time
@@ -59673,6 +59986,7 @@ components:
       description: One open deal as a finished row. Nothing in it needs a second request.
       required: [id, name, state, rank, reader_role, sentence, source, more_requests, more_requests_at_least, mail_coverage_partial, new_since_brief, counts_for_today]
       properties:
+        private_check: {type: boolean, readOnly: true, description: The seller has an internal check even if the buyer is waiting.}
         id: {type: string, format: uuid}
         name: {type: string}
         company:
@@ -59681,7 +59995,12 @@ components:
           properties:
             id: {type: string, format: uuid}
             name: {type: string}
+        expected_close_date: {type: string, format: date, description: 'Confirmed forecast only. A task deadline is separate.'}
+        expected_close_past: {type: boolean, description: 'Whether the confirmed close day has passed for the deal owner. Omitted without a visible confirmed date.'}
         stage_label: {type: [string, 'null']}
+        win_probability_source: {type: string, enum: [stage, human, margince], description: 'Source of the forecast at review time.'}
+        win_chance: {$ref: '#/components/schemas/DealWinChance'}
+        win_probability: {type: integer, minimum: 0, maximum: 100, description: 'The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ.'}
         amount:
           description: The deal amount. Null with `amount_masked` true when the reader may not see it.
           allOf: [{$ref: '#/components/schemas/Money'}]
@@ -59717,7 +60036,7 @@ components:
           enum: [hot, warm, cool]
           description: Null until the overnight score is stored for deals.
         new_since_brief: {type: boolean}
-        counts_for_today: {type: boolean, description: 'True for the reader’s own deal with a next action and either no contact or a permitted contact channel.'}
+        counts_for_today: {type: boolean, description: 'True for a private check assigned to the reader or a next action on their own deal with no contact or a permitted channel.'}
         recommendation_id:
           type: [string, 'null']
           pattern: '^[0-9a-f]{64}$'
@@ -59769,6 +60088,7 @@ components:
           description: 'Confirmed failure of the cited outbound email after accounting for successful resends.'
         task_title: {type: string, description: 'Subject of the cited open task when the reader may see it.'}
         task_assignee: {type: string, description: 'Visible name of the team member assigned the cited open task.'}
+        task_assignee_id: {type: string, format: uuid, description: Visible team member assigned the cited open task.}
         activity_kind:
           type: [string, 'null']
           description: 'What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.'
@@ -59805,6 +60125,8 @@ components:
       type: object
       required: [kind, label]
       properties:
+        follow_up_move: {$ref: '#/components/schemas/WorklistMove'}
+        task_subject: {type: string}
         kind:
           type: string
           enum: [call, email, open_task, create_task, open_meeting_brief, bring_in_manager]
@@ -60964,7 +61286,7 @@ components:
             The way back from work that was APPLIED rather than approved.
         actions:
           type: array
-          items: {type: string, enum: [decide, merge, complete, snooze, open, act, dismiss, set_aside, acknowledge, retry, reply, undo, keep, keep_as_vendor, discard, reopen, take, cancel, send_again]}
+          items: {type: string, enum: [decide, merge, complete, snooze, open, act, dismiss, set_aside, acknowledge, retry, reply, undo, keep, keep_as_vendor, discard, reopen, take, cancel, send_again, share, keep_private, not_about_deal]}
           description: 'What this item offers, routed to the endpoint that owns the verb.'
         band:
           type: string
@@ -61589,6 +61911,19 @@ components:
         The next step this row suggests, and what it would act on.
       required: [action]
       properties:
+        work_id: {type: string, description: Stable identity across record and inbox views.}
+        intent:
+          type: string
+          enum: [reply, follow_up, new_email, coordinate, call, meeting, complete, decide]
+        direction: {type: string, enum: [inbound, outbound]}
+        task_id: {type: string, format: uuid}
+        task_version: {$ref: '#/components/schemas/RowVersion'}
+        alternatives:
+          type: array
+          items: {type: string}
+        blocker:
+          type: string
+          description: Reason code when this action has no permitted target.
         recommendation: {$ref: '#/components/schemas/RecommendationReceipt'}
         mail_coverage: {$ref: '#/components/schemas/MailCaptureCoverage'}
         basis:

@@ -12,6 +12,7 @@ import { Panel, PanelBody, PanelRow } from "./panel";
 
 type Admission = components["schemas"]["CommitmentAdmission"];
 const REASONS: Readonly<Record<string, MessageKey>> = {
+  calendar_notice: "commitment.review.calendarNotice",
   historical_without_current_deadline: "commitment.review.historical",
   before_mailbox_history_baseline: "commitment.review.beforeBaseline",
   later_context_not_assessed: "commitment.review.incomplete",

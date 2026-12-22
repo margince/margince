@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -30,7 +30,7 @@ const keptImage = `SELECT count(*) FROM audit_log WHERE id=$1 AND after->>'full_
 
 // emptiedApproval writes a decided approval an erasure emptied, whose older
 // audit image still holds a name.
-func emptiedApproval(t *testing.T, e *integration.Env, targetType string, target ids.UUID) (approval, audit ids.UUID) {
+func emptiedApproval(t *testing.T, e *contactenv.Env, targetType string, target ids.UUID) (approval, audit ids.UUID) {
 	t.Helper()
 	approval = ids.NewV7()
 	e.WsExec(t, `INSERT INTO approval(id,kind,status,proposed_change,diff_hash,expires_at,proposed_by,summary,target_entity_type,target_entity_id,decided_at)
@@ -42,21 +42,21 @@ func emptiedApproval(t *testing.T, e *integration.Env, targetType string, target
 	return approval, audit
 }
 
-func writeAudit(t *testing.T, e *integration.Env, write func(pgx.Tx) error) {
+func writeAudit(t *testing.T, e *contactenv.Env, write func(pgx.Tx) error) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, write); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func grantAdmin(t *testing.T, e *integration.Env, users ...ids.UUID) {
+func grantAdmin(t *testing.T, e *contactenv.Env, users ...ids.UUID) {
 	t.Helper()
 	for _, user := range users {
 		e.WsExec(t, `INSERT INTO role_assignment(user_id,role_id) SELECT $1,id FROM role WHERE key='admin' ON CONFLICT DO NOTHING`, user)
 	}
 }
 
-func runBatch(ctx context.Context, e *integration.Env, step datatask.Step) (int, error) {
+func runBatch(ctx context.Context, e *contactenv.Env, step datatask.Step) (int, error) {
 	var changed int
 	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		out, err := step.Batch(ctx, tx, datatask.BatchIn{Limit: 1000, RunID: ids.NewV7()})
@@ -68,7 +68,7 @@ func runBatch(ctx context.Context, e *integration.Env, step datatask.Step) (int,
 
 // runThroughEngine executes the step as the worker does, one audit row per batch.
 // The engine's own checks on a batch's counts then apply to that row.
-func runThroughEngine(ctx context.Context, t *testing.T, e *integration.Env, step datatask.Step) *datatask.Engine {
+func runThroughEngine(ctx context.Context, t *testing.T, e *contactenv.Env, step datatask.Step) *datatask.Engine {
 	t.Helper()
 	now := clocktest.Now(t)
 	step.Limit = 1
@@ -84,7 +84,7 @@ func runThroughEngine(ctx context.Context, t *testing.T, e *integration.Env, ste
 	return engine
 }
 
-func drain(ctx context.Context, t *testing.T, e *integration.Env, engine *datatask.Engine) {
+func drain(ctx context.Context, t *testing.T, e *contactenv.Env, engine *datatask.Engine) {
 	t.Helper()
 	for range e.WsCount(t, `SELECT count(*) FROM audit_log`) + 2 {
 		if _, err := engine.Execute(ctx); err != nil {
@@ -104,7 +104,7 @@ func onlyStep(ctx context.Context, t *testing.T, engine *datatask.Engine) datata
 
 func TestEveryReviewerIsToldOnceAndTheBatchCommits(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	grantAdmin(t, e, e.AdminUser, e.Rep1)
 	unproven, audit := emptiedApproval(t, e, "company", e.SeedCompany(t, "Unproven target", nil))
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
@@ -125,7 +125,7 @@ func TestEveryReviewerIsToldOnceAndTheBatchCommits(t *testing.T) {
 
 func TestALinkProvedAfterTheCorrectionStepIsCorrectedByTheReviewStep(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	grantAdmin(t, e, e.AdminUser)
 	subject := e.SeedContact(t, "Erased Subject", nil)
 	approval, audit := emptiedApproval(t, e, "contact", subject)
@@ -147,7 +147,7 @@ func TestALinkProvedAfterTheCorrectionStepIsCorrectedByTheReviewStep(t *testing.
 
 func TestNoReviewerFinishesTheStepWithTheHistoriesLeftForAReviewer(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	e.WsExec(t, `DELETE FROM role_assignment ra USING role r WHERE ra.role_id=r.id AND r.key IN ('admin','ops')`)
 	unproven, _ := emptiedApproval(t, e, "company", e.SeedCompany(t, "Unproven target", nil))
 	writeAudit(t, e, func(tx pgx.Tx) error {

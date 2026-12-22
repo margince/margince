@@ -7,9 +7,11 @@ type AiTask = components["schemas"]["AiTask"];
 
 const TASK_NAME_KEYS: Readonly<Record<AiTask, MessageKey>> = {
   account_scan: "aiTask.name.account_scan",
+  home_review: "aiTask.name.home_review",
   agent_loop: "aiTask.name.agent_loop",
   brief_ranking: "aiTask.name.brief_ranking",
   capture_classify: "aiTask.name.capture_classify",
+  mail_assessment: "aiTask.name.mail_assessment",
   capture_confidentiality_verdict:
     "aiTask.name.capture_confidentiality_verdict",
   capture_counterparty_verdict: "aiTask.name.capture_counterparty_verdict",

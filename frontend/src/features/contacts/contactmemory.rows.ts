@@ -176,26 +176,38 @@ function folded(view: Contact360, t: Translator, recordZone: string): Said[] {
   );
   const byId = new Map(rows.map((row) => [row.id, row]));
   return groupChronology(activityTimeline(rows)).flatMap((group) => {
-    const [newest] = group.entries;
-    const row = newest && byId.get(newest.id);
-    if (!row) return [];
-    return {
-      key: row.id,
-      kind: row.kind,
-      provider: row.channel_provider ?? null,
-      row,
-      occurredAt: row.occurred_at,
-      occurredPrecision: row.occurred_precision,
-      // Withheld is read from the row's own state rather than trusted to have
-      // been stripped, so a subject the server forgot to null never prints.
-      title:
-        row.content_state === "withheld"
-          ? t("email.withheldSubject")
-          : (row.email_summary?.subject ?? row.subject ?? ""),
-      status: statusOf(row, rows),
-      source: { id: row.id, kind: row.kind, contentState: row.content_state },
-    };
+    // A folded run of withheld emails still lists each one here.
+    const members =
+      group.kind === "withheld" ? group.entries : group.entries.slice(0, 1);
+    return members.flatMap((member): Said[] => {
+      const row = byId.get(member.id);
+      if (!row) return [];
+      return [saidFrom(row, rows, t)];
+    });
   });
+}
+
+function saidFrom(
+  row: Activity,
+  rows: readonly Activity[],
+  t: Translator,
+): Said {
+  return {
+    key: row.id,
+    kind: row.kind,
+    provider: row.channel_provider ?? null,
+    row,
+    occurredAt: row.occurred_at,
+    occurredPrecision: row.occurred_precision,
+    // Withheld is read from the row's own state rather than trusted to have
+    // been stripped, so a subject the server forgot to null never prints.
+    title:
+      row.content_state === "withheld"
+        ? t("email.withheldSubject")
+        : (row.email_summary?.subject ?? row.subject ?? ""),
+    status: statusOf(row, rows),
+    source: { id: row.id, kind: row.kind, contentState: row.content_state },
+  };
 }
 
 // Only an answer on this conversation settles it; a contact can owe several.

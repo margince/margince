@@ -19,11 +19,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // ownerAlias is the founder's own private domain in these fixtures — the shape
@@ -37,16 +38,16 @@ const (
 // declareIdentity records one of the acting seat's own addresses through the
 // real store, so the fixture exercises the gate the product ships rather than
 // a row hand-inserted in a shape no writer produces.
-func declareIdentity(t *testing.T, e *integration.SearchEnv, user ids.UUID, kind, value string) {
+func declareIdentity(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, kind, value string) {
 	t.Helper()
 	store := capturemod.NewOwnerIdentityStore(e.DB())
-	if _, err := store.Add(seatContext(e, user), kind, value); err != nil {
+	if _, err := store.Add(seatContext(user), kind, value); err != nil {
 		t.Fatalf("declaring %s %q: %v", kind, value, err)
 	}
 }
 
 // seatContext is one human seat, which is all declaring your own address takes.
-func seatContext(e *integration.SearchEnv, user ids.UUID) context.Context {
+func seatContext(user ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -168,7 +169,7 @@ func TestWithdrawingAnIdentityJudgesTheAddressLikeAnyOther(t *testing.T) {
 	env := newCaptureEnv(t)
 	e, sync := env.e, env.sync
 	store := capturemod.NewOwnerIdentityStore(e.DB())
-	seat := seatContext(e, e.Rep1)
+	seat := seatContext(e.Rep1)
 
 	identity, err := store.Add(seat, capturemod.IdentityKindAddress, ownerAlias)
 	if err != nil {
@@ -197,11 +198,11 @@ func TestAnotherSeatsIdentityIsNotListedOrRemovable(t *testing.T) {
 	e := env.e
 	store := capturemod.NewOwnerIdentityStore(e.DB())
 
-	theirs, err := store.Add(seatContext(e, e.Rep3), capturemod.IdentityKindAddress, ownerAlias)
+	theirs, err := store.Add(seatContext(e.Rep3), capturemod.IdentityKindAddress, ownerAlias)
 	if err != nil {
 		t.Fatalf("Rep3 declaring their own alias: %v", err)
 	}
-	mine, err := store.List(seatContext(e, e.Rep1))
+	mine, err := store.List(seatContext(e.Rep1))
 	if err != nil {
 		t.Fatalf("listing Rep1's identities: %v", err)
 	}
@@ -209,7 +210,7 @@ func TestAnotherSeatsIdentityIsNotListedOrRemovable(t *testing.T) {
 		t.Errorf("Rep1 sees %d of Rep3's identities — a colleague's alias says which of THEIR mail is private, "+
 			"which is the thing the list exists to protect", len(mine))
 	}
-	if err := store.Remove(seatContext(e, e.Rep1), theirs.ID); err == nil {
+	if err := store.Remove(seatContext(e.Rep1), theirs.ID); err == nil {
 		t.Error("Rep1 withdrew Rep3's claim")
 	}
 }
@@ -222,7 +223,7 @@ func TestTheAuditTrailNamesNoDeclaredAddress(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e
 	store := capturemod.NewOwnerIdentityStore(e.DB())
-	if _, err := store.Add(seatContext(e, e.Rep1), capturemod.IdentityKindAddress, ownerAlias); err != nil {
+	if _, err := store.Add(seatContext(e.Rep1), capturemod.IdentityKindAddress, ownerAlias); err != nil {
 		t.Fatalf("declaring the alias: %v", err)
 	}
 
@@ -280,16 +281,8 @@ func TestAThreadTheOwnerWroteFromAnAliasIsAboutTheCustomer(t *testing.T) {
 	}
 }
 
-// The owner is never stamped at both ends of their own message.
-//
-// The participant rows are what the interaction graph reads as "who talked to
-// whom", and they take the connector's DERIVED counterparty rather than the
-// ladder's corrected subject — so a message the owner sent from an alias would
-// record the owner as the other end of their own exchange.
-//
-// Nothing promotes such a row to a contact: the promotion needs a contact_email,
-// and the gates above keep an alias from having one. What this prevents is a
-// durable falsehood about the exchange.
+// The sender's address proves authorship only on the owner's row. A second
+// row for the alias would put the owner at both ends of their own message.
 func TestTheOwnersOwnAliasIsNeverTheOtherEndOfTheirMessage(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
@@ -300,16 +293,40 @@ func TestTheOwnersOwnAliasIsNeverTheOtherEndOfTheirMessage(t *testing.T) {
 		emailCC(ownerAlias, "Lars Private", "alice@acme.example", captureOwner, "alias2@private.example"),
 	)
 
-	if n := countRows(t, e, `
-		SELECT count(*) FROM activity_participant WHERE address = '`+ownerAlias+`'`); n != 0 {
-		t.Errorf("%d participant row(s) name the owner's own alias as a party — "+
-			"the owner is recorded at both ends of their own message", n)
+	var from, owner, aliases, buyers int
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		return tx.QueryRow(t.Context(), `
+			SELECT count(*) FILTER (WHERE role = 'from'),
+			       count(*) FILTER (WHERE role = 'from' AND user_id = @owner AND address = @alias AND contact_id IS NULL),
+			       count(*) FILTER (WHERE address = @alias),
+			       count(*) FILTER (WHERE role = 'to' AND address = 'alice@acme.example' AND user_id IS NULL)
+			  FROM activity_participant`, pgx.StrictNamedArgs{"owner": e.Rep1, "alias": ownerAlias}).
+			Scan(&from, &owner, &aliases, &buyers)
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
-	// The colleague's address IS still stamped, so the fixture can tell a
-	// working rule from a participant writer that stopped working.
-	if n := countRows(t, e, `
-		SELECT count(*) FROM activity_participant WHERE address = 'alice@acme.example'`); n != 1 {
-		t.Errorf("%d participant row(s) for the customer, want 1 — the rule refuses more than the owner's own addresses", n)
+	if from != 1 || owner != 1 || aliases != 1 || buyers != 1 {
+		t.Fatalf("senders %d, owner senders %d, alias rows %d, buyer recipients %d, want one each", from, owner, aliases, buyers)
+	}
+
+	// A matching contact can appear after capture. That cannot turn the
+	// member's own sent copy into a message from that contact.
+	contact := ensureGuestContact(t, e, ownerAlias)
+	var sender, byContact, byParticipant bool
+	err = database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		return tx.QueryRow(t.Context(), `SELECT `+relstrength.SenderSQL("@contact", "a")+`,
+			EXISTS (SELECT FROM `+relstrength.ParticipantRowsOfContactSQL("@contact")+` p WHERE p.activity_id = a.id),
+			EXISTS (SELECT FROM activity_participant p WHERE p.activity_id = a.id AND @contact IN `+
+			relstrength.ParticipantContactsSQL("p")+`)
+			FROM activity a WHERE a.source_id = 'alias2@private.example'`,
+			pgx.StrictNamedArgs{"contact": contact.UUID}).Scan(&sender, &byContact, &byParticipant)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sender || byContact || byParticipant {
+		t.Fatalf("member alias identified a contact as sender %t, by contact %t, by participant %t", sender, byContact, byParticipant)
 	}
 }
 

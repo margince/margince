@@ -47,7 +47,7 @@ import (
 
 func TestACachedStandingStopsRestatingAMessageTheReaderMayNoLongerRead(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := context.Background()
 
 	pipeline := e.SeedID(t, `INSERT INTO pipeline (id, name, is_default, position)
@@ -63,7 +63,7 @@ func TestACachedStandingStopsRestatingAMessageTheReaderMayNoLongerRead(t *testin
 		VALUES ($1, 'email', 'Vertragsentwurf', 'die Rechtsabteilung prüft noch', now(), 'inbound',
 		        'gmail', 'connector:gmail:x', 'workspace')`)
 
-	reader := dealReader(e)
+	reader := dealReader()
 	svc := dealstatus.NewService(e.Pool, deals.NewStore(e.DB(), installseam.Deals()), nil, nil, nil)
 	seedCachedStanding(t, e, readerOf(reader, t), deal, mail,
 		"blocked", "Legal has not returned the contract they promised on Tuesday.")
@@ -104,7 +104,7 @@ func TestACachedStandingStopsRestatingAMessageTheReaderMayNoLongerRead(t *testin
 // row filter answers "which of them", never "may this seat read any".
 func TestACachedStandingStopsWhenTheSeatLosesActivitiesEntirely(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 
 	pipeline := e.SeedID(t, `INSERT INTO pipeline (id, name, is_default, position)
 		VALUES ($1, 'Sales', true, 0)`)
@@ -121,7 +121,7 @@ func TestACachedStandingStopsWhenTheSeatLosesActivitiesEntirely(t *testing.T) {
 		        'gmail', 'connector:gmail:x', 'workspace')`)
 
 	svc := dealstatus.NewService(e.Pool, deals.NewStore(e.DB(), installseam.Deals()), nil, nil, nil)
-	granted := dealReader(e)
+	granted := dealReader()
 	seedCachedStanding(t, e, readerOf(granted, t), deal, mail,
 		"blocked", "Legal has not returned the contract they promised on Tuesday.")
 
@@ -135,7 +135,7 @@ func TestACachedStandingStopsWhenTheSeatLosesActivitiesEntirely(t *testing.T) {
 	}
 
 	// The same reader, the same card, one grant fewer.
-	revoked := dealReaderWithoutActivities(e, readerOf(granted, t))
+	revoked := dealReaderWithoutActivities(readerOf(granted, t))
 	after, err := svc.CachedCards(revoked, []ids.UUID{deal})
 	if err != nil {
 		t.Fatalf("reading the cached standings without the activity grant: %v", err)
@@ -153,7 +153,7 @@ func TestACachedStandingStopsWhenTheSeatLosesActivitiesEntirely(t *testing.T) {
 // above would still pass — the feature gone, and the leak closed by deleting it.
 func TestACachedStandingCitingNoMessageIsUnaffectedByAnAudience(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 
 	pipeline := e.SeedID(t, `INSERT INTO pipeline (id, name, is_default, position)
 		VALUES ($1, 'Sales', true, 0)`)
@@ -170,7 +170,7 @@ func TestACachedStandingCitingNoMessageIsUnaffectedByAnAudience(t *testing.T) {
 		VALUES ($1, 'email', 'Intern', 'nicht fuer alle', now(), 'inbound',
 		        'gmail', 'connector:gmail:x', 'participants')`)
 
-	reader := dealReader(e)
+	reader := dealReader()
 	svc := dealstatus.NewService(e.Pool, deals.NewStore(e.DB(), installseam.Deals()), nil, nil, nil)
 	// The standing rests on the DEAL's own dates, which every reader holding
 	// deal.read has already reached.
@@ -198,7 +198,7 @@ func TestACachedStandingCitingNoMessageIsUnaffectedByAnAudience(t *testing.T) {
 // seedCachedStanding writes the card a deal page would have written for this
 // reader while they could still read the message: a verdict whose sentence
 // cites that message.
-func seedCachedStanding(t *testing.T, e *SearchEnv, userID, deal, activity ids.UUID, standing, line string) {
+func seedCachedStanding(t *testing.T, e *teamEnv, userID, deal, activity ids.UUID, standing, line string) {
 	t.Helper()
 	seedCachedStandingCiting(t, e, userID, deal, standing, line,
 		crmcontracts.CompanyBriefEvidence{
@@ -212,7 +212,7 @@ func seedCachedStanding(t *testing.T, e *SearchEnv, userID, deal, activity ids.U
 // these suites test READ semantics, and writing through the service under test
 // would make the fixture depend on it.
 func seedCachedStandingCiting(
-	t *testing.T, e *SearchEnv, userID, deal ids.UUID,
+	t *testing.T, e *teamEnv, userID, deal ids.UUID,
 	standing, line string, cites ...crmcontracts.CompanyBriefEvidence,
 ) {
 	t.Helper()

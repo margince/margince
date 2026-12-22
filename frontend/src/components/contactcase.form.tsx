@@ -4,6 +4,7 @@
 import { useId, useState } from "react";
 import { Button, Field } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
+import { DialogCancel } from "../design-system/dialogcancel";
 import { DrawerBody, DrawerFoot } from "../design-system/drawerbands";
 import { Checkbox, Radio } from "../design-system/field";
 import { WriteRefused } from "../design-system/querystates";
@@ -275,9 +276,9 @@ export function CaseForm({
         />
       </DrawerBody>
       <DrawerFoot className="actions">
-        <Button onClick={onClose} disabled={merge.isPending}>
+        <DialogCancel onClose={onClose} disabled={merge.isPending}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         {!locked && !previewed && (
           <Button
             variant="primary"
