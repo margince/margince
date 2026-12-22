@@ -27,8 +27,11 @@ func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(c
 		len(p.LeadEvidence) == 0 || !p.UsedTools || !p.replayable() || len(p.Reads) >= MaxReadProofs {
 		return in
 	}
-	in.verifiedLeadReads = true
-	verify := check(ctx, now, in)
+	// Verification needs all current facts, including leads that would
+	// disappear from the prompt if we treated the proof as valid already.
+	replay := in
+	replay.Prior = &Result{Reader: p.Reader, Day: in.Day, Labels: Labels{Records: p.Labels.Records}}
+	verify := check(ctx, now, replay)
 	in.verifiedLeadReads = verify != nil && verify(p.Reads)
 	return in
 }

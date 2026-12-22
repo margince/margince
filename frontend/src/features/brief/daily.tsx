@@ -409,15 +409,11 @@ function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
   const today =
     calendarDay(new Date(now), zone) === calendarDay(new Date(at), zone);
   const clock = formatTimeOfDay(at, locale, zone);
-  return (
-    <span>
-      {t(waiting ? "home.meta.retry" : "home.meta.prepared", {
-        time: today
-          ? clock
-          : [formatDayMonth(at, locale, zone), clock].join(" · "),
-      })}
-    </span>
-  );
+  const time = today
+    ? clock
+    : [formatDayMonth(at, locale, zone), clock].join(" · ");
+  const label = waiting ? "home.meta.retry" : "home.meta.prepared";
+  return <span>{t(label, { time })}</span>;
 }
 
 // The press and its PDF load on the first press of their link, not with Home.

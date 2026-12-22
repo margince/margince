@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -171,16 +172,27 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 		}
 		spec := runner.HomeReviewSpec()
 		user := ids.From[ids.UserKind](stamp.reader)
-		key := spec.TriggerRef(calendarDate(day.local), user)
+		ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), user) }
+		key := ref(day.local)
+		// The queued retry may belong to a different calendar date after travel.
+		if strings.HasSuffix(trigger, retrySuffix) {
+			day.keys(key)
+			window, err := day.window(ctx, tx, ref, stamp)
+			if err != nil {
+				return err
+			}
+			day.latest, day.retry = window.latestRetry, window.latestRetry
+			return nil
+		}
 		if err := day.loadSlots(ctx, tx, key); err != nil || day.latest != "" {
 			return err
 		}
-		// Use today's evidence for a pending click or recovery from yesterday.
+		// Use today's evidence for a pending click from yesterday.
 		previous := reviewDay{local: day.local}
-		if err := previous.loadSlots(ctx, tx, spec.TriggerRef(calendarDate(day.local).AddDate(0, 0, -1), user)); err != nil {
+		if err := previous.loadSlots(ctx, tx, ref(calendarDate(day.local).AddDate(0, 0, -1))); err != nil {
 			return err
 		}
-		if previous.requestedRun(trigger) || (trigger == previous.retry && previous.admits(trigger, stamp)) {
+		if previous.requestedRun(trigger) {
 			day = previous
 		}
 		return nil
@@ -341,7 +353,6 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 		return err
 	}
 	reviewCtx, cancel := context.WithTimeout(ctx, 150*time.Second)
-	input = input.VerifyLeadReads(reviewCtx, local, s.ReadCheck)
 	result, err := s.Review(reviewCtx, local, input)
 	cancel()
 	if err != nil {

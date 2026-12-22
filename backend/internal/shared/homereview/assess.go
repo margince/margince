@@ -404,10 +404,12 @@ func (r *Review) Check(ctx context.Context) error {
 	return r.input.Check(ctx)
 }
 
-// A temporary failure must not freeze an incomplete answer into later reviews.
-func (r *Review) ReadFailed() {
-	r.input.Partial = true
+// A missing observation must not become reusable lead or deal prose.
+// Retry transient errors on the next slot. The same size limit would still apply.
+func (r *Review) RecordUnavailable(transient bool) {
+	r.input.Partial = r.input.Partial || transient
 	clear(r.leadEvidence)
+	clear(r.dealEvidence)
 }
 
 // Observation extends the alias set without sending raw identifiers.

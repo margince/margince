@@ -49,7 +49,7 @@ func reviewDayTx(ctx context.Context, tx pgx.Tx, user ids.UserID, now time.Time)
 }
 
 func (d *reviewDay) keys(key string) {
-	d.retry = key + "/superseded"
+	d.retry = key + retrySuffix
 	d.triggers = dayTriggers(key)
 	d.manualHours = dayTriggers(key + "/manual")
 	d.extras = []string{key + "/refresh/1", key + "/refresh/2", key + "/refresh/3"}
@@ -75,6 +75,7 @@ func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error 
 }
 
 const refreshCooldown = 10 * time.Minute
+const retrySuffix = "/superseded"
 
 // RefreshLimit uses the reader's next local midnight, including a short or long day.
 type RefreshLimit struct {
@@ -274,9 +275,10 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 }
 
 type reviewWindow struct {
-	wait    time.Duration
-	retryAt *time.Time
-	busy    bool
+	latestRetry string
+	wait        time.Duration
+	retryAt     *time.Time
+	busy        bool
 }
 
 // A zone change must not refill either allowance. The retry belongs to the
@@ -298,14 +300,14 @@ func (d reviewDay) window(ctx context.Context, tx pgx.Tx, ref func(time.Time) st
  SELECT trigger_ref,due_at,status,passport_id,`+reviewBusySQL+` AS busy,trigger_ref=ANY(@retries::text[]) AS retry
  FROM runner_job WHERE agent_spec=@spec AND trigger_ref=ANY(@keys::text[]) AND due_at>@since
 ), latest AS (SELECT * FROM recent ORDER BY due_at DESC,trigger_ref LIMIT 1)
-SELECT EXISTS(SELECT FROM recent WHERE busy), (SELECT due_at FROM recent WHERE NOT retry ORDER BY due_at DESC OFFSET @offset LIMIT 1),
+SELECT coalesce((SELECT trigger_ref FROM latest WHERE retry AND passport_id=@passport),''), EXISTS(SELECT FROM recent WHERE busy), (SELECT due_at FROM recent WHERE NOT retry ORDER BY due_at DESC OFFSET @offset LIMIT 1),
  (SELECT l.due_at FROM latest l JOIN agent_run a USING(trigger_ref)
   WHERE l.status='done' AND l.passport_id=@passport AND a.status='degraded'
   AND a.degrade_reason=@superseded AND NOT EXISTS (SELECT FROM recent WHERE retry)
   AND NOT EXISTS (SELECT FROM runner_job WHERE agent_spec=@spec AND trigger_ref=@todayRetry))`,
 		pgx.NamedArgs{"keys": append(keys, retries...), "retries": retries, "spec": runner.HomeReviewSpec().Name,
 			"cutoff": d.local.Add(-15 * time.Minute), "since": d.local.Add(-24 * time.Hour), "offset": len(d.triggers) + len(d.extras) - 1,
-			"passport": stamp.passport, "todayRetry": d.retry, "superseded": runner.ReasonReviewSuperseded}).Scan(&window.busy, &oldest, &conflict)
+			"passport": stamp.passport, "todayRetry": d.retry, "superseded": runner.ReasonReviewSuperseded}).Scan(&window.latestRetry, &window.busy, &oldest, &conflict)
 	if err != nil {
 		return reviewWindow{}, err
 	}

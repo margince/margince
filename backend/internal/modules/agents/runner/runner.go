@@ -371,11 +371,8 @@ func (r *Runner) applyStep(ctx context.Context, job Job, win *window, acc Result
 	out, err := r.invokePermitted(ctx, job, step.Tool, step.Args)
 	if job.Home != nil {
 		// No record text or tool error may reach the model without a replayable read.
-		if err != nil {
-			job.Home.ReadFailed()
-			return refuseHomeRead(acc, win, step, meta, resp), false
-		}
-		if len(out) > 16000 || requestTokens(win.system, win.schema, win.msgs)+len(out)/estimatedBytesPerToken+256 > HomeInputLimit {
+		if err != nil || len(out) > 16000 || requestTokens(win.system, win.schema, win.msgs)+len(out)/estimatedBytesPerToken+256 > HomeInputLimit {
+			job.Home.RecordUnavailable(err != nil)
 			return refuseHomeRead(acc, win, step, meta, resp), false
 		}
 		before := len(job.Home.Reads)

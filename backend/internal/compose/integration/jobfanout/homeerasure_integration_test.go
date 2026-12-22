@@ -195,33 +195,44 @@ func TestHomeReviewReplacesASupersededLastSlotOnlyOnce(t *testing.T) {
 
 func TestHomeReviewClaimsAPendingRecoveryAcrossMidnight(t *testing.T) {
 	t.Parallel()
-	re := setupRunner(t)
-	setReviewHours(t, re)
-	if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
-		t.Fatalf("grant: %d", status)
-	}
-	apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
-	var passport ids.PassportID
-	if err := re.Owner.QueryRow(re.wsCtx, `SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review'`).Scan(&passport.UUID); err != nil {
-		t.Fatal(err)
-	}
-	// Midnight in Kolkata falls at 18:30 UTC.
-	due := time.Date(2026, 1, 6, 18, 29, 0, 0, time.UTC)
-	spec := runner.HomeReviewSpec()
-	trigger := spec.TriggerRef(due, re.sessionUser(t)) + "/superseded"
-	ctx := principal.SystemActing(re.wsCtx, "system:agent_scheduler")
-	if err := database.WithTx(ctx, re.pool, func(tx pgx.Tx) error { return runner.EnqueueJobTx(ctx, tx, spec.Name, trigger, &passport, due) }); err != nil {
-		t.Fatal(err)
-	}
-	re.brain.Script(reviewAnswer)
-	svc := re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
-	now := due.Add(2 * time.Minute)
-	if err := svc.Tick(re.wsCtx, now); err != nil {
-		t.Fatal(err)
-	}
-	checkAdvice(t, re, now, currentAdvice, 1)
-	var count int
-	if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM runner_job WHERE agent_spec='home_review'`).Scan(&count); err != nil || count != 1 {
-		t.Fatalf("jobs=%d err=%v", count, err)
+	for _, travel := range []bool{false, true} {
+		t.Run(map[bool]string{false: "next day", true: "previous day"}[travel], func(t *testing.T) {
+			re := setupRunner(t)
+			setReviewHours(t, re)
+			if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+				t.Fatalf("grant: %d", status)
+			}
+			apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+			var passport ids.PassportID
+			if err := re.Owner.QueryRow(re.wsCtx, `SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review'`).Scan(&passport.UUID); err != nil {
+				t.Fatal(err)
+			}
+			// Midnight in Kolkata falls at 18:30 UTC.
+			due := time.Date(2026, 1, 6, 18, 29, 0, 0, time.UTC)
+			spec := runner.HomeReviewSpec()
+			if travel {
+				// At 00:59 in Kolkata the same instant is still yesterday in Pago Pago.
+				due = due.Add(-23 * time.Hour)
+			}
+			trigger := spec.TriggerRef(due.Add(5*time.Hour+30*time.Minute), re.sessionUser(t)) + "/superseded"
+			ctx := principal.SystemActing(re.wsCtx, "system:agent_scheduler")
+			if err := database.WithTx(ctx, re.pool, func(tx pgx.Tx) error { return runner.EnqueueJobTx(ctx, tx, spec.Name, trigger, &passport, due) }); err != nil {
+				t.Fatal(err)
+			}
+			if travel {
+				setReviewZone(t, re, "Pacific/Pago_Pago")
+			}
+			re.brain.Script(reviewAnswer)
+			svc := re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+			now := due.Add(2 * time.Minute)
+			if err := svc.Tick(re.wsCtx, now); err != nil {
+				t.Fatal(err)
+			}
+			checkAdvice(t, re, now, currentAdvice, 1)
+			var count int
+			if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM runner_job WHERE agent_spec='home_review'`).Scan(&count); err != nil || count != 1 {
+				t.Fatalf("jobs=%d err=%v", count, err)
+			}
+		})
 	}
 }

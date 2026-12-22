@@ -44,6 +44,7 @@ type incompleteHomeReview struct{ reason string }
 func (e *incompleteHomeReview) Error() string { return e.reason }
 
 func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input homereview.Input) (homereview.Result, error) {
+	input = input.VerifyLeadReads(ctx, now, s.homeReadCheck)
 	review, err := homereview.Prepare(input, now)
 	if err != nil {
 		return homereview.Result{}, err

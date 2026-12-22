@@ -167,12 +167,18 @@ func TestHomeCarriesLeadReadProofThroughAnUnrelatedTaskUpdate(t *testing.T) {
 	in.Revision = "third record"
 	in.Facts[1].Record = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d02"
 	third := `{"tool":"read_record","args":{"id":"r3","record_type":"deal"}}`
-	overflow, err := runHome(t, now.Add(3*time.Minute), in, third, orderReview)
-	if err != nil || !overflow.UsedTools || len(overflow.Reads) != 0 || overflow.ActivitySources != nil {
-		t.Fatalf("unbounded proof set: %+v %v", overflow, err)
+	fresh, err := runHome(t, now.Add(3*time.Minute), in, third, leadReview)
+	if err != nil || !fresh.UsedTools || len(fresh.Reads) != 1 || fresh.Reads[0].Ref != "r3" || fresh.First != "scope" || !in.CanPublish(fresh) {
+		t.Fatalf("expected a fresh lead assessment with its own read: %+v %v", fresh, err)
 	}
-	in.Prior = &overflow
-	if in.Unchanged(now.Add(4*time.Minute), func([]homereview.ReadProof) bool { return true }) {
-		t.Fatal("a missing proof was accepted")
+	in.Prior = &fresh
+	restored, err := runHome(t, now.Add(4*time.Minute), in)
+	if err != nil || !restored.At.Equal(fresh.At) {
+		t.Fatalf("fresh proof could not be replayed: %+v %v", restored, err)
+	}
+	incomplete := fresh
+	incomplete.Reads = nil
+	if in.CanPublish(incomplete) {
+		t.Fatal("accepted advice with a missing proof")
 	}
 }
