@@ -14,6 +14,23 @@ keeps the opening and looks for a request, a promise or a question within the sa
 A gap separates passages that were apart in the email. A reminder can quote only a continuous
 passage. Neither a gap nor a link marker can appear in that quote.
 
+## Shared labels and private attention
+
+A first-time sender check decides whether to create records. A thread review decides who can
+read the mail. The shared classifier labels messages the workspace can read, including chat.
+The private assessment asks what one reader needs. A salary negotiation may require a reply
+while staying private. A private verdict can neither open a thread nor create a contact.
+
+The hourly worker tries shared labels first because the label is part of the private evidence
+revision. A failed shared pass still lets the private queue run while the worker has time. The
+job reports errors from both passes. Disabling the shared worker stops both.
+
+A provider can file its own invitation in Sent. Capture records a digest only for a recognized
+calendar copy. Both passes check it against the subject and complete body. On an original
+outbound calendar email eligible for shared labels, an exact match earns the meeting label
+without a model call. The private pass can recognize the notice without sharing a reader's
+decision. Edits, forwards and partial bodies do not qualify.
+
 ## Follow one message
 
 1. Capture records one import per mailbox. For classified mail the revision check keeps an
@@ -43,6 +60,9 @@ passage. Neither a gap nor a link marker can appear in that quote.
    Capture saves files before it links the original. A first link to the same source
    keeps the proof when both rows were created in the same transaction. Removing or
    changing that link invalidates the proof. Existing rows gain no new proof.
+   A colleague may import the message first. When the sender’s own mailbox later
+   confirms the Sent copy, capture keeps the original proof only if the complete
+   text and every attachment match. A shared address alone cannot prove who sent it.
    Subsequent mail can withdraw a suggestion and cannot explain an earlier choice.
 3. A machine message that matches a complete file share template becomes automation
    without a model call. The waiting list checks the body again on read. Add “Can you
@@ -63,12 +83,17 @@ passage. Neither a gap nor a link marker can appear in that quote.
    is trustworthy or the request is still open at the service. Existing work, settlement,
    later unread workspace mail in the thread or a reader correction takes precedence.
    A matching subject in another thread cannot prove completion. A suggestion creates
-   no task and grants no access.
+   no task and grants no access. An intact, authenticated Gemini notes message to one proven
+   reader counts as a notice when its subject names a meeting. Its text stays available for
+   meeting and privacy review. A reader's correction still wins.
    Quoted history cannot create a promise. A direct request from a human sender needs an
    exact authored clause and supporting evidence. The same text in a copy or a conditional offer
    cannot produce a reminder. A forward needs a separate note above the original header.
    An excerpt or unread file can support a positive work decision. Neither can dismiss the
-   message or establish a task. A provider-filed calendar copy needs a matching body digest
+   message or establish a task. A verified direct request can stand on its own when
+   only images remain unread. The complete message must make sense without them.
+   A reference to an image in the subject or body keeps the request open for review.
+   A provider-filed calendar copy needs a matching body digest
    and an unannotated event. For a booking, the management link must match in the invitation
    and the calendar file. Text storage masks the guest token. Calendar review unfolds lines
    before masking them. An extra request in the schedule, guest list or reminder prevents
@@ -155,6 +180,8 @@ contains a masked excerpt of the current message and at most 640 characters of t
 history quoted below it, so the first decision can already see earlier mail. A longer review
 sees all the quoted history the evidence keeps. Earlier records and task text stay local. Both model calls declare the
 activity for the processing restriction check. The router records usage without the payload.
+Each queue attempt has its own correlation ID. It links the calls to the worker result and,
+when a prediction is saved, to the audit entry through the outbox event. A retry gets a new ID.
 
 The [mail route](../../backend/internal/modules/ai/mailbinding.go) asks the model on the
 Premium decision tier, or the tier set for `mail_assessment` under **AI tasks**. It writes

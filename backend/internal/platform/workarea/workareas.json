@@ -875,6 +875,7 @@
     "undoBulkChange": "business",
     "undoDedupeDisposition": "business",
     "undoImportRun": "business",
+    "undoMarkAllNoticesRead": "business",
     "undoMeetingReady": "business",
     "unhideDealDocument": "business",
     "unlinkChannel": "capture",
@@ -966,6 +967,7 @@
     "acknowledgeCompanyView": "companies",
     "acknowledgeContactView": "contacts",
     "activateHomeRepair": "system_health",
+    "activateMailHide": "system_health",
     "addAttachmentLink": "documents",
     "addConsumerMailDomain": "capture_rules",
     "addDealLine": "deals",
@@ -1538,6 +1540,7 @@
     "handleExistingWebFormInquiries": "web_forms",
     "headStatus": "sign_in",
     "hideDealDocument": "documents",
+    "hideMailThread": "activities",
     "importCardPhoto": "contacts",
     "importLinkedInConnections": "own_profile",
     "importVCards": "contacts",
@@ -1647,6 +1650,7 @@
     "listFxRateCurrencies": "rates",
     "listFxRates": "rates",
     "listHeldThreads": "capture_triage",
+    "listHiddenMail": "capture_triage",
     "listImportRuns": "imports",
     "listInputChecks": "forecast",
     "listIntroPaths": "companies",
@@ -1811,6 +1815,7 @@
     "previewHomeRepair": "system_health",
     "previewLeadPromotion": "leads",
     "previewMailDealRepair": "system_health",
+    "previewMailHide": "system_health",
     "previewMemberRetirement": "members",
     "previewNoticeSource": "privacy_notices",
     "previewReportingReportAsRole": "reports",
@@ -1962,6 +1967,7 @@
     "restoreLegalEntity": "company_profile",
     "restoreList": "lists",
     "restoreListMember": "lists",
+    "restoreMailThread": "activities",
     "restorePipeline": "pipelines",
     "restoreRecordChange": "audit",
     "restoreRelationshipNudge": "contacts",
@@ -2099,6 +2105,7 @@
     "undoDedupeDisposition": "duplicates",
     "undoImportRun": "imports",
     "undoMarginceChanges": "deals",
+    "undoMarkAllNoticesRead": "worklist",
     "undoMeetingReady": "worklist",
     "undoProjectHealthAssessment": "projects",
     "unhideDealDocument": "documents",
@@ -4204,6 +4211,9 @@
     ],
     "undo_import_run": [
       "imports"
+    ],
+    "undo_mark_all_notices_read": [
+      "worklist"
     ],
     "undo_meeting_ready": [
       "worklist"
@@ -6348,6 +6358,9 @@
       "business"
     ],
     "undo_import_run": [
+      "business"
+    ],
+    "undo_mark_all_notices_read": [
       "business"
     ],
     "undo_meeting_ready": [

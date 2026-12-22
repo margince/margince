@@ -19,7 +19,7 @@ import { providerName } from "../lib/ai-provider-names";
 import { aiTaskLabel } from "../lib/ai-task-label";
 import { tierLabel } from "../lib/ai-tier-label";
 import "./airuntimechip.css";
-import { coveredByDialog } from "./dialogfocus";
+import { coveredByDialog, pressedOnToast } from "./dialogfocus";
 import { useScrollRegion } from "./scrollregion";
 
 type AiRunSummary = components["schemas"]["AiRunSummary"];
@@ -149,7 +149,11 @@ export function AiRuntimeChip({
     }
     function onPointerDown(event: PointerEvent) {
       const target = event.target;
-      if (target instanceof Node && !wrapper.current?.contains(target)) {
+      if (
+        target instanceof Node &&
+        !wrapper.current?.contains(target) &&
+        !pressedOnToast(target)
+      ) {
         close();
       }
     }

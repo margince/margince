@@ -16,18 +16,19 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 type ownerFixture struct {
 	refuse                   context.CancelFunc
-	id                       ids.UUID
+	id, trace                ids.UUID
 	calls                    int
 	incomplete, missingUsage bool
 }
 
-func (f *ownerFixture) DecideMail(_ context.Context, site string, q decision.Request, s *model.Subjects) (decision.Response, error) {
+func (f *ownerFixture) DecideMail(ctx context.Context, site string, q decision.Request, s *model.Subjects) (decision.Response, error) {
 	if s == nil || len(s.Activities) != 1 || s.Activities[0] != f.id || strings.Contains(string(q.State), "never-export") {
 		return decision.Response{}, errors.New("wrong evidence or subject")
 	}
@@ -35,6 +36,11 @@ func (f *ownerFixture) DecideMail(_ context.Context, site string, q decision.Req
 		f.refuse()
 		return decision.Response{}, ai.ErrMailNotAttempted
 	}
+	trace, _ := principal.CorrelationID(ctx)
+	if f.calls > 0 && trace != f.trace {
+		return decision.Response{}, errors.New("mail stages changed trace")
+	}
+	f.trace = trace
 	f.calls++
 	choices := map[string]string{"work": "yes", "action": "yes", "protection": "no", "private": "none", "restricted": "none", "clause": "s01"}
 	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 100, ServedModel: "gemini-decision-2"}
@@ -157,6 +163,21 @@ func TestOwnerMailUsesTheRegisteredQuestionAndReviewForms(t *testing.T) {
 			if strings.Contains(review.System, word) || strings.Contains(fmt.Sprint(q.Questions), word) {
 				t.Errorf("identifier %s escaped into %s", word, c.site)
 			}
+		}
+	}
+}
+
+func TestOwnerCitationRequiresCompleteCurrentText(t *testing.T) {
+	const request = "Please call the supplier."
+	for _, truncated := range []bool{true, false} {
+		e := activities.MailEvidence{Origin: activities.OriginHuman, Authored: request, Quoted: strings.Repeat("Prior correspondence. ", 50), Excerpt: truncated, BodyState: "complete", DocumentState: "none"}
+		p := ownerPass{input: ownerEvidence(e), authored: e.Authored}
+		if !p.input.Short.Excerpt {
+			t.Fatal("expected clipped history")
+		}
+		p.cite(request, &maileval.OwnerCheck{}, mailActionYes)
+		if (p.clause == request) == truncated {
+			t.Errorf("truncated current message %t, cited %q", truncated, p.clause)
 		}
 	}
 }

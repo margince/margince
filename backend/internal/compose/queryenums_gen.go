@@ -425,6 +425,9 @@ var queryMinimumTable = map[string][]queryMinimum{
 	"GET /v1/capture/held-threads": {
 		{Name: "limit", Minimum: 1},
 	},
+	"GET /v1/capture/hidden-mail": {
+		{Name: "limit", Minimum: 1},
+	},
 	"GET /v1/capture/senders": {
 		{Name: "limit", Minimum: 1},
 	},

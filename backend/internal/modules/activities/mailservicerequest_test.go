@@ -172,3 +172,76 @@ func TestServiceNoteRequiresIndependentDeliveryProof(t *testing.T) {
 		}
 	}
 }
+
+func TestServiceOwnerNotices(t *testing.T) {
+	at := time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC)
+	const drive = "drive-shares-dm-noreply@google.com"
+	const share = "Share request for Order"
+	const request = "reader@example.test requests access to an item:\nOrder https://docs.google.com/document/d/demo You are the owner of this document. To give this user access, click the link above and add them as a collaborator or viewer."
+	const controls = "Assigned controls need attention"
+	const notice = "The following controls you've been assigned need attention as of Monday. View control (https://app.vanta.com/demo) You are receiving this email because you were assigned as an owner of a control."
+	for _, tc := range []struct {
+		from, subject, body string
+		want                bool
+	}{
+		{drive, share, request, true},
+		{"notify@google.com", share, request, false},
+		{drive, "Re: " + share, request, false},
+		{drive, share, strings.Replace(request, ".com/", ".com.example/", 1), false},
+		{"notify@vanta.com", controls, notice, true},
+		{"notify@vanta.com.example", controls, notice, false},
+		{"notify@vanta.com", controls, strings.Replace(notice, "an owner", "a viewer", 1), false},
+	} {
+		sender := mailSenderFacts{address: tc.from, intact: true, machine: true, authenticated: true}
+		envelope := storekit.MailEnvelope{From: []string{tc.from}, To: []string{"owner@example.test"}}
+		s := MailSource{Body: tc.body, Subject: tc.subject, At: at, BodyState: mailComplete, Role: storekit.MailRoleProof{Role: mailDirect, Since: at}}
+		if (sender.serviceEvent(s, envelope) == serviceAssignment) != tc.want {
+			t.Errorf("assignment for %s %s, want %t", tc.from, tc.subject, tc.want)
+		}
+		sender.authenticated = false
+		if sender.serviceEvent(s, envelope) != "" {
+			t.Errorf("unverified assignment from %s", tc.from)
+		}
+	}
+}
+
+func TestMeetingNotesKeepTheirTextWithoutAssigningItToTheReader(t *testing.T) {
+	at := time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC)
+	const senderAddress = "gemini-notes@google.com"
+	for _, tc := range []struct {
+		name, from, subject        string
+		edited, unverified, notice bool
+	}{
+		{"notes", senderAddress, "Notes: “Release”", false, false, true},
+		{"translated", senderAddress, "Notizen: „Planung“", false, false, true},
+		{"reply", senderAddress, "Re: Notes: “Release”", false, false, false},
+		{"forward", senderAddress, "Fwd: Notes: “Release”", false, false, false},
+		{"other", senderAddress, "Please respond", false, false, false},
+		{"lookalike", senderAddress + ".example", "Notes: “Release”", false, false, false},
+		{"edited", senderAddress, "Notes: “Release”", true, false, false},
+		{"unsigned", senderAddress, "Notes: “Release”", false, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sender := mailSenderFacts{address: tc.from, authenticated: !tc.unverified, intact: !tc.edited}
+			envelope := storekit.MailEnvelope{From: []string{tc.from}, To: []string{"reader@example.test"}}
+			s := MailSource{Activity: "mail", Seat: "reader", SourceRevision: "1", OwnerRevision: "1", ParticipantRevision: "1", At: at, Role: storekit.MailRoleProof{Role: mailDirect, Since: at}, Delivery: MailDelivery{Direction: directionInbound}, Subject: tc.subject, Body: "Please approve the release.", BodyState: mailComplete, DocumentState: mailUnread}
+			s.serviceEvent = sender.serviceEvent(s, envelope)
+			e, err := ProjectMail(s)
+			if err != nil {
+				t.Fatal(err)
+			}
+			snap := MailSnapshot{Evidence: e}
+			got := snap.LocalAssessment(at)
+			if (got.Work == mailAutomation) != tc.notice || e.ProviderNotice != tc.notice || got.Suggestions != (MailSuggestions{}) {
+				t.Fatalf("got %+v", got)
+			}
+			if tc.notice && e.Authored != s.Body {
+				t.Fatal("lost meeting evidence")
+			}
+			snap.ReviewedOwed, snap.Owed = true, OwedVerdictAsksUs
+			if snap.LocalAssessment(at).Work != mailWork {
+				t.Fatal("lost the reader's request")
+			}
+		})
+	}
+}

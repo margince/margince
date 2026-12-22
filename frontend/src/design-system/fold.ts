@@ -76,7 +76,7 @@ export function useFocusHandBack(body: string, open: boolean) {
       return;
     }
     const control = [...document.querySelectorAll("[aria-controls]")].find(
-      (each) => each.getAttribute("aria-controls") === body,
+      (each) => each.getAttribute("aria-controls")?.split(" ").includes(body),
     );
     if (control instanceof HTMLElement) {
       control.focus();
@@ -84,16 +84,16 @@ export function useFocusHandBack(body: string, open: boolean) {
   }, [body, open]);
 }
 
-// While open the box follows its content: through the open motion, and to each
-// new height a late read brings. A new width alone only re-measures.
+// While open the box follows its content to each new height; a new width only
+// re-measures. A hidden box has no height to move from, so it returns unmoved.
 function follow(
   element: HTMLElement,
   ends: FoldEnds,
   current: () => boolean,
 ): () => void {
-  let rest = 0;
+  let rest: number | null = null;
   const measure = () => {
-    rest = ends(element).open;
+    rest = element.getClientRects().length > 0 ? ends(element).open : null;
   };
   const settle = () => {
     if (!current() || !element.hasAttribute(FOLDING)) {
@@ -118,7 +118,7 @@ function follow(
     }
     const before = rest;
     measure();
-    if (Math.abs(rest - before) < 0.5) {
+    if (before === null || rest === null || Math.abs(rest - before) < 0.5) {
       return;
     }
     moveTo(element, before, rest);

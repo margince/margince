@@ -40,6 +40,7 @@ import { useKnownContacts } from "./contactmeetings.names";
 import { callBackNumber } from "./contactmemory.rows";
 import { timelineState } from "./contacttimelinestate";
 import "./contact360.css";
+import type { OpenEmail } from "../../lib/openemail";
 import { invalidateRecord } from "../../lib/recordwritekeys";
 import type { TimelineFilter } from "../../lib/timelinefilter";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -165,7 +166,7 @@ export function ContactTimelineTab({
 }: Readonly<{
   contactId: string;
   /** Opens one message in the record's drawer, which the page owns. */
-  onOpenEmail?: (activityId: string) => void;
+  onOpenEmail?: OpenEmail;
   view?: Contact360;
   loading?: boolean;
   // Opens the pre-meeting brief for one meeting row. The drawer lives on the

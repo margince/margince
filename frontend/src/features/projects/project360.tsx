@@ -207,6 +207,7 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
           />
         </>
       }
+      overviewOpen
       tabs={<ProjectTabs />}
       band={
         // Why an archived project takes no changes, so every control it

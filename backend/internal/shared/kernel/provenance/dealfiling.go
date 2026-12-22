@@ -141,6 +141,14 @@ func humanRowSQL(alias, activity, entityType string) string {
 	   AND ` + alias + `.actor_type IN ('human', 'agent')`
 }
 
+// HumanFiledSQL is the test that a human or an agent filed activity on some
+// record of any kind, a contact, company, deal, lead or project. activity is a
+// compile-time SQL expression.
+func HumanFiledSQL(activity string) string {
+	return `EXISTS (SELECT 1 FROM audit_log h WHERE h.entity_type = 'activity' AND h.entity_id = ` + activity + `
+	   AND h.action = 'activity_relink' AND h.actor_type IN ('human', 'agent'))`
+}
+
 // relinkRecordSQL is the record a relink row is about.
 func relinkRecordSQL(alias string) string {
 	return `coalesce(` + alias + `.after->>'entity_id', ` + alias + `.before->>'entity_id')`

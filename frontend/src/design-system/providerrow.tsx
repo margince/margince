@@ -1,9 +1,21 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { createContext, type ReactNode, useContext } from "react";
+import {
+  createContext,
+  type MouseEvent,
+  type ReactNode,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { opensRow } from "../lib/linkclick";
 import { type BADGE_TONES, Badge } from "./atoms";
+import { ExpanderChevron } from "./disclosure";
 import { Heading } from "./heading";
+import { IconAction } from "./iconaction";
 import "./providerrow.css";
 
 /**
@@ -47,6 +59,8 @@ export function ProviderRow({
   account,
   facts,
   reason,
+  notice,
+  attention,
   action,
   menu,
   children,
@@ -66,6 +80,16 @@ export function ProviderRow({
    * place an unreachable account explains itself; its verb is `action`.
    */
   reason?: ReactNode;
+  /**
+   * A short line that stays on the row even while it is folded, such as the
+   * result of a verb just pressed in its menu.
+   */
+  notice?: ReactNode;
+  /**
+   * Something under the row needs someone though its status reads fine, such
+   * as files that could not be filed. In ProviderRowFolds the row starts open.
+   */
+  attention?: boolean;
   /** The one visible verb: Connect, Reconnect, Set up. */
   action?: ReactNode;
   /** An OverflowMenu holding every other verb, in words. */
@@ -74,11 +98,28 @@ export function ProviderRow({
   children?: ReactNode;
 }>) {
   const listLevel = useContext(ListHeadingLevel);
-  // Callers gate a verb as `canX && <Button>`, so `false` means no verb.
-  const hasActions = Boolean(action) || Boolean(menu);
-  const menuOnly = !action && Boolean(menu);
-  return (
-    <div className="provider-row">
+  const folds = useContext(FoldContext);
+  // An account someone set up has its menu. A row still to set up has none,
+  // so it stays flat with what it needs to say before its first verb.
+  const fold = useRowFold(
+    folds,
+    status?.tone,
+    attention === true,
+    present(menu) && [facts, reason, children].some(present),
+  );
+  const row = useRef<HTMLDivElement>(null);
+  const foldOpen = fold?.open;
+  // A row can close without a press, when its status clears. Focus inside it
+  // would fall to the page, so it moves to the row's own chevron instead.
+  useLayoutEffect(() => {
+    const body = row.current?.querySelector<HTMLElement>(".provider-row-fold");
+    if (foldOpen !== false || !body?.contains(document.activeElement)) return;
+    row.current
+      ?.querySelector<HTMLElement>(`[aria-controls="${body.id}"]`)
+      ?.focus();
+  }, [foldOpen]);
+  const head = (
+    <>
       <span className="provider-row-mark" aria-hidden="true">
         {mark}
       </span>
@@ -98,30 +139,155 @@ export function ProviderRow({
         {account !== undefined && (
           <span className="provider-row-account">{account}</span>
         )}
-        {facts !== undefined && (
-          <div className="provider-row-facts">{facts}</div>
-        )}
-        {reason !== undefined && (
-          <p className="provider-row-reason t-caption">{reason}</p>
+        {notice}
+        {fold === undefined && <RowFacts facts={facts} reason={reason} />}
+      </div>
+    </>
+  );
+  if (fold === undefined || folds === undefined) {
+    return (
+      <div className="provider-row">
+        {head}
+        <RowActions action={action} menu={menu} />
+        {children !== undefined && (
+          <div className="provider-row-body">{children}</div>
         )}
       </div>
-      {hasActions && (
-        <div
-          className={
-            menuOnly
-              ? "provider-row-actions provider-row-actions-menu"
-              : "provider-row-actions"
-          }
-        >
-          {action}
-          {menu}
-        </div>
-      )}
-      {children !== undefined && (
-        <div className="provider-row-body">{children}</div>
-      )}
+    );
+  }
+  // The verbs stay on the line, so a Set up or Reconnect never hides. What
+  // folds is what the account reads and whatever hangs under it.
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut; the row's own chevron is the control.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard reaches the same toggle through the row's chevron.
+    <div
+      ref={row}
+      className="provider-row provider-row-folds"
+      data-open={fold.open}
+      onClick={(event: MouseEvent<HTMLDivElement>) => {
+        if (opensRow(event)) fold.toggle();
+      }}
+    >
+      {head}
+      <RowActions
+        action={action}
+        menu={
+          <>
+            {menu}
+            <IconAction
+              label={folds.label(name, fold.open)}
+              icon={<ExpanderChevron />}
+              disclosure={{ expanded: fold.open, controls: fold.id }}
+              onClick={fold.toggle}
+            />
+          </>
+        }
+      />
+      <div id={fold.id} className="provider-row-fold" hidden={!fold.open}>
+        <RowFacts facts={facts} reason={reason} />
+        {children}
+      </div>
     </div>
   );
+}
+
+// Callers gate a slot as `canX && <Button>`, so `false` means nothing there.
+function present(slot: ReactNode): boolean {
+  return slot !== undefined && slot !== null && slot !== false;
+}
+
+function RowFacts({
+  facts,
+  reason,
+}: Readonly<{ facts?: ReactNode; reason?: ReactNode }>) {
+  return (
+    <>
+      {facts !== undefined && <div className="provider-row-facts">{facts}</div>}
+      {reason !== undefined && (
+        <p className="provider-row-reason t-caption">{reason}</p>
+      )}
+    </>
+  );
+}
+
+function RowActions({
+  action,
+  menu,
+}: Readonly<{ action?: ReactNode; menu?: ReactNode }>) {
+  if (!action && !menu) return null;
+  return (
+    <div
+      className={
+        action
+          ? "provider-row-actions"
+          : "provider-row-actions provider-row-actions-menu"
+      }
+    >
+      {action}
+      {menu}
+    </div>
+  );
+}
+
+type Folds = Readonly<{
+  /** Bumped by every Expand all or Collapse all, so each row hears it once. */
+  round: number;
+  open: boolean;
+  /** The chevron's name for one row: show or hide its details. */
+  label: (name: string, open: boolean) => string;
+}>;
+
+// Unset outside ProviderRowFolds, so every other page keeps its flat rows.
+const FoldContext = createContext<Folds | undefined>(undefined);
+
+/**
+ * Makes each account under it one line until the reader opens it. Mark, name,
+ * status, account and verbs stay on the line. The facts and whatever hangs
+ * under the row fold behind a chevron, except its notice. A row that needs
+ * someone, by its status or its `attention`, starts open.
+ * `open` with a new `round` opens or closes them all (an Expand all link).
+ */
+export function ProviderRowFolds({
+  open,
+  round,
+  label,
+  children,
+}: Readonly<{
+  open: boolean;
+  round: number;
+  label: (name: string, open: boolean) => string;
+  children: ReactNode;
+}>) {
+  return (
+    <FoldContext.Provider value={{ open, round, label }}>
+      {children}
+    </FoldContext.Provider>
+  );
+}
+
+function useRowFold(
+  folds: Folds | undefined,
+  tone: ProviderRowTone | undefined,
+  attention: boolean,
+  hasFold: boolean,
+) {
+  const id = useId();
+  // The reader's own press, kept until the next Expand all or Collapse all.
+  const [own, setOwn] = useState<Readonly<{ round: number; open: boolean }>>({
+    round: -1,
+    open: false,
+  });
+  if (folds === undefined || tone === undefined || !hasFold) return undefined;
+  // Before any Expand all, a row that needs someone stands open, also when it
+  // turns that way later. After one, a row follows it until pressed.
+  const needsSomeone = attention || tone === "warning" || tone === "danger";
+  const unpressed = folds.round === 0 ? needsSomeone : folds.open;
+  const open = own.round === folds.round ? own.open : unpressed;
+  return {
+    id,
+    open,
+    toggle: () => setOwn({ round: folds.round, open: !open }),
+  };
 }
 
 /**

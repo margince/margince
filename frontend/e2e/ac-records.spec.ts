@@ -127,6 +127,54 @@ test.describe("the contact's access panel, open", () => {
   }
 });
 
+// On a phone a record's head folds past Overview, so a link to a tab lands on
+// its content. A project has one body, so its head never folds.
+test.describe("a record tab opened from a link on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  const TABS = [
+    { name: "contact", route: "/#/contacts/p-anna/meetings" },
+    { name: "company", route: "/#/companies/o-brandt/contacts" },
+    { name: "deal", route: "/#/deals/d-fleet?tab=contacts" },
+    { name: "lead", route: "/#/leads/l-1/history" },
+  ];
+  for (const { name, route } of TABS) {
+    test(`AC-record-head-phone: a ${name}'s tab starts on the first screen, and the chevron opens the head`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(route);
+      await page.waitForLoadState("networkidle");
+      await expectShellRendered(page);
+      const chevron = page.getByRole("button", {
+        name: de["record.head.details"],
+      });
+      const details = page.locator(".record-aside");
+      await expect(chevron).toHaveAttribute("aria-expanded", "false");
+      await expect(details).toBeHidden();
+      const contentTop = async () =>
+        (await page.locator(".record-split-feed").boundingBox())?.y ??
+        Number.POSITIVE_INFINITY;
+      expect(await contentTop()).toBeLessThan(844 / 2);
+      expect(await pageOverflow(page)).toEqual([]);
+      await settleAnimations(page);
+      await expectNoAaViolations(page, `${route} (390px, head folded)`);
+
+      await chevron.tap();
+      await expect(chevron).toHaveAttribute("aria-expanded", "true");
+      await expect(chevron).toBeFocused();
+      await expect(details).toBeVisible();
+      expect(await pageOverflow(page)).toEqual([]);
+      await settleAnimations(page);
+      await expectNoAaViolations(page, `${route} (390px, head open)`);
+
+      await chevron.tap();
+      await expect(chevron).toHaveAttribute("aria-expanded", "false");
+      await expect(details).toBeHidden();
+    });
+  }
+});
+
 // J and K move a focus ring through the rows, and Enter opens one. On the
 // record they walk the list it came from, and Back still leads to that list.
 test.describe("a record list worked from the keyboard alone", () => {

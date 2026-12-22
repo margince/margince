@@ -34,6 +34,10 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 	e.Flags = f
 	current := textlang.NewTextOnly(textlang.SenderText(body))
 	delete(f, "followup")
+	delete(f, "directQuestion")
+	if e.canAskDirectly() && OwnerQuestion(current) != "" {
+		f["directQuestion"] = true
+	}
 	if e.Role == roleAuthor && e.Direction == labelOutbound && f["sent"] && !f.has("auto", "forward", "calendar") && OwnerFollowup(current) != "" {
 		f["followup"] = true
 	}
@@ -41,6 +45,12 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 	subject = linkText.ReplaceAllString(subject, "")
 	e.addMessageCues(subject, current)
 	return e
+}
+
+func (e OwnerEvidence) canAskDirectly() bool {
+	f := e.Flags
+	return e.Role == roleDirect && e.Direction == labelInbound && f["authenticated"] && f["reply"] &&
+		!f.has("auto", "sent", "forward", "calendar", "service", "bulk")
 }
 
 func (e OwnerEvidence) addMessageCues(subject, current string) {
@@ -80,4 +90,27 @@ func OwnerFollowup(current string) string {
 		found = passage
 	}
 	return activities.OriginalMailClause(current, found, "promise")
+}
+
+var (
+	timeProposal   = regexp.MustCompile(`(?i)^(today|tomorrow|heute|morgen|hôm nay|ngày mai) (?:at |um )?([01]?[0-9]|2[0-3]):[0-5][0-9] *(?:-|–|to|bis) *([01]?[0-9]|2[0-3]):[0-5][0-9] *(?:uhr)?[?]$`)
+	politeQuestion = regexp.MustCompile(`(?i)^(?:(?:can|could|would) (?:you|we) please |(?:könntest du|könnten sie|könnten wir|könnt ihr) (?:[^.!?]{1,72} )?bitte )[^.!?]{4,240}[?]$`)
+)
+
+// OwnerQuestion requires a standalone question in the current reply. A quoted
+// passage, condition or competing request cannot identify a single action.
+func OwnerQuestion(current string) string {
+	var found string
+	for line := range strings.SplitSeq(current, "\n") {
+		line = strings.TrimSpace(line)
+		if !timeProposal.MatchString(line) && !politeQuestion.MatchString(line) {
+			continue
+		}
+		_, body, _ := strings.Cut(line, " ")
+		if found != "" || uncertainNews.MatchString(body) || strings.ContainsAny(line, "“”>") {
+			return ""
+		}
+		found = line
+	}
+	return activities.OriginalMailClause(current, found, "request")
 }

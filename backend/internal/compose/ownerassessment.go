@@ -53,17 +53,13 @@ func ownerEvidence(e activities.MailEvidence) ownerInput {
 		p.Excerpt = p.Excerpt || p.EarlierQuotedText != earlier
 		rich.EarlierQuotedText = earlier
 	}
-	return ownerInput{canCite: e.CanCiteRequest(), Local: local, Disputed: disputed, Short: p, Full: rich}
+	return ownerInput{canCite: !rich.Excerpt && e.CanVerifyAct(), Local: local, Disputed: disputed, Short: p, Full: rich}
 }
 
 type ownerPass struct {
 	input    ownerInput
 	authored string
 	clause   string
-}
-
-func (p *ownerPass) run(dispatch func(maileval.OwnerStage, maileval.OwnerStage) (maileval.OwnerVote, error)) (maileval.Ranking, error) {
-	return maileval.SelectOwnerMail(p.input.Local, p.input.Disputed, dispatch)
 }
 
 func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error) (mailResult, error) {
@@ -81,13 +77,12 @@ func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailS
 	return pass.assessment(s, rank, now), nil
 }
 
-// rankOwnerMail runs the stage chain: decisions first, the review model only
-// where the decisions leave the mail open. Certification grades the same chain.
+// Certification and the worker must ask the same questions.
 func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error) (*ownerPass, maileval.Ranking, error) {
 	pass := &ownerPass{input: ownerEvidence(s.Evidence), authored: s.Evidence.Authored}
 	pass.input.Local.LocalWork = s.LocalAssessment(now).Work == ownerWorkLabel
 	subjects := &model.Subjects{Activities: []ids.UUID{id}}
-	rank, err := pass.run(func(stage, purpose maileval.OwnerStage) (maileval.OwnerVote, error) {
+	rank, err := maileval.SelectOwnerMail(pass.input.Local, pass.input.Disputed, func(stage, purpose maileval.OwnerStage) (maileval.OwnerVote, error) {
 		if err := check(); err != nil {
 			return maileval.OwnerVote{}, err
 		}
@@ -137,6 +132,9 @@ func (p *ownerPass) kind() string {
 }
 
 func (p *ownerPass) supportedActs() []activities.MailAct {
+	if p.clause == "" && p.input.canCite && p.input.Local.Flags["directQuestion"] {
+		p.clause = maileval.OwnerQuestion(p.authored)
+	}
 	if p.clause == "" && p.input.Local.Flags["followup"] {
 		p.clause = activities.OriginalMailClause(p.authored, maileval.OwnerFollowup(p.authored), mailPromise)
 	}

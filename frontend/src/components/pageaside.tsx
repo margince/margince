@@ -11,8 +11,8 @@ import {
 } from "react";
 
 /**
- * The record's details pane always stands open. The shell holds one thing for
- * it: a field named to take focus, which that field takes when it draws.
+ * What the shell holds for a record's details pane: a field named to take
+ * focus, which that field takes when it draws.
  */
 
 type PageAsideState = {

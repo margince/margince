@@ -1,0 +1,7 @@
+{
+  "verb": "undo_mark_all_notices_read",
+  "checks": [],
+  "takes": [
+    "settled_notices"
+  ]
+}

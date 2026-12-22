@@ -406,6 +406,37 @@ test("AC-pipeline-12: Home's state opens the board cut, and Back keeps the cut",
   await expect(page.locator("[data-deal]")).toHaveCount(kept);
 });
 
+// The pipeline names what the board is OF, so it opens the toolbar's row; only
+// View and the layout keep the row's end. The picker wears View's trigger, and
+// a rule meant for View once pushed it off the start, leaving a hole before it.
+test("AC-pipeline-13: the pipeline opens the toolbar, with the search right after it", async ({
+  page,
+}) => {
+  test.skip(
+    Boolean(process.env.BASE_URL),
+    "The picker shows only with the mock's two pipelines.",
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#/deals?view=board");
+  const tools = page.locator(".lt-tools");
+  const picker = tools.getByRole("button", { name: /Sales/ });
+  const search = tools.locator(".lt-search");
+  await expect(search).toBeVisible();
+  const row = await tools.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return box.left + Number.parseFloat(getComputedStyle(element).paddingLeft);
+  });
+  const pickerBox = await picker.boundingBox();
+  const searchBox = await search.boundingBox();
+  if (!pickerBox || !searchBox) throw new Error("the toolbar is not laid out");
+  expect(Math.round(pickerBox.x - row)).toBe(0);
+  // One toolbar gap between the two on one row, not the row's leftover room.
+  const gap = searchBox.x - (pickerBox.x + pickerBox.width);
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThan(16);
+  expect(Math.abs(searchBox.y - pickerBox.y)).toBeLessThan(2);
+});
+
 // The note a won close leaves. A shown probability follows it after a "·".
 const closedWonNote = new RegExp(`^${de["deals.closedWon"]}`);
 
