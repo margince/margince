@@ -181,3 +181,16 @@ func TestOwnerCitationRequiresCompleteCurrentText(t *testing.T) {
 		}
 	}
 }
+
+func TestOwnerMailChecksBothRequests(t *testing.T) {
+	x := ownerEvidence(activities.MailEvidence{Authored: "Please review the contract. Should we include withholding tax?", Delivery: activities.MailDelivery{Direction: "inbound"}})
+	x.Local.Flags = maileval.Signals{"verifyRequest": true, "confirmTerms": true}
+	q, _, err := x.questions(t.Context(), maileval.CheckStage, maileval.ReviewStage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	question := fmt.Sprint(q.Questions[mailActionKey])
+	if !strings.Contains(question, "review a shared file") || !strings.Contains(question, "confirm commercial terms") {
+		t.Fatal(question)
+	}
+}
