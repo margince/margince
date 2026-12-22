@@ -83,8 +83,16 @@ func routeOwnerStages(e OwnerEvidence, options routingOptions, dispatch func(sta
 	if !e.valid() {
 		return Ranking{}, errors.New("check the first mail decision")
 	}
-	if options.selectiveReview && e.accessNotice() && !e.LocalAssignment {
-		return e.fullReview(ReviewStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ReviewStage) })
+	if options.selectiveReview && (e.accessNotice() || e.Flags["deferredWork"]) && !e.LocalAssignment {
+		result, err := e.fullReview(ReviewStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ReviewStage) })
+		if err == nil && first.Protection == labelAbstain && result.Protection != labelYes {
+			context, reviewErr := e.fullReview(ContextStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ContextStage) })
+			if reviewErr != nil {
+				return Ranking{}, reviewErr
+			}
+			result.Protection = context.Protection
+		}
+		return result, err
 	}
 	initial := e.rank()
 	if options.selectiveReview && !e.LocalAssignment && (e.Flags.has("groupChoice", "operationalRequest", "confirmTerms", "recordedChange") || initial.Work == labelYes && e.Flags["verifyRequest"]) {

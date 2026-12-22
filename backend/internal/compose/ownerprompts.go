@@ -153,6 +153,9 @@ func ownerReview(ctx context.Context, x ownerInput, stage maileval.OwnerStage) (
 	h := model.Request{System: ownerTaskDef + ownerJSONRule + " " + fence.Rule("evidence"), Messages: []model.Message{{Role: mailUserRole, Content: fence.Wrap(string(b))}}, SecretStripper: ai.NewSecretStripper(), MaxTokens: 1200}
 	if stage == "review" {
 		reviewTask := ownerNarrowTask
+		if x.Local.Flags["deferredWork"] {
+			reviewTask += "\nCheck the current writer’s commitment to make up a postponed business activity. A definite undertaking with a future period counts even in a friendly reply. Exclude wishes, questions, conditional offers and past events."
+		}
 		if x.Local.Flags["accessChange"] {
 			reviewTask += "\nAn actual change to project or repository access, invitation to collaborate on a specific repository, or delivery of a financial spreadsheet is work. Accepting or declining an optional invitation alone is not an assigned task. Look for a separate concrete request."
 		}

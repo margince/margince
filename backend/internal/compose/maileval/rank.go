@@ -83,7 +83,7 @@ func RankOwnerMail(rows []OwnerEvidence) ([]Ranking, error) {
 }
 
 func (e OwnerEvidence) valid() bool {
-	if !e.Flags.valid("bulk calendar signature authenticated document sent thread forward marketing ack security sensitive financial personnel legal reply auto service confidential shareNotice discussion followup directQuestion humanFile privateListReply verifyRequest groupChoice recordedChange operationalRequest confirmTerms accessChange") ||
+	if !e.Flags.valid("bulk calendar signature authenticated document sent thread forward marketing ack security sensitive financial personnel legal reply auto service confidential shareNotice discussion followup directQuestion humanFile privateListReply verifyRequest groupChoice recordedChange operationalRequest confirmTerms accessChange deferredWork") ||
 		!valid(e.Direction, labelInbound, labelOutbound, labelUnknown) || !valid(e.Role, labelUnknown, roleDirect, "multiple", roleList, "shared", "delegate", "copy", roleAuthor, "declared") {
 		return false
 	}

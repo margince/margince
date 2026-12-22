@@ -527,3 +527,44 @@ func TestAccessChangesNeedAnAuthenticatedDirectNotice(t *testing.T) {
 		}
 	}
 }
+
+func TestPostponedWorkNeedsTheAuthorsCommitment(t *testing.T) {
+	e := OwnerEvidence{Readable: true, Direction: labelOutbound, Role: roleAuthor, Flags: Signals{"sent": true, "reply": true}}
+	for _, tc := range []struct{ body, action string }{
+		{"Wir holen die Schulung nächste Woche nach.", labelYes},
+		{"Holen wir die Schulung nächste Woche nach?", "no"},
+	} {
+		current := e.WithCurrentText("Re: Training", tc.body)
+		if !current.Flags["deferredWork"] {
+			t.Fatal(tc.body)
+		}
+		r, err := SelectOwnerMail(current, false, func(stage, purpose OwnerStage) (OwnerVote, error) {
+			vote := OwnerVote{Work: labelYes, Action: "no", Protection: "no"}
+			if stage == ReviewStage {
+				vote.Action = tc.action
+			}
+			return vote, nil
+		})
+		if err != nil || r.ActionCandidate != tc.action {
+			t.Errorf("%s: %+v %v", tc.body, r, err)
+		}
+	}
+}
+
+func TestDeferredWorkKeepsThePrivacyCheck(t *testing.T) {
+	e := OwnerEvidence{Readable: true, Direction: labelOutbound, Role: roleAuthor, Flags: Signals{"sent": true, "reply": true, "deferredWork": true}}
+	r, err := SelectOwnerMail(e, false, func(stage, purpose OwnerStage) (OwnerVote, error) {
+		vote := OwnerVote{Work: labelYes, Action: "no", Protection: labelAbstain}
+		if stage == ReviewStage {
+			vote.Action = labelYes
+			vote.Protection = "no"
+		}
+		if stage == ContextStage {
+			vote.Protection = labelYes
+		}
+		return vote, nil
+	})
+	if err != nil || r.ActionCandidate != labelYes || r.Protection != labelYes {
+		t.Fatalf("%+v %v", r, err)
+	}
+}

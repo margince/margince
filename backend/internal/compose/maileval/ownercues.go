@@ -58,6 +58,7 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 	}
 	f := maps.Clone(e.Flags)
 	e.Flags = f
+	delete(f, "deferredWork")
 	delete(f, "accessChange")
 	delete(f, "recordedChange")
 	delete(f, "operationalRequest")
@@ -101,8 +102,13 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 	if e.canAskDirectly() && OwnerQuestion(current) != "" {
 		f["directQuestion"] = true
 	}
-	if e.Role == roleAuthor && e.Direction == labelOutbound && f["sent"] && !f.has("auto", "forward", "calendar") && OwnerFollowup(current) != "" {
-		f["followup"] = true
+	if e.Role == roleAuthor && e.Direction == labelOutbound && f["sent"] && !f.has("auto", "forward", "calendar") {
+		if OwnerFollowup(current) != "" {
+			f["followup"] = true
+		}
+		if deferredWork.MatchString(plain) && futurePeriod.MatchString(plain) {
+			f["deferredWork"] = true
+		}
 	}
 	e.addMessageCues(subject, plain)
 	return e
@@ -127,6 +133,8 @@ func (e OwnerEvidence) addMessageCues(subject, current string) {
 }
 
 var (
+	deferredWork  = regexp.MustCompile(`(?i)\b(?:ich hole|wir holen|hole ich|holen wir)\b[^.!?]{2,170}\bnach\b`)
+	futurePeriod  = cueWords(`morgen|nächste[snmr]? (?:woche|monat|jahr)|im neuen jahr|kommende[nsrm]? (?:woche|monat|jahr)`)
 	promiseOfNews = cueWords(`you(?: will|['’]ll)? hear from (?:me|us)|(?:i|we)(?: will|['’]ll) (?:update you|report back|get back to you)`)
 	promiseTime   = cueWords(`when|once|as soon as|will|today|tomorrow|next (?:week|month|year)`)
 	uncertainNews = cueWords(`if|unless|never|not|wrote|said|might|mightn't|won['’]t|don['’]t|should|could|would`)
