@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
 import { Button } from "./atoms";
 import {
   type ToastOptions,
@@ -282,7 +283,7 @@ export const LongContent: Story = {
   ),
 };
 
-/** On a phone a long verb wraps beside its sentence, and never squeezes it away. */
+/** On a phone a short verb keeps one line, and a long one wraps beside its sentence. */
 export const LongVerbPhone: Story = {
   tags: ["uat-phone"],
   globals: { viewport: { value: "phone" } },
@@ -294,19 +295,40 @@ export const LongVerbPhone: Story = {
         tone: "warning",
         action: {
           kind: "open",
-          label: "View existing record",
+          label: en["dedupe.viewExisting"],
           onAct: () => {},
         },
       }}
+      extra={
+        <Bench
+          label="Assign leads away"
+          message="Ada Example and Ben Example are now with Cara Example."
+          options={{
+            action: {
+              kind: "open",
+              label: en["list.showAll"],
+              onAct: () => {},
+            },
+          }}
+        />
+      }
     />
   ),
   play: async ({ canvasElement }) => {
-    // state: the toast follows only a press
-    await userEvent.click(
-      await within(canvasElement).findByRole("button", {
-        name: "Create a duplicate",
-      }),
-    );
-    await screen.findByRole("button", { name: "View existing record" });
+    // browser: layout, a short verb keeps one line and a long one wraps
+    const verbOf = async (press: string, verb: string) => {
+      await userEvent.click(
+        await within(canvasElement).findByRole("button", { name: press }),
+      );
+      const button = await screen.findByRole("button", { name: verb });
+      const words = document.createRange();
+      words.selectNodeContents(button);
+      return { button, lines: words.getClientRects().length };
+    };
+    const short = await verbOf("Assign leads away", en["list.showAll"]);
+    await expect(short.lines).toBe(1);
+    await userEvent.click(short.button);
+    const long = await verbOf("Create a duplicate", en["dedupe.viewExisting"]);
+    await expect(long.lines).toBeGreaterThan(1);
   },
 };

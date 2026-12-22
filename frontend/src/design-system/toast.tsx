@@ -407,7 +407,7 @@ export function ToastRegion() {
         {act !== null && (
           <button
             type="button"
-            className="toast-action"
+            className="iconbtn toast-action"
             data-toast-control="act"
             onClick={(event) =>
               leave(() => {
@@ -422,14 +422,14 @@ export function ToastRegion() {
         {(shown.sticky || act !== null) && (
           <button
             type="button"
-            className="toast-dismiss"
+            className="iconbtn toast-dismiss"
             data-toast-control="close"
             aria-label={t("common.close")}
             onClick={(event) =>
               leave(() => dismiss(shown.id), pointerPressed(event))
             }
           >
-            <X size={14} aria-hidden />
+            <X aria-hidden />
           </button>
         )}
       </output>

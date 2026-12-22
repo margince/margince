@@ -497,9 +497,9 @@ describe("a refusal", () => {
     const toast = controlled();
     act(() => {
       toast().show("Moved to Jana.", open());
-      toast().show("Undo did not work.", { ...refused, ...undo() });
+      toast().show("Not put back.", { ...refused, ...undo() });
     });
-    expect(screen.getByRole("status")).toHaveTextContent("Undo did not work.");
+    expect(screen.getByRole("status")).toHaveTextContent("Not put back.");
   });
 
   it("neither replaces a live undo nor is replaced by one, though it carries a retry", async () => {
@@ -507,10 +507,10 @@ describe("a refusal", () => {
     const toast = controlled();
     act(() => {
       toast().show("First done", undo());
-      toast().show("Undo did not work.", { ...refused, ...undo() });
+      toast().show("Not put back.", { ...refused, ...undo() });
       toast().show("Second done", undo());
     });
-    expect(screen.getByRole("status")).toHaveTextContent("Undo did not work.");
+    expect(screen.getByRole("status")).toHaveTextContent("Not put back.");
     await acting.click(press("Close"));
     expect(screen.getByRole("status")).toHaveTextContent("Second done");
     await acting.click(press("Close"));

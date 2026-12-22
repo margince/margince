@@ -141,7 +141,9 @@ const publishedToolCeiling = 48
 // Raised by 500 bytes for the mark_contact_known_personally and
 // unmark_contact_known_personally actions of change_compliance, which set and
 // take back a member's own standing basis for one-to-one mail.
-const publishedCatalogByteCeiling = 253_300
+// Raised by 100 bytes for the undo_mark_all_notices_read action of
+// change_attention, which takes back what one mark_all_notices_read settled.
+const publishedCatalogByteCeiling = 253_400
 
 type mcpInfoFile struct {
 	Totals struct {

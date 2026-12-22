@@ -15,6 +15,7 @@ import userEvent from "@testing-library/user-event";
 import { type ReactNode, useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
 import { EvidenceMark } from "./evidencemark";
 import { armHoverIntent, takeHoverClock } from "./hoverintent-testing";
 import { Popover } from "./popover";
@@ -153,7 +154,9 @@ describe.each(PANELS)(
       const user = userEvent.setup();
       mount();
       await user.click(screen.getByRole("button", { name: triggerName }));
-      const inPanel = screen.getByRole("button", { name: "Full history" });
+      const inPanel = screen.getByRole("button", {
+        name: en["record.fullHistory"],
+      });
       await waitFor(() => expect(document.activeElement).toBe(inPanel));
       const { undo, putDown } = showUndo();
 
