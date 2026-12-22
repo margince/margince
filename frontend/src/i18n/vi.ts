@@ -9598,7 +9598,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tasks.origin.analytics_decision":
     "Ghi từ Tổng kết bán hàng: một quyết định có thành viên chịu trách nhiệm và ngày xem lại. Ghi kết quả trong Quyết định từ lần xem xét trước.",
   "tasks.origin.overnight_reconcile":
-    "Việc này được tạo từ một bước tiếp theo do lượt rà soát ban đêm đề xuất.",
+    "Việc này được tạo từ một việc tiếp theo do lượt xem lại ban đêm đề xuất.",
   "tasks.origin.commitment":
     "Việc này được tạo từ một cam kết đọc được trong một cuộc trao đổi.",
   "tasks.origin.email_request": "Việc này được tạo từ một yêu cầu trong email.",
@@ -16314,7 +16314,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "auto.template.assign_lead_owner.description":
     "Giao thành viên chịu trách nhiệm cho mỗi lead mới: trước hết theo quy tắc khớp, nếu không thì lần lượt trong nhóm, không vượt quá giới hạn.",
   "auto.template.stage_change_create_task.name":
-    "Thêm việc tiếp theo khi deal đến một giai đoạn",
+    "Thêm việc cần làm tiếp theo khi deal đến một giai đoạn",
   "auto.template.stage_change_create_task.description":
     "Thêm việc đã chọn khi deal vào một giai đoạn mở đã chọn. Mỗi lần vào giai đoạn có một việc.",
   "auto.template.list_membership_task.name":
@@ -19854,14 +19854,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureReading.wall.help":
     "Thời gian tối đa một lần đọc chạy trước khi giữ lại những gì đã tìm được, từ 30 đến 600 giây.",
   "captureReading.wall.refusal": "Nhập số giây là số nguyên từ 30 đến 600.",
-  "captureReview.passCap.label": "Số chuỗi email tạm giữ được rà soát mỗi lượt",
+  "captureReview.passCap.label": "Số chuỗi email tạm giữ được xem lại mỗi lượt",
   "captureReview.passCap.help":
-    "Số chuỗi email tạm giữ được rà soát bảo mật mỗi lượt (từ 1 đến 200), phần còn lại chờ lượt sau. Tăng mức này khi email mới bị ẩn với đồng nghiệp lâu hơn lịch chạy (do Tình trạng hệ thống thiết lập). Mặc định: 40.",
+    "Số chuỗi email tạm giữ được xem lại về quyền riêng tư mỗi lượt (từ 1 đến 200), phần còn lại chờ lượt sau. Tăng mức này khi email mới bị ẩn với đồng nghiệp lâu hơn lịch chạy (do Tình trạng hệ thống thiết lập). Mặc định: 40.",
   "captureReview.passCap.refusal":
     "Nhập số chuỗi thư là số nguyên từ 1 đến 200.",
   "captureReview.verdictCap.label": "Số bên gửi được xét mỗi lượt",
   "captureReview.verdictCap.help":
-    "Số người gửi chưa rõ mà một lượt rà soát gửi cho mô hình, từ 1 đến 1000; phần còn lại chờ lượt sau. Hãy tăng khi người gửi mới chưa được xét lâu hơn lịch chạy. Mặc định 200.",
+    "Số người gửi chưa rõ mà một lượt xem lại gửi cho mô hình, từ 1 đến 1000; phần còn lại chờ lượt sau. Hãy tăng khi người gửi mới chưa được xét lâu hơn lịch chạy. Mặc định 200.",
   "captureReview.verdictCap.refusal":
     "Nhập số bên gửi là số nguyên từ 1 đến 1000.",
   "captureReview.classifyCap.label": "Số email được gắn nhãn mỗi lượt",
@@ -26420,8 +26420,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "progress.work.lead": "Tên lead",
   "progress.work.deal": "Tên deal",
   "progress.work.status": "Trạng thái",
-  "progress.work.nextTask": "Việc tiếp theo",
-  "progress.work.noNextTask": "Chưa có việc tiếp theo",
+  "progress.work.nextTask": "Việc cần làm tiếp theo",
+  "progress.work.noNextTask": "Chưa có việc cần làm tiếp theo",
   "progress.work.owner": "Phụ trách",
   "progress.work.amount": "Số tiền dự kiến",
   "progress.work.noAmount": "Chưa có số tiền",
