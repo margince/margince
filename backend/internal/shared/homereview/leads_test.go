@@ -253,8 +253,8 @@ func TestLeadReasonProtectsEveryPartOfTheExplanation(t *testing.T) {
 func TestCommercialHistoryNeedsAQuoteFromThatLead(t *testing.T) {
 	t.Parallel()
 	f := Fact{Kind: leadKind, HistoryOnly: true, Entries: []Entry{{Text: "Asked for a rollout plan in July."}}}
-	m := modelDecision{DealQuote: "please send pricing"}
-	m.Decision = Decision{Action: actNow, Engagement: "commercial", SuggestDeal: true}
+	m := modelDecision{DealQuote: "please send pricing",
+		Action: actNow, Engagement: "commercial", SuggestDeal: true}
 	if d := m.grounded(&f, "en"); d.Engagement != "uncertain" || d.Action != routineAction || d.SuggestDeal {
 		t.Fatalf("unsupported: %+v", d)
 	}
