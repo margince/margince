@@ -9587,7 +9587,11 @@ export interface paths {
          * List leads (their OWN list, distinct from contacts; cursor-paginated).
          * @description Leads are segregated by construction: they never appear in /contacts.
          *     Without an explicit `sort`, the inbound view orders by latest visible inquiry
-         *     descending, using creation time when there is no inquiry. Other views
+         *     descending, using creation time when there is no inquiry. For the current
+         *     owner's list, the personal Home and Worklist order applies before pagination.
+         *     If that order changes between pages, restart without a cursor on a
+         *     malformed_cursor field error to avoid missing or repeating leads.
+         *     Dormant imports follow open work and conversation history. Other views
          *     put unanswered inquiries first even without an SLA.
          *     A response target puts breached inquiries first, then those at risk.
          *     Score descending and oldest first break ties within each band.
@@ -51960,6 +51964,11 @@ export interface components {
             attachment_ids?: string[];
         };
         /**
+         * @description The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+         * @enum {string}
+         */
+        LeadEngagement: "commercial" | "networking" | "rejection" | "colleague" | "irrelevant" | "uncertain";
+        /**
          * @description The direction and purpose of a lead conversation according to the current reader’s review.
          * @enum {string}
          */
@@ -51982,6 +51991,7 @@ export interface components {
              * @description Latest visible inquiry from this lead including repeat website submissions.
              */
             readonly last_inbound_at?: string;
+            readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
             readonly suggest_deal?: boolean;
@@ -52140,7 +52150,7 @@ export interface components {
             /** @description Where the lead came from, a key from `/lead-origins`. Null when nobody has classified the lead; such a lead scores neutral. Set by a human, an importer or capture, and the only lead fact the score and the origin filter read. */
             origin?: string | null;
             /**
-             * @description How the lead started. Separate from whether it needs a reply today.
+             * @description How the lead started. Import alone leaves the direction unclassified. Separate from whether it needs a reply today.
              * @enum {string}
              */
             readonly lead_flow?: "inbound" | "outbound" | "unclassified";
@@ -67953,6 +67963,7 @@ export interface components {
         };
         /** @description The record and reason to review, in priority order. The reason never supplies executable arguments. */
         HomeDecision: {
+            readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
             readonly suggest_deal?: boolean;
@@ -68377,11 +68388,11 @@ export interface components {
          *     `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
          */
         HomeLeads: {
-            /** @description Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work. */
+            /** @description Reviewed commercial conversations on a quiet day. Already counted in folded, never due work. */
             prospects?: components["schemas"]["HomeQuietLead"][];
             /** @description Dormant imports, excluded from the folded count. */
             dormant_count?: number;
-            /** @description Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score. */
+            /** @description Recent unanswered inquiries, then reviewed work and outstanding replies or attempts. Potential breaks ties. */
             rows: components["schemas"]["HomeLeadRow"][];
             /** @description The leads with no action due today. Absent when there are none. */
             folded?: components["schemas"]["HomeLeadsFolded"];
@@ -68440,9 +68451,15 @@ export interface components {
              * @description A recent human email addressed to this lead by someone else. Context only, never a reply.
              */
             readonly shared_email_at?: string;
+            /**
+             * @description The visible evidence for showing this lead without a sales recommendation.
+             * @enum {string}
+             */
+            readonly preview_basis?: "inquiry" | "meeting" | "task" | "shared";
             /** @description Eligible for the quiet lead preview based on recent sales evidence. */
             readonly preview?: boolean;
             readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
+            readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             readonly assessment_reason?: string;
         };
@@ -68459,6 +68476,7 @@ export interface components {
              * @description Latest visible inquiry from this lead including repeat website submissions.
              */
             readonly last_inbound_at?: string;
+            readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
             readonly suggest_deal?: boolean;

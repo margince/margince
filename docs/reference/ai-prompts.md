@@ -5655,6 +5655,17 @@ Available tools:
                   "id": {
                     "type": "string"
                   },
+                  "lead_engagement": {
+                    "enum": [
+                      "commercial",
+                      "networking",
+                      "rejection",
+                      "colleague",
+                      "irrelevant",
+                      "uncertain"
+                    ],
+                    "type": "string"
+                  },
                   "lead_intent": {
                     "enum": [
                       "buyer",
@@ -5669,11 +5680,17 @@ Available tools:
                     ],
                     "type": "string"
                   },
+                  "next_step": {
+                    "type": "string"
+                  },
                   "review": {
                     "type": "string"
                   },
                   "suggest_deal": {
                     "type": "boolean"
+                  },
+                  "what_happened": {
+                    "type": "string"
                   },
                   "why": {
                     "type": "string"
