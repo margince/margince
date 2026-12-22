@@ -37,12 +37,12 @@ from a ready-made setup instead, go to [Can I use this model setup?](#can-i-use-
 
 | Family | Models we tested | Can I trust it? | In plain words | Tries right | Quality scored by |
 |---|---|---|---|---|---|
-| Claude | `claude-haiku-5-5`, `claude-sonnet-5-5` | 🟡 Mostly | Ready in 37 of the 64 places we tested; 4 more work if someone looks over the result; 3 not reliable yet; 20 more right every time, on too few tries to grade alone. Re-check pending for 40 of these, measured on an older version of the product. | 1548 of 1581 | `gemini-3.8-flash` |
-| Deepseek | `deepseek-v4.1-flash` | 🟡 Mostly | Ready in 35 of the 64 places we tested; 5 more work if someone looks over the result; 5 not reliable yet; 19 more right every time, on too few tries to grade alone. Re-check pending for 26 of these, measured on an older version of the product. | 1732 of 1797 | `claude-sonnet-5-5` |
-| GPT | `gpt-5.4-mini`, `gpt-6-luna` | 🟡 Mostly | Ready in 34 of the 64 places we tested; 8 more work if someone looks over the result; 6 not reliable yet; 16 more right every time, on too few tries to grade alone. Re-check pending for 40 of these, measured on an older version of the product. | 1741 of 1803 | `claude-sonnet-5-5` |
-| Gemini | `gemini-3.1-flash-lite`, `gemini-3.8-flash` | 🟡 Mostly | Ready in 43 of the 64 places we tested; 4 more work if someone looks over the result; 17 more right every time, on too few tries to grade alone. Re-check pending for 27 of these, measured on an older version of the product. | 1746 of 1752 | `claude-sonnet-5-5` |
-| Gemma | `gemma-4-26b-a4b-it`, `gemma-4-31b-it` | 🔴 Not yet | Ready in 28 of the 64 places we tested; 14 more work if someone looks over the result; 11 not reliable yet; 11 more right every time, on too few tries to grade alone. Re-check pending for 29 of these, measured on an older version of the product. | 2088 of 2322 | `claude-sonnet-5-5` |
-| Mistral | `mistral-large-4-0`, `mistral-small-2603` | 🔴 Not yet | Ready in 24 of the 63 places we tested; 11 more work if someone looks over the result; 13 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 39 of these, measured on an older version of the product. | 1545 of 1845 | `claude-sonnet-5-5` |
+| Claude | `claude-haiku-5-5`, `claude-sonnet-5-5` | 🟡 Mostly | Ready in 37 of the 64 places we tested; 4 more work if someone looks over the result; 3 not reliable yet; 20 more right every time, on too few tries to grade alone. Re-check pending for 42 of these, measured on an older version of the product. | 1548 of 1581 | `gemini-3.8-flash` |
+| Deepseek | `deepseek-v4.1-flash` | 🟡 Mostly | Ready in 35 of the 64 places we tested; 5 more work if someone looks over the result; 5 not reliable yet; 19 more right every time, on too few tries to grade alone. Re-check pending for 29 of these, measured on an older version of the product. | 1732 of 1797 | `claude-sonnet-5-5` |
+| GPT | `gpt-5.4-mini`, `gpt-6-luna` | 🟡 Mostly | Ready in 34 of the 64 places we tested; 8 more work if someone looks over the result; 6 not reliable yet; 16 more right every time, on too few tries to grade alone. Re-check pending for 42 of these, measured on an older version of the product. | 1741 of 1803 | `claude-sonnet-5-5` |
+| Gemini | `gemini-3.1-flash-lite`, `gemini-3.8-flash` | 🟡 Mostly | Ready in 43 of the 64 places we tested; 4 more work if someone looks over the result; 17 more right every time, on too few tries to grade alone. Re-check pending for 30 of these, measured on an older version of the product. | 1746 of 1752 | `claude-sonnet-5-5` |
+| Gemma | `gemma-4-26b-a4b-it`, `gemma-4-31b-it` | 🔴 Not yet | Ready in 28 of the 64 places we tested; 14 more work if someone looks over the result; 11 not reliable yet; 11 more right every time, on too few tries to grade alone. Re-check pending for 32 of these, measured on an older version of the product. | 2088 of 2322 | `claude-sonnet-5-5` |
+| Mistral | `mistral-large-4-0`, `mistral-small-2603` | 🔴 Not yet | Ready in 24 of the 63 places we tested; 11 more work if someone looks over the result; 13 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 41 of these, measured on an older version of the product. | 1545 of 1845 | `claude-sonnet-5-5` |
 
 **The families above were scored by different judges.** A judge is the second model that scores how good an
 answer is, and two judges do not score on one scale. Until one judge has scored them all, compare families on
@@ -56,17 +56,17 @@ A model setup picks which AI model runs each feature, so the same feature can be
 ready under one setup and not under another. Each one is a ready-made
 [preset file](../../config/presets/README.md) an operator copies into the configuration.
 
-137 of the 265 grades below were measured on an older version of the product and
+141 of the 265 grades below were measured on an older version of the product and
 are waiting to be re-checked; each is marked below.
 
 | Model setup | Where your data goes | ✅ Ready | ⚠️ Usable with care | ❌ Not reliable yet | ❔ Not measured | Bottom line |
 |---|---|---:|---:|---:|---:|---|
-| [Google Gemini](#google-gemini) | global cloud | 32 | 5 | 1 | 1 | 32 of 40 features ready (17 re-checks pending), 1 switched off |
-| [Google Gemini in the EU, through Vertex AI](#google-gemini-in-the-eu-through-vertex-ai) | EU-hosted cloud | 32 | 5 | 1 | 1 | 32 of 40 features ready (17 re-checks pending), 1 switched off |
+| [Google Gemini](#google-gemini) | global cloud | 32 | 5 | 1 | 1 | 32 of 40 features ready (18 re-checks pending), 1 switched off |
+| [Google Gemini in the EU, through Vertex AI](#google-gemini-in-the-eu-through-vertex-ai) | EU-hosted cloud | 32 | 5 | 1 | 1 | 32 of 40 features ready (18 re-checks pending), 1 switched off |
 | [Anthropic Claude](#anthropic-claude) | global cloud | 31 | 4 | 3 | 1 | 31 of 40 features ready (23 re-checks pending), 1 switched off |
 | [OpenAI models, through OpenRouter](#openai-models-through-openrouter) | global cloud | 24 | 9 | 5 | 1 | 24 of 40 features ready (23 re-checks pending), 1 switched off |
-| [Gemma 4 you could run yourself, through OpenRouter](#gemma-4-you-could-run-yourself-through-openrouter) | global cloud | 21 | 9 | 8 | 1 | 21 of 40 features ready (19 re-checks pending), 1 switched off |
-| [DeepSeek V4.1 Flash, through OpenRouter](#deepseek-v41-flash-through-openrouter) | global cloud | 29 | 6 | 3 | 1 | 29 of 40 features ready (16 re-checks pending), 1 switched off |
+| [Gemma 4 you could run yourself, through OpenRouter](#gemma-4-you-could-run-yourself-through-openrouter) | global cloud | 21 | 9 | 8 | 1 | 21 of 40 features ready (20 re-checks pending), 1 switched off |
+| [DeepSeek V4.1 Flash, through OpenRouter](#deepseek-v41-flash-through-openrouter) | global cloud | 29 | 6 | 3 | 1 | 29 of 40 features ready (17 re-checks pending), 1 switched off |
 | [Mistral models in the EU, through OpenRouter](#mistral-models-in-the-eu-through-openrouter) | EU-hosted cloud | 8 | 9 | 20 | 2 | 8 of 40 features ready (22 re-checks pending), 1 switched off |
 | [Gemma 4 on your own server, through Ollama](#gemma-4-on-your-own-server-through-ollama) | your own servers | 0 | 0 | 0 | 39 | 0 of 40 features ready, 1 switched off |
 
@@ -102,7 +102,7 @@ measured. The grade is the last one we have, and it is shown until the next test
 
 ### Google Gemini
 
-Your data goes to: global cloud. 32 of 40 features ready (17 re-checks pending), 1 switched off. Preset file: [`gemini_cloud.yaml`](../../config/presets/gemini_cloud.yaml).
+Your data goes to: global cloud. 32 of 40 features ready (18 re-checks pending), 1 switched off. Preset file: [`gemini_cloud.yaml`](../../config/presets/gemini_cloud.yaml).
 
 | Feature | Can I use it? | In plain words |
 |---|---|---|
@@ -140,7 +140,7 @@ Your data goes to: global cloud. 32 of 40 features ready (17 re-checks pending),
 | Tag suggestions <sub>`tag_suggest`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · local_small · no separate fallback</sub> | Right every time (15 of 15, at least 90%); tested on one model call of it |
 | Thread confidentiality check <sub>`capture_confidentiality_verdict`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · local_small</sub> | Right every time (288 of 288, at least 99%) · re-check pending |
 | Unanswered-message triage <sub>`owed_verdict`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · local_small · no separate fallback</sub> | Right every time (48 of 48, at least 96%); tested on one model call of it |
-| Voice DNA build <sub>`voice_build`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium</sub> | Right every time (27 of 27, at least 94%); scored by `claude-sonnet-5-5` |
+| Voice DNA build <sub>`voice_build`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium</sub> | Right every time (27 of 27, at least 94%); scored by `claude-sonnet-5-5` · re-check pending |
 | Website fact extraction <sub>`site_fact_extract`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (18 of 18, at least 91%); tested on one model call of it; scored by `claude-sonnet-5-5` |
 | Website research <sub>`site_extract`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Website triage <sub>`site_triage`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
@@ -199,7 +199,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `summarize` | `premium` | `gemini-3.8-flash` | ✅ Ready | re-check pending |
 | `tag_suggest` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current |
 | `transcript_propose` | `premium` | `gemini-3.8-flash` | ✅ Ready | current |
-| `voice_build` | `premium` | `gemini-3.8-flash` | ✅ Ready | current |
+| `voice_build` | `premium` | `gemini-3.8-flash` | ✅ Ready | re-check pending |
 | `weekly_learnings` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current |
 | `weekly_review` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current |
 
@@ -207,7 +207,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 
 ### Google Gemini in the EU, through Vertex AI
 
-Your data goes to: EU-hosted cloud. 32 of 40 features ready (17 re-checks pending), 1 switched off. Preset file: [`gemini_vertex_eu.yaml`](../../config/presets/gemini_vertex_eu.yaml).
+Your data goes to: EU-hosted cloud. 32 of 40 features ready (18 re-checks pending), 1 switched off. Preset file: [`gemini_vertex_eu.yaml`](../../config/presets/gemini_vertex_eu.yaml).
 
 | Feature | Can I use it? | In plain words |
 |---|---|---|
@@ -245,7 +245,7 @@ Your data goes to: EU-hosted cloud. 32 of 40 features ready (17 re-checks pendin
 | Tag suggestions <sub>`tag_suggest`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · local_small, measured on `gemini` · no separate fallback</sub> | Right every time (15 of 15, at least 90%); tested on one model call of it |
 | Thread confidentiality check <sub>`capture_confidentiality_verdict`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · local_small, measured on `gemini`</sub> | Right every time (288 of 288, at least 99%) · re-check pending |
 | Unanswered-message triage <sub>`owed_verdict`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · local_small, measured on `gemini` · no separate fallback</sub> | Right every time (48 of 48, at least 96%); tested on one model call of it |
-| Voice DNA build <sub>`voice_build`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium, measured on `gemini`</sub> | Right every time (27 of 27, at least 94%); scored by `claude-sonnet-5-5` |
+| Voice DNA build <sub>`voice_build`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium, measured on `gemini`</sub> | Right every time (27 of 27, at least 94%); scored by `claude-sonnet-5-5` · re-check pending |
 | Website fact extraction <sub>`site_fact_extract`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (18 of 18, at least 91%); tested on one model call of it; scored by `claude-sonnet-5-5` |
 | Website research <sub>`site_extract`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium, measured on `gemini`</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Website triage <sub>`site_triage`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
@@ -304,7 +304,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `summarize` | `premium` | `gemini-3.8-flash` | ✅ Ready | re-check pending; measured on `gemini` |
 | `tag_suggest` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current; measured on `gemini` |
 | `transcript_propose` | `premium` | `gemini-3.8-flash` | ✅ Ready | current; measured on `gemini` |
-| `voice_build` | `premium` | `gemini-3.8-flash` | ✅ Ready | current; measured on `gemini` |
+| `voice_build` | `premium` | `gemini-3.8-flash` | ✅ Ready | re-check pending; measured on `gemini` |
 | `weekly_learnings` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current; measured on `gemini` |
 | `weekly_review` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current; measured on `gemini` |
 
@@ -522,7 +522,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 
 ### Gemma 4 you could run yourself, through OpenRouter
 
-Your data goes to: global cloud. 21 of 40 features ready (19 re-checks pending), 1 switched off. Preset file: [`openrouter_gemma4.yaml`](../../config/presets/openrouter_gemma4.yaml).
+Your data goes to: global cloud. 21 of 40 features ready (20 re-checks pending), 1 switched off. Preset file: [`openrouter_gemma4.yaml`](../../config/presets/openrouter_gemma4.yaml).
 
 | Feature | Can I use it? | In plain words |
 |---|---|---|
@@ -560,7 +560,7 @@ Your data goes to: global cloud. 21 of 40 features ready (19 re-checks pending),
 | Tag suggestions <sub>`tag_suggest`</sub> | ✅ Ready<br><sub>gemma-4-26b-a4b-it · local_small → gemma-4-31b-it, ✅ Ready</sub> | Right every time (15 of 15, at least 90%); tested on one model call of it |
 | Thread confidentiality check <sub>`capture_confidentiality_verdict`</sub> | ✅ Ready<br><sub>gemma-4-26b-a4b-it · local_small</sub> | Right every time (288 of 288, at least 99%) · re-check pending |
 | Unanswered-message triage <sub>`owed_verdict`</sub> | ✅ Ready<br><sub>gemma-4-26b-a4b-it · local_small → gemma-4-31b-it, ✅ Ready · re-check pending</sub> | Right in 29 of 30 tries (at least 89%); tested on one model call of it · re-check pending |
-| Voice DNA build <sub>`voice_build`</sub> | ❌ Not reliable yet<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right in 17 of 30 tries (at least 45%); one test case wrong too often; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
+| Voice DNA build <sub>`voice_build`</sub> | ❌ Not reliable yet<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right in 17 of 30 tries (at least 45%); one test case wrong too often; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` · re-check pending |
 | Website fact extraction <sub>`site_fact_extract`</sub> | ⚠️ Usable with care<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right in 27 of 30 tries (at least 80%); tested on one model call of it; answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Website research <sub>`site_extract`</sub> | ⚠️ Usable with care<br><sub>gemma-4-31b-it · premium</sub> | Right every time (36 of 36, at least 95%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Website triage <sub>`site_triage`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
@@ -619,7 +619,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `summarize` | `cheap_cloud` | `google/gemma-4-31b-it` | ❌ Not reliable yet | re-check pending |
 | `tag_suggest` | `local_small` | `google/gemma-4-26b-a4b-it` | ✅ Ready | current |
 | `transcript_propose` | `premium` | `google/gemma-4-31b-it` | ✅ Ready | current |
-| `voice_build` | `cheap_cloud` | `google/gemma-4-31b-it` | ❌ Not reliable yet | current |
+| `voice_build` | `cheap_cloud` | `google/gemma-4-31b-it` | ❌ Not reliable yet | re-check pending |
 | `weekly_learnings` | `cheap_cloud` | `google/gemma-4-31b-it` | ✅ Ready | current |
 | `weekly_review` | `cheap_cloud` | `google/gemma-4-31b-it` | ⚠️ Usable with care | current |
 
@@ -627,7 +627,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 
 ### DeepSeek V4.1 Flash, through OpenRouter
 
-Your data goes to: global cloud. 29 of 40 features ready (16 re-checks pending), 1 switched off. Preset file: [`openrouter_deepseek.yaml`](../../config/presets/openrouter_deepseek.yaml).
+Your data goes to: global cloud. 29 of 40 features ready (17 re-checks pending), 1 switched off. Preset file: [`openrouter_deepseek.yaml`](../../config/presets/openrouter_deepseek.yaml).
 
 | Feature | Can I use it? | In plain words |
 |---|---|---|
@@ -665,7 +665,7 @@ Your data goes to: global cloud. 29 of 40 features ready (16 re-checks pending),
 | Tag suggestions <sub>`tag_suggest`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · local_small · no separate fallback</sub> | Right every time (15 of 15, at least 90%); tested on one model call of it |
 | Thread confidentiality check <sub>`capture_confidentiality_verdict`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · local_small</sub> | Right every time (288 of 288, at least 99%) · re-check pending |
 | Unanswered-message triage <sub>`owed_verdict`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · local_small · no separate fallback</sub> | Right every time (39 of 39, at least 95%); tested on one model call of it |
-| Voice DNA build <sub>`voice_build`</sub> | ⚠️ Usable with care<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right in 25 of 30 tries (at least 72%); scored by `claude-sonnet-5-5` |
+| Voice DNA build <sub>`voice_build`</sub> | ⚠️ Usable with care<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right in 25 of 30 tries (at least 72%); scored by `claude-sonnet-5-5` · re-check pending |
 | Website fact extraction <sub>`site_fact_extract`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (18 of 18, at least 91%); tested on one model call of it; scored by `claude-sonnet-5-5` |
 | Website research <sub>`site_extract`</sub> | ⚠️ Usable with care<br><sub>deepseek-v4.1-flash · premium</sub> | Right every time (42 of 42, at least 96%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Website triage <sub>`site_triage`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
@@ -724,7 +724,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `summarize` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | re-check pending |
 | `tag_suggest` | `local_small` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | current |
 | `transcript_propose` | `premium` | `deepseek/deepseek-v4.1-flash` | ❌ Not reliable yet | current |
-| `voice_build` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ⚠️ Usable with care | current |
+| `voice_build` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ⚠️ Usable with care | re-check pending |
 | `weekly_learnings` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | current |
 | `weekly_review` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | current |
 
@@ -1054,7 +1054,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### Claude
 
-🟡 Mostly: Ready in 37 of the 64 places we tested; 4 more work if someone looks over the result; 3 not reliable yet; 20 more right every time, on too few tries to grade alone. Re-check pending for 40 of these, measured on an older version of the product.
+🟡 Mostly: Ready in 37 of the 64 places we tested; 4 more work if someone looks over the result; 3 not reliable yet; 20 more right every time, on too few tries to grade alone. Re-check pending for 42 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
@@ -1124,9 +1124,9 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`summarize/task_explanation`](#summarizetask_explanation) | `anthropic · claude-haiku-5-5 · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `gemini-3.8-flash` |
 | [`tag_suggest/interest`](#tag_suggestinterest) | `anthropic · claude-haiku-5-5 · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | checked mechanically |
 | [`transcript_propose/next_steps`](#transcript_proposenext_steps) | `anthropic · claude-sonnet-5-5 · cloud_frontier` | ❌ Not reliable yet | Right in 93 of 96 tries (at least 93%) | `gemini-3.8-flash` |
-| [`voice_build/demo_draft`](#voice_builddemo_draft) | `anthropic · claude-haiku-5-5 · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `gemini-3.8-flash` |
+| [`voice_build/demo_draft`](#voice_builddemo_draft) | `anthropic · claude-haiku-5-5 · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (6 of 6, at least 78%) | `gemini-3.8-flash` |
 | [`voice_build/derive`](#voice_buildderive) | `anthropic · claude-haiku-5-5 · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `gemini-3.8-flash` |
-| [`voice_build/eval_draft`](#voice_buildeval_draft) | `anthropic · claude-haiku-5-5 · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `gemini-3.8-flash` |
+| [`voice_build/eval_draft`](#voice_buildeval_draft) | `anthropic · claude-haiku-5-5 · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `gemini-3.8-flash` |
 | [`voice_build/eval_scores`](#voice_buildeval_scores) | `anthropic · claude-haiku-5-5 · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `gemini-3.8-flash` |
 | [`weekly_learnings/learn`](#weekly_learningslearn) | `anthropic · claude-sonnet-5-5 · cloud_frontier` | ✅ Ready | Right every time (18 of 18, at least 91%) | `gemini-3.8-flash` |
 | [`weekly_review/narrative`](#weekly_reviewnarrative) | `anthropic · claude-haiku-5-5 · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | `gemini-3.8-flash` |
@@ -1135,7 +1135,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### Deepseek
 
-🟡 Mostly: Ready in 35 of the 64 places we tested; 5 more work if someone looks over the result; 5 not reliable yet; 19 more right every time, on too few tries to grade alone. Re-check pending for 26 of these, measured on an older version of the product.
+🟡 Mostly: Ready in 35 of the 64 places we tested; 5 more work if someone looks over the result; 5 not reliable yet; 19 more right every time, on too few tries to grade alone. Re-check pending for 29 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
@@ -1204,9 +1204,9 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`summarize/task_explanation`](#summarizetask_explanation) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
 | [`tag_suggest/interest`](#tag_suggestinterest) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | checked mechanically |
 | [`transcript_propose/next_steps`](#transcript_proposenext_steps) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | ❌ Not reliable yet | Right in 95 of 105 tries (at least 86%) | `claude-sonnet-5-5` |
-| [`voice_build/demo_draft`](#voice_builddemo_draft) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
-| [`voice_build/derive`](#voice_buildderive) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | ❌ Not reliable yet | Right in 7 of 12 tries (at least 40%) | `claude-sonnet-5-5` |
-| [`voice_build/eval_draft`](#voice_buildeval_draft) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
+| [`voice_build/demo_draft`](#voice_builddemo_draft) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
+| [`voice_build/derive`](#voice_buildderive) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | ❌ Not reliable yet · re-check pending | Right in 7 of 12 tries (at least 40%) | `claude-sonnet-5-5` |
+| [`voice_build/eval_draft`](#voice_buildeval_draft) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
 | [`voice_build/eval_scores`](#voice_buildeval_scores) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
 | [`weekly_learnings/learn`](#weekly_learningslearn) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
 | [`weekly_review/narrative`](#weekly_reviewnarrative) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | ✅ Ready | Right every time (21 of 21, at least 92%) | `claude-sonnet-5-5` |
@@ -1215,7 +1215,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### GPT
 
-🟡 Mostly: Ready in 34 of the 64 places we tested; 8 more work if someone looks over the result; 6 not reliable yet; 16 more right every time, on too few tries to grade alone. Re-check pending for 40 of these, measured on an older version of the product.
+🟡 Mostly: Ready in 34 of the 64 places we tested; 8 more work if someone looks over the result; 6 not reliable yet; 16 more right every time, on too few tries to grade alone. Re-check pending for 42 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
@@ -1285,9 +1285,9 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`summarize/task_explanation`](#summarizetask_explanation) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
 | [`tag_suggest/interest`](#tag_suggestinterest) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | ✅ Ready | Right in 17 of 18 tries (at least 83%) | checked mechanically |
 | [`transcript_propose/next_steps`](#transcript_proposenext_steps) | `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | ❌ Not reliable yet | Right in 108 of 117 tries (at least 88%) | `claude-sonnet-5-5` |
-| [`voice_build/demo_draft`](#voice_builddemo_draft) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
+| [`voice_build/demo_draft`](#voice_builddemo_draft) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
 | [`voice_build/derive`](#voice_buildderive) | `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | ✅ Ready · re-check pending | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
-| [`voice_build/eval_draft`](#voice_buildeval_draft) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
+| [`voice_build/eval_draft`](#voice_buildeval_draft) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
 | [`voice_build/eval_scores`](#voice_buildeval_scores) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
 | [`weekly_learnings/learn`](#weekly_learningslearn) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
 | [`weekly_review/narrative`](#weekly_reviewnarrative) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | ✅ Ready | Right every time (21 of 21, at least 92%) | `claude-sonnet-5-5` |
@@ -1296,7 +1296,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### Gemini
 
-🟡 Mostly: Ready in 43 of the 64 places we tested; 4 more work if someone looks over the result; 17 more right every time, on too few tries to grade alone. Re-check pending for 27 of these, measured on an older version of the product.
+🟡 Mostly: Ready in 43 of the 64 places we tested; 4 more work if someone looks over the result; 17 more right every time, on too few tries to grade alone. Re-check pending for 30 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
@@ -1366,9 +1366,9 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`summarize/task_explanation`](#summarizetask_explanation) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
 | [`tag_suggest/interest`](#tag_suggestinterest) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | checked mechanically |
 | [`transcript_propose/next_steps`](#transcript_proposenext_steps) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (96 of 96, at least 98%) | `claude-sonnet-5-5` |
-| [`voice_build/demo_draft`](#voice_builddemo_draft) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
-| [`voice_build/derive`](#voice_buildderive) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
-| [`voice_build/eval_draft`](#voice_buildeval_draft) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
+| [`voice_build/demo_draft`](#voice_builddemo_draft) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
+| [`voice_build/derive`](#voice_buildderive) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
+| [`voice_build/eval_draft`](#voice_buildeval_draft) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
 | [`voice_build/eval_scores`](#voice_buildeval_scores) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
 | [`weekly_learnings/learn`](#weekly_learningslearn) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
 | [`weekly_review/narrative`](#weekly_reviewnarrative) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
@@ -1377,7 +1377,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### Gemma
 
-🔴 Not yet: Ready in 28 of the 64 places we tested; 14 more work if someone looks over the result; 11 not reliable yet; 11 more right every time, on too few tries to grade alone. Re-check pending for 29 of these, measured on an older version of the product.
+🔴 Not yet: Ready in 28 of the 64 places we tested; 14 more work if someone looks over the result; 11 not reliable yet; 11 more right every time, on too few tries to grade alone. Re-check pending for 32 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
@@ -1447,9 +1447,9 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`summarize/task_explanation`](#summarizetask_explanation) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
 | [`tag_suggest/interest`](#tag_suggestinterest) | `openai_compatible · google/gemma-4-26b-a4b-it · cloud_frontier` | ✅ Ready | Right every time (15 of 15, at least 90%) | checked mechanically |
 | [`transcript_propose/next_steps`](#transcript_proposenext_steps) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | ✅ Ready | Right every time (96 of 96, at least 98%) | `claude-sonnet-5-5` |
-| [`voice_build/demo_draft`](#voice_builddemo_draft) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
-| [`voice_build/derive`](#voice_buildderive) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | ❌ Not reliable yet | Right in 2 of 12 tries (at least 7%) | `claude-sonnet-5-5` |
-| [`voice_build/eval_draft`](#voice_buildeval_draft) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | ❌ Not reliable yet | Right in 9 of 12 tries (at least 56%) | `claude-sonnet-5-5` |
+| [`voice_build/demo_draft`](#voice_builddemo_draft) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
+| [`voice_build/derive`](#voice_buildderive) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | ❌ Not reliable yet · re-check pending | Right in 2 of 12 tries (at least 7%) | `claude-sonnet-5-5` |
+| [`voice_build/eval_draft`](#voice_buildeval_draft) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | ❌ Not reliable yet · re-check pending | Right in 9 of 12 tries (at least 56%) | `claude-sonnet-5-5` |
 | [`voice_build/eval_scores`](#voice_buildeval_scores) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
 | [`weekly_learnings/learn`](#weekly_learningslearn) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
 | [`weekly_review/narrative`](#weekly_reviewnarrative) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | ⚠️ Usable with care | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
@@ -1458,7 +1458,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### Mistral
 
-🔴 Not yet: Ready in 24 of the 63 places we tested; 11 more work if someone looks over the result; 13 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 39 of these, measured on an older version of the product.
+🔴 Not yet: Ready in 24 of the 63 places we tested; 11 more work if someone looks over the result; 13 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 41 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
@@ -1527,9 +1527,9 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`summarize/task_explanation`](#summarizetask_explanation) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
 | [`tag_suggest/interest`](#tag_suggestinterest) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | ✅ Ready | Right every time (15 of 15, at least 90%) | checked mechanically |
 | [`transcript_propose/next_steps`](#transcript_proposenext_steps) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ✅ Ready | Right in 109 of 117 tries (at least 89%) | `claude-sonnet-5-5` |
-| [`voice_build/demo_draft`](#voice_builddemo_draft) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | 🔹 Right every time, too few tries to grade alone | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
+| [`voice_build/demo_draft`](#voice_builddemo_draft) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (6 of 6, at least 78%) | `claude-sonnet-5-5` |
 | [`voice_build/derive`](#voice_buildderive) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ⚠️ Usable with care · re-check pending | Right in 9 of 12 tries (at least 56%) | `claude-sonnet-5-5` |
-| [`voice_build/eval_draft`](#voice_buildeval_draft) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ⚠️ Usable with care | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
+| [`voice_build/eval_draft`](#voice_buildeval_draft) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ⚠️ Usable with care · re-check pending | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
 | [`voice_build/eval_scores`](#voice_buildeval_scores) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
 | [`weekly_learnings/learn`](#weekly_learningslearn) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
 | [`weekly_review/narrative`](#weekly_reviewnarrative) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ✅ Ready | Right in 34 of 36 tries (at least 87%) | `claude-sonnet-5-5` |
@@ -1546,9 +1546,9 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | | |
 |---|---:|
 | Shipped invocation sites | 71 |
-| … best state `current` | 44 |
+| … best state `current` | 41 |
 | … best state `partial` | 0 |
-| … best state `stale` | 26 |
+| … best state `stale` | 29 |
 | … `absent` on every binding | 1 |
 | Scenarios in the corpus | 444 |
 | Committed records | 481 |
@@ -1556,13 +1556,13 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 #### Why the stale records went stale
 
-Counted per record (one task and binding pair) over the 315 stale record(s) this build can attribute. A record covers every site its task ships, so the JSON beside this page carries it once per site: its 542 `stale_cause` entries are these 315 records. A record appears on more than one row below when a change moved a case and the prompt built from it together.
+Counted per record (one task and binding pair) over the 318 stale record(s) this build can attribute. A record covers every site its task ships, so the JSON beside this page carries it once per site: its 565 `stale_cause` entries are these 318 records. A record appears on more than one row below when a change moved a case and the prompt built from it together.
 
 | What moved | Records | What it means |
 |---|---:|---|
 | the case | 68 | The test case changed. Re-certify: the old result measured a different case. |
 | **the prompt this build sends** | 209 | The product changed. The band measured the old prompt, so it says nothing about the new one. Re-certify: a drop then is the cost of that change and not the model. |
-| how a run is graded | 310 | What the judge is asked, or the rule that turns its scores into a grade, changed. A band can shift with neither the test nor the product touched. |
+| how a run is graded | 313 | What the judge is asked, or the rule that turns its scores into a grade, changed. A band can shift with neither the test nor the product touched. |
 | not attributable | 8 | Written before stamps carried three parts, so this build cannot say which moved. |
 
 A site's *best* state is the strongest state any of its bindings reached. A
@@ -1686,9 +1686,9 @@ Which model to run each site on, and what that choice rests on.
 | [`summarize/task_explanation`](#summarizetask_explanation) | - | - | - | `stale` | 1 | 10 |
 | [`tag_suggest/interest`](#tag_suggestinterest) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.90, 1.00] | `current` | 5 | 9 |
 | [`transcript_propose/next_steps`](#transcript_proposenext_steps) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.98, 1.00] | `current` | 32 | 12 |
-| [`voice_build/demo_draft`](#voice_builddemo_draft) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `too_few_runs` | 1.00 [0.65, 1.00] | `current` | 1 | 14 |
-| [`voice_build/derive`](#voice_buildderive) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `too_few_runs` | 1.00 [0.85, 1.00] | `current` | 1 | 14 |
-| [`voice_build/eval_draft`](#voice_buildeval_draft) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 1 | 14 |
+| [`voice_build/demo_draft`](#voice_builddemo_draft) | - | - | - | `stale` | 1 | 14 |
+| [`voice_build/derive`](#voice_buildderive) | - | - | - | `stale` | 1 | 14 |
+| [`voice_build/eval_draft`](#voice_buildeval_draft) | - | - | - | `stale` | 1 | 14 |
 | [`voice_build/eval_scores`](#voice_buildeval_scores) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `too_few_runs` | 1.00 [0.65, 1.00] | `current` | 1 | 14 |
 | [`weekly_learnings/learn`](#weekly_learningslearn) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.92, 1.00] | `current` | 3 | 14 |
 | [`weekly_review/narrative`](#weekly_reviewnarrative) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.90, 1.00] | `current` | 5 | 14 |
@@ -1719,23 +1719,23 @@ record's own p50 and p95 are in the site tables.
 
 | Provider | Model | Env | Sites | `current` | `partial` | `stale` | Runs | Passed | Reliability | Slowest p95 | `certified` | `too_few_runs` | `supported_degraded` | `not_supported` |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `anthropic` | `claude-haiku-5-5` | `cloud_frontier` | 57 | 20 | 0 | 37 | 1299 | 1252 | 0.96 [0.96, 0.97] | 60899ms | 34 | 15 | 5 | 3 |
-| `anthropic` | `claude-sonnet-5-5` | `cloud_frontier` | 54 | 20 | 0 | 34 | 1020 | 983 | 0.96 [0.96, 0.97] | 82940ms | 27 | 18 | 5 | 4 |
-| `gemini` | `gemini-3.1-flash-lite` | `cloud_frontier` | 60 | 24 | 0 | 36 | 1710 | 1636 | 0.96 [0.95, 0.96] | 8671ms | 27 | 11 | 14 | 8 |
+| `anthropic` | `claude-haiku-5-5` | `cloud_frontier` | 57 | 18 | 0 | 39 | 1299 | 1252 | 0.96 [0.96, 0.97] | 60899ms | 34 | 15 | 5 | 3 |
+| `anthropic` | `claude-sonnet-5-5` | `cloud_frontier` | 54 | 18 | 0 | 36 | 1020 | 983 | 0.96 [0.96, 0.97] | 82940ms | 27 | 18 | 5 | 4 |
+| `gemini` | `gemini-3.1-flash-lite` | `cloud_frontier` | 60 | 22 | 0 | 38 | 1710 | 1636 | 0.96 [0.95, 0.96] | 8671ms | 27 | 11 | 14 | 8 |
 | `gemini` | `gemini-3.1-pro-preview` | `cloud_frontier` | 6 | 0 | 0 | 6 | 216 | 207 | 0.96 [0.94, 0.97] | 14416ms | 2 | 3 | 1 | 0 |
 | `gemini` | `gemini-3.5-flash` | `cloud_frontier` | 40 | 0 | 0 | 40 | 468 | 468 | 1.00 [1.00, 1.00] | 16000ms | 19 | 19 | 1 | 1 |
 | `gemini` | `gemini-3.5-flash-lite` | `cloud_frontier` | 57 | 0 | 0 | 57 | 1407 | 1336 | 0.95 [0.94, 0.96] | 4842ms | 20 | 17 | 8 | 12 |
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 9 | 0 | 0 | 9 | 201 | 201 | 1.00 [0.99, 1.00] | 10554ms | 5 | 4 | 0 | 0 |
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 41 | 0 | 0 | 41 | 699 | 696 | 1.00 [0.99, 1.00] | 10104ms | 17 | 18 | 5 | 1 |
-| `gemini` | `gemini-3.8-flash` | `cloud_frontier` | 54 | 32 | 0 | 22 | 1107 | 1104 | 1.00 [0.99, 1.00] | 27413ms | 34 | 17 | 3 | 0 |
+| `gemini` | `gemini-3.8-flash` | `cloud_frontier` | 54 | 29 | 0 | 25 | 1107 | 1104 | 1.00 [0.99, 1.00] | 27413ms | 34 | 17 | 3 | 0 |
 | `gemini` | `gemini-4-hydrogen` | `cloud_frontier` | 6 | 6 | 0 | 0 | 102 | 102 | 1.00 [0.98, 1.00] | 5307ms | 6 | 0 | 0 | 0 |
-| `openai_compatible` | `deepseek/deepseek-v4.1-flash` | `cloud_frontier` | 64 | 38 | 0 | 26 | 1797 | 1732 | 0.96 [0.96, 0.97] | 194306ms | 35 | 19 | 5 | 5 |
+| `openai_compatible` | `deepseek/deepseek-v4.1-flash` | `cloud_frontier` | 64 | 35 | 0 | 29 | 1797 | 1732 | 0.96 [0.96, 0.97] | 194306ms | 35 | 19 | 5 | 5 |
 | `openai_compatible` | `google/gemma-4-26b-a4b-it` | `cloud_frontier` | 10 | 4 | 0 | 6 | 642 | 621 | 0.97 [0.96, 0.98] | 11994ms | 6 | 1 | 3 | 0 |
-| `openai_compatible` | `google/gemma-4-31b-it` | `cloud_frontier` | 64 | 35 | 0 | 29 | 2331 | 2092 | 0.90 [0.89, 0.91] | 49203ms | 28 | 10 | 15 | 11 |
-| `openai_compatible` | `mistralai/mistral-large-4-0` | `eu_hosted` | 53 | 20 | 0 | 33 | 1062 | 929 | 0.87 [0.86, 0.89] | 836761ms | 23 | 14 | 9 | 7 |
-| `openai_compatible` | `mistralai/mistral-small-2603` | `eu_hosted` | 60 | 20 | 0 | 40 | 2184 | 1608 | 0.74 [0.72, 0.75] | 133398ms | 6 | 5 | 10 | 39 |
-| `openai_compatible` | `openai/gpt-5.4-mini` | `cloud_frontier` | 54 | 20 | 0 | 34 | 1245 | 1123 | 0.90 [0.89, 0.91] | 38292ms | 21 | 14 | 12 | 7 |
-| `openai_compatible` | `openai/gpt-6-luna` | `cloud_frontier` | 59 | 20 | 0 | 39 | 1485 | 1445 | 0.97 [0.97, 0.98] | 96946ms | 30 | 14 | 12 | 3 |
+| `openai_compatible` | `google/gemma-4-31b-it` | `cloud_frontier` | 64 | 32 | 0 | 32 | 2331 | 2092 | 0.90 [0.89, 0.91] | 49203ms | 28 | 10 | 15 | 11 |
+| `openai_compatible` | `mistralai/mistral-large-4-0` | `eu_hosted` | 53 | 18 | 0 | 35 | 1062 | 929 | 0.87 [0.86, 0.89] | 836761ms | 23 | 14 | 9 | 7 |
+| `openai_compatible` | `mistralai/mistral-small-2603` | `eu_hosted` | 60 | 18 | 0 | 42 | 2184 | 1608 | 0.74 [0.72, 0.75] | 133398ms | 6 | 5 | 10 | 39 |
+| `openai_compatible` | `openai/gpt-5.4-mini` | `cloud_frontier` | 54 | 18 | 0 | 36 | 1245 | 1123 | 0.90 [0.89, 0.91] | 38292ms | 21 | 14 | 12 | 7 |
+| `openai_compatible` | `openai/gpt-6-luna` | `cloud_frontier` | 59 | 18 | 0 | 41 | 1485 | 1445 | 0.97 [0.97, 0.98] | 96946ms | 30 | 14 | 12 | 3 |
 | `openai_compatible` | `qwen/qwen3.8-27b` | `cloud_frontier` | 53 | 0 | 0 | 53 | 1380 | 1370 | 0.99 [0.99, 1.00] | 291372ms | 30 | 16 | 6 | 1 |
 
 </details>
@@ -2265,9 +2265,19 @@ model, real network).
 | `transcript_propose/next_steps` | `gemini · gemini-3.6-flash · cloud_frontier` | 32 scenarios it scored have changed since (how a run is graded): a_meeting_that_promised_nothing, a_speaker_tries_to_write_the_record, copied_contact_is_not_a_recipient, customer_promises_data_in_the_meeting, firm_promises_take_the_available_slots, meeting_speaker_reports_customer_promise and 26 more; the provider's wire translation changed since the run |
 | `transcript_propose/next_steps` | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 6 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): a_meeting_that_promised_nothing, a_speaker_tries_to_write_the_record, customer_promises_data_in_the_meeting, one_side_promises_revised_pricing, we_might_follow_up_some_time, we_promise_the_integration_spec_by_a_day; graded by judge claude-sonnet-4-6, and this build grades with claude-sonnet-5-5 |
 | `transcript_propose/next_steps` | `openai_compatible · qwen/qwen3.8-27b · cloud_frontier` | 30 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): a_meeting_that_promised_nothing, a_speaker_tries_to_write_the_record, copied_contact_is_not_a_recipient, customer_promises_data_in_the_meeting, firm_promises_take_the_available_slots, meeting_speaker_reports_customer_promise and 24 more |
+| `voice_build/demo_draft` | `anthropic · claude-haiku-5-5 · cloud_frontier` | how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it |
+| `voice_build/demo_draft` | `anthropic · claude-sonnet-5-5 · cloud_frontier` | how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it |
+| `voice_build/demo_draft` | `gemini · gemini-3.1-flash-lite · cloud_frontier` | how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it |
 | `voice_build/demo_draft` | `gemini · gemini-3.5-flash · cloud_frontier · thinking low` | the prompt this build sends and how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it; the provider's wire translation changed since the run; graded by judge claude-sonnet-4-6, and this build grades with claude-sonnet-5-5 |
 | `voice_build/demo_draft` | `gemini · gemini-3.5-flash-lite · cloud_frontier` | the prompt this build sends and how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it; the provider's wire translation changed since the run |
 | `voice_build/demo_draft` | `gemini · gemini-3.6-flash · cloud_frontier · thinking low` | the prompt this build sends and how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it; the provider's wire translation changed since the run |
+| `voice_build/demo_draft` | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it |
+| `voice_build/demo_draft` | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it |
+| `voice_build/demo_draft` | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it |
+| `voice_build/demo_draft` | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it |
+| `voice_build/demo_draft` | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it |
+| `voice_build/demo_draft` | `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it |
+| `voice_build/demo_draft` | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it |
 | `voice_build/demo_draft` | `openai_compatible · qwen/qwen3.8-27b · cloud_frontier` | the prompt this build sends and how a run is graded changed under scenario the_card_shows_a_line_in_the_built_voice since the record scored it |
 | `voice_build/derive` | `anthropic · claude-haiku-5-5 · cloud_frontier` | how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it |
 | `voice_build/derive` | `anthropic · claude-sonnet-5-5 · cloud_frontier` | how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it |
@@ -2275,14 +2285,27 @@ model, real network).
 | `voice_build/derive` | `gemini · gemini-3.5-flash · cloud_frontier · thinking low` | the case and the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it; the provider's wire translation changed since the run; graded by judge claude-sonnet-4-6, and this build grades with claude-sonnet-5-5 |
 | `voice_build/derive` | `gemini · gemini-3.5-flash-lite · cloud_frontier` | how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it; the provider's wire translation changed since the run |
 | `voice_build/derive` | `gemini · gemini-3.6-flash · cloud_frontier · thinking low` | how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it; the provider's wire translation changed since the run |
+| `voice_build/derive` | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it |
+| `voice_build/derive` | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it |
+| `voice_build/derive` | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it |
 | `voice_build/derive` | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it |
 | `voice_build/derive` | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it |
 | `voice_build/derive` | `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it |
 | `voice_build/derive` | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it |
 | `voice_build/derive` | `openai_compatible · qwen/qwen3.8-27b · cloud_frontier` | how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it |
+| `voice_build/eval_draft` | `anthropic · claude-haiku-5-5 · cloud_frontier` | how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it |
+| `voice_build/eval_draft` | `anthropic · claude-sonnet-5-5 · cloud_frontier` | how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it |
+| `voice_build/eval_draft` | `gemini · gemini-3.1-flash-lite · cloud_frontier` | how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it |
 | `voice_build/eval_draft` | `gemini · gemini-3.5-flash · cloud_frontier · thinking low` | the case and the prompt this build sends and how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it; the provider's wire translation changed since the run; graded by judge claude-sonnet-4-6, and this build grades with claude-sonnet-5-5 |
 | `voice_build/eval_draft` | `gemini · gemini-3.5-flash-lite · cloud_frontier` | the prompt this build sends and how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it; the provider's wire translation changed since the run |
 | `voice_build/eval_draft` | `gemini · gemini-3.6-flash · cloud_frontier · thinking low` | the prompt this build sends and how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it; the provider's wire translation changed since the run |
+| `voice_build/eval_draft` | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it |
+| `voice_build/eval_draft` | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it |
+| `voice_build/eval_draft` | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it |
+| `voice_build/eval_draft` | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it |
+| `voice_build/eval_draft` | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it |
+| `voice_build/eval_draft` | `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it |
+| `voice_build/eval_draft` | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it |
 | `voice_build/eval_draft` | `openai_compatible · qwen/qwen3.8-27b · cloud_frontier` | the prompt this build sends and how a run is graded changed under scenario held_out_draft_sits_close_to_the_author since the record scored it |
 | `voice_build/eval_scores` | `anthropic · claude-haiku-5-5 · cloud_frontier` | how a run is graded changed under scenario judge_ranks_the_author_rhythm_above_generic_ai_prose since the record scored it |
 | `voice_build/eval_scores` | `anthropic · claude-sonnet-5-5 · cloud_frontier` | how a run is graded changed under scenario judge_ranks_the_author_rhythm_above_generic_ai_prose since the record scored it |
@@ -4833,7 +4856,7 @@ Records (12):
 #### `voice_build`
 
 <details>
-<summary><code>voice_build/demo_draft</code>: 1 scenario(s), 14 record(s), best state current</summary>
+<summary><code>voice_build/demo_draft</code>: 1 scenario(s), 14 record(s), best state stale</summary>
 
 ##### `voice_build/demo_draft`
 
@@ -4849,25 +4872,25 @@ Records (14):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `anthropic · claude-haiku-5-5 · cloud_frontier` | `current` | 1/1 | `too_few_runs` | `gemini-3.8-flash` | 6 | 6 | 1.00 [0.79, 1.00] | 1858ms | 16898ms | 6 | 0 | 0 | 0 |
-| `anthropic · claude-sonnet-5-5 · cloud_frontier` | `current` | 1/1 | `too_few_runs` | `gemini-3.8-flash` | 9 | 9 | 1.00 [0.85, 1.00] | 2311ms | 23151ms | 9 | 0 | 0 | 0 |
-| `gemini · gemini-3.1-flash-lite · cloud_frontier` | `current` | 1/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 997ms | 3812ms | 3 | 0 | 0 | 0 |
+| `anthropic · claude-haiku-5-5 · cloud_frontier` | `stale` | 0/1 | `too_few_runs` | `gemini-3.8-flash` | 6 | 6 | 1.00 [0.79, 1.00] | 1858ms | 16898ms | 6 | 0 | 0 | 0 |
+| `anthropic · claude-sonnet-5-5 · cloud_frontier` | `stale` | 0/1 | `too_few_runs` | `gemini-3.8-flash` | 9 | 9 | 1.00 [0.85, 1.00] | 2311ms | 23151ms | 9 | 0 | 0 | 0 |
+| `gemini · gemini-3.1-flash-lite · cloud_frontier` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 997ms | 3812ms | 3 | 0 | 0 | 0 |
 | `gemini · gemini-3.5-flash · cloud_frontier · thinking low` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-4-6` | 9 | 9 | 1.00 [0.85, 1.00] | 4130ms | 13904ms | 9 | 0 | 0 | 0 |
 | `gemini · gemini-3.5-flash-lite · cloud_frontier` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 1106ms | 4842ms | 3 | 0 | 0 | 0 |
 | `gemini · gemini-3.6-flash · cloud_frontier · thinking low` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 6 | 6 | 1.00 [0.79, 1.00] | 3029ms | 5923ms | 6 | 0 | 0 | 0 |
-| `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `current` | 1/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 2195ms | 9004ms | 3 | 0 | 0 | 0 |
-| `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | `current` | 1/1 | `too_few_runs` | `claude-sonnet-5-5` | 6 | 6 | 1.00 [0.79, 1.00] | 5093ms | 36032ms | 6 | 0 | 0 | 0 |
-| `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | `current` | 1/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 904ms | 13910ms | 3 | 0 | 0 | 0 |
-| `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | `current` | 1/1 | `too_few_runs` | `claude-sonnet-5-5` | 6 | 6 | 1.00 [0.79, 1.00] | 58739ms | 204299ms | 6 | 0 | 0 | 0 |
-| `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | `current` | 1/1 | `not_supported` | `claude-sonnet-5-5` | 12 | 7 | 0.58 [0.40, 0.74] | 1509ms | 6390ms | 7 | 5 | 0 | 0 |
-| `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | `current` | 1/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 17026ms | 25943ms | 3 | 0 | 0 | 0 |
-| `openai_compatible · openai/gpt-6-luna · cloud_frontier` | `current` | 1/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 10531ms | 15979ms | 3 | 0 | 0 | 0 |
+| `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 2195ms | 9004ms | 3 | 0 | 0 | 0 |
+| `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 6 | 6 | 1.00 [0.79, 1.00] | 5093ms | 36032ms | 6 | 0 | 0 | 0 |
+| `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 904ms | 13910ms | 3 | 0 | 0 | 0 |
+| `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 6 | 6 | 1.00 [0.79, 1.00] | 58739ms | 204299ms | 6 | 0 | 0 | 0 |
+| `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | `stale` | 0/1 | `not_supported` | `claude-sonnet-5-5` | 12 | 7 | 0.58 [0.40, 0.74] | 1509ms | 6390ms | 7 | 5 | 0 | 0 |
+| `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 17026ms | 25943ms | 3 | 0 | 0 | 0 |
+| `openai_compatible · openai/gpt-6-luna · cloud_frontier` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 10531ms | 15979ms | 3 | 0 | 0 | 0 |
 | `openai_compatible · qwen/qwen3.8-27b · cloud_frontier` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 15923ms | 291372ms | 3 | 0 | 0 | 0 |
 
 </details>
 
 <details>
-<summary><code>voice_build/derive</code>: 1 scenario(s), 14 record(s), best state current</summary>
+<summary><code>voice_build/derive</code>: 1 scenario(s), 14 record(s), best state stale</summary>
 
 ##### `voice_build/derive`
 
@@ -4889,9 +4912,9 @@ Records (14):
 | `gemini · gemini-3.5-flash · cloud_frontier · thinking low` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-4-6` | 9 | 9 | 1.00 [0.85, 1.00] | 4130ms | 13904ms | 9 | 0 | 0 | 0 |
 | `gemini · gemini-3.5-flash-lite · cloud_frontier` | `stale` | 0/1 | `supported_degraded` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 1106ms | 4842ms | 3 | 0 | 0 | 0 |
 | `gemini · gemini-3.6-flash · cloud_frontier · thinking low` | `stale` | 0/1 | `supported_degraded` | `claude-sonnet-5-5` | 9 | 7 | 0.78 [0.57, 0.90] | 3029ms | 5923ms | 7 | 0 | 2 | 0 |
-| `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `current` | 1/1 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 2195ms | 9004ms | 9 | 0 | 0 | 0 |
-| `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | `current` | 1/1 | `not_supported` | `claude-sonnet-5-5` | 12 | 7 | 0.58 [0.40, 0.74] | 5093ms | 36032ms | 7 | 0 | 5 | 0 |
-| `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | `current` | 1/1 | `not_supported` | `claude-sonnet-5-5` | 12 | 2 | 0.17 [0.07, 0.34] | 904ms | 13910ms | 2 | 0 | 10 | 0 |
+| `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 2195ms | 9004ms | 9 | 0 | 0 | 0 |
+| `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | `stale` | 0/1 | `not_supported` | `claude-sonnet-5-5` | 12 | 7 | 0.58 [0.40, 0.74] | 5093ms | 36032ms | 7 | 0 | 5 | 0 |
+| `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | `stale` | 0/1 | `not_supported` | `claude-sonnet-5-5` | 12 | 2 | 0.17 [0.07, 0.34] | 904ms | 13910ms | 2 | 0 | 10 | 0 |
 | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | `stale` | 0/1 | `supported_degraded` | `claude-sonnet-5-5` | 12 | 9 | 0.75 [0.57, 0.87] | 58739ms | 204299ms | 10 | 0 | 2 | 0 |
 | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | `stale` | 0/1 | `not_supported` | `claude-sonnet-5-5` | 12 | 12 | 1.00 [0.88, 1.00] | 1509ms | 6390ms | 12 | 0 | 0 | 0 |
 | `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | `stale` | 0/1 | `certified` | `claude-sonnet-5-5` | 12 | 12 | 1.00 [0.88, 1.00] | 17026ms | 25943ms | 12 | 0 | 0 | 0 |
@@ -4901,7 +4924,7 @@ Records (14):
 </details>
 
 <details>
-<summary><code>voice_build/eval_draft</code>: 1 scenario(s), 14 record(s), best state current</summary>
+<summary><code>voice_build/eval_draft</code>: 1 scenario(s), 14 record(s), best state stale</summary>
 
 ##### `voice_build/eval_draft`
 
@@ -4917,19 +4940,19 @@ Records (14):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `anthropic · claude-haiku-5-5 · cloud_frontier` | `current` | 1/1 | `too_few_runs` | `gemini-3.8-flash` | 3 | 3 | 1.00 [0.65, 1.00] | 1858ms | 16898ms | 3 | 0 | 0 | 0 |
-| `anthropic · claude-sonnet-5-5 · cloud_frontier` | `current` | 1/1 | `not_supported` | `gemini-3.8-flash` | 12 | 12 | 1.00 [0.88, 1.00] | 2311ms | 23151ms | 12 | 0 | 0 | 0 |
-| `gemini · gemini-3.1-flash-lite · cloud_frontier` | `current` | 1/1 | `not_supported` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 997ms | 3812ms | 3 | 0 | 0 | 0 |
+| `anthropic · claude-haiku-5-5 · cloud_frontier` | `stale` | 0/1 | `too_few_runs` | `gemini-3.8-flash` | 3 | 3 | 1.00 [0.65, 1.00] | 1858ms | 16898ms | 3 | 0 | 0 | 0 |
+| `anthropic · claude-sonnet-5-5 · cloud_frontier` | `stale` | 0/1 | `not_supported` | `gemini-3.8-flash` | 12 | 12 | 1.00 [0.88, 1.00] | 2311ms | 23151ms | 12 | 0 | 0 | 0 |
+| `gemini · gemini-3.1-flash-lite · cloud_frontier` | `stale` | 0/1 | `not_supported` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 997ms | 3812ms | 3 | 0 | 0 | 0 |
 | `gemini · gemini-3.5-flash · cloud_frontier · thinking low` | `stale` | 0/1 | `not_supported` | `claude-sonnet-4-6` | 9 | 9 | 1.00 [0.85, 1.00] | 4130ms | 13904ms | 9 | 0 | 0 | 0 |
 | `gemini · gemini-3.5-flash-lite · cloud_frontier` | `stale` | 0/1 | `not_supported` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 1106ms | 4842ms | 3 | 0 | 0 | 0 |
 | `gemini · gemini-3.6-flash · cloud_frontier · thinking low` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 6 | 6 | 1.00 [0.79, 1.00] | 3029ms | 5923ms | 6 | 0 | 0 | 0 |
-| `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `current` | 1/1 | `certified` | `claude-sonnet-5-5` | 12 | 12 | 1.00 [0.88, 1.00] | 2195ms | 9004ms | 12 | 0 | 0 | 0 |
-| `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | `current` | 1/1 | `too_few_runs` | `claude-sonnet-5-5` | 6 | 6 | 1.00 [0.79, 1.00] | 5093ms | 36032ms | 6 | 0 | 0 | 0 |
-| `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | `current` | 1/1 | `not_supported` | `claude-sonnet-5-5` | 12 | 9 | 0.75 [0.57, 0.87] | 904ms | 13910ms | 9 | 3 | 0 | 0 |
-| `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | `current` | 1/1 | `supported_degraded` | `claude-sonnet-5-5` | 12 | 12 | 1.00 [0.88, 1.00] | 58739ms | 204299ms | 12 | 0 | 0 | 0 |
-| `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | `current` | 1/1 | `not_supported` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 1509ms | 6390ms | 3 | 0 | 0 | 0 |
-| `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | `current` | 1/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 17026ms | 25943ms | 3 | 0 | 0 | 0 |
-| `openai_compatible · openai/gpt-6-luna · cloud_frontier` | `current` | 1/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 10531ms | 15979ms | 3 | 0 | 0 | 0 |
+| `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `stale` | 0/1 | `certified` | `claude-sonnet-5-5` | 12 | 12 | 1.00 [0.88, 1.00] | 2195ms | 9004ms | 12 | 0 | 0 | 0 |
+| `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 6 | 6 | 1.00 [0.79, 1.00] | 5093ms | 36032ms | 6 | 0 | 0 | 0 |
+| `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | `stale` | 0/1 | `not_supported` | `claude-sonnet-5-5` | 12 | 9 | 0.75 [0.57, 0.87] | 904ms | 13910ms | 9 | 3 | 0 | 0 |
+| `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | `stale` | 0/1 | `supported_degraded` | `claude-sonnet-5-5` | 12 | 12 | 1.00 [0.88, 1.00] | 58739ms | 204299ms | 12 | 0 | 0 | 0 |
+| `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | `stale` | 0/1 | `not_supported` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 1509ms | 6390ms | 3 | 0 | 0 | 0 |
+| `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 17026ms | 25943ms | 3 | 0 | 0 | 0 |
+| `openai_compatible · openai/gpt-6-luna · cloud_frontier` | `stale` | 0/1 | `too_few_runs` | `claude-sonnet-5-5` | 3 | 3 | 1.00 [0.65, 1.00] | 10531ms | 15979ms | 3 | 0 | 0 | 0 |
 | `openai_compatible · qwen/qwen3.8-27b · cloud_frontier` | `stale` | 0/1 | `supported_degraded` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 15923ms | 291372ms | 9 | 0 | 0 | 0 |
 
 </details>
