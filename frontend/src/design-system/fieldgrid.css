@@ -82,7 +82,8 @@
    a handle stacks over the row's next part the same way. */
 .fieldgrid-value:has(> .editable-value + .link-button),
 .fieldgrid-value:has(> .inlinetext + .link-button),
-.fieldgrid-value:has(> .fieldgrid-handle) {
+.fieldgrid-value:has(> .fieldgrid-handle),
+.fieldgrid-value .editable-value-face:has(> .fieldgrid-handle) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;

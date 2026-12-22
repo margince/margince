@@ -284,10 +284,19 @@ async function expectHandlePlaced(
   }
 }
 
+// The edit button shows once the session answers, and narrows its row's handles.
+async function editButtonShown(canvasElement: HTMLElement, locale: Locale) {
+  await within(canvasElement).findByRole("button", {
+    name: translate(locale, "field.editPhones"),
+  });
+}
+
 async function expectHandlesInColumn(
   canvasElement: HTMLElement,
   placement: Placement,
+  locale: Locale = "en",
 ) {
+  await editButtonShown(canvasElement, locale);
   await within(canvasElement).findByText(
     longAddress("alexandra.konstantinopoulou"),
   );
@@ -318,7 +327,7 @@ export const LongAddresses: Story = {
   args: { contact: longFixture },
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: 360 }}>
+      <div style={{ maxWidth: 396 }}>
         <Story />
       </div>
     ),
@@ -351,17 +360,18 @@ export const LongAddressesNarrowGerman: Story = {
   parameters: { locale: "de" },
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: 264 }}>
+      <div style={{ maxWidth: 300 }}>
         <Story />
       </div>
     ),
   ],
-  play: ({ canvasElement }) => {
+  play: ({ canvasElement, parameters }) => {
     // browser: layout, handles stay on their own lines and inside the column
-    return expectHandlesInColumn(canvasElement, {
-      kindsBeneath: [0, 1, 2, 3, 4],
-      marksBeneath: [0],
-    });
+    return expectHandlesInColumn(
+      canvasElement,
+      { kindsBeneath: [0, 1, 2, 3, 4], marksBeneath: [0] },
+      storyLocale(parameters),
+    );
   },
 };
 // Every kind stays beside its address; the bought one's mark drops beneath it.
@@ -369,17 +379,18 @@ export const LongAddressesGerman: Story = {
   ...LongAddressesNarrowGerman,
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: 340 }}>
+      <div style={{ maxWidth: 376 }}>
         <Story />
       </div>
     ),
   ],
-  play: ({ canvasElement }) => {
+  play: ({ canvasElement, parameters }) => {
     // browser: layout, handles stay on their own lines and inside the column
-    return expectHandlesInColumn(canvasElement, {
-      kindsBeneath: [],
-      marksBeneath: [0],
-    });
+    return expectHandlesInColumn(
+      canvasElement,
+      { kindsBeneath: [], marksBeneath: [0] },
+      storyLocale(parameters),
+    );
   },
 };
 
@@ -411,6 +422,7 @@ async function expectNumbersOnOneLine(
   canvasElement: HTMLElement,
   locale: Locale = "en",
 ) {
+  await editButtonShown(canvasElement, locale);
   await within(canvasElement).findAllByRole("link", {
     name: translate(locale, "callAction.openChat", { app: "WhatsApp" }),
   });
