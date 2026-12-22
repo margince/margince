@@ -33,7 +33,13 @@ export type NotificationItem = components["schemas"]["NotificationItem"];
  * page and the badge reads the FIRST one, so a reader who has paged back
  * through their history still sees a count about their whole unread set.
  */
-export const NOTIFICATIONS_KEY = ["notifications"] as const;
+const NOTIFICATIONS_KEY = ["notifications"] as const;
+
+/**
+ * The reads a notice's read state shows in. The Worklist's notices lane counts
+ * the same rows as the centre, so refreshing one alone makes them disagree.
+ */
+export const NOTICE_READS = [NOTIFICATIONS_KEY, worklistKey] as const;
 
 /**
  * The cache key for this seat's whole preference set.
@@ -77,15 +83,12 @@ export function useNotifications({ enabled = true } = {}) {
   });
 }
 
-/**
- * The reads a bulk settle or its undo moves. The Worklist's notices lane counts
- * the same rows as the centre, so refreshing one alone makes them disagree.
- */
 function useRefreshNotices(): () => void {
   const queryClient = useQueryClient();
   return () => {
-    queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
-    queryClient.invalidateQueries({ queryKey: worklistKey });
+    for (const queryKey of NOTICE_READS) {
+      queryClient.invalidateQueries({ queryKey });
+    }
   };
 }
 
@@ -109,7 +112,7 @@ export function useMarkAllNoticesRead() {
         plural("notifications.markedRead", press.marked_read_count, {
           count: formatNumber(press.marked_read_count, locale),
         }),
-        { action: undoAction(t("common.undo"), () => undo.mutate(press.id)) },
+        { action: undoAction(t("common.undo"), () => undo(press.id)) },
       );
     },
   });
@@ -119,7 +122,7 @@ function useUndoMarkAllNoticesRead() {
   const t = useT();
   const toast = useToast();
   const refresh = useRefreshNotices();
-  return useMutation({
+  const { mutateAsync } = useMutation({
     mutationFn: async (pressId: string) => {
       unwrap(
         await api.POST("/notices/read-all/{id}/undo", {
@@ -127,14 +130,20 @@ function useUndoMarkAllNoticesRead() {
         }),
       );
     },
-    onSuccess: refresh,
+    // On a failure too: the server may have undone it and the answer been lost.
+    onSettled: refresh,
+  });
+  const send = (pressId: string): void => {
     // Sticky: the centre may be closed by now, so it has no other place to land.
-    onError: () =>
+    mutateAsync(pressId).catch(() =>
       toast.show(t("notifications.undoMarkAllFailed"), {
         tone: "danger",
         sticky: true,
+        action: undoAction(t("common.retry"), () => send(pressId)),
       }),
-  });
+    );
+  };
+  return send;
 }
 
 export function useNotificationPreferences() {

@@ -136,6 +136,43 @@ describe("undoing Mark all read", () => {
     expect(times("POST /notices/read-all/press-2/undo")).toBe(1);
   });
 
+  it("offers the second press's Undo while the first toast is still up", async () => {
+    const { times } = renderBell(
+      settlingRoutes(TWO_WAITING, [notice("n3", "Arrived since")]),
+    );
+    const user = userEvent.setup();
+    await user.click(await waitingBell(2));
+    await markAllRead(user);
+    expect(await screen.findByText("2 marked read")).toBeTruthy();
+    await waitingBell(1);
+
+    await markAllRead(user);
+    expect(await screen.findByText("1 marked read")).toBeTruthy();
+    expect(screen.queryByText("2 marked read")).toBeNull();
+    await user.click(await button("common.undo"));
+
+    await waitingBell(1);
+    expect(times("POST /notices/read-all/press-2/undo")).toBe(1);
+    expect(times("POST /notices/read-all/press-1/undo")).toBe(0);
+  });
+
+  it("counts and restores a notice of a muted class as the server does", async () => {
+    renderBell(
+      settlingRoutes([
+        ...TWO_WAITING,
+        notice("n3", "Muted", { counted: false }),
+      ]),
+    );
+    const user = userEvent.setup();
+    await user.click(await waitingBell(2));
+    await markAllRead(user);
+    expect(await screen.findByText("2 marked read")).toBeTruthy();
+
+    await user.click(await button("common.undo"));
+
+    await waitingBell(2);
+  });
+
   it("still undoes after the reader closed the centre", async () => {
     renderBell(settlingRoutes(TWO_WAITING));
     const user = userEvent.setup();
@@ -174,20 +211,36 @@ describe("undoing Mark all read", () => {
     ).toBeNull();
   });
 
-  it("says so when the undo is refused", async () => {
-    renderBell({
-      ...settlingRoutes(TWO_WAITING),
-      "POST /notices/read-all/press-1/undo": () => refusal(),
+  it("reads the lists again when the undo fails, and Retry sends it again", async () => {
+    const routes = settlingRoutes(TWO_WAITING);
+    const undoPath = "POST /notices/read-all/press-1/undo";
+    const undone = routes[undoPath] ?? refusal;
+    let failures = 1;
+    const { times } = renderBell({
+      ...routes,
+      [undoPath]: (body, url) => {
+        failures -= 1;
+        return failures === 0 ? refusal() : undone(body, url);
+      },
     });
     const user = userEvent.setup();
     await user.click(await waitingBell(2));
     await markAllRead(user);
+    await nothingWaits();
+    const reads = times("GET /notices");
     await user.click(await button("common.undo"));
 
     expect(
       await screen.findByText(englishCopy["notifications.undoMarkAllFailed"]),
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /waiting/ })).toBeNull();
+    await waitFor(() => expect(times("GET /notices")).toBe(reads + 1));
+    await user.click(await button("common.retry"));
+
+    await waitingBell(2);
+    expect(times(undoPath)).toBe(2);
+    expect(
+      screen.queryByText(englishCopy["notifications.undoMarkAllFailed"]),
+    ).toBeNull();
   });
 
   it("writes the count the way the reader's language does", async () => {

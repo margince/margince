@@ -61,6 +61,11 @@
   pointer-events: auto;
 }
 
+/* Without this a long sentence squeezes the mark to nothing. */
+.toast > .dot {
+  flex: none;
+}
+
 /*
  * The sentence, held apart from the verbs beside it. It wraps — a toast is
  * allowed to be two lines, and truncating a confirmation would hide the half
@@ -81,10 +86,9 @@
  * message. It keeps the underline so it is legible as a control without one.
  */
 .toast-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: var(--controlHeight);
+  display: inline-grid;
+  place-content: center;
+  justify-items: center;
   min-block-size: var(--controlHeight);
   flex: none;
   margin-left: var(--space-1);
@@ -94,6 +98,12 @@
   color: var(--textOnAccent);
   text-decoration: underline;
   cursor: pointer;
+}
+/* The width floor. Not `min-inline-size`: it lets a long word spill out of a
+   verb the narrow screen shrinks. */
+.toast-action::before {
+  content: "";
+  inline-size: var(--controlHeight);
 }
 .toast-action:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: none;
@@ -138,10 +148,23 @@
   opacity: 1;
 }
 
+/* On a narrow screen a long verb wraps, so it cannot squeeze the sentence away. */
+@media (max-width: 700px) {
+  .toast-action {
+    flex: 0 1 auto;
+    text-align: start;
+  }
+}
+
 /* The touch floor every control takes (base.css), which these two miss there
    because neither is a `Button`. */
 @media (pointer: coarse) {
-  .toast-action,
+  .toast-action {
+    min-block-size: max(var(--controlHeight), 44px);
+  }
+  .toast-action::before {
+    inline-size: max(var(--controlHeight), 44px);
+  }
   .toast-dismiss {
     min-inline-size: max(var(--controlHeight), 44px);
     min-block-size: max(var(--controlHeight), 44px);

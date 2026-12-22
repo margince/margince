@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import { screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Button } from "./atoms";
 import {
@@ -227,6 +227,47 @@ export const ARefusalOutranksAVerb: Story = {
 };
 
 /**
+ * Closing hands focus back to the control that had it. A mouse press leaves the
+ * page where the reader scrolled it; a key brings that control back into view.
+ */
+export const ClosingHandsFocusBack: Story = {
+  render: () => (
+    <div style={{ minHeight: "300vh" }}>
+      <Bench
+        label="Hide a file"
+        message="Hidden from this deal"
+        options={{ action: { kind: "undo", label: "Undo", onAct: () => {} } }}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, where the page is scrolled to after a close
+    const hide = await within(canvasElement).findByRole("button", {
+      name: "Hide a file",
+    });
+    const showThenScroll = async () => {
+      await userEvent.click(hide);
+      const close = await screen.findByRole("button", { name: "Close" });
+      window.scrollTo(0, document.body.scrollHeight);
+      await waitFor(() =>
+        expect(hide.getBoundingClientRect().bottom).toBeLessThan(0),
+      );
+      return close;
+    };
+    const clicked = await showThenScroll();
+    const scrolledTo = window.scrollY;
+    await userEvent.click(clicked);
+    await waitFor(() => expect(hide).toHaveFocus());
+    await expect(window.scrollY).toBe(scrolledTo);
+
+    (await showThenScroll()).focus({ preventScroll: true });
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(hide).toHaveFocus());
+    await expect(hide.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+  },
+};
+
+/**
  * The long-content case, at the width a record name can reach. The sentence
  * wraps and the box stops at its own ceiling; the mark and the verbs beside it
  * keep their width, so the control never gets squeezed out by the words.
@@ -239,4 +280,29 @@ export const LongContent: Story = {
       options={{ action: { kind: "undo", label: "Undo", onAct: () => {} } }}
     />
   ),
+};
+
+/** On a phone a long verb wraps beside its sentence, and never squeezes it away. */
+export const LongVerbPhone: Story = {
+  tags: ["uat-phone"],
+  globals: { viewport: { value: "phone" } },
+  render: () => (
+    <Bench
+      label="Create a duplicate"
+      message="A company with this name already exists."
+      options={{
+        tone: "warning",
+        action: { kind: "open", label: "View existing record", onAct: () => {} },
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the toast follows only a press
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: "Create a duplicate",
+      }),
+    );
+    await screen.findByRole("button", { name: "View existing record" });
+  },
 };

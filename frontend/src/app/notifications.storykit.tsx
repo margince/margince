@@ -111,17 +111,17 @@ export function noticesRoute(notices: readonly Notice[]): RouteMap {
 const PRESSES = ["press-1", "press-2"] as const;
 
 // The centre as the server keeps it: a bulk settle reads what is unread, and
-// its undo makes unread only what that press settled.
-export function settlingRoutes(notices: readonly Notice[]): RouteMap {
+// its undo puts back only that. `arriving` lands after the first press.
+export function settlingRoutes(
+  notices: readonly Notice[],
+  arriving: readonly Notice[] = [],
+): RouteMap {
   let rows = notices;
-  const settledBy = new Map<string, ReadonlySet<string>>();
+  const settledBy = new Map<string, ReadonlyMap<string, Notice>>();
   const undoRoute = (press: string) => () => {
     const settled = settledBy.get(press);
-    rows = rows.map((row) =>
-      settled?.has(row.id)
-        ? { ...row, read_at: undefined, counted: true }
-        : row,
-    );
+    rows = rows.map((row) => settled?.get(row.id) ?? row);
+    settledBy.set(press, new Map());
     return new Response(null, { status: 204 });
   };
   return {
@@ -136,13 +136,18 @@ export function settlingRoutes(notices: readonly Notice[]): RouteMap {
       if (press === undefined || unread.length === 0) {
         return new Response(null, { status: 204 });
       }
-      settledBy.set(press, new Set(unread.map((row) => row.id)));
+      const first = settledBy.size === 0;
+      settledBy.set(press, new Map(unread.map((row) => [row.id, row])));
       rows = rows.map((row) =>
         row.read_at === undefined
           ? { ...row, read_at: hoursAgo(0), counted: false }
           : row,
       );
-      return jsonResponse({ id: press, marked_read_count: unread.length });
+      rows = first ? [...arriving, ...rows] : rows;
+      return jsonResponse({
+        id: press,
+        marked_read_count: unread.filter((row) => row.counted).length,
+      });
     },
     ...Object.fromEntries(
       PRESSES.map((press) => [

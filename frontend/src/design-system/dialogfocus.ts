@@ -53,6 +53,14 @@ export function toastStops(): HTMLElement[] {
 }
 
 /**
+ * Whether a press landed on a toast. Asks the message, not its region: a press
+ * can remove the message before a listener runs, and then no region is above it.
+ */
+export function pressedOnToast(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(".toast") !== null;
+}
+
+/**
  * The dialog's own way OUT, which `Modal` marks so this file can tell it from
  * the controls the dialog is FOR.
  */
@@ -286,8 +294,8 @@ function layerOf(node: HTMLElement | null): HTMLElement {
 }
 
 /**
- * Whether a press landed in a layer above `layer`: a dialog, or a panel opened
- * from inside `panel`. A popover in `layer` stays open for those presses.
+ * Whether a press landed in a layer above `layer`: a toast, a dialog, or a panel
+ * opened from inside `panel`. A popover in `layer` stays open for those presses.
  */
 export function pressedInLayerAbove(
   target: Node,
@@ -296,6 +304,7 @@ export function pressedInLayerAbove(
 ): boolean {
   const overlay = target instanceof Element ? target.closest(".overlay") : null;
   return (
+    pressedOnToast(target) ||
     (overlay !== null && overlay !== layer) ||
     panelsOpenedFrom(panel).some((opened) => opened.contains(target))
   );
@@ -363,6 +372,9 @@ export function useDialogFocus({
     initialFocus.current = initialFocusTo;
   }, [returnFocusTo, initialFocusTo]);
   const opener = useRef<Element | null>(null);
+  // The box Tab last moved in, so a toast hands focus back to that one and not
+  // to a dialog beneath it.
+  const tabbedIn = useRef<HTMLElement | null>(null);
 
   // Focus leaves before `aria-hidden` lands: a browser refuses that attribute
   // on a subtree that holds focus.
@@ -413,10 +425,15 @@ export function useDialogFocus({
         return;
       }
       if (event.key === "Tab") {
-        keepTabInside(
-          event,
-          openPanelIn(container.current) ?? container.current,
+        const before = tabbedIn.current;
+        const onToast = toastStops().some(
+          (stop) => stop === document.activeElement,
         );
+        tabbedIn.current =
+          onToast && before?.isConnected
+            ? before
+            : (openPanelIn(container.current) ?? container.current);
+        keepTabInside(event, tabbedIn.current);
       }
     };
     globalThis.addEventListener("keydown", onKey);

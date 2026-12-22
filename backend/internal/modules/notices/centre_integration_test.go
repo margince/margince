@@ -344,9 +344,8 @@ func TestSettlingTheCentreClearsMutedLinesAndCountsOnlyTheBadge(t *testing.T) {
 	}
 }
 
-// An agent carrying its grantor's id is not the grantor. Reading and settling a
-// seat's notices are that human's own acts, the same ruling their notification
-// settings make about the same inbox.
+// An agent on its user's passport is admitted (actingSeat). One that only
+// carries a user's id acts for nobody, and neither does the automation engine.
 func TestNotificationCentreRefusesAPrincipalThatIsNotTheSeat(t *testing.T) {
 	t.Parallel()
 	e := setupNotices(t)
@@ -356,7 +355,7 @@ func TestNotificationCentreRefusesAPrincipalThatIsNotTheSeat(t *testing.T) {
 		name string
 		ctx  context.Context
 	}{
-		{"an agent acting for the seat", e.asAgentFor(e.recipient)},
+		{"an agent that names nobody it acts for", e.asAgentFor(e.recipient)},
 		{"the automation engine", e.engineCtx()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

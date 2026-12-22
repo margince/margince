@@ -11,6 +11,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -184,8 +185,13 @@ func TestUndoRefusesWhatIsNotTheReadersOwnPress(t *testing.T) {
 		{"the automation engine", e.engineCtx(), mine.ID, apperrors.ErrPermissionDenied},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if err := e.store.UndoMarkAllRead(tc.ctx, tc.press); !errors.Is(err, tc.want) {
+			err := e.store.UndoMarkAllRead(tc.ctx, tc.press)
+			if !errors.Is(err, tc.want) {
 				t.Errorf("UndoMarkAllRead = %v, want %v", err, tc.want)
+			}
+			// The client reads a miss's words, and they may not tell the misses apart.
+			if errors.Is(tc.want, apperrors.ErrNotFound) && err != nil && err.Error() != apperrors.ErrNotFound.Error() {
+				t.Errorf("the miss says %q, want %q", err, apperrors.ErrNotFound)
 			}
 		})
 	}
@@ -226,6 +232,89 @@ func TestANoticeTakenBackSinceThePressStaysHiddenAfterUndo(t *testing.T) {
 	if _, claimed, err := e.store.ClaimEmailAttempt(e.engineCtx(), takenBack); err != nil || claimed {
 		t.Errorf("claiming the taken-back notice's email: claimed=%v, err=%v; want nothing claimed", claimed, err)
 	}
+}
+
+func TestAnUndoLeavesAnAnnouncementHandedOverSinceThePress(t *testing.T) {
+	t.Parallel()
+	e := setupNotices(t)
+	announce := func(key, subject string) NewNotice {
+		return NewNotice{Recipient: e.recipient, Kind: KindApprovalPending, Subject: subject, DedupeKey: key}
+	}
+	for _, key := range []string{"approval:read-again", "approval:waiting"} {
+		if _, err := e.store.Create(e.engineCtx(), announce(key, "Asked first")); err != nil {
+			t.Fatalf("raising %s: %v", key, err)
+		}
+	}
+	plain := e.seedNotice(t, e.recipient, "Never handed over")
+	press := e.markAllRead(t, e.recipient)
+	readAgain := e.handOverAndBack(t, announce("approval:read-again", "Asked again"))
+	waiting := e.handOverAndBack(t, announce("approval:waiting", "Asked again"))
+	if err := e.store.MarkRead(e.asUser(e.recipient), readAgain); err != nil {
+		t.Fatalf("settling the notice handed back: %v", err)
+	}
+
+	e.undo(t, e.recipient, press.ID)
+
+	if got, want := e.unreadIDs(t, e.recipient), sortedIDs([]ids.UUID{plain, waiting}); !slices.Equal(got, want) {
+		t.Errorf("unread after the undo: %v, want %v without %s, read since", got, want, readAgain)
+	}
+	if entry := e.newestSeatEntry(t, e.recipient); entry.count != 1 || entry.unreadBefore != 1 {
+		t.Errorf("the undo's audit entry is %+v, want only the notice nobody handed over moved", entry)
+	}
+	if n := e.count(t, `
+		SELECT count(*) FROM notice
+		 WHERE recipient_user_id = $1 AND subject = 'Asked again' AND retracted_at IS NULL`, e.recipient); n != 2 {
+		t.Errorf("%d announcements stand as the hand-over wrote them, want 2", n)
+	}
+}
+
+func TestTheApprovalBurstDoesNotTakeAnUndoneNoticeAlreadyMailed(t *testing.T) {
+	t.Parallel()
+	e := setupNotices(t)
+	approval := func(subject string) ids.UUID {
+		id, err := e.store.Create(e.engineCtx(), NewNotice{Recipient: e.recipient, Kind: KindApprovalPending, Subject: subject})
+		if err != nil {
+			t.Fatalf("raising %q: %v", subject, err)
+		}
+		return id
+	}
+	firstID, mailed, waiting := approval("First"), approval("Mailed"), approval("Waiting")
+	if _, claimed, err := e.store.ClaimEmailAttempt(e.engineCtx(), mailed); err != nil || !claimed {
+		t.Fatalf("claiming the notice's one email: claimed=%v, err=%v", claimed, err)
+	}
+	press := e.markAllRead(t, e.recipient)
+	e.undo(t, e.recipient, press.ID)
+
+	first, claimed, err := e.store.ClaimEmailAttempt(e.engineCtx(), firstID)
+	if err != nil || !claimed {
+		t.Fatalf("claiming the first mail: claimed=%v, err=%v", claimed, err)
+	}
+	burst, err := e.store.ClaimApprovalBurst(e.engineCtx(), first, time.Hour)
+	if err != nil {
+		t.Fatalf("claiming the burst: %v", err)
+	}
+	if len(burst) != 1 || burst[0].Notice.ID != waiting {
+		t.Errorf("the burst claimed %+v, want only %s and never %s, mailed before the press", burst, waiting, mailed)
+	}
+}
+
+// handOverAndBack moves one announcement to a colleague and back again.
+func (e *noticeEnv) handOverAndBack(t *testing.T, in NewNotice) ids.UUID {
+	t.Helper()
+	var back ids.UUID
+	if err := e.store.db.Tx(e.engineCtx(), func(tx pgx.Tx) error {
+		away := in
+		away.Recipient = e.other
+		if _, err := e.store.HandOverTx(e.engineCtx(), tx, away); err != nil {
+			return err
+		}
+		var err error
+		back, err = e.store.HandOverTx(e.engineCtx(), tx, in)
+		return err
+	}); err != nil {
+		t.Fatalf("handing %s over and back: %v", in.DedupeKey, err)
+	}
+	return back
 }
 
 func (e *noticeEnv) markAllRead(t *testing.T, seat ids.UserID) BulkSettle {

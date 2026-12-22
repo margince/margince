@@ -4,6 +4,7 @@
 import { X } from "lucide-react";
 import {
   createContext,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type RefObject,
   useCallback,
@@ -269,7 +270,7 @@ function useLeftFrom(): RefObject<HTMLElement | null> {
 
 // After the action's own effects commit, and only if nothing else took focus:
 // an action that navigates or focuses its result keeps what it did.
-function useHandBack(): (back: HTMLElement) => void {
+function useHandBack(): (back: HTMLElement, options: FocusOptions) => void {
   const frame = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -279,7 +280,7 @@ function useHandBack(): (back: HTMLElement) => void {
     },
     [],
   );
-  return useCallback((back: HTMLElement) => {
+  return useCallback((back: HTMLElement, options: FocusOptions) => {
     if (frame.current !== null) {
       cancelAnimationFrame(frame.current);
     }
@@ -291,10 +292,15 @@ function useHandBack(): (back: HTMLElement) => void {
         at === document.body ||
         at.closest(".toast-region") !== null;
       if (unclaimed && back.isConnected) {
-        back.focus();
+        back.focus(options);
       }
     });
   }, []);
+}
+
+// A click made by Enter or Space counts no presses.
+function pointerPressed(event: ReactMouseEvent): boolean {
+  return event.detail > 0;
 }
 
 /** What a screen calls to say something landed. */
@@ -386,14 +392,15 @@ export function ToastRegion() {
   }, [region, shownId]);
   const leftFrom = useLeftFrom();
   const handBack = useHandBack();
-  // Runs what puts the message down, then returns focus a reader had in it.
+  // Runs what puts the message down, then returns focus a reader had in it. After
+  // a pointer's press the page stays where the reader scrolled it.
   const leave = useCallback(
-    (putDown: () => void) => {
-      const held = region?.contains(document.activeElement) ?? false;
-      const back = held ? leftFrom.current : null;
+    (putDown: () => void, byPointer: boolean) => {
+      const hadFocus = region?.contains(document.activeElement) ?? false;
+      const back = hadFocus ? leftFrom.current : null;
       putDown();
       if (back !== null) {
-        handBack(back);
+        handBack(back, { preventScroll: byPointer });
       }
     },
     [region, leftFrom, handBack],
@@ -436,7 +443,7 @@ export function ToastRegion() {
       // The toast is not a dialog, but it is the innermost thing holding focus,
       // and a screen behind it may listen for the same key.
       event.stopPropagation();
-      leave(dismiss);
+      leave(dismiss, false);
     };
     region.addEventListener("keydown", putDown);
     return () => region.removeEventListener("keydown", putDown);
@@ -479,11 +486,11 @@ export function ToastRegion() {
             type="button"
             className="toast-action"
             data-toast-control="act"
-            onClick={() =>
+            onClick={(event) =>
               leave(() => {
                 act.onAct();
                 dismiss(shown.id);
-              })
+              }, pointerPressed(event))
             }
           >
             {act.label}
@@ -495,7 +502,9 @@ export function ToastRegion() {
             className="toast-dismiss"
             data-toast-control="close"
             aria-label={t("common.close")}
-            onClick={() => leave(() => dismiss(shown.id))}
+            onClick={(event) =>
+              leave(() => dismiss(shown.id), pointerPressed(event))
+            }
           >
             <X size={14} aria-hidden />
           </button>

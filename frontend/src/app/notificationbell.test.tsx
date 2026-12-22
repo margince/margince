@@ -667,6 +667,10 @@ describe("NotificationBell", () => {
     const link = await screen.findByRole("link", {
       name: "A lead is past its deadline",
     });
+    // A browser leaves this tab alone; happy-dom would follow the link here.
+    document.addEventListener("click", (event) => event.preventDefault(), {
+      once: true,
+    });
     await user.keyboard("{Control>}");
     await user.click(link);
     await user.keyboard("{/Control}");

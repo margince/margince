@@ -55,10 +55,15 @@ func TestMarkAllReadIsUndoneByItsReaderAndByTheirAgent(t *testing.T) {
 	d.MCP.CallOK(t, "change_attention", AnyMap{"action": "undo_mark_all_notices_read", "id": byAgent.ID})
 	wantUnread(t, d.E, 1)
 
-	for id, want := range map[string]int{ids.NewV7().String(): http.StatusNotFound, "not-an-id": http.StatusUnprocessableEntity} {
-		if status := d.E.Call(t, "POST", "/v1/notices/read-all/"+id+"/undo", nil, nil, nil); status != want {
-			t.Errorf("undo of %q → %d, want %d", id, status, want)
-		}
+	if status := d.E.Call(t, "POST", "/v1/notices/read-all/not-an-id/undo", nil, nil, nil); status != http.StatusUnprocessableEntity {
+		t.Errorf("undo of a malformed id → %d, want 422", status)
+	}
+	// One sentence, so an unknown id and a colleague's press read the same.
+	var unknown struct {
+		Detail string `json:"detail"`
+	}
+	if status := d.E.Call(t, "POST", "/v1/notices/read-all/"+ids.NewV7().String()+"/undo", nil, nil, &unknown); status != http.StatusNotFound || unknown.Detail != "not found" {
+		t.Errorf("undo of an unknown press → %d %q, want 404 \"not found\"", status, unknown.Detail)
 	}
 }
 

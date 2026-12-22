@@ -23,7 +23,7 @@ func (s *Store) UndoMarkAllRead(ctx context.Context, press ids.UUID) error {
 	if err != nil {
 		return err
 	}
-	if err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+	return s.db.Tx(ctx, func(tx pgx.Tx) error {
 		pressedAt, err := pressInstant(ctx, tx, seat, press)
 		if err != nil {
 			return err
@@ -39,7 +39,7 @@ func (s *Store) UndoMarkAllRead(ctx context.Context, press ids.UUID) error {
 			SELECT (SELECT count(*) FROM reopened),
 			       (SELECT count(*) FROM notice WHERE recipient_user_id = $1 AND read_at IS NULL)`,
 			seat, pressedAt).Scan(&reopened, &unreadBefore); err != nil {
-			return err
+			return fmt.Errorf("notices: reopening the settled notices: %w", err)
 		}
 		if reopened == 0 {
 			return nil
@@ -49,10 +49,7 @@ func (s *Store) UndoMarkAllRead(ctx context.Context, press ids.UUID) error {
 			map[string]any{"unread": unreadBefore + reopened, "count": reopened},
 			map[string]any{storekit.EvidenceKeyUndidAuditLog: press.String()})
 		return err
-	}); err != nil {
-		return fmt.Errorf("notices: undoing a settled notification centre: %w", err)
-	}
-	return nil
+	})
 }
 
 // pressInstant is when the seat's own MarkAllRead ran. Its audit entry and the
@@ -61,10 +58,14 @@ func pressInstant(ctx context.Context, tx pgx.Tx, seat, press ids.UUID) (time.Ti
 	var at time.Time
 	err := tx.QueryRow(ctx, `
 		SELECT occurred_at FROM audit_log
-		 WHERE id = $1 AND entity_type = 'user' AND entity_id = $2 AND after->>'read_all' = 'true'`,
-		press, seat).Scan(&at)
+		 WHERE id = $1 AND entity_type = 'user' AND entity_id = $2 AND after->>$3 = 'true'`,
+		press, seat, AuditKeyReadAll).Scan(&at)
 	if errors.Is(err, pgx.ErrNoRows) {
+		// Bare, so the client reads one sentence for every id that is no press of theirs.
 		return time.Time{}, apperrors.ErrNotFound
 	}
-	return at, err
+	if err != nil {
+		return time.Time{}, fmt.Errorf("notices: finding the settle to undo: %w", err)
+	}
+	return at, nil
 }

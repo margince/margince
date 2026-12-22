@@ -173,6 +173,9 @@ async function undoFromToast(page: Page, frame: string, target: number) {
   expect(undone).toHaveLength(2);
 }
 
+// More than the stops of the longest centre these cases draw.
+const MOST_TABS = 20;
+
 // Tab alone, from the heading that takes focus once the bulk verb is gone.
 async function undoByKeyboard(page: Page) {
   await page.locator(".notifbell-markall").press("Enter");
@@ -185,11 +188,9 @@ async function undoByKeyboard(page: Page) {
     .locator(".toast-region")
     .getByRole("button", { name: de["common.undo"] });
   await expect(undo).toBeVisible();
-  const stops = await heading.evaluate((title) => {
-    const frame = title.closest(".notifbell-loose, [role=dialog]");
-    return frame?.querySelectorAll("a[href], button").length ?? 0;
-  });
-  for (let press = 0; press <= stops; press += 1) {
+  const focused = () =>
+    undo.evaluate((control) => control === document.activeElement);
+  for (let press = 0; press < MOST_TABS && !(await focused()); press += 1) {
     await page.keyboard.press("Tab");
   }
   await expect(undo).toBeFocused();

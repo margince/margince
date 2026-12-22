@@ -12954,7 +12954,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.markedRead_one": "{count} als gelesen markiert",
   "notifications.markedRead_other": "{count} als gelesen markiert",
   "notifications.undoMarkAllFailed":
-    "Die Aktion konnte nicht rückgängig gemacht werden. Die Benachrichtigungen bleiben als gelesen markiert.",
+    "Die Aktion konnte nicht rückgängig gemacht werden.",
   "notifications.markReadFailed":
     "Diese Benachrichtigung wurde nicht als gelesen markiert",
   "notifications.unread": "Ungelesen",

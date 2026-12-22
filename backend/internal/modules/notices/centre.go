@@ -153,6 +153,9 @@ func (s *Store) ListFor(ctx context.Context, limit int, cursor string) (CentrePa
 	return page, nil
 }
 
+// AuditKeyReadAll marks a MarkAllRead in its audit entry's after image.
+const AuditKeyReadAll = "read_all"
+
 // BulkSettle is one MarkAllRead that moved something. Its zero ID says that
 // nothing was unread, so there is nothing to undo.
 type BulkSettle struct {
@@ -162,11 +165,11 @@ type BulkSettle struct {
 	Shown int
 }
 
-// MarkAllRead settles every unread notice the calling contact holds and answers
-// how many of them the reader could SEE.
+// MarkAllRead settles every unread notice the calling contact holds. It answers
+// the settle's id, for UndoMarkAllRead, and how many notices the badge counted.
 //
-// The two numbers differ, and which one leaves this function is the whole point.
-// The statement settles everything — self-made stage moves and muted classes
+// That count and the number of rows settled differ. The statement settles
+// everything — self-made stage moves and muted classes
 // included — because both are hidden from the badge, so leaving them unread
 // would strand rows in the partial unread index that no act of the reader's
 // could ever clear. The ANSWER counts the lines the reader's BADGE was
@@ -245,7 +248,7 @@ func (s *Store) MarkAllRead(ctx context.Context) (BulkSettle, error) {
 		// and it says so without a reader subtracting one image from the other.
 		press.ID, txErr = storekit.Audit(ctx, tx, "update", "user", seat,
 			map[string]any{"unread": settled},
-			map[string]any{"unread": 0, "read_all": true, "count": settled})
+			map[string]any{"unread": 0, AuditKeyReadAll: true, "count": settled})
 		return txErr
 	}); err != nil {
 		return BulkSettle{}, fmt.Errorf("notices: settling your notifications: %w", err)

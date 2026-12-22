@@ -14,8 +14,8 @@
 // two holes. A pointer leaving the trigger closed the panel while a control
 // inside it still held focus, so focus fell to `<body>` and the next Tab
 // started the page again from the top. And Tab out of the panel walked into
-// whatever the body happened to render next — a toast region, the next
-// portal — rather than the control that follows the trigger on the page.
+// whatever the body happened to render next, such as the next portal, rather
+// than the control that follows the trigger on the page.
 //
 // So the rule lives once, here: for focus, the panel behaves as though it were
 // the trigger's next sibling. It is emphatically NOT a focus trap — the page
@@ -113,10 +113,11 @@ export function usePortalPanelFocus({
 
   // TAB, RELATIVE TO THE TRIGGER rather than to the body.
   //
-  // Forward off the last stop goes to whatever follows the trigger on the page;
-  // backward off the first stop goes to the trigger itself. Every stop between
-  // them is the browser's own, untouched — this is not a trap, and a reader who
-  // keeps tabbing leaves the panel exactly as they would leave any aside.
+  // Forward off the last stop goes to a toast's controls if one is up, then to
+  // whatever follows the trigger on the page. Backward off the first stop goes to
+  // the trigger itself. Every stop between them is the browser's own, untouched:
+  // this is not a trap, and a reader who keeps tabbing leaves the panel exactly
+  // as they would leave any aside.
   const onKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {
       if (event.key !== "Tab" || insideADialog(trigger.current)) {
@@ -135,10 +136,10 @@ export function usePortalPanelFocus({
       if (active !== stops[stops.length - 1]) {
         return;
       }
-      const [toast] = toastStops();
-      if (toast) {
+      const [firstOnToast] = toastStops();
+      if (firstOnToast) {
         event.preventDefault();
-        toast.focus();
+        firstOnToast.focus();
         routeTabFromToast(trigger, panel);
         return;
       }
@@ -168,9 +169,9 @@ function routeTabFromToast(
     if (event.key !== "Tab") {
       return;
     }
-    const toast = toastStops();
+    const onToast = toastStops();
     const active = document.activeElement;
-    const from = event.shiftKey ? toast[0] : toast.at(-1);
+    const from = event.shiftKey ? onToast[0] : onToast.at(-1);
     if (from === undefined || active !== from) {
       return;
     }
@@ -178,7 +179,7 @@ function routeTabFromToast(
       ? (stopsIn(panel.current).at(-1) ?? trigger.current)
       : besideTheTrigger(trigger.current, panel.current);
     // With no stop left on the page, the browser's own Tab leaves it from here.
-    if (!next || toast.includes(next)) {
+    if (!next || onToast.includes(next)) {
       return;
     }
     event.preventDefault();

@@ -11,8 +11,8 @@
       "covered": 70,
       "sign_in": 1,
       "no_signed_in_user": 0,
-      "web_app_calls": 1065,
-      "web_app_calls_open": 799,
+      "web_app_calls": 1066,
+      "web_app_calls_open": 800,
       "web_app_calls_ask_first": 113,
       "web_app_calls_pending": 0,
       "web_app_calls_security": 213,
@@ -20,7 +20,7 @@
       "parity_signed_in_percent": 74.7,
       "parity_web_app_percent": 75
     },
-    "open_with_no_web_app_call_found": 100,
+    "open_with_no_web_app_call_found": 99,
     "parity_web_app_counting_covered_percent": 79.9,
     "parity_web_app_once_pending_is_open_percent": 79.9
   },
@@ -41,14 +41,14 @@
       "covered": 35,
       "sign_in": 0,
       "no_signed_in_user": 0,
-      "web_app_calls": 558,
-      "web_app_calls_open": 491,
+      "web_app_calls": 559,
+      "web_app_calls_open": 492,
       "web_app_calls_ask_first": 39,
       "web_app_calls_pending": 0,
       "web_app_calls_security": 41,
       "web_app_calls_covered": 26,
       "parity_signed_in_percent": 87.6,
-      "parity_web_app_percent": 87.9,
+      "parity_web_app_percent": 88,
       "areas": [
         {
           "key": "contacts",
@@ -461,14 +461,14 @@
           "covered": 6,
           "sign_in": 0,
           "no_signed_in_user": 0,
-          "web_app_calls": 41,
-          "web_app_calls_open": 34,
+          "web_app_calls": 42,
+          "web_app_calls_open": 35,
           "web_app_calls_ask_first": 0,
           "web_app_calls_pending": 0,
           "web_app_calls_security": 2,
           "web_app_calls_covered": 5,
           "parity_signed_in_percent": 83.3,
-          "parity_web_app_percent": 82.9
+          "parity_web_app_percent": 83.3
         },
         {
           "key": "signals",
@@ -15887,7 +15887,8 @@
       "scope": "write",
       "verb": "undo_mark_all_notices_read",
       "router": "change_attention",
-      "action": "undo_mark_all_notices_read"
+      "action": "undo_mark_all_notices_read",
+      "web_app": "direct"
     },
     {
       "method": "POST",

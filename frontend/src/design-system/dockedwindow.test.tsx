@@ -4,7 +4,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
@@ -12,6 +12,7 @@ import { Modal } from "./atoms";
 import { coveredByDialog } from "./dialogfocus";
 import { DockedWindow, type DockState } from "./dockedwindow";
 import { Heading } from "./heading";
+import { ToastProvider, ToastRegion, useToast } from "./toast";
 
 afterEach(cleanup);
 
@@ -246,6 +247,16 @@ function OverADrawer({
   );
 }
 
+function Undoable() {
+  const toast = useToast();
+  useEffect(() => {
+    toast.show("Hidden", {
+      action: { kind: "undo", label: "Undo", onAct: () => undefined },
+    });
+  }, [toast]);
+  return null;
+}
+
 describe("a window opened from inside a dialog", () => {
   // It shares the overlays' level, so document order is what stacks it. Inside
   // the drawer, the drawer's clip and transform held it under the rows.
@@ -278,6 +289,37 @@ describe("a window opened from inside a dialog", () => {
 
     const docked = screen.getByRole("dialog", { name: "Re: Budget" });
     screen.getByRole("button", { name: "Send" }).focus();
+    await user.tab();
+    expect(docked.contains(document.activeElement)).toBe(true);
+  });
+
+  it("takes Tab back from a toast it was left for", async () => {
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <OverADrawer />
+        <Undoable />
+        <ToastRegion />
+      </ToastProvider>,
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: englishCopy["worklist.verb.draft_follow_up_now"],
+      }),
+    );
+    const docked = screen.getByRole("dialog", { name: "Re: Budget" });
+    const undo = screen.getByRole("button", { name: "Undo" });
+    // The window's Send is its last stop.
+    screen.getByRole("button", { name: "Send" }).focus();
+
+    await user.tab();
+    expect(document.activeElement).toBe(undo);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Send" }),
+    );
+    await user.tab();
+    await user.tab();
     await user.tab();
     expect(docked.contains(document.activeElement)).toBe(true);
   });
