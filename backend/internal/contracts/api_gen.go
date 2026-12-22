@@ -16492,6 +16492,7 @@ func (e HomeRepairTaskBeforeVerdict) Valid() bool {
 // Defines values for HomeRepairTaskSource.
 const (
 	HomeRepairTaskSourceApproval   HomeRepairTaskSource = "approval"
+	HomeRepairTaskSourceLabel      HomeRepairTaskSource = "label"
 	HomeRepairTaskSourceReply      HomeRepairTaskSource = "reply"
 	HomeRepairTaskSourceSettlement HomeRepairTaskSource = "settlement"
 	HomeRepairTaskSourceSuggestion HomeRepairTaskSource = "suggestion"
@@ -16503,6 +16504,8 @@ const (
 func (e HomeRepairTaskSource) Valid() bool {
 	switch e {
 	case HomeRepairTaskSourceApproval:
+		return true
+	case HomeRepairTaskSourceLabel:
 		return true
 	case HomeRepairTaskSourceReply:
 		return true
@@ -32896,6 +32899,7 @@ func (e RelinkActivityJSONBodyEntityType) Valid() bool {
 // Defines values for PreviewHomeRepairJSONBodySource.
 const (
 	PreviewHomeRepairJSONBodySourceApproval   PreviewHomeRepairJSONBodySource = "approval"
+	PreviewHomeRepairJSONBodySourceLabel      PreviewHomeRepairJSONBodySource = "label"
 	PreviewHomeRepairJSONBodySourceReply      PreviewHomeRepairJSONBodySource = "reply"
 	PreviewHomeRepairJSONBodySourceSettlement PreviewHomeRepairJSONBodySource = "settlement"
 	PreviewHomeRepairJSONBodySourceSuggestion PreviewHomeRepairJSONBodySource = "suggestion"
@@ -32907,6 +32911,8 @@ const (
 func (e PreviewHomeRepairJSONBodySource) Valid() bool {
 	switch e {
 	case PreviewHomeRepairJSONBodySourceApproval:
+		return true
+	case PreviewHomeRepairJSONBodySourceLabel:
 		return true
 	case PreviewHomeRepairJSONBodySourceReply:
 		return true
@@ -59313,9 +59319,15 @@ type HomeRepairReview struct {
 type HomeRepairTask struct {
 	Action HomeRepairTaskAction `json:"action"`
 
+	// AfterLabel The attention label the review would store. Set only for source `label`.
+	AfterLabel *string `json:"after_label,omitempty"`
+
 	// AfterReply The reply result the review would store. Set only for source `reply`.
 	AfterReply   *string                     `json:"after_reply,omitempty"`
 	AfterVerdict *HomeRepairTaskAfterVerdict `json:"after_verdict,omitempty"`
+
+	// BeforeLabel The attention label stored before review. Set only for source `label`.
+	BeforeLabel *string `json:"before_label,omitempty"`
 
 	// BeforeReply The reply result stored before review. Set only for source `reply`.
 	BeforeReply   *string                      `json:"before_reply,omitempty"`
@@ -84205,15 +84217,15 @@ type ActivateHomeRepairJSONBody struct {
 
 // PreviewHomeRepairJSONBody defines parameters for PreviewHomeRepair.
 type PreviewHomeRepairJSONBody struct {
-	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
+	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply` and `label`.
 	ActivityIds *[]openapi_types.UUID `json:"activity_ids,omitempty"`
 	After       *openapi_types.UUID   `json:"after,omitempty"`
 	Limit       int                   `json:"limit" maximum:"1000" minimum:"1"`
 
-	// OccurredFrom Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.
+	// OccurredFrom Review only mail that occurred at or after this time. Only for sources `verdict`, `reply` and `label`.
 	OccurredFrom *time.Time `json:"occurred_from,omitempty"`
 
-	// OccurredTo Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.
+	// OccurredTo Review only mail that occurred before this time. Only for sources `verdict`, `reply` and `label`. Sources `reply` and `label` need one of the three bounds.
 	OccurredTo *time.Time                       `json:"occurred_to,omitempty"`
 	Source     *PreviewHomeRepairJSONBodySource `json:"source,omitempty"`
 }

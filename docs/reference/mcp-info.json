@@ -19432,6 +19432,10 @@
                           "type": "string",
                           "x-extensible-enum": true
                         },
+                        "after_label": {
+                          "description": "The attention label the review would store. Set only for source `label`.",
+                          "type": "string"
+                        },
                         "after_reply": {
                           "description": "The reply result the review would store. Set only for source `reply`.",
                           "type": "string"
@@ -19443,6 +19447,10 @@
                           ],
                           "type": "string",
                           "x-extensible-enum": true
+                        },
+                        "before_label": {
+                          "description": "The attention label stored before review. Set only for source `label`.",
+                          "type": "string"
                         },
                         "before_reply": {
                           "description": "The reply result stored before review. Set only for source `reply`.",
@@ -19476,6 +19484,7 @@
                             "suggestion",
                             "verdict",
                             "reply",
+                            "label",
                             "settlement"
                           ],
                           "type": "string",
@@ -29625,7 +29634,7 @@
             "additionalProperties": false,
             "properties": {
               "activity_ids": {
-                "description": "Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.",
+                "description": "Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply` and `label`.",
                 "items": {
                   "format": "uuid",
                   "type": "string"
@@ -29645,12 +29654,12 @@
                 "type": "integer"
               },
               "occurred_from": {
-                "description": "Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.",
+                "description": "Review only mail that occurred at or after this time. Only for sources `verdict`, `reply` and `label`.",
                 "format": "date-time",
                 "type": "string"
               },
               "occurred_to": {
-                "description": "Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.",
+                "description": "Review only mail that occurred before this time. Only for sources `verdict`, `reply` and `label`. Sources `reply` and `label` need one of the three bounds.",
                 "format": "date-time",
                 "type": "string"
               },
@@ -29662,6 +29671,7 @@
                   "suggestion",
                   "verdict",
                   "reply",
+                  "label",
                   "settlement"
                 ],
                 "type": "string"
