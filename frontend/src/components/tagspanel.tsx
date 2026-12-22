@@ -79,9 +79,8 @@ function LiveTagsPanel({
   const { locale } = useLocale();
   const [expanded, setExpanded] = useState(false);
   const [applied, setApplied] = useState<PickedTag | null>(null);
-  // Where focus lands once a pill is gone: the Add tag row, which stays
-  // mounted whenever a tag can be removed, including after the last one goes
-  // and the row of tags unmounts with it.
+  // Where focus lands once a pill is gone: around Add tag, which stays
+  // mounted whenever a tag can be removed, including after the last one goes.
   const actions = useRef<HTMLDivElement>(null);
   const focusLanding = useCallback(() => actions.current, []);
   const read = useRecordTags(entityType, entityID);
@@ -126,16 +125,15 @@ function LiveTagsPanel({
     <TagsFrame title={t("tags.panelTitle")} bare={bare}>
       {/* In a card of its own the empty panel teaches what tags are for. As
           a row of the Details card the label already says "Tags" and the
-          dashed pill under it is the whole invitation, so the lesson would
-          be two sentences beside every untagged record. */}
-      {tags.length === 0 ? (
-        !bare && (
-          <div className="tagspanel-empty">
-            <p className="tagspanel-empty-title">{t("tags.emptyTitle")}</p>
-            <p className="tagspanel-note">{t("tags.emptyBody")}</p>
-          </div>
-        )
-      ) : (
+          dashed pill is the whole invitation, so the lesson would be two
+          sentences beside every untagged record. */}
+      {tags.length === 0 && !bare && (
+        <div className="tagspanel-empty">
+          <p className="tagspanel-empty-title">{t("tags.emptyTitle")}</p>
+          <p className="tagspanel-note">{t("tags.emptyBody")}</p>
+        </div>
+      )}
+      {(tags.length > 0 || canEdit) && (
         <div className="tagspanel-set">
           {visible.map((tag) => (
             <TagOnRecord
@@ -157,27 +155,29 @@ function LiveTagsPanel({
               {t("tags.showLess")}
             </Button>
           )}
-        </div>
-      )}
-      {canEdit && (
-        <div className="tagspanel-actions" ref={actions} tabIndex={-1}>
-          <AddTagPicker
-            entityType={entityType}
-            entityID={entityID}
-            current={tags}
-            onApplied={setApplied}
-          />
+          {canEdit && (
+            <div className="tagspanel-actions" ref={actions} tabIndex={-1}>
+              <AddTagPicker
+                entityType={entityType}
+                entityID={entityID}
+                current={tags}
+                onApplied={setApplied}
+              />
+            </div>
+          )}
         </div>
       )}
       {applied && (
-        <TagFollowOffer
-          key={applied.id}
-          entityType={entityType}
-          entityID={entityID}
-          employer={employer}
-          tag={applied}
-          onClose={() => setApplied(null)}
-        />
+        <div className="tagspanel-offer">
+          <TagFollowOffer
+            key={applied.id}
+            entityType={entityType}
+            entityID={entityID}
+            employer={employer}
+            tag={applied}
+            onClose={() => setApplied(null)}
+          />
+        </div>
       )}
     </TagsFrame>
   );
