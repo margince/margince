@@ -3,8 +3,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { composeStory } from "@storybook/react-vite";
+import { createElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import preview from "../../.storybook/preview";
+import { stubFontSet } from "../design-system/fontsloaded-testing";
 import { FONT_WAIT_MS, loadStoryFonts } from "./storyfonts";
 
 class FaceStandIn {
@@ -30,12 +32,9 @@ class FaceStandIn {
   }
 }
 
-function declare(...families: string[]) {
+function stubFaces(...families: string[]) {
   const faces = families.map((family) => new FaceStandIn(family));
-  Object.defineProperty(document, "fonts", {
-    configurable: true,
-    value: new Set(faces),
-  });
+  stubFontSet(faces);
   return faces;
 }
 
@@ -50,12 +49,15 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   reported.mockReset();
-  Reflect.deleteProperty(document, "fonts");
 });
 
 it("holds a story under the shared preview until every face has landed", async () => {
-  const faces = declare("Geist", "Outfit");
-  const Story = composeStory({ render: () => null }, {}, preview);
+  const faces = stubFaces("Geist", "Outfit");
+  const Story = composeStory(
+    { render: () => createElement("div") },
+    {},
+    preview,
+  );
   const loaded = vi.fn();
   const loading = Story.load().then(loaded);
 
@@ -70,7 +72,7 @@ it("holds a story under the shared preview until every face has landed", async (
 });
 
 it("names a face that fails and lets the story render", async () => {
-  const [geist, outfit] = declare("Geist", "Outfit");
+  const [geist, outfit] = stubFaces("Geist", "Outfit");
   const loading = loadStoryFonts();
   geist?.land();
   outfit?.fail();
@@ -82,7 +84,7 @@ it("names a face that fails and lets the story render", async () => {
 });
 
 it("names a face that never answers and lets the story render", async () => {
-  declare("Geist");
+  stubFaces("Geist");
   const loading = loadStoryFonts();
   await vi.advanceTimersByTimeAsync(FONT_WAIT_MS);
   await loading;

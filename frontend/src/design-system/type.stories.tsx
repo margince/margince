@@ -111,20 +111,6 @@ export const Root: Story = {
       ))}
     </div>
   ),
-  play: async () => {
-    // browser: resolved-value, every declared face is loaded before a play starts
-    const faces = [...document.fonts].map((face) => ({
-      family: face.family.replaceAll('"', ""),
-      weight: face.weight,
-      status: face.status,
-    }));
-    const [bodyFace = ""] = getComputedStyle(document.documentElement)
-      .getPropertyValue("--fontFamilyBody")
-      .replaceAll('"', "")
-      .split(",");
-    await expect(faces.map((face) => face.family)).toContain(bodyFace.trim());
-    await expect(faces.filter((face) => face.status !== "loaded")).toEqual([]);
-  },
 };
 
 const ladder: CSSProperties = {
@@ -307,4 +293,33 @@ export const MonoIsForCode: Story = {
       </div>
     </div>
   ),
+};
+
+/** Every face the page declares, by family and weight. */
+export const DeclaredFaces: Story = {
+  render: () => (
+    <div style={ladder}>
+      {[
+        ...new Set(
+          [...document.fonts].map(({ family, weight }) => `${family} ${weight}`),
+        ),
+      ].map((face) => (
+        <div key={face}>{face}</div>
+      ))}
+    </div>
+  ),
+  play: async () => {
+    // browser: resolved-value, every declared face is loaded before a play starts
+    const faces = [...document.fonts].map((face) => ({
+      family: face.family.replaceAll('"', ""),
+      weight: face.weight,
+      status: face.status,
+    }));
+    const [bodyFace = ""] = getComputedStyle(document.documentElement)
+      .getPropertyValue("--fontFamilyBody")
+      .replaceAll('"', "")
+      .split(",");
+    await expect(faces.map((face) => face.family)).toContain(bodyFace.trim());
+    await expect(faces.filter((face) => face.status !== "loaded")).toEqual([]);
+  },
 };
