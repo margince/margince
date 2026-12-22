@@ -166,11 +166,7 @@ Margince writes the review on the Monday after the week, and then it is **Frozen
 ### How do I get my Daily as a PDF?
 Press **Get newspaper PDF** at the foot of **Home** on **Today**. Press **Skip animation** to see the pages at once. When you turn down motion on your device, the pages show at once. Press **Download PDF** to save the file. **Print again** prints a new copy.
 
-The PDF is A4 and marked "Personal copy". The front page holds your week, your newest milestone, what to do first and the start of **Up next**, meetings, deals and leads. Each of those four names the page where its full list starts.
-
-The next pages hold every section of **Home** in full: **Meetings**, **Up next**, **Deals**, **Done for you**, what you moved forward, **Customer payments**, **Leads** and **Other work**. A long list goes on over as many pages as it needs. A section with nothing in it is left out. A section Margince could not read says "Not read for this edition." The single invoices behind **Customer payments** are not printed.
-
-An amount you may not see is never printed. The pages are pictures, so you cannot select their text. If printing fails, it says "The press stopped."
+The PDF is A4 and marked "Personal copy". The first page holds your week, your newest milestone, what to do first and the start of your main lists. The next pages hold every section of **Home** in full. A long list takes as many pages as it needs, and a section with nothing in it is left out. A section Margince could not read says "Not read for this edition." The single invoices behind **Customer payments** are not printed. An amount you may not see is never printed. The pages are pictures, so you cannot select their text. If printing fails, it says "The press stopped."
 
 ### What comes first on Today?
 A customer who waits for your reply, and a reply deadline that comes close, come first on Today and in the Worklist.
