@@ -9587,7 +9587,11 @@ export interface paths {
          * List leads (their OWN list, distinct from contacts; cursor-paginated).
          * @description Leads are segregated by construction: they never appear in /contacts.
          *     Without an explicit `sort`, the inbound view orders by latest visible inquiry
-         *     descending, using creation time when there is no inquiry. Other views
+         *     descending, using creation time when there is no inquiry. For the current
+         *     owner's list, the personal Home and Worklist order applies before pagination.
+         *     If that order changes between pages, restart without a cursor on a
+         *     malformed_cursor field error to avoid missing or repeating leads.
+         *     Dormant imports follow open work and conversation history. Other views
          *     put unanswered inquiries first even without an SLA.
          *     A response target puts breached inquiries first, then those at risk.
          *     Score descending and oldest first break ties within each band.
@@ -15605,6 +15609,123 @@ export interface paths {
          *     yourself, is decided once.
          */
         post: operations["setThreadAudiences"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activities/threads/{thread_key}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The thread's key, as an activity reports it. */
+                thread_key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide a mail thread as not relevant, without deleting it.
+         * @description The thread leaves timelines, lists, search, briefs and every AI pass for the whole team. The
+         *     stored mail is kept and the change can be undone with `restoreMailThread`. It reaches the
+         *     messages of the thread you may read. The reason and who hid it are recorded in the audit
+         *     trail. A later message on the thread is hidden too.
+         */
+        post: operations["hideMailThread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activities/threads/{thread_key}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The thread's key, as an activity reports it. */
+                thread_key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring a hidden mail thread back.
+         * @description Undoes `hideMailThread`. Only the one who hid the thread, the owner of the mailbox it came
+         *     through, or an operator who may change data tasks can restore it. The restore is recorded in
+         *     the audit trail.
+         */
+        post: operations["restoreMailThread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/capture/hidden-mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The hidden mail threads you may restore.
+         * @description Threads you hid or own, and for an operator who may change data tasks every hidden thread. A
+         *     subject shows only on a thread you hid or own.
+         */
+        get: operations["listHiddenMail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/mail-hide/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview which mail threads a hide or restore would change.
+         * @description Requires data_task:read and the content permissions of each message. This operation changes no
+         *     mail. Name threads, one sender address or one domain. A page holds at most 50 threads. Threads
+         *     a colleague filed to a record, or whose sender was marked as business, are listed as protected and
+         *     a sender or domain scope leaves them alone. Read the next page with `after`.
+         */
+        post: operations["previewMailHide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/mail-hide/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide or restore exactly the reviewed page of mail threads.
+         * @description Requires data_task:update. The digest must match the threads as they stand now, otherwise the
+         *     answer is a conflict and another preview is needed. Protected threads are skipped under a sender
+         *     or domain scope and listed in `skipped`. Every changed thread is recorded in the audit trail.
+         */
+        post: operations["activateMailHide"];
         delete?: never;
         options?: never;
         head?: never;
@@ -34542,6 +34663,33 @@ export interface components {
             thread_key: string;
             outcome: components["schemas"]["ThreadAudienceOutcome"];
         };
+        /** @description One mail thread on a hide or restore page. */
+        MailHideThread: {
+            thread_key: string;
+            messages: number;
+            /** Format: date-time */
+            last_at: string;
+            /** @description Shown only for mail the caller can read. */
+            subject?: string;
+            /** @description A colleague filed it to a record or marked its sender as business. */
+            protected: boolean;
+            /** @enum {string} */
+            protected_reason?: "filed" | "business_sender";
+            /** Format: date-time */
+            hidden_at?: string;
+        };
+        MailHidePreview: {
+            threads: components["schemas"]["MailHideThread"][];
+            /** @description Names this page. Send it back to activate the page. */
+            digest: string;
+            /** @description Send as `after` to read the next page. */
+            next_after?: string;
+        };
+        MailHideOutcome: {
+            changed: components["schemas"]["MailHideThread"][];
+            /** @description Protected threads left alone. */
+            skipped: string[];
+        };
         /** @description What a batch decision reached, thread by thread. */
         ThreadAudienceBatchOutcome: {
             decided: components["schemas"]["ThreadAudienceDecided"][];
@@ -52007,6 +52155,11 @@ export interface components {
             attachment_ids?: string[];
         };
         /**
+         * @description The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+         * @enum {string}
+         */
+        LeadEngagement: "commercial" | "networking" | "rejection" | "colleague" | "irrelevant" | "uncertain";
+        /**
          * @description The direction and purpose of a lead conversation according to the current reader’s review.
          * @enum {string}
          */
@@ -52029,6 +52182,7 @@ export interface components {
              * @description Latest visible inquiry from this lead including repeat website submissions.
              */
             readonly last_inbound_at?: string;
+            readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
             readonly suggest_deal?: boolean;
@@ -52187,7 +52341,7 @@ export interface components {
             /** @description Where the lead came from, a key from `/lead-origins`. Null when nobody has classified the lead; such a lead scores neutral. Set by a human, an importer or capture, and the only lead fact the score and the origin filter read. */
             origin?: string | null;
             /**
-             * @description How the lead started. Separate from whether it needs a reply today.
+             * @description How the lead started. Import alone leaves the direction unclassified. Separate from whether it needs a reply today.
              * @enum {string}
              */
             readonly lead_flow?: "inbound" | "outbound" | "unclassified";
@@ -68001,6 +68155,7 @@ export interface components {
         };
         /** @description The record and reason to review, in priority order. The reason never supplies executable arguments. */
         HomeDecision: {
+            readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
             readonly suggest_deal?: boolean;
@@ -68425,11 +68580,11 @@ export interface components {
          *     `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
          */
         HomeLeads: {
-            /** @description Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work. */
+            /** @description Reviewed commercial conversations on a quiet day. Already counted in folded, never due work. */
             prospects?: components["schemas"]["HomeQuietLead"][];
             /** @description Dormant imports, excluded from the folded count. */
             dormant_count?: number;
-            /** @description Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score. */
+            /** @description Recent unanswered inquiries, then reviewed work and outstanding replies or attempts. Potential breaks ties. */
             rows: components["schemas"]["HomeLeadRow"][];
             /** @description The leads with no action due today. Absent when there are none. */
             folded?: components["schemas"]["HomeLeadsFolded"];
@@ -68488,9 +68643,15 @@ export interface components {
              * @description A recent human email addressed to this lead by someone else. Context only, never a reply.
              */
             readonly shared_email_at?: string;
+            /**
+             * @description The visible evidence for showing this lead without a sales recommendation.
+             * @enum {string}
+             */
+            readonly preview_basis?: "inquiry" | "meeting" | "task" | "shared";
             /** @description Eligible for the quiet lead preview based on recent sales evidence. */
             readonly preview?: boolean;
             readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
+            readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             readonly assessment_reason?: string;
         };
@@ -68507,6 +68668,7 @@ export interface components {
              * @description Latest visible inquiry from this lead including repeat website submissions.
              */
             readonly last_inbound_at?: string;
+            readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
             readonly suggest_deal?: boolean;
@@ -98539,6 +98701,169 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    hideMailThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The thread's key, as an activity reports it. */
+                thread_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Why the thread is not relevant, kept in the audit trail. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The thread that was hidden. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHideOutcome"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    restoreMailThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The thread's key, as an activity reports it. */
+                thread_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The thread that was restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHideOutcome"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listHiddenMail: {
+        parameters: {
+            query?: {
+                /** @description The last thread key of the previous page. */
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of hidden threads in thread-key order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHidePreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    previewMailHide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "hide" | "restore";
+                    thread_ids?: string[];
+                    /** @description One sender address. */
+                    sender?: string;
+                    /** @description One mail domain. */
+                    domain?: string;
+                    after?: string;
+                    limit: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The reviewed page. Send its threads and digest to activate it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHidePreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    activateMailHide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "hide" | "restore";
+                    /** @enum {string} */
+                    scope: "thread" | "sender" | "domain";
+                    thread_ids: string[];
+                    digest: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description What the change reached and what it left alone. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHideOutcome"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

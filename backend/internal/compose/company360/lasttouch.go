@@ -95,7 +95,7 @@ func LastTouchFor(
 // A predicate that reads another column fails the lasttouch tests at once.
 const lastTouchActivityColumns = "id, archived_at, assignee_id, audience, bulk_mail_attested, calendar_method, call_outcome," +
 	" captured_by, counterparty_email, direction, forwarded_to_self, internal_mail_authorization, kind, meeting_status," +
-	" occurred_at, occurred_precision, origin, restricted_at, sender_is_machine, sent_by_colleague," +
+	" hidden_at, occurred_at, occurred_precision, origin, restricted_at, sender_is_machine, sent_by_colleague," +
 	" source_activity_id, source_system"
 
 // lastTouchQuery builds LastTouchFor's statement and its arguments, under the

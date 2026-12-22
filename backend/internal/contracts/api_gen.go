@@ -16417,6 +16417,30 @@ func (e HomeMilestoneRecordType) Valid() bool {
 	}
 }
 
+// Defines values for HomeQuietLeadPreviewBasis.
+const (
+	HomeQuietLeadPreviewBasisInquiry HomeQuietLeadPreviewBasis = "inquiry"
+	HomeQuietLeadPreviewBasisMeeting HomeQuietLeadPreviewBasis = "meeting"
+	HomeQuietLeadPreviewBasisShared  HomeQuietLeadPreviewBasis = "shared"
+	HomeQuietLeadPreviewBasisTask    HomeQuietLeadPreviewBasis = "task"
+)
+
+// Valid indicates whether the value is a known member of the HomeQuietLeadPreviewBasis enum.
+func (e HomeQuietLeadPreviewBasis) Valid() bool {
+	switch e {
+	case HomeQuietLeadPreviewBasisInquiry:
+		return true
+	case HomeQuietLeadPreviewBasisMeeting:
+		return true
+	case HomeQuietLeadPreviewBasisShared:
+		return true
+	case HomeQuietLeadPreviewBasisTask:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeRepairTaskAction.
 const (
 	HomeRepairTaskActionArchiveAutomaticReminder HomeRepairTaskAction = "archive_automatic_reminder"
@@ -18691,6 +18715,36 @@ func (e LeadCompanyMatchMatchedBy) Valid() bool {
 	}
 }
 
+// Defines values for LeadEngagement.
+const (
+	LeadEngagementColleague  LeadEngagement = "colleague"
+	LeadEngagementCommercial LeadEngagement = "commercial"
+	LeadEngagementIrrelevant LeadEngagement = "irrelevant"
+	LeadEngagementNetworking LeadEngagement = "networking"
+	LeadEngagementRejection  LeadEngagement = "rejection"
+	LeadEngagementUncertain  LeadEngagement = "uncertain"
+)
+
+// Valid indicates whether the value is a known member of the LeadEngagement enum.
+func (e LeadEngagement) Valid() bool {
+	switch e {
+	case LeadEngagementColleague:
+		return true
+	case LeadEngagementCommercial:
+		return true
+	case LeadEngagementIrrelevant:
+		return true
+	case LeadEngagementNetworking:
+		return true
+	case LeadEngagementRejection:
+		return true
+	case LeadEngagementUncertain:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LeadIntent.
 const (
 	LeadIntentBuyer       LeadIntent = "buyer"
@@ -19795,6 +19849,24 @@ func (e MailDraftEditorStateLanguage) Valid() bool {
 	case MailDraftEditorStateLanguageEn:
 		return true
 	case MailDraftEditorStateLanguageVi:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailHideThreadProtectedReason.
+const (
+	MailHideThreadProtectedReasonBusinessSender MailHideThreadProtectedReason = "business_sender"
+	MailHideThreadProtectedReasonFiled          MailHideThreadProtectedReason = "filed"
+)
+
+// Valid indicates whether the value is a known member of the MailHideThreadProtectedReason enum.
+func (e MailHideThreadProtectedReason) Valid() bool {
+	switch e {
+	case MailHideThreadProtectedReasonBusinessSender:
+		return true
+	case MailHideThreadProtectedReasonFiled:
 		return true
 	default:
 		return false
@@ -32938,6 +33010,63 @@ func (e GetJobHealthHistoryParamsState) Valid() bool {
 	case GetJobHealthHistoryParamsStateDiscarded:
 		return true
 	case GetJobHealthHistoryParamsStateRetryable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ActivateMailHideJSONBodyAction.
+const (
+	ActivateMailHideJSONBodyActionHide    ActivateMailHideJSONBodyAction = "hide"
+	ActivateMailHideJSONBodyActionRestore ActivateMailHideJSONBodyAction = "restore"
+)
+
+// Valid indicates whether the value is a known member of the ActivateMailHideJSONBodyAction enum.
+func (e ActivateMailHideJSONBodyAction) Valid() bool {
+	switch e {
+	case ActivateMailHideJSONBodyActionHide:
+		return true
+	case ActivateMailHideJSONBodyActionRestore:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ActivateMailHideJSONBodyScope.
+const (
+	ActivateMailHideJSONBodyScopeDomain ActivateMailHideJSONBodyScope = "domain"
+	ActivateMailHideJSONBodyScopeSender ActivateMailHideJSONBodyScope = "sender"
+	ActivateMailHideJSONBodyScopeThread ActivateMailHideJSONBodyScope = "thread"
+)
+
+// Valid indicates whether the value is a known member of the ActivateMailHideJSONBodyScope enum.
+func (e ActivateMailHideJSONBodyScope) Valid() bool {
+	switch e {
+	case ActivateMailHideJSONBodyScopeDomain:
+		return true
+	case ActivateMailHideJSONBodyScopeSender:
+		return true
+	case ActivateMailHideJSONBodyScopeThread:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreviewMailHideJSONBodyAction.
+const (
+	PreviewMailHideJSONBodyActionHide    PreviewMailHideJSONBodyAction = "hide"
+	PreviewMailHideJSONBodyActionRestore PreviewMailHideJSONBodyAction = "restore"
+)
+
+// Valid indicates whether the value is a known member of the PreviewMailHideJSONBodyAction enum.
+func (e PreviewMailHideJSONBodyAction) Valid() bool {
+	switch e {
+	case PreviewMailHideJSONBodyActionHide:
+		return true
+	case PreviewMailHideJSONBodyActionRestore:
 		return true
 	default:
 		return false
@@ -58983,6 +59112,9 @@ type HomeDecision struct {
 	// Headline Short opening action from the reviewed reason. Show this or the full reason in compact lists.
 	Headline *string `json:"headline,omitempty"`
 
+	// LeadEngagement The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+	LeadEngagement *LeadEngagement `json:"lead_engagement,omitempty"`
+
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent *LeadIntent `json:"lead_intent,omitempty"`
 
@@ -59126,6 +59258,9 @@ type HomeLeadRow struct {
 	// LastInboundPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
 	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
 
+	// LeadEngagement The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+	LeadEngagement *LeadEngagement `json:"lead_engagement,omitempty"`
+
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent    *LeadIntent `json:"lead_intent,omitempty"`
 	Name          string      `json:"name"`
@@ -59187,10 +59322,10 @@ type HomeLeads struct {
 	// Folded The leads with no action due today. Absent when there are none.
 	Folded *HomeLeadsFolded `json:"folded,omitempty"`
 
-	// Prospects Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work.
+	// Prospects Reviewed commercial conversations on a quiet day. Already counted in folded, never due work.
 	Prospects *[]HomeQuietLead `json:"prospects,omitempty"`
 
-	// Rows Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.
+	// Rows Recent unanswered inquiries, then reviewed work and outstanding replies or attempts. Potential breaks ties.
 	Rows []HomeLeadRow `json:"rows"`
 
 	// Waiting Leads the reader answered today that have not written back since. Their first-reply
@@ -59259,13 +59394,19 @@ type HomeQuietLead struct {
 	// LastInboundPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
 	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
 
+	// LeadEngagement The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+	LeadEngagement *LeadEngagement `json:"lead_engagement,omitempty"`
+
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent *LeadIntent `json:"lead_intent,omitempty"`
 	Name       string      `json:"name"`
 
 	// Preview Eligible for the quiet lead preview based on recent sales evidence.
 	Preview *bool `json:"preview,omitempty"`
-	Score   int   `json:"score"`
+
+	// PreviewBasis The visible evidence for showing this lead without a sales recommendation.
+	PreviewBasis *HomeQuietLeadPreviewBasis `json:"preview_basis,omitempty"`
+	Score        int                        `json:"score"`
 
 	// SharedEmailAt A recent human email addressed to this lead by someone else. Context only, never a reply.
 	SharedEmailAt *time.Time `json:"shared_email_at,omitempty"`
@@ -59276,6 +59417,9 @@ type HomeQuietLead struct {
 	// Title Recorded job title for a prospect.
 	Title *string `json:"title,omitempty"`
 }
+
+// HomeQuietLeadPreviewBasis The visible evidence for showing this lead without a sales recommendation.
+type HomeQuietLeadPreviewBasis string
 
 // HomeRepairCounts defines model for HomeRepairCounts.
 type HomeRepairCounts struct {
@@ -62104,7 +62248,10 @@ type Lead struct {
 	// LastInboundPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
 	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
 
-	// LeadFlow How the lead started. Separate from whether it needs a reply today.
+	// LeadEngagement The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+	LeadEngagement *LeadEngagement `json:"lead_engagement,omitempty"`
+
+	// LeadFlow How the lead started. Import alone leaves the direction unclassified. Separate from whether it needs a reply today.
 	LeadFlow *string `json:"lead_flow,omitempty"`
 
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
@@ -62312,6 +62459,9 @@ type LeadDisqualifyReason struct {
 type LeadDisqualifyReasonListResponse struct {
 	Data []LeadDisqualifyReason `json:"data"`
 }
+
+// LeadEngagement The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+type LeadEngagement string
 
 // LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 type LeadIntent string
@@ -64336,6 +64486,42 @@ type MailDraftInput struct {
 	Subject     *string   `json:"subject,omitempty"`
 	To          *[]string `json:"to,omitempty"`
 }
+
+// MailHideOutcome defines model for MailHideOutcome.
+type MailHideOutcome struct {
+	Changed []MailHideThread `json:"changed"`
+
+	// Skipped Protected threads left alone.
+	Skipped []string `json:"skipped"`
+}
+
+// MailHidePreview defines model for MailHidePreview.
+type MailHidePreview struct {
+	// Digest Names this page. Send it back to activate the page.
+	Digest string `json:"digest"`
+
+	// NextAfter Send as `after` to read the next page.
+	NextAfter *string          `json:"next_after,omitempty"`
+	Threads   []MailHideThread `json:"threads"`
+}
+
+// MailHideThread One mail thread on a hide or restore page.
+type MailHideThread struct {
+	HiddenAt *time.Time `json:"hidden_at,omitempty"`
+	LastAt   time.Time  `json:"last_at"`
+	Messages int        `json:"messages"`
+
+	// Protected A colleague filed it to a record or marked its sender as business.
+	Protected       bool                           `json:"protected"`
+	ProtectedReason *MailHideThreadProtectedReason `json:"protected_reason,omitempty"`
+
+	// Subject Shown only for mail the caller can read.
+	Subject   *string `json:"subject,omitempty"`
+	ThreadKey string  `json:"thread_key"`
+}
+
+// MailHideThreadProtectedReason defines model for MailHideThread.ProtectedReason.
+type MailHideThreadProtectedReason string
 
 // MailHistoryBaseline The local date this mailbox's automatic commitment suggestions start from. Absent when the
 // owner chose none, which keeps the normal policy. Set and cleared through
@@ -83909,6 +84095,12 @@ type SetThreadAudienceJSONBody struct {
 	Share bool `json:"share"`
 }
 
+// HideMailThreadJSONBody defines parameters for HideMailThread.
+type HideMailThreadJSONBody struct {
+	// Reason Why the thread is not relevant, kept in the audit trail.
+	Reason *string `json:"reason,omitempty"`
+}
+
 // ArchiveActivityParams defines parameters for ArchiveActivity.
 type ArchiveActivityParams struct {
 	// IfMatch Optional optimistic-concurrency precondition for a mutating request (PATCH/advance/merge):
@@ -84249,6 +84441,38 @@ type PreviewMailDealRepairJSONBody struct {
 	After *openapi_types.UUID `json:"after,omitempty"`
 	Limit int                 `json:"limit" maximum:"1000" minimum:"1"`
 }
+
+// ActivateMailHideJSONBody defines parameters for ActivateMailHide.
+type ActivateMailHideJSONBody struct {
+	Action    ActivateMailHideJSONBodyAction `json:"action"`
+	Digest    string                         `json:"digest"`
+	Reason    *string                        `json:"reason,omitempty"`
+	Scope     ActivateMailHideJSONBodyScope  `json:"scope"`
+	ThreadIds []string                       `json:"thread_ids"`
+}
+
+// ActivateMailHideJSONBodyAction defines parameters for ActivateMailHide.
+type ActivateMailHideJSONBodyAction string
+
+// ActivateMailHideJSONBodyScope defines parameters for ActivateMailHide.
+type ActivateMailHideJSONBodyScope string
+
+// PreviewMailHideJSONBody defines parameters for PreviewMailHide.
+type PreviewMailHideJSONBody struct {
+	Action PreviewMailHideJSONBodyAction `json:"action"`
+	After  *string                       `json:"after,omitempty"`
+
+	// Domain One mail domain.
+	Domain *string `json:"domain,omitempty"`
+	Limit  int     `json:"limit" maximum:"50" minimum:"1"`
+
+	// Sender One sender address.
+	Sender    *string   `json:"sender,omitempty"`
+	ThreadIds *[]string `json:"thread_ids,omitempty"`
+}
+
+// PreviewMailHideJSONBodyAction defines parameters for PreviewMailHide.
+type PreviewMailHideJSONBodyAction string
 
 // ResetDataJSONBody defines parameters for ResetData.
 type ResetDataJSONBody struct {
@@ -85559,6 +85783,13 @@ type ListHeldThreadsParams struct {
 
 // ListHeldThreadsParamsStatus defines parameters for ListHeldThreads.
 type ListHeldThreadsParamsStatus string
+
+// ListHiddenMailParams defines parameters for ListHiddenMail.
+type ListHiddenMailParams struct {
+	// After The last thread key of the previous page.
+	After *string `form:"after,omitempty" json:"after,omitempty"`
+	Limit *int    `form:"limit,omitempty" json:"limit,omitempty" maximum:"50" minimum:"1"`
+}
 
 // ListCaptureSendersParams defines parameters for ListCaptureSenders.
 type ListCaptureSendersParams struct {
@@ -93832,6 +94063,9 @@ type SetThreadAudiencesJSONRequestBody SetThreadAudiencesJSONBody
 // SetThreadAudienceJSONRequestBody defines body for SetThreadAudience for application/json ContentType.
 type SetThreadAudienceJSONRequestBody SetThreadAudienceJSONBody
 
+// HideMailThreadJSONRequestBody defines body for HideMailThread for application/json ContentType.
+type HideMailThreadJSONRequestBody HideMailThreadJSONBody
+
 // UpdateActivityJSONRequestBody defines body for UpdateActivity for application/json ContentType.
 type UpdateActivityJSONRequestBody = UpdateActivityRequest
 
@@ -93903,6 +94137,12 @@ type PreviewHomeRepairJSONRequestBody PreviewHomeRepairJSONBody
 
 // PreviewMailDealRepairJSONRequestBody defines body for PreviewMailDealRepair for application/json ContentType.
 type PreviewMailDealRepairJSONRequestBody PreviewMailDealRepairJSONBody
+
+// ActivateMailHideJSONRequestBody defines body for ActivateMailHide for application/json ContentType.
+type ActivateMailHideJSONRequestBody ActivateMailHideJSONBody
+
+// PreviewMailHideJSONRequestBody defines body for PreviewMailHide for application/json ContentType.
+type PreviewMailHideJSONRequestBody PreviewMailHideJSONBody
 
 // ResetDataJSONRequestBody defines body for ResetData for application/json ContentType.
 type ResetDataJSONRequestBody ResetDataJSONBody
@@ -104623,6 +104863,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "last_inbound_precision")
 	}
 
+	if raw, found := object["lead_engagement"]; found {
+		err = json.Unmarshal(raw, &a.LeadEngagement)
+		if err != nil {
+			return fmt.Errorf("error reading 'lead_engagement': %w", err)
+		}
+		delete(object, "lead_engagement")
+	}
+
 	if raw, found := object["lead_flow"]; found {
 		err = json.Unmarshal(raw, &a.LeadFlow)
 		if err != nil {
@@ -105197,6 +105445,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["last_inbound_precision"], err = json.Marshal(a.LastInboundPrecision)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'last_inbound_precision': %w", err)
+		}
+	}
+
+	if a.LeadEngagement != nil {
+		object["lead_engagement"], err = json.Marshal(a.LeadEngagement)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'lead_engagement': %w", err)
 		}
 	}
 
@@ -110007,6 +110262,12 @@ type ServerInterface interface {
 	// Share a thread with the team, or keep it private.
 	// (POST /activities/threads/{thread_key}/audience)
 	SetThreadAudience(w http.ResponseWriter, r *http.Request, threadKey string)
+	// Hide a mail thread as not relevant, without deleting it.
+	// (POST /activities/threads/{thread_key}/hide)
+	HideMailThread(w http.ResponseWriter, r *http.Request, threadKey string)
+	// Bring a hidden mail thread back.
+	// (POST /activities/threads/{thread_key}/restore)
+	RestoreMailThread(w http.ResponseWriter, r *http.Request, threadKey string)
 	// Archive (soft-delete) an activity.
 	// (DELETE /activities/{id})
 	ArchiveActivity(w http.ResponseWriter, r *http.Request, id Id, params ArchiveActivityParams)
@@ -110148,6 +110409,12 @@ type ServerInterface interface {
 	// Preview what the captured-mail deal repair does and leaves unresolved.
 	// (POST /admin/mail-deal-repair/preview)
 	PreviewMailDealRepair(w http.ResponseWriter, r *http.Request)
+	// Hide or restore exactly the reviewed page of mail threads.
+	// (POST /admin/mail-hide/activate)
+	ActivateMailHide(w http.ResponseWriter, r *http.Request)
+	// Preview which mail threads a hide or restore would change.
+	// (POST /admin/mail-hide/preview)
+	PreviewMailHide(w http.ResponseWriter, r *http.Request)
 	// When the restore procedure was last rehearsed, and what it measured.
 	// (GET /admin/recovery-health)
 	GetRecoveryHealth(w http.ResponseWriter, r *http.Request)
@@ -110796,6 +111063,9 @@ type ServerInterface interface {
 	// What your mailbox is holding right now.
 	// (GET /capture/held-threads)
 	ListHeldThreads(w http.ResponseWriter, r *http.Request, params ListHeldThreadsParams)
+	// The hidden mail threads you may restore.
+	// (GET /capture/hidden-mail)
+	ListHiddenMail(w http.ResponseWriter, r *http.Request, params ListHiddenMailParams)
 	// The caller's own other email addresses.
 	// (GET /capture/owner-identities)
 	ListCaptureOwnerIdentities(w http.ResponseWriter, r *http.Request)
@@ -113823,6 +114093,18 @@ func (_ Unimplemented) SetThreadAudience(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Hide a mail thread as not relevant, without deleting it.
+// (POST /activities/threads/{thread_key}/hide)
+func (_ Unimplemented) HideMailThread(w http.ResponseWriter, r *http.Request, threadKey string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Bring a hidden mail thread back.
+// (POST /activities/threads/{thread_key}/restore)
+func (_ Unimplemented) RestoreMailThread(w http.ResponseWriter, r *http.Request, threadKey string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Archive (soft-delete) an activity.
 // (DELETE /activities/{id})
 func (_ Unimplemented) ArchiveActivity(w http.ResponseWriter, r *http.Request, id Id, params ArchiveActivityParams) {
@@ -114102,6 +114384,18 @@ func (_ Unimplemented) GetJobHealthHistory(w http.ResponseWriter, r *http.Reques
 // Preview what the captured-mail deal repair does and leaves unresolved.
 // (POST /admin/mail-deal-repair/preview)
 func (_ Unimplemented) PreviewMailDealRepair(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Hide or restore exactly the reviewed page of mail threads.
+// (POST /admin/mail-hide/activate)
+func (_ Unimplemented) ActivateMailHide(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Preview which mail threads a hide or restore would change.
+// (POST /admin/mail-hide/preview)
+func (_ Unimplemented) PreviewMailHide(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -115398,6 +115692,12 @@ func (_ Unimplemented) PurgeCaptureExclusion(w http.ResponseWriter, r *http.Requ
 // What your mailbox is holding right now.
 // (GET /capture/held-threads)
 func (_ Unimplemented) ListHeldThreads(w http.ResponseWriter, r *http.Request, params ListHeldThreadsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// The hidden mail threads you may restore.
+// (GET /capture/hidden-mail)
+func (_ Unimplemented) ListHiddenMail(w http.ResponseWriter, r *http.Request, params ListHiddenMailParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -122111,6 +122411,70 @@ func (siw *ServerInterfaceWrapper) SetThreadAudience(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// HideMailThread operation middleware
+func (siw *ServerInterfaceWrapper) HideMailThread(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "thread_key" -------------
+	var threadKey string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "thread_key", chi.URLParam(r, "thread_key"), &threadKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "thread_key", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.HideMailThread(w, r, threadKey)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreMailThread operation middleware
+func (siw *ServerInterfaceWrapper) RestoreMailThread(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "thread_key" -------------
+	var threadKey string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "thread_key", chi.URLParam(r, "thread_key"), &threadKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "thread_key", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreMailThread(w, r, threadKey)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ArchiveActivity operation middleware
 func (siw *ServerInterfaceWrapper) ArchiveActivity(w http.ResponseWriter, r *http.Request) {
 
@@ -124028,6 +124392,46 @@ func (siw *ServerInterfaceWrapper) PreviewMailDealRepair(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewMailDealRepair(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ActivateMailHide operation middleware
+func (siw *ServerInterfaceWrapper) ActivateMailHide(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ActivateMailHide(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewMailHide operation middleware
+func (siw *ServerInterfaceWrapper) PreviewMailHide(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewMailHide(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -133736,6 +134140,58 @@ func (siw *ServerInterfaceWrapper) ListHeldThreads(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListHeldThreads(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListHiddenMail operation middleware
+func (siw *ServerInterfaceWrapper) ListHiddenMail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListHiddenMailParams
+
+	// ------------- Optional query parameter "after" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "after", r.URL.Query(), &params.After, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "after"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "after", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListHiddenMail(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -176458,6 +176914,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/activities/threads/{thread_key}/audience", wrapper.SetThreadAudience)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/activities/threads/{thread_key}/hide", wrapper.HideMailThread)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/activities/threads/{thread_key}/restore", wrapper.RestoreMailThread)
+	})
+	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/activities/{id}", wrapper.ArchiveActivity)
 	})
 	r.Group(func(r chi.Router) {
@@ -176597,6 +177059,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/admin/mail-deal-repair/preview", wrapper.PreviewMailDealRepair)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/mail-hide/activate", wrapper.ActivateMailHide)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/mail-hide/preview", wrapper.PreviewMailHide)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/admin/recovery-health", wrapper.GetRecoveryHealth)
@@ -177245,6 +177713,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/capture/held-threads", wrapper.ListHeldThreads)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/capture/hidden-mail", wrapper.ListHiddenMail)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/capture/owner-identities", wrapper.ListCaptureOwnerIdentities)

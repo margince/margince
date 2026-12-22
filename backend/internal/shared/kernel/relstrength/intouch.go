@@ -167,7 +167,7 @@ func WorkspaceAudienceSQL(alias string) string {
 // system and its answer reaches every reader, so a limited or restricted
 // message must not move it.
 func VisibleToAllSQL(alias string) string {
-	return "(" + WorkspaceAudienceSQL(alias) + " AND " + alias + ".restricted_at IS NULL)"
+	return "(" + WorkspaceAudienceSQL(alias) + " AND " + alias + ".restricted_at IS NULL AND " + alias + ".hidden_at IS NULL)"
 }
 
 // How an account's contact stands, by what made it so.

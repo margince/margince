@@ -190,7 +190,7 @@ func openWhichDealQuestions(ctx context.Context, tx pgx.Tx, mail ids.ActivityID,
 		  JOIN activity mail ON (mail.id = anchor.id OR `+provenConversationSQL+`)
 		  JOIN activity_link_suggestion s ON s.activity_id = mail.id AND s.unit IS NULL
 		   AND s.entity_type = 'deal' AND s.status = 'pending'
-		 WHERE anchor.id = $1 AND mail.restricted_at IS NULL AND `+asked+`
+		 WHERE anchor.id = $1 AND mail.restricted_at IS NULL AND mail.hidden_at IS NULL AND `+asked+`
 		 ORDER BY s.id`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading the deal question's conversation: %w", err)
@@ -235,7 +235,7 @@ func conversationSiblings(ctx context.Context, tx pgx.Tx, mail ids.ActivityID) (
 
 func siblingsSQL() string {
 	return `SELECT mail.id FROM activity anchor JOIN activity mail ON ` + provenConversationSQL + `
-		 WHERE anchor.id = $1 AND mail.restricted_at IS NULL AND mail.id <> anchor.id`
+		 WHERE anchor.id = $1 AND mail.restricted_at IS NULL AND mail.hidden_at IS NULL AND mail.id <> anchor.id`
 }
 
 // closeWhichDealQuestions closes the questions and answers on how many
