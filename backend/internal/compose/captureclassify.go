@@ -43,32 +43,22 @@ const (
 
 var classifyLabels = map[string]bool{"commitment": true, "meeting": true, capturekind.Other: true}
 
-// replyVerdicts is this site's second closed set. Its members are the module's
-// own constants rather than three more string literals, so the prompt's
-// vocabulary and the column's CHECK constraint cannot drift into disagreeing.
-//
-// Held by: TestTheReplyVerdictVocabularyIsSpelledOnceEverywhere
-// (backend/gates/replyverdictvocabulary_test.go)
+// The prompt and the column constraint share the module’s vocabulary.
 var replyVerdicts = map[string]bool{
 	activities.ReplyVerdictPositive: true,
 	activities.ReplyVerdictNegative: true,
 	activities.ReplyVerdictNeutral:  true,
 }
 
-// CaptureClassifier drives the batched label pass for every workspace.
-// The label columns are the activities module's; this engine reads and
-// writes them only through its store.
+// CaptureClassifier batches shared labels and reply verdicts.
 type CaptureClassifier struct {
-	pool  *pgxpool.Pool
 	store captureLabelStore
 	caps  *capture.PassCaps
 	brain completer
 	log   *slog.Logger
 }
 
-// captureLabelStore is the part of the activities store the pass reads and
-// writes. The certification case stands an in-memory backlog behind it, so the
-// pass it certifies is the one that ships, folds and floors included.
+// Certification runs the same pass with an in-memory backlog.
 type captureLabelStore interface {
 	UnlabeledCaptureMessages(ctx context.Context, ruleset string, limit, bodyLimit int) ([]unlabeledMessage, error)
 	SetCaptureLabel(ctx context.Context, id ids.UUID, label string, readVersion int64) (bool, error)
@@ -86,30 +76,20 @@ type unusableClassifyAnswer struct{ err error }
 func (e *unusableClassifyAnswer) Error() string { return e.err.Error() }
 func (e *unusableClassifyAnswer) Unwrap() error { return e.err }
 
-// NewCaptureClassifier builds the engine over the pool and one model lane.
 func NewCaptureClassifier(pool *pgxpool.Pool, brain completer, log *slog.Logger) *CaptureClassifier {
 	db := InstallationDB(pool)
 	return &CaptureClassifier{
-		pool: pool, store: activities.NewStore(db), caps: capture.NewPassCaps(db), brain: brain, log: log,
+		store: activities.NewStore(db), caps: capture.NewPassCaps(db), brain: brain, log: log,
 	}
 }
 
-// unlabeledMessage is one backlog row as the prompt sees it.
 type unlabeledMessage = activities.UnlabeledMessage
 
-// classifyResult is one model verdict.
 type classifyResult struct {
 	ID         string            `json:"id"`
 	Label      string            `json:"label"`
 	Confidence schema.Confidence `json:"confidence"`
-	// Reply is whether an INBOUND message was a positive, negative or neutral
-	// answer, and is empty on an outbound one — a message we sent is not a reply
-	// anybody gave us.
-	//
-	// It rides this call rather than taking one of its own. The pass has already
-	// been handed the text and already paid for the tokens, so a second question
-	// about the same message costs a field rather than a call; a separate reply
-	// pass would double the per-message cost to re-read what this one was given.
+	// Judge inbound replies in the same call to avoid reading the body twice.
 	Reply string `json:"reply,omitempty"`
 }
 
@@ -136,7 +116,22 @@ func (c *CaptureClassifier) RunWorkspace(ctx context.Context, maxLabels int) err
 		if len(batch) == 0 {
 			return nil
 		}
-		n, err := c.classifyBatch(ctx, batch, calls)
+		before := settled
+		pending := batch[:0]
+		for _, msg := range batch {
+			if !msg.CalendarCopy {
+				pending = append(pending, msg)
+				continue
+			}
+			applied, err := c.store.SetCaptureLabel(ctx, msg.ID, "meeting", msg.Version)
+			if err != nil {
+				return err
+			}
+			if applied {
+				settled++
+			}
+		}
+		n, err := c.classifyBatch(ctx, pending, calls)
 		settled += n
 		if sweepPaused(err) {
 			// ≥100% band or no model: non-interactive work stops for this
@@ -149,7 +144,7 @@ func (c *CaptureClassifier) RunWorkspace(ctx context.Context, maxLabels int) err
 			// failed call never gets here: classifyOne delays its message.
 			return fmt.Errorf("classify: draining the backlog: %w", err)
 		}
-		if n == 0 {
+		if before == settled {
 			// Nothing was labeled or stamped, so the same rows would be read
 			// again: another pass labeled them first, or their text changed.
 			c.log.InfoContext(ctx, "capture classify: batch made no progress, moving on")
@@ -218,12 +213,7 @@ func modelFault(ctx context.Context, err error) bool {
 		!errors.As(err, &unusable) && ctx.Err() == nil
 }
 
-// commitLabel writes one label and the reply verdict this call also produced,
-// in one transaction. A label that did not apply takes no reply verdict,
-// because both are about the text read. The reply rides the label's confidence,
-// so a message below the floor stores neither. A mail with no words of its own
-// answers nothing, and takes no reply verdict whatever the model said. Nor does
-// a chat line, read without the line it answers.
+// A reply is valid only for the same version as its label.
 func (c *CaptureClassifier) commitLabel(ctx context.Context, msg unlabeledMessage, v classifyResult, judge string) (bool, error) {
 	if v.Reply == "" || msg.Body == "" || msg.IsChat() {
 		return c.store.SetCaptureLabel(ctx, msg.ID, v.Label, msg.Version)

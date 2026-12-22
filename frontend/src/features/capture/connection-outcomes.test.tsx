@@ -118,7 +118,8 @@ it("says None yet on every row of a fresh seat, with no list to open", async () 
   renderCard();
 
   await waitFor(() => expect(screen.getAllByText("None yet")).toHaveLength(3));
-  expect(screen.queryByRole("button")).toBeNull();
+  // Only the Hidden mail row opens a list: it has no count to be empty by.
+  expect(screen.getAllByRole("button")).toHaveLength(1);
 });
 
 it("counts each list and opens a drawer from its row", async () => {
@@ -168,7 +169,7 @@ it("counts each list and opens a drawer from its row", async () => {
 
   expect(await screen.findByText("24 senders")).toBeVisible();
   await waitFor(() =>
-    expect(screen.getAllByRole("button", { name: /^View / })).toHaveLength(4),
+    expect(screen.getAllByRole("button", { name: /^View / })).toHaveLength(5),
   );
 
   await userEvent.click(

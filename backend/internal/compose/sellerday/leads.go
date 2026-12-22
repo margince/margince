@@ -20,21 +20,20 @@ import (
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
-	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 func leadConversation(l contacts.HomeLead, now time.Time) bool {
-	if l.OwnerID != nil && l.UpcomingMeeting != nil && l.AssessmentStatus == string(crmcontracts.LeadAssessmentStatusReview) {
+	if l.OwnerID != nil && (l.UpcomingMeeting != nil || len(l.ActivityIDs) > 0) && l.AssessmentStatus == string(crmcontracts.LeadAssessmentStatusReview) {
 		return true
 	}
-	if l.OwnerID == nil || l.LastActivityAt == nil || l.LastActivityAt.Before(now.AddDate(0, 0, -60)) {
+	if l.OwnerID == nil || l.LastActivityAt == nil || l.Historical(now) {
 		return false
 	}
 	switch crmcontracts.LeadAssessmentStatus(l.AssessmentStatus) {
 	case crmcontracts.LeadAssessmentStatusWaiting:
 		return true
 	case crmcontracts.LeadAssessmentStatusReview:
-		return l.LastInboundAt != nil || l.Source != string(provenance.RecordSourceImport)
+		return l.LastInboundAt != nil
 	}
 	return false
 }
@@ -140,6 +139,29 @@ func bookingDescription(body *string) *string {
 		return nil
 	}
 	return &description
+}
+
+// LeadOrderTx evaluates the same owned portfolio before the list cuts a page.
+// Unassigned leads are outside the personal filter.
+func LeadOrderTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) ([]ids.UUID, error) {
+	day, err := reviewDayTx(ctx, tx, ids.From[ids.UserKind](reader), now)
+	if err != nil {
+		return nil, err
+	}
+	leads, err := contacts.PersonalLeadsTx(ctx, tx, reader, now)
+	if err != nil {
+		return nil, err
+	}
+	review, err := HomeReviewTx(ctx, tx, now)
+	if err != nil {
+		return nil, err
+	}
+	result, found, err := review.Result()
+	if err != nil {
+		return nil, err
+	}
+	priorities := attention.PersonalPriorities(result, found)
+	return attention.LeadOrder(leads, day.local, &priorities.Review), nil
 }
 
 // LeadReviewTx uses the same reader, grant and access checks as Home.

@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/geminiwording"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
 )
@@ -29,15 +30,16 @@ var (
 type mailServiceEvent string
 
 const (
-	serviceComment    mailServiceEvent = "comment"
-	serviceAssignment mailServiceEvent = "assignment"
-	serviceCompletion mailServiceEvent = "completion"
+	serviceMeetingNotes mailServiceEvent = "meeting_notes"
+	serviceComment      mailServiceEvent = "comment"
+	serviceAssignment   mailServiceEvent = "assignment"
+	serviceCompletion   mailServiceEvent = "completion"
 )
 
 // A direct role requires a personal import and proof on this mailbox at receipt.
 // The service attests the request, never the trustworthiness of its customer.
 func (sender mailSenderFacts) directServiceMessage(s MailSource, envelope storekit.MailEnvelope) bool {
-	return sender.intact && sender.machine && sender.authenticated && s.Role.Role == mailDirect && len(envelope.To) == 1 &&
+	return sender.intact && sender.authenticated && s.Role.Role == mailDirect && len(envelope.To) == 1 &&
 		!envelope.List && !envelope.Shared && !envelope.VerifiedDelegate && !s.Role.Since.IsZero() &&
 		!s.Role.Since.After(s.At) && s.BodyState == mailComplete && utf8.RuneCountInString(s.Body) <= 20000
 }
@@ -45,6 +47,15 @@ func (sender mailSenderFacts) directServiceMessage(s MailSource, envelope storek
 func (sender mailSenderFacts) serviceEvent(s MailSource, envelope storekit.MailEnvelope) mailServiceEvent {
 	if !sender.directServiceMessage(s, envelope) || len(envelope.From) != 1 || !strings.EqualFold(envelope.From[0], sender.address) || mailsubject.IsForward(s.Subject) ||
 		mailsubject.WithoutReplyPrefix(s.Subject) != s.Subject {
+		return ""
+	}
+	// A provider notice can carry human meeting text and lack the generic machine stamp.
+	if strings.EqualFold(sender.address, geminiwording.NotesSender) && !envelope.VerifiedSender && s.Delivery.Direction == directionInbound {
+		if _, ok := geminiwording.ParseNotes(s.Subject); ok {
+			return serviceMeetingNotes
+		}
+	}
+	if !sender.machine {
 		return ""
 	}
 	_, domain, ok := strings.Cut(strings.ToLower(sender.address), "@")

@@ -80,3 +80,21 @@ func TestASentFirstThatGetsAReplyKeepsAFirstForTheNextAction(t *testing.T) {
 	}
 	requireLeadingFirst(t, &review)
 }
+
+func TestLeadOrderKeepsOtherWorkInItsReviewedSlot(t *testing.T) {
+	t.Parallel()
+	for _, reviewed := range []bool{false, true} {
+		rows := []ranked{
+			{item: crmcontracts.WorklistItem{Id: "a", Level: levelWaiting}, leadPosition: 2},
+			{item: crmcontracts.WorklistItem{Id: "b", Level: levelWaiting}},
+			{item: crmcontracts.WorklistItem{Id: "c", Level: levelWaiting}, leadPosition: 1},
+		}
+		if reviewed {
+			rows[0].reviewRank, rows[1].reviewRank = 3, 2
+		}
+		sortByRank(rows)
+		if rows[0].item.Id != "c" || rows[1].item.Id != "b" || rows[2].item.Id != "a" {
+			t.Fatalf("reviewed %t: %s %s %s", reviewed, rows[0].item.Id, rows[1].item.Id, rows[2].item.Id)
+		}
+	}
+}

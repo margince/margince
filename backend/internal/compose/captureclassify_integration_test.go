@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -100,16 +101,12 @@ func directionLineFor(prompt, ref string) string {
 	if !ok {
 		return ""
 	}
-	head := before
-	_, after, ok := strings.CutLast(head, "inbound: ")
+	_, after, ok := strings.CutLast(before, "inbound: ")
 	if !ok {
 		return ""
 	}
-	rest := after
-	if before, _, ok := strings.Cut(rest, "\n"); ok {
-		return strings.TrimSpace(before)
-	}
-	return strings.TrimSpace(rest)
+	line, _, _ := strings.Cut(after, "\n")
+	return strings.TrimSpace(line)
 }
 
 // fencedIDs pulls an attribute off every span the prompt opens with the boundary
@@ -131,20 +128,14 @@ func fencedIDs(system, prompt, attr string) []string {
 		return nil
 	}
 	var out []string
-	rest := prompt
-	for {
-		i := indexAfter(rest, "<"+marker+" "+attr+`="`)
-		if i < 0 {
-			return out
+	for _, span := range strings.Split(prompt, "<"+marker+" "+attr+`="`)[1:] {
+		id, _, found := strings.Cut(span, `"`)
+		if !found {
+			break
 		}
-		rest = rest[i:]
-		j := indexAfter(rest, `"`)
-		if j < 0 {
-			return out
-		}
-		out = append(out, rest[:j-1])
-		rest = rest[j:]
+		out = append(out, id)
 	}
+	return out
 }
 
 // fencedSubjects maps each ref a span opens with to the subject line its
@@ -167,29 +158,9 @@ func fencedSubjects(system, prompt, attr string) map[string]string {
 	return out
 }
 
-func indexAfter(s, sub string) int {
-	for i := 0; i+len(sub) <= len(s); i++ {
-		if s[i:i+len(sub)] == sub {
-			return i + len(sub)
-		}
-	}
-	return -1
-}
-
 func seedUnlabeledEmail(t *testing.T, e *integration.Env, subject string) ids.UUID {
 	t.Helper()
-	id := ids.NewV7()
-	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(context.Background(), `
-			INSERT INTO activity (id, kind, subject, body, source_system, source_id, source, captured_by)
-			VALUES ($1, 'email', $2, 'body text', 'gmail', $3, 'gmail:'||$3, 'connector:gmail')`,
-			id, subject, fmt.Sprintf("cls-%s", id))
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return id
+	return seedDirectedEmail(t, e, subject, "", "")
 }
 
 func labelOf(t *testing.T, e *integration.Env, id ids.UUID) *string {
@@ -296,6 +267,34 @@ func withinASpan(content, needle, openTag, closeTag string) bool {
 		rest = content[offset:]
 	}
 	return covered == strings.Count(content, needle)
+}
+
+func TestSharedCalendarCopiesNeedNoModel(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	brain := &scriptedClassifyBrain{}
+	pass := NewCaptureClassifier(e.Pool, brain, slog.New(slog.DiscardHandler))
+	seed := func(subject, original string) ids.UUID {
+		return seedDirectedEmail(t, e, subject, "outbound", calendarevent.CopyDigest(original, "body text"))
+	}
+	copyID := seed("Booking", "Booking")
+	if err := pass.RunWorkspace(e.Admin(), 1); err != nil || brain.calls != 0 || labelOf(t, e, copyID) == nil {
+		t.Fatalf("calendar-only pass: %v, %d calls", err, brain.calls)
+	}
+	other := seed("Calendar copy", "Calendar copy")
+	edited := seed("Human edit", "Original")
+	forward := seed("Fwd: Event", "Fwd: Event")
+	inbound := seedDirectedEmail(t, e, "Incoming", "inbound", calendarevent.CopyDigest("Incoming", "body text"))
+	partial := seed("Partial", "Partial")
+	e.WsExec(t, `UPDATE activity SET body_completeness='partial' WHERE id=@id`, pgx.StrictNamedArgs{"id": partial})
+	if err := pass.RunWorkspace(e.Admin(), 5); err != nil || brain.calls != 1 || strings.Contains(brain.prompts[0], "Calendar copy") {
+		t.Fatalf("mixed pass: %v, prompts %v", err, brain.prompts)
+	}
+	for id, want := range map[ids.UUID]string{copyID: "meeting", other: "meeting", edited: "other", forward: "other", inbound: "other", partial: "other"} {
+		if l := labelOf(t, e, id); l == nil || *l != want {
+			t.Fatalf("label %v, want %s", l, want)
+		}
+	}
 }
 
 func TestCaptureClassifyPass(t *testing.T) {
@@ -543,44 +542,29 @@ func asClassifyPass(e *integration.Env) context.Context {
 
 func seedInboundEmail(t *testing.T, e *integration.Env, subject string) ids.UUID {
 	t.Helper()
-	return seedDirectedEmail(t, e, subject, "inbound")
+	return seedDirectedEmail(t, e, subject, "inbound", "")
 }
 
 func seedOutboundEmail(t *testing.T, e *integration.Env, subject string) ids.UUID {
 	t.Helper()
-	return seedDirectedEmail(t, e, subject, "outbound")
+	return seedDirectedEmail(t, e, subject, "outbound", "")
 }
 
-// seedDirectedEmail is seedUnlabeledEmail with the direction the reply verdict
-// turns on. Kept separate rather than folded in: the existing callers assert
-// about labels, which do not care, and giving them a direction they never asked
-// for would make their fixtures say something they do not mean.
-func seedDirectedEmail(t *testing.T, e *integration.Env, subject, direction string) ids.UUID {
+func seedDirectedEmail(t *testing.T, e *integration.Env, subject, direction, digest string) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
-	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(context.Background(), `
-			INSERT INTO activity (id, kind, direction, subject, body, source_system, source_id, source, captured_by)
-			VALUES ($1, 'email', $2, $3, 'body text', 'gmail', $4, 'gmail:'||$4, 'connector:gmail')`,
-			id, direction, subject, fmt.Sprintf("cls-%s", id))
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	e.WsExec(t, `INSERT INTO activity (id, kind, direction, subject, body, source_system, source_id, source, captured_by,
+ original_mail_context,has_calendar_part,calendar_event)
+ VALUES (@id, 'email', nullif(@direction,''), @subject, 'body text', 'gmail', @source, 'gmail:'||@source, 'connector:gmail',
+ @digest::text <> '', @digest::text <> '', CASE WHEN @digest::text <> '' THEN jsonb_build_object('notice_digest',@digest::text) END)`,
+		pgx.StrictNamedArgs{"id": id, "direction": direction, "digest": digest, "subject": subject, "source": "cls-" + id.String()})
 	return id
 }
 
 func seedInboundEmailWithBody(t *testing.T, e *integration.Env, subject, body string) ids.UUID {
 	t.Helper()
 	id := seedInboundEmail(t, e, subject)
-	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(context.Background(), `UPDATE activity SET body = $2 WHERE id = $1`, id, body)
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	e.WsExec(t, `UPDATE activity SET body=@body WHERE id=@id`, pgx.StrictNamedArgs{"body": body, "id": id})
 	return id
 }
 

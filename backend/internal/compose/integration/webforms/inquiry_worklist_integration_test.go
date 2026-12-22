@@ -176,6 +176,19 @@ func TestRepeatInquiryReturnsToFrontOfInbound(t *testing.T) {
 	if second.Data[0].Id != other.Id || second.Page.HasMore || second.Data[0].LastInboundAt == nil || !second.Data[0].LastInboundAt.Equal(*other.LastInboundAt) {
 		t.Fatal("cursor repeated or skipped an inquiry")
 	}
+	var mine crmcontracts.LeadListResponse
+	path := "/v1/leads?limit=1&owner_id=" + adminID(t, e)
+	if status := e.Call(t, "GET", path, nil, nil, &mine); status != http.StatusOK || len(mine.Data) != 1 || mine.Data[0].Id != latest.Id || mine.Page.NextCursor == nil {
+		t.Fatalf("personal queue: %d %+v", status, mine)
+	}
+	var next crmcontracts.LeadListResponse
+	if status := e.Call(t, "GET", path+"&cursor="+url.QueryEscape(*mine.Page.NextCursor), nil, nil, &next); status != http.StatusOK || len(next.Data) != 1 || next.Data[0].Id != other.Id {
+		t.Fatalf("personal continuation: %d %+v", status, next)
+	}
+	var work crmcontracts.Worklist
+	if status := e.Call(t, "GET", "/v1/worklist?scope=mine&view=today&filter=website_inquiries", nil, nil, &work); status != http.StatusOK || len(work.Queue) != 2 || work.Queue[0].Id != latest.Id.String() {
+		t.Fatalf("worklist: %d %+v", status, work)
+	}
 	if page("&sort=-created_at").Data[0].Id != other.Id {
 		t.Fatal("inbound overrode explicit creation order")
 	}

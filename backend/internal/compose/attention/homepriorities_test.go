@@ -436,3 +436,16 @@ func TestReviewRetiresClosedDealsAndManualTasksBetweenModelRuns(t *testing.T) {
 		t.Fatalf("expected only the open deal: %v", ranks)
 	}
 }
+
+func TestLeadHeadlineNamesTheNextStep(t *testing.T) {
+	t.Parallel()
+	d := homereview.Decision{ID: "lead:" + ids.NewV7().String(), Action: "check", Happened: "Alex spoke to Casey.", Why: "They asked for a quote.", NextStep: "Ask Alex for the scope."}
+	priorities := PersonalPriorities(homereview.Result{At: signalsNow, First: d.ID, Revision: "review", Decisions: []homereview.Decision{d}}, true)
+	if len(priorities.Review.Decisions) != 1 {
+		t.Fatal("lead missing")
+	}
+	row := priorities.Review.Decisions[0]
+	if row.Headline == nil || *row.Headline != d.NextStep || row.Why != d.LeadReason() {
+		t.Fatalf("lost the next step or its context: %+v", row)
+	}
+}

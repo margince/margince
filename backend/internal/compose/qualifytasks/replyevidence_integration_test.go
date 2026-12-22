@@ -29,7 +29,7 @@ import (
 func TestLeadReplyEvidenceCorrectsTheScoreAndItsSourcesTogether(t *testing.T) {
 	t.Parallel()
 	e := contactenv.Setup(t)
-	e.Contacts.WithLeadReview(sellerday.LeadReviewTx)
+	e.Contacts.WithLeadReview(sellerday.LeadReviewTx, sellerday.LeadOrderTx)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	now := clocktest.Now(t)
 	task := qualifytasks.LeadReplyEvidenceDataTask(func() time.Time { return now })

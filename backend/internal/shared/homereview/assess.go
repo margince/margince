@@ -107,14 +107,6 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	return r, nil
 }
 
-// Reuse today's labels for this reader. Restart numbering daily to keep them short.
-func (in Input) keptLabels() Labels {
-	if p := in.Prior; p != nil && p.Reader == in.Reader && p.Day == in.Day {
-		return p.Labels
-	}
-	return Labels{}
-}
-
 // Retain ordering only. Prior prose can describe sources the reader lost.
 func (r *Review) previous() []string {
 	p := r.input.Prior
@@ -333,6 +325,12 @@ func (r *Review) keepRoutine(d Decision, f Fact) bool {
 func (r *Review) validateDecision(d Decision, f Fact) error {
 	if strings.TrimSpace(d.Why) == "" && d.Action != skipAction {
 		return errors.New("give a reason")
+	}
+	if f.HistoryOnly && !d.explainsHistory() {
+		return errors.New("give the lead engagement, what happened, why and a next step or no action")
+	}
+	if err := d.combineLeadReason(); err != nil {
+		return err
 	}
 	if r.redact(d.Why) != d.Why {
 		return errors.New("give a reason without identifiers")
