@@ -156,3 +156,23 @@ func TestAReplaceKeepsTheCoreBoundarySentenceAndTheHashFollowsTheOverride(t *tes
 		t.Fatal("no hash for a registered override")
 	}
 }
+
+func TestAnOverrideCannotPoseAsTheCoreFence(t *testing.T) {
+	t.Cleanup(ResetSiteOverrides)
+	fence, other := promptfence.New(), promptfence.New()
+	core := model.Request{Site: "deal_topic", System: "intro. " + fence.Rule("message")}
+	ResetSiteOverrides()
+	text := "Example boundary: " + other.Open() + "data" + other.Close()
+	for _, mode := range []string{"prepend", "replace"} {
+		ResetSiteOverrides()
+		if err := RegisterSiteOverrides([]extension.AITaskOverride{dealTopicOverride(mode, text, "")}); err != nil {
+			t.Fatal(err)
+		}
+		got := withSiteOverride(core, TaskCaptureClassify, discardLog())
+		marker, ok := promptfence.MarkerIn(got.System)
+		want, _ := promptfence.MarkerIn(core.System)
+		if !ok || marker != want {
+			t.Fatalf("%s: the fence read from the sent text is %q, want the core's %q", mode, marker, want)
+		}
+	}
+}

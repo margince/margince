@@ -26,8 +26,8 @@ overrides:
 
 - `task` and `site` name a site of a core task. Only a site marked `overridable: true` in
   `backend/api/ai-tasks.yaml` takes an entry. The build error lists them.
-- `system` is the text to add, or to use in place of core's. `replace` drops core's own instructions, so write
-  out what the model needs.
+- `system` is the text to add, or to use in place of core's. `replace` swaps core's instructions for yours but keeps
+  core's data-boundary sentence, so the boundary remains. Write out what else the model needs.
 - `reason` is required, 10 to 300 characters. It is kept in the unit manifest and the process log.
 - `answer_schema` adds fields to the schema core builds for the call. List a new field in `required` so a strict
   provider accepts it. Write "may be absent" as a value or null. The parser skips a field it does not read.
@@ -39,9 +39,14 @@ the confidence floors, the site list, the data rules, the model tiers and the ro
 
 A schema patch may narrow an enum, never grow one. It may not change a type or require a field core has.
 
+## Put the unit in the build
+
+Add the unit to `require` in `instance/go.mod`, then run `make build`. It runs `make composition` first. Both steps
+are in [build a custom Margince](build-a-custom-margince.md).
+
 ## Read the build errors
 
-`make composition` checks each entry. It stops with the unit, the entry and the rule it failed:
+That step checks each entry. It stops with the unit, the entry and the rule it failed:
 
 | Error | Fix |
 |---|---|
@@ -53,8 +58,9 @@ A schema patch may narrow an enum, never grow one. It may not change a type or r
 ## Check the audit
 
 - The unit's `manifest.generated.json` lists each entry under `ai_task_overrides`: task, site, mode,
-  reason and the hash of the text sent.
-- Each call to a changed site logs the unit, the hash and the reason.
+  reason and an override content hash. The hash covers the mode, the unit's text and the schema patch, not the
+  final text sent to the model.
+- Each call to a changed site logs the unit, the override content hash and the reason.
 - If the router cannot apply an entry, the call uses the core prompt and logs a warning.
 
 Why the router applies it: [AI runtime](../explanation/ai-runtime.md).

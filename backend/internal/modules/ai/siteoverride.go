@@ -139,6 +139,9 @@ func withSiteOverride(req model.Request, task Task, log *slog.Logger) model.Requ
 		return req
 	}
 	out := req
+	// A marker-shaped string in the unit's text must not pose as the call's
+	// fence: the cache key reads the fence from the system text it is sent.
+	o.System = promptfence.ReplaceNonces(o.System, "example")
 	switch o.Mode {
 	case extension.OverrideModePrepend:
 		out.System = o.System + "\n\n" + req.System
