@@ -54,7 +54,7 @@ func (e OwnerEvidence) fixedPartial(disputed bool) bool {
 		return false
 	}
 	if !disputed {
-		return e.broadcast() && !e.listCorrespondence() && !e.Flags["staffReply"]
+		return e.broadcast() && !e.listCorrespondence() && !e.Flags["privateListReply"]
 	}
 	return e.Flags["calendar"] && e.Direction == labelInbound && e.Role == labelUnknown &&
 		!e.Flags.has("reply", "sent", "document")
@@ -64,7 +64,7 @@ func routeOwnerStages(e OwnerEvidence, options routingOptions, dispatch func(sta
 	if !e.valid() || e.Decision != nil || e.Review != nil || e.Strong != nil || e.Context != nil {
 		return Ranking{}, errors.New("provide valid local mail evidence without model votes")
 	}
-	if !e.Readable || e.fixedPartial(options.directionDisputed) || e.broadcast() && e.Flags["staffReply"] && e.Flags["authenticated"] && !options.directionDisputed {
+	if !e.Readable || e.fixedPartial(options.directionDisputed) || e.broadcast() && e.Flags["privateListReply"] && e.Flags["authenticated"] && !options.directionDisputed {
 		return e.rank(), nil
 	}
 	if dispatch == nil {
@@ -84,7 +84,7 @@ func routeOwnerStages(e OwnerEvidence, options routingOptions, dispatch func(sta
 		return Ranking{}, errors.New("check the first mail decision")
 	}
 	initial := e.rank()
-	if options.selectiveReview && !e.LocalAssignment && (e.Flags["groupChoice"] || initial.Work == labelYes && e.Flags["verifyRequest"]) {
+	if options.selectiveReview && !e.LocalAssignment && (e.Flags.has("groupChoice", "operationalRequest", "confirmTerms", "recordedChange") || initial.Work == labelYes && e.Flags["verifyRequest"]) {
 		return e.reviewRequest(dispatch)
 	}
 	if options.selectiveReview && e.routineReply() {

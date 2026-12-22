@@ -81,7 +81,7 @@ func RankOwnerMail(rows []OwnerEvidence) ([]Ranking, error) {
 }
 
 func (e OwnerEvidence) valid() bool {
-	if !e.Flags.valid("bulk calendar signature authenticated document sent thread forward marketing ack security sensitive financial personnel legal reply auto service confidential shareNotice discussion followup directQuestion humanFile staffReply verifyRequest groupChoice") ||
+	if !e.Flags.valid("bulk calendar signature authenticated document sent thread forward marketing ack security sensitive financial personnel legal reply auto service confidential shareNotice discussion followup directQuestion humanFile privateListReply verifyRequest groupChoice recordedChange operationalRequest confirmTerms") ||
 		!valid(e.Direction, labelInbound, labelOutbound, labelUnknown) || !valid(e.Role, labelUnknown, roleDirect, "multiple", "list", "shared", "delegate", "copy", roleAuthor, "declared") {
 		return false
 	}
@@ -139,10 +139,10 @@ func (e OwnerEvidence) rank() Ranking {
 	if !e.Readable {
 		return r
 	}
-	if e.Flags["calendar"] || e.broadcast() && !e.listCorrespondence() && !e.Flags["staffReply"] {
+	if e.Flags["calendar"] || e.broadcast() && !e.listCorrespondence() && !e.Flags["privateListReply"] {
 		r.Work = "no"
 	}
-	if e.Flags["staffReply"] && e.broadcast() && e.Flags["authenticated"] {
+	if e.Flags["privateListReply"] && e.broadcast() && e.Flags["authenticated"] {
 		r.Work = labelYes
 	}
 	reviewedChoice := e.Flags["groupChoice"] && e.Role == "multiple" && e.Direction == labelInbound && e.Review != nil && e.Review.Work == labelYes && e.Review.Action == labelYes
@@ -152,7 +152,8 @@ func (e OwnerEvidence) rank() Ranking {
 	if e.LocalAssignment || r.ActionCandidate == labelAbstain && e.Flags["directQuestion"] && e.canAskDirectly() && r.Work == labelYes {
 		r.ActionCandidate = labelYes
 	}
-	if r.ActionCandidate == labelYes || e.LocalWork || !e.broadcast() && e.business(topic) {
+	notice := e.Flags.has("recordedChange", "operationalRequest") && (e.Review == nil || e.Review.Work != "no")
+	if r.ActionCandidate == labelYes || e.LocalWork || notice || !e.broadcast() && e.business(topic) {
 		r.Work = labelYes
 	}
 	return r
@@ -172,7 +173,7 @@ func (e OwnerEvidence) broadcast() bool { return e.Flags["bulk"] || e.Role == "l
 
 func (e OwnerEvidence) protection() string {
 	f := e.Flags
-	if f["staffReply"] || f["confidential"] || !e.broadcast() && !f[marketingCue] && (f["security"] || f.has("financial", "personnel", "legal", "sensitive") && f.has("reply", "sent")) {
+	if f["privateListReply"] || f["confidential"] || !e.broadcast() && !f[marketingCue] && (f["security"] || f.has("financial", "personnel", "legal", "sensitive") && f.has("reply", "sent")) {
 		return labelYes
 	}
 	result := labelAbstain

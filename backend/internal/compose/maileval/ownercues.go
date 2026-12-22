@@ -13,6 +13,15 @@ import (
 )
 
 var (
+	billedDocument   = regexp.MustCompile(`(?i)\b(?:invoice|rechnung|hóa đơn)\b[ \t]*(?:(?:no|nr|number|nummer)\.?)?[ \t]*:?[ \t]*(#?[a-z-]*\d{2,}(?:[-/]\d{3,})?)\b`)
+	taxTerms         = cueWords(`withholding tax(?:es)?|tax liability|tax return|quellensteuer|steuererklärung`)
+	serviceFailure   = cueWords(`missing|failed|failure|expired|invalid|blocked`)
+	serviceRemedy    = cueWords(`upload|configure|renew|restore|reconnect|update your`)
+	projectArtifact  = cueWords(`debug symbols?|dsym|source maps?|build artifacts?|deployment|software certificate`)
+	changeNotice     = regexp.MustCompile(`(?i)^new activity in the following document\b`)
+	changeState      = cueWords(`resolved|accepted suggestion|rejected suggestion`)
+	changeText       = regexp.MustCompile(`(?im)^[ \t]*(?:add:|delete:)[ \t]+[^\n]{16,}`)
+	confirmation     = regexp.MustCompile(`(?i)\b(?:are we|we are|should we|do we|could you confirm|can you confirm|is it correct|sollen wir|stimmt es)\b(?:[^.?!\n]|\.\d){2,160}\?`)
 	certificate      = cueWords(`(?:ssl|tls|domain) certificates?|(?:ssl|tls)-zertifikat|chứng chỉ (?:ssl|tls)`)
 	validationRecord = cueWords(`cname|dns records?|domain validation|dns-eintrag|bản ghi dns`)
 	linkText         = regexp.MustCompile(`(?i)(?:https?://|www\.)\S+`)
@@ -41,16 +50,21 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 	}
 	f := maps.Clone(e.Flags)
 	e.Flags = f
+	delete(f, "recordedChange")
+	delete(f, "operationalRequest")
+	delete(f, "confirmTerms")
 	delete(f, "groupChoice")
-	delete(f, "staffReply")
+	delete(f, "privateListReply")
 	delete(f, "verifyRequest")
 	current := textlang.NewTextOnly(textlang.SenderText(body))
 	plain := linkText.ReplaceAllString(current, "")
 	subject = linkText.ReplaceAllString(subject, "")
 	if e.broadcast() {
-		if e.Role == "list" && e.Direction == labelInbound && !f.has("auto", "sent", "calendar", "forward") && f["thread"] && f["reply"] && staffTopic.MatchString(subject) &&
+		staff := f["thread"] && f["reply"] && staffTopic.MatchString(subject)
+		invoice := f["authenticated"] && f["document"] && hasInvoiceNumber(subject+"\n"+plain)
+		if e.Role == "list" && e.Direction == labelInbound && !f.has("auto", "sent", "calendar", "forward") && (staff || invoice) &&
 			!promotion.MatchString(subject+" "+plain) && strings.TrimSpace(plain) != "" {
-			f["staffReply"] = true
+			f["privateListReply"] = true
 		}
 		return e
 	}
@@ -58,10 +72,13 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 		f["security"] = true
 	}
 	verifiedReply := f["authenticated"] && f["reply"] || f["sent"] && e.Role == roleAuthor
-	if verifiedReply && !f["auto"] && invoiceWord.MatchString(subject+" "+plain) && currencyAmount.MatchString(plain) {
+	if verifiedReply && !f["auto"] && (invoiceWord.MatchString(subject+" "+plain) && currencyAmount.MatchString(plain) || taxTerms.MatchString(plain)) {
 		f["financial"] = true
 	}
 	if e.Direction == labelInbound && !f.has("calendar", "forward", "sent") {
+		if f["authenticated"] && e.Role == roleDirect {
+			e.addReviewCues(subject, plain)
+		}
 		if e.Role == roleDirect && hasReviewRequest(plain) && (f["authenticated"] || f["reply"]) {
 			f["verifyRequest"] = true
 		}
@@ -152,6 +169,28 @@ func OwnerQuestion(current string) string {
 func hasReviewRequest(text string) bool {
 	for _, sentence := range sentenceEnd.Split(strings.ReplaceAll(text, "\n", " "), -1) {
 		if requestReview.MatchString(sentence) && !conditionalAsk.MatchString(sentence) {
+			return true
+		}
+	}
+	return false
+}
+
+func (e OwnerEvidence) addReviewCues(subject, body string) {
+	f := e.Flags
+	switch {
+	case f["auto"] && changeNotice.MatchString(body) && changeState.MatchString(body) && changeText.MatchString(body):
+		f["recordedChange"] = true
+	case f["auto"] && serviceFailure.MatchString(subject) && projectArtifact.MatchString(body) && serviceRemedy.MatchString(body) && !promotion.MatchString(body):
+		f["operationalRequest"] = true
+	case !f["auto"] && f["reply"] && f["document"] && confirmation.MatchString(body):
+		f["confirmTerms"] = true
+	}
+}
+
+func hasInvoiceNumber(text string) bool {
+	for _, match := range billedDocument.FindAllStringSubmatch(text, -1) {
+		id := match[1]
+		if len(id) != 4 || id < "1900" || id > "2099" {
 			return true
 		}
 	}

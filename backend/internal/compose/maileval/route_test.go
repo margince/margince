@@ -375,3 +375,81 @@ func TestGroupChoiceDoesNotUseAnUncitedReplayVote(t *testing.T) {
 		t.Fatalf("uncited group vote: %+v %v", got, err)
 	}
 }
+
+func TestPrivateListInvoiceNeedsVerifiedMailAndADocument(t *testing.T) {
+	for _, tc := range []struct {
+		body                        string
+		verified, document, private bool
+	}{
+		{"See invoice #502 for June.", true, true, true},
+		{"See invoice #502 for June.", false, true, false},
+		{"See invoice #502 for June.", true, false, false},
+		{"Invoice 2026 templates attached", true, true, false},
+		{"Rechnung 2026-0145", true, true, true},
+		{"Invoice 2026/0145", true, true, true},
+		{"Invoice 2026 templates, now $19", true, true, false},
+		{"Invoice: 502", true, true, true},
+		{"Invoice number 502", true, true, true},
+		{"Invoice processing tips. Unsubscribe today.", true, true, false},
+		{"Download invoice 123. View in browser.", true, true, false},
+	} {
+		f := Signals{"bulk": true, "marketing": true}
+		if tc.verified {
+			f["authenticated"] = true
+		}
+		if tc.document {
+			f["document"] = true
+		}
+		e := OwnerEvidence{Readable: true, Partial: true, Role: "list", Direction: labelInbound, Flags: f}
+		got, err := SelectOwnerMail(e.WithCurrentText("Billing", tc.body), false, nil)
+		if err != nil || (got.Work == labelYes) != tc.private || (got.Protection == labelYes) != tc.private || got.ActionCandidate != "no" {
+			t.Errorf("%+v: %+v %v", tc, got, err)
+		}
+	}
+}
+
+func TestProjectNoticesNeedSpecificEvidence(t *testing.T) {
+	for _, tc := range []struct {
+		subject, body string
+		want          bool
+	}{
+		{"Build failed", "Upload the missing debug symbols.", true},
+		{"Build failed", "Learn about our platform.", false},
+		{"Build failed", "Upload your debug symbols. Unsubscribe.", false},
+		{"File updated", "New activity in the following document\nResolved\nAdd: The revised support term applies next quarter.", true},
+		{"File updated", "New activity in the following document\nOne comment resolved.", false},
+		{"File updated", "New activity in the following document\nResolved\nComments on this document are sent to you.", false},
+	} {
+		e := OwnerEvidence{Readable: true, Role: roleDirect, Direction: labelInbound, Flags: Signals{"authenticated": true, "auto": true}}
+		current := e.WithCurrentText(tc.subject, tc.body)
+		if got := current.rank(); (got.Work == labelYes) != tc.want || got.ActionCandidate == labelYes {
+			t.Errorf("%s: %+v", tc.body, got)
+		}
+		current.Review = &OwnerVote{Work: "no", Action: "no", Protection: "no", Topic: "notification"}
+		if current.rank().Work == labelYes {
+			t.Error("notice overrode review")
+		}
+		current.Review = nil
+		if later := current.WithCurrentText("Update", "No changes today.").rank(); later.Work == labelYes {
+			t.Errorf("retained a previous notice: %+v", later)
+		}
+	}
+}
+
+func TestConfirmationOfTaxTermsNeedsReview(t *testing.T) {
+	e := OwnerEvidence{Readable: true, Role: roleDirect, Direction: labelInbound, Flags: Signals{"authenticated": true, "reply": true, "document": true}}
+	if e.WithCurrentText("Terms", "We are happy with this. How are you?").Flags["confirmTerms"] {
+		t.Error("unrelated question")
+	}
+	current := e.WithCurrentText("Re: terms", "Should we include the withholding tax?")
+	if !current.Flags["confirmTerms"] || current.rank().Protection != labelYes {
+		t.Fatalf("tax terms: %+v", current.Flags)
+	}
+}
+
+func TestListInvoiceNumberInSubject(t *testing.T) {
+	e := OwnerEvidence{Readable: true, Role: "list", Direction: labelInbound, Flags: Signals{"bulk": true, "authenticated": true, "document": true}}
+	if !e.WithCurrentText("Invoice 502", "See attached").Flags["privateListReply"] {
+		t.Fatal("missed invoice in subject")
+	}
+}
