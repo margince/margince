@@ -8,6 +8,7 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -33,6 +34,12 @@ const SHEET = "(max-width: 720px)";
 
 function clamp(value: number, low: number, high: number) {
   return Math.min(Math.max(value, low), Math.max(low, high));
+}
+
+// The box first: a named control that is locked refuses focus, and the box keeps it.
+function focusInside(box: HTMLElement | null, first?: HTMLElement | null) {
+  box?.focus();
+  first?.focus();
 }
 
 /**
@@ -72,7 +79,7 @@ export function DockedWindow({
   onClose: () => void;
   /** Holds the close while a write the window started is still out. */
   closeDisabled?: boolean;
-  /** The control focus lands on when the window first opens. */
+  /** The control focus lands on when the window opens, from its bar too. */
   initialFocusTo?: () => HTMLElement | null;
   /** The control that opened the window, which gets focus back on close. */
   openedFrom?: HTMLElement;
@@ -81,6 +88,7 @@ export function DockedWindow({
   const t = useT();
   const titleId = useId();
   const box = useRef<HTMLElement | null>(null);
+  const bar = useRef<HTMLButtonElement | null>(null);
   const [size, setSize] = useState<Size | null>(null);
   // Where a drag started, held as state. The handlers that read it are made
   // during render, where the compiler refuses a ref read.
@@ -116,11 +124,22 @@ export function DockedWindow({
     ) {
       opener.current = before;
     }
-    (focusFirst.current?.() ?? box.current)?.focus();
+    focusInside(box.current, focusFirst.current?.());
   }, []);
-  useFocusHandoff(box, () =>
-    opener.current?.isConnected ? focusableStandIn(opener.current) : null,
-  );
+  const toOpener = () =>
+    opener.current?.isConnected ? focusableStandIn(opener.current) : null;
+  useFocusHandoff(box, toOpener);
+  useFocusHandoff(bar, toOpener);
+  // Folding hides the window and opening removes the bar, each with focus still
+  // in it. The browser would drop that focus to the page.
+  const folded = state === "min";
+  const wasFolded = useRef(folded);
+  useLayoutEffect(() => {
+    if (wasFolded.current === folded) return;
+    wasFolded.current = folded;
+    if (folded) bar.current?.focus();
+    else focusInside(box.current, focusFirst.current?.());
+  }, [folded]);
   // A narrower glass pulls a slid window back into view. The breakpoint that
   // makes it a sheet is read again too, so neither waits for another render.
   useEffect(() => {
@@ -229,7 +248,7 @@ export function DockedWindow({
         aria-modal="false"
         aria-labelledby={titleId}
         className={grown ? "docked is-grown" : "docked"}
-        hidden={state === "min"}
+        hidden={folded}
         tabIndex={-1}
         onKeyDown={fold}
         style={{
@@ -294,8 +313,9 @@ export function DockedWindow({
         </div>
         <div className="docked-body">{children}</div>
       </section>
-      {state === "min" && (
+      {folded && (
         <button
+          ref={bar}
           type="button"
           className="docked-bar"
           aria-label={t("common.restoreNamed", { name: title })}

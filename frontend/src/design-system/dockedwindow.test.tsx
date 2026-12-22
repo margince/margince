@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
@@ -46,6 +46,7 @@ function Harness({ onClose = vi.fn() }: Readonly<{ onClose?: () => void }>) {
 // The verb that opened the window gets focus back when it closes.
 function Opener() {
   const [from, setFrom] = useState<HTMLElement | null>(null);
+  const [state, setState] = useState<DockState>("open");
   return (
     <LocaleProvider initial="en">
       <button type="button" onClick={(event) => setFrom(event.currentTarget)}>
@@ -54,14 +55,19 @@ function Opener() {
       {from && (
         <DockedWindow
           title="Re: Budget"
-          state="open"
-          onStateChange={() => undefined}
+          state={state}
+          onStateChange={setState}
           onClose={() => setFrom(null)}
+          initialFocusTo={() => screen.getByLabelText("Words")}
           openedFrom={from}
         >
           <input aria-label="Words" />
         </DockedWindow>
       )}
+      {/* Stands in for a send that lands, which closes the window unasked. */}
+      <button type="button" onClick={() => setFrom(null)}>
+        Sent
+      </button>
     </LocaleProvider>
   );
 }
@@ -133,6 +139,67 @@ describe("a window docked beside the page", () => {
     fireEvent.click(verb);
     expect(document.activeElement).not.toBe(verb);
     await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(document.activeElement).toBe(verb);
+  });
+
+  for (const [how, fold] of [
+    ["Escape", (user: UserEvent) => user.keyboard("{Escape}")],
+    [
+      "Minimize",
+      (user: UserEvent) =>
+        user.click(screen.getByRole("button", { name: "Minimize" })),
+    ],
+  ] as const) {
+    it(`moves focus to the bar when ${how} folds it, and back in when the bar opens it`, async () => {
+      const user = userEvent.setup();
+      render(<Opener />);
+      await user.click(screen.getByRole("button", { name: "Write email" }));
+
+      await fold(user);
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Open Re: Budget" }),
+      );
+
+      await user.keyboard("{Enter}");
+      expect(document.activeElement).toBe(screen.getByLabelText("Words"));
+    });
+  }
+
+  it("takes focus itself when it opens again and names no first control", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Minimize" }));
+    await user.click(screen.getByRole("button", { name: "Open Re: Budget" }));
+    expect(document.activeElement).toBe(screen.getByRole("dialog"));
+  });
+
+  it("takes focus itself when the control it names is locked", () => {
+    render(
+      <LocaleProvider initial="en">
+        <DockedWindow
+          title="Re: Budget"
+          state="open"
+          onStateChange={vi.fn()}
+          onClose={vi.fn()}
+          initialFocusTo={() => screen.getByLabelText("Words")}
+        >
+          <input aria-label="Words" disabled />
+        </DockedWindow>
+      </LocaleProvider>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole("dialog"));
+  });
+
+  it("hands focus from the bar to the verb when it closes while folded", async () => {
+    const user = userEvent.setup();
+    render(<Opener />);
+    const verb = screen.getByRole("button", { name: "Write email" });
+    await user.click(verb);
+    await user.keyboard("{Escape}");
+    fireEvent.click(screen.getByRole("button", { name: "Sent" }));
+    expect(
+      screen.queryByRole("button", { name: "Open Re: Budget" }),
+    ).toBeNull();
     expect(document.activeElement).toBe(verb);
   });
 
