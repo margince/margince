@@ -217,7 +217,7 @@ func TestABookingAheadScoresItsBaseValue(t *testing.T) {
 	}
 }
 
-func TestLeadRoleCountsOnceAndBelongsToThePerson(t *testing.T) {
+func TestLeadRoleCountsOnceAndBelongsToTheLead(t *testing.T) {
 	for _, tc := range []struct {
 		title  string
 		points int

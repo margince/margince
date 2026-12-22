@@ -32,7 +32,7 @@ const (
 	behavioralEmailOpenPoints = 2
 )
 
-// A title can describe the person someone supports. Count at most one role.
+// An assistant’s title may name the executive they support.
 var (
 	supportTitle       = regexp.MustCompile(`(?i)\b(assistant|assistent(in)?|assistenz|secretary|intern|trainee|former|retired|office of|chief of staff)\b`)
 	decisionMakerTitle = regexp.MustCompile(`(?i)\b(chief|[es]?vp|vice[ -]president|founder|managing director|general director|geschäftsführer(in)?|ceo|cfo|coo|cto|cio|cmo|cro|cpo|cso|cdo|cho|clo|chro|ciso)\b|^\s*(business |company |co[- ]?)?owner\b`)
