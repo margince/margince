@@ -299,6 +299,8 @@ describe("the vCard import drawer", () => {
     ["too_large", en["vcardImport.photoRefused.tooLarge"]],
     ["not_readable", en["vcardImport.photoRefused.notReadable"]],
     ["no_cards", en["vcardImport.photoRefused.noCards"]],
+    ["format_not_carried", en["vcardImport.photoRefused.formatNotCarried"]],
+    ["model_reads_no_photos", en["vcardImport.photoRefused.noModel"]],
   ])("words a photo's %s refusal in the catalog", async (code, words) => {
     const user = userEvent.setup();
     answering(photoFault(code), 422);
@@ -323,15 +325,18 @@ describe("the vCard import drawer", () => {
     );
   });
 
-  it("says why a photo was refused in the reader's language", async () => {
+  it.each([
+    ["no_cards", de["vcardImport.photoRefused.noCards"]],
+    ["format_not_carried", de["vcardImport.photoRefused.formatNotCarried"]],
+  ])("words a %s refusal in the reader's language", async (code, words) => {
     const user = userEvent.setup();
-    answering(photoFault("no_cards"), 422);
+    answering(photoFault(code), 422);
     render(drawer(), true, "de");
 
     await user.upload(fileInput(), DESK_PHOTO);
 
     expect(await screen.findByTestId("vcard-import-error")).toHaveTextContent(
-      de["vcardImport.photoRefused.noCards"],
+      words,
     );
   });
 

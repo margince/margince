@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en } from "../i18n/en";
 import { cardPhotoFile } from "../testing/cardphoto.fixture";
 import {
   installFetchStub,
@@ -216,6 +217,40 @@ export const PhotoFailed: Story = {
     // state: the refusal answers only an uploaded photo, so no arg reaches it
     const dialog = await upload(cardPhotoFile());
     await within(dialog).findByTestId("vcard-import-error");
+    await expect(within(dialog).getByRole("img")).toBeVisible();
+  },
+};
+
+export const PhotoFormatNotCarried: Story = {
+  render: () =>
+    drawer({
+      [PHOTO_ROUTE]: () =>
+        jsonResponse(
+          {
+            title: "Unprocessable Entity",
+            status: 422,
+            code: "validation_error",
+            detail: "the server's own words",
+            details: {
+              errors: [
+                {
+                  field: "file",
+                  code: "format_not_carried",
+                  message: "the server's own words",
+                },
+              ],
+            },
+          },
+          422,
+        ),
+    }),
+  play: async () => {
+    // state: the refusal answers only an uploaded photo, so no arg reaches it
+    const dialog = await upload(cardPhotoFile());
+    const words = await within(dialog).findByText(
+      en["vcardImport.photoRefused.formatNotCarried"],
+    );
+    await waitFor(() => expect(words).toBeVisible());
     await expect(within(dialog).getByRole("img")).toBeVisible();
   },
 };

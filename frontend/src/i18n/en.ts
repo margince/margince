@@ -8450,7 +8450,9 @@ export const en = {
   "vcardImport.photoRefused.tooLarge":
     "The photo is too large to read. Send a smaller photo.",
   "vcardImport.photoRefused.notReadable":
-    "The photo could not be read. Try a sharper photo of the cards. If no photo can be read, ask an admin to set up a model that reads images.",
+    "The photo could not be read. Try a sharper photo of the cards.",
+  "vcardImport.photoRefused.formatNotCarried":
+    "The AI model cannot read this photo’s format. Save the photo as JPEG, then upload that.",
   "vcardImport.photoRefused.tooManyCards":
     "The photo shows more than {max} cards. Photograph fewer cards at a time.",
   "vcardImport.photoRefused.noCards":
