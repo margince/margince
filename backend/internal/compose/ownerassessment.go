@@ -53,7 +53,7 @@ func ownerEvidence(e activities.MailEvidence) ownerInput {
 		p.Excerpt = p.Excerpt || p.EarlierQuotedText != earlier
 		rich.EarlierQuotedText = earlier
 	}
-	return ownerInput{canCite: e.CanCiteRequest(), Local: local, Disputed: disputed, Short: p, Full: rich}
+	return ownerInput{canCite: !rich.Excerpt && e.CanVerifyAct(), Local: local, Disputed: disputed, Short: p, Full: rich}
 }
 
 type ownerPass struct {
@@ -132,6 +132,9 @@ func (p *ownerPass) kind() string {
 }
 
 func (p *ownerPass) supportedActs() []activities.MailAct {
+	if p.clause == "" && p.input.canCite && p.input.Local.Flags["directQuestion"] {
+		p.clause = maileval.OwnerQuestion(p.authored)
+	}
 	if p.clause == "" && p.input.Local.Flags["followup"] {
 		p.clause = activities.OriginalMailClause(p.authored, maileval.OwnerFollowup(p.authored), mailPromise)
 	}
