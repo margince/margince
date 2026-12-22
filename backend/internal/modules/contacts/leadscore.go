@@ -61,10 +61,7 @@ type BehavioralSignal struct {
 	ActivityID ids.ActivityID
 }
 
-// ScoreFactor is one Explain-This-Score row. Points is the contribution
-// after readiness limits and before the rounding and clamping that produce the
-// stored score, so factors sum to LeadScoring.RawSum — never, on their
-// own, to the score itself.
+// Factors reconcile to RawSum, including adjustments at band boundaries.
 type ScoreFactor struct {
 	Factor            string           `json:"factor"`
 	Points            float64          `json:"points"`
@@ -155,7 +152,7 @@ func scoreReadiness(title string, intent SourceIntent, signals []BehavioralSigna
 	}
 	stage := strongestActivity(signals, now)
 	for _, f := range manual {
-		if strings.HasPrefix(f.Factor, buyerFactorPrefix) {
+		if isBuyerFactor(f.Factor) {
 			if f.SignalKind == "fact" {
 				stage = f
 			}
@@ -199,4 +196,12 @@ func readinessRange(floor float64) (float64, float64) {
 	default:
 		return floor, exchangeFloor - 1
 	}
+}
+
+func isBuyerFactor(factor string) bool {
+	return strings.HasPrefix(factor, buyerFactorPrefix)
+}
+
+func (l HomeLead) VerifiedBuyer() bool {
+	return l.ScoreReason != nil && isBuyerFactor(*l.ScoreReason) && l.ScoreOverrideReason == nil
 }

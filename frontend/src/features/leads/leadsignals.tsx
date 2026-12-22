@@ -74,25 +74,7 @@ const SIGNAL_KINDS: readonly SignalKind[] = ["fact", "assumption", "judgement"];
 
 const CONFIDENCE_LEVELS = ["0.5", "0.7", "0.9", "1"] as const;
 
-/**
- * What the wire carries when the rep never opens "More".
- *
- * `assumption`, not `fact`: the questions about fit ask what a rep believes about
- * an account, not what they can show. Recording an unqualified answer as a
- * verified fact would put a claim on the score that nobody made, and
- * `assumption` ("a working estimate") is the weakest thing the contract's
- * `LeadManualSignalKind` can say — the enum has no "unstated", so this is what
- * an unopened disclosure honestly means.
- *
- * Confidence stays NULL, which the contract allows and which is the only value
- * that claims nothing. Any number — 0.5 included — is a statement about
- * certainty, and a rep who was never asked made none. Points come from the
- * band alone (`leadManualFactorBands`), so a null confidence neither flatters
- * nor penalises the score.
- *
- * Change either default and every signal entered afterwards means something
- * different from the ones already stored, with nothing on the row to say so.
- */
+// Only an explicit choice can turn an estimate into verified buyer evidence.
 const DEFAULT_SIGNAL_KIND: SignalKind = "assumption";
 const CONFIDENCE_UNSTATED = "";
 
@@ -134,23 +116,6 @@ export function useManualSignals(id: string) {
   });
 }
 
-/**
- * LeadManualSignals is the human half of the score (S-E13.6, ADR-0105 §4):
- * a rep enters what capture cannot fetch — a traffic band, an employee
- * count, a budget hint — and it feeds the same transparent score, showing up
- * in the decomposition as its own factor, never blended into an
- * auto-captured one.
- *
- * Evidence quality
- * and confidence still reach the wire, because they are what makes a manual
- * signal auditable, but they sit behind "More" with the defaults above: a
- * form that opens by asking a rep to grade their own evidence is a form a rep
- * abandons.
- *
- * Read-only on a terminal lead, WITH the reason: the inputs a rep made are
- * part of why the lead was worked, and hiding them on a closed lead would
- * hide the fact the reader came for (STATE-4a).
- */
 export function LeadManualSignals({
   id,
   readOnlyReason,

@@ -3,14 +3,6 @@
 
 package contacts
 
-// Manual scoring input (S-E13.6, ADR-0105/A156): what a rep knows and
-// capture cannot fetch — a traffic band, an employee count, a budget hint.
-//
-// It feeds the same transparent weighted score as an auto-captured signal
-// and appears in the decomposition as its own human-provided factor, never
-// blended into a machine one. The written reason is mandatory: a scoring
-// input nobody can account for is the thing this feature exists to end.
-
 import (
 	"context"
 	"errors"
@@ -289,11 +281,6 @@ func leadManualFactors(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) ([]Sco
 		if err := rows.Scan(&factor, &band, &points, &f.SetBy, &f.SignalKind, &f.Reason); err != nil {
 			return nil, fmt.Errorf("scan manual signal: %w", err)
 		}
-		// Prefixed so a reader never mistakes a human's input for something
-		// the system observed — the two are shown apart (AC-S7a). The prefix
-		// says a human said it; the three columns beside it say WHICH human
-		// and how certain they were, which the same criterion asks for and
-		// which a reader deciding whether to trust the number needs.
 		f.Factor = "manual:" + factor
 		if factor == buyerEvidence {
 			f.Factor = buyerFactorPrefix + band

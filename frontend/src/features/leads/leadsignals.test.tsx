@@ -16,11 +16,6 @@ import { en as englishCopy } from "../../i18n/en";
 import { LeadManualSignals } from "./leadsignals";
 import { SIGNAL_CATALOG } from "./leadsignals.fixture";
 
-// The manual half of the lead score, asked as plain questions. What the
-// suite is here to hold is the wire: a rep who answers a question and presses
-// save must not have a claim about evidence quality or certainty recorded in
-// their name, and the provenance the contract requires must still arrive.
-
 type Write = { url: string; method: string; body: unknown };
 
 /** The factor a PUT body names, "" for anything that is not one of them. */
