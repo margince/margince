@@ -52332,6 +52332,8 @@ export interface components {
             readonly next_task_due_has_time?: boolean;
             /** @description The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader. */
             readonly next_task_due_intent?: components["schemas"]["IntentTime"];
+            /** @description When true, omit the score and its explanation from the screen. */
+            readonly score_hidden?: boolean;
             /** @description The highest-impact factor in the retained current score explanation, for a compact queue reason. */
             readonly score_reason?: string | null;
             /** @description The channel this lead arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older lead can show another value until the background correction reaches it. It never scores; use `origin` for where the lead came from. */
@@ -53234,14 +53236,15 @@ export interface components {
          */
         LeadScoreFactor: {
             /**
-             * @description The named factor: a fit term (`decision_maker_title`, `high_intent_source`,
+             * @description The named factor: a fit term (`decision_maker_title`, `department_lead_title`,
+             *     `manager_title`, `high_intent_source`,
              *     `low_intent_source`), a behavioral kind (`reply`, `meeting_held`,
              *     `meeting_booked`), or a human-provided one (`manual:<factor>`).
              */
             factor: string;
             /** @description Contribution after decay. May be negative (low_intent_source). */
             points: number;
-            /** @description The undecayed base for a behavioral factor, so a client can render `raw · 2^(−days/14)`. Null for a fit or manual factor, which do not decay. */
+            /** @description The undecayed points per event. Meeting points halve every 60 days and other activity points every 14 days. Null for a fit or manual factor, which do not decay. */
             base_points?: number | null;
             /** @description The activities behind a behavioral factor, re-read through the CALLER's scope (ADR-0105 §3). */
             source_activity_ids?: string[];
@@ -68637,6 +68640,12 @@ export interface components {
             /** @description Year of the last recorded activity in the reader’s time zone. */
             activity_year?: number;
             score: number;
+            /** @description When true, omit the score and its explanation from the screen. */
+            readonly score_hidden?: boolean;
+            /** @description The leading factor from the same score history as the lead list. */
+            readonly score_reason?: string;
+            /** @description The visible reason for a manually assigned score. */
+            readonly score_override_reason?: string;
             shared_email_precision?: components["schemas"]["OccurredPrecision"];
             /**
              * Format: date-time
@@ -68701,6 +68710,12 @@ export interface components {
             arrived_at: string;
             /** @description The lead score. The screen reads the band from it. */
             score: number;
+            /** @description When true, omit the score and its explanation from the screen. */
+            readonly score_hidden?: boolean;
+            /** @description The leading factor from the same score history as the lead list. */
+            readonly score_reason?: string;
+            /** @description The visible reason for a manually assigned score. */
+            readonly score_override_reason?: string;
             source: {
                 /** @description The channel the lead arrived by. */
                 channel: string;

@@ -221,6 +221,7 @@ func TestHomeReviewChangingZonesCannotRefillTheLast24Hours(t *testing.T) {
 	checkAdvice(t, re, at, hiddenAdvice, 1)
 	write("SELECT bump_home_access_version()")
 	readMail(at.Add(2*time.Minute), true)
+	checkWaitingPlanReuse(t, re.pool)
 	limit, ok := errors.AsType[*sellerday.RefreshLimit](scheduler.Refresh(seller, at))
 	if !ok || limit.RetryAfter != 7*time.Hour {
 		t.Fatalf("expected wait for first slot to leave the window, got %+v", limit)
@@ -273,4 +274,26 @@ func TestWebsitePitchLeavesPersonalWorklistAfterReview(t *testing.T) {
 		t.Fatalf("reviewed inquiry: %d %+v (%d calls)", status, page.Data, len(re.brain.Calls()))
 	}
 	check(0)
+}
+
+func checkWaitingPlanReuse(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	var reused bool
+	for _, conn := range pool.AcquireAllIdle(t.Context()) {
+		defer conn.Release()
+		var generic, custom, size int
+		err := conn.QueryRow(t.Context(), `SELECT coalesce(max(generic_plans),0), coalesce(sum(custom_plans),0), coalesce(max(octet_length(statement)),0)
+ FROM pg_prepared_statements WHERE statement LIKE '%SELECT waiting.*%' AND statement NOT LIKE '%pg_prepared_statements%'`, pgx.QueryExecModeExec).Scan(&generic, &custom, &size)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("waiting statement %d bytes, generic uses %d, custom uses %d", size, generic, custom)
+		if custom != 0 {
+			t.Errorf("waiting mail used %d custom plans", custom)
+		}
+		reused = reused || generic >= 2
+	}
+	if !reused {
+		t.Fatal("no connection reused the waiting plan across review checks")
+	}
 }

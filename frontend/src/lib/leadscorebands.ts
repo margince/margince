@@ -34,6 +34,8 @@ export const LEAD_HOT_MIN_SCORE = LEAD_SCORE_BANDS[0].value;
 // who the lead is, and what they did. Manual signals are neither.
 const FIT_FACTORS = new Set([
   "decision_maker_title",
+  "department_lead_title",
+  "manager_title",
   "high_intent_source",
   "low_intent_source",
 ]);

@@ -346,7 +346,7 @@ it("shows networking context and open leads without suggesting a purchase", asyn
     ),
   ).toEqual(["Director", "Network contact", "One"]);
   expect(screen.getByRole("link", { name: /Director/ })).toHaveTextContent(
-    "The recorded role is Director. Check the conversation",
+    en["lead.assessment.reviewWhy"],
   );
   for (const card of document.querySelectorAll("#home-leads .daily-lead-card"))
     expect(
@@ -395,53 +395,43 @@ it("keeps the vendor and waiting labels when a review mentions networking", asyn
   expect(screen.queryByText(en["daily.leads.reconnect"])).toBeNull();
 });
 
-it.each([
-  [15, false],
-  [20, false],
-  [15, true],
-] as const)(
-  "reads the reason on hover or focus and checks the saved total of %i",
-  async (score, focus) => {
+it.each([false, true])(
+  "explains the Home score without loading the record (keyboard %s)",
+  async (focus) => {
     const user = userEvent.setup();
     armHoverIntent();
-    const detail = vi.fn(() =>
-      jsonResponse({ id: "a", score, score_reason: "decision_maker_title" }),
-    );
-    stubApi({
-      "GET /home/deals": () =>
-        jsonResponse(
-          homeDeals([], [], {
-            leads: {
-              rows: [],
-              folded: {
-                count: 1,
-                entries: [{ id: "a", name: "Morgan", score: 15 }],
+    answer(
+      homeDeals([], [], {
+        leads: {
+          rows: [],
+          folded: {
+            count: 2,
+            entries: [
+              { id: "b", name: "Robin", score: 0, score_hidden: true },
+              {
+                id: "a",
+                name: "Morgan",
+                score: 15,
+                score_reason: "decision_maker_title",
               },
-            },
-          }),
-        ),
-      "GET /leads/a": detail,
-    });
+            ],
+          },
+        },
+      }),
+    );
     renderHome();
-    const ring = await screen.findByRole("img", { name: /Potential 15/ });
-    expect(detail).not.toHaveBeenCalled();
-    expect(ring).toHaveAccessibleName("Potential 15/100");
+    const label = "Potential 15/100 · Fit · Decision-maker title";
+    const ring = await screen.findByRole("img", { name: label });
+    expect(
+      within(screen.getByRole("link", { name: /Robin/ })).queryByRole("img"),
+    ).toBeNull();
     if (focus) {
       const link = screen.getByRole("link", { name: /Morgan/ });
       act(() => link.focus());
-      expect(
-        await within(link).findByText(/Decision-maker title/, {
-          selector: '[role="status"]',
-        }),
-      ).toBeVisible();
-      expect(detail).toHaveBeenCalled();
-      return;
+      expect(within(link).getByRole("status")).toHaveTextContent(label);
+    } else {
+      await user.hover(ring);
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(label);
     }
-    await user.hover(ring);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      score === 15
-        ? "Potential 15/100 · Fit · Decision-maker title"
-        : "Potential 15/100 · Score details unavailable",
-    );
   },
 );

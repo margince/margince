@@ -75,13 +75,14 @@ it("shows a late first reply as overdue and a running one as time left", async (
 
 it("marks an unassigned lead and offers the two take buttons", async () => {
   stubApi({
-    "GET /leads/a": () =>
-      jsonResponse({ ...leadRow("a"), score_reason: "decision_maker_title" }),
-    "GET /leads/b": () => jsonResponse(leadRow("b")),
     "GET /home/deals": () =>
       jsonResponse(
         homeWith(
-          leadRow("a", { name: "Pool Lead", unassigned: true }),
+          leadRow("a", {
+            name: "Pool Lead",
+            unassigned: true,
+            score_reason: "decision_maker_title",
+          }),
           leadRow("b", {
             name: "Phone Lead",
             unassigned: true,
@@ -197,7 +198,7 @@ it("folds the leads that owe nothing today into one line", async () => {
       ),
   });
   render(<BriefScreen />);
-  const line = await screen.findByText(/3 more leads, next due/);
+  const line = await screen.findByText(/3 leads, next due/);
   // The folded leads stay one press away, on the paper's Leads page.
   expect(
     within(line.closest("section") ?? document.body).getByRole("button", {
@@ -248,12 +249,15 @@ it("keeps dormant leads out of the work count and links to the seller's list", a
   stubApi({ "GET /home/deals": () => jsonResponse(day) });
   render(<BriefScreen />);
   const dormant = await screen.findByRole("link", { name: "4 dormant leads" });
+  expect(dormant.parentElement).toHaveTextContent(
+    "7 open leads on Home · 4 dormant leads",
+  );
   const params = new URLSearchParams(
     dormant.getAttribute("href")?.split("?")[1],
   );
   expect(params.get("status")).toBe("dormant");
   expect(params.get("owner_id")).toBe("00000000-0000-4000-8000-000000000001");
-  expect(screen.getByText("2 more leads, nothing due")).toBeTruthy();
+  expect(screen.getByText("2 leads, nothing due")).toBeTruthy();
   expect(screen.getByText(en["lead.assessment.automatic"])).toBeTruthy();
   expect(screen.getByText("The buyer is away until Monday.")).toBeTruthy();
   expect(screen.queryByText(/overdue by/)).toBeNull();

@@ -196,6 +196,7 @@ func operationalMux(srv Server, pool *pgxpool.Pool, log *slog.Logger, identitySv
 			backfillFleetSection(backfillFleetReader(pool)),
 			threadBacklogSection(threadBacklogReader(pool)),
 			holderReviewSection(pool),
+			personalReviewSection(pool),
 			notRightSection(pool),
 		),
 	})))
