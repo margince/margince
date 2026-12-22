@@ -222,7 +222,7 @@ one that does stays plain, held by the reviewer in the sense its row gives.
 | Daily digest | Bản tin sáng | `bản tóm tắt buổi sáng`, `briefing` |
 | Meeting brief | bản tóm tắt trước cuộc họp; its title is Tóm tắt trước cuộc họp | `bản chuẩn bị`, `bản tóm tắt cuộc họp`, which reads as minutes written after the meeting |
 | Approvals surface; approve | Phê duyệt; duyệt, đã duyệt | `chấp thuận` |
-| Review (look again before acting) | xem lại; weekly review tổng kết tuần; outcome review đánh giá | rà soát for this sense (a review by the legal team, in the Legal review feature and its records, is rà soát pháp lý) |
+| Review (look again before acting) | xem lại; weekly review tổng kết tuần; outcome review đánh giá; a review by the legal team (the Legal review feature and its records) rà soát pháp lý (rà soát alone once that context is set) | rà soát for any other review (a legal review keeps it) |
 | Snooze | tạm hoãn (Not now / set aside = gác lại, Để sau) | |
 | A classifier's result | kết quả, lần kiểm tra | `phán quyết`, `verdict` |
 | Capture intake step | kiểm tra đầu vào | `admission check` |
