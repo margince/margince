@@ -4,6 +4,7 @@
 package homereview
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"testing"
@@ -71,6 +72,37 @@ func TestReusedLeadAdviceStaysHiddenOnceTheMailItReadIsNarrowed(t *testing.T) {
 	day2, err := Prepare(tomorrow, start.AddDate(0, 0, 1))
 	if err != nil || !day2.NeedsModel() {
 		t.Fatalf("reused a tool proof across a change of aliases: %v", err)
+	}
+	tomorrow.Facts = first.Facts
+	next := start.AddDate(0, 0, 1)
+	for _, visible := range []bool{false, true} {
+		checked := tomorrow.VerifyLeadReads(t.Context(), next, func(_ context.Context, at time.Time, in Input) func([]ReadProof) bool {
+			review, err := Prepare(in, at)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return func(reads []ReadProof) bool {
+				id, ok := review.Record(reads[0].Ref)
+				if !ok || id != mail.String() {
+					t.Fatal("verification lost the record behind the alias")
+				}
+				return visible
+			}
+		})
+		follow, err := Prepare(checked, next)
+		if err != nil || (len(follow.reused) == 1) != visible {
+			t.Fatalf("lead reuse after tool verification %t: %v", visible, err)
+		}
+		if visible {
+			result, err := follow.Accept(json.RawMessage(fmt.Sprintf(`{"first":"","decisions":[{"id":%q,"action":"routine","why":"Wait for the reply."}]}`, factLabel(t, follow, sentKind))))
+			if err != nil || !result.UsedTools || len(result.Reads) != 1 || result.Reads[0] != run1.Reads[0] || !result.ActivitySources[mail.String()] {
+				t.Fatalf("lost next-day read proof: %+v, %v", result, err)
+			}
+			checked.Prior = &result
+			if checked.CanDisplay(next, func([]ReadProof) bool { return false }) {
+				t.Fatal("showed withdrawn mail")
+			}
+		}
 	}
 	mailVisible := func([]ReadProof) bool { return false }
 	restored := second

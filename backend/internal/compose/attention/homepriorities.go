@@ -56,7 +56,9 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 			p.Review.Coverage = crmcontracts.HomeReviewCoveragePartial
 			continue
 		}
-		if action == crmcontracts.HomeDecisionActionSkip {
+		if strings.HasPrefix(d.ID, "lead:") {
+			d.Why = d.LeadReason()
+		} else if action == crmcontracts.HomeDecisionActionSkip {
 			d.Why = ""
 		}
 		if strings.HasPrefix(d.ID, "deal:") && d.Evidence != "" {
@@ -66,8 +68,12 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 		}
 		decision := crmcontracts.HomeDecision{Obligation: d.ID, Action: action, Why: d.Why}
 		decision.LeadIntent, decision.SuggestDeal = LeadAdvice(d)
+		decision.LeadEngagement = leadEngagement(d)
 		if actionable(decision) {
 			decision.Headline = priorityHeadline(d.Why)
+			if step := strings.TrimSpace(d.NextStep); step != "" && utf8.RuneCountInString(step) <= 72 {
+				decision.Headline = &step
+			}
 			if d.ID == result.First {
 				p.Review.First = &result.First
 			}

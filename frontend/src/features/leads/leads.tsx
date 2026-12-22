@@ -139,7 +139,7 @@ function LeadRecord({
   // filter has narrowed. A gap that said "your move" because the reader had
   // hidden emails would be false.
   const threadQuery = useRecordTimeline("lead", id);
-  const [openEmail, setOpenEmail] = useOpenEmail();
+  const [openEmail, setOpenEmail, emailFocus] = useOpenEmail();
   const [briefedMeeting, openBrief] = useBriefedMeeting();
   const [pressed, setPressed] = useState<"qualify" | "disqualify" | null>(null);
   const reviewDeal = useDealReviewHref(lead);
@@ -319,6 +319,7 @@ function LeadRecord({
       <OpenEmailDrawer
         activityId={openEmail}
         zone={readerZone}
+        focus={emailFocus}
         onClose={() => setOpenEmail(null)}
       />
       {/* The contact page's meeting brief, opened by the same address. */}

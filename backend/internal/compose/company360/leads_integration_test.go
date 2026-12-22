@@ -23,7 +23,7 @@ import (
 func TestCompanyLeadsUseConfirmedLinksAndKeepTheReadersScope(t *testing.T) {
 	t.Parallel()
 	e := recordfixture.Setup(t)
-	e.Contacts.WithLeadReview(sellerday.LeadReviewTx)
+	e.Contacts.WithLeadReview(sellerday.LeadReviewTx, sellerday.LeadOrderTx)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Company from leads", &e.Rep1))
 	other := ids.From[ids.CompanyKind](e.SeedCompany(t, "Another company", &e.Rep1))
 	for i := range 7 {

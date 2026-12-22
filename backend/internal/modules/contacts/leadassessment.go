@@ -20,23 +20,25 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
+type leadOrderFunc func(context.Context, pgx.Tx, ids.UUID, time.Time) ([]ids.UUID, error)
+
 type leadReviewFunc func(context.Context, pgx.Tx, []crmcontracts.Lead) error
 
 // WithLeadReview adds personal advice to visible leads within the read transaction.
-func (s *Store) WithLeadReview(read leadReviewFunc) *Store {
-	s.leadReview = read
+func (s *Store) WithLeadReview(read leadReviewFunc, order leadOrderFunc) *Store {
+	s.leadReview, s.leadOrder = read, order
 	return s
 }
 
 // WithLeadReview shares the reader’s assessment with tool callers.
-func (p *Provider) WithLeadReview(read leadReviewFunc) *Provider {
-	p.store.WithLeadReview(read)
+func (p *Provider) WithLeadReview(read leadReviewFunc, order leadOrderFunc) *Provider {
+	p.store.WithLeadReview(read, order)
 	return p
 }
 
 // WithLeadReview shares the reader’s assessment with HTTP callers.
-func (h Handlers) WithLeadReview(read leadReviewFunc) Handlers {
-	h.store.WithLeadReview(read)
+func (h Handlers) WithLeadReview(read leadReviewFunc, order leadOrderFunc) Handlers {
+	h.store.WithLeadReview(read, order)
 	return h
 }
 
@@ -82,7 +84,7 @@ func leadFlowSQL(ctx context.Context) string {
 	return `CASE
  WHEN lead.colleague_test_at IS NOT NULL THEN ` + unknown + `
  WHEN lead.source='webform' OR lead.origin IN ('website','referral','partner') THEN 'inbound'
- WHEN lead.origin IN ('cold_outreach','linkedin') OR ` + importedLead + ` THEN 'outbound'
+ WHEN lead.origin IN ('cold_outreach','linkedin') THEN 'outbound'
  ELSE ` + first + ` END`
 }
 

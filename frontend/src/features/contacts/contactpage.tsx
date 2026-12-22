@@ -110,7 +110,7 @@ export function ContactPageV2({
   // Which message the drawer is showing. One drawer over the record, owned by
   // the page: the timeline and the rail both open into it, so a citation in
   // the aside and a row in the body lead to the same place.
-  const [openEmail, setOpenEmail] = useOpenEmail();
+  const [openEmail, setOpenEmail, emailFocus] = useOpenEmail();
   const t = useT();
   const readerZone = useViewerZone();
   const record = useQuery(contactQuery(id));
@@ -375,6 +375,7 @@ export function ContactPageV2({
             <OpenEmailDrawer
               activityId={openEmail}
               zone={readerZone}
+              focus={emailFocus}
               onClose={() => setOpenEmail(null)}
             />
             <ContactMailDrawer
