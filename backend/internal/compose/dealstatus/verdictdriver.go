@@ -257,8 +257,7 @@ func overdueTasks(f facts) (call, bool) {
 
 // youngDealDays is how long a new deal goes before a missing exchange, next
 // step or second contact counts against it. Reps open a deal on the day they
-// hear of it, so a call of drifting in its first days is a call on nothing and
-// teaches them to read past the word.
+// hear of it, so a drifting call in its first days rests on nothing.
 const youngDealDays = 3
 
 // young says the deal was opened in the last youngDealDays calendar days. A

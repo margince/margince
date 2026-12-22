@@ -124,8 +124,7 @@ export function ForecastAnswer({
   const call = readings.current_call;
   const sentence = answerSentence(readings, money, t);
   // A scope with deals and nothing due in the period reads €0 everywhere. The
-  // usual cause is open deals with no expected close date, which no period
-  // counts, so the page says so instead of leaving a manager with a bare zero.
+  // usual cause is open deals with no expected close date: no period counts them.
   const nothingDue =
     readings.scope_holds_deals === true && readings.eligible_count === 0 ? (
       <p className="t-caption">{t("forecast.nothingDue")}</p>

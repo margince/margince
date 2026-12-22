@@ -80,10 +80,9 @@ export function PasswordSettingRow({
   description,
   forced = false,
 }: Readonly<{
-  // A sign-in on a password an operator chose. The form is the only thing the
-  // reader can do there, so it opens straight away. The warning stays: an
-  // operator can force a change on an account that already has sessions, grants
-  // and passports, and the change ends every one of them.
+  // A sign-in on a password an operator chose. The form opens at once, because
+  // it is all the reader can do there. The warning stays: the account may
+  // already have sessions, grants and passports, and the change ends them.
   forced?: boolean;
   // Called after a successful change. The settings page needs nothing — the
   // confirmation on the row is the whole outcome there. A caller that sent the

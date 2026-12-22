@@ -217,8 +217,7 @@ export function ConversationWorkbench({
   const { locale } = useLocale();
   // A member's journey reads no site and runs no research, so its band names
   // neither: the status and the chip would describe the administrator's setup.
-  // Nor does a journey whose model step was skipped: "Ready to research" and a
-  // chip waiting for the first model call promise research that cannot run.
+  // Nor does a journey whose model step was skipped: it can run no research.
   const setup = useInstallationSetup(!railState.memberPath);
   const showsRuntime = !railState.memberPath && !modelUnbound(setup.data);
   const configured = useConfiguredModel(showsRuntime);

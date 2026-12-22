@@ -300,8 +300,8 @@ export function LeadDialogs({
   lead: Lead;
   dialog: "qualify" | "disqualify" | null;
   onClose: () => void;
-  // The sentence for the page, and the deal it opened when it opened one and
-  // the reader is still on the lead's page to be taken there.
+  // The sentence for the page, and the deal to take the reader to. No deal
+  // comes when none was opened or the reader has already left the page.
   onQualified: (done: ReactNode, dealId?: string) => void;
 }>) {
   const t = useT();

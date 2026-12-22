@@ -13,9 +13,8 @@ import "../../components/auth-core.css";
 // lands in the same refusal.
 //
 // This stands at the boundary instead, carrying the same card the settings page
-// uses. One implementation of "change your password", reached two ways. Only
-// two things differ here: the form opens at once, since it is the one thing to
-// do, and it does not warn about other sessions, since there are none.
+// uses. One implementation of "change your password", reached two ways. Here
+// the form opens at once, because it is the one thing to do.
 export function ForcedPasswordChangeScreen({
   onChanged,
 }: Readonly<{ onChanged: () => void }>) {

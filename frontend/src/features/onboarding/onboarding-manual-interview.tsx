@@ -27,10 +27,8 @@ type ManualQuestion = Readonly<{
   hint: MessageKey;
 }>;
 
-// The legal block in the order the register reads: name, form, address, court,
-// number, then the VAT ID alone. Each fact is asked once, so the register
-// number is not asked again inside a combined "register and VAT" question,
-// and the brand name comes last, offered from the legal name.
+// The legal block in the order the register reads, each fact asked once. The
+// brand name comes last, because it is offered from the legal name.
 const MANUAL_QUESTIONS: readonly ManualQuestion[] = [
   {
     field: "legal_name",
