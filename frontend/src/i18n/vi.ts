@@ -27426,6 +27426,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.refresh.grant": "Mở Xem quyền truy cập trong phần Tài khoản ở Cài đặt.",
   "home.refresh.failed":
     "Chưa thể xác nhận yêu cầu. Hãy kiểm tra Trang chủ sau vài phút.",
+  "home.meta.retry": "Đang chờ AI đánh giá · Lượt tiếp theo từ {time}",
   "home.meta.prepared": "Chuẩn bị lúc {time}",
   "daily.priority.undelivered": "Một email về {name} chưa được chuyển đến.",
   "daily.deals.emptyNote":

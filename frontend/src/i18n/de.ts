@@ -28192,6 +28192,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Öffne in den Einstellungen unter Konto „Zugriff prüfen“.",
   "home.refresh.failed":
     "Die Anfrage konnte nicht bestätigt werden. Schau in ein paar Minuten wieder nach.",
+  "home.meta.retry": "KI-Prüfung pausiert · Nächster Termin ab {time}",
   "home.meta.prepared": "Vorbereitet um {time}",
   "daily.priority.undelivered": "Eine Mail zu {name} wurde nicht zugestellt.",
   "daily.deals.emptyNote":

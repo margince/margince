@@ -149,17 +149,14 @@ func (in Input) CanDisplay(now time.Time, verify func([]ReadProof) bool) bool {
 	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) {
 		return false
 	}
-	if !p.UsedTools {
-		return len(p.Reads) == 0
-	}
-	return len(p.Reads) > 0 && verify != nil && verify(p.Reads)
+	return p.replayable() && (!p.UsedTools || (verify != nil && verify(p.Reads)))
 }
 
 // CanPublish tolerates one missing deal brief, and any mail that asks for
 // nothing, alongside useful work.
 // Advice can draw on the whole portfolio, so never splice in stale prose.
 func (in Input) CanPublish(result Result) bool {
-	if result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
+	if !result.replayable() || result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
 		return false
 	}
 	if len(result.Decisions) == 0 {

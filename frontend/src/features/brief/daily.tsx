@@ -401,14 +401,17 @@ function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const at = data.review?.as_of;
-  if (!at || data.review?.coverage === "unavailable") return null;
+  const review = data.review;
+  if (!review || review.coverage === "unavailable") return null;
+  const waiting = review.coverage === "pending" && !review.as_of;
+  const at = waiting ? review.next_review : review.as_of;
+  if (!at || (waiting && !(Date.parse(at) > now))) return null;
   const today =
     calendarDay(new Date(now), zone) === calendarDay(new Date(at), zone);
   const clock = formatTimeOfDay(at, locale, zone);
   return (
     <span>
-      {t("home.meta.prepared", {
+      {t(waiting ? "home.meta.retry" : "home.meta.prepared", {
         time: today
           ? clock
           : [formatDayMonth(at, locale, zone), clock].join(" · "),

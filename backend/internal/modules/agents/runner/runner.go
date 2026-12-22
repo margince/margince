@@ -369,11 +369,16 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 
 func (r *Runner) applyStep(ctx context.Context, job Job, win *window, acc Result, step modelStep, meta Meta, resp model.Response) (Result, bool) {
 	out, err := r.invokePermitted(ctx, job, step.Tool, step.Args)
-	if job.Home != nil && err == nil {
-		if len(out) > 16000 || requestTokens(win.system, win.schema, win.msgs)+len(out)/estimatedBytesPerToken+256 > HomeInputLimit {
-			out = json.RawMessage(`{"omitted":"record too large to inspect, treat as unknown"}`)
+	if job.Home != nil {
+		// No record text or tool error may reach the model without a replayable read.
+		if err != nil || len(out) > 16000 || requestTokens(win.system, win.schema, win.msgs)+len(out)/estimatedBytesPerToken+256 > HomeInputLimit {
+			return refuseHomeRead(acc, win, step, meta, resp), false
 		}
+		before := len(job.Home.Reads)
 		out = json.RawMessage(job.Home.Observation(step.Args, out))
+		if len(job.Home.Reads) != before+1 {
+			return r.degradeFromCause(acc, job, reasonInvalidHomeReview, errors.New("unverified review read")), true
+		}
 	}
 	if staged, ok := errors.AsType[*workflow.StagedApprovalError](err); ok {
 		if !staged.AlreadyApproved {

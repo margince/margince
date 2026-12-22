@@ -4943,6 +4943,7 @@
   "home.refresh.wait": "Cập nhật sau {minutes} phút",
   "home.refresh.grant": "Mở Xem quyền truy cập trong phần Tài khoản ở Cài đặt.",
   "home.refresh.failed": "Chưa thể xác nhận yêu cầu. Hãy kiểm tra Trang chủ sau vài phút.",
+  "home.meta.retry": "Đang chờ AI đánh giá · Lượt tiếp theo từ {time}",
   "home.meta.prepared": "Chuẩn bị lúc {time}",
   "daily.priority.undelivered": "Một email về {name} chưa được chuyển đến.",
   "daily.deals.emptyNote": "Thêm một deal để theo dõi giá trị và bước tiếp theo.",

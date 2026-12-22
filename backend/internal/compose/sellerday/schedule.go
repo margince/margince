@@ -395,7 +395,9 @@ func (s Scheduler) verifyAfterChange(ctx context.Context, prior reviewStamp, loc
 		return reviewStamp{}, err
 	}
 	current.Prior = &result
-	if !current.Unchanged(local, s.ReadCheck(ctx, local, current)) {
+	// A partial answer cannot replace a later review. It can still finish
+	// its own publication if the same input and all reads pass again.
+	if !result.Next.After(local) || !current.CanPublish(result) || !current.CanDisplay(local, s.ReadCheck(ctx, local, current)) {
 		return reviewStamp{}, apperrors.ErrConflict
 	}
 	return fresh, nil

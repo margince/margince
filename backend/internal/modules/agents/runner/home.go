@@ -173,7 +173,7 @@ func (job Job) resolveRecord(step modelStep, steps int) (modelStep, error) {
 		return modelStep{}, errors.New("return a final assessment")
 	}
 	var args map[string]string
-	if json.Unmarshal(step.Args, &args) != nil {
+	if json.Unmarshal(step.Args, &args) != nil || len(args) != 2 || args["record_type"] == "" {
 		return modelStep{}, errors.New("expected a record reference")
 	}
 	id, ok := job.Home.Record(args["id"])
@@ -191,7 +191,7 @@ func (job Job) resolveRecord(step modelStep, steps int) (modelStep, error) {
 
 // VerifyHomeReads replays only the record reads, including links learned in an earlier turn.
 func (r *Runner) VerifyHomeReads(ctx context.Context, job Job, reads []homereview.ReadProof) bool {
-	if len(reads) == 0 || len(reads) >= job.Budget.MaxSteps || job.Home == nil {
+	if len(reads) == 0 || len(reads) > homereview.MaxReadProofs || len(reads) >= job.Budget.MaxSteps || job.Home == nil {
 		return false
 	}
 	for i, read := range reads {
@@ -220,4 +220,10 @@ func (job Job) homeSchema() string {
 		return homeFinal
 	}
 	return strings.Replace(homeFinal, leadFields, "", 1)
+}
+
+func refuseHomeRead(acc Result, win *window, step modelStep, meta Meta, resp model.Response) Result {
+	const missing = "Record unavailable. Treat it as unknown."
+	acc.Steps = append(acc.Steps, observeRefusal(win, step, missing, errors.New(missing), meta, resp))
+	return acc
 }

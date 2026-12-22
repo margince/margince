@@ -87,14 +87,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if res.Outcome != runner.OutcomeCompleted {
 		return review.Empty(), errors.New("personal review could not finish")
 	}
-	// The publisher checks the final snapshot under lock, including tool reads
-	// if a concurrent change requires verification.
-	out, err := review.Accept(res.Final)
-	if len(review.Reads) != len(res.Steps) || len(out.Reads) >= job.Budget.MaxSteps {
-		out.UsedTools, out.Reads = true, nil
-		out.ActivitySources = nil
-	}
-	return out, err
+	return review.Accept(res.Final)
 }
 
 func (s *RunnerService) sellerDay() sellerday.Scheduler {
