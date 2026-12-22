@@ -33,7 +33,7 @@ func SeatMayHoldPrivateWorkTx(ctx context.Context, tx pgx.Tx, source ids.UUID, p
 	row := arg(source)
 	query := fmt.Sprintf(`SELECT EXISTS (SELECT 1 FROM activity a
 		 WHERE a.id = $%d AND a.archived_at IS NULL AND %s AND %s AND %s)`,
-		row, ActivityAvailableClause("a"), activityAttendanceArm(holder, "a", arg), activityAudienceArm(holder, "a", arg))
+		row, ActivityReadableClause("a"), activityAttendanceArm(holder, "a", arg), activityAudienceArm(holder, "a", arg))
 	var may bool
 	if err := tx.QueryRow(ctx, query, args...).Scan(&may); err != nil {
 		return false, fmt.Errorf("auth: reading whether a colleague may hold work from private mail: %w", err)

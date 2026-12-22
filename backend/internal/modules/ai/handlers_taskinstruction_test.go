@@ -31,6 +31,7 @@ func putInstruction(task, body string) *httptest.ResponseRecorder {
 func TestSaveRefusesBeforeTouchingTheDatabase(t *testing.T) {
 	for name, c := range map[string]struct{ task, body string }{
 		"absent key":   {"mail_assessment", `{}`},
+		"null text":    {"mail_assessment", `{"instruction":null}`},
 		"unknown task": {"summarize", `{"instruction":"x"}`},
 		"unknown kind": {"mail_assessment", `{"instruction":"x","count_as_business":["gossip"]}`},
 		"too long":     {"mail_assessment", `{"instruction":"` + strings.Repeat("a", InstructionMaxRunes+1) + `"}`},
@@ -71,7 +72,9 @@ func TestTheWireNamesTheConfigurationInUse(t *testing.T) {
 	if core.Configuration != CoreConfiguration || len(core.CountAsBusiness) != 0 || core.CountAsBusiness == nil {
 		t.Fatalf("core wire %+v", core)
 	}
-	own := instructionWire(TaskMailAssessment, SavedInstruction{Instruction: Instruction{Text: "flag budgets", CountAsBusiness: []string{"cold"}}})
+	var saved SavedInstruction
+	saved.Instruction = Instruction{Text: "flag budgets", CountAsBusiness: []string{"cold"}}
+	own := instructionWire(TaskMailAssessment, saved)
 	if own.Configuration == CoreConfiguration || own.Instruction != "flag budgets" || len(own.Layers) != 2 {
 		t.Fatalf("own wire %+v", own)
 	}

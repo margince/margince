@@ -45,7 +45,7 @@ func answerLater(row, inbound, until string) string {
 func offThreadAnswerArms(inbound, until string) []answerArm {
 	later := func(row string) string { return answerLater(row, inbound, until) }
 	everyoneReads := func(row string) string {
-		return row + `.restricted_at IS NULL` + auth.AudienceWorkspaceOnly(row)
+		return row + `.restricted_at IS NULL AND ` + row + `.hidden_at IS NULL` + auth.AudienceWorkspaceOnly(row)
 	}
 	sameSubject := NormalisedSubjectSQL(inbound+".subject") + ` <> ''
 	    AND ` + NormalisedSubjectSQL("answer_mail.subject") + ` = ` + NormalisedSubjectSQL(inbound+".subject")
@@ -105,7 +105,7 @@ func offThreadAnswerArms(inbound, until string) []answerArm {
 
 // Explicit columns keep custom activity fields out of the lateral row shape.
 const answerMailColumns = `answer_mail.internal_mail_authorization, answer_mail.thread_key, answer_mail.id, answer_mail.kind, answer_mail.channel_provider,
-	answer_mail.direction, answer_mail.counterparty_outbound_attested, answer_mail.restricted_at,
+	answer_mail.direction, answer_mail.counterparty_outbound_attested, answer_mail.restricted_at, answer_mail.hidden_at,
 	answer_mail.audience, answer_mail.source_activity_id, answer_mail.source_system, answer_mail.source_id, answer_mail.archived_at,
 	answer_mail.occurred_at, answer_mail.occurred_precision, answer_mail.subject`
 

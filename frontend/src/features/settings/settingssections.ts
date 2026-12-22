@@ -143,6 +143,7 @@ export const SETTINGS_SECTIONS = {
       "connectionOutcomes.title",
       "senders.title",
       "heldThreads.title",
+      "hiddenMail.title",
       "linkedinReach.title",
     ],
   },

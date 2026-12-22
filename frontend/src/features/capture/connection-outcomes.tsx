@@ -32,11 +32,12 @@ import { AwaitingContacts, useAwaitingDecision } from "./capture-awaiting";
 import { useSenders } from "./capture-senders";
 import { HeldThreads, useHeldThreads } from "./held-threads";
 import { heldTotal } from "./held-threads.counts";
+import { HiddenMail } from "./hidden-mail";
 
 // One row per list the mailboxes and LinkedIn import produced. Each list is
 // long and read rarely, so the row says how much there is and opens a drawer.
 
-type Outcome = "senders" | "waiting" | "held" | "reach";
+type Outcome = "senders" | "waiting" | "held" | "hidden" | "reach";
 
 export function ConnectionOutcomesCard() {
   const t = useT();
@@ -66,6 +67,7 @@ export function ConnectionOutcomesCard() {
     senders: senders.data?.total ?? senders.data?.data.length,
     waiting: waitingCount,
     held: held.data?.pages[0] && heldTotal(held.data.pages[0]),
+    hidden: undefined,
     reach: reachCount,
   };
   // A list emptied in the drawer, or about to re-read, may take its row's View
@@ -121,6 +123,22 @@ export function ConnectionOutcomesCard() {
           viewId={viewId("held")}
           onView={() => setOpen("held")}
         />
+        <SettingRow
+          label={t("hiddenMail.title")}
+          description={t("hiddenMail.sub")}
+          control={
+            <Button
+              id={viewId("hidden")}
+              aria-haspopup="dialog"
+              aria-label={t("connectionOutcomes.viewNamed", {
+                name: t("hiddenMail.title"),
+              })}
+              onClick={() => setOpen("hidden")}
+            >
+              {t("connectionOutcomes.view")}
+            </Button>
+          }
+        />
         <OutcomeRow
           label={t("linkedinReach.title")}
           description={reachNote ?? t("linkedinReach.sub")}
@@ -160,6 +178,15 @@ export function ConnectionOutcomesCard() {
           returnFocusTo={backTo("held")}
         >
           <HeldThreads />
+        </OutcomeDrawer>
+      )}
+      {open === "hidden" && (
+        <OutcomeDrawer
+          title={t("hiddenMail.title")}
+          onClose={close}
+          returnFocusTo={backTo("hidden")}
+        >
+          <HiddenMail />
         </OutcomeDrawer>
       )}
       {open === "reach" && reach.data && (

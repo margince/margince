@@ -157,7 +157,12 @@ func (p *ownerPass) supportedActs() []activities.MailAct {
 // and lifecycle checks own the final decision even after a second opinion.
 func (p *ownerPass) assessment(s activities.MailSnapshot, r maileval.Ranking, now time.Time) mailResult {
 	v := mailVote{Choice: ownerWorkLabel}
+	// The reader's own notes settled this as not work. The action answer and the local fallback no longer reopen it.
+	settled := p.input.Local.Guided && r.Work == mailActionNo && r.Protection == mailActionNo && !s.Evidence.PartialMail() && s.Evidence.Wrapper == ""
 	switch {
+	case settled:
+		v.Choice = mailNoise
+		return decideMailWork(s, v, now)
 	case r.Work == mailActionYes, p.input.Local.LocalWork:
 	case r.Work == mailActionNo && r.Protection == mailActionNo && r.ActionCandidate == mailActionNo && !s.Evidence.PartialMail() && s.Evidence.Wrapper == "":
 		v.Choice = mailNoise

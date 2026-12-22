@@ -70,7 +70,7 @@ func TestTwoReadersGetDifferentDecisionsForTheSameMail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if first.Assessment.Work != "work" || second.Assessment.Work == "work" {
+	if first.Assessment.Work != "work" || second.Assessment.Work != mailNoise {
 		t.Fatalf("core alone judged %q and the guided reader %q", first.Assessment.Work, second.Assessment.Work)
 	}
 }
@@ -122,7 +122,7 @@ func TestReviewPromptKeepsItsSafetyTextAndAddsOnlyTheFixedRule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasSuffix(layered.System, ai.GuidanceReviewRule) || strings.HasSuffix(core.System, ai.GuidanceReviewRule) || strings.Contains(layered.System, "budget") {
+	if !strings.HasPrefix(layered.System, ownerContextualTask+ownerContextualRule) || !strings.HasPrefix(core.System, ownerContextualTask+ownerContextualRule) || !strings.HasSuffix(layered.System, ai.GuidanceReviewRule) || len(layered.System) != len(core.System)+len(ai.GuidanceReviewRule) || strings.HasSuffix(core.System, ai.GuidanceReviewRule) || strings.Contains(layered.System, "budget") {
 		t.Fatal("the system text must end in the one fixed rule only for a guided reader, with the member's words only in the fenced evidence")
 	}
 	if !strings.Contains(layered.Messages[0].Content, "budget") {

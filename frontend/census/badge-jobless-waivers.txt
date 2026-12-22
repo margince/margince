@@ -77,7 +77,7 @@ src/design-system/stageladder.bars.tsx 1
 src/design-system/statcard.stories.tsx 1
 src/design-system/statstrip.stories.tsx 1
 src/design-system/timelinechat.tsx 3
-src/design-system/timelineentry.tsx 7
+src/design-system/timelineentry.tsx 6
 src/design-system/timelinethread.tsx 1
 src/design-system/trajectorychart.tsx 1
 src/design-system/transcriptread.tsx 1

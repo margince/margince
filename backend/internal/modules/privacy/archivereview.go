@@ -143,7 +143,7 @@ func (e *Eraser) ListArchivedActivities(ctx context.Context, f ArchiveFilter) (A
 		var args []any
 		arg := func(v any) int { args = append(args, v); return len(args) }
 		kept := activityKeptReasonSQL(arg(floorCurrent), arg(floorCarried))
-		readable, err := auth.ActivityContentClause(ctx, "a", arg)
+		readable, err := auth.ActivityHiddenContentClause(ctx, "a", arg)
 		if err != nil {
 			return err
 		}
@@ -209,7 +209,7 @@ func (e *Eraser) ListArchivedActivities(ctx context.Context, f ArchiveFilter) (A
 // all-scope reader too. A colleague's unpromoted captured contact is private
 // even to an admin, and so is mail linked only to it.
 func archiveReachSQL(ctx context.Context, arg func(any) int) (string, error) {
-	discover, err := auth.ActivityDiscoverClause(ctx, "a", arg)
+	discover, err := auth.ActivityRetentionDiscoverClause(ctx, "a", arg)
 	if err != nil {
 		return "", err
 	}
@@ -357,7 +357,7 @@ func (e *Eraser) deleteArchivedActivity(ctx context.Context, id ids.UUID) (strin
 // record from everyone, so a restricted one answers kept by law instead, as
 // the controller's pin answers it.
 func archiveTarget(ctx context.Context, tx pgx.Tx, id ids.UUID) (string, error) {
-	err := auth.EnsureActivityVisible(ctx, tx, id)
+	err := auth.EnsureActivityArchiveVisible(ctx, tx, id)
 	if !errors.Is(err, apperrors.ErrNotFound) {
 		return "", err
 	}

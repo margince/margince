@@ -30,6 +30,10 @@ func (h Handlers) SaveMyAiTaskInstruction(w http.ResponseWriter, r *http.Request
 		httperr.Write(w, r, err)
 		return
 	}
+	if raw, _ := httperr.PresentField(r, "instruction"); raw == nil {
+		httperr.Write(w, r, httperr.Validation("instruction", "required", "send the notes, empty to clear them"))
+		return
+	}
 	in := Instruction{Text: body.Instruction}
 	if body.CountAsBusiness != nil {
 		in.CountAsBusiness = *body.CountAsBusiness

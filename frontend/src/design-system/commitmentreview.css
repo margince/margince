@@ -1,3 +1,16 @@
 .commitment-review {
   margin-block: 0;
 }
+
+/* The commitments an agent held back for review, as a chip that opens them.
+   The agent's tint, as the count's badge has when there is nowhere to open. */
+.chip.commitment-review-chip {
+  background: var(--aiLight);
+  border-color: var(--aiMed);
+  color: var(--aiText);
+}
+button.chip.commitment-review-chip:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+) {
+  border-color: var(--ai);
+}
