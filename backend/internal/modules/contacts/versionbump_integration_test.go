@@ -11,6 +11,7 @@ package contacts
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -239,5 +240,41 @@ func TestClearingAnOverrideRaisesTheVersionByOneWhenTheMachineScoreMoved(t *test
 	}
 	if cleared.ScoreOverrideReason != nil || cleared.ScoreComputed != nil || cleared.Score != *set.ScoreComputed {
 		t.Fatalf("cleared lead = %+v, want the machine score %d and no override", cleared, *set.ScoreComputed)
+	}
+}
+
+// A title edit under a band ceiling leaves the score where it was, yet the
+// series must name the new title: the explanation changed, the number did not.
+func TestATitleEditAtABandCeilingRecordsTheNewEvidence(t *testing.T) {
+	t.Parallel()
+	ctx, store := newLeadScoreEnv(t)
+	id := seedScoredLead(ctx, t, store)
+	evidence := SetLeadManualSignalInput{Factor: buyerEvidence, Band: "interest", SignalKind: "fact", Reason: "Asked for pricing."}
+	if _, err := store.SetLeadManualSignal(ctx, id, evidence); err != nil {
+		t.Fatal(err)
+	}
+	before, err := store.ExplainLeadScore(ctx, id, ExplainLeadScoreInput{History: true, Limit: 50})
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated, err := store.UpdateLead(ctx, id, UpdateLeadInput{Title: new("Head of Sales")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.Score != 79 {
+		t.Fatalf("premise: both titles sit above the interest ceiling, got score %d", updated.Score)
+	}
+	after, err := store.ExplainLeadScore(ctx, id, ExplainLeadScoreInput{History: true, Limit: 50})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(*after.History) != len(*before.History)+1 {
+		t.Fatalf("series went from %d to %d entries, want one more", len(*before.History), len(*after.History))
+	}
+	newest := (*after.History)[0]
+	if newest.Factors == nil || !slices.ContainsFunc(*newest.Factors, func(f crmcontracts.LeadScoreFactor) bool {
+		return f.Factor == "department_lead_title"
+	}) {
+		t.Fatalf("newest entry does not cite the new title: %+v", newest.Factors)
 	}
 }
