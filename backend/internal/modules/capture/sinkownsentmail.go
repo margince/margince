@@ -86,7 +86,7 @@ func (s *Sink) applySentClaimTx(ctx context.Context, tx pgx.Tx, id ids.ActivityI
 		}
 	}
 	if matched {
-		if err := markSentCopyTx(ctx, tx, id.UUID.String()); err != nil {
+		if err := markSentCopyTx(ctx, tx, id.String()); err != nil {
 			return err
 		}
 	}
