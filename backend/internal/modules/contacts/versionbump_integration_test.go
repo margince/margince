@@ -278,3 +278,49 @@ func TestATitleEditAtABandCeilingRecordsTheNewEvidence(t *testing.T) {
 		t.Fatalf("newest entry does not cite the new title: %+v", newest.Factors)
 	}
 }
+
+// Under an override the same holds: an origin change that moves neither the
+// machine score nor its evidence adds nothing to the series.
+func TestAnOriginChangeUnderAnOverrideThatChangesNothingPutsNothingInTheSeries(t *testing.T) {
+	t.Parallel()
+	ctx, store, _, id := seedManualLead(t)
+	if _, err := store.UpdateLead(ctx, id, UpdateLeadInput{Origin: new("event")}); err != nil {
+		t.Fatal(err)
+	}
+	overridden, err := store.UpdateLead(ctx, id, UpdateLeadInput{Score: new(88), ScoreOverrideReason: new("strategic account")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, err := store.ExplainLeadScore(ctx, id, ExplainLeadScoreInput{History: true, Limit: 50})
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated, err := store.UpdateLead(ctx, id, UpdateLeadInput{Origin: new("other"), IfVersion: overridden.Version})
+	if err != nil {
+		t.Fatal(err)
+	}
+	after, err := store.ExplainLeadScore(ctx, id, ExplainLeadScoreInput{History: true, Limit: 50})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.Score != 88 || len(*after.History) != len(*before.History) {
+		t.Fatalf("score %d and series %d → %d, want 88 and no new entry", updated.Score, len(*before.History), len(*after.History))
+	}
+}
+
+// A failed read of the newest entry is an error, never a guess that the
+// evidence is unchanged.
+func TestEvidenceChangedReportsAFailedRead(t *testing.T) {
+	t.Parallel()
+	ctx, store, _, id := seedManualLead(t)
+	tx, err := store.db.Pool().Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := evidenceChanged(ctx, tx, id, LeadScoring{}); err == nil {
+		t.Fatal("a read on a closed transaction reported no error")
+	}
+}
