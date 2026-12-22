@@ -13,9 +13,8 @@ import { locationDouble } from "../../testing/locationdouble";
 // /auth/capabilities — the probe that decides which methods the screen draws,
 // so no case about this surface can avoid answering it.
 //
-// Named `.testkit.` rather than `.test.` for the reason the record-shell kit
-// is: it holds no cases of its own, and the suffix is what tells the file-shape
-// gates it is not a suite.
+// Named `.testkit.` rather than `.test.`: it holds no cases of its own, and the
+// suffix is what tells the file-shape gates it is not a suite.
 
 /** The English catalog, which is what the assertions in these suites read. */
 export const t = (key: Parameters<typeof translate>[1]) => translate("en", key);
