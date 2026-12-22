@@ -228,6 +228,7 @@ export function CompanyPage({
       // true of the account does not belong to the open tab, so the pane
       // stays put when a tab changes.
       aside={rail}
+      overviewOpen={tab === "overview"}
       tabs={tabs}
       // Overdue invoices stand over every tab, so no one working the account
       // misses them, whichever deal they came for. On the Overview the Focus

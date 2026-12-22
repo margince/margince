@@ -22,7 +22,7 @@ On a deal, lead or project, `useLastExchange` gives the record's last exchange (
 
 On a contact, the empty step slot says "No follow-up task recorded." only after the quiet rung. It needs the contact's tasks read, with none hidden from the reader (`answer` in `contacttoday.tsx`). A reader who may log activity also gets **Add follow-up**, which opens the task form.
 
-**Create task** accepts a mail's request when the server says it can (`accepts_request`), so finishing the task settles it. Anything else becomes a task made from the item. "Noticed" hides it in this browser, and no older item takes its place. It writes no record, so a reader who may change nothing keeps it and **Read email**. On the other tabs it is one line under the badges.
+**Create task** accepts a mail's request when the server says it can (`accepts_request`), so finishing the task settles it. Anything else becomes a task made from the item. "Noticed" hides it in this browser, and no older item takes its place. It writes no record, so a reader who may change nothing keeps it and **Read email**. On the other tabs it is one line under the badges. On a phone those tabs fold the head (`recordview.tsx`), and the line stands under the verbs until the reader opens it.
 
 After it, a moment that needs action, an open task or a promise still owed comes first. Otherwise the relationship brief comes first. When no brief exists, a plain line that states the recorded identity takes its place. Source and the date the record was created show beside the owner in the header. A failed brief has its own retry; a failure does not turn into an empty profile.
 

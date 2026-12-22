@@ -26220,6 +26220,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.reach.label": "Erreichbarkeit",
   "record.details.editSection": "{section} bearbeiten",
   "record.verb.email": "E-Mail",
+  "record.head.details": "Alle Angaben",
   "record.details.title": "Details",
   "record.details.more": "Weitere Angaben",
   "record.details.team": "Personen",

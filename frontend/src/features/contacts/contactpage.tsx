@@ -320,6 +320,7 @@ export function ContactPageV2({
             // Stated once for the page, where both columns and every tab can see
             // it. Every control the record refuses points at its reason by id.
             band={band}
+            overviewOpen={tab === "overview"}
             tabs={
               <ContactRecordTabs
                 view={view.data}

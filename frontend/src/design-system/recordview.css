@@ -351,6 +351,101 @@
   .record-split-rename .editable-value {
     padding-inline-start: 0;
   }
+  /* The chevron stands in the corner over the verbs. */
+  .record-split-head > .record-split-chevron ~ .record-split-verbs {
+    margin-block-start: 44px;
+  }
+}
+
+/* The folded head of a phone past Overview. The chevron keeps one corner, so
+   the press that opened the head can close it again. */
+.record-split-head > [hidden],
+.record-split-details > .record-aside[hidden] {
+  display: none;
+}
+.record-split-head.panel:has(> .record-split-chevron) {
+  position: relative;
+}
+.record-split-chevron {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+}
+.record-split-head > .record-split-chevron .btn {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .record-split-head
+    > .record-split-chevron
+    .btn:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--groundHover);
+  }
+}
+@media (max-width: 700px) {
+  .record-split-head.panel[data-folded] {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "mark name"
+      "mark lines"
+      "verbs verbs"
+      "latest latest";
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-3);
+    justify-items: start;
+    text-align: start;
+    margin: 0;
+    padding: var(--padPane);
+    border: 0;
+    background: none;
+  }
+  /* Where the open head's corner stands: its inset, and the edge it drops. */
+  .record-split-head[data-folded] > .record-split-chevron {
+    inset-block-start: calc(var(--space-3) + 1px);
+    inset-inline-end: calc(var(--space-3) + 1px);
+  }
+  .record-split-head[data-folded] > .avatar {
+    grid-area: mark;
+  }
+  .record-split-head[data-folded]
+    > :is(.record-split-name, .record-split-rename) {
+    grid-area: name;
+    margin-block-start: 0;
+  }
+  /* Clear of the chevron, whose touch target is 44px. */
+  .record-split-head[data-folded]
+    > :is(.record-split-name, .record-split-rename, .record-split-lines) {
+    padding-inline-end: 44px;
+  }
+  .record-split-head[data-folded]
+    :is(.record-split-name:not(.record-split-rename *), .record-split-name-text) {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .record-split-head[data-folded] .record-split-rename .editable-value {
+    padding-inline-start: 0;
+  }
+  .record-split-head[data-folded] > .record-split-lines {
+    grid-area: lines;
+    margin-block-start: 0;
+  }
+  .record-split-head[data-folded] > .record-split-verbs {
+    grid-area: verbs;
+    justify-self: stretch;
+    justify-content: start;
+    max-inline-size: none;
+    margin: var(--space-2) 0 0;
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+  .record-split-head[data-folded] > .record-split-latest {
+    grid-area: latest;
+    margin-block-start: var(--space-2);
+  }
+  .record-split-row:has(.record-split-head[data-folded]) {
+    row-gap: var(--space-3);
+  }
 }
 
 /* The strip heads the sheet: one hairline across the column, on the panes'

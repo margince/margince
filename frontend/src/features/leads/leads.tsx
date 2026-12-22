@@ -254,6 +254,7 @@ function LeadRecord({
       // The same strip every record in the product carries. It is a place a reader
       // navigates, drawn as a rule with the open body underlined, rather than
       // a pill that offers a setting.
+      overviewOpen={tab === "overview"}
       tabs={
         <RecordTabs
           options={LEAD_TABS}

@@ -60,6 +60,18 @@ function stripBelowVisibleTop(
   }, sample);
 }
 
+// How far down the record its tab strip starts, whatever stands above the record.
+function headRoom(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const record = document.querySelector(".record-split");
+    const row = record?.querySelector(".recordtabs-row");
+    if (!record || !row) throw new Error("the record drew no tab strip");
+    return (
+      row.getBoundingClientRect().top - record.getBoundingClientRect().top
+    );
+  });
+}
+
 // Puts the strip `below` px under the pane's visible top, once the body has
 // stopped growing. A negative `below` leaves it above the screen.
 async function placeStrip(pane: Locator, below: number): Promise<number> {
@@ -132,6 +144,7 @@ test.describe("a tab switch on a phone", () => {
 
     // Capture the same geometry as the tab handler, after any layout motion.
     await stripBelowVisibleTop(pane, "before-press");
+    const wholeHead = await headRoom(page);
 
     // The next tab draws a line above the strip, as a record's newest message
     // does off its overview.
@@ -140,19 +153,34 @@ test.describe("a tab switch on a phone", () => {
     await expect(page).toHaveURL(/#\/companies\/o-brandt\/contacts$/);
     await expect(contacts).toHaveAttribute("aria-pressed", "true");
 
+    // Past Overview a phone folds the record's head, which stands above the strip.
+    const foldedAway = wholeHead - (await headRoom(page));
+    expect(foldedAway, "the head did not fold").toBeGreaterThan(100);
+
     // Within a pixel: an offset is fractional on this display.
     await expect
       .poll(
         async () =>
           Math.abs(
             (await pane.evaluate((element) => element.scrollTop)) -
-              (offset + ABOVE),
+              (offset + ABOVE - foldedAway),
           ),
         { message: "the pane did not keep the strip where the reader left it" },
       )
       .toBeLessThanOrEqual(1);
     const below = await stripBelowVisibleTop(pane, "at-press");
     expect(await stripBelowVisibleTop(pane)).toBeCloseTo(below, 0);
+
+    // Back on Overview the whole head returns above the strip, which stays put.
+    const overview = page.locator('.recordtabs-tab[data-tab="overview"]');
+    await pressInPlace(page, overview);
+    await expect(overview).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .poll(async () => Math.abs((await headRoom(page)) - wholeHead))
+      .toBeLessThanOrEqual(1);
+    await expect
+      .poll(async () => Math.abs((await stripBelowVisibleTop(pane)) - below))
+      .toBeLessThanOrEqual(1);
   });
 
   test("raises the pane just enough to show a strip left above the screen", async ({

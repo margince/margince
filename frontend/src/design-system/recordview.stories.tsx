@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CalendarPlus, Ellipsis, Mail, NotebookPen } from "lucide-react";
 import { expect, screen, userEvent, within } from "storybook/test";
+import { en } from "../i18n/en";
 import { Badge, Button } from "./atoms";
 import { Panel, PanelBody } from "./panel";
 import { RecordDetails } from "./recorddetails";
@@ -124,6 +125,7 @@ export const Default: Story = {
     actions: verbs,
     aside: details,
     tabs: <span>Overview · History · Contacts</span>,
+    overviewOpen: true,
     children: (
       <Panel title="Next">
         <PanelBody>The open tab's feed.</PanelBody>
@@ -308,6 +310,65 @@ export const Phone: Story = {
       .querySelector(".record-split-name")
       ?.getBoundingClientRect();
     await expect((mark?.bottom ?? 0) <= (name?.top ?? 0)).toBe(true);
+  },
+};
+
+const foldedArgs = {
+  ...Default.args,
+  overviewOpen: false,
+  rename: {
+    label: "Company name",
+    value: "Brandt Automotive GmbH",
+    canEdit: true,
+    onSave: async () => undefined,
+  },
+  latest: <Button onClick={() => {}}>New email</Button>,
+};
+
+// On a phone every tab but Overview folds the head: a small mark, the name and
+// its line, the verbs, then the newest unanswered mail.
+export const PhoneFolded: Story = {
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  args: foldedArgs,
+  play: async ({ canvasElement }) => {
+    // browser: layout, the mark, the name and the chevron share a row, the verbs are under them
+    const canvas = within(canvasElement);
+    const box = (element: Element | null) => {
+      if (!element) throw new Error("a part of the folded head is missing");
+      return element.getBoundingClientRect();
+    };
+    const mark = box(canvasElement.querySelector(".record-split-head .avatar"));
+    const name = box(canvas.getByRole("heading", { level: 1 }));
+    const chevron = box(
+      canvas.getByRole("button", { name: en["record.head.details"] }),
+    );
+    const verb = box(canvas.getByRole("button", { name: "Write email" }));
+    await expect(name.left).toBeGreaterThanOrEqual(mark.right);
+    await expect(name.top).toBeLessThan(mark.bottom);
+    await expect(name.right).toBeLessThanOrEqual(chevron.left);
+    await expect(verb.top).toBeGreaterThanOrEqual(mark.bottom);
+  },
+};
+
+// The chevron opens the whole head where it stands, and keeps its place so the
+// next press closes it.
+export const PhoneOpened: Story = {
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  args: foldedArgs,
+  play: async ({ canvasElement }) => {
+    // browser: layout, the chevron does not move when the head opens
+    const user = userEvent.setup();
+    const chevron = within(canvasElement).getByRole("button", {
+      name: en["record.head.details"],
+    });
+    const before = chevron.getBoundingClientRect();
+    await user.click(chevron);
+    await expect(chevron).toHaveAttribute("aria-expanded", "true");
+    const after = chevron.getBoundingClientRect();
+    await expect(Math.abs(after.top - before.top)).toBeLessThan(1);
+    await expect(Math.abs(after.left - before.left)).toBeLessThan(1);
   },
 };
 

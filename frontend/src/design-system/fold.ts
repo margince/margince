@@ -76,7 +76,7 @@ export function useFocusHandBack(body: string, open: boolean) {
       return;
     }
     const control = [...document.querySelectorAll("[aria-controls]")].find(
-      (each) => each.getAttribute("aria-controls") === body,
+      (each) => each.getAttribute("aria-controls")?.split(" ").includes(body),
     );
     if (control instanceof HTMLElement) {
       control.focus();

@@ -50,6 +50,7 @@ function Record() {
       identity="r-1"
       name="Brandt Automotive GmbH"
       zone="UTC"
+      overviewOpen
       tabs={
         <RecordTabs
           options={["overview", "history"]}

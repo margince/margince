@@ -25510,6 +25510,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "record.reach.label": "Liên hệ",
   "record.details.editSection": "Sửa mục {section}",
   "record.verb.email": "Gửi email",
+  "record.head.details": "Tất cả thông tin",
   "record.details.title": "Thông tin chi tiết",
   "record.details.more": "Thông tin khác",
   "record.details.team": "Người liên quan",
