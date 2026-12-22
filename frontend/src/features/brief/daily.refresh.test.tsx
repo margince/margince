@@ -28,21 +28,20 @@ function header(
     />
   );
 }
-it("requests one review and reopens the button when the new edition arrives", async () => {
+it("requests one review in the time's place and reopens the glyph when the new edition arrives", async () => {
   const user = userEvent.setup();
   const calls = stubApi({
     "POST /home/review/refresh": () => new Response(null, { status: 202 }),
   });
-  const view = render(header("pending"));
+  const view = render(header("complete", "2026-12-17T07:30:00Z"));
   const request = () =>
     screen.getByRole("button", { name: en["home.refresh.request"] });
   await user.click(request());
   expect((await screen.findByRole("status")).textContent).toBe(
     en["home.refresh.queued"],
   );
-  expect(
-    screen.queryByRole("button", { name: en["home.refresh.request"] }),
-  ).toBeNull();
+  expect(screen.queryByText(/Prepared at/)).toBeNull();
+  expect(request().hasAttribute("disabled")).toBe(true);
   expect(calls.filter((c) => c.path === "/home/review/refresh")).toHaveLength(
     1,
   );

@@ -54,7 +54,7 @@ services:
       retries: 60
 
   redis:
-    image: redis:7.2@sha256:8ee762cfc4d740ebe5f1371b108487a129cf5fd68b40156d183fc17f0ae512dc
+    image: redis:7.2@sha256:6a8e28edea75d4d5e9c98447447cc6c69f5ddb451f79177b10d76e877a6bdee5
     restart: unless-stopped
 
   api:
