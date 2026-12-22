@@ -74,6 +74,7 @@
    Each part carries its own top margin, so an absent part leaves no gap. */
 .record-split-head.panel {
   --headVerb: calc(var(--controlHeight) + var(--space-1));
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
@@ -351,7 +352,7 @@
   .record-split-rename .editable-value {
     padding-inline-start: 0;
   }
-  /* The chevron stands in the corner over the verbs. */
+  /* The verbs start under the chevron's press layer. */
   .record-split-head > .record-split-chevron ~ .record-split-verbs {
     margin-block-start: 44px;
   }
@@ -362,9 +363,6 @@
 .record-split-head > [hidden],
 .record-split-details > .record-aside[hidden] {
   display: none;
-}
-.record-split-head.panel:has(> .record-split-chevron) {
-  position: relative;
 }
 /* In a Details chevron's place: its glyph on the panel's inset, centred on a
    line as tall as the folded name's. */

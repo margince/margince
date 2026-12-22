@@ -85,15 +85,16 @@ export function useFocusHandBack(body: string, open: boolean) {
 }
 
 // While open the box follows its content: through the open motion, and to each
-// new height a late read brings. A new width alone only re-measures.
+// new height a late read brings. A new width alone only re-measures. A box inside
+// a hidden ancestor has no height to move from, so it comes back at its content's.
 function follow(
   element: HTMLElement,
   ends: FoldEnds,
   current: () => boolean,
 ): () => void {
-  let rest = 0;
+  let rest: number | null = null;
   const measure = () => {
-    rest = ends(element).open;
+    rest = element.getClientRects().length > 0 ? ends(element).open : null;
   };
   const settle = () => {
     if (!current() || !element.hasAttribute(FOLDING)) {
@@ -118,7 +119,7 @@ function follow(
     }
     const before = rest;
     measure();
-    if (Math.abs(rest - before) < 0.5) {
+    if (before === null || rest === null || Math.abs(rest - before) < 0.5) {
       return;
     }
     moveTo(element, before, rest);

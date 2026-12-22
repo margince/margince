@@ -88,8 +88,8 @@ type RecordParts = Readonly<{
   badges?: ReactNode;
   // The record's state as pills: warmth, last touch, owner.
   pulse?: ReactNode;
-  // The newest unanswered thing they sent, as one line under the pills, on
-  // the tabs whose feed does not lead with it.
+  // The newest unanswered thing they sent, as one line of the head, on the tabs
+  // whose feed does not lead with it.
   latest?: ReactNode;
   // The record's verbs, in the head under the pills.
   actions?: ReactNode;
@@ -230,6 +230,9 @@ type HeadFold = Readonly<{
   controls: string;
 }>;
 
+// A part with no content draws nothing, so the chevron must not name it.
+const draws = (content: ReactNode) => Boolean(content);
+
 // Not `useFold`: it moves the height over time, and the tab strip reads its
 // place in the commit that changes the tab.
 function useHeadFold(
@@ -244,7 +247,7 @@ function useHeadFold(
     setHead({ identity, opened: false });
   }
   const idOf = (part: FoldingPartName) => `${headId}-${part}`;
-  const drawn = FOLDING_PARTS.filter((part) => parts[part]);
+  const drawn = FOLDING_PARTS.filter((part) => draws(parts[part]));
   const foldable = phone && pastOverview && drawn.length > 0;
   return {
     foldable,
@@ -274,7 +277,7 @@ function FoldingPart({
 }>) {
   const id = fold.idOf(part);
   useFocusHandBack(id, !fold.folded);
-  if (!children) {
+  if (!draws(children)) {
     return null;
   }
   return (
@@ -317,7 +320,11 @@ function RecordHead({
 > &
   Readonly<{ fold: HeadFold }>) {
   const { folded } = fold;
-  const newest = latest && <div className="record-split-latest">{latest}</div>;
+  const newest = latest && (
+    <div key="latest" className="record-split-latest">
+      {latest}
+    </div>
+  );
   return (
     <header
       className="panel record-split-head"
@@ -351,7 +358,8 @@ function RecordHead({
       <FoldingPart part="meta" fold={fold} className="record-split-meta">
         {meta}
       </FoldingPart>
-      {/* Two places, not one moved by CSS: the keyboard meets it where it stands. */}
+      {/* Two places, not one moved by CSS: the keyboard meets it where it stands.
+          Its key keeps its state across them. */}
       {!folded && newest}
       {actions && <div className="record-split-verbs">{actions}</div>}
       {folded && newest}

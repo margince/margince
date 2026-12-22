@@ -225,8 +225,8 @@ export function CompanyPage({
         </>
       }
       // The account's context, beside the work under the tab row. What is
-      // true of the account does not belong to the open tab, so the pane
-      // stays put when a tab changes.
+      // true of the account does not belong to the open tab, so every tab
+      // passes the same pane.
       aside={rail}
       overviewOpen={tab === "overview"}
       tabs={tabs}

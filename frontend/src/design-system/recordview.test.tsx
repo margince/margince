@@ -144,6 +144,24 @@ describe("the head on a phone", () => {
     expect(chevron()).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("reads the newest mail after the verbs while folded, before them once open, as one element", async () => {
+    onPhone();
+    const user = userEvent.setup();
+    render(<RecordView {...phoneRecord} overviewOpen={false} />);
+    const mail = screen.getByRole("button", { name: "New email" });
+    const verb = screen.getByRole("button", { name: "Write email" });
+    expect(verb.compareDocumentPosition(mail)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    await user.click(
+      screen.getByRole("button", { name: en["record.head.details"] }),
+    );
+    expect(mail).toBeInTheDocument();
+    expect(verb.compareDocumentPosition(mail)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
+  });
+
   it("opens and closes on the chevron, which keeps focus and names what it opens", async () => {
     onPhone();
     const user = userEvent.setup();
