@@ -1,0 +1,1 @@
+{"additionalProperties":false,"properties":{"results":{"items":{"additionalProperties":false,"properties":{"confidence":{"type":"number"},"deal_id":{"type":"string"},"verdict":{"enum":["about","not_about","unsure"],"type":"string"}},"required":["deal_id","verdict","confidence"],"type":"object"},"type":"array"}},"required":["results"],"type":"object"}
