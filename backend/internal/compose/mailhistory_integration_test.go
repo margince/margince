@@ -60,7 +60,7 @@ func TestMailHistoryUsesOriginalDeliveryOrder(t *testing.T) {
 	expected := "Proposal"
 	read := func(want int) {
 		t.Helper()
-		got := reviewSnapshot(t, e, reader, current).Evidence
+		got := reviewSnapshot(reader, t, e, current).Evidence
 		if got.Role.Role != "direct" || len(got.Prior) != want || want > 0 && got.Prior[0].Text != expected {
 			t.Fatalf("role %s, prior %+v, want %d", got.Role.Role, got.Prior, want)
 		}
@@ -75,7 +75,7 @@ func TestMailHistoryUsesOriginalDeliveryOrder(t *testing.T) {
 	}
 	args := pgx.StrictNamedArgs{"id": earlier}
 	exec(`UPDATE activity SET audience='participants' WHERE id=@id`, args)
-	reviewSnapshot(t, e, reader, earlier)
+	reviewSnapshot(reader, t, e, earlier)
 	read(0)
 	exec(`UPDATE activity SET audience='workspace' WHERE id=@id`, args)
 	read(1)
@@ -122,7 +122,7 @@ func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T)
 		t.Fatal("shared a signing invitation")
 	}
 
-	snap := reviewSnapshot(t, e, reader, id)
+	snap := reviewSnapshot(reader, t, e, id)
 	result := localMail(snap, at)
 	if result.Stop != mailLocal || result.Assessment.Work != "work" || result.Assessment.Suggestions.Requests != 1 {
 		t.Fatalf("assignment: stop %s role %s origin %s suggestions %+v", result.Stop, snap.Evidence.Role.Role, snap.Evidence.Origin, result.Assessment.Suggestions)
@@ -131,7 +131,7 @@ func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T)
 	if err := e.Activities.SaveMailPrediction(reader, id, key, result.Assessment); err != nil {
 		t.Fatal(err)
 	}
-	saved := reviewSnapshot(t, e, reader, id)
+	saved := reviewSnapshot(reader, t, e, id)
 	if saved.Decision.Suggestions.Requests != 1 || saved.ExistingWork {
 		t.Fatal("lost the request or created a task")
 	}
@@ -139,7 +139,7 @@ func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T)
 	if err := e.Activities.CorrectMailWork(reader, id, key, new("automation")); err != nil {
 		t.Fatal(err)
 	}
-	corrected := localMail(reviewSnapshot(t, e, reader, id), at)
+	corrected := localMail(reviewSnapshot(reader, t, e, id), at)
 	if corrected.Assessment.Work != "automation" || corrected.Assessment.Suggestions.Requests != 0 {
 		t.Fatal("ignored reader correction")
 	}
@@ -152,7 +152,7 @@ func TestMailReceiptKeepsOriginalProofOnlyThroughInitialFileStorage(t *testing.T
 			"--files\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=order.pdf\r\n\r\n%PDF-1.4\r\n%%EOF\r\n--files--\r\n")
 	check := func(want string) {
 		t.Helper()
-		snap := reviewSnapshot(t, e, reader, id)
+		snap := reviewSnapshot(reader, t, e, id)
 		got := snap.LocalAssessment(at)
 		if snap.Evidence.DocumentState != "unread" || got.Work != want || got.Suggestions != (activities.MailSuggestions{}) {
 			t.Fatalf("document %s, wanted %s, got %+v", snap.Evidence.DocumentState, want, got)
@@ -163,7 +163,7 @@ func TestMailReceiptKeepsOriginalProofOnlyThroughInitialFileStorage(t *testing.T
 	check("unresolved")
 }
 
-func reviewSnapshot(t *testing.T, e *integration.Env, reader context.Context, id ids.UUID) activities.MailSnapshot {
+func reviewSnapshot(reader context.Context, t *testing.T, e *integration.Env, id ids.UUID) activities.MailSnapshot {
 	t.Helper()
 	s, err := e.Activities.MailSnapshot(reader, id)
 	if err != nil {
@@ -204,7 +204,7 @@ func importedReview(t *testing.T, from, subject, headers, body string) (*integra
 func TestMeetingNotesAreLocalEvenWithoutAMachineStamp(t *testing.T) {
 	t.Parallel()
 	e, reader, id, at := importedReview(t, "gemini-notes@google.com", "Notes: “Release”", "", "Please approve the release.")
-	s := reviewSnapshot(t, e, reader, id)
+	s := reviewSnapshot(reader, t, e, id)
 	if got := localMail(s, at); got.Stop != mailLocal || got.Assessment.Work != mailAutomation || s.Evidence.Authored == "" {
 		t.Fatalf("notes: %+v, origin %s", got, s.Evidence.Origin)
 	}
@@ -215,7 +215,7 @@ func TestMailShareSeparatesTheNote(t *testing.T) {
 	const share = "J. Smith shared a document with you.\r\n\r\nhttps://docs.google.com/document/d/1aB2cd34EFghIJ5klMNopq6RS7TuVwxYZ_8aB9DE0123/edit?usp=sharing"
 	for _, note := range []string{"", "Can you check the amounts?"} {
 		e, reader, id, at := importedReview(t, "noreply@docs.google.com", "Shared document", "", share+"\r\n"+note)
-		s := reviewSnapshot(t, e, reader, id)
+		s := reviewSnapshot(reader, t, e, id)
 		if s.Evidence.Authored != note {
 			t.Fatalf("note %q", s.Evidence.Authored)
 		}
@@ -284,7 +284,7 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	fixture := &ownerFixture{id: id}
 	lease := capture.MailLease{Activity: id, Reader: e.Rep1, Until: time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC)}
 	e.WsExec(t, `UPDATE capture_import SET mail_due_at=@until WHERE activity_id=@id AND user_id=@reader`, pgx.StrictNamedArgs{"id": id, "until": lease.Until, "reader": lease.Reader})
-	before := reviewSnapshot(t, e, reader, id)
+	before := reviewSnapshot(reader, t, e, id)
 	if localMail(before, at).Stop != mailDisabled {
 		t.Fatal("expected mail needing review")
 	}
@@ -330,7 +330,7 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND mail_due_at IS NULL AND mail_review_digest IS NULL`, pgx.StrictNamedArgs{"id": id}) != 1 {
 		t.Fatal("expected reuse without a review reservation")
 	}
-	s := reviewSnapshot(t, e, reader, id)
+	s := reviewSnapshot(reader, t, e, id)
 	if fixture.calls != 2 || s.Decision.Work != "work" || !s.Decision.Fresh || s.ExistingWork || activityAudience(t, e, id) != audience {
 		t.Fatalf("calls %d, decision %+v, existing task %t", fixture.calls, s.Decision, s.ExistingWork)
 	}
