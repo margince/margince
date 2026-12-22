@@ -425,7 +425,8 @@ func homeLeadFold(folded []homeLeadEntry, loc *time.Location) *crmcontracts.Home
 func leadSummary(entry homeLeadEntry) crmcontracts.HomeQuietLead {
 	lead := entry.lead
 	row := crmcontracts.HomeQuietLead{
-		Id: openapi_types.UUID(lead.ID), Name: lead.Name, Company: lead.Company, Score: lead.Score, LeadIntent: entry.decision.LeadIntent, LeadEngagement: entry.decision.LeadEngagement,
+		Id: openapi_types.UUID(lead.ID), Name: lead.Name, Company: lead.Company, Score: lead.Score,
+		ScoreHidden: lead.ScoreHidden, ScoreReason: lead.ScoreReason, ScoreOverrideReason: lead.ScoreOverrideReason, LeadIntent: entry.decision.LeadIntent, LeadEngagement: entry.decision.LeadEngagement,
 		ArrivedAt: &lead.CreatedAt, LastInboundAt: lead.LastInboundAt, LastInboundPrecision: lead.LastInboundPrecision,
 	}
 	if status := crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus); status.Valid() {
@@ -454,6 +455,7 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.Ho
 	row := crmcontracts.HomeLeadRow{
 		Id: summary.Id, Version: lead.Version, Name: summary.Name, Company: summary.Company,
 		State: entry.state, Rank: rank, Unassigned: lead.OwnerID == nil, Score: summary.Score,
+		ScoreHidden: summary.ScoreHidden, ScoreReason: summary.ScoreReason, ScoreOverrideReason: summary.ScoreOverrideReason,
 		AssessmentStatus: summary.AssessmentStatus, AssessmentReason: summary.AssessmentReason, LeadIntent: summary.LeadIntent, LeadEngagement: summary.LeadEngagement, SuggestDeal: entry.decision.SuggestDeal,
 		ArrivedAt: lead.CreatedAt, LastInboundAt: summary.LastInboundAt, LastInboundPrecision: summary.LastInboundPrecision,
 		NewSinceBrief: day.brief != nil && (lead.CreatedAt.After(*day.brief) || entry.fresh != nil && entry.fresh.After(*day.brief)),

@@ -72510,6 +72510,7 @@ components:
         next_task_due_at: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Due time of the earliest open task linked to this lead; undated tasks follow dated ones.' }
         next_task_due_has_time: { type: boolean, readOnly: true, description: 'True when next_task_due_at names a time of day; false when the next task is due on a date with no time.' }
         next_task_due_intent: { allOf: [{ $ref: '#/components/schemas/IntentTime' }], readOnly: true, description: 'The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader.' }
+        score_hidden: { type: boolean, readOnly: true, description: 'When true, omit the score and its explanation from the screen.' }
         score_reason: { type: [string, 'null'], readOnly: true, description: 'The highest-impact factor in the retained current score explanation, for a compact queue reason.' }
         source: { type: string, description: 'The channel this lead arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older lead can show another value until the background correction reaches it. It never scores; use `origin` for where the lead came from.' }
         web_form_name: { type: [string, 'null'], readOnly: true, description: 'The current name of the website form this lead came through; null for every other lead, and for one whose form was deleted.' }
@@ -73521,11 +73522,12 @@ components:
         factor:
           type: string
           description: |
-            The named factor: a fit term (`decision_maker_title`, `high_intent_source`,
+            The named factor: a fit term (`decision_maker_title`, `department_lead_title`,
+            `manager_title`, `high_intent_source`,
             `low_intent_source`), a behavioral kind (`reply`, `meeting_held`,
             `meeting_booked`), or a human-provided one (`manual:<factor>`).
         points: { type: number, description: 'Contribution after decay. May be negative (low_intent_source).' }
-        base_points: { type: [number, 'null'], description: 'The undecayed base for a behavioral factor, so a client can render `raw · 2^(−days/14)`. Null for a fit or manual factor, which do not decay.' }
+        base_points: { type: [number, 'null'], description: 'The undecayed points per event. Meeting points halve every 60 days and other activity points every 14 days. Null for a fit or manual factor, which do not decay.' }
         source_activity_ids:
           type: array
           items: { type: string, format: uuid }
@@ -93054,6 +93056,9 @@ components:
         title: { type: string, description: 'Recorded job title for a prospect.' }
         activity_year: { type: integer, description: 'Year of the last recorded activity in the reader’s time zone.' }
         score: { type: integer }
+        score_hidden: { type: boolean, readOnly: true, description: 'When true, omit the score and its explanation from the screen.' }
+        score_reason: { type: string, readOnly: true, description: 'The leading factor from the same score history as the lead list.' }
+        score_override_reason: { type: string, readOnly: true, description: 'The visible reason for a manually assigned score.' }
         shared_email_precision: { $ref: '#/components/schemas/OccurredPrecision' }
         shared_email_at: { type: string, format: date-time, readOnly: true, description: 'A recent human email addressed to this lead by someone else. Context only, never a reply.' }
         preview_basis: { type: string, enum: [inquiry, meeting, task, shared], x-extensible-enum: true, readOnly: true, description: The visible evidence for showing this lead without a sales recommendation. }
@@ -93089,6 +93094,9 @@ components:
         new_since_brief: { type: boolean }
         arrived_at: { type: string, format: date-time, description: 'When the lead was created.' }
         score: { type: integer, minimum: 0, maximum: 100, description: 'The lead score. The screen reads the band from it.' }
+        score_hidden: { type: boolean, readOnly: true, description: 'When true, omit the score and its explanation from the screen.' }
+        score_reason: { type: string, readOnly: true, description: 'The leading factor from the same score history as the lead list.' }
+        score_override_reason: { type: string, readOnly: true, description: 'The visible reason for a manually assigned score.' }
         source:
           type: object
           required: [channel]
