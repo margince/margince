@@ -329,26 +329,14 @@ func setMailHidden(ctx context.Context, tx pgx.Tx, restore bool, threads []MailT
 
 // applyMailHidden runs the change for the named threads and audits each one.
 func applyMailHidden(ctx context.Context, tx pgx.Tx, restore bool, keys []string, protect mailProtect, reason string) (map[string]bool, error) {
-	actor, _ := principal.Actor(ctx)
-	args := []any{}
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	state, err := mailState(ctx, restore, arg)
+	update, args, err := mailUpdateSQL(ctx, restore, keys, protect)
 	if err != nil {
 		return nil, err
 	}
-	set, verb := `hidden_at = now(), hidden_by = $`+itoa(arg(actor.UserID)), auditUpdate
+	verb := auditUpdate
 	if restore {
-		set, verb = `hidden_at = NULL, hidden_by = NULL`, auditRestore
+		verb = auditRestore
 	}
-	// A mark made after the preview still keeps the thread out of a wide scope.
-	unprotected := ``
-	if protect == protectSkip {
-		unprotected = ` AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = a.thread_key AND p.kind = 'email'
-		  AND p.archived_at IS NULL AND (` + mailFiledSQL("p") + ` OR ` + mailBusinessSQL("p") + `))`
-	}
-	update := `UPDATE activity a SET ` + set + `
-	  WHERE a.kind = 'email' AND a.archived_at IS NULL AND a.thread_key = ANY($` + itoa(arg(keys)) + `) AND (` + state + `)` + unprotected + `
-	  RETURNING a.thread_key, a.id`
 	first, count, changed, err := scanChanged(ctx, tx, update, args)
 	if err != nil {
 		return nil, err
@@ -379,6 +367,32 @@ func applyMailHidden(ctx context.Context, tx pgx.Tx, restore bool, keys []string
 		}
 	}
 	return reached, nil
+}
+
+// mailUpdateSQL builds the hide or restore UPDATE and its arguments. Every
+// placeholder it numbers is used in the text.
+func mailUpdateSQL(ctx context.Context, restore bool, keys []string, protect mailProtect) (string, []any, error) {
+	actor, _ := principal.Actor(ctx)
+	args := []any{}
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	state, err := mailState(ctx, restore, arg)
+	if err != nil {
+		return "", nil, err
+	}
+	set := `hidden_at = NULL, hidden_by = NULL`
+	if !restore {
+		set = `hidden_at = now(), hidden_by = $` + itoa(arg(actor.UserID))
+	}
+	// A mark made after the preview still keeps the thread out of a wide scope.
+	unprotected := ``
+	if protect == protectSkip {
+		unprotected = ` AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = a.thread_key AND p.kind = 'email'
+		  AND p.archived_at IS NULL AND (` + mailFiledSQL("p") + ` OR ` + mailBusinessSQL("p") + `))`
+	}
+	update := `UPDATE activity a SET ` + set + `
+	  WHERE a.kind = 'email' AND a.archived_at IS NULL AND a.thread_key = ANY($` + itoa(arg(keys)) + `) AND (` + state + `)` + unprotected + `
+	  RETURNING a.thread_key, a.id`
+	return update, args, nil
 }
 
 // scanChanged runs the UPDATE and returns each thread's first message, its

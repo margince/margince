@@ -6,6 +6,8 @@ package activities
 import (
 	"context"
 	"errors"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -39,11 +41,12 @@ func TestAFailedInheritanceFailsTheLogInsteadOfLeavingTheReplyVisible(t *testing
 
 type recordingTx struct {
 	pgx.Tx
-	query string
+	query    string
+	argCount int
 }
 
-func (r *recordingTx) Exec(_ context.Context, query string, _ ...any) (pgconn.CommandTag, error) {
-	r.query = query
+func (r *recordingTx) Exec(_ context.Context, query string, args ...any) (pgconn.CommandTag, error) {
+	r.query, r.argCount = query, len(args)
 	return pgconn.CommandTag{}, nil
 }
 
@@ -68,9 +71,43 @@ func TestClearingArchivedMailIsScopedToWhatTheSeatMayRestore(t *testing.T) {
 	if err := clearArchivedHidden(seatContext(), rec, []string{"t"}); err != nil {
 		t.Fatal(err)
 	}
+	assertPlaceholdersMatch(t, rec.query, rec.argCount)
 	for _, want := range []string{"a.hidden_by = $", "capture_import", "a.archived_at IS NOT NULL"} {
 		if !strings.Contains(rec.query, want) {
 			t.Errorf("query lacks %q:\n%s", want, rec.query)
+		}
+	}
+}
+
+// Every placeholder numbered for a hide or a restore is used in the text, and
+// every placeholder in the text has an argument: Postgres refuses an unused one.
+func TestEveryPlaceholderOfTheMailUpdatesIsUsedOnce(t *testing.T) {
+	for _, restore := range []bool{false, true} {
+		for _, protect := range []mailProtect{protectNone, protectSkip} {
+			query, args, err := mailUpdateSQL(seatContext(), restore, []string{"t"}, protect)
+			if err != nil {
+				t.Fatal(err)
+			}
+			assertPlaceholdersMatch(t, query, len(args))
+		}
+	}
+}
+
+func assertPlaceholdersMatch(t *testing.T, query string, count int) {
+	t.Helper()
+	used := map[int]bool{}
+	for _, m := range regexp.MustCompile(`\$(\d+)`).FindAllStringSubmatch(query, -1) {
+		n, _ := strconv.Atoi(m[1])
+		used[n] = true
+	}
+	for n := 1; n <= count; n++ {
+		if !used[n] {
+			t.Errorf("$%d is bound and never used:\n%s", n, query)
+		}
+	}
+	for n := range used {
+		if n > count {
+			t.Errorf("$%d is used with only %d arguments", n, count)
 		}
 	}
 }
