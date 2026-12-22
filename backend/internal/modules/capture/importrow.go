@@ -333,23 +333,13 @@ func arrivalIsProvenTx(
 // "Re: ..." line claim the attachment. Each stored file's checksum must be one
 // this capture carried, digested the way capturedfiles writes it.
 //
-// Compared as stored — the insert keeps an empty field as NULL, so this does
-// too. It also answers no wherever two honest copies differ: a row redacted or
-// corrected after capture, a file attached by hand afterwards, a list that
-// stamps a footer per recipient, a second seat whose transport maps the body
-// differently. Refusing is the safe direction for all of them — the seat still
-// holds the message in its own mailbox, and the capture reports it skipped
-// rather than claiming a grant it cannot prove. A file kept from private mail
-// by name only has no checksum, so a message carrying one is never proven
-// either: its file names are private too.
+// Compare empty fields as NULL, as the insert does. Two copies can
+// differ after redaction, manual edits or a list adding a personal footer.
+// A filename without a checksum is private and cannot prove a match.
 func replayClaimIsProvenTx(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, fields ActivityFields, parts []connector.Part,
 ) (bool, error) {
-	carried := make([]string, 0, len(parts))
-	for _, part := range parts {
-		sum := sha256.Sum256(part.Body)
-		carried = append(carried, hex.EncodeToString(sum[:]))
-	}
+	carried := carriedChecksums(parts)
 	// The importer the row would name, as recordThisImport writes it. With
 	// neither a seat nor a shared mailbox there is no row and so no grant. A
 	// shared mailbox's row grants its whole reader team, so it is proven too.
@@ -376,6 +366,12 @@ func replayClaimIsProvenTx(
 		}
 		return maskedReplayIsProvenTx(ctx, tx, id, seat, carried)
 	}
+	return replayContentMatchesTx(ctx, tx, id, fields, carried)
+}
+
+// A seat may already hold the import. Retaining original context still needs
+// the content comparison, independent of that seat's standing.
+func replayContentMatchesTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, fields ActivityFields, carried []string) (bool, error) {
 	var same bool
 	args := []any{id, fields.Subject, fields.Body, carried}
 	if err := tx.QueryRow(ctx, `
@@ -423,4 +419,13 @@ func mailboxWasARecipientTx(ctx context.Context, tx pgx.Tx, rec connector.Normal
 		return true, nil
 	}
 	return false, nil
+}
+
+func carriedChecksums(parts []connector.Part) []string {
+	carried := make([]string, 0, len(parts))
+	for _, part := range parts {
+		sum := sha256.Sum256(part.Body)
+		carried = append(carried, hex.EncodeToString(sum[:]))
+	}
+	return carried
 }

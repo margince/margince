@@ -12957,6 +12957,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.action.review": "Anfrage prüfen",
   "notifications.action.systemHealth": "Systemzustand öffnen",
   "notifications.markAllFailed": "Es wurde nichts als gelesen markiert",
+  "notifications.markedRead_one": "{count} als gelesen markiert",
+  "notifications.markedRead_other": "{count} als gelesen markiert",
+  "notifications.undoMarkAllFailed":
+    "Die Aktion konnte nicht rückgängig gemacht werden.",
   "notifications.markReadFailed":
     "Diese Benachrichtigung wurde nicht als gelesen markiert",
   "notifications.unread": "Ungelesen",
@@ -26239,6 +26243,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.reach.label": "Erreichbarkeit",
   "record.details.editSection": "{section} bearbeiten",
   "record.verb.email": "E-Mail",
+  "record.head.details": "Alle Angaben",
   "record.details.title": "Details",
   "record.details.more": "Weitere Angaben",
   "record.details.team": "Personen",
