@@ -26,6 +26,11 @@ function routeSeats() {
         ],
         page: { next_cursor: null, has_more: false },
       }),
+    "GET /teams": () =>
+      jsonResponse({
+        data: [{ id: "t-sales", name: "Sales" }],
+        page: { next_cursor: null, has_more: false },
+      }),
     "GET /users/names": () =>
       jsonResponse({
         data: [
@@ -68,6 +73,14 @@ export const Unowned: Story = {
   ),
 };
 
+export const TeamClaimsRow: Story = {
+  render: () => (
+    <Frame>
+      <FormOwnerCell ownerId={null} claimTeamId="t-sales" handled={false} />
+    </Frame>
+  ),
+};
+
 export const InquiryHandling: Story = {
   render: () => (
     <Frame>
@@ -87,7 +100,15 @@ export const OwnerLeft: Story = {
 export const OwnerPicker: Story = {
   render: () => (
     <Frame>
-      <OwnerField ownerId="u-anna" onChange={() => undefined} />
+      <OwnerField ownerId="u-anna" claimTeamId="" onChange={() => undefined} />
+    </Frame>
+  ),
+};
+
+export const TeamClaims: Story = {
+  render: () => (
+    <Frame>
+      <OwnerField ownerId="" claimTeamId="t-sales" onChange={() => undefined} />
     </Frame>
   ),
 };

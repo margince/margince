@@ -48,6 +48,7 @@ export type WebFormDraft = Readonly<{
   origins: string;
   senderSecret: string;
   ownerId: string;
+  claimTeamId: string;
   productId: string;
   consentRequired: boolean;
   notifyOwner: boolean;
@@ -66,6 +67,7 @@ export function draftFor(form?: WebForm): WebFormDraft {
     origins: (form?.allowed_origins ?? []).join("\n"),
     senderSecret: "",
     ownerId: form?.owner_id ?? "",
+    claimTeamId: form?.claim_team_id ?? "",
     productId: form?.product_id ?? "",
     consentRequired: form?.consent_required ?? false,
     notifyOwner: form?.notify_owner ?? false,
@@ -151,6 +153,9 @@ export function webFormBodyOf(draft: WebFormDraft, form?: WebForm) {
     ...(draft.ownerId !== (form?.owner_id ?? "")
       ? { owner_id: optional(draft.ownerId) }
       : {}),
+    ...(draft.claimTeamId !== (form?.claim_team_id ?? "")
+      ? { claim_team_id: optional(draft.claimTeamId) }
+      : {}),
     ...(draft.productId !== (form?.product_id ?? "")
       ? { product_id: optional(draft.productId) }
       : {}),
@@ -192,6 +197,7 @@ const FIELDS_WITH_A_SLOT = new Set([
   "allowed_origins",
   "sender_secret",
   "owner_id",
+  "claim_team_id",
   "product_id",
   "consent_wording",
   "consent_policy_version",
@@ -224,6 +230,12 @@ function useDrawerErrors(
         : (unplaced[0]?.[1] ?? null);
   }
   return { fieldErrors, generalError };
+}
+
+// A handling plan decides who gets the work, so the owner field goes. A team
+// still named stays on show, because its archive waits for this form.
+function namesDestination(form: WebForm | undefined): boolean {
+  return !form?.handling_automation_id || Boolean(form.claim_team_id);
 }
 
 export function WebFormDrawer({
@@ -354,26 +366,31 @@ export function WebFormDrawer({
             </Field>
           )}
         </div>
-        {!form?.handling_automation_id && (
+        {namesDestination(form) && (
           <OwnerField
             ownerId={draft.ownerId}
-            error={fieldErrors.get("owner_id")}
-            onChange={(ownerId) => set({ ownerId })}
+            claimTeamId={draft.claimTeamId}
+            error={
+              fieldErrors.get("owner_id") ?? fieldErrors.get("claim_team_id")
+            }
+            onChange={set}
           />
         )}
-        <Field
-          label={t("webForms.field.notifyOwner")}
-          hint={t("webForms.field.notifyOwnerHint")}
-        >
-          {(field) => (
-            <Checkbox
-              {...field}
-              checked={draft.notifyOwner}
-              label={null}
-              onChange={(event) => set({ notifyOwner: event.target.checked })}
-            />
-          )}
-        </Field>
+        {(draft.claimTeamId === "" || form?.handling_automation_id) && (
+          <Field
+            label={t("webForms.field.notifyOwner")}
+            hint={t("webForms.field.notifyOwnerHint")}
+          >
+            {(field) => (
+              <Checkbox
+                {...field}
+                checked={draft.notifyOwner}
+                label={null}
+                onChange={(event) => set({ notifyOwner: event.target.checked })}
+              />
+            )}
+          </Field>
+        )}
         <ProductField
           productId={draft.productId}
           error={fieldErrors.get("product_id")}

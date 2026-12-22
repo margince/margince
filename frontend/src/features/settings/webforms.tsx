@@ -320,6 +320,7 @@ function formColumns({
       render: (form) => (
         <FormOwnerCell
           ownerId={form.owner_id}
+          claimTeamId={form.claim_team_id}
           handled={!!form.handling_automation_id}
         />
       ),
