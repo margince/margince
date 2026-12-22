@@ -101,6 +101,36 @@ export function useMe(enabled = true) {
   return query;
 }
 
+/** A write stopped between its requests, because its reader is signed in no more. */
+export class SeatChangedError extends Error {
+  constructor() {
+    super("The session ended before the write did");
+    this.name = "SeatChangedError";
+  }
+}
+
+/**
+ * For a write of more than one request: call it at the start, and the check it
+ * returns before each later request. The check throws once that reader is
+ * signed in no more, so no request goes out under the next reader's cookie.
+ */
+export function holdSeat(client: QueryClient): () => void {
+  const holder = signedInUser(client);
+  return () => {
+    if (signedInUser(client) !== holder) throw new SeatChangedError();
+  };
+}
+
+// An expired session keeps the last reader's data beside the refusal, and a
+// probe that only failed to connect says nothing about who is signed in.
+function signedInUser(client: QueryClient): string | undefined {
+  const probe = client.getQueryState(sessionOptions.queryKey);
+  const expired =
+    probe?.error instanceof AuthProbeError &&
+    probe.error.kind === "unauthorized";
+  return expired ? undefined : probe?.data?.user.id;
+}
+
 /** True when /me gives the boundary any answer but the connection screen. */
 export function sessionAnswers(): Promise<boolean> {
   return readSession().then(

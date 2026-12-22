@@ -10,7 +10,7 @@ import { foldForMatch } from "../format/collate";
 import { grants } from "./accessgrants";
 import { ProblemError, unwrap } from "./problem";
 import { RECORD_LIST_KEY } from "./recordlistkeys";
-import { useMe } from "./session";
+import { holdSeat, SeatChangedError, useMe } from "./session";
 import type { MutationOutcome } from "./undoableremoval";
 
 // The reads and writes behind the record page's tag panel.
@@ -296,7 +296,8 @@ export class TagNotAppliedError extends ProblemError {
 
 /**
  * Create a tag, or find it, and put it on one record. One mutation, so the
- * apply still follows when the picker unmounts while the create is out.
+ * apply still follows when the picker unmounts while the create is out. It does
+ * not once the reader has signed out, and then `onError` has no one to tell.
  */
 export function useCreateAndApplyTag(
   entityType: TaggableType,
@@ -307,7 +308,9 @@ export function useCreateAndApplyTag(
   const invalidateVocabulary = useTagVocabularyInvalidation();
   return useMutation({
     mutationFn: async (name: string): Promise<Tag> => {
+      const checkSeat = holdSeat(queryClient);
       const tag = await createOrFindTag(queryClient, name);
+      checkSeat();
       // Before the apply: the tag is in the vocabulary even when that is refused.
       invalidateVocabulary();
       try {
@@ -317,7 +320,9 @@ export function useCreateAndApplyTag(
       }
       return tag;
     },
-    onError,
+    onError: (error) => {
+      if (!(error instanceof SeatChangedError)) onError(error);
+    },
     onSuccess: () => {
       void invalidateTagged(queryClient, entityType, entityID);
     },
