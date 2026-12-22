@@ -155,3 +155,36 @@ func TestFollowupNeedsTheAuthorsOwnUnqualifiedPassage(t *testing.T) {
 		}
 	}
 }
+
+func TestOwnerQuestionNeedsAnAuthenticatedDirectReply(t *testing.T) {
+	const slot = "Tomorrow 09:30 - 10:00?"
+	const ask = "Könnten Sie bitte den Entwurf prüfen?"
+	for _, text := range []string{slot, ask, "Could you please approve the offer?", "Morgen 14:00 – 15:00 Uhr?"} {
+		if got := OwnerQuestion("Hello,\n" + text + "\nRegards"); got != text {
+			t.Errorf("question %q became %q", text, got)
+		}
+	}
+	for _, text := range []string{"Tomorrow 29:00 - 30:00?", "> " + slot, "If approved,\n" + slot, ask + "\n" + slot, "Could you please confirm if approved?", "She wrote:\n" + ask} {
+		if got := OwnerQuestion(text); got != "" {
+			t.Errorf("unsupported question %q", got)
+		}
+	}
+	vote := &OwnerVote{Work: "yes", Action: "no", Protection: "no"}
+	for _, tc := range []struct {
+		role  string
+		flags Signals
+		want  bool
+	}{
+		{roleDirect, Signals{"authenticated": true, "reply": true}, true},
+		{roleDirect, Signals{"reply": true}, false},
+		{roleDirect, Signals{"authenticated": true, "reply": true, "forward": true}, false},
+		{roleDirect, Signals{"authenticated": true, "reply": true, "auto": true}, false},
+		{"copy", Signals{"authenticated": true, "reply": true}, false},
+	} {
+		e := OwnerEvidence{Readable: true, Role: tc.role, Direction: labelInbound, Flags: tc.flags, Decision: vote}
+		ranks, err := RankOwnerMail([]OwnerEvidence{e.WithCurrentText("Re: Meeting", slot)})
+		if err != nil || len(ranks) != 1 || (ranks[0].ActionCandidate == labelYes) != tc.want {
+			t.Errorf("%s %v: %+v %v", tc.role, tc.flags, ranks, err)
+		}
+	}
+}

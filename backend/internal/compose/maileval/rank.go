@@ -81,7 +81,7 @@ func RankOwnerMail(rows []OwnerEvidence) ([]Ranking, error) {
 }
 
 func (e OwnerEvidence) valid() bool {
-	if !e.Flags.valid("bulk calendar signature authenticated document sent thread forward marketing ack security sensitive financial personnel legal reply auto service confidential shareNotice discussion followup humanFile") ||
+	if !e.Flags.valid("bulk calendar signature authenticated document sent thread forward marketing ack security sensitive financial personnel legal reply auto service confidential shareNotice discussion followup directQuestion humanFile") ||
 		!valid(e.Direction, labelInbound, labelOutbound, labelUnknown) || !valid(e.Role, labelUnknown, roleDirect, "multiple", "list", "shared", "delegate", "copy", roleAuthor, "declared") {
 		return false
 	}
@@ -142,13 +142,10 @@ func (e OwnerEvidence) rank() Ranking {
 	if e.Flags["calendar"] || e.broadcast() && !e.listCorrespondence() {
 		r.Work = "no"
 	}
-	if e.broadcast() || e.Flags["calendar"] {
+	if e.broadcast() || e.Flags["calendar"] || e.indirect() {
 		r.ActionCandidate = "no"
 	}
-	if e.indirect() {
-		r.ActionCandidate = "no"
-	}
-	if e.LocalAssignment {
+	if e.LocalAssignment || e.Flags["directQuestion"] && e.canAskDirectly() && r.Work == labelYes {
 		r.ActionCandidate = labelYes
 	}
 	if r.ActionCandidate == labelYes || e.LocalWork || !e.broadcast() && e.business(topic) {
@@ -164,7 +161,7 @@ func (e OwnerEvidence) indirect() bool {
 // A list can carry a business reply, but cannot assign work to an individual.
 func (e OwnerEvidence) listCorrespondence() bool {
 	return e.Role == "list" && e.Direction == labelInbound && e.Flags["authenticated"] &&
-		!e.Flags.has("auto", "calendar", "sent", "forward")
+		e.Flags.has("document", "reply") && !e.Flags.has("auto", "calendar", "sent", "forward")
 }
 
 func (e OwnerEvidence) broadcast() bool { return e.Flags["bulk"] || e.Role == "list" }

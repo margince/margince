@@ -132,6 +132,9 @@ func (p *ownerPass) kind() string {
 }
 
 func (p *ownerPass) supportedActs() []activities.MailAct {
+	if p.clause == "" && p.input.canCite && p.input.Local.Flags["directQuestion"] {
+		p.clause = maileval.OwnerQuestion(p.authored)
+	}
 	if p.clause == "" && p.input.Local.Flags["followup"] {
 		p.clause = activities.OriginalMailClause(p.authored, maileval.OwnerFollowup(p.authored), mailPromise)
 	}

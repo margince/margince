@@ -27,7 +27,8 @@ func TestOwnerRouteSelectsOneIndependentReview(t *testing.T) {
 	}{
 		{"ordinary decision", "direct", Signals{}, negative, "", OwnerVote{}, Ranking{"no", "no", "no"}},
 		{"list request", "list", Signals{}, candidate, "", OwnerVote{}, Ranking{"no", "no", "no"}},
-		{"verified list correspondence", "list", Signals{"authenticated": true}, candidate, "", OwnerVote{}, Ranking{"yes", "no", "no"}},
+		{"verified broadcast", "list", Signals{"authenticated": true}, candidate, "", OwnerVote{}, Ranking{"no", "no", "no"}},
+		{"verified list correspondence", "list", Signals{"authenticated": true, "reply": true}, candidate, "", OwnerVote{}, Ranking{"yes", "no", "no"}},
 		{"machine list", "list", Signals{"authenticated": true, "auto": true}, candidate, "", OwnerVote{}, Ranking{"no", "no", "no"}},
 		{"request retracted", "direct", Signals{}, candidate, ReviewStage, negative, Ranking{"no", "no", "no"}},
 		{"uncertain action", "direct", Signals{}, OwnerVote{Work: "yes", Protection: "no", Action: labelAbstain}, ReviewStage, candidate, Ranking{"yes", "no", "yes"}},

@@ -60,10 +60,6 @@ func replyReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *id
 	if err != nil {
 		return nil, err
 	}
-	private, err := privateMailRequests(ctx, tx)
-	if err != nil {
-		return nil, err
-	}
 	reviewed := arg(ReviewedReplyClassifier)
 	exactArg, scopeIDs := arg(exact), arg(scope.IDs)
 	from, to := fmt.Sprintf("$%d::timestamptz", arg(scope.From)), fmt.Sprintf("$%d::timestamptz", arg(scope.To))
@@ -89,7 +85,7 @@ func replyReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *id
  AND a.id>$%d AND ($%d::uuid IS NULL OR a.id=$%d)
  AND (coalesce(cardinality($%d::uuid[]),0)=0 OR a.id=ANY($%d::uuid[]))
  %s
- ORDER BY a.id LIMIT $%d`, arg(storedBodyReadRunes), reviewed, reviewed, gate, judgeableAudienceSQL("a", private), auth.ActivityRestrictedSQL("a.id"),
+ ORDER BY a.id LIMIT $%d`, arg(storedBodyReadRunes), reviewed, reviewed, gate, auth.WorkspaceAudienceSQL("a"), auth.ActivityRestrictedSQL("a.id"),
 		arg(after), exactArg, exactArg, scopeIDs, scopeIDs, window, arg(min(max(limit, 1), 25)))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
