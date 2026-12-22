@@ -85,7 +85,7 @@ export function ProviderRow({
 }>) {
   const listLevel = useContext(ListHeadingLevel);
   const folds = useContext(FoldContext);
-  // An account someone set up has its menu; a row still to set up has none,
+  // An account someone set up has its menu. A row still to set up has none,
   // so it stays flat with what it needs to say before its first verb.
   const fold = useRowFold(
     folds,
@@ -128,7 +128,7 @@ export function ProviderRow({
       </div>
     );
   }
-  // The verbs stay on the line, so a Set up or Reconnect never hides; what
+  // The verbs stay on the line, so a Set up or Reconnect never hides. What
   // folds is what the account reads and whatever hangs under it.
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut; the row's own chevron is the control.
@@ -213,9 +213,9 @@ type Folds = Readonly<{
 const FoldContext = createContext<Folds | undefined>(undefined);
 
 /**
- * Makes each account under it one line until the reader opens it: mark, name,
- * status, account and verbs stay, and the facts and whatever hangs under the
- * row fold behind a chevron. A row whose status needs someone starts open.
+ * Makes each account under it one line until the reader opens it. Mark, name,
+ * status, account and verbs stay on the line. The facts and whatever hangs
+ * under the row fold behind a chevron. A row whose status needs someone starts open.
  * `open` with a new `round` opens or closes them all (an Expand all link).
  */
 export function ProviderRowFolds({
@@ -249,7 +249,7 @@ function useRowFold(
   });
   if (folds === undefined || tone === undefined || !hasFold) return undefined;
   // Before any Expand all, a row whose status needs someone stands open, also
-  // when it turns that way later; after one, a row follows it until pressed.
+  // when it turns that way later. After one, a row follows it until pressed.
   const unpressed =
     folds.round === 0 ? tone === "warning" || tone === "danger" : folds.open;
   const open = own.round === folds.round ? own.open : unpressed;
