@@ -469,5 +469,8 @@ func registerExtensions(extensions []extension.Extension) (*compose.Extensions, 
 	if err != nil {
 		return nil, err
 	}
-	return composed, compose.RegisterExtensionAITasks(extensions, composition.AITasks())
+	if err := compose.RegisterExtensionAITasks(extensions, composition.AITasks()); err != nil {
+		return composed, err
+	}
+	return composed, compose.RegisterExtensionAITaskOverrides(composition.AITaskOverrides())
 }

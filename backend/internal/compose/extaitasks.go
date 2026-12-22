@@ -52,3 +52,9 @@ func declaresModels(exts []extension.Extension, unit extension.Name) bool {
 	}
 	return false
 }
+
+// RegisterExtensionAITaskOverrides adds the site overrides the composed units
+// declare. It runs after RegisterExtensionAITasks, before any surface serves.
+func RegisterExtensionAITaskOverrides(decls []extension.AITaskOverride) error {
+	return ai.RegisterSiteOverrides(decls)
+}
