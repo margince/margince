@@ -25764,6 +25764,7 @@ export const en = {
   "record.reach.label": "Reach",
   "record.details.editSection": "Edit {section}",
   "record.verb.email": "Email",
+  "record.head.details": "All details",
   "record.details.title": "Details",
   "record.details.more": "More details",
   "record.details.team": "People",
