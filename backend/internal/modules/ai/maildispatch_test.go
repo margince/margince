@@ -50,8 +50,8 @@ func TestMailDecisionsRequireBothBindingsAndMeterTheGroupOnce(t *testing.T) {
 	}
 	q.State = triageQuestion.State
 	client.replies[0].err = errors.New("provider disconnected")
-	if err := ask(); err == nil || errors.Is(err, ErrMailNotAttempted) || len(client.calls) != 2 {
-		t.Fatalf("uncertain billing: %v", err)
+	if err := ask(); !errors.Is(err, ErrMailDecisionFailed) || errors.Is(err, ErrMailNotAttempted) || len(client.calls) != 2 {
+		t.Fatalf("a failed call must read as a failure, never as no decision: %v", err)
 	}
 	f.router.restrictionsRequired = true
 	if err := ask(); !errors.Is(err, ErrSubjectRestricted) || !errors.Is(err, ErrMailNotAttempted) || len(client.calls) != 2 {

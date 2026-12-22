@@ -36,8 +36,8 @@
 #                     the engine it runs on, the site is the run.
 #   overridable       true when an extension may change this site's system text and
 #                     add optional answer fields (api/ai-task-overrides.yaml in the
-#                     unit). Only a one_shot site that names itself on its request
-#                     may say so; a gate holds both.
+#                     unit). Only a one_shot site that names itself on its request,
+#                     on a task without decision: true, may say so; gates hold all three.
 #   tools             on an agent_loop site, and only there: the tools that
 #                     agent attaches. The listing rides in EVERY step of a
 #                     tool-fed window, so this list is both what a run MAY call
