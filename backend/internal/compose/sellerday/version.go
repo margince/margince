@@ -29,7 +29,7 @@ import (
 // an idle tab costs one build in this time and one statement a minute.
 const homeVersionBackstop = 10 * time.Minute
 
-const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_version v WHERE v.seller_id = $1::uuid)
+const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_version v WHERE v.seller_id = g.user_id)
 	  + (SELECT COALESCE(sum(e.version), 0) FROM home_day_version_everyone e)`
 
 // homeVersionSQL reads the reader's day version: the counter the triggers of
@@ -40,12 +40,12 @@ const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_ver
 // Once it passes, the next live expiry is another number. $2 is the backstop
 // seconds, $3 the instant of the read, $4 the reader's teams.
 const homeVersionSQL = `
-SELECT concat_ws('-', '2', $1::uuid::text,
+SELECT concat_ws('-', '3', $1::uuid::text,
     ` + homeDayCounterSQL + `,
-    (SELECT concat_ws('-', 'active', r.revision,encode(r.cursor_hash,'hex'),extract(epoch FROM r.next_at))
+    (SELECT concat_ws('-', 'active', r.revision,extract(epoch FROM r.reviewed_at),encode(r.cursor_hash,'hex'),extract(epoch FROM r.next_at),r.next_at>$3::timestamptz)
        FROM agent_standing_grant g
        JOIN passport p ON p.id=g.passport_id AND p.on_behalf_of=g.user_id
-       LEFT JOIN home_review r ON r.user_id=g.user_id AND r.passport_id=g.passport_id AND r.next_at>$3::timestamptz
+       LEFT JOIN home_review r ON r.user_id=g.user_id AND r.passport_id=g.passport_id
       WHERE g.user_id=$1::uuid AND g.agent_spec='home_review' AND g.state='granted'
         AND p.revoked_at IS NULL AND p.expires_at>greatest($3,clock_timestamp()) AND 'read'=ANY(p.scopes)),
 	COALESCE((SELECT floor(extract(epoch FROM min(g.expires_at)))::bigint
@@ -53,7 +53,7 @@ SELECT concat_ws('-', '2', $1::uuid::text,
 	           WHERE g.expires_at > $3::timestamptz
 	             AND ((g.subject_type = 'user' AND g.subject_id = $1::uuid)
 	               OR (g.subject_type = 'team' AND g.subject_id = ANY($4::uuid[])))), 0),
-	floor(extract(epoch FROM $3::timestamptz) / $2)::bigint)`
+	floor(extract(epoch FROM $3::timestamptz) / $2)::bigint) FROM (SELECT $1::uuid AS user_id) g`
 
 // HomeVersion is the version of the reader's Home as of now: equal for two
 // reads when nothing it lists changed in between.

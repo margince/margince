@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { BADGE_MAX, formatBadgeCount } from "../format/badgecount";
 import { formatNumber } from "../format/format";
-import { useLocale } from "../i18n";
+import { type Locale, useLocale } from "../i18n";
 import { Avatar } from "./atoms";
 import "./avatarstack.css";
 
-// AvatarStack draws a group of contacts as overlapping monograms — coverage as
-// faces rather than a count, up to `max`, with the remainder folded into a
-// "+N" chip so a committee of fifteen still reads as one compact shape. The
-// remainder is digits and a `+`, not prose — the one count this design system
-// draws without a translated sentence around it, the same reasoning that
-// keeps a currency figure or a version number out of the copy gate.
+// AvatarStack draws a group as overlapping monograms, coverage as faces
+// rather than a count. Past `max` the rest fold into a "+N" chip, and past 99
+// that chip reads "99+", so any group keeps one compact shape. The remainder
+// is digits and a `+`, not prose, so like a currency figure it needs no
+// translated sentence.
 export function AvatarStack({
   contacts,
   max = 5,
@@ -39,9 +39,24 @@ export function AvatarStack({
           />
         </span>
       ))}
-      {rest > 0 && (
-        <span className="avatar-stack-more">+{formatNumber(rest, locale)}</span>
-      )}
+      {rest > 0 && <MoreCount rest={rest} locale={locale} />}
+    </span>
+  );
+}
+
+// A screen reader hears the whole remainder; the drawn chip stops at "99+".
+function MoreCount({
+  rest,
+  locale,
+}: Readonly<{ rest: number; locale: Locale }>) {
+  const whole = `+${formatNumber(rest, locale)}`;
+  if (rest <= BADGE_MAX) {
+    return <span className="avatar-stack-more">{whole}</span>;
+  }
+  return (
+    <span className="avatar-stack-more">
+      <span aria-hidden="true">{formatBadgeCount(rest, locale)}</span>
+      <span className="sr-only">{whole}</span>
     </span>
   );
 }

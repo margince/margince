@@ -38,21 +38,7 @@ export function TaskDetailMeta({
   canAct: boolean;
 }>) {
   const t = useT();
-  const { locale } = useLocale();
-  // A date-only deadline is a fact colleagues read back, so its day is the
-  // company's and cannot depend on where the reader sits.
-  const { print } = useTaskDueClocks()(task.due_has_time, task.due_intent);
-  const due = task.due_at
-    ? t("co.next.due", {
-        when: formatDue(
-          task.due_at,
-          task.due_has_time,
-          locale,
-          print,
-          task.due_intent,
-        ),
-      })
-    : t("co.next.undated");
+  const due = useTaskDueWords(task) ?? t("co.next.undated");
   return (
     <div className="task-detail-meta">
       {canAct ? (
@@ -75,6 +61,25 @@ export function TaskDetailMeta({
       )}
     </div>
   );
+}
+
+/** "Due …" for a dated task, else nothing. */
+export function useTaskDueWords(task: Activity): string | undefined {
+  const t = useT();
+  const { locale } = useLocale();
+  // A date-only deadline is a fact colleagues read back, so its day is the
+  // company's and cannot depend on where the reader sits.
+  const { print } = useTaskDueClocks()(task.due_has_time, task.due_intent);
+  if (!task.due_at) return undefined;
+  return t("co.next.due", {
+    when: formatDue(
+      task.due_at,
+      task.due_has_time,
+      locale,
+      print,
+      task.due_intent,
+    ),
+  });
 }
 
 /** The due chip, which opens the day and time to move the task to. */

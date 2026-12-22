@@ -12,11 +12,18 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
-import { type BriefSentence, SentenceList } from "../../components/citations";
+import { openCitation } from "../../components/citationroute";
+import {
+  type BriefSentence,
+  Citations,
+  type Cited,
+  SentenceList,
+} from "../../components/citations";
 import { AiPending } from "../../design-system/aipending";
 import { AiReveal } from "../../design-system/aireveal";
+import { Button } from "../../design-system/atoms";
 import { useT } from "../../i18n";
-import { useSourceOpener } from "../../lib/opensource";
+import { useOpenSource, useSourceOpener } from "../../lib/opensource";
 import { unwrap } from "../../lib/problem";
 
 export function useTaskExplanation(taskId: string, enabled = true) {
@@ -79,7 +86,11 @@ export function TaskExplanationSections({
   const parts = explanationParts(explanation.data?.sentences ?? []);
   const said = (sentences: BriefSentence[]) => (
     <AiReveal text={sentences.map((s) => s.text).join(" ")}>
-      <SentenceList sentences={sentences} onOpenEmail={onOpenEmail} />
+      <SentenceList
+        sentences={sentences}
+        onOpenRecord={openCitation}
+        onOpenEmail={onOpenEmail}
+      />
     </AiReveal>
   );
   return (
@@ -99,4 +110,122 @@ export function TaskExplanationSections({
         : todo}
     </>
   );
+}
+
+export type TaskStoryParts = Readonly<{
+  story: BriefSentence[];
+  rest: BriefSentence[];
+}>;
+
+/**
+ * Home's split of the explanation. The source fact and the first next step
+ * lead, or the stakes when neither was said. The rest waits under a fold.
+ * An internal check leads with the fact alone: its next step is not the reader's to take.
+ */
+export function storyParts(
+  sentences: readonly BriefSentence[],
+  factsOnly = false,
+): TaskStoryParts {
+  const { happened, stakes, next } = explanationParts(sentences);
+  const lead = [happened[0], factsOnly ? undefined : next[0]].filter(
+    (sentence): sentence is BriefSentence => sentence !== undefined,
+  );
+  const story = lead.length > 0 ? lead : stakes.slice(0, 1);
+  return {
+    story,
+    rest: sentences.filter((sentence) => !story.includes(sentence)),
+  };
+}
+
+/** The story under Home's task title, from the cached explanation. */
+export function TaskStory({
+  taskId,
+  factsOnly,
+}: Readonly<{ taskId: string; factsOnly: boolean }>) {
+  const t = useT();
+  const explanation = useTaskExplanation(taskId);
+  if (explanation.isPending) {
+    return <AiPending label={t("worklist.why.writing")} lines={2} />;
+  }
+  const { story } = storyParts(explanation.data?.sentences ?? [], factsOnly);
+  if (story.length === 0) return null;
+  const text = story.map((sentence) => sentence.text).join(" ");
+  return (
+    <AiReveal text={text}>
+      <p className="t-voice-story task-home-story">{text}</p>
+    </AiReveal>
+  );
+}
+
+/**
+ * Every record the explanation cites, once, less the task's own source, which
+ * the panel draws itself. A named message or call reads by its own title.
+ */
+export function TaskSources({
+  taskId,
+  own,
+}: Readonly<{ taskId: string; own?: string | null }>) {
+  const explanation = useTaskExplanation(taskId);
+  const openerFor = useSourceOpener();
+  const openSource = useOpenSource();
+  const cited = citedOnce(explanation.data?.sentences ?? [], own);
+  if (cited.length === 0) return null;
+  const titled = cited.filter(
+    (each) =>
+      each.entity_type === "activity" && each.name && !each.email_summary,
+  );
+  const rest = cited.filter((each) => !titled.includes(each));
+  return (
+    <div className="task-home-sources">
+      {titled.length > 0 && (
+        <ul className="task-home-source-list">
+          {titled.map((each) => (
+            <li key={each.entity_id}>
+              {openSource ? (
+                <Button
+                  variant="link"
+                  onClick={() => openSource(each.entity_id)}
+                >
+                  {each.name}
+                </Button>
+              ) : (
+                each.name
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {rest.length > 0 && (
+        <div>
+          <Citations
+            evidence={rest}
+            onOpenRecord={openCitation}
+            onOpenEmail={(id) => openerFor({ id, kind: "email" })?.()}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The explanation's citations, each record once, in the order first cited. */
+function citedOnce(
+  sentences: readonly BriefSentence[],
+  own?: string | null,
+): Cited[] {
+  const seen = new Set<string>();
+  return sentences
+    .flatMap((sentence) => sentence.evidence)
+    .filter((each) => {
+      const key = `${each.entity_type}:${each.entity_id}`;
+      if (each.entity_id === own || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+/** How many records `TaskSources` draws, for the fold's count. */
+export function useTaskSourceCount(taskId: string, own?: string | null) {
+  const explanation = useTaskExplanation(taskId);
+  return citedOnce(explanation.data?.sentences ?? [], own).length;
 }

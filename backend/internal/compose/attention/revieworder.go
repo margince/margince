@@ -15,6 +15,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+func actionable(d crmcontracts.HomeDecision) bool {
+	return d.Action == crmcontracts.HomeDecisionActionAct || d.Action == crmcontracts.HomeDecisionActionCheck
+}
+
 type personalReviewSource interface {
 	PersonalReview(context.Context) (crmcontracts.HomeReview, error)
 }
@@ -26,11 +30,12 @@ func ReviewedRanks(review *crmcontracts.HomeReview) reviewRanks {
 	}
 	ranks := make(map[string]int, len(review.Decisions))
 	for i, decision := range review.Decisions {
-		if decision.Action == crmcontracts.HomeDecisionActionAct || decision.Action == crmcontracts.HomeDecisionActionCheck {
+		if actionable(decision) {
 			ranks[decision.Obligation] = len(review.Decisions) - i
 		}
 	}
-	if review.First != nil {
+	// A retired first keeps its mark but no rank, so it sorts like any other row.
+	if review.First != nil && ranks[*review.First] > 0 {
 		ranks[*review.First] = len(review.Decisions) + 1
 	}
 	return ranks
@@ -74,11 +79,24 @@ func (ranks reviewRanks) work(item crmcontracts.WorklistItem) int {
 	case item.Source == sourceWaiting:
 		return ranks["mail:"+item.Id]
 	case item.Source == sourceTask:
-		return ranks["activity:"+item.Id]
+		rank := ranks["activity:"+item.Id]
+		if id := foldedOffer(item); id != "" {
+			return max(rank, ranks["sent:"+id])
+		}
+		return rank
 	case item.Subject != nil:
 		return ranks[string(item.Subject.Type)+":"+item.Subject.Id.String()]
 	}
 	return 0
+}
+
+// A task can carry an unrelated source message. Only the merged reminder
+// has both its mail summary and the waiting reason.
+func foldedOffer(item crmcontracts.WorklistItem) string {
+	if item.Source == sourceTask && item.EmailSummary != nil && hasReason(item, "you_wrote_last") {
+		return item.EmailSummary.ActivityId.String()
+	}
+	return ""
 }
 
 func (ranks reviewRanks) orderWork(rows []crmcontracts.WorklistItem) {
@@ -110,6 +128,11 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 	for _, row := range day.Queue {
 		seen[row.Id] = true
 		delete(wanted, row.Id)
+		if id := foldedOffer(row); id != "" {
+			seen[id] = true
+			delete(wanted, id)
+			carryOffer(review, id, row.Id)
+		}
 	}
 	if !pending && len(wanted) == 0 {
 		return
@@ -148,15 +171,57 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 	}
 }
 
+// Point the review at the row with both Reply and Done. A task already
+// ranked in its own right keeps its advice.
+func carryOffer(review *crmcontracts.HomeReview, sent, task string) {
+	from, to := "sent:"+sent, "activity:"+task
+	rows := review.Decisions
+	offer := slices.IndexFunc(rows, func(d crmcontracts.HomeDecision) bool { return d.Obligation == from && actionable(d) })
+	if offer < 0 {
+		return
+	}
+	existing := slices.IndexFunc(rows, func(d crmcontracts.HomeDecision) bool { return d.Obligation == to })
+	if existing >= 0 && !actionable(rows[existing]) && rows[existing].Action != crmcontracts.HomeDecisionActionRoutine {
+		dropDecisions(review, "sent:", map[string]bool{sent: true})
+		return
+	}
+	if review.First != nil && *review.First == from {
+		review.First = &to
+	}
+	if existing >= 0 && actionable(rows[existing]) {
+		review.Decisions = slices.Delete(rows, offer, offer+1)
+		return
+	}
+	rows[offer].Obligation = to
+	if existing >= 0 {
+		review.Decisions = slices.Delete(rows, existing, existing+1)
+	}
+}
+
 // A saved first action must still have a supporting row.
 func dropDecisions(review *crmcontracts.HomeReview, prefix string, unseen map[string]bool) {
 	stale := func(key string) bool {
 		id, matches := strings.CutPrefix(key, prefix)
 		return matches && unseen[id]
 	}
-	review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool { return stale(d.Obligation) })
+	review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool {
+		if !stale(d.Obligation) {
+			return false
+		}
+		if review.Revision != nil && actionable(d) {
+			slog.Debug("Home priority withheld", "revision", *review.Revision, "source", prefix, "reason", "supporting_row_unavailable")
+		}
+		return true
+	})
 	if review.First != nil && stale(*review.First) {
 		review.First = nil
+		for i := range review.Decisions {
+			d := &review.Decisions[i]
+			if actionable(*d) && strings.TrimSpace(d.Why) != "" {
+				review.First = &d.Obligation
+				break
+			}
+		}
 	}
 	if review.Coverage != crmcontracts.HomeReviewCoveragePending {
 		review.Coverage = crmcontracts.HomeReviewCoveragePartial

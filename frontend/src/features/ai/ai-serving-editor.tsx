@@ -35,6 +35,9 @@ type Routing = components["schemas"]["AiRouting"];
 type ServingValue = components["schemas"]["AiOpenRouterRouting"];
 type Preview = components["schemas"]["AiRoutingPreview"];
 
+/** A lane whose routing the Serving section edits. */
+type ServedSlice = Extract<SliceValue, { kind: "tier" | "embeddings" }>;
+
 /** Why the Serving section shows no editor, or null when it does. */
 export type ServingBlocked =
   | "decisions"
@@ -196,7 +199,8 @@ export function ServingSection({
           {t("aiServing.guide")}
         </a>
       </div>
-      {blocked === null && value.kind !== "decisions" ? (
+      {blocked === null &&
+      (value.kind === "tier" || value.kind === "embeddings") ? (
         <ServingEditor
           value={value}
           routing={routing}
@@ -231,7 +235,7 @@ function ServingEditor({
   onValid,
   previewDelayMs,
 }: Readonly<{
-  value: Exclude<SliceValue, { kind: "decisions" }>;
+  value: ServedSlice;
   routing: Routing;
   disabled: boolean;
   onChange: (routing: ServingValue | undefined) => void;
@@ -387,7 +391,7 @@ function statusText(
 
 /** The lane with its routing replaced, of the same kind. */
 function withRouting(
-  value: Exclude<SliceValue, { kind: "decisions" }>,
+  value: ServedSlice,
   next: ServingValue | undefined,
 ): SliceValue {
   return { ...value, binding: { ...value.binding, routing: next } };

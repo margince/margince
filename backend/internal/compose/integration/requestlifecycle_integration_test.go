@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -36,7 +37,8 @@ func TestWonDealKeepsOldSchedulingRequestUntilItsTaskIsCompleted(t *testing.T) {
 	actor.Permissions.Objects["activity"] = principal.ObjectGrant{Read: true, Create: true, Update: true}
 	ctx = principal.WithActor(ctx, actor)
 	store := activities.NewStore(e.DB())
-	at := time.Date(2025, 1, 1, 12, 0, 0, 0, time.UTC)
+	// Old by count, not by date: review work drops mail past the waiting horizon.
+	at := clocktest.Now(t).AddDate(0, 0, -3)
 	subject, body, direction := "Re: A meeting?", "Yes, please send a few meeting slots.", "inbound"
 	message, _, err := store.LogActivity(ctx, activities.LogActivityInput{
 		Kind: "email", Subject: &subject, Body: &body, Direction: &direction, OccurredAt: &at, ThreadKey: "scheduling-request",

@@ -96,6 +96,8 @@ func TestFeatureRoutesGradeTheLeadModel(t *testing.T) {
 		Profile:    ProfileCloudFrontier,
 		Tiers:      map[Tier]ProviderConfig{TierLocalSmall: cheap, TierCheapCloud: cheap, TierPremium: dear, TierFrontier: dear},
 		Embeddings: EmbeddingsConfig{ProviderConfig: ProviderConfig{Provider: "gemini", Model: "gemini-embedding-001"}},
+		// Mail assessment runs only with its decision tier bound.
+		PremiumDecisions: &DecisionsConfig{Provider: providerGeminiDecision, Model: geminiDecisionTwo},
 	}
 	lead := cfg.Tiers[TaskLadder(TaskSummarize)[0]]
 	withTaskGrades(t, map[CertKey]CertGrade{

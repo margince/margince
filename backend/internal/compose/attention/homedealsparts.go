@@ -85,6 +85,15 @@ func sortHomeDay(
 			meetings = append(meetings, item)
 			continue
 		}
+		// Home needs the live task's urgency and controls even when the
+		// review describes its parent. The drawer groups exact task IDs.
+		if item.Source == sourceTask && item.Urgent != nil && *item.Urgent {
+			if item.Subject != nil && item.Subject.Type == subjectLead && represented[item.Id] {
+				continue
+			}
+			other = append(other, item)
+			continue
+		}
 		if item.Source == sourceTask && item.Subject != nil && item.Subject.Type == subjectDeal {
 			if !represented[item.Id] {
 				other = append(other, item)
@@ -132,6 +141,7 @@ func homeCounts(
 ) crmcontracts.HomeDealsCounts {
 	c := crmcontracts.HomeDealsCounts{OpenDeals: len(rows), SystemIssues: systemIssues, LeadsNeedYou: leads}
 	needs, suggested := 0, 0
+	counted := map[string]bool{}
 	for _, row := range rows {
 		switch row.State {
 		case crmcontracts.HomeDealRowStateActNow:
@@ -148,18 +158,19 @@ func homeCounts(
 		if row.NewSinceBrief {
 			c.NewSinceBrief++
 		}
-		if !row.CountsForToday {
-			continue
-		}
-		switch row.State {
-		case crmcontracts.HomeDealRowStateActNow, crmcontracts.HomeDealRowStateReview:
-			needs++
-		case crmcontracts.HomeDealRowStateSuggested:
-			suggested++
+		if needsReaderNow(row) {
+			if row.Action != nil && row.Action.TaskId != nil {
+				counted[row.Action.TaskId.String()] = true
+			}
+			if row.State == crmcontracts.HomeDealRowStateSuggested && row.PrivateCheck == nil {
+				suggested++
+			} else {
+				needs++
+			}
 		}
 	}
 	for _, item := range other {
-		if DueOnHomeDay(item, asOf, loc) {
+		if (item.Source != sourceTask || !counted[item.Id]) && DueOnHomeDay(item, asOf, loc) {
 			c.OtherThings++
 		}
 	}

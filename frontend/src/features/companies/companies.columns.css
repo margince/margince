@@ -1,0 +1,16 @@
+/* The press beside a company's contact count: who holds contacts here that
+   the reader cannot see. Quiet ink, so the count stays the figure. */
+.company-holders {
+  color: var(--textSecondary);
+}
+
+.company-holders:hover {
+  color: var(--textPrimary);
+}
+
+/* Sized to the withheld mark's glyph, so one eye reads the same in every cell. */
+.company-holders > svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+}

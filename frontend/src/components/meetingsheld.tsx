@@ -9,15 +9,9 @@ import { PanelGroupHead } from "../design-system/panel";
 import { activityDay } from "../format/activitywhen";
 import { monthAndYear } from "../format/format";
 import { useLocale, useT } from "../i18n";
-import { useCanWriteRecord } from "../lib/capability";
 import { useViewerZone } from "../lib/viewerzone";
-import { worklistKey } from "../lib/workkeys";
 import { MeetingFollowUp } from "./meetingaftermath";
-import {
-  EditHeldMeeting,
-  HeldMeetingNotes,
-  MeetingOutcome,
-} from "./meetingoutcome";
+import { HeldMeetingNotes, MeetingMenuActions } from "./meetingoutcome";
 import { type MeetingFace, MeetingRow } from "./meetingrows";
 import { MeetingTranscripts } from "./meetingtranscripts";
 
@@ -81,8 +75,6 @@ export type FollowUp = Readonly<{
   onDone: () => void;
 }>;
 
-/** One meeting behind the reader, with one verb in view: the outcome question,
- *  the step just after it, or its notes. The rest wait in its menu. */
 export function PastMeetingRow({
   activity,
   faces,
@@ -100,21 +92,8 @@ export function PastMeetingRow({
   brief: ReactNode;
 }>) {
   const t = useT();
-  const writable = useCanWriteRecord("activity", activity);
-  const asks = Boolean(activity.awaiting_outcome && writable);
   let below: ReactNode = null;
-  if (asks)
-    below = (
-      <MeetingOutcome
-        id={activity.id}
-        version={activity.version}
-        title={activity.subject ?? undefined}
-        // The Worklist asks about the same meeting, so an answer here clears it there.
-        invalidateKeys={[...invalidateKeys, worklistKey]}
-        onAnswered={onAnswered}
-      />
-    );
-  else if (followUp)
+  if (followUp && !activity.awaiting_outcome)
     below = (
       <MeetingFollowUp
         activity={activity}
@@ -131,7 +110,7 @@ export function PastMeetingRow({
       faces={faces}
       verbTrack
       verb={
-        asks ? null : (
+        activity.awaiting_outcome ? null : (
           <HeldMeetingNotes
             activity={activity}
             invalidateKeys={invalidateKeys}
@@ -156,7 +135,8 @@ export function PastMeetingRow({
               />
             </MenuGroup>
             <MenuGroup>
-              <EditHeldMeeting
+              <MeetingMenuActions
+                onAnswered={onAnswered}
                 activity={activity}
                 invalidateKeys={invalidateKeys}
               />

@@ -10,12 +10,15 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
+	"github.com/margince/margince/backend/internal/compose/momentaction"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 func TestDealFactStatesTheAmountInMajorUnits(t *testing.T) {
@@ -30,7 +33,7 @@ func TestDealFactStatesTheAmountInMajorUnits(t *testing.T) {
 		{480_000_000, "VND", " 480000000 VND"},
 	} {
 		deal := deals.HomeDeal{Name: "Sensors", AmountMinor: &tc.minor, Currency: &tc.currency}
-		summary := factText(reviewDeal(deal, ids.NewV7(), time.Time{}, nil, nil, nil, time.UTC))
+		summary := factText(reviewDeal(deal, ids.NewV7(), time.Time{}, nil, nil, nil, time.UTC, time.UTC))
 		if !strings.Contains(summary, tc.want) || strings.Contains(summary, "minor") {
 			t.Errorf("%d %s reads %q, want %q", tc.minor, tc.currency, summary, tc.want)
 		}
@@ -42,7 +45,7 @@ func TestDealFactStatesTheAmountInMajorUnits(t *testing.T) {
 func TestDealFactReadsAMailWithoutItsQuotedHistoryOrSignOff(t *testing.T) {
 	t.Parallel()
 	reply := storedMail("Re: Demo", "Thursday 10:00 works for us.\n\nBest regards\nTom\n\nOn Tue, Anna Berg wrote:\n> Could we move the demo to Thursday?")
-	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{reply}, nil, nil, time.UTC))
+	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{reply}, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(summary, "Thursday 10:00 works for us.") {
 		t.Fatalf("the reply itself is missing: %q", summary)
 	}
@@ -77,7 +80,8 @@ func TestAMailJoinedToItsTaskKeepsItsText(t *testing.T) {
 	mail := ids.NewV7()
 	in := homereview.Input{Facts: []homereview.Fact{{ID: "activity:1", Kind: "task", Summary: "Answer Ana", SourceActivity: mail.String()}}}
 	body := "See https://example.test/a?b=1 and send the form."
-	includeMail(&in, map[string][]int{mail.String(): {0}}, homereview.Fact{Record: mail.String(), Summary: "Form", Entries: mailText(mail, &body, homereview.Entry{Head: entryReceived})})
+	in.Subjects = &model.Subjects{}
+	personalMail{facts: []homereview.Fact{{Record: mail.String(), Summary: "Form", Entries: mailText(mail, &body, homereview.Entry{Head: entryReceived})}}}.include(&in)
 	if len(in.Facts) != 1 || !strings.Contains(factText(in.Facts[0]), "See [link] and send the form.") {
 		t.Fatalf("the task lost the request it was made from: %+v", in.Facts)
 	}
@@ -89,7 +93,7 @@ func TestDealFactKeepsTheBodyOfATaskWhoseSubjectHasItsOwnFact(t *testing.T) {
 	subject := "Call Ana"
 	task.Subject = &subject
 	own := map[string]bool{task.Id.String(): true}
-	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{task}, nil, own, time.UTC))
+	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{task}, nil, own, time.UTC, time.UTC))
 	if strings.Contains(summary, "Call Ana") || !strings.Contains(summary, "Ask for approval before Friday.") {
 		t.Fatalf("the task fact holds the subject only, so the deal must keep the body: %q", summary)
 	}
@@ -102,7 +106,7 @@ func TestReviewFactsStateTimesOnTheReadersClock(t *testing.T) {
 	call := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC)
 	mail := storedMail("Agenda", "Agenda attached.")
 	mail.OccurredAt = call
-	deal := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
+	deal := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{mail}, nil, nil, time.UTC, time.UTC))
 	lead := reviewLead(contacts.HomeLead{Name: "Ana", LastInboundAt: &call}, ids.NewV7(), now, time.UTC, "").Summary
 	for name, summary := range map[string]string{"deal": deal, "lead": lead} {
 		if !strings.Contains(summary, "2026-01-05T14:30") || strings.Contains(summary, "T09:00") {
@@ -118,7 +122,7 @@ func TestATouchTheReaderWroteSaysYou(t *testing.T) {
 	mail.Voice = &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{
 		Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &name, IsReader: true,
 	}}
-	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
+	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(summary, " by you ") || strings.Contains(summary, "Admin") {
 		t.Fatalf("the reader's own mail reads %q, want it written by you", summary)
 	}
@@ -137,7 +141,7 @@ func TestALeadWithNoMessagesSaysSoInsteadOfPrintingEmptyFields(t *testing.T) {
 func TestALongMailIsCutVisiblyAndKeepsItsClosing(t *testing.T) {
 	t.Parallel()
 	long := storedMail("Scope", strings.Repeat("We reviewed the scope in detail. ", 120)+"Can you send the revised offer by Friday?")
-	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{long}, nil, nil, time.UTC))
+	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{long}, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(summary, "…") || !strings.Contains(summary, "revised offer by Friday?") {
 		t.Fatalf("the long mail reads %q", summary)
 	}
@@ -163,4 +167,116 @@ func storedMail(subject, body string) crmcontracts.Activity {
 	}
 	a.EmailSummary = activities.RowEmailSummary(a)
 	return a
+}
+
+func TestReviewMarksForecastPastOnTheOwnersDay(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 15, 20, 0, 0, 0, time.UTC)
+	deal := deals.HomeDeal{ForecastClose: &now}
+	east := time.FixedZone("East", 9*3600)
+	if !strings.Contains(dealSummary(deal, now, east), "[past forecast]") {
+		t.Error("the owner has crossed midnight")
+	}
+	if strings.Contains(dealSummary(deal, now.In(east), time.UTC), "[past forecast]") {
+		t.Error("only the reader has crossed midnight")
+	}
+}
+
+func TestDismissalHoldsOnlyItsMailAndKeepsTheTask(t *testing.T) {
+	t.Parallel()
+	source := ids.NewV7().String()
+	in := homereview.Input{Subjects: &model.Subjects{}, Facts: []homereview.Fact{
+		{ID: "deal:x", Kind: "deal", SourceActivity: source},
+		{ID: "activity:y", Kind: "task", SourceActivity: source, Obligation: true, Summary: "Send pricing"},
+	}}
+	m := personalMail{facts: []homereview.Fact{
+		{ID: "sent:x", Record: source, Kind: "sent", Summary: "wrong offer"},
+		{ID: "sent:y", Record: ids.NewV7().String(), Kind: "sent", Summary: "other offer"},
+	}}
+	m.include(&in)
+	if len(in.Facts) != 3 || !in.Facts[1].Obligation || !strings.Contains(in.Facts[1].Summary, "dismissed") || strings.Contains(in.Facts[1].Summary, "wrong offer") || in.Facts[2].ID != "sent:y" {
+		t.Fatalf("dismissal confused separate work: %+v", in.Facts)
+	}
+}
+
+func TestDeliveryEvidenceIsOnlyACandidateForItsOwnPromise(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 6, 10, 10, 0, 0, 0, time.UTC)
+	contact, deal, id := ids.NewV7(), ids.NewV7().String(), ids.NewV7()
+	q := momentaction.TaskAsked{Contact: contact, Sent: activities.PromiseFollowUp{EmailID: id, At: at.Add(time.Hour)}}
+	sent := crmcontracts.EmailSummary{ActivityId: openapi_types.UUID(id), CounterpartyContactId: new(openapi_types.UUID(contact)), Preview: new("Minutes attached.\n\nOn Tue, Ana wrote:\n> Please send prices too.")}
+	for _, tc := range []struct {
+		name string
+		edit func(*crmcontracts.EmailSummary)
+	}{
+		{"different message", func(m *crmcontracts.EmailSummary) { m.ActivityId = openapi_types.UUID(ids.NewV7()) }},
+		{"another buyer", func(m *crmcontracts.EmailSummary) { m.CounterpartyContactId = new(openapi_types.UUID(ids.NewV7())) }},
+		{"withheld", func(m *crmcontracts.EmailSummary) { m.DisplayStatus = crmcontracts.EmailAccessStatusWithheld }},
+		{"blank", func(m *crmcontracts.EmailSummary) { m.Preview = new("   ") }},
+		{"bounced", func(m *crmcontracts.EmailSummary) {
+			m.Delivery = &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStateBounced}
+		}},
+		{"pending", func(m *crmcontracts.EmailSummary) {
+			m.Delivery = &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStatePending}
+		}},
+		{"parked", func(m *crmcontracts.EmailSummary) {
+			m.Delivery = &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStateParked}
+		}},
+		{"invite", func(m *crmcontracts.EmailSummary) { m.CalendarInvitation = &crmcontracts.EmailCalendarInvitation{} }},
+		{"other deal", nil},
+		{"before task", nil},
+		{"same promise", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := sent
+			if tc.edit != nil {
+				tc.edit(&m)
+			}
+			created := at
+			task := homereview.Fact{Kind: "task", Record: deal, Obligation: true, Entries: []homereview.Entry{{Head: "Original request"}}}
+			if tc.name == "other deal" {
+				task.Record = ids.NewV7().String()
+			}
+			if tc.name == "before task" {
+				created = at.Add(2 * time.Hour)
+			}
+			in := homereview.Input{Subjects: &model.Subjects{}, Facts: []homereview.Fact{{Kind: dealKind, Record: deal, Entries: []homereview.Entry{{Record: id.String()}}}}}
+			linkDelivery(&in, &task, created, q, m, time.UTC)
+			if !task.Obligation || len(task.Entries) == 0 || task.Entries[0].Head != "Original request" {
+				t.Fatal("evidence must never settle an open task")
+			}
+			if tc.name != "same promise" {
+				if len(task.Entries) != 1 {
+					t.Fatalf("wrong evidence: %+v", task.Entries)
+				}
+				return
+			}
+			if len(task.Entries) != 2 || task.Entries[1].Record != id.String() || task.Entries[1].Text != "Minutes attached." || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact || len(in.Subjects.Activities) != 1 || in.Subjects.Activities[0] != id {
+				t.Fatalf("missing the promised item's own text or access scope: %+v %+v", task.Entries, in.Subjects)
+			}
+		})
+	}
+}
+
+func TestFailedSendsAreNotUnansweredOffers(t *testing.T) {
+	t.Parallel()
+	var mail personalMail
+	mail.addSent([]attention.AwaitedReply{{ActivityID: ids.NewV7(), EmailSummary: &crmcontracts.EmailSummary{Delivery: &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStateBounced}}}}, time.Time{})
+	if len(mail.facts) != 0 {
+		t.Fatalf("promoted bounced mail: %+v", mail.facts)
+	}
+}
+
+func TestRevisedAndManualTasksNeverAskForAutomaticDeliveryEvidence(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 6, 10, 10, 0, 0, 0, time.UTC)
+	source := ids.NewV7()
+	tasks := []activities.OpenTask{
+		{Version: 2, SourceActivityID: &source, SourceSystem: activities.CommitmentTaskSource},
+		{Version: 1, SourceActivityID: &source},
+		{Version: 1, SourceSystem: activities.CommitmentTaskSource},
+	}
+	if err := (Scheduler{}).promiseMail(t.Context(), nil, tasks, &homereview.Input{}, at); err != nil {
+		t.Fatal(err)
+	}
 }

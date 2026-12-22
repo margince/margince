@@ -26,6 +26,7 @@ func (h Handlers) UpdatePipeline(w http.ResponseWriter, r *http.Request, id crmc
 	pipeline, err := h.store.UpdatePipeline(r.Context(), pathID[ids.PipelineKind](id), UpdatePipelineInput{
 		Name: req.Name, IsDefault: req.IsDefault, Position: req.Position, IfVersion: ifVersion,
 		BillingAskedFromStageID: idArg[ids.StageKind](req.BillingAskedFromStageId), BillingStageSet: req.BillingAskedFromStageId != nil || slices.Contains(httperr.ClearedFields(r), "billing_asked_from_stage_id"),
+		DealNameTemplate: req.DealNameTemplate, DealNameTemplateSet: req.DealNameTemplate != nil || slices.Contains(httperr.ClearedFields(r), dealNameTemplateField),
 	})
 	if err != nil {
 		writeStoreErr(w, r, err)

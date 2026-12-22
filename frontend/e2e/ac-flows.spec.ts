@@ -140,28 +140,16 @@ test("AC-create-2: the palette's New-deal action opens the create form; only ope
   page,
 }) => {
   await page.goto("/#/deals/new");
-  // Scope to the create dialog. The deals list also renders a stage filter
-  // select, over all stages, whose name contains "Phase". A page-wide
-  // getByLabel would match both. The create form's stage select lives inside
-  // the modal and offers open stages only.
-  const stageSelect = page.getByRole("dialog").getByLabel("Phase");
-  await expect(stageSelect).toBeVisible();
-  // The choices exist only while the popup is open, and the popup is portalled
-  // to the body. So it is located from the page, not from inside the dialog.
-  await stageSelect.click();
-  const stageNames = await textsOf(
-    page.locator('[role="listbox"]').getByRole("option"),
-  );
+  // The create form's stages are one segmented row inside the dialog, open
+  // stages only.
+  const stages = page.getByRole("dialog").getByRole("group", { name: "Phase" });
+  await expect(stages).toBeVisible();
+  const stageNames = await textsOf(stages.getByRole("button"));
   expect(stageNames.filter(Boolean)).toEqual([
     "Qualify",
     "Proposal",
     "Negotiation",
   ]);
-  // The list is put away the way it was opened, with a second press on the
-  // trigger. Not Escape: the surrounding Modal listens for it too and would
-  // close the whole create form.
-  await stageSelect.click();
-  await expect(page.locator('[role="listbox"]')).toHaveCount(0);
   await page.getByLabel("Deal-Name").fill("Neuer Deal");
   await page
     .getByRole("dialog")

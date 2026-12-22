@@ -418,7 +418,7 @@ export interface paths {
          * Review a bounded page of automatic Home work.
          * @description Requires data_task:read and each record's content permissions. This operation changes no work.
          *     Classification review uses the ordinary model check and holds its proposed results for fifteen minutes.
-         *     Classification pages contain at most 25 records; suggestion and proposal pages contain at most 200.
+         *     Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ. Suggestion and proposal pages contain at most 200.
          *     Other pages accept up to 1000 records, but activation also limits the encoded selection to 256 KiB.
          *     The application reviews 25 records per page.
          */
@@ -1030,10 +1030,13 @@ export interface paths {
          *     JPEG, PNG, GIF and WebP are accepted. HEIC and HEIF are refused with `422` and code
          *     `unsupported_type`; the photo must be saved as JPEG or PNG first. A photo larger than
          *     8,388,608 bytes is refused with `413` before it is read. The reading runs inside
-         *     the request. `422` with code `no_cards` means the photo shows no business card, and `422`
-         *     with `not_readable` means the configured model cannot read photos or the reply could not
-         *     be used. `501` means the installation has no model configured. `503` means the model did
-         *     not read it: `ai_allowance_used_up` when the monthly AI allowance is spent, a
+         *     the request. `422` with code `no_cards` means the photo shows no business card.
+         *     `422` with `not_readable` means the model's reply could not be used.
+         *     `422` with `format_not_carried` means the model reads JPEG, but not this photo's format.
+         *     Save the photo as JPEG and upload that. `422` with `model_reads_no_photos` means the
+         *     configured model reads no JPEG photos. Ask an administrator to configure a model that
+         *     reads images. `501` means the installation has no model configured. `503` means the
+         *     model did not read it: `ai_allowance_used_up` when the monthly AI allowance is spent, a
          *     `provider_*` code when the AI provider is blocked, and `assistant_unavailable` otherwise.
          */
         post: operations["importCardPhoto"];
@@ -6673,6 +6676,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activities/{id}/mail-attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct the importing reader's private attention category for one email.
+         * @description Read mail_attention from the email presentation first. Return its digest and version
+         *     unchanged. Use clear to withdraw a choice and leave the message undecided. A correction
+         *     never changes access, archives mail, creates work or changes another reader's choice.
+         */
+        put: operations["setMailAttention"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/activities/{id}/mail-share-request": {
         parameters: {
             query?: never;
@@ -7404,6 +7432,10 @@ export interface paths {
          *     link suggestion queue. Each of them is declined on the message and on each unfiled message
          *     of the conversation, and the suggestions are rejected. A message with no open question for
          *     the caller answers 422.
+         *
+         *     With `deal_id` and `conversation: true`, the decline reaches every message of the
+         *     message's conversation, as one answer: each is marked or declined as above, and a later
+         *     reply in the conversation is not filed on the deal.
          *
          *     Declining a deal already declined is the same success and writes nothing. With `deal_id`,
          *     the caller needs the right to change the deal too, as for `setActivityDealRelevance`.
@@ -9557,8 +9589,15 @@ export interface paths {
         /**
          * List leads (their OWN list, distinct from contacts; cursor-paginated).
          * @description Leads are segregated by construction: they never appear in /contacts.
-         *     Without an explicit `sort`, the operational queue is ordered by SLA urgency
-         *     (breached, at risk, within SLA), then score descending, then oldest first.
+         *     Without an explicit `sort`, the inbound view orders by latest visible inquiry
+         *     descending, using creation time when there is no inquiry. For the current
+         *     owner's list, the personal Home and Worklist order applies before pagination.
+         *     If that order changes between pages, restart without a cursor on a
+         *     malformed_cursor field error to avoid missing or repeating leads.
+         *     Dormant imports follow open work and conversation history. Other views
+         *     put unanswered inquiries first even without an SLA.
+         *     A response target puts breached inquiries first, then those at risk.
+         *     Score descending and oldest first break ties within each band.
          *     Explicit sort values retain their documented field ordering.
          */
         get: operations["listLeads"];
@@ -15550,6 +15589,152 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activities/threads/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Share many threads with the team at once, or keep them all private.
+         * @description The same decision as `setThreadAudience`, for up to 200 threads in one request. Each thread
+         *     is decided as that operation decides it, in a transaction of its own, so one thread that
+         *     cannot be decided never undoes the others. When a failure stops the batch after some
+         *     threads were decided, the answer is still 200: those threads are in `decided` and the rest
+         *     in `unfinished`. A failure before any thread is decided answers with that error.
+         *
+         *     A thread you were not on, or one you may not decide for the colleague named, is skipped as
+         *     `not_found` and the rest go ahead, the same answer the single operation gives without
+         *     confirming that the thread exists. A thread named twice for the same colleague, or twice for
+         *     yourself, is decided once.
+         */
+        post: operations["setThreadAudiences"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activities/threads/{thread_key}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The thread's key, as an activity reports it. */
+                thread_key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide a mail thread as not relevant, without deleting it.
+         * @description The thread leaves timelines, lists, search, briefs and every AI pass for the whole team. The
+         *     stored mail is kept and the change can be undone with `restoreMailThread`. It reaches the
+         *     messages of the thread you may read. The reason and who hid it are recorded in the audit
+         *     trail. A later message on the thread is hidden too.
+         */
+        post: operations["hideMailThread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activities/threads/{thread_key}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The thread's key, as an activity reports it. */
+                thread_key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring a hidden mail thread back.
+         * @description Undoes `hideMailThread`. Only the one who hid the thread, the owner of the mailbox it came
+         *     through, or an operator who may change data tasks can restore it. The restore is recorded in
+         *     the audit trail.
+         */
+        post: operations["restoreMailThread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/capture/hidden-mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The hidden mail threads you may restore.
+         * @description Threads you hid or own, and for an operator who may change data tasks every hidden thread. A
+         *     subject shows only on a thread you hid or own.
+         */
+        get: operations["listHiddenMail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/mail-hide/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview which mail threads a hide or restore would change.
+         * @description Requires data_task:read and the content permissions of each message. This operation changes no
+         *     mail. Name threads, one sender address or one domain. A page holds at most 50 threads. Threads
+         *     a colleague filed to a record, or whose sender was marked as business, are listed as protected and
+         *     a sender or domain scope leaves them alone. Read the next page with `after`.
+         */
+        post: operations["previewMailHide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/mail-hide/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide or restore exactly the reviewed page of mail threads.
+         * @description Requires data_task:update. The digest must match the threads as they stand now, otherwise the
+         *     answer is a conflict and another preview is needed. Protected threads are skipped under a sender
+         *     or domain scope and listed in `skipped`. Every changed thread is recorded in the audit trail.
+         */
+        post: operations["activateMailHide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/capture/held-threads": {
         parameters: {
             query?: never;
@@ -17251,6 +17436,27 @@ export interface paths {
         get: operations["getWorklist"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home/review/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue a personal review under the signed-in reader's existing grant.
+         * @description Keeps the current advice visible. The worker checks access and budget again
+         *     before reading records. Requests are limited by the reader's local day.
+         */
+        post: operations["refreshHomeReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -27115,8 +27321,11 @@ export interface paths {
          * @description One tap for a reader who has fallen behind: every unread notice they hold is marked
          *     read, and their center comes back clear.
          *
-         *     Always the CALLER's own: there is no id by which one contact clears another's, and an
-         *     agent carrying its grantor's authority does not answer its grantor's notices for them.
+         *     Always the CALLER's own: there is no id by which one contact clears another's. An agent
+         *     clears the center of the user it acts for.
+         *
+         *     A press that settled something answers with its `id`. Send that to
+         *     `POST /notices/read-all/{id}/undo` to make the same notices unread again.
          *
          *     Idempotent, like settling one notice twice: a second tap on a center already clear moves
          *     no row and records no ledger entry for a change nobody made.
@@ -27127,6 +27336,36 @@ export interface paths {
          *     after this rather than hearing about each line.
          */
         post: operations["markAllNoticesRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notices/read-all/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `id` that `POST /notices/read-all` answered with. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make unread again the notices that one mark-all-read settled.
+         * @description Makes unread exactly what that press settled, including notices the badge does not
+         *     count. A notice read before the press, or settled again after an earlier undo, stays read.
+         *
+         *     An undone notice whose email was sent is not emailed again on its own. Like any unread
+         *     notice, it can be listed in the next daily digest.
+         *
+         *     A second undo of the same press is the same success. It moves no row and records no
+         *     ledger entry. As with the press, no event is sent for each notice.
+         */
+        post: operations["undoMarkAllNoticesRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -31674,16 +31913,16 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
         };
-        /** @description Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. */
+        /** @description Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. For a chat message the decision is how its sender is filed: `renamed`, `link_only` or `held`. */
         CaptureTraceFiling: {
             actor: string;
             /**
              * @description Which hook point, for an extension actor. Absent for `core`.
              * @enum {string|null}
              */
-            hook?: "parties" | "deal" | null;
+            hook?: "parties" | "deal" | "counterparty" | null;
             /** @enum {string} */
-            result: "linked" | "none" | "ambiguous" | "parties_changed" | "failed" | "ignored" | "moved" | "retracted";
+            result: "linked" | "none" | "ambiguous" | "parties_changed" | "failed" | "ignored" | "moved" | "retracted" | "renamed" | "link_only" | "held";
             /** @description For `core`, the rung that decided (`project`, `thread`, `sole_open_deal` and the rest). For an extension, a key the extension declared for its hook. Read it together with the actor: the label comes from that extension's own translations. */
             reason?: string | null;
         } | null;
@@ -32493,6 +32732,19 @@ export interface components {
             };
             embeddings: components["schemas"]["AiEmbeddingsBinding"];
             decisions?: components["schemas"]["AiDecisionsBinding"];
+            /**
+             * @description The Premium decision model, asked by the tasks `task_decisions` (or the task contract)
+             *     puts on the Premium tier. Absent, those tasks go to their ladders. Each decision model
+             *     answers only its own tasks, never in place of the other.
+             */
+            premium_decisions?: components["schemas"]["AiDecisionsBinding"];
+            /**
+             * @description A task name to the decision tier that answers it. Only a task that declares a decision
+             *     form may be named. A task left out keeps the tier its contract declares.
+             */
+            task_decisions?: {
+                [key: string]: "default" | "premium";
+            };
             /**
              * @description A task name to the rungs walked under this binding, in order. Name at least one
              *     of the task's own rungs, without repeats. A task left out keeps its contract ladder.
@@ -34267,6 +34519,36 @@ export interface components {
          * @enum {string}
          */
         BodyCompleteness: "complete" | "partial" | "unreadable" | "forwarded" | "unassessed" | "unverifiable";
+        SetMailAttentionRequest: {
+            /** @description Opaque evidence revision for this reader. */
+            digest: string;
+            /**
+             * Format: int64
+             * @description The reader's current decision version.
+             */
+            version: number;
+            /** @enum {string} */
+            category: "work" | "personal" | "automation" | "marketing" | "spam" | "noise" | "clear";
+        };
+        MailAttention: {
+            /** @description Opaque evidence revision for this reader. */
+            digest: string;
+            /**
+             * Format: int64
+             * @description The reader's current decision version.
+             */
+            version: number;
+            /** @enum {string} */
+            category: "work" | "personal" | "automation" | "marketing" | "spam" | "noise" | "unresolved";
+            /** @enum {string} */
+            origin: "machine" | "human" | "delegate" | "unknown";
+            /** @enum {string} */
+            reason: "notice" | "acknowledgment" | "decision" | "uncertain" | "corrected" | "cleared";
+            fresh: boolean;
+            can_correct: boolean;
+            requests: number;
+            promises: number;
+        };
         /**
          * @description One email, composed for reading. The message and its parties come from the activity's
          *     own store; the access block is assembled from the same authority that performs the
@@ -34276,6 +34558,7 @@ export interface components {
          *     no parties, no attachments, no thread, no reason, no member names.
          */
         EmailPresentation: {
+            mail_attention?: components["schemas"]["MailAttention"];
             /** Format: uuid */
             id: string;
             /**
@@ -34366,6 +34649,63 @@ export interface components {
              *     already read.
              */
             activity_ids: string[];
+        };
+        /** @description One thread of a batch decision, and whose hold the decision changes. */
+        ThreadAudienceTarget: {
+            /** @description The thread's key, as an activity or a held-thread row reports it. */
+            thread_key: string;
+            /**
+             * Format: uuid
+             * @description A deactivated colleague whose held mail you stand in for, as `setThreadAudience` takes it.
+             *     Omit it to decide about your own mail.
+             */
+            on_behalf_of?: string;
+        };
+        ThreadAudienceDecided: {
+            /** @description The key as the request named it. */
+            thread_key: string;
+            outcome: components["schemas"]["ThreadAudienceOutcome"];
+        };
+        /** @description One mail thread on a hide or restore page. */
+        MailHideThread: {
+            thread_key: string;
+            messages: number;
+            /** Format: date-time */
+            last_at: string;
+            /** @description Shown only for mail the caller can read. */
+            subject?: string;
+            /** @description A colleague filed it to a record or marked its sender as business. */
+            protected: boolean;
+            /** @enum {string} */
+            protected_reason?: "filed" | "business_sender";
+            /** Format: date-time */
+            hidden_at?: string;
+        };
+        MailHidePreview: {
+            threads: components["schemas"]["MailHideThread"][];
+            /** @description Names this page. Send it back to activate the page. */
+            digest: string;
+            /** @description Send as `after` to read the next page. */
+            next_after?: string;
+        };
+        MailHideOutcome: {
+            changed: components["schemas"]["MailHideThread"][];
+            /** @description Protected threads left alone. */
+            skipped: string[];
+        };
+        /** @description What a batch decision reached, thread by thread. */
+        ThreadAudienceBatchOutcome: {
+            decided: components["schemas"]["ThreadAudienceDecided"][];
+            /**
+             * @description The threads left alone. Each answers `not_found`: you were not on it, or you may not
+             *     decide it for the colleague named.
+             */
+            skipped: string[];
+            /**
+             * @description The threads not decided because a failure stopped the batch part way. The threads in
+             *     `decided` stay decided; resend the ones listed here. Empty when the batch ran to its end.
+             */
+            unfinished: string[];
         };
         /**
          * @description What a purge destroyed, or what a preview says it would. The four counts are disjoint and
@@ -36053,10 +36393,15 @@ export interface components {
             /** @description The configured decision lane answers this feature before its LLM ladder. A bound lane needs no certification record; each site validates the answer against its own floor. */
             decision_first: boolean;
             /**
-             * @description Why a feature that declares a decision form is not answered by the decision lane; absent when it is, and for a feature with no decision form.
+             * @description Why a feature that declares a decision form is not answered by its decision model; absent when it is, and for a feature with no decision form. unbound: no model sits on its decision tier. split_mail_hosts and mail_outside_eu are mail assessment's: no tier of its ladder answers at its decision model's host, or eu_hosted meets a decision vendor with no EU region.
              * @enum {string}
              */
-            decision_skip_reason?: "unbound";
+            decision_skip_reason?: "unbound" | "split_mail_hosts" | "mail_outside_eu";
+            /**
+             * @description The decision tier that answers this feature; present on every feature that declares a decision form.
+             * @enum {string}
+             */
+            decision_tier?: "default" | "premium";
             decision_candidate?: components["schemas"]["AiRouteCandidate"];
             /** @description The task declares a decision form, so a decision model may answer it first and its decision timeout applies. */
             decides?: boolean;
@@ -36211,7 +36556,7 @@ export interface components {
         };
         /** @description One saved binding whose vendor needs a key that is not held. */
         AiLaneNeedingAKey: {
-            /** @description The lane the binding sits on, named as the router names it: a tier name, `embed` or `decide`. */
+            /** @description The lane the binding sits on, named as the router names it: a tier name, `embed`, `decide` or `decide_premium`. */
             lane: string;
             provider: string;
             model?: string;
@@ -38465,6 +38810,20 @@ export interface components {
             origin?: components["schemas"]["NoticeOrigin"];
             /** @description On an approval notice, its subject taken apart into the sentence and the field values, so a client can show the values as a list. Absent on any other notice, and on one written before the parts were kept. */
             summary_parts?: components["schemas"]["ApprovalSummaryParts"];
+        };
+        /** @description One mark-all-read that settled something. */
+        NoticesMarkedRead: {
+            /**
+             * Format: uuid
+             * @description This press. Send it to `POST /notices/read-all/{id}/undo` to undo it.
+             */
+            id: string;
+            /**
+             * @description How many of the settled notices `unread_count` was counting. The press also settles
+             *     notices the badge does not count, and the undo brings those back too, so this can be
+             *     smaller than what moved. It is 0 when only such notices were settled.
+             */
+            marked_read_count: number;
         };
         /** @description One window of the calling contact's notification center. */
         NotificationPage: {
@@ -43862,6 +44221,8 @@ export interface components {
          *     to send; absent for `none`.
          */
         DealStatusCardMove: {
+            follow_up_move?: components["schemas"]["WorklistMove"];
+            task_subject?: string;
             recommendation?: components["schemas"]["RecommendationReceipt"];
             mail_coverage?: components["schemas"]["MailCaptureCoverage"];
             action: string;
@@ -48197,6 +48558,8 @@ export interface components {
              * @description Ask for work start and billing at this open stage and later stages. Null asks only at win.
              */
             billing_asked_from_stage_id?: string | null;
+            /** @description Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company. */
+            deal_name_template?: string | null;
             /** Format: uuid */
             id: string;
             name: string;
@@ -48218,6 +48581,8 @@ export interface components {
         };
         CreatePipelineRequest: {
             name: string;
+            /** @description Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company. */
+            deal_name_template?: string | null;
             /** @default false */
             is_default: boolean;
             /** @default 0 */
@@ -48254,6 +48619,8 @@ export interface components {
              * @description Ask for work start and billing at this open stage and later stages. Null asks only at win.
              */
             billing_asked_from_stage_id?: string | null;
+            /** @description Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company. */
+            deal_name_template?: string | null;
             name?: string;
             is_default?: boolean;
             position?: number;
@@ -49042,6 +49409,8 @@ export interface components {
             readonly copy_ids?: string[];
             /** @description Whether Write email on this row opens with a recipient filled in: true exactly when `GET /activities/{id}/reply-recipient` answers a non-empty `address` for a call, meeting, note or task. Both are computed by one rule, the one `email_target` states. Always false for an email or a message, which are answered with Reply instead, for an archived row, for a task the product filed itself (`automatic_kind` product), and for a row whose content is withheld from the caller. False for a company target too, which has no single address: the composer asks which of the company's contacts the mail is for. */
             offers_email: boolean;
+            /** @description The current reader's next step for an overnight review. */
+            readonly follow_up_move?: components["schemas"]["WorklistMove"];
             /** @description Task only, absent on every other kind. The type a human, an agent or the AI gave the task when it was made. A task made before types existed, or by a product rule that sets none, reads the type of its rule: an answer owed to a request is `reply`, a lead to qualify is `review`, a mail to file is `decide`. A task with neither reads `reach_out` when a human or an agent made it, else `do`. `offers_email` is false for every type but `reply` and `reach_out`. */
             readonly task_type?: components["schemas"]["TaskType"];
             /**
@@ -49050,7 +49419,21 @@ export interface components {
              */
             readonly reply_channel?: "email" | "call" | "message" | null;
             email_target?: components["schemas"]["ActivityEmailTarget"];
+            /**
+             * @description On an open question to its holder about who may read a conversation filed on a deal, the
+             *     answers this caller may give. `share` shares the conversation and `keep_private` keeps it
+             *     closed, both through `setThreadAudience`; each needs a mailbox of the caller's own that
+             *     imported the conversation. `not_about_deal` is `declineActivityDeal` with `conversation: true`
+             *     on `source_activity_id` and the deal the task is filed on; it needs the right to change the deal.
+             *     Absent on every other row and for everyone but the holder.
+             */
+            readonly held_conversation_answers?: ("share" | "keep_private" | "not_about_deal")[];
             business_reply?: components["schemas"]["ActivityBusinessReply"];
+            /**
+             * Format: uuid
+             * @description Task only. The sent mail a follow-up task from the overnight review can draft its reply on. Present only while that mail is still the newest one the reader may read in its thread, no reply the reader may read has answered it, and it is filed on the task's deal. A later reply the reader may not read does not count. Absent for a source that is not a mail, a mail with a reply the reader may read, one refiled on another deal, an archived or restricted one, and one the reader may not read. A client drafts the follow-up as a reply on this mail when it is present, and otherwise as a new mail on the task's deal.
+             */
+            readonly follow_up_mail_id?: string | null;
             /** @description The channel the row arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. `manual` is anything typed, by a member or by an assistant working for one, so it never says who typed it: `captured_by` and `recorded_by_agent` do. `source_system` names the connector or the product's own writer when there is one. An older row can show another value until the background correction reaches it. */
             source: string;
             /** @description Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied. */
@@ -49733,6 +50116,13 @@ export interface components {
              * @description The deal the message is not about. Leave it out to answer "none of them".
              */
             deal_id?: string;
+            /**
+             * @description With `deal_id`, the whole conversation of the message is not about the deal. Every
+             *     message of it is declined there, a later reply is not filed on the deal by an automatic
+             *     pass, and the caller's open question about who may read the conversation closes. Needs
+             *     `deal_id`.
+             */
+            conversation?: boolean;
         };
         SetActivityDealRelevanceRequest: {
             /**
@@ -49889,6 +50279,10 @@ export interface components {
              * @enum {string|null}
              */
             meeting_status?: null | "booked" | "held" | "no_show" | "canceled" | "rescheduled";
+            /** @description Meeting or call logged by hand: the whole new list of contacts who took part. Each added contact is linked to the activity and recorded as a participant, so the entry shows in their History and their company's. A contact left out is unlinked and removed as a participant, but only if you may see it; a contact you may not see stays. A list that is not sent changes nothing. A change that would leave the activity filed under no record returns `422 code: would_leave_unfiled`. A meeting or call that a calendar captured or manages returns `422 code: calendar_managed`. Any other kind returns `422 code: field_not_valid_for_kind`, and more than 25 ids return `422 code: too_many_attendees`. */
+            attendee_contact_ids?: string[];
+            /** @description Meeting or call logged by hand: the whole new list of colleagues who attended besides the one who logged it, who always stays. A colleague who is added must be an active member of your company (`422 code: not_a_colleague` otherwise); one who has left stays listed until a list leaves them out. A list that is not sent changes nothing, and an empty list removes every attending colleague. The refusals of `attendee_contact_ids` apply here too. */
+            attendee_user_ids?: string[];
         } & {
             [key: string]: unknown;
         };
@@ -50286,8 +50680,16 @@ export interface components {
         RequestAccessResponse: {
             requested: boolean;
         };
+        FollowUpGuard: {
+            /** Format: uuid */
+            task_id: string;
+            task_version: components["schemas"]["RowVersion"];
+            source_version: components["schemas"]["RowVersion"];
+        };
         /** @description What every draft-email route takes to steer a draft: the caller's ask and, for a rewrite, the words on the composer's screen. Each route extends it with the fields its own record needs. */
         DraftSteering: {
+            /** @description Accepted only when drafting on the activity that anchors the reply. */
+            follow_up_guard?: components["schemas"]["FollowUpGuard"];
             /** @description The subject the caller has written for the draft. A supported language detected in it outranks every language but `language`: the correspondence, the addressee, the stored label and the draft being rewritten. When no language is detected in it (empty, a project tag, a name), that order stays as it was. On a reply, the answered message's own subject (with or without `Re:`) is history and not read as a choice. */
             subject?: string | null;
             /** @description Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted (the caller typed it) and so the only one outside the fence. */
@@ -50543,6 +50945,7 @@ export interface components {
             timezone: string;
         };
         SendEmailRequest: {
+            follow_up_guard?: components["schemas"]["FollowUpGuard"];
             /**
              * Format: uuid
              * @description The sender's own mailbox the message goes out from, the `id` of one of their
@@ -51755,6 +52158,11 @@ export interface components {
             attachment_ids?: string[];
         };
         /**
+         * @description The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+         * @enum {string}
+         */
+        LeadEngagement: "commercial" | "networking" | "rejection" | "colleague" | "irrelevant" | "uncertain";
+        /**
          * @description The direction and purpose of a lead conversation according to the current reader’s review.
          * @enum {string}
          */
@@ -51766,6 +52174,18 @@ export interface components {
         LeadAssessmentStatus: "dormant" | "prospect" | "review" | "waiting" | "delivery_failed" | "automatic_reply";
         /** @description A thin, segregated prospect. Mirrors the `lead` table. */
         Lead: {
+            readonly last_inbound_precision?: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: uuid
+             * @description Activity to open for the latest visible inquiry.
+             */
+            readonly last_inbound_id?: string;
+            /**
+             * Format: date-time
+             * @description Latest visible inquiry from this lead including repeat website submissions.
+             */
+            readonly last_inbound_at?: string;
+            readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
             readonly suggest_deal?: boolean;
@@ -51867,6 +52287,11 @@ export interface components {
             promoted_at?: string | null;
             /**
              * Format: date-time
+             * @description Set when a colleague tested the website form with their own address. Such a lead stays out of every list of work and closes by itself a week later.
+             */
+            readonly colleague_test_at?: string | null;
+            /**
+             * Format: date-time
              * @description When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.
              */
             readonly routed_at?: string | null;
@@ -51910,6 +52335,8 @@ export interface components {
             readonly next_task_due_has_time?: boolean;
             /** @description The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader. */
             readonly next_task_due_intent?: components["schemas"]["IntentTime"];
+            /** @description When true, omit the score and its explanation from the screen. */
+            readonly score_hidden?: boolean;
             /** @description The highest-impact factor in the retained current score explanation, for a compact queue reason. */
             readonly score_reason?: string | null;
             /** @description The channel this lead arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older lead can show another value until the background correction reaches it. It never scores; use `origin` for where the lead came from. */
@@ -51918,6 +52345,13 @@ export interface components {
             readonly web_form_name?: string | null;
             /** @description Where the lead came from, a key from `/lead-origins`. Null when nobody has classified the lead; such a lead scores neutral. Set by a human, an importer or capture, and the only lead fact the score and the origin filter read. */
             origin?: string | null;
+            /**
+             * @description How the lead started. Import alone leaves the direction unclassified. Separate from whether it needs a reply today.
+             * @enum {string}
+             */
+            readonly lead_flow?: "inbound" | "outbound" | "unclassified";
+            /** @description An open inquiry or a new message after outreach needs a reply, even without a response target. */
+            readonly reply_due?: boolean;
             /** @description The label `/lead-origins` gives `origin`; null when `origin` is null. */
             readonly origin_label?: string | null;
             /** @description A short free-text note beside `origin`: the wording the source system used when it did not match a catalog key, or what a human adds ("Berlin summit, booth 4"). */
@@ -52805,14 +53239,15 @@ export interface components {
          */
         LeadScoreFactor: {
             /**
-             * @description The named factor: a fit term (`decision_maker_title`, `high_intent_source`,
+             * @description The named factor: a fit term (`decision_maker_title`, `department_lead_title`,
+             *     `manager_title`, `high_intent_source`,
              *     `low_intent_source`), a behavioral kind (`reply`, `meeting_held`,
              *     `meeting_booked`), or a human-provided one (`manual:<factor>`).
              */
             factor: string;
             /** @description Contribution after decay. May be negative (low_intent_source). */
             points: number;
-            /** @description The undecayed base for a behavioral factor, so a client can render `raw · 2^(−days/14)`. Null for a fit or manual factor, which do not decay. */
+            /** @description Original points for a historical time-weighted activity. Current readiness uses the strongest milestone once, regardless of age. */
             base_points?: number | null;
             /** @description The activities behind a behavioral factor, re-read through the CALLER's scope (ADR-0105 §3). */
             source_activity_ids?: string[];
@@ -52859,13 +53294,13 @@ export interface components {
             page?: components["schemas"]["PageInfo"];
         };
         /**
-         * @description The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+         * @description The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
          * @enum {string}
          */
-        LeadManualSignalFactor: "web_traffic" | "employees" | "budget_hint";
+        LeadManualSignalFactor: "web_traffic" | "employees" | "budget_hint" | "buyer_evidence";
         LeadSignalBand: {
             id: string;
-            /** @description What the band adds to the score. May be negative. */
+            /** @description Base points before readiness limits. May be negative. */
             points: number;
             /** @description Inclusive lower bound, null when the band has no numeric range. */
             min: number | null;
@@ -53712,6 +54147,8 @@ export interface components {
             generated_parts?: ("subject" | "body")[];
             /** Format: int64 */
             source_version?: number;
+            /** @description Margince or its model wrote the subject, so a client marks it as not the author's own words. The server decides this once for every client. */
+            subject_by_system?: boolean;
         };
         RewriteRequest: {
             /**
@@ -57832,6 +58269,7 @@ export interface components {
             /** @description What an admin still has to set before the unit can work: each company secret the unit declares that holds no value, then each OAuth app it declares with no stored client. Empty means the unit is ready. Worked out on each read from the declaration and the stored values; nothing about it is stored. Each part needs the caller's right to read that setting: admin for a company secret, capture_settings.read for an OAuth app. A part the caller may not read is left out. The field is absent when that hides a part and nothing visible is missing, and from an older server. */
             setup_missing?: components["schemas"]["ComposedExtensionSetupItem"][];
             mail_hooks?: components["schemas"]["ComposedExtensionMailHooks"];
+            chat_hooks?: components["schemas"]["ComposedExtensionChatHooks"];
         };
         /** @description One piece of setup a composed unit still needs. */
         ComposedExtensionSetupItem: {
@@ -57853,6 +58291,19 @@ export interface components {
             reads: ("subject" | "addresses" | "body")[];
             /** @description How many characters of the mail's text a hook reads. */
             body_characters: number;
+            /** @description The reason keys the unit's answers may give, sorted. */
+            reasons: string[];
+        };
+        /** @description The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider. */
+        ComposedExtensionChatHooks: {
+            /** @description True when the unit may narrow how core files a chat message under its sender. */
+            counterparty: boolean;
+            /** @description True when the unit may add facts to a channel recap or adjust the recap note. */
+            recap: boolean;
+            /** @description What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`). */
+            reads: ("provider" | "channel" | "sender" | "text" | "recap_record" | "recap_note")[];
+            /** @description How many characters of a chat message's text the counterparty hook reads. */
+            text_characters: number;
             /** @description The reason keys the unit's answers may give, sorted. */
             reasons: string[];
         };
@@ -58288,11 +58739,15 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            source?: "task" | "approval" | "suggestion" | "verdict" | "settlement";
+            source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "settlement";
             /** @enum {string} */
             before_verdict?: "asks_us" | "informs_us";
+            /** @description The reply result stored before review. Set only for source `reply`. */
+            before_reply?: string;
             /** @enum {string} */
             after_verdict?: "asks_us" | "informs_us";
+            /** @description The reply result the review would store. Set only for source `reply`. */
+            after_reply?: string;
             snapshot?: string;
             /** Format: int64 */
             version: number;
@@ -59398,7 +59853,7 @@ export interface components {
          * @description AI task key from the task catalog, used to localize its display name.
          * @enum {string}
          */
-        AiTask: "account_scan" | "agent_loop" | "home_review" | "brief_ranking" | "capture_classify" | "capture_confidentiality_verdict" | "capture_counterparty_verdict" | "chat_summary" | "chat_task_reading" | "cert_judge" | "cold_start" | "corpus_ask" | "deal_health" | "deal_verdict" | "document_extract" | "draft_reply" | "enrich" | "growth_fit" | "nl_search" | "offer_draft" | "owed_verdict" | "propose_roles" | "rate_extract" | "reader_rendering" | "report_interpret" | "report_setup" | "request_settlement" | "rewrite" | "signal_extract" | "site_extract" | "site_fact_extract" | "site_triage" | "stage_evidence_extract" | "summarize" | "tag_suggest" | "transcript" | "transcript_propose" | "voice_build" | "weekly_learnings" | "weekly_review";
+        AiTask: "account_scan" | "agent_loop" | "home_review" | "brief_ranking" | "capture_classify" | "mail_assessment" | "capture_confidentiality_verdict" | "capture_counterparty_verdict" | "chat_summary" | "chat_task_reading" | "cert_judge" | "cold_start" | "corpus_ask" | "deal_health" | "deal_verdict" | "document_extract" | "draft_reply" | "enrich" | "growth_fit" | "nl_search" | "offer_draft" | "owed_verdict" | "propose_roles" | "rate_extract" | "reader_rendering" | "report_interpret" | "report_setup" | "request_settlement" | "rewrite" | "signal_extract" | "site_extract" | "site_fact_extract" | "site_triage" | "stage_evidence_extract" | "summarize" | "tag_suggest" | "transcript" | "transcript_propose" | "voice_build" | "weekly_learnings" | "weekly_review";
         /**
          * @description What kind of AI work an occurrence is. Every AI task this build can run reports here,
          *     because a task that reports nothing is AI work the product performed and then denied.
@@ -59427,7 +59882,7 @@ export interface components {
          *     edits one.
          * @enum {string}
          */
-        AiActivityKind: "home_review" | "morning_brief" | "overnight_at_risk_sweep" | "document_extract" | "site_read" | "brief_ranking" | "capture_classify" | "capture_confidentiality_verdict" | "capture_counterparty_verdict" | "cert_judge" | "cold_start" | "deal_health" | "draft_reply" | "enrich" | "extension_task" | "growth_fit" | "nl_search" | "offer_draft" | "rate_extract" | "signal_extract" | "site_extract" | "site_fact_extract" | "site_triage" | "stage_evidence_extract" | "summarize" | "transcript" | "transcript_propose" | "voice_build" | "corpus_ask" | "weekly_review" | "weekly_learnings" | "propose_roles" | "owed_verdict" | "request_settlement" | "account_scan" | "tag_suggest" | "report_setup" | "report_interpret" | "reader_rendering" | "deal_verdict" | "rewrite" | "chat_summary" | "chat_task_reading";
+        AiActivityKind: "home_review" | "morning_brief" | "overnight_at_risk_sweep" | "document_extract" | "site_read" | "brief_ranking" | "capture_classify" | "mail_assessment" | "capture_confidentiality_verdict" | "capture_counterparty_verdict" | "cert_judge" | "cold_start" | "deal_health" | "draft_reply" | "enrich" | "extension_task" | "growth_fit" | "nl_search" | "offer_draft" | "rate_extract" | "signal_extract" | "site_extract" | "site_fact_extract" | "site_triage" | "stage_evidence_extract" | "summarize" | "transcript" | "transcript_propose" | "voice_build" | "corpus_ask" | "weekly_review" | "weekly_learnings" | "propose_roles" | "owed_verdict" | "request_settlement" | "account_scan" | "tag_suggest" | "report_setup" | "report_interpret" | "reader_rendering" | "deal_verdict" | "rewrite" | "chat_summary" | "chat_task_reading";
         AiActivityItem: {
             /** Format: uuid */
             id: string;
@@ -59442,6 +59897,8 @@ export interface components {
              * @enum {string}
              */
             state: "queued" | "running" | "stalled" | "done" | "degraded" | "failed";
+            /** @description True on a fault when a later successful Home review replaced it for this caller. */
+            recovered?: boolean;
             /**
              * Format: date-time
              * @description When the current attempt became current: its claim, or its enqueue while queued.
@@ -65956,7 +66413,8 @@ export interface components {
             proposals_rejected?: number;
             /**
              * @description Changes an agent, a connector or the system made that a member of the team undid
-             *     inside the week.
+             *     inside the week. Taking back an agent's mark-all-read of a member's own notices is not
+             *     counted.
              */
             auto_change_reversals?: number;
         };
@@ -67362,6 +67820,8 @@ export interface components {
             /** @description On a task row: true when `due_at` names an agreed time of day, false when the task is due by that day. Absent on other rows. */
             due_has_time?: boolean;
             due_intent?: components["schemas"]["IntentTime"];
+            /** @description The current reader's next step for an overnight review. */
+            readonly follow_up_move?: components["schemas"]["WorklistMove"];
             /** @description On a task row: the kind of work it asks for, so a card names it without reading the task. Absent on other rows. */
             task_type?: components["schemas"]["TaskType"];
             /** @description Past due at the read instant, resolved server-side so every surface agrees. */
@@ -67406,6 +67866,9 @@ export interface components {
              *     `take` is offered on a task nobody holds that the caller may change. It sets
              *     `assignee_id` to the caller through `PATCH /activities/{id}`, pinned with `If-Match`.
              *
+             *     `share`, `keep_private` and `not_about_deal` are the answers to a holder's question about who
+             *     may read a conversation on a deal, as `Activity.held_conversation_answers` names them.
+             *
              *     `cancel` is offered on a meeting owed an outcome that no live calendar invitation
              *     holds. It sets `meeting_status` to `canceled` through `PATCH /activities/{id}`, pinned
              *     with `If-Match`. A meeting an invitation holds is canceled through the invitation.
@@ -67428,7 +67891,7 @@ export interface components {
              *     suggestion until later in the day. One word for both would make a client that
              *     handles `snooze` generically write the wrong endpoint.
              */
-            actions: ("decide" | "merge" | "complete" | "snooze" | "open" | "act" | "dismiss" | "set_aside" | "acknowledge" | "retry" | "reply" | "undo" | "keep" | "keep_as_vendor" | "discard" | "reopen" | "take" | "cancel" | "send_again")[];
+            actions: ("decide" | "merge" | "complete" | "snooze" | "open" | "act" | "dismiss" | "set_aside" | "acknowledge" | "retry" | "reply" | "undo" | "keep" | "keep_as_vendor" | "discard" | "reopen" | "take" | "cancel" | "send_again" | "share" | "keep_private" | "not_about_deal")[];
         };
         BounceSendAgainRequest: {
             /**
@@ -67478,6 +67941,8 @@ export interface components {
         AttentionStagedFacts: {
             /** @description A current account termination intervention with a ready lifecycle approval preview and a named decision owner. */
             account_termination?: boolean;
+            /** @description A proposed commitment whose source names someone outside the company who is not only copied, so a customer is waiting on it. Read when the queue is built, never stored. */
+            owed_outside?: boolean;
             /** @description The address is a sending system rather than a contact. */
             machine_sender?: boolean;
             /** @description The address's domain already names a company in your company. */
@@ -67690,12 +68155,13 @@ export interface components {
             as_of?: string;
             /** Format: date-time */
             next_review?: string;
-            /** @description The highlighted obligation, absent on a quiet day. */
+            /** @description The highlighted obligation, absent on a quiet day. It stays when that obligation is retired (its decision then reads unknown), so a client can promote the next action in its place. */
             first?: string;
             decisions: components["schemas"]["HomeDecision"][];
         };
         /** @description The record and reason to review, in priority order. The reason never supplies executable arguments. */
         HomeDecision: {
+            readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
             readonly suggest_deal?: boolean;
@@ -67782,10 +68248,7 @@ export interface components {
             /** @description One finished row per open, readable deal asked for, in the order Home would list them. */
             deals: components["schemas"]["HomeDealRow"][];
         };
-        /**
-         * @description What Margince did for the reader: the changes to the reader's own deals first, every
-         *     other change as one count.
-         */
+        /** @description What Margince changed on open deals and the other deal receipts in the reader's history. */
         HomeDone: {
             /**
              * Format: date-time
@@ -67805,6 +68268,8 @@ export interface components {
             truncated: boolean;
             /** @description One entry per deal, the largest value first. */
             deals: components["schemas"]["HomeDoneDeal"][];
+            /** @description Deal receipts outside the open bundles. The maintenance count includes these for older clients. */
+            other_deal_changes?: components["schemas"]["Receipt"][];
             maintenance: components["schemas"]["HomeDoneMaintenance"];
             /** @description Sources this read could not include. Each makes the answer partial. */
             sources_unavailable: components["schemas"]["WorklistSourceUnavailable"][];
@@ -68028,6 +68493,8 @@ export interface components {
         };
         /** @description One open deal as a finished row. Nothing in it needs a second request. */
         HomeDealRow: {
+            /** @description The seller has an internal check even if the buyer is waiting. */
+            readonly private_check?: boolean;
             /** Format: uuid */
             id: string;
             name: string;
@@ -68041,6 +68508,8 @@ export interface components {
              * @description Confirmed forecast only. A task deadline is separate.
              */
             expected_close_date?: string;
+            /** @description Whether the confirmed close day has passed for the deal owner. Omitted without a visible confirmed date. */
+            expected_close_past?: boolean;
             stage_label?: string | null;
             /**
              * @description Source of the forecast at review time.
@@ -68089,7 +68558,7 @@ export interface components {
              */
             score_band?: "hot" | "warm" | "cool" | null;
             new_since_brief: boolean;
-            /** @description True for the reader’s own deal with a next action and either no contact or a permitted contact channel. */
+            /** @description True for a private check assigned to the reader or a next action on their own deal with no contact or a permitted channel. */
             counts_for_today: boolean;
             /** @description Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse. */
             recommendation_id?: string | null;
@@ -68117,9 +68586,11 @@ export interface components {
          *     `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
          */
         HomeLeads: {
+            /** @description Reviewed commercial conversations on a quiet day. Already counted in folded, never due work. */
+            prospects?: components["schemas"]["HomeQuietLead"][];
             /** @description Dormant imports, excluded from the folded count. */
             dormant_count?: number;
-            /** @description Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score. */
+            /** @description Recent unanswered inquiries, then reviewed work and outstanding replies or attempts. Potential breaks ties. */
             rows: components["schemas"]["HomeLeadRow"][];
             /** @description The leads with no action due today. Absent when there are none. */
             folded?: components["schemas"]["HomeLeadsFolded"];
@@ -68152,17 +68623,64 @@ export interface components {
             next_due_at?: string | null;
         };
         HomeQuietLead: {
+            readonly last_inbound_precision?: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: date-time
+             * @description Latest visible inquiry from this lead including repeat website submissions.
+             */
+            readonly last_inbound_at?: string;
+            /**
+             * Format: date-time
+             * @description When this lead was created.
+             */
+            readonly arrived_at?: string;
             /** Format: uuid */
             id: string;
             name: string;
             company?: string | null;
+            /** @description Recorded job title for a prospect. */
+            title?: string;
+            /** @description Year of the last recorded activity in the reader’s time zone. */
+            activity_year?: number;
             score: number;
+            /** @description When true, omit the score and its explanation from the screen. */
+            readonly score_hidden?: boolean;
+            /** @description The leading factor from the same score history as the lead list. */
+            readonly score_reason?: string;
+            /** @description The visible reason for a manually assigned score. */
+            readonly score_override_reason?: string;
+            shared_email_precision?: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: date-time
+             * @description A recent human email addressed to this lead by someone else. Context only, never a reply.
+             */
+            readonly shared_email_at?: string;
+            /**
+             * @description The visible evidence for showing this lead without a sales recommendation.
+             * @enum {string}
+             */
+            readonly preview_basis?: "inquiry" | "meeting" | "task" | "shared";
+            /** @description Eligible for the quiet lead preview based on recent sales evidence. */
+            readonly preview?: boolean;
             readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
+            readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             readonly assessment_reason?: string;
         };
         /** @description One open lead as a finished row. */
         HomeLeadRow: {
+            readonly last_inbound_precision?: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: uuid
+             * @description Activity to open for the latest visible inquiry.
+             */
+            readonly last_inbound_id?: string;
+            /**
+             * Format: date-time
+             * @description Latest visible inquiry from this lead including repeat website submissions.
+             */
+            readonly last_inbound_at?: string;
+            readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
             readonly suggest_deal?: boolean;
@@ -68179,7 +68697,7 @@ export interface components {
             name: string;
             company?: string | null;
             /**
-             * @description `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+             * @description `reply_due` waits for a first reply, `answered` is a recent inquiry or a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
              * @enum {string}
              */
             state: "reply_due" | "answered" | "attempt_due";
@@ -68188,8 +68706,19 @@ export interface components {
             /** @description True for an unassigned lead whose first reply is overdue. The reader may take it. */
             unassigned: boolean;
             new_since_brief: boolean;
+            /**
+             * Format: date-time
+             * @description When the lead was created.
+             */
+            arrived_at: string;
             /** @description The lead score. The screen reads the band from it. */
             score: number;
+            /** @description When true, omit the score and its explanation from the screen. */
+            readonly score_hidden?: boolean;
+            /** @description The leading factor from the same score history as the lead list. */
+            readonly score_reason?: string;
+            /** @description The visible reason for a manually assigned score. */
+            readonly score_override_reason?: string;
             source: {
                 /** @description The channel the lead arrived by. */
                 channel: string;
@@ -68256,6 +68785,11 @@ export interface components {
             task_title?: string;
             /** @description Visible name of the team member assigned the cited open task. */
             task_assignee?: string;
+            /**
+             * Format: uuid
+             * @description Visible team member assigned the cited open task.
+             */
+            task_assignee_id?: string;
             /** @description What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it. */
             activity_kind?: string | null;
             /** @description True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail's thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote. */
@@ -68286,6 +68820,8 @@ export interface components {
             window_passed?: boolean;
         };
         HomeDealAction: {
+            follow_up_move?: components["schemas"]["WorklistMove"];
+            task_subject?: string;
             /** @enum {string} */
             kind: "call" | "email" | "open_task" | "create_task" | "open_meeting_brief" | "bring_in_manager";
             /** @description The button label in parts, so the screen sets it in the reader's language. */
@@ -69828,7 +70364,7 @@ export interface components {
              */
             undo?: components["schemas"]["AppliedUndo"];
             /** @description What this item offers, routed to the endpoint that owns the verb. */
-            actions: ("decide" | "merge" | "complete" | "snooze" | "open" | "act" | "dismiss" | "set_aside" | "acknowledge" | "retry" | "reply" | "undo" | "keep" | "keep_as_vendor" | "discard" | "reopen" | "take" | "cancel" | "send_again")[];
+            actions: ("decide" | "merge" | "complete" | "snooze" | "open" | "act" | "dismiss" | "set_aside" | "acknowledge" | "retry" | "reply" | "undo" | "keep" | "keep_as_vendor" | "discard" | "reopen" | "take" | "cancel" | "send_again" | "share" | "keep_private" | "not_about_deal")[];
             /**
              * @description The heading this row sits under, as an OUTCOME rather than a priority number.
              *
@@ -70602,6 +71138,18 @@ export interface components {
          *     for it.
          */
         WorklistMove: {
+            /** @description Stable identity across record and inbox views. */
+            work_id?: string;
+            /** @enum {string} */
+            intent?: "reply" | "follow_up" | "new_email" | "coordinate" | "call" | "meeting" | "complete" | "decide";
+            /** @enum {string} */
+            direction?: "inbound" | "outbound";
+            /** Format: uuid */
+            task_id?: string;
+            task_version?: components["schemas"]["RowVersion"];
+            alternatives?: string[];
+            /** @description Reason code when this action has no permitted target. */
+            blocker?: string;
             recommendation?: components["schemas"]["RecommendationReceipt"];
             mail_coverage?: components["schemas"]["MailCaptureCoverage"];
             /** @description The deal recommendation's evidence basis, preserved across surfaces. */
@@ -72293,7 +72841,19 @@ export interface operations {
                      * @default task
                      * @enum {string}
                      */
-                    source?: "task" | "approval" | "suggestion" | "verdict" | "settlement";
+                    source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "settlement";
+                    /** @description Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`. */
+                    activity_ids?: string[];
+                    /**
+                     * Format: date-time
+                     * @description Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.
+                     */
+                    occurred_from?: string;
+                    /**
+                     * Format: date-time
+                     * @description Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.
+                     */
+                    occurred_to?: string;
                 };
             };
         };
@@ -82593,6 +83153,35 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    setMailAttention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMailAttentionRequest"];
+            };
+        };
+        responses: {
+            /** @description The reader's private decision was recorded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     requestMailShare: {
         parameters: {
             query?: never;
@@ -87202,12 +87791,19 @@ export interface operations {
                 unassigned?: boolean;
                 /** @description Filter by the channel the lead arrived by. Not the origin; use `origin` to filter by where the lead came from. */
                 source?: "api" | "automation" | "capture" | "import" | "manual" | "webform";
+                /** @description Filter by how the relationship started. An outbound prospect can still need a reply. */
+                lead_flow?: "inbound" | "outbound" | "unclassified";
                 /** @description Filter by origin, an exact key from `/lead-origins`. Matched literally; `unset` names the leads with no origin. */
                 origin?: string;
                 /** @description Triage by first-response SLA state (formulas §18.1). `breached` is the overdue queue. */
                 sla_state?: "within_target" | "at_risk" | "breached";
                 /** @description Triage by score. */
                 min_score?: number;
+                /**
+                 * @description `false` leaves out the leads a colleague's website form test made, which are nobody's
+                 *     work. `true` returns only those. Omitted returns both.
+                 */
+                colleague_test?: boolean;
                 /**
                  * @description Leads in one industry, matched exactly on the code; a value outside the list is `422`.
                  *     A lead is in the industry of the company it is linked to, and in its own `industry` when
@@ -98086,6 +98682,209 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    setThreadAudiences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description True to share every thread with your company, false to keep them all private. */
+                    share: boolean;
+                    threads: components["schemas"]["ThreadAudienceTarget"][];
+                };
+            };
+        };
+        responses: {
+            /** @description What the decision reached, thread by thread. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadAudienceBatchOutcome"];
+                };
+            };
+            /** @description A batch that names no thread, or more than 200. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    hideMailThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The thread's key, as an activity reports it. */
+                thread_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Why the thread is not relevant, kept in the audit trail. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The thread that was hidden. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHideOutcome"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    restoreMailThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The thread's key, as an activity reports it. */
+                thread_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The thread that was restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHideOutcome"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listHiddenMail: {
+        parameters: {
+            query?: {
+                /** @description The last thread key of the previous page. */
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of hidden threads in thread-key order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHidePreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    previewMailHide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "hide" | "restore";
+                    thread_ids?: string[];
+                    /** @description One sender address. */
+                    sender?: string;
+                    /** @description One mail domain. */
+                    domain?: string;
+                    after?: string;
+                    limit: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The reviewed page. Send its threads and digest to activate it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHidePreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    activateMailHide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "hide" | "restore";
+                    /** @enum {string} */
+                    scope: "thread" | "sender" | "domain";
+                    thread_ids: string[];
+                    digest: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description What the change reached and what it left alone. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailHideOutcome"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     listHeldThreads: {
         parameters: {
             query?: {
@@ -100113,6 +100912,27 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    refreshHomeReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A review is queued or already in progress. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
         };
     };
     getHomeDeals: {
@@ -114442,7 +115262,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Settled. Clearing an already-clear center is the same success: the goal state holds. */
+            /** @description Settled. The body names this press, so it can be undone. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticesMarkedRead"];
+                };
+            };
+            /** @description The center was already clear, so nothing was settled and there is nothing to undo. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -114451,6 +115280,39 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    undoMarkAllNoticesRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `id` that `POST /notices/read-all` answered with. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Undone, or already undone. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description No such press by the acting contact (another contact's press reads as not-found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
         };
     };
     markBriefItemDismissed: {

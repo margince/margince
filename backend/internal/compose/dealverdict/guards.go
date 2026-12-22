@@ -115,9 +115,31 @@ func decideCloseDate(in Input, state State, action Action, change *deals.Verdict
 	if err != nil || !date.After(in.Today) || date.After(in.Today.AddDate(0, maxMonthsAhead, 0)) {
 		return DroppedDateOutOfRange
 	}
-	if !dateInEvidence(in, action.Cited, date) {
+	if len(action.Cited) != 1 {
 		return DroppedDateNotStated
 	}
+	source := in.activityByID()[action.Cited[0]]
+	if !source.AuthenticatedInbound || source.BodyTruncated || !buyerMail(source) {
+		return DroppedDateNotStated
+	}
+	// A late import can arrive after a human edit but describe an earlier decision.
+	if editedAfter(state.HumanEditedAt, change.Correction, source.OccurredAt) {
+		return DroppedHumanEdit
+	}
+	// A later reply can withdraw a commitment without giving a new date.
+	for _, other := range in.Activities {
+		if other.ID == source.ID || !buyerMail(other) {
+			continue
+		}
+		if !other.OccurredAt.Before(source.OccurredAt) || other.ArrivedAt.After(source.ArrivedAt) {
+			return DroppedDateNotStated
+		}
+	}
+	quote := DecisionQuote(source.Body, date)
+	if quote == "" {
+		return DroppedDateNotStated
+	}
+	change.Evidence["quoted_words"] = quote
 	if state.Seen.CloseDate != nil && state.Seen.CloseDate.Format(time.DateOnly) == action.Date &&
 		!state.Seen.Provisional {
 		return DroppedUnchanged
@@ -134,7 +156,7 @@ func decideProbability(in Input, state State, action Action, change *deals.Verdi
 	if in.Probability == action.Probability {
 		return DroppedUnchanged
 	}
-	if action.Probability < in.Probability && !buyerQuoteFound(in, action.Cited, action.QuotedWords) {
+	if !buyerQuoteFound(in, action.Cited, action.QuotedWords) {
 		return DroppedQuoteNotFound
 	}
 	if action.Probability > raiseCeiling(in) {
@@ -198,17 +220,23 @@ func quoteFound(in Input, cited []string, quote string) bool {
 	return false
 }
 
+func buyerMail(a Activity) bool {
+	return a.Kind == string(crmcontracts.ActivityKindEmail) && a.Direction == string(crmcontracts.ActivityDirectionInbound) && !a.FromOurSide
+}
+
 func buyerQuoteFound(in Input, cited []string, quote string) bool {
-	var buyer Input
-	for _, activity := range in.Activities {
-		if activity.Kind != string(crmcontracts.ActivityKindEmail) || activity.Direction != string(crmcontracts.ActivityDirectionInbound) || activity.FromOurSide {
-			continue
-		}
-		activity.Subject = ""
-		activity.Body = textlang.OwnWords(activity.Body)
-		buyer.Activities = append(buyer.Activities, activity)
+	want := normalize(quote)
+	if want == "" {
+		return false
 	}
-	return quoteFound(buyer, cited, quote)
+	known := in.activityByID()
+	for _, id := range cited {
+		a := known[id]
+		if a.AuthenticatedInbound && buyerMail(a) && strings.Contains(normalize(textlang.OwnWords(a.Body)), want) {
+			return true
+		}
+	}
+	return false
 }
 
 func normalize(text string) string {

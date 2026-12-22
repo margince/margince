@@ -80,6 +80,12 @@ public.activity_participant.domain_evidence_precision document
 public.activity_participant.response document
 public.activity_participant.role document
 public.activity_participant_replay.outcome document
+public.activity_mail_assessment.evidence_digest document
+public.activity_mail_assessment.model_contract document
+public.activity_mail_assessment.policy document
+public.activity_mail_assessment.reason document
+public.activity_mail_assessment.work document
+public.activity_mail_assessment.work_origin document
 public.activity_reader_state.reopen_on document
 public.activity_reader_state.set_by document
 public.activity_reader_state.snoozed_zone document
@@ -306,6 +312,7 @@ public.capture_exclusion.value document checked: a mail address or domain
 public.capture_freemail_domain.domain document
 public.capture_freemail_domain.kind document
 public.capture_import.delivered_by document
+public.capture_import.mail_review_digest document
 public.capture_import.posture_at_import document
 public.capture_import.provider_message_ids document
 public.capture_import.verdict_reason note
@@ -1190,6 +1197,7 @@ public.passport.label label
 public.passport.scopes document
 public.passport.token_hash document
 public.passport.work_areas document
+public.pipeline.deal_name_template label
 public.pipeline.name label
 public.preference_token.revoked_reason note
 public.preference_token.token document

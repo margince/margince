@@ -186,6 +186,17 @@ const states: { label: string; deal: BoardDeal; showOwner?: boolean }[] = [
     label: "Unpriced, unmailed",
     deal: boardDeal({ valueMinor: null, currency: null, probabilityPct: 0 }),
   },
+  {
+    label: "Company and amount hidden for this role",
+    deal: boardDeal({
+      company: "",
+      companyId: "",
+      companyWithheld: true,
+      valueMinor: null,
+      currency: null,
+      valueWithheld: true,
+    }),
+  },
   { label: "Staged", deal: boardDeal({ staged: true }) },
   { label: "Archived", deal: boardDeal({ archived: true }) },
 ];
@@ -299,6 +310,40 @@ export const BoardCardLongNameTip: StoryObj = {
         within(canvasElement.ownerDocument.body).getByRole("tooltip"),
       ).toHaveTextContent(LONG_NAME),
     );
+  },
+};
+
+// A card whose company and amount this role may not read: each eye still
+// raises its own tip, though the deal's link covers the card.
+export const BoardCardWithheldMarks: StoryObj = {
+  render: () => (
+    <div style={{ width: 300, maxWidth: "100%" }}>
+      <DealCard
+        deal={boardDeal({
+          company: "",
+          companyId: "",
+          companyWithheld: true,
+          valueMinor: null,
+          currency: null,
+          valueWithheld: true,
+        })}
+        href="#/deals/d2"
+        zone="Europe/Berlin"
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, each eye is hit above the stretched link, not the link
+    const marks = canvasElement.querySelectorAll(".withheld-mark");
+    await expect(marks).toHaveLength(2);
+    for (const mark of marks) {
+      const box = mark.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        box.x + box.width / 2,
+        box.y + box.height / 2,
+      );
+      await expect(mark.contains(hit)).toBe(true);
+    }
   },
 };
 

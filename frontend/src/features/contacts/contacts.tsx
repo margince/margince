@@ -10,6 +10,7 @@ import {
   EmptyCreateLink,
   mineEmptyLine,
   ownerColumnUnlessOneOwner,
+  recordListOrder,
   sharedEmptyLine,
   sharedWithMeView,
   signalColumn,
@@ -27,11 +28,15 @@ import { Avatar } from "../../design-system/avatar";
 import { CallAction } from "../../design-system/callaction";
 import { ContactLink, CopyEmail } from "../../design-system/contactlink";
 import {
+  AbsentCell,
+  ListName,
   type ListRefusal,
   useListRefusal,
+  WithheldCell,
 } from "../../design-system/listtable";
 import { primaryPhone } from "../../format/contacturi";
 import { useLocale, useT } from "../../i18n";
+import { useCan } from "../../lib/capability";
 import { salutationFilter } from "../../lib/contactsalutation";
 import { CONTACTS_INITIAL_SORT } from "../../lib/listopenings";
 import { leaveReservedPage } from "../../lib/listreturn";
@@ -61,14 +66,14 @@ function ContactName({
   title,
 }: Readonly<{ contact: Contact; title?: string | null }>) {
   return (
-    <span className="avatar-row">
-      <Avatar identity={contact.id} name={contact.full_name} />
-      <span>
-        <strong title={contact.full_name}>{contact.full_name}</strong>
-        {title && <span className="t-caption"> · {title}</span>}
-      </span>
+    <ListName
+      kind="human"
+      identity={contact.id}
+      name={contact.full_name}
+      caption={title}
+    >
       {contact.archived_at && <ArchivedBadge />}
-    </span>
+    </ListName>
   );
 }
 
@@ -151,6 +156,9 @@ function ContactsList({
     labelOf: (contact) => contact.full_name,
   });
   const { refusal, importRefused, createRefused } = useContactListRefusal();
+  const edgesReadable = useCan("relationship", "read");
+  const companiesReadable = useCan("company", "read");
+  const employerReadable = edgesReadable && companiesReadable;
 
   return (
     <div className="wrap">
@@ -159,6 +167,7 @@ function ContactsList({
         title={pageName}
         state={state}
         unit="unit.contacts"
+        order={recordListOrder(t)}
         emptyLine={
           mineEmptyLine({ t, state, viewerId, unit: "unit.contacts" }) ??
           sharedEmptyLine({ t, state, unit: "unit.contacts" })
@@ -249,20 +258,19 @@ function ContactsList({
             phoneOnly: true,
           },
           {
-            // Who they work for TODAY, from the row itself: the wire carries
-            // the current primary employment resolved to its account, so the
-            // column costs no lookup and shows no company the reader has no
-            // grant for.
+            // Who they work for TODAY, from the row itself, so the column costs
+            // no lookup and shows no company the reader has no grant for.
             //
-            // Empty is not "works nowhere" — the field is also absent when the
-            // caller may not read edges or that account — so the cell states
-            // nothing rather than drawing a dash a reader would take for an
-            // answer.
+            // A role without the edge or company grant is sent no employer at
+            // all. One outside the reader's company scope is absent like none,
+            // so an absent one is "none you can see", never "Not set".
             key: "company",
             header: t("create.relatedCompany"),
+            holds: "company",
             // By the company's NAME, walking the same edge the row walked. A
             // reader who may see no employer at all is ordered by none.
             sort: "employer",
+            sortValue: (contact: Contact) => contact.employer?.company_name,
             phone: "caption",
             folded: (contact: Contact) =>
               contact.employer?.company_name ?? null,
@@ -289,12 +297,15 @@ function ContactsList({
                     name={contact.employer.company_name}
                   />
                 </span>
-              ) : null,
+              ) : employerReadable ? (
+                <AbsentCell label={t("contacts.employerNoneVisible")} />
+              ) : (
+                <WithheldCell />
+              ),
           },
           {
             ...signalColumn<Contact>(t, readerZone, contactSignal, {
               key: "lastActivity",
-              sort: "last_activity_at",
             }),
             phone: "end",
           },

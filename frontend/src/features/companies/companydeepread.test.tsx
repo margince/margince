@@ -15,7 +15,6 @@ import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { companyBackstop, jsonResponse } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { CompanyScreen } from "./companies";
 
 afterEach(() => {
@@ -24,10 +23,6 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-// The record's context column belongs to the SHELL, not the record, and the
-// record fills it through a portal — so this carries the real region rather
-// than a stand-in. A test that supplied its own column would prove nothing
-// about the one the product draws.
 function render(ui: ReactNode) {
   // The research offer is on the Profile tab, which the page reads off the URL.
   window.location.hash ||= "#/companies/o-1/profile";
@@ -36,9 +31,7 @@ function render(ui: ReactNode) {
   });
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <RecordShell>{ui}</RecordShell>
-      </LocaleProvider>
+      <LocaleProvider initial="en">{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
 }

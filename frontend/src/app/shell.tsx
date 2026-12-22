@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { PageAsideProvider } from "../components/pageaside";
 import { PageHeadSlot } from "../components/pageheadaction";
 import { PageWait, usePageWait } from "../design-system/pagewait";
 import { ComposeDockProvider } from "../features/mail/composedock";
@@ -224,72 +223,68 @@ export function Shell({
   };
 
   return (
-    // The provider spans the whole chrome, so a details field named for focus
-    // is found by the screen that draws it.
-    <PageAsideProvider>
-      {/* The composer docks here rather than on the page that opened it, so a
-          message being written survives the reader moving to another page. */}
-      <ComposeDockProvider>
-        <div className={collapsed ? "app" : "app railexpanded"}>
-          <SkipToContent target={scroller} />
-          {/* One rail, two suppliers of what it shows: a screen owning a level wires
-          its own data in, everything else renders the destinations alone. The
-          provider spans both, because the way out of a level is asked for on the
-          rail that has one and answered with what the other one saw. */}
-          <NavWalkProvider value={walk}>
+    // The composer docks here rather than on the page that opened it, so a
+    // message being written survives the reader moving to another page.
+    <ComposeDockProvider>
+      <div className={collapsed ? "app" : "app railexpanded"}>
+        <SkipToContent target={scroller} />
+        {/* One rail, two suppliers of what it shows: a screen owning a level wires
+        its own data in, everything else renders the destinations alone. The
+        provider spans both, because the way out of a level is asked for on the
+        rail that has one and answered with what the other one saw. */}
+        <NavWalkProvider value={walk}>
+          {leveled ? (
+            <SettingsRail {...railProps} />
+          ) : (
+            <WorkspaceRail {...railProps} />
+          )}
+        </NavWalkProvider>
+        <main className={mainClasses(gridded, record)}>
+          <TopBar route={route} onOpenSearch={onOpenSearch} held={held} />
+          <PageWait
+            waiting={waiting}
+            label={<ArrivingLabel key={routeHash(live)} route={live} />}
+          />
+          {/* Mounted from the start: it holds the outage watcher, and a
+              known offline state shows in the first paint. */}
+          <ConnectivityBanner />
+          <ReauthenticationPrompt />
+          <ShellBanners scroller={scroller} />
+          {/* The import's gauge, floating bottom-centre of this column for as
+          long as mail is arriving. Inside `.main` rather than beside the
+          edge below, because it is positioned against the content column
+          and not the window. */}
+          <CaptureChip linked />
+          {/* Focusable only as the skip link's destination, never a tab stop of
+          its own, which is what tabIndex -1 buys. A reader who takes the skip
+          lands here, past the strip, and the next Tab continues into the page's
+          own controls. */}
+          {/* Busy here, not on `main`: the wait's status beside it must still
+              be read out. */}
+          <div
+            className="scroll"
+            ref={scroller}
+            tabIndex={-1}
+            aria-busy={waiting || undefined}
+          >
             {leveled ? (
-              <SettingsRail {...railProps} />
+              <SettingsPageTitle route={route} actionSlot={setHeadSlot} />
             ) : (
-              <WorkspaceRail {...railProps} />
+              <PageTitle route={route} actionSlot={setHeadSlot} />
             )}
-          </NavWalkProvider>
-          <main className={mainClasses(gridded, record)}>
-            <TopBar route={route} onOpenSearch={onOpenSearch} held={held} />
-            <PageWait
-              waiting={waiting}
-              label={<ArrivingLabel key={routeHash(live)} route={live} />}
-            />
-            {/* Mounted from the start: it holds the outage watcher, and a
-                known offline state shows in the first paint. */}
-            <ConnectivityBanner />
-            <ReauthenticationPrompt />
-            <ShellBanners scroller={scroller} />
-            {/* The import's gauge, floating bottom-centre of this column for as
-            long as mail is arriving. Inside `.main` rather than beside the
-            edge below, because it is positioned against the content column
-            and not the window. */}
-            <CaptureChip linked />
-            {/* Focusable only as the skip link's destination, never a tab stop of
-            its own, which is what tabIndex -1 buys. A reader who takes the skip
-            lands here, past the strip, and the next Tab continues into the page's
-            own controls. */}
-            {/* Busy here, not on `main`: the wait's status beside it must still
-                be read out. */}
-            <div
-              className="scroll"
-              ref={scroller}
-              tabIndex={-1}
-              aria-busy={waiting || undefined}
-            >
-              {leveled ? (
-                <SettingsPageTitle route={route} actionSlot={setHeadSlot} />
-              ) : (
-                <PageTitle route={route} actionSlot={setHeadSlot} />
-              )}
-              <PageHeadSlot.Provider value={headSlot}>
-                {screen}
-              </PageHeadSlot.Provider>
-            </div>
-          </main>
-          {/* The agent's own periphery, drawn around the whole workspace rather than
-          around the content column: what it reports is true of the window a
-          contact is working in, and a contour that stopped at the sidebar would
-          read as a panel border. Last in the tree, because it is an overlay and
-          not a column. */}
-          <AgentEdge />
-        </div>
-      </ComposeDockProvider>
-    </PageAsideProvider>
+            <PageHeadSlot.Provider value={headSlot}>
+              {screen}
+            </PageHeadSlot.Provider>
+          </div>
+        </main>
+        {/* The agent's own periphery, drawn around the whole workspace rather than
+        around the content column: what it reports is true of the window a
+        contact is working in, and a contour that stopped at the sidebar would
+        read as a panel border. Last in the tree, because it is an overlay and
+        not a column. */}
+        <AgentEdge />
+      </div>
+    </ComposeDockProvider>
   );
 }
 

@@ -45,7 +45,7 @@ func TestActivityWorksOnWalksEveryLinkedRecordType(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, arm := range []string{"e.captured_by", "e.assignee_id", "activity_link", "JOIN deal", "JOIN contact", "JOIN company", "JOIN lead", "JOIN project"} {
+	for _, arm := range []string{"e.captured_by", "e.assignee_id", "activity_link", "FROM deal", "FROM contact", "FROM company", "FROM lead", "FROM project"} {
 		if !strings.Contains(clause, arm) {
 			t.Errorf("activity works-on clause lacks %q: %s", arm, clause)
 		}

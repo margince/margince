@@ -15,15 +15,15 @@ anything. This page shows what each declared agent pays, how much room that leav
 what to check before adding a tool. Each tool's own cost is the Prompt tokens column of
 [mcp-info.md](mcp-info.md#index).
 
-The heaviest menu is `overnight_at_risk_sweep`: 6587 of the window's 32768 tokens per step (20%).
+The heaviest menu is `overnight_at_risk_sweep`: 6620 of the window's 32768 tokens per step (20%).
 
 ## The declared agents
 
 | Agent | Tools | Of served | Listing | Step schema | Per step | Of the window | Headroom | Dangling refs | Temptation |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `morning_brief` | 5 | 5 of 48 | 2095 | 1679 | 4505 | 13% | 11879 | 0 | 4 |
-| `overnight_at_risk_sweep` | 7 | 7 of 48 | 3250 | 2606 | 6587 | 20% | 9797 | 0 | 5 |
-| _whole served catalog's listing, for scale; no run is offered it_ | 48 |  | 54776 |  |  | 167% |  |  |  |
+| `morning_brief` | 5 | 5 of 48 | 2111 | 1696 | 4537 | 13% | 11847 | 0 | 4 |
+| `overnight_at_risk_sweep` | 7 | 7 of 48 | 3266 | 2622 | 6620 | 20% | 9764 | 0 | 5 |
+| _whole served catalog's listing, for scale; no run is offered it_ | 48 |  | 54811 |  |  | 167% |  |  |  |
 
 ### `morning_brief`
 
@@ -35,13 +35,14 @@ with one concise narrative and a grounded finding for every item in that same ca
 what changed and the next move. An item with a previous_rank was already on this queue on the run's
 previous_local_day: say what has changed since then rather than reporting it as new. An item without
 one may simply not have ranked that day, so do not call it new either. Use each returned item_id
-unchanged, never its deal_id, and cite only that item's evidence_ids. Keep the existing order. If
-there are no items, finish without inventing a brief. A tool refusal means the findings were not
+unchanged, never its deal_id, and cite only that item's evidence_ids. Name a contact, lead or
+company only by the name in its fact, never by a spelling from a message. Keep the existing order.
+If there are no items, finish without inventing a brief. A tool refusal means the findings were not
 saved: correct it before claiming completion.
 ```
 
-Attaches 5 tools and pays 4505 tokens on every step (2095 listing, 1679 step schema), leaving
-11879 of its budget and 28263 tokens of the
+Attaches 5 tools and pays 4537 tokens on every step (2111 listing, 1696 step schema), leaving
+11847 of its budget and 28231 tokens of the
 window for the goal, the grounding and everything it reads.
 
 - `annotate_brief`
@@ -62,11 +63,12 @@ log on it before that list. Then read each listed deal, call catch_me_up_on on i
 each recent touch it lists, and log ONE note activity per at-risk deal, linked to that deal (links:
 [{entity_type: deal, entity_id: <its deal_id>}]). Its subject names the risk in a few words; its
 body states the finding and the evidence (cite the records you read). A note without a body is
-refused. Do not advance stages, send anything, or archive anything.
+refused. Name a contact, lead or company only by the name in its fact, never by a spelling from a
+message. Do not advance stages, send anything, or archive anything.
 ```
 
-Attaches 7 tools and pays 6587 tokens on every step (3250 listing, 2606 step schema), leaving
-9797 of its budget and 26181 tokens of the
+Attaches 7 tools and pays 6620 tokens on every step (3266 listing, 2622 step schema), leaving
+9764 of its budget and 26148 tokens of the
 window for the goal, the grounding and everything it reads.
 
 - `at_risk_relationships`

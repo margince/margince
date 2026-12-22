@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight, Flag, Minus, Plus } from "lucide-react";
+import { ArrowRight, Minus, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { SurfaceState } from "../../design-system/surfacestate";
@@ -189,12 +189,6 @@ export function DailyOther({
       )}
       {issues > 0 && (
         <p className="daily-foot">
-          <Flag aria-hidden="true" />
-          <span>
-            {plural("home.other.system", issues, {
-              count: formatNumber(issues, locale),
-            })}
-          </span>
           <button
             type="button"
             className="link-button"

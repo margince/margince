@@ -97,7 +97,6 @@ func boundedSources(day crmcontracts.Attention) map[crmcontracts.WorklistItemSou
 	// reads at it. Without this a day holding twelve unsettled meetings reports
 	// itself complete while the twelfth pushed a thirteenth off the page — the
 	// under-reading a truncation flag exists to prevent.
-	atCap(sourceMeetingOutcome, day.MeetingsUnreported, plannedCap)
 	// The forward lane keeps more than its bound when the reader still has
 	// meetings to prepare, so its length cannot say whether it cut one.
 	if day.Meetings != nil {
@@ -296,4 +295,23 @@ func isUpcoming(group *crmcontracts.AttentionItemDueGroup) bool {
 	default:
 		return false
 	}
+}
+
+// Waiting customers, inquiries and plans are read beside the assembled day.
+func (s *Service) sourceBounds(day crmcontracts.Attention, waiting waitingRead, moreInquiries bool) map[crmcontracts.WorklistItemSource]bool {
+	bounded := boundedSources(day)
+	if moreInquiries {
+		bounded[sourceLeadResponse] = true
+	}
+	if !s.relationshipsChosen() {
+		delete(bounded, sourceDecay)
+	}
+	if waiting.read {
+		bounded[sourceWaiting] = waiting.cut
+	}
+	if s.planCoverage != nil {
+		bounded[sourceWeeklyCommitment] = s.planCoverage.Truncated
+	}
+	s.followUps.bound(bounded)
+	return bounded
 }

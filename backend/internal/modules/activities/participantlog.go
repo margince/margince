@@ -135,28 +135,43 @@ func suppliedEnvelope(in LogActivityInput) *mailParticipants {
 // exactly what capture stamps, so a logged call and a captured mail fold
 // through the same arithmetic.
 func stampLoggedCounterparties(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, stamp loggedStamp, userID ids.UUID) error {
-	direction := stamp.direction
-	// A logged meeting often carries no direction at all — nobody "sends" a
-	// meeting. It defaults to the outbound roles, which is what a rep logging
-	// their own call means, and the fold treats an undirected interaction as
-	// evidence of contact that says nothing about reciprocity.
-	ourRole, theirRole := "from", "to"
-	if direction != nil && *direction == directionInbound {
-		ourRole, theirRole = "to", "from"
-	}
+	ourRole, _ := counterpartyRoles(stamp.direction)
 	if userID != ids.Nil {
 		if err := insertLoggedParticipant(ctx, tx, activityID, ourRole, &userID, nil); err != nil {
 			return err
 		}
 	}
+	roles, err := stampedContactRoles(ctx, tx, stamp)
+	if err != nil {
+		return err
+	}
+	for _, seat := range roles {
+		if err := insertLoggedParticipant(ctx, tx, activityID, seat.role, nil, &seat.contact); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// contactRole is the role one linked contact holds on an interaction.
+type contactRole struct {
+	contact ids.UUID
+	role    string
+}
+
+// stampedContactRoles is the role logging gives each contact the stamp links.
+// A logged entry and an edit of its contacts both ask it, so they always agree.
+func stampedContactRoles(ctx context.Context, tx pgx.Tx, stamp loggedStamp) ([]contactRole, error) {
+	_, theirRole := counterpartyRoles(stamp.direction)
 	contacts := linkedContactIDs(stamp.links)
+	seats := make([]contactRole, 0, len(contacts))
 	for _, contact := range contacts {
 		role := theirRole
 		switch {
 		case stamp.envelope != nil:
 			var err error
 			if role, err = envelopeRole(ctx, tx, contact, *stamp.envelope); err != nil {
-				return err
+				return nil, err
 			}
 		case theirRole == "from" && !stamp.namesAsSender(contact, len(contacts)):
 			role = ""
@@ -166,11 +181,21 @@ func stampLoggedCounterparties(ctx context.Context, tx pgx.Tx, activityID ids.Ac
 		if role == "" {
 			role = unstatedRecipientRole(theirRole)
 		}
-		if err := insertLoggedParticipant(ctx, tx, activityID, role, nil, &contact); err != nil {
-			return err
-		}
+		seats = append(seats, contactRole{contact: contact, role: role})
 	}
-	return nil
+	return seats, nil
+}
+
+// counterpartyRoles are the roles our side and the contacts take for a
+// direction. A logged meeting often carries no direction, since nobody "sends"
+// a meeting. It defaults to the outbound roles, which is what a rep logging
+// their own call means. The fold treats an undirected interaction as evidence
+// of contact that says nothing about reciprocity.
+func counterpartyRoles(direction *string) (ourRole, theirRole string) {
+	if direction != nil && *direction == directionInbound {
+		return "to", "from"
+	}
+	return "from", "to"
 }
 
 // linkedContactIDs is each contact the links name, once, in link order.

@@ -147,7 +147,10 @@ export function HandledForYouPanel() {
             />
           )}
           {receipts && (
-            <Disclosure summary={t("worklist.handled.showHistory")}>
+            <Disclosure
+              open={arrived}
+              summary={t("worklist.handled.showHistory")}
+            >
               <DataTable
                 label={t("worklist.handled.title")}
                 rows={receipts}
@@ -158,7 +161,15 @@ export function HandledForYouPanel() {
                     header: t("worklist.handled.what"),
                     render: (row: Receipt) => (
                       <>
-                        {receiptSummary(row, t, locale, readerZone)}
+                        <span
+                          className={
+                            row.subject?.type === "deal"
+                              ? "t-voice-story"
+                              : undefined
+                          }
+                        >
+                          {receiptSummary(row, t, locale, readerZone)}
+                        </span>
                         {receiptBasis(row, t, locale) && (
                           <p className="t-caption">
                             {receiptBasis(row, t, locale)}

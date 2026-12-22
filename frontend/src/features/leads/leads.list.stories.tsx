@@ -143,6 +143,25 @@ export const CreateFormOpen: Story = {
   },
 };
 
+export const InquiriesAndProspects: Story = {
+  render: leads([
+    lead({
+      source: "webform",
+      lead_flow: "inbound",
+      score: 20,
+      reply_due: true,
+      assessment_status: "review",
+    }),
+    lead({
+      id: "l-2",
+      full_name: "Marta Alvarez",
+      source: "import",
+      lead_flow: "outbound",
+      score: 15,
+    }),
+  ]),
+};
+
 /** Four-digit scores: the width at which de-DE first groups, read down one
  *  column. */
 export const HighScores: Story = {
@@ -205,7 +224,19 @@ export const LongNames: Story = {
   ]),
 };
 
-// A worked lead, and one known only by its address with nothing on it yet.
+/**
+ * A lead linked to a company this seat may not read reads hidden, as no typed
+ * name stands in. A lead that names no company reads not set.
+ */
+export const CompanyHidden: Story = {
+  render: leads([
+    lead({ company_id: "o-hidden", company_name: null }),
+    lead({ id: "l-2", full_name: "Mira Hoang", company_name: null }),
+  ]),
+};
+
+// A worked lead, one under review with a task and no score yet, and one known
+// only by its address with nothing on it yet.
 const phoneQueue = [
   lead({
     status: "engaged",
@@ -213,6 +244,15 @@ const phoneQueue = [
     next_task_subject: "Send the price sheet",
     next_task_due_at: "2026-09-03T09:00:00Z",
     open_task_count: 2,
+  }),
+  lead({
+    id: "l-3",
+    full_name: "Marta Alvarez",
+    company_name: "Voss Logistics",
+    score: 0,
+    score_reason: null,
+    assessment_status: "review",
+    next_task_subject: "Follow up with the new lead",
   }),
   lead({
     id: "l-2",
@@ -232,8 +272,8 @@ export const Monograms: Story = {
   },
 };
 
-/** At 390px line one ends in the status and its SLA state; under it the
- *  company, the next task and its due day, each only when there is one. */
+/** At 390px line one ends in the score. Under it, as words: the company, status, assessment and signal,
+ *  each only when there is one, with a dot only between two. */
 export const Phone: Story = {
   parameters: { layout: "fullscreen" },
   globals: { viewport: { value: "phone" } },

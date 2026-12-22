@@ -180,9 +180,16 @@ type PlannedTasks struct {
 
 // Task is one piece of agreed work.
 type Task struct {
-	BusinessReply    *crmcontracts.BusinessReplyWork
-	Inquiry          *crmcontracts.WebsiteInquiryWork
-	WebsiteInquiry   bool
+	BusinessReply  *crmcontracts.BusinessReplyWork
+	Inquiry        *crmcontracts.WebsiteInquiryWork
+	WebsiteInquiry bool
+	// HolderReview marks the question to a mail holder about who may read a
+	// conversation. Only its answers close it, so the row offers no Done.
+	HolderReview    bool
+	OvernightReview bool
+	FollowUpMove    *crmcontracts.WorklistMove
+	// HeldAnswers are the answers the reader may give to that question.
+	HeldAnswers      []crmcontracts.ActivityHeldConversationAnswers
 	SystemDisplay    *crmcontracts.SystemDisplay
 	SourceActivityID *ids.UUID
 	Recipients       []crmcontracts.WorklistPromiseRecipient

@@ -71,8 +71,9 @@ const meetingHorizon = 2 * time.Hour
 // item rather than on it: the client renders an order, and the arithmetic that
 // produced it is the server's business.
 type ranked struct {
-	reviewRank int
-	item       crmcontracts.WorklistItem
+	reviewRank   int
+	leadPosition int
+	item         crmcontracts.WorklistItem
 	// lane is the source of the lane that produced the row; empty for a row
 	// read outside the day's lanes, whose own source names it.
 	lane crmcontracts.WorklistItemSource
@@ -366,6 +367,9 @@ func nearDeadline(r ranked) bool {
 // did not decide it, and a step cannot join the ordering without being given
 // words to explain itself.
 func compare(a, b ranked) crmcontracts.WorklistComparison {
+	if (a.leadPosition > 0 || b.leadPosition > 0) && less(b, a) {
+		return crmcontracts.WorklistComparison{Comparator: crmcontracts.WorklistComparisonComparatorOrder}
+	}
 	for _, step := range rankSteps {
 		if decided, _ := step.decides(a, b); decided {
 			return step.explain(a, b)

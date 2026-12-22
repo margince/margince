@@ -94,7 +94,7 @@ export function useAgentFault(
     () =>
       faults.flatMap((item) => {
         const severity = severityOf(item.state);
-        return severity === null || seen.includes(item.id)
+        return severity === null || item.recovered || seen.includes(item.id)
           ? []
           : [{ item, severity }];
       }),

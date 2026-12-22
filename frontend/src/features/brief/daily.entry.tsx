@@ -55,15 +55,21 @@ export function useEntryWhen() {
         urgent: isUrgent(entry.deal, now),
       };
     }
+    // An undated task has no deadline to show, so the line leaves it out.
+    const undated = entry.item.source === "task" && !entry.item.due_at;
     return {
-      text: whenOther(entry.item, now),
+      text: undated ? undefined : whenOther(entry.item, now),
       urgent: entry.item.overdue === true,
+      at: entry.item.due_at ?? null,
     };
   };
 }
 
 /** The record an entry is about, in a few words under its headline. */
-function entryAbout(entry: QueueEntry, headline: string): string | undefined {
+export function entryAbout(
+  entry: QueueEntry,
+  headline: string,
+): string | undefined {
   if (entry.kind === "deal")
     return [
       entry.deal.company?.name,

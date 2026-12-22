@@ -9,6 +9,7 @@ import { viewMenuName } from "../testing/listview.names";
 import { useRowSelection } from "./listselection";
 import { ListTable } from "./listtable";
 import { columns, type Row, render, testRows } from "./listtable.testkit";
+import { PickVerb, SelectionCount } from "./selectionbar";
 
 afterEach(cleanup);
 
@@ -27,6 +28,7 @@ function PagedList({
   perRead,
   limit,
   selectable,
+  unselectableReason,
   body,
   onRowClick,
   counted = false,
@@ -38,6 +40,7 @@ function PagedList({
   perRead: number;
   limit?: number;
   selectable?: (row: Row) => boolean;
+  unselectableReason?: (row: Row) => string;
   body?: ReactNode;
   onRowClick?: (row: Row) => void;
   /** The server says how many rows match, as a record list's first read does. */
@@ -80,6 +83,7 @@ function PagedList({
         selected: chosen.selected,
         limit: chosen.limit,
         selectable,
+        unselectableReason,
         onChange: chosen.onChange,
         label: (row) => `Select ${row.name}`,
         bar: (
@@ -253,6 +257,45 @@ describe("selecting every row of a list", () => {
     expect(await screen.findByText("15 chosen")).toBeInTheDocument();
   });
 
+  it("keeps the box's slot in a row it cannot tick, and the row says why", () => {
+    render(
+      <PagedList
+        total={2}
+        perRead={2}
+        selectable={(row) => row.value % 2 === 0}
+        unselectableReason={(row) => `${row.name} is closed`}
+      />,
+    );
+    const [closed, open] = ["Row 01", "Row 02"].map((name) =>
+      screen.getByText(name).closest("tr"),
+    );
+    expect(closed?.querySelector(".lt-select-slot")).not.toBeNull();
+    expect(closed?.querySelector("input")).toBeNull();
+    expect(closed).toHaveAccessibleDescription("Row 01 is closed");
+    expect(open?.querySelector(".lt-select-slot")).toBeNull();
+    expect(open).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("keeps a bare slot when the list gives no reason", () => {
+    render(<PagedList total={1} perRead={1} selectable={() => false} />);
+    const row = screen.getByText("Row 01").closest("tr");
+    expect(row?.querySelector(".lt-select-slot")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(row).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("keeps the header box's place over a page that refuses every row", () => {
+    render(<PagedList total={2} perRead={2} selectable={() => false} />);
+    expect(
+      screen.queryByRole("checkbox", { name: selectPage }),
+    ).not.toBeInTheDocument();
+    expect(
+      document.querySelectorAll("thead th.lt-identity .lt-select-slot"),
+    ).toHaveLength(1);
+  });
+
   it("clears every selected row, on this page and the others", async () => {
     const user = userEvent.setup();
     render(<PagedList total={60} perRead={60} />);
@@ -387,4 +430,57 @@ it("selects the row on a press beside the box, and does not open it", async () =
   expect(box).toBeChecked();
   expect(screen.getByText("1 chosen")).toBeInTheDocument();
   expect(onRowClick).not.toHaveBeenCalled();
+});
+
+const assignOwner = en["bulk.assign"];
+const ownerPick = (value: string) => ({
+  "aria-label": "New owner",
+  value,
+  options: [{ value: "u-1", label: "Lena Fischer" }],
+  onChange: () => undefined,
+});
+
+describe("a verb its picker arms", () => {
+  it("is outlined and refused until a value is picked", () => {
+    render(
+      <PickVerb pick={ownerPick("")} verb={assignOwner} onPress={vi.fn()} />,
+    );
+    const verb = screen.getByRole("button", { name: assignOwner });
+    expect(verb).toBeDisabled();
+    expect(verb).toHaveClass("btn-ghost");
+    expect(verb).not.toHaveClass("btn-primary");
+  });
+
+  it("is the bar's one fill once a value is picked, and presses", async () => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    render(
+      <PickVerb pick={ownerPick("u-1")} verb={assignOwner} onPress={onPress} />,
+    );
+    const verb = screen.getByRole("button", { name: assignOwner });
+    expect(verb).toHaveClass("btn-primary");
+    await user.click(verb);
+    expect(onPress).toHaveBeenCalledOnce();
+  });
+
+  it("refuses an armed press while the caller says so", () => {
+    render(
+      <PickVerb
+        pick={ownerPick("u-1")}
+        verb={assignOwner}
+        disabled
+        onPress={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: assignOwner })).toBeDisabled();
+  });
+});
+
+describe("the selection's count", () => {
+  it("counts the ticked rows in the reader's numbers", () => {
+    render(<SelectionCount count={1200} />);
+    expect(
+      screen.getByText(en["bulk.selected_other"].replace("{count}", "1,200")),
+    ).toHaveClass("lt-bulkcount");
+  });
 });

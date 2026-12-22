@@ -78,6 +78,7 @@ export function ListTable<Row>({
   showArchivedToggle = true,
   tools,
   lead,
+  filterDrawer,
   layout,
   viewRows,
   saveView,
@@ -91,6 +92,7 @@ export function ListTable<Row>({
   bodyEmpty,
   bodyCount,
   countScope,
+  order,
   selection,
   hideShortChrome,
 }: ListQueryTableProps<Row>): ReactNode {
@@ -318,6 +320,7 @@ export function ListTable<Row>({
       notice={notice}
       quick={quick}
       stated={stated}
+      filterDrawer={filterDrawer}
       search={
         searchable
           ? {
@@ -344,6 +347,8 @@ export function ListTable<Row>({
         value: query.sort,
         onChange: (next) => setQuery((prev) => ({ ...prev, sort: next })),
         initial: state.initialSort,
+        unsorted: order?.unsorted,
+        ties: order?.ties,
       }}
       chips={allChips}
       chosen={chosen}

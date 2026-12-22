@@ -36,6 +36,7 @@ export const SHIPPED_LABEL_KEYS = [
   "leadReasons.builtin.no_interest",
   "leadReasons.builtin.not_reachable",
   "leadReasons.builtin.duplicate_or_spam",
+  "leadReasons.builtin.test_by_a_colleague",
   "partnerStages.builtin.research",
   "partnerStages.builtin.identified",
   "partnerStages.builtin.contacted",

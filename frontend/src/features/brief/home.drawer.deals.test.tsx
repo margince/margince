@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { formatTimeOfDay } from "../../format/format";
+import { formatDateTime } from "../../format/format.dates";
 import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { ChannelReplyProvider } from "../../lib/channelreply";
@@ -191,7 +192,13 @@ it("keeps an open Add task form and its draft while the open tasks are read agai
       ),
     "GET /me": () =>
       jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
-    "GET /activities": () => {
+    "GET /activities": (_, params) => {
+      if (params.get("my_meetings"))
+        return jsonResponse({
+          data: [],
+          page: { has_more: false },
+          calendar: "connected",
+        });
       reads += 1;
       const page = jsonResponse({ data: [], page: { has_more: false } });
       if (reads === 1) return page;
@@ -497,12 +504,10 @@ it.each([0, 2])(
     });
     answer({ ...day, counts: { ...day.counts, new_since_brief: fresh } });
     render(<BriefScreen />);
-    const time = formatTimeOfDay(fresh ? brief : reviewed, "en", browserZone());
+    const time = formatTimeOfDay(reviewed, "en", browserZone());
     const caption = await screen.findByText(/Prepared at/);
     expect(caption.textContent).toContain(time);
-    expect(caption.textContent?.includes("2 updates since then")).toBe(
-      Boolean(fresh),
-    );
+    expect(caption.textContent).not.toContain("updates since then");
     expect(
       screen
         .getByRole("link", { name: en["homeReview.access"] })
@@ -573,15 +578,20 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
   expect(mine.getByText(why)).toBeTruthy();
   expect(mine.getByText(`Company ${id}`)).toBeTruthy();
   expect(screen.getAllByText(why)).toHaveLength(2);
-  expect(screen.getByText(/Last reviewed/)).toBeTruthy();
+  expect(
+    screen.getByText(
+      en["homeReview.previous"].replace(
+        "{when}",
+        formatDateTime(asOf, "en", browserZone()),
+      ),
+    ),
+  ).toBeTruthy();
   fireEvent.click(
-    screen.getByRole("button", { name: en["daily.check.private"] }),
+    screen.getByRole("button", { name: en["task.next.reviewDeal"] }),
   );
   const drawer = within(await screen.findByRole("dialog"));
   expect(
-    (
-      await drawer.findByRole("link", { name: en["deal.openDeal"] })
-    ).getAttribute("href"),
+    (await drawer.findByRole("link", { name: "Pilot" })).getAttribute("href"),
   ).toContain(id);
 });
 

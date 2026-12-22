@@ -24,10 +24,10 @@ describe("lead score bands", () => {
     }
   });
 
-  it("reads three, two and one bars from the floors, and none below", () => {
+  it("uses the highest matching band", () => {
     expect(
-      [100, 80, 79, 60, 59, 40, 39, 0].map((n) => leadBandOf(n)?.bars),
-    ).toEqual([3, 3, 2, 2, 1, 1, undefined, undefined]);
+      [100, 80, 79, 60, 59, 40, 39, 0].map((n) => leadBandOf(n)?.value),
+    ).toEqual(["80", "80", "60", "60", "40", "40", undefined, undefined]);
   });
 
   it("names each band with a word in every language", () => {

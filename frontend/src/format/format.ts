@@ -394,15 +394,6 @@ export function formatDuration(ms: number, locale: Locale): string {
   }).format(hours);
 }
 
-/** A count of whole days as a short age: "24d" in English. */
-export function formatDaysShort(days: number, locale: Locale): string {
-  return numberFormat(locale, {
-    style: "unit",
-    unit: "day",
-    unitDisplay: "narrow",
-  }).format(days);
-}
-
 /** A short age: a count and the unit it is counted in. */
 export type AgeParts = Readonly<{
   unit: "minute" | "hour" | "day";
@@ -424,12 +415,12 @@ export function ageParts(at: string, now: number, zone: string): AgeParts {
   };
 }
 
-/** An age as "3d", "5h" or "20m", in the reader's own spelling. */
+/** An age as "3 days", "5 hours" or "20 minutes", in the reader's own words. */
 export function formatAgeParts(age: AgeParts, locale: Locale): string {
   return numberFormat(locale, {
     style: "unit",
     unit: age.unit,
-    unitDisplay: "narrow",
+    unitDisplay: "long",
   }).format(age.count);
 }
 

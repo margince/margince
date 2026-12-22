@@ -306,13 +306,12 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		}
 		acc.StepsUsed++
 
-		callCap := min(budget.MaxOutputTokens-acc.OutputTokens, retry.ceiling)
-		// Home can return the entire portfolio on any turn. A short tool
-		// ceiling would discard that answer and bill for the same prompt again.
+		remaining := budget.MaxOutputTokens - acc.OutputTokens
+		turn, callCap := acc.StepsUsed, min(remaining, retry.ceiling)
 		if job.Home != nil {
-			callCap = budget.MaxOutputTokens - acc.OutputTokens
+			turn, callCap = budget.homeTurn(turn, remaining)
 		}
-		req, err := job.request(ctx, win, callCap, r.brain.PromptWindow(), acc.StepsUsed)
+		req, err := job.request(ctx, win, callCap, r.brain.PromptWindow(), turn)
 		if err != nil {
 			return Result{}, err
 		}
@@ -325,10 +324,20 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		}
 		acc.OutputTokens += resp.OutputTokens
 
-		step, parseErr := parseStep(resp.Text, job, acc.StepsUsed)
+		step, parseErr := parseStep(resp.Text, job, turn)
 		if parseErr != nil {
 			if meta.Reject != nil {
 				meta.Reject()
+			}
+			if job.Home != nil && resp.FinishReason == model.FinishReasonLength {
+				if callCap == remaining || acc.StepsUsed == budget.MaxSteps {
+					return r.degradeFromCause(acc, job, reasonOutputTokenBudgetExhausted, homeFailureCause(parseErr)), nil
+				}
+				win.observeThen(outputValidatorSource, "The answer was cut off.", "Return a shorter final assessment.")
+				continue
+			}
+			if job.Home != nil && acc.StepsUsed == budget.MaxSteps {
+				return r.degradeFromCause(acc, job, reasonInvalidHomeReview, homeFailureCause(parseErr)), nil
 			}
 			if reason, giveUp := retry.refuse(win, callCap, resp, parseErr); giveUp {
 				return r.degradeFromCause(acc, job, reason, parseErr), nil
@@ -360,11 +369,17 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 
 func (r *Runner) applyStep(ctx context.Context, job Job, win *window, acc Result, step modelStep, meta Meta, resp model.Response) (Result, bool) {
 	out, err := r.invokePermitted(ctx, job, step.Tool, step.Args)
-	if job.Home != nil && err == nil {
-		if len(out) > 16000 || requestTokens(win.system, win.schema, win.msgs)+len(out)/estimatedBytesPerToken+256 > HomeInputLimit {
-			out = json.RawMessage(`{"omitted":"record too large to inspect, treat as unknown"}`)
+	if job.Home != nil {
+		// No record text or tool error may reach the model without a replayable read.
+		if err != nil || len(out) > 16000 || requestTokens(win.system, win.schema, win.msgs)+len(out)/estimatedBytesPerToken+256 > HomeInputLimit {
+			job.Home.RecordUnavailable(err != nil)
+			return refuseHomeRead(acc, win, step, meta, resp), false
 		}
+		before := len(job.Home.Reads)
 		out = json.RawMessage(job.Home.Observation(step.Args, out))
+		if len(job.Home.Reads) != before+1 {
+			return r.degradeFromCause(acc, job, reasonInvalidHomeReview, errors.New("unverified review read")), true
+		}
 	}
 	if staged, ok := errors.AsType[*workflow.StagedApprovalError](err); ok {
 		if !staged.AlreadyApproved {

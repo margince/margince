@@ -105,8 +105,8 @@ type OwedCandidate struct {
 	// tell a direct ask from a copy. Bounded by the caller.
 	To []string
 	Cc []string
-	// HasCalendarPart says the message carried a calendar payload. Evidence,
-	// not a verdict: an invitation that asks a question is still work.
+	// HasCalendarPart says the message carried a calendar payload. A guest
+	// can include a written request when replying to an invitation.
 	HasCalendarPart bool
 	// CalendarMethod is that part's RFC 5546 method, "" when none is known. A
 	// REPLY is an attendee answering an invitation rather than one.
@@ -149,7 +149,7 @@ func scanCandidates(rows pgx.Rows, bodyLimit int) ([]OwedCandidate, error) {
 		if err != nil {
 			return nil, err
 		}
-		m.Body = ClassifyBody(m.Body, bodyLimit)
+		m.Body = ClassifyBody(m.Kind, m.Body, bodyLimit)
 		out = append(out, m)
 	}
 	return out, rows.Err()

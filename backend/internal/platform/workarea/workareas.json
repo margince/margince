@@ -853,6 +853,7 @@
     "setDealRoomExpiry": "business",
     "setFxRate": "admin_settings",
     "setLeadManualSignal": "business",
+    "setMailAttention": "business",
     "setProjectCompany": "business",
     "setProjectStakeholder": "business",
     "setThreadAudience": "business",
@@ -874,6 +875,7 @@
     "undoBulkChange": "business",
     "undoDedupeDisposition": "business",
     "undoImportRun": "business",
+    "undoMarkAllNoticesRead": "business",
     "undoMeetingReady": "business",
     "unhideDealDocument": "business",
     "unlinkChannel": "capture",
@@ -965,6 +967,7 @@
     "acknowledgeCompanyView": "companies",
     "acknowledgeContactView": "contacts",
     "activateHomeRepair": "system_health",
+    "activateMailHide": "system_health",
     "addAttachmentLink": "documents",
     "addConsumerMailDomain": "capture_rules",
     "addDealLine": "deals",
@@ -1537,6 +1540,7 @@
     "handleExistingWebFormInquiries": "web_forms",
     "headStatus": "sign_in",
     "hideDealDocument": "documents",
+    "hideMailThread": "activities",
     "importCardPhoto": "contacts",
     "importLinkedInConnections": "own_profile",
     "importVCards": "contacts",
@@ -1646,6 +1650,7 @@
     "listFxRateCurrencies": "rates",
     "listFxRates": "rates",
     "listHeldThreads": "capture_triage",
+    "listHiddenMail": "capture_triage",
     "listImportRuns": "imports",
     "listInputChecks": "forecast",
     "listIntroPaths": "companies",
@@ -1810,6 +1815,7 @@
     "previewHomeRepair": "system_health",
     "previewLeadPromotion": "leads",
     "previewMailDealRepair": "system_health",
+    "previewMailHide": "system_health",
     "previewMemberRetirement": "members",
     "previewNoticeSource": "privacy_notices",
     "previewReportingReportAsRole": "reports",
@@ -1873,6 +1879,7 @@
     "refreshAiModelRates": "rates",
     "refreshCompanyDossier": "companies",
     "refreshCompanyGrowthFit": "companies",
+    "refreshHomeReview": "worklist",
     "refreshOfferFromDeal": "offers",
     "refuseUnroutedAddress": "capture_triage",
     "regenerateCompanyBrief": "companies",
@@ -1960,6 +1967,7 @@
     "restoreLegalEntity": "company_profile",
     "restoreList": "lists",
     "restoreListMember": "lists",
+    "restoreMailThread": "activities",
     "restorePipeline": "pipelines",
     "restoreRecordChange": "audit",
     "restoreRelationshipNudge": "contacts",
@@ -2048,6 +2056,7 @@
     "setFxRate": "rates",
     "setGoogleDirectory": "installation",
     "setLeadManualSignal": "leads",
+    "setMailAttention": "activities",
     "setMyAgentGrant": "agent_limits",
     "setOauthApp": "installation",
     "setPassportAreas": "passports",
@@ -2056,6 +2065,7 @@
     "setRoleObjectGrant": "members",
     "setSalesGoalYear": "reports",
     "setThreadAudience": "activities",
+    "setThreadAudiences": "activities",
     "setTransitionPolicy": "pipelines",
     "setUpPartner": "companies",
     "setWeeklyPlanCommitmentState": "worklist",
@@ -2095,6 +2105,7 @@
     "undoDedupeDisposition": "duplicates",
     "undoImportRun": "imports",
     "undoMarginceChanges": "deals",
+    "undoMarkAllNoticesRead": "worklist",
     "undoMeetingReady": "worklist",
     "undoProjectHealthAssessment": "projects",
     "unhideDealDocument": "documents",
@@ -4144,6 +4155,9 @@
     "set_lead_manual_signal": [
       "leads"
     ],
+    "set_mail_attention": [
+      "activities"
+    ],
     "set_thread_audience": [
       "activities"
     ],
@@ -4197,6 +4211,9 @@
     ],
     "undo_import_run": [
       "imports"
+    ],
+    "undo_mark_all_notices_read": [
+      "worklist"
     ],
     "undo_meeting_ready": [
       "worklist"
@@ -6286,6 +6303,9 @@
     "set_lead_manual_signal": [
       "business"
     ],
+    "set_mail_attention": [
+      "business"
+    ],
     "set_thread_audience": [
       "business"
     ],
@@ -6338,6 +6358,9 @@
       "business"
     ],
     "undo_import_run": [
+      "business"
+    ],
+    "undo_mark_all_notices_read": [
       "business"
     ],
     "undo_meeting_ready": [

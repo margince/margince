@@ -31,11 +31,72 @@ import (
 // decline makes, since the decline itself is the member's decision.
 const dealDeclineUndoReason = "Not about this deal: the project came from the deal."
 
+// declineReach is how far one decline goes: the message alone, or every
+// message of its conversation, which a later reply then inherits.
+type declineReach int
+
+const (
+	declineMessage declineReach = iota
+	declineConversation
+)
+
 // DeclineDeal says the activity is not about deal. A nil deal answers "none
 // of them" to the open deal question of the activity's conversation. Every
 // deal Margince suggested to the caller is then declined on the activity and
 // on each unfiled message of the conversation, and its suggestion rejected.
 func (s *Store) DeclineDeal(ctx context.Context, id ids.ActivityID, deal *ids.UUID) (crmcontracts.ActivityDealDecline, error) {
+	return s.declined(ctx, func(tx pgx.Tx, out *crmcontracts.ActivityDealDecline) error {
+		if deal != nil {
+			if err := lockMarkedLink(ctx, tx, id, *deal); err != nil {
+				return err
+			}
+			return declineOnMessage(ctx, tx, id, []ids.UUID{*deal}, declineMessage, out)
+		}
+		if err := lockForFilingChange(ctx, tx, id); err != nil {
+			return err
+		}
+		return declineEveryOfferedDeal(ctx, tx, id, out)
+	})
+}
+
+// DeclineConversationDeal says the whole conversation of the activity is not
+// about deal, so a later reply is not filed there either. It closes the caller's
+// open question about the conversation in the same transaction.
+func (s *Store) DeclineConversationDeal(ctx context.Context, id ids.ActivityID, deal ids.UUID) (crmcontracts.ActivityDealDecline, error) {
+	return s.declined(ctx, func(tx pgx.Tx, out *crmcontracts.ActivityDealDecline) error {
+		if err := lockMarkedLink(ctx, tx, id, deal); err != nil {
+			return err
+		}
+		actor, ok := principal.Actor(ctx)
+		if !ok {
+			return apperrors.ErrPermissionDenied
+		}
+		if asked, err := HolderQuestionOpenTx(ctx, tx, id.UUID, actor.UserID, deal); err != nil || !asked {
+			if err == nil {
+				err = apperrors.ErrPermissionDenied
+			}
+			return err
+		}
+		deals := []ids.UUID{deal}
+		if err := declineOnMessage(ctx, tx, id, deals, declineConversation, out); err != nil {
+			return err
+		}
+		siblings, err := conversationSiblings(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		for _, sibling := range siblings {
+			if err := declineOnSibling(ctx, tx, ids.From[ids.ActivityKind](sibling), deals, declineConversation); err != nil {
+				return err
+			}
+		}
+		return CompleteHolderReviewsTx(ctx, tx, id.UUID, actor.UserID, &deal)
+	})
+}
+
+// declined runs a decline in one transaction under the rights every decline
+// needs.
+func (s *Store) declined(ctx context.Context, change func(tx pgx.Tx, out *crmcontracts.ActivityDealDecline) error) (crmcontracts.ActivityDealDecline, error) {
 	out := crmcontracts.ActivityDealDecline{DeclinedDealIds: []openapi_types.UUID{}}
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
 		return out, err
@@ -43,18 +104,7 @@ func (s *Store) DeclineDeal(ctx context.Context, id ids.ActivityID, deal *ids.UU
 	if err := auth.Require(ctx, linkEntityDeal, principal.ActionRead); err != nil {
 		return out, err
 	}
-	err := s.tx(ctx, func(tx pgx.Tx) error {
-		if deal != nil {
-			if err := lockMarkedLink(ctx, tx, id, *deal); err != nil {
-				return err
-			}
-			return declineOnMessage(ctx, tx, id, []ids.UUID{*deal}, &out)
-		}
-		if err := lockForFilingChange(ctx, tx, id); err != nil {
-			return err
-		}
-		return declineEveryOfferedDeal(ctx, tx, id, &out)
-	})
+	err := s.tx(ctx, func(tx pgx.Tx) error { return change(tx, &out) })
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, apperrors.ErrNotFound
 	}
@@ -100,7 +150,7 @@ func declineEveryOfferedDeal(ctx context.Context, tx pgx.Tx, mail ids.ActivityID
 // each unfiled message of its conversation, as an answer to the deal question
 // does.
 func declineAcrossConversation(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals []ids.UUID, out *crmcontracts.ActivityDealDecline) error {
-	if err := declineOnMessage(ctx, tx, mail, deals, out); err != nil {
+	if err := declineOnMessage(ctx, tx, mail, deals, declineMessage, out); err != nil {
 		return err
 	}
 	siblings, err := unfiledConversationSiblings(ctx, tx, mail)
@@ -108,7 +158,7 @@ func declineAcrossConversation(ctx context.Context, tx pgx.Tx, mail ids.Activity
 		return err
 	}
 	for _, sibling := range siblings {
-		if err := declineOnSibling(ctx, tx, ids.From[ids.ActivityKind](sibling), deals); err != nil {
+		if err := declineOnSibling(ctx, tx, ids.From[ids.ActivityKind](sibling), deals, declineMessage); err != nil {
 			return err
 		}
 	}
@@ -118,9 +168,9 @@ func declineAcrossConversation(ctx context.Context, tx pgx.Tx, mail ids.Activity
 // declineOnMessage declines each deal on the message the caller named, which
 // lockForFilingChange holds. A project link that came from a deal marked so
 // goes too, under the project-filing undo's rules.
-func declineOnMessage(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals []ids.UUID, out *crmcontracts.ActivityDealDecline) error {
+func declineOnMessage(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals []ids.UUID, reach declineReach, out *crmcontracts.ActivityDealDecline) error {
 	for _, deal := range deals {
-		decline, err := declineDealTx(ctx, tx, mail, deal)
+		decline, err := declineDealTx(ctx, tx, mail, deal, reach)
 		if err != nil {
 			return err
 		}
@@ -137,7 +187,7 @@ func declineOnMessage(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals
 // declineOnSibling declines the deals on one more message of the
 // conversation. One the caller may not change, or one under a retention hold,
 // keeps what it has.
-func declineOnSibling(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals []ids.UUID) error {
+func declineOnSibling(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals []ids.UUID, reach declineReach) error {
 	held, err := lockActivityForWrite(ctx, tx, mail.UUID)
 	if err == nil && !held {
 		err = auth.EnsureActivityWritableIn(ctx, tx, mail.UUID, true)
@@ -149,7 +199,7 @@ func declineOnSibling(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals
 		return err
 	}
 	for _, deal := range deals {
-		if _, err := declineDealTx(ctx, tx, mail, deal); err != nil {
+		if _, err := declineDealTx(ctx, tx, mail, deal, reach); err != nil {
 			return err
 		}
 	}
@@ -166,25 +216,29 @@ type dealDecline struct {
 // declineDealTx marks the locked message's link to deal unrelated, or records
 // the decline when there is no link. A deal declined before writes nothing,
 // and so does a linked deal the caller may not change.
-func declineDealTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deal ids.UUID) (dealDecline, error) {
+func declineDealTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deal ids.UUID, reach declineReach) (dealDecline, error) {
 	var args []any
 	arg := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
 	mailArg, dealArg := arg(mail), arg(deal)
-	var already, linked bool
+	var already, linked, recorded bool
 	err := tx.QueryRow(ctx, `SELECT `+provenance.DealDeclinedSQL(mailArg, dealArg+"::uuid")+`,
 		 EXISTS (SELECT 1 FROM activity_link l
-		          WHERE l.activity_id = `+mailArg+` AND l.entity_type = 'deal' AND l.deal_id = `+dealArg+`)`,
-		args...).Scan(&already, &linked)
+		          WHERE l.activity_id = `+mailArg+` AND l.entity_type = 'deal' AND l.deal_id = `+dealArg+`),
+		 `+provenance.ConversationDeclinedSQL(mailArg, dealArg+"::uuid"), args...).Scan(&already, &linked, &recorded)
 	if err != nil {
 		return dealDecline{}, err
 	}
 	decision := map[string]any{fieldEntityType: linkEntityDeal, fieldEntityID: deal, provenance.DealDeclinedKey: true}
+	widens := reach == declineConversation && !recorded
+	if widens {
+		decision[provenance.ConversationDeclinedKey] = true
+	}
 	if !linked {
-		if already {
+		if already && !widens {
 			return dealDecline{}, nil
 		}
 		_, err := unlinkRecordedTx(ctx, tx, mail, linkEntityDeal, deal, decision, nil)
-		return dealDecline{declined: true}, err
+		return dealDecline{declined: !already}, err
 	}
 	if err := auth.EnsureChangeable(ctx, tx, linkEntityDeal, deal); notTheirsToFile(err) {
 		return dealDecline{linked: true}, nil
@@ -192,7 +246,7 @@ func declineDealTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deal ids
 		return dealDecline{}, err
 	}
 	marked, err := writeDealMarkTx(ctx, tx, mail, deal, dealMark{
-		relevance: relstrength.DealUnrelated, source: relstrength.RelevanceByHuman, decision: decision,
+		relevance: relstrength.DealUnrelated, source: relstrength.RelevanceByHuman, decision: decision, force: widens,
 	})
 	if err != nil || !marked {
 		return dealDecline{linked: true}, err

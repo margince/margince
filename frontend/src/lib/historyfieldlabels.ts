@@ -65,6 +65,8 @@ const HISTORY_FIELD_LABELS = new Map<string, MessageKey>([
   ["meeting_status", "history.field.meeting_status"],
   ["meeting_intent", "history.field.meeting_intent"],
   ["call_outcome", "history.field.call_outcome"],
+  ["attendee_contact_ids", "history.field.attendee_contact_ids"],
+  ["attendee_user_ids", "history.field.attendee_user_ids"],
   ["name", "history.field.name"],
   ["occurred_at", "history.field.occurred_at"],
   ["occurred_precision", "history.field.occurred_precision"],
@@ -146,9 +148,11 @@ const STORED_COLUMN_LABELS = new Map<string, MessageKey>([
 // this lookup carries no entity context, so `suppression_kind` rather than
 // `kind`.
 const SYNTHETIC_AUDIT_FIELD_LABELS = new Map<string, MessageKey>([
+  ["colleague_test_at", "lead.colleagueTest"],
   ["source_changed", "history.field.chat_source_changed"],
   ["source_deleted", "history.field.chat_source_deleted"],
   ["kind", "history.field.kind"],
+  ["hidden", "history.field.hidden"],
   ["thread_decision", "history.field.thread_decision"],
   ["capability", "co.factField.capability"],
   ["certification", "co.factField.certification"],
@@ -352,6 +356,7 @@ const SYNTHETIC_AUDIT_FIELD_LABELS = new Map<string, MessageKey>([
   ["guests_added", "history.field.guests_added"],
   ["guest_links_added", "history.field.guest_links_added"],
   ["meeting_documents_added", "history.field.meeting_documents_added"],
+  ["meeting_work_carried", "history.field.meeting_work_carried"],
   ["guests_retired", "history.field.guests_retired"],
   ["meeting_guests_removed", "history.field.meeting_guests_removed"],
   ["guest_answers_changed", "history.field.guest_answers_changed"],

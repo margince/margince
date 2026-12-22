@@ -171,6 +171,7 @@ const STATEABLE_FACTS: Partial<Record<GrowthFitInput, string>> = {
 
 function FactInputRow({ company, input, present, edit, reasonId }: RowProps) {
   const t = useT();
+  const { locale } = useLocale();
   const [adding, setAdding] = useState(false);
   const facts = useCompanyFacts(company.id).data ?? [];
   const stated = facts
@@ -180,7 +181,7 @@ function FactInputRow({ company, input, present, edit, reasonId }: RowProps) {
   // the row shows the band whenever the record has one.
   const band =
     input === "employee_range" && company.size_band
-      ? formatSizeBand(t, company.size_band)
+      ? formatSizeBand(t, company.size_band, locale)
       : undefined;
   const values = band ? [band] : stated;
   const stateable = STATEABLE_FACTS[input];

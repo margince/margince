@@ -17,7 +17,6 @@
 
 import { useCompanyMarksByID } from "../../components/companymarks";
 import { type ListColumn, ListTable } from "../../design-system/listtable";
-import { ABSENT } from "../../format/absent";
 import { formatMoneyOrAbsent, formatNumber } from "../../format/format";
 import { INDUSTRY_FIELD, industryWords } from "../../format/industry";
 import { listDay } from "../../format/listformat";
@@ -269,9 +268,8 @@ type Reading = Readonly<{
 /**
  * One cell, as text, read by the field's type the way the record lists read it.
  *
- * A null reads as a dash rather than as blank, because an empty cell cannot be
- * told apart from a column that failed to render — and "nothing here" is exactly
- * what a reader checking an `exists` clause needs to see. An object is
+ * A null is no text, which the table marks as empty: "nothing here" is what a
+ * reader checking an `exists` clause needs to see. An object is
  * stringified rather than dropped: a jsonb column is rare in a preview, and
  * showing its shape beats showing nothing.
  */
@@ -280,11 +278,11 @@ function cellText(
   name: string,
   field: VocabularyField | undefined,
   reading: Reading,
-): string {
+): string | null {
   const value = row[name];
   const { t, locale, zone } = reading;
   if (value === null || value === undefined) {
-    return ABSENT;
+    return null;
   }
   if (typeof value === "boolean") {
     return t(value ? "field.yes" : "field.no");

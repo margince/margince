@@ -8,6 +8,7 @@ package contacts
 import (
 	"context"
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"testing"
@@ -85,7 +86,7 @@ func TestLeadAssessmentDormantFilterMatchesDetailAndHome(t *testing.T) {
 			}
 		}
 		return nil
-	})
+	}, nil)
 	home := e.assessmentHome(ctx, t, at)
 	if len(home) != 6 {
 		t.Fatalf("Home received %d leads", len(home))
@@ -363,5 +364,81 @@ func TestLeadAssessmentKeepsUpcomingBookingsSeparateFromPastActivity(t *testing.
 	home := e.assessmentHome(ctx, t, at)[lead.UUID]
 	if home.UpcomingMeeting == nil || *home.UpcomingMeeting != next.UUID || home.LastActivityAt != nil || len(home.InboundIDs) != 0 {
 		t.Fatalf("booking %v, last touch %v, inbound %v", home.UpcomingMeeting, home.LastActivityAt, home.InboundIDs)
+	}
+}
+
+func TestSharedThreadDoesNotStartAReplyClock(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	now := clocktest.Now(t).Truncate(time.Second)
+	ctx := e.assessmentReader(t, now)
+	for i, tc := range []struct {
+		role, subject string
+		age           time.Duration
+		shared        bool
+	}{
+		{"to", "Project update", time.Hour, true},
+		{"cc", "Project update", time.Hour, false},
+		{"to", "Automatic reply: project", time.Hour, false},
+		{"to", "Undeliverable: project", time.Hour, false},
+		{"to", "Old update", 61 * 24 * time.Hour, false},
+	} {
+		address := fmt.Sprintf("party%d@example.test", i)
+		lead := e.assessmentLead(t, address, "import", now.Add(-100*24*time.Hour))
+		at := now.Add(-tc.age)
+		id := e.seedEvidenceFrom(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: at}, "sender@example.test")
+		e.mustExec(t, `UPDATE activity SET subject=$2 WHERE id=$1`, id, tc.subject)
+		e.mustExec(t, `INSERT INTO activity_participant (activity_id,address,role) VALUES ($1,$2,$3)`, id, address, tc.role)
+		item, ok := e.assessmentHome(ctx, t, now)[lead.UUID]
+		if !ok {
+			t.Fatalf("%s %s: lead missing", tc.role, tc.subject)
+		}
+		if (item.SharedEmailPrecision != nil) != tc.shared || tc.shared && *item.SharedEmailPrecision != "instant" {
+			t.Errorf("%s %s: unexpected shared email precision %v", tc.role, tc.subject, item.SharedEmailPrecision)
+		}
+		if item.LastInboundAt != nil || item.LastOutboundAt != nil || item.OwesReply || (item.SharedEmailAt != nil) != tc.shared {
+			t.Errorf("%s %s: visible %t, shared %v, inbound %v, outbound %v, owes reply %t", tc.role, tc.subject, ok, item.SharedEmailAt, item.LastInboundAt, item.LastOutboundAt, item.OwesReply)
+		}
+	}
+}
+
+func TestPersonalLeadOrderFallsBackAndRejectsAChangedSequence(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	at := clocktest.Now(t).Truncate(time.Second)
+	ctx := e.assessmentReader(t, at)
+	first := e.assessmentLead(t, "first@example.test", "manual", at.Add(-time.Hour))
+	second := e.assessmentLead(t, "second@example.test", "manual", at)
+	in := ListLeadsInput{OwnerID: new(ids.From[ids.UserKind](e.user)), Limit: new(1)}
+	e.store.WithLeadReview(nil, func(ctx context.Context, tx pgx.Tx, _ ids.UUID, _ time.Time) ([]ids.UUID, error) {
+		_, err := tx.Exec(ctx, "SELECT 1/0")
+		return nil, err
+	})
+	page, more, err := e.store.ListLeads(ctx, in)
+	if err != nil || len(page) != 1 || !more.HasMore {
+		t.Fatalf("lost the page on a failed read: %+v %v", page, err)
+	}
+	order := []ids.UUID{second.UUID, first.UUID}
+	var unavailable error
+	e.store.WithLeadReview(nil, func(context.Context, pgx.Tx, ids.UUID, time.Time) ([]ids.UUID, error) { return order, unavailable })
+	fallback := in
+	fallback.Cursor = &more.NextCursor
+	rest, _, err := e.store.ListLeads(ctx, fallback)
+	if err != nil || len(rest) != 1 || page[0].Id == rest[0].Id {
+		t.Fatalf("fallback crossed orders: %+v %v", rest, err)
+	}
+	page, more, err = e.store.ListLeads(ctx, in)
+	if err != nil || len(page) != 1 || ids.UUID(page[0].Id) != second.UUID || !more.HasMore {
+		t.Fatalf("personal page: %+v %v", page, err)
+	}
+	in.Cursor = &more.NextCursor
+	unavailable = errors.New("order unavailable")
+	if _, _, err = e.store.ListLeads(ctx, in); !errors.Is(err, unavailable) {
+		t.Fatalf("transient failure: %v", err)
+	}
+	unavailable = nil
+	slices.Reverse(order)
+	if _, _, err = e.store.ListLeads(ctx, in); !errors.As(err, new(*storekit.MalformedCursorError)) {
+		t.Fatalf("changed order accepted: %v", err)
 	}
 }

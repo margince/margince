@@ -1,16 +1,17 @@
 import { hashKey, useMutation, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { requireVersion } from "../../api/version";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
 import { BULK_CONFIRM_ABOVE } from "../../components/bulkchangeapi";
 import { RosterFailedLine } from "../../components/entityref";
-import { Button } from "../../design-system/atoms";
+import { Button, OverflowMenu } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
 import { Select } from "../../design-system/select";
+import { PickVerb, SelectionCount } from "../../design-system/selectionbar";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useLeadDisqualifyReasons } from "../../lib/leaddisqualifyreasons";
@@ -248,24 +249,20 @@ export function LeadBulkBar({
   const failed = outcomes.filter((o) => o.error);
   return (
     <>
-      <span className="t-caption">
-        {t("lead.bulkSelected", { count: formatNumber(leads.length, locale) })}
-      </span>
-      <Select
-        aria-label={t("lead.bulkOwner")}
-        value={ownerId}
-        placeholder={t("lead.bulkOwnerPick")}
-        disabled={run.isPending}
-        onChange={setOwnerId}
-        options={ownerChoices}
+      <SelectionCount count={leads.length} />
+      <PickVerb
+        pick={{
+          "aria-label": t("bulk.owner"),
+          value: ownerId,
+          placeholder: t("bulk.ownerPick"),
+          disabled: run.isPending,
+          onChange: setOwnerId,
+          options: ownerChoices,
+        }}
+        verb={t("bulk.assign")}
+        disabled={run.isPending || leads.length === 0}
+        onPress={() => setConfirmingAssign(true)}
       />
-      <Button
-        variant="primary"
-        disabled={run.isPending || ownerId === "" || leads.length === 0}
-        onClick={() => setConfirmingAssign(true)}
-      >
-        {t("lead.bulkAssign")}
-      </Button>
       <RosterFailedLine kind="user" roster={owners.roster} />
       {canDisqualify && (
         <CloseLeads
@@ -289,7 +286,7 @@ export function LeadBulkBar({
                 owner: ownerName,
               })
         }
-        confirmLabel={t(unassigning ? "lead.bulkReturn" : "lead.bulkAssign")}
+        confirmLabel={t(unassigning ? "lead.bulkReturn" : "bulk.assign")}
         onConfirm={assign}
         pending={run.isPending}
       >
@@ -312,6 +309,8 @@ export function LeadBulkBar({
   );
 }
 
+// Disqualify waits behind More, as a list's further bulk verbs do. Its dialog
+// asks the reason and shows what closes before anything is written.
 function CloseLeads({
   leads,
   pending,
@@ -332,49 +331,40 @@ function CloseLeads({
   const [review, setReview] = useState<readonly Lead[] | null>(null);
   const reviewed = review ?? leads;
   const { allDormant, hasDormant, changed } = archiveReview(reviewed, leads);
-  // The reason is asked for once Disqualify is pressed without one, not before.
-  const [reasonAsked, setReasonAsked] = useState(false);
-  const reasonHintId = useId();
   const reasons = useLeadDisqualifyReasons();
   const activeReasons = (
     Array.isArray(reasons.data) ? reasons.data : []
   ).filter((reason) => reason.active);
+  const reasonLabel =
+    activeReasons.find((reason) => reason.id === reasonId)?.label ?? "";
   const disqualify = () => {
     if (!review || changed || !reasonLabel) return;
     setReview(null);
     onRun({ action: { kind: "disqualify", reasonId }, rows: review });
   };
-  const reasonLabel =
-    activeReasons.find((reason) => reason.id === reasonId)?.label ?? "";
-
-  const needsReason = reasonAsked && !reasonLabel;
+  const refusal = changed
+    ? t("lead.archiveChanged")
+    : !reasonLabel
+      ? t("lead.disqualify.reasonRequired")
+      : undefined;
 
   return (
     <>
-      <Select
-        aria-label={t("lead.disqualify.reason")}
-        value={reasonId}
-        placeholder={t("lead.disqualify.pickReason")}
-        disabled={pending}
-        onChange={setReasonId}
-        options={activeReasons.map((reason) => ({
-          value: reason.id,
-          label: reason.label,
-        }))}
-      />
-      <Button
-        disabled={leads.length === 0 || (pending && !closing)}
+      <OverflowMenu
+        label={t("bulk.moreVerbs")}
+        text={t("bulk.moreVerbs")}
+        face="button"
+        glyphs="action"
         pending={pending && closing}
-        aria-describedby={needsReason ? reasonHintId : undefined}
-        onClick={() => (reasonLabel ? setReview(leads) : setReasonAsked(true))}
       >
-        {t(allDormant ? "lead.reviewArchive" : "lead.bulkDisqualify")}
-      </Button>
-      {needsReason && (
-        <ErrorLine inline id={reasonHintId}>
-          {t("lead.disqualify.reasonRequired")}
-        </ErrorLine>
-      )}
+        <Button
+          action="disqualify"
+          disabled={leads.length === 0 || pending}
+          onClick={() => setReview(leads)}
+        >
+          {t(allDormant ? "lead.reviewArchive" : "lead.bulkDisqualify")}
+        </Button>
+      </OverflowMenu>
       <ConfirmModal
         open={review !== null}
         onClose={() => setReview(null)}
@@ -385,15 +375,25 @@ function CloseLeads({
           hasDormant ? "lead.confirmArchive" : "lead.bulkDisqualify",
         )}
         confirmVariant="danger"
-        confirmDisabled={changed || !reasonLabel}
-        confirmReason={
-          changed || !reasonLabel ? t("lead.archiveChanged") : undefined
-        }
+        confirmReason={refusal}
         onConfirm={disqualify}
         pending={pending}
       >
         {largeChange}
-        <p>{t("lead.bulkDisqualifyBody", { reason: reasonLabel })}</p>
+        <Select
+          aria-label={t("lead.disqualify.reason")}
+          value={reasonId}
+          placeholder={t("lead.disqualify.pickReason")}
+          disabled={pending}
+          onChange={setReasonId}
+          options={activeReasons.map((reason) => ({
+            value: reason.id,
+            label: reason.label,
+          }))}
+        />
+        {reasonLabel && (
+          <p>{t("lead.bulkDisqualifyBody", { reason: reasonLabel })}</p>
+        )}
         {hasDormant && (
           <>
             <p>{t("lead.archiveBody")}</p>

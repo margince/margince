@@ -69,7 +69,7 @@ func newHolderReviewEnv(t *testing.T, owner func(*integration.Env) ids.UUID) *ho
 	}
 	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now })
 	stored := dealstatus.NewStoredStandings(svc, e.Deals, seat)
-	reviews := dealstanding.NewHolderReviews(seat, e.Deals, e.Deals, e.Activities)
+	reviews := dealstanding.NewHolderReviews(seat, e.Deals, e.Activities)
 	pipeline, open, won := integration.DealFixture(t, e)
 	ownerID := owner(e)
 	deal := e.SeedDeal(t, "Renewal", pipeline, open, &ownerID)

@@ -63,7 +63,7 @@ import (
 // The lead settings write through the installation settings store, and the
 // qualify dialog's "also open a deal" rides the deals store (leadDealOpener).
 func newContactsHandlers(pool *pgxpool.Pool, companyTypes companytypes.Registry) contactsHandlers {
-	return withContactMergeCarriers(InstallationDB(pool), contacts.NewHandlers(InstallationDB(pool)).WithCompanyTypes(companyTypes)).WithLeadReview(sellerday.LeadReviewTx).
+	return withContactMergeCarriers(InstallationDB(pool), contacts.NewHandlers(InstallationDB(pool)).WithCompanyTypes(companyTypes)).WithLeadReview(sellerday.LeadReviewTx, sellerday.LeadOrderTx).
 		WithPrivacyReviewer(identityServiceFor(InstallationDB(pool))).
 		WithRetainedSignaturePreview(func(source string) (string, error) {
 			markup, _, err := activities.SignatureMarkup(source)
@@ -151,12 +151,6 @@ func newActivitiesHandlers(pool *pgxpool.Pool) activitiesHandlers {
 // Capture identities share the waiting scan's transaction snapshot.
 type ownDomainReader struct{ store *capture.OwnDomainStore }
 
-// init binds the own-domain list for the activities reads that have no store.
-// The History mail badge then tests a colleague's invitation as the Worklist does.
-func init() {
-	activities.UseColleagueDomains(capture.TrustedColleagueDomainsTx)
-}
-
 func (o ownDomainReader) Domains(ctx context.Context, tx pgx.Tx) ([]string, error) {
 	return o.store.ColleagueDomainsTx(ctx, tx)
 }
@@ -235,6 +229,9 @@ func (s *Server) wireSurfaces(pool *pgxpool.Pool, log *slog.Logger) {
 func (s *Server) wireStagedSurfaces(pool *pgxpool.Pool) {
 	staged := approvalsServiceTelling(pool, &siteLeadNoticeLane{}, s.queues)
 	s.attentionHandlers = newAttentionHandlers(pool, staged, s.capturing())
+	s.refreshReview = func(ctx context.Context) error {
+		return (sellerday.Scheduler{DB: InstallationDB(pool)}).Refresh(ctx, time.Now())
+	}
 	s.magicService = newMagicService(pool, staged, time.Now)
 	s.magicHandlers = magic.NewHandlers(s.magicService)
 }

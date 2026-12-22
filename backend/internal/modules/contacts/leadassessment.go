@@ -5,6 +5,7 @@ package contacts
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,33 +14,38 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
+type leadOrderFunc func(context.Context, pgx.Tx, ids.UUID, time.Time) ([]ids.UUID, error)
+
 type leadReviewFunc func(context.Context, pgx.Tx, []crmcontracts.Lead) error
 
 // WithLeadReview adds personal advice to visible leads within the read transaction.
-func (s *Store) WithLeadReview(read leadReviewFunc) *Store {
-	s.leadReview = read
+func (s *Store) WithLeadReview(read leadReviewFunc, order leadOrderFunc) *Store {
+	s.leadReview, s.leadOrder = read, order
 	return s
 }
 
 // WithLeadReview shares the reader’s assessment with tool callers.
-func (p *Provider) WithLeadReview(read leadReviewFunc) *Provider {
-	p.store.WithLeadReview(read)
+func (p *Provider) WithLeadReview(read leadReviewFunc, order leadOrderFunc) *Provider {
+	p.store.WithLeadReview(read, order)
 	return p
 }
 
 // WithLeadReview shares the reader’s assessment with HTTP callers.
-func (h Handlers) WithLeadReview(read leadReviewFunc) Handlers {
-	h.store.WithLeadReview(read)
+func (h Handlers) WithLeadReview(read leadReviewFunc, order leadOrderFunc) Handlers {
+	h.store.WithLeadReview(read, order)
 	return h
 }
 
 func (s *Store) reviewPage(ctx context.Context, tx pgx.Tx, rows []crmcontracts.Lead) error {
+	withholdLeadScoreFields(ctx, rows)
 	if s.leadReview == nil || len(rows) == 0 || !auth.ReadGranted(ctx, "activity") {
 		return nil
 	}
@@ -62,11 +68,49 @@ const (
 var assessmentActivities = ` FROM activity_link l JOIN activity a ON a.id=l.activity_id
    WHERE l.lead_id=lead.id AND a.archived_at IS NULL AND a.restricted_at IS NULL` + auth.AudienceWorkspaceOnly("a")
 
+// Only human mail and form receipts establish who wrote first or last.
+var leadExchanges = assessmentActivities + ` AND NOT starts_with(coalesce(a.source_system,''),'` + provenance.ReservedSourceSystemPrefix + `')
+ AND (` + auth.WebFormInquirySQL("a") + ` OR (a.kind='email' AND ` + relstrength.WrittenByHumanSQL("a") + `
+ AND NOT ` + relstrength.AutomaticReplySQL("a") + ` AND NOT ` + relstrength.DeliveryFailureSQL("a") + `
+ AND (` + auth.UnattributedMailSQL("a") + ` OR CASE WHEN ` + relstrength.WeWroteSQL("a") + ` THEN ` + leadAddressedSQL("lead.id") + `
+ ELSE ` + correspondence.LeadPartySQL("lead", "a") + ` END)))
+`
+
+// Explicit acquisition wins. A reply to our outreach never changes its direction.
+func leadFlowSQL(ctx context.Context) string {
+	const unknown = "'unclassified'"
+	first := unknown
+	if auth.ReadGranted(ctx, "activity") {
+		first = `COALESCE((SELECT CASE WHEN ` + relstrength.WeWroteSQL("a") + ` THEN 'outbound' ELSE 'inbound' END` + leadExchanges + `
+ ORDER BY a.occurred_at, a.id LIMIT 1),` + unknown + `)`
+	}
+	return `CASE
+ WHEN lead.colleague_test_at IS NOT NULL THEN ` + unknown + `
+ WHEN lead.source='webform' OR lead.origin IN ('website','referral','partner') THEN 'inbound'
+ WHEN lead.origin IN ('cold_outreach','linkedin') THEN 'outbound'
+ ELSE ` + first + ` END`
+}
+
+// Our outreach can already have stopped the first-response clock. A later
+// buyer message needs attention without reopening that deadline. A message
+// logged by date alone counts only from the next date on. Its date cannot show
+// that it followed a response on that same day.
+func leadWroteAgainSQL(ctx context.Context, arg func(any) int) string {
+	if !auth.ReadGranted(ctx, "activity") {
+		return scopeNoRows
+	}
+	begun := occurredday.BegunSQL("a", storekit.SQLf("$%d::timestamptz", arg(slaNow(ctx))))
+	return `(CASE WHEN ` + workableLead + ` AND first_response_at IS NOT NULL AND colleague_test_at IS NULL
+ THEN COALESCE((SELECT NOT ` + relstrength.WeWroteSQL("a") + ` OR ` + auth.WebFormInquirySQL("a") + leadExchanges + `
+ AND ` + occurredday.FromSQL("a", "lead.first_response_at") + ` AND ` + begun + `
+ ORDER BY a.occurred_at DESC,a.id DESC LIMIT 1),FALSE) ELSE FALSE END)`
+}
+
 const dormantAge = 60 * 24 * time.Hour
 
 func dormantLeadSQL(ctx context.Context, arg func(any) int) string {
 	if !auth.ReadGranted(ctx, "activity") {
-		return "FALSE"
+		return scopeNoRows
 	}
 	return untouchedImport + storekit.SQLf(" AND lead.created_at < $%d", arg(slaNow(ctx).Add(-dormantAge))) +
 		" AND NOT EXISTS (SELECT 1" + assessmentActivities + ")"
@@ -80,37 +124,48 @@ type leadAssessment struct {
 	activityIDs                                []ids.UUID
 	inboundIDs                                 []ids.UUID
 	upcoming                                   *ids.UUID
+	sharedEmail                                *time.Time
+	sharedPrecision, inboundPrecision          *crmcontracts.OccurredPrecision
 }
 
 func (v *leadAssessment) scan() pgtype.CompositeFields {
-	return pgtype.CompositeFields{&v.clean, &v.imported, &v.capture, &v.last, &v.inbound, &v.outbound, &v.failed, &v.automatic, &v.activityIDs, &v.inboundIDs, &v.upcoming}
+	return pgtype.CompositeFields{&v.clean, &v.imported, &v.capture, &v.last, &v.inbound, &v.outbound, &v.failed, &v.automatic, &v.activityIDs, &v.inboundIDs, &v.upcoming, &v.sharedEmail, &v.sharedPrecision, &v.inboundPrecision}
 }
 
 // Home also needs the latest citations. Both reads use the same activity
 // scan and exclude copies to a lead from the conversation clocks.
 func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string {
 	if !auth.ReadGranted(ctx, "activity") {
-		return `ROW(NULL::boolean,FALSE,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::uuid[],NULL::uuid[],NULL::uuid)`
+		return `ROW(NULL::boolean,FALSE,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::uuid[],NULL::uuid[],NULL::uuid,NULL::timestamptz,NULL::text,NULL::text)`
 	}
 	asOf := storekit.SQLf("$%d::timestamptz", arg(slaNow(ctx)))
 	begun := occurredday.BegunSQL("a", asOf)
-	citations := "NULL::uuid[],NULL::uuid[],NULL::uuid"
+	const inboundIDs = `(array_agg(id ORDER BY occurred_at DESC,occurred_precision DESC,id DESC) FILTER (WHERE mark='inbound'))[1:2]`
+	citations := "NULL::uuid[]," + inboundIDs + ",NULL::uuid,NULL::timestamptz,NULL::text"
+	shared := "NULL"
 	upcoming := "FALSE"
 	if home {
+		// A human message addressed to the lead may put a thread in view, never start a reply clock.
+		shared = `CASE WHEN a.kind='email' AND ` + relstrength.WrittenByHumanSQL("a") + ` AND NOT ` + relstrength.AutomaticReplySQL("a") + ` AND ` + leadAddressedSQL("lead.id") + ` THEN 'shared' END`
 		upcoming = "a.kind='meeting' AND " + relstrength.MeetingAheadSQL("a", asOf) + " AND " +
-			occurredday.BeforeSQL("a", "("+asOf+" + interval '60 days')") + " AND NOT " + leadDeclinedSQL("lead.id", "a")
+			occurredday.BeforeSQL("a", "("+asOf+" + interval '60 days')") + " AND " + leadTookPartSQL("lead.id", "a") + " AND " + meetingProofSQL("a", "lead.id") + " IS NOT NULL"
 		citations = `(array_agg(id ORDER BY occurred_at DESC,id DESC) FILTER (WHERE elapsed AND kind IN ('note','email','meeting','call','message')))[1:3],
-        (array_agg(id ORDER BY occurred_at DESC,id DESC) FILTER (WHERE mark='inbound'))[1:2], (array_agg(id ORDER BY occurred_at,id) FILTER (WHERE upcoming))[1]`
+        ` + inboundIDs + `, (array_agg(id ORDER BY occurred_at,id) FILTER (WHERE upcoming))[1],
+        max(occurred_at) FILTER (WHERE mark='shared'),` + occurredday.LatestPrecisionSQL("", "mark='shared'")
 	}
 	return `(SELECT ROW((` + cleanLead + `),` + importedLead + `,max(created_at),max(occurred_at) FILTER (WHERE elapsed),
         max(occurred_at) FILTER (WHERE mark='inbound'), max(occurred_at) FILTER (WHERE mark='outbound'),
-        max(occurred_at) FILTER (WHERE mark='failed'),max(occurred_at) FILTER (WHERE mark='automatic'),` + citations + `)
-        FROM (SELECT a.id,a.kind,a.created_at,a.occurred_at,` + begun + ` AS elapsed,` + upcoming + ` AS upcoming,CASE
+        max(occurred_at) FILTER (WHERE mark='failed'),max(occurred_at) FILTER (WHERE mark='automatic'),` + citations + "," + occurredday.LatestPrecisionSQL("", "mark='inbound'") + `)
+        FROM (SELECT a.id,a.kind,a.created_at,a.occurred_at,a.occurred_precision,` + begun + ` AS elapsed,` + upcoming + ` AS upcoming,` + leadTouchMark(begun, shared) + ` AS mark` + assessmentActivities + ` OFFSET 0) touches)`
+}
+
+func leadTouchMark(begun, shared string) string {
+	return `CASE
         WHEN NOT ` + begun + ` THEN NULL
         WHEN ` + auth.WebFormInquirySQL("a") + ` THEN 'inbound'
         WHEN NOT ` + relstrength.LeadMessageSQL("a") + ` THEN NULL
         WHEN ` + relstrength.DeliveryFailureSQL("a") + ` THEN 'failed'
-        WHEN ` + relstrength.InboundMessageSQL("a") + ` AND NOT ` + leadTookPartSQL("lead.id") + ` THEN NULL
+        WHEN ` + relstrength.InboundMessageSQL("a") + ` AND NOT ` + leadTookPartSQL("lead.id", "a") + ` THEN ` + shared + `
         WHEN ` + relstrength.AutomaticReplySQL("a") + ` THEN 'automatic'
         WHEN NOT (` + relstrength.WrittenByHumanSQL("a") + `) THEN NULL
         WHEN ` + relstrength.InboundMessageSQL("a") + ` THEN 'inbound'
@@ -118,7 +173,15 @@ func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string
           COALESCE((SELECT CASE WHEN sent.status='parked' OR sent.bounced_at IS NOT NULL THEN 'failed'
                    WHEN sent.status='sent' THEN 'outbound' ELSE 'pending' END
                  FROM comms_outbound sent WHERE sent.activity_id=a.id ORDER BY sent.id DESC LIMIT 1),'outbound')
-        END AS mark` + assessmentActivities + ` OFFSET 0) touches)`
+        END`
+}
+
+func inquiryOrder(ctx context.Context, arg func(any) int) (string, error) {
+	if !auth.ReadGranted(ctx, "activity") {
+		return "lead.created_at", nil
+	}
+	begun := occurredday.BegunSQL("a", storekit.SQLf("$%d::timestamptz", arg(slaNow(ctx))))
+	return "COALESCE((SELECT max(a.occurred_at)" + assessmentActivities + " AND (" + leadTouchMark(begun, "NULL") + ")='inbound'),lead.created_at)", nil
 }
 
 func (v leadAssessment) status(created, now time.Time) crmcontracts.LeadAssessmentStatus {
@@ -186,4 +249,49 @@ func LeadEvidenceChangedTx(ctx context.Context, tx pgx.Tx, keys []ids.UUID, sinc
 // LeadNotice keeps a mechanical delivery result separate from buyer intent.
 func LeadNotice(status crmcontracts.LeadAssessmentStatus) bool {
 	return status == crmcontracts.LeadAssessmentStatusAutomaticReply || status == crmcontracts.LeadAssessmentStatusDeliveryFailed
+}
+
+func withholdLeadScoreFields(ctx context.Context, rows []crmcontracts.Lead) {
+	actor, ok := principal.Actor(ctx)
+	if !ok || len(actor.Permissions.FieldMasks) == 0 {
+		return
+	}
+	for i := range rows {
+		l := &rows[i]
+		fields := auth.MaskedFields(actor, leadEntity, l.Writable != nil && *l.Writable)
+		if slices.Contains(fields, fieldTitle) {
+			l.Title = nil
+		}
+		if slices.Contains(fields, maskSource) {
+			l.Source = ""
+		}
+		if slices.Contains(fields, leadOriginField) || slices.Contains(fields, maskSource) {
+			l.Origin, l.OriginDetail = nil, nil
+		}
+		l.ScoreReason = visibleScoreReason(l.ScoreReason, fields)
+		if slices.Contains(fields, maskScore) {
+			l.ScoreHidden, l.ScoreComputed, l.ScoreOverrideReason = new(true), nil, nil
+			l.Score = 0
+		}
+		if l.ScoreOverrideReason != nil && slices.Contains(fields, leadScoreOverrideReasonField) {
+			l.ScoreReason, l.ScoreOverrideReason = nil, nil
+		}
+	}
+}
+
+func visibleScoreReason(reason *string, fields []string) *string {
+	if reason == nil || slices.Contains(fields, maskScore) || slices.Contains(fields, "score_reason") {
+		return nil
+	}
+	switch *reason {
+	case "decision_maker_title", "department_lead_title", "manager_title":
+		if slices.Contains(fields, fieldTitle) {
+			return nil
+		}
+	case "high_intent_source", "low_intent_source":
+		if slices.Contains(fields, maskSource) || slices.Contains(fields, leadOriginField) {
+			return nil
+		}
+	}
+	return reason
 }

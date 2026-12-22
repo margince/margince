@@ -198,7 +198,6 @@ var calleePhases = []struct{ callee, marker string }{
 	{"ListActivitiesByDealTx x3", "select a.system_text"},
 	{"OpenTasksByDealTx", "select d.id, a.id, coalesce(a.subject, ''), case when a.kind = 'task'"},
 	{"NextBookedMeetingsByDealTx", "a.occurred_precision from deal d cross join lateral"},
-	{"NextMeetingFollowUpsByDealTx", "select value from setting"},
 	{"seat batch", "select r.deal_id, r.contact_id"},
 	{"withManagerMoves", "select distinct u.id from team_membership"},
 	{"CitedActivityContent", "select a.id, a.archived_at is null"},

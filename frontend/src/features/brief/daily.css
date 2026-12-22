@@ -20,11 +20,14 @@
   padding-top: calc(var(--space-1) / 2);
 }
 
-/* The wordmark sits in the optical middle; the period dial and New task hold
-   the right edge, so they never ride on the folding dateline. */
+/* The wordmark sits in the middle between two tracks as wide as the tools
+   (daily.tsx measures them); the period dial and New task hold the right
+   edge, so they never ride on the folding dateline. */
 .daily-plate {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns:
+    var(--daily-side, 1fr) minmax(0, 1fr)
+    var(--daily-side, 1fr);
   align-items: center;
   gap: var(--space-3);
   border-top: 1px solid var(--daily-ink);
@@ -40,25 +43,28 @@
 .daily-tools {
   grid-column: 3;
   justify-self: end;
+  inline-size: max-content;
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
+/* Sized by its width, with the paper: 27.4rem is the drawing at 4rem tall,
+   15.75rem its least on a phone. It also never outgrows the middle track. */
 .daily-wordmark {
+  --daily-mark: clamp(15.75rem, 44cqi, 27.4rem);
   display: block;
-  block-size: 4rem;
-  inline-size: auto;
-  max-inline-size: 100%;
+  inline-size: min(100%, var(--daily-mark));
+  block-size: auto;
   fill: var(--daily-ink);
-  transition: block-size var(--daily-head-move);
+  transition: inline-size var(--daily-head-move);
 }
 
 .daily-head[data-compact] .daily-plate-name {
   padding-block: var(--space-2) var(--space-1);
 }
 .daily-head[data-compact] .daily-wordmark {
-  block-size: 2.375rem;
+  --daily-mark: 16.25rem;
 }
 
 /* The dateline folds to nothing on a section page. Its grid child carries no
@@ -76,18 +82,51 @@
   grid-template-rows: 0fr;
 }
 
+/* Three columns with equal ends keep the edition on the page's centre line,
+   whatever the date and the preparation time measure. */
 .daily-dateline-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: baseline;
   gap: var(--space-1) var(--space-4);
   margin: 0;
   border-top: 1px solid var(--daily-ink);
   border-bottom: 3px double var(--daily-ink);
   padding-block: var(--space-2);
-  font: var(--fontBody);
-  color: var(--textSecondary);
+  font: var(--fontDailyDateline);
+  color: var(--daily-ink);
+}
+
+.daily-prepared {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  justify-self: end;
+  align-items: center;
+  gap: 0 var(--space-1);
+}
+/* The refresh glyph is part of the dateline's type: no pane and no edge,
+   the accent's ink, and the mint wash only under the pointer or focus. */
+.daily-prepared .btn-icon {
+  --btnFill: transparent;
+  --ghostEdge: transparent;
+  box-shadow: none;
+  color: var(--accentText);
+}
+.daily-prepared .btn-icon:hover:not(:disabled, [aria-disabled="true"]),
+.daily-prepared .btn-icon:focus-visible {
+  --ghostEdge: transparent;
+  background: var(--bgHover);
+}
+/* The square overhangs its line, so the ring is drawn inside it, clear of
+   the double rule under the row. */
+.daily-prepared .btn-icon:focus-visible {
+  outline-offset: -2px;
+}
+
+.daily-refresh-error {
+  flex-basis: 100%;
+  text-align: end;
 }
 
 /* The sections stay under the shell while the paper scrolls. */
@@ -97,7 +136,6 @@
   z-index: 2;
   background: var(--ground);
   border-bottom: 1px solid var(--daily-hair);
-  font: var(--fontBodyLarge);
 }
 .daily-tabs .recordtabs {
   margin: 0;
@@ -107,29 +145,63 @@
 .daily-tabs .recordtabs-row {
   padding-inline: 0;
 }
+/* The paper's section tabs: serif words, the open one in accent and Bold,
+   on a 44px target, its rule as wide as the tab. */
 .daily-tabs .recordtabs-strip {
-  --recordtabs-face: calc(var(--controlHeight) + var(--space-2));
+  --recordtabs-face: calc(44px - var(--recordtabs-band));
+  --recordtabs-pad: var(--space-4);
+  gap: var(
+    --space-1
+  ); /* ds:ignore the paper's tabs sit closer than a record's tabs */
+}
+.daily-tabs .recordtabs-tab {
+  font: var(--fontDailyTab);
+  background-size: 100% var(--recordtabs-rule);
+}
+.daily-tabs .recordtabs-tab[aria-pressed="true"] {
+  color: var(--textPrimary);
+  font-weight: var(--fontWeightBold);
+}
+@supports (anchor-name: --a) and (inset-inline-start: anchor(start)) {
+  .daily-tabs .recordtabs-strip::after {
+    inset-inline-start: anchor(start);
+    inline-size: anchor-size(width);
+    border-radius: 0;
+  }
+}
+/* A phone's paper: the four tabs share the width, on one line. */
+@container daily (inline-size < 28rem) {
+  .daily-tabs .recordtabs-strip {
+    --recordtabs-pad: var(--space-2);
+    gap: 0;
+    margin-inline: 0;
+  }
+  .daily-tabs .recordtabs-tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    font: var(--fontDailyTabNarrow);
+  }
+}
+@container daily (inline-size < 21rem) {
+  .daily-tabs .recordtabs-strip {
+    --recordtabs-pad: var(--space-2);
+    gap: 0;
+  }
+  .daily-tabs .recordtabs-tab {
+    font: var(--fontDailyTabSmall);
+  }
 }
 
-/* Narrow paper: the wordmark keeps the middle and the tools take a row of
-   their own at the right, so nothing overlaps it. */
-@container daily (inline-size < 40rem) {
-  .daily-plate {
-    grid-template-columns: 1fr;
-  }
-  .daily-plate-name,
-  .daily-tools {
-    grid-column: 1;
-  }
-  .daily-tools {
-    padding-block-end: var(--space-2);
-  }
-  .daily-wordmark {
-    block-size: 2.75rem;
-  }
-  .daily-head[data-compact] .daily-wordmark {
-    block-size: 2rem;
-  }
+/* Too narrow for the tools beside the wordmark: they take a row of their own
+   at the right, so nothing overlaps it. */
+.daily-plate[data-stack] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.daily-plate[data-stack] :is(.daily-plate-name, .daily-tools) {
+  grid-column: 1;
+}
+.daily-plate[data-stack] .daily-tools {
+  padding-block-end: var(--space-2);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -152,89 +224,6 @@
   from {
     opacity: 0;
   }
-}
-
-/* ---- Today's meetings ---- */
-
-.daily-week {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-block-size: 3.5rem;
-  border-bottom: 1px solid var(--daily-ink);
-  font: var(--fontBodySmall);
-  position: relative;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.daily-week-day {
-  flex: none;
-  color: var(--accent);
-  font-weight: var(--fontWeightMedium);
-}
-.daily-week-list {
-  display: flex;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-/* Each control is a 44px target; only its middle is drawn, so the line stays
-   slim. The next meeting alone carries the tint. */
-.daily-week-meeting {
-  position: relative;
-  isolation: isolate;
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  max-inline-size: 16rem;
-  padding: var(--space-3) var(--space-2);
-  border: 0;
-  background: none;
-  color: var(--infoText);
-  font: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.daily-week-meeting::before,
-.daily-week-more::before {
-  content: "";
-  position: absolute;
-  inset: var(--space-2) 0;
-  z-index: -1;
-  border-radius: var(--r-xs);
-}
-.daily-week-meeting[data-next]::before,
-.daily-week-more::before {
-  background: var(--bgNoticeInfo);
-}
-.daily-week-meeting time {
-  font-weight: var(--fontWeightMedium);
-}
-.daily-week-meeting:hover:not(:disabled, [aria-disabled="true"])::before {
-  background: var(--bgHover);
-}
-.daily-week-meeting[data-past] {
-  color: var(--textSecondary);
-}
-.daily-week-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.daily-week-meeting:focus-visible {
-  max-inline-size: none;
-}
-.daily-week-more {
-  position: relative;
-  isolation: isolate;
-  flex: none;
-  padding: var(--space-3) var(--space-4);
-  border: 0;
-  background: none;
-  color: var(--infoText);
-  font: inherit;
-  font-weight: var(--fontWeightMedium);
-  cursor: pointer;
 }
 
 /* ---- The milestone ---- */
@@ -307,9 +296,11 @@
   color: var(--textSecondary);
   cursor: pointer;
 }
-.daily-icon-button:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--bgHover);
-  color: var(--textPrimary);
+@media (hover: hover) {
+  .daily-icon-button:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--bgHover);
+    color: var(--textPrimary);
+  }
 }
 .daily-icon-button svg {
   inline-size: 1rem;
@@ -323,7 +314,7 @@
   align-items: center;
   gap: var(--space-1);
   color: var(--accent);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
   font-weight: var(--fontWeightMedium);
   text-decoration: none;
   white-space: nowrap;
@@ -346,14 +337,54 @@
 .daily-front[data-single] {
   grid-template-columns: minmax(0, 1fr);
 }
+@container daily (inline-size < 48rem) {
+  .daily-front {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .daily-lead {
-  background: var(--accentLight);
+  background: var(--dailyLead);
   border-radius: var(--r-xs);
-  padding: var(--space-5) var(--space-6);
-  min-block-size: 12rem;
+  padding: var(--space-5) calc(var(--space-5) + var(--space-1) / 2);
+}
+/* The deal's facts stand beside the story only where the paper is wide. */
+.daily-lead-facts {
+  display: none;
+}
+@container daily (inline-size >= 80rem) {
+  .daily-lead:has(.daily-lead-facts) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 16rem);
+    gap: var(--space-6);
+    align-items: center;
+  }
+  .daily-lead-facts {
+    display: block;
+    padding-inline-start: var(--space-5);
+    border-inline-start: 1px solid var(--daily-hair);
+    font: var(--fontDailyMeta);
+  }
+}
+.daily-lead-facts-deal {
+  color: var(--accent);
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+}
+.daily-lead-facts dl {
+  margin: var(--space-3) 0 0;
+}
+.daily-lead-facts dl > div {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-1);
+}
+.daily-lead-facts dt {
+  color: var(--textSecondary);
+}
+.daily-lead-facts dd {
+  margin: 0;
+  font-weight: var(--fontWeightMedium);
 }
 .daily-lead-top {
   display: flex;
@@ -361,16 +392,30 @@
   align-items: baseline;
   gap: var(--space-4);
 }
+.daily-lead-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-inline-size: 0;
+}
+.daily-lead-next {
+  color: var(--textSecondary);
+  font: var(--fontDailyMeta);
+  font-weight: var(--fontWeightMedium);
+}
 .daily-kicker {
   margin: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
-  font: var(--fontBodySmall);
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
 }
 .daily-kicker a {
   color: var(--accent);
+  text-underline-offset: 0.2em;
 }
 .daily-kicker-rule {
   color: var(--textSecondary);
@@ -385,28 +430,32 @@
 .daily-lead-dek {
   margin: 0;
   max-inline-size: 35rem;
+  text-wrap: pretty;
 }
 .daily-lead-go {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2) var(--space-4);
   margin-block-start: var(--space-4);
 }
 .daily-source {
   color: var(--accent);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
   font-weight: var(--fontWeightMedium);
 }
 .daily-front-note {
   margin: var(--space-2) 0 0;
   color: var(--textSecondary);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 
 .daily-next {
   min-inline-size: 0;
   container: daily-next / inline-size;
+}
+.daily-next {
+  padding-block-start: var(--space-1);
 }
 .daily-next-head {
   display: flex;
@@ -414,9 +463,11 @@
   align-items: baseline;
   gap: var(--space-3);
   padding-block-end: var(--space-1);
+  border-bottom: 1px solid var(--daily-hair);
 }
-.daily-next-title {
+.heading[data-size].daily-next-title {
   margin: 0;
+  font: var(--fontDailyLabel);
 }
 .daily-next-list {
   margin: 0;
@@ -437,11 +488,14 @@
   text-align: start;
   cursor: pointer;
 }
-.daily-next-row:hover:not(:disabled, [aria-disabled="true"]) .daily-entry-name {
-  color: var(--accent);
+@media (hover: hover) {
+  .daily-next-row:hover:not(:disabled, [aria-disabled="true"])
+    .daily-entry-name {
+    color: var(--accent);
+  }
 }
 /* One entry's line, on the front page and in the Daily Worklist alike. */
-.daily-entry-name:not(.t-voice) {
+.daily-entry-name:not(.t-voice, .t-voice-row) {
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
 }
@@ -450,7 +504,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   color: var(--textSecondary);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 .daily-entry-due {
   flex: none;
@@ -459,9 +513,10 @@
 .daily-entry-due[data-urgent] {
   color: var(--warningText);
 }
-/* Five short rows when the column has room, three when it is narrow or the
-   titles run long; the rest wait behind "Show N more". */
-.daily-next-list:not([data-open]) > li:nth-child(n + 6),
+/* Up next folds: five short rows when the column has room, three when it is
+   narrow or the titles run long, the rest behind "Show N more". A list without
+   data-limit, such as the Meetings page, shows every row. */
+.daily-next-list[data-limit]:not([data-open]) > li:nth-child(n + 6),
 .daily-next-list[data-limit="3"]:not([data-open]) > li:nth-child(n + 4) {
   display: none;
 }
@@ -469,7 +524,7 @@
   display: none;
 }
 @container daily-next (inline-size <= 28.4375rem) {
-  .daily-next-list:not([data-open]) > li:nth-child(n + 4) {
+  .daily-next-list[data-limit]:not([data-open]) > li:nth-child(n + 4) {
     display: none;
   }
   .daily-next-more[data-at="narrow"] {
@@ -503,15 +558,17 @@
   justify-content: space-between;
   align-items: baseline;
   gap: var(--space-3);
-  padding-block: var(--space-3) var(--space-2);
+  padding-block: calc(var(--space-3) + var(--space-1) / 2)
+    calc(var(--space-2) + var(--space-1) / 2);
 }
-.daily-section-title {
+.daily .heading[data-size].daily-section-title {
   margin: 0;
+  font: var(--fontDailySection);
 }
 .daily-count {
   margin-inline-start: var(--space-2);
   color: var(--textSecondary);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 
 /* ---- Deals ---- */
@@ -543,12 +600,26 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) calc(var(--space-3) + var(--space-1) / 2);
   background: var(--bgInset);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
-.daily-deal-group:first-child .daily-deal-group-head {
-  background: var(--accentLight);
+.daily-deal-group-head .heading[data-size] {
+  font: var(
+    --fontBody
+  ); /* ds:ignore a group head reads as a table head, at body size */
+  font-weight: var(--fontWeightBold);
+}
+.daily-deal-group[data-group="mine"] .daily-deal-group-head {
+  background: var(--dailyLead);
+}
+.daily-deal-group[data-group="mine"]
+  .daily-deal-group-head
+  .heading[data-size] {
+  color: var(--accentText);
+}
+.daily-deal-group-head .link-button {
+  font-weight: var(--fontWeightMedium);
 }
 .daily-deal-list {
   margin: 0;
@@ -560,7 +631,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-4);
-  padding: var(--space-3) var(--space-3) var(--space-2);
+  padding: var(--space-3) calc(var(--space-3) + var(--space-1) / 2)
+    var(--space-2);
   border-top: 1px solid var(--daily-hair);
   cursor: pointer;
   transition: background-color var(--dur-state) var(--ease-out);
@@ -586,12 +658,17 @@
   position: relative;
   z-index: 1;
 }
-.daily-deal:hover,
 .daily-deal:has(.daily-deal-name :focus-visible) {
   background: var(--daily-wash);
 }
-.daily-deal:hover .daily-deal-name {
-  color: var(--accent);
+/* A tap leaves no hover behind: only a pointer that hovers lights the row. */
+@media (hover: hover) {
+  .daily-deal:hover {
+    background: var(--daily-wash);
+  }
+  .daily-deal:hover .daily-deal-name {
+    color: var(--accent);
+  }
 }
 .daily-deals-more {
   display: flex;
@@ -602,8 +679,9 @@
 .daily-deal-main {
   min-inline-size: 0;
 }
-.daily-deal-name {
+.daily .heading[data-size].daily-deal-name {
   margin: 0;
+  font: var(--fontDailyLabel);
 }
 .daily-deal-name a,
 .daily-deal-name button {
@@ -615,7 +693,7 @@
   display: inline-block;
   margin-block-start: var(--space-1);
   color: var(--accent);
-  font: var(--fontBodySmall);
+  font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
   text-decoration: none;
 }
@@ -624,13 +702,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin: var(--space-2) 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--textSecondary);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 .daily-deal-say {
   white-space: pre-line;
-  margin: var(--space-2) 0 0;
+  margin: var(--space-1) 0 0;
 }
 .daily-deal-meta {
   display: flex;
@@ -639,7 +717,7 @@
   gap: var(--space-3);
   margin: var(--space-1) 0 0;
   color: var(--textSecondary);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 .daily-deal-more {
   display: inline-flex;
@@ -654,13 +732,18 @@
   margin: var(--space-2) 0 0;
   padding-inline-start: var(--space-4);
   color: var(--textSecondary);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 .daily-deal-side {
   display: flex;
   flex-direction: column;
   align-items: end;
-  gap: var(--space-2);
+  gap: var(--space-1);
+}
+.daily-deal-side .daily-arrow-link {
+  margin-block-start: var(--space-2);
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
 }
 .daily-deal-amount {
   font: var(--fontBody);
@@ -668,23 +751,82 @@
 }
 .daily-deal-forecast {
   color: var(--textSecondary);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 
+/* On a phone the money and the way in sit beside the name, and the reason
+   takes the row's whole width under them. */
+@container daily (inline-size < 30rem) {
+  .daily-deal {
+    gap: 0 var(--space-3);
+  }
+  .daily-deal-main {
+    display: contents;
+  }
+  .daily-deal-main > * {
+    grid-column: 1 / -1;
+  }
+  .daily-deal-main
+    > :is(.daily-deal-name, .daily-deal-company, .daily-deal-who) {
+    grid-column: 1;
+  }
+  .daily-deal-side {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+}
+
+/* The Deals page reads across: who and what, then the reason, then the
+   money and the way in. */
+.daily-deals-main {
+  container: deal-list / inline-size;
+}
+@container deal-list (inline-size >= 48rem) {
+  [data-full] .daily-deal {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 9rem;
+    gap: 0 var(--space-6);
+  }
+  [data-full] .daily-deal-main {
+    display: contents;
+  }
+  [data-full] .daily-deal-main > * {
+    grid-column: 1;
+  }
+  [data-full]
+    .daily-deal-main
+    > :is(.daily-deal-say, .daily-deal-meta, .daily-deal-details) {
+    grid-column: 2;
+  }
+  [data-full] .daily-deal-say {
+    grid-row: 1;
+    margin: 0;
+  }
+  [data-full] .daily-deal-meta {
+    grid-row: 2;
+  }
+  [data-full] .daily-deal-details {
+    grid-row: 3 / span 2;
+  }
+  [data-full] .daily-deal-side {
+    grid-column: 3;
+    grid-row: 1 / span 4;
+  }
+}
 .daily-deals-side {
+  min-inline-size: 0;
   display: grid;
   gap: var(--space-4);
 }
 .daily-moved {
-  padding: var(--space-3) var(--space-4);
-  background: var(--bgStrip);
-  border: 1px solid var(--borderStrong);
+  padding: calc(var(--space-3) + var(--space-1) / 2) var(--space-4);
+  background: var(--dailyRecap);
+  border: 1px solid var(--dailyRecapEdge);
   border-radius: var(--r-xs);
 }
 .daily-moved-eyebrow {
   margin: 0;
   color: var(--infoText);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 .daily-moved-title {
   margin: var(--space-1) 0 var(--space-2);
@@ -696,19 +838,19 @@
 }
 .daily-moved li {
   padding-block: var(--space-3);
-  border-top: 1px solid var(--borderStrong);
+  border-top: 1px solid var(--dailyRecapEdge);
 }
 .daily-moved-when {
   margin: 0;
   color: var(--textSecondary);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 .daily-moved-line {
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
   margin: var(--space-1) 0 0;
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 .daily-moved-kind {
   flex: none;
@@ -717,6 +859,35 @@
 }
 .daily-moved-line + .daily-arrow-link {
   margin-top: var(--space-1);
+}
+
+/* Overdue money a current sync proves: on the paper the whole box is the
+   soft amber, the band under its title dissolves, and the figures read at
+   the size of the words around them. */
+.daily .brief-payments-warning {
+  --panelToneEdge: var(--dailyDueEdge);
+  --panelToneBand: transparent;
+  --panelToneInk: var(--daily-ink);
+  background: var(--dailyDue);
+  border-radius: var(--r-xs);
+  box-shadow: none;
+}
+.daily .brief-payments-warning .brief-payments-currencies .factlist-value {
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+}
+.daily .brief-payments-warning .brief-payments-currencies .factlist-term {
+  color: var(--daily-ink);
+}
+.daily .brief-payments-warning .brief-payments-currencies .factlist-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-top-color: var(--dailyDueEdge);
+}
+.daily .brief-payments-warning .brief-payments-currencies .factlist-value {
+  text-align: end;
+}
+.daily .brief-payments-warning .disclosure-label {
+  color: var(--accent);
 }
 
 /* A grid column that holds long words lets them wrap instead of widening it. */
@@ -755,8 +926,9 @@
   gap: var(--space-1);
   flex: 1;
   inline-size: 100%;
-  padding: var(--padCard);
-  border: 1px solid var(--borderStrong);
+  padding: calc(var(--space-3) + var(--space-1) / 2) var(--space-4)
+    calc(var(--space-2) + var(--space-1) / 2); /* ds:ignore the lead card sits its title higher than a card inset */
+  border: 1px solid var(--daily-hair);
   border-radius: var(--r-xs);
   background: none;
   color: inherit;
@@ -769,12 +941,15 @@
     background-color var(--dur-state) var(--ease-out),
     border-color var(--dur-state) var(--ease-out);
 }
-.daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) {
-  border-color: var(--accent);
-  background: var(--daily-wash);
-}
-.daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) .daily-lead-name {
-  color: var(--accent);
+@media (hover: hover) {
+  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: var(--accent);
+    background: var(--daily-wash);
+  }
+  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"])
+    .daily-lead-name {
+    color: var(--accent);
+  }
 }
 .daily-lead-card-top,
 .daily-lead-foot {
@@ -782,15 +957,10 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--space-2);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 .daily-lead-card-top {
   margin-block-end: var(--space-2);
-}
-.daily-lead-score {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 .daily-lead-state {
   font-weight: var(--fontWeightMedium);
@@ -798,21 +968,15 @@
 .daily-lead-card[data-tone="danger"] .daily-lead-state {
   color: var(--dangerText);
 }
-.daily-score {
-  padding: 0 var(--space-1);
-  border-radius: var(--r-xs);
-  background: var(--bgInset);
-}
 .daily-lead-due {
   color: var(--textSecondary);
 }
 .daily-lead-name {
-  font: var(--fontHeadingSmall);
-  font-weight: var(--fontWeightMedium);
+  font: var(--fontDailyLabel);
 }
 .daily-lead-company {
   color: var(--accent);
-  font: var(--fontBodySmall);
+  font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
 }
 .daily-lead-say {
@@ -862,7 +1026,7 @@
   gap: var(--space-2);
   margin: var(--space-2) 0 0;
   color: var(--textSecondary);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 .daily-foot svg {
   inline-size: 0.875rem;
@@ -886,7 +1050,7 @@
 }
 .daily-colophon-meta {
   margin: var(--space-2) 0 0;
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 .daily-colophon-links {
   display: flex;
@@ -899,25 +1063,81 @@
 /* ---- Phone ---- */
 
 @media (max-width: 700px) {
-  .daily-wordmark {
-    block-size: 2.625rem;
+  /* A phone's paper runs edge to edge, with the print's own margin. */
+  .daily {
+    inline-size: auto;
+    margin-inline: calc(-1 * var(--pageGutter));
+    padding-inline: var(--space-4);
+    box-shadow: none;
+  }
+  .daily-head[data-compact] .daily-wordmark {
+    --daily-mark: 12rem;
   }
   .daily-dateline-row {
+    display: flex;
+    flex-wrap: wrap;
     justify-content: center;
+  }
+  /* Its own line, so "Review requested" taking the time's place never pulls
+     it up beside the date. */
+  .daily-prepared {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  .daily-refresh-error {
+    text-align: center;
   }
   .daily-edition {
     display: none;
   }
+  /* Beside the plate and the tools the headline had a word to a line, so on
+     a phone it takes the card's full width under them. */
   .daily-win {
-    grid-template-columns: 5rem 1fr auto;
-    gap: var(--space-3);
+    grid-template-columns: 5rem 1fr;
+    grid-template-areas:
+      "plate tools"
+      "text text";
+    gap: var(--space-2) var(--space-3);
+  }
+  .daily-win[data-folded] {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "text tools";
+  }
+  .daily-win-plate {
+    grid-area: plate;
+  }
+  .daily-win-text {
+    grid-area: text;
+  }
+  .daily-win-tools {
+    grid-area: tools;
+    justify-self: end;
   }
   .daily-front,
   .daily-deals-cols {
     grid-template-columns: minmax(0, 1fr);
   }
   .daily-lead {
-    padding: var(--space-4);
+    padding: var(--space-5) var(--space-3);
+  }
+  .daily-kicker {
+    font: var(--fontDailyMeta);
+    font-weight: var(--fontWeightMedium);
+  }
+  .daily-lead-top {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--space-1) var(--space-2);
+  }
+  .daily-lead-context {
+    display: contents;
+  }
+  .daily-lead-context > :not(.daily-kicker) {
+    order: 1;
+  }
+  .daily-lead-top .daily-lead-amount {
+    font: var(--fontDailyMeta);
+    font-weight: var(--fontWeightMedium);
   }
 }
 
@@ -980,7 +1200,7 @@
   gap: var(--space-2);
   margin: 0;
   color: var(--accent);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
   font-weight: var(--fontWeightMedium);
 }
 .daily-clear-checked svg {
@@ -1100,7 +1320,7 @@
 .daily-press-meta {
   margin: 0;
   color: var(--textSecondary);
-  font: var(--fontBodySmall);
+  font: var(--fontDailyMeta);
 }
 .daily-press-tools {
   display: flex;
@@ -1117,7 +1337,8 @@
     position: relative;
   }
   .daily-page .link-button::before,
-  .daily-fold-head::before {
+  .daily-fold-head::before,
+  .daily-cal-days button.daily-cal-chip::before {
     content: "";
     position: absolute;
     inset-inline: 0;
@@ -1133,4 +1354,65 @@
   .daily-lead-card {
     transition: none;
   }
+}
+
+.daily-done,
+.daily-done-lines {
+  min-inline-size: 0;
+}
+.daily-done-lines {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-block-start: 1px solid var(--daily-rule);
+}
+.daily-done-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+  color: var(--daily-ink);
+  border-block-end: 1px solid var(--daily-hair);
+}
+.daily-done-line > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.daily-done-line > span:first-child {
+  min-inline-size: 28%;
+}
+.daily-done-line > span:nth-child(2) {
+  flex-shrink: 0;
+  max-inline-size: 60%;
+}
+.daily-done-line:has(> span:nth-child(3)) > span:nth-child(2) {
+  max-inline-size: 45%;
+}
+.daily-done-line > span:nth-child(3) {
+  flex: none;
+  max-inline-size: 22%;
+}
+.daily-done-line:hover {
+  color: var(--accentText);
+}
+@container daily (inline-size < 48rem) {
+  .daily-deals-side .daily-done {
+    border-block-start: 3px double var(--daily-rule);
+  }
+}
+
+.daily-change-cards {
+  display: grid;
+  gap: var(--gapCards);
+  scroll-margin-block-start: var(--space-4);
+}
+.daily-change-cards .brief-done-deal {
+  min-inline-size: 0;
+  padding: var(--space-4);
+}
+.daily-change-cards
+  .brief-done-deal:has(.brief-done-name[aria-current="true"]) {
+  border-color: var(--textSecondary);
+  background: var(--bgInset);
 }

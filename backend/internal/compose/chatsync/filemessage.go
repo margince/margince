@@ -30,7 +30,6 @@ import (
 
 // Filer files a chosen channel message on its record.
 type Filer struct {
-	Reconfirm  ReconfirmationWriter
 	Pool       *pgxpool.Pool
 	Store      *chatlinks.Store
 	Chats      chatlinks.Chats
@@ -103,7 +102,7 @@ func (f *Filer) FileMessage(ctx context.Context, kind string, id ids.UUID, ref s
 		key = link.ChannelSlug + ":" + strconv.FormatInt(seq, 10) + ":thread"
 	}
 	url := chatlinks.ChannelURL(session.Address, link.ChannelSlug)
-	return fileNote(ctx, filing{reconfirm: f.Reconfirm, pool: f.Pool, store: f.Store, acts: f.Activities, link: link}, talkOf(key, url, messages), reply)
+	return fileNote(ctx, filing{pool: f.Pool, store: f.Store, acts: f.Activities, link: link}, talkOf(key, url, messages), reply)
 }
 
 // chosenMessages reads the message at seq and, for a thread, the replies in

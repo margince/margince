@@ -54,7 +54,6 @@ var leadGate = objectGate{
 // result the caller already sees.
 var predicateLeadReads = gatekit.Waive(map[string]string{
 	"internal/modules/contacts/ensurelinkonly.go:memberReadSQL":               "existence only: whether some live member of a shared mailbox's reader team may read the lead, checked against that member's own lead grant, so shared mail is filed only where its readers can find it. No lead field leaves the predicate",
-	"internal/platform/auth/sharedwith.go:ActivityWorksOnClause":              "the done-for-you filter (compose/magic): whether a machine change on an activity is the reader's own work, asked through the owner and grants of the records it is linked to. No column of the record is selected, and the clause only narrows a read the activity audience gate already admitted",
 	"internal/modules/activities/legacysystemtext.go:RestoreTaskSystemTextTx": "System-only descriptor repair asks whether the linked lead has no name or address. Only that boolean selects a catalog phrase; no lead column is returned.",
 
 	"internal/modules/contacts/mailedlead.go:HoldMailedLeadTx":               "the morning send takes a share lock on a lead its words already name, so a handover waits for the reservation. The statement selects the constant 1 and no lead column; MailedLeadsTx then asks the lead read gate again under the lock",
@@ -91,8 +90,13 @@ var predicateLeadReads = gatekit.Waive(map[string]string{
 // (platform/auth/rbac.go), so the gate would admit them anyway and the entry
 // records why asking was never the point.
 var lifecycleLeadReads = gatekit.Waive(map[string]string{
-	"internal/modules/activities/attachmentownerkeys.go:KeyAttachmentOwnersTx": "system-only owner repair asks only whether the lead exists; no record column leaves the statement, and missing owners follow the attachment key cascade rule",
-	"internal/modules/activities/duplicatesystemtasks.go:RetireTx":             "System-only duplicate repair locks lead identities before tasks in the qualification writer order. IDs remain inside the repair transaction.",
+	"internal/modules/contacts/leadcolleaguetest.go:colleagueTestsDue":           "the daily sweep lists the ids of marked test leads that are a week old, under the system principal that auth.RequireSystem demands; each is then closed through the gated DisqualifyLead and no lead column leaves the sweep",
+	"internal/modules/contacts/leadcolleaguetest.go:colleagueCandidatesSQL":      "the data task pages the ids of open website-form leads that hold an address, under the system principal that auth.RequireSystem demands; each is judged and marked in its own lock, and no lead column leaves the paging",
+	"internal/modules/contacts/leadcolleaguetest.go:markColleagueTest":           "reads one lead after locking it, to decide the mark from its current address, source and status. The callers gate it: the data task by auth.RequireSystem and the lead update grant, a website post by the lead create grant. Only a boolean leaves it",
+	"internal/modules/activities/colleagueleadrepair.go:colleagueLeadFilingsSQL": "the repair of one lead asks which meetings and mail are filed on it by its colleague address, under the system principal; it selects activity ids for the retraction and no lead column leaves the statement",
+	"internal/modules/activities/attachmentownerkeys.go:KeyAttachmentOwnersTx":   "system-only owner repair asks only whether the lead exists; no record column leaves the statement, and missing owners follow the attachment key cascade rule",
+	"internal/modules/activities/retiredwork.go:colleagueWorkSQL":                "Only an already marked test lead qualifies for system retirement. No lead detail leaves the predicate.",
+	"internal/modules/activities/duplicatesystemtasks.go:RetireTx":               "System-only duplicate repair locks lead identities before tasks in the qualification writer order. IDs remain inside the repair transaction.",
 
 	"internal/modules/initiatives/enrolment.go:estimatedJoin":                        "the upgrade task's estimate reads only the created_at of a lead or deal the membership evaluation already admitted, to date its enrolment row. It runs under the system data task, and no field of the record leaves the statement",
 	"internal/modules/privacy/anonymizedsubject.go:subjectStillNamedSQL":             "the missed-receipt sweep asks whether a lead it is about to name in a notice was erased or anonymized, and leaves such leads out of its read. One boolean per lead leaves it, and it only ever withholds a notice; no lead column reaches any caller",

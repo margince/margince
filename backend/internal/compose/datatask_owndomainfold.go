@@ -25,7 +25,7 @@ import (
 func ownDomainFoldDataTask() datatask.Task {
 	return datatask.Task{
 		ID: "core/1792909146_own_domains_folded", Version: 1,
-		Title: systemtext.Literal("datatask.title.core.1792909146_own_domains_folded"), Requires: []string{"core/1792909145"},
+		Title: systemtext.Literal("datatask.title.core.1792909146_own_domains_folded"), Requires: []string{ownDomainsPriorTask},
 		Steps: []datatask.Step{
 			foldStep("fold_login_domains", "identity writes the same folded login domain on the seat it inserts, without a separate audit",
 				identity.FoldLoginDomainsTx, identity.CountUnfoldedLoginDomains),
@@ -44,7 +44,7 @@ func bookedOrganizersDataTask() datatask.Task {
 	return datatask.Task{
 		ID: "core/1796735071_booked_organizers_addressed", Version: 1,
 		Title:    systemtext.Literal("datatask.title.core.1796735071_booked_organizers_addressed"),
-		Requires: []string{"core/1790401807", "core/1792909145"},
+		Requires: []string{bookedMeetingsPriorTask, ownDomainsPriorTask},
 		Steps: []datatask.Step{
 			foldStep("address_booked_organizers", "the booking writes the same host address on the organizer row it inserts, without a separate audit",
 				activities.AddressBookedOrganizersTx, activities.CountUnaddressedBookedOrganizers),

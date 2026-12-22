@@ -6,9 +6,7 @@ package attention
 // GET /home/done: "Done for you" on Home, in one read. It replaces
 // GET /worklist/handled, the done lane of GET /magic and the pending changes
 // list, which each started from the same audit_log reads. The completed changes
-// of the window are read once, under the reader's own access. The deals come
-// from the reader's own open deals. A change is shown on its deal or counted as
-// maintenance, never both.
+// of the window are read once, under the reader's own access.
 
 import (
 	"context"
@@ -19,6 +17,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/magic"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -128,6 +127,7 @@ func (s *Service) readHomeDone(
 
 // completedForHome reads the completed changes of the window once.
 func (s *Service) completedForHome(ctx context.Context, since time.Time) (ReceiptRead, error) {
+	ctx = magic.ForOwnedDeals(ctx)
 	receipts := s.handledReceipts
 	if receipts == nil {
 		receipts = s.receipts
@@ -139,7 +139,7 @@ func (s *Service) completedForHome(ctx context.Context, since time.Time) (Receip
 	return ReceiptRead{Receipts: recent, Floor: len(recent) >= homeDoneWidth}, err
 }
 
-// fillHomeDone puts each completed change on its deal, or counts it as maintenance.
+// Older clients count every receipt outside an open bundle as maintenance.
 func (s *Service) fillHomeDone(
 	ctx context.Context, out *crmcontracts.HomeDone, bundles []deals.ChangeBundle, completed []Receipt,
 ) error {
@@ -149,16 +149,19 @@ func (s *Service) fillHomeDone(
 			at[audit] = i
 		}
 	}
-	shown := make([][]Receipt, len(bundles))
+	// A lost deal leaves the open list, but its closure still needs a receipt.
+	otherDeals := len(bundles)
 	var flat []Receipt
 	var owner []int
 	for _, receipt := range completed {
 		i, onDeal := at[receipt.AuditLogID]
 		if !onDeal || receipt.AuditLogID.IsZero() {
 			out.Maintenance.Count++
-			continue
+			if receipt.TargetType != ReceiptTargetDeal {
+				continue
+			}
+			i = otherDeals
 		}
-		shown[i] = append(shown[i], receipt)
 		flat, owner = append(flat, receipt), append(owner, i)
 	}
 	// One description pass for every deal's receipts, so the statements do not
@@ -167,9 +170,12 @@ func (s *Service) fillHomeDone(
 	if err != nil {
 		return err
 	}
-	perDeal := make([][]crmcontracts.Receipt, len(bundles))
+	perDeal := make([][]crmcontracts.Receipt, len(bundles)+1)
 	for n, receipt := range drawn {
 		perDeal[owner[n]] = append(perDeal[owner[n]], receipt)
+	}
+	if len(perDeal[otherDeals]) > 0 {
+		out.OtherDealChanges = &perDeal[otherDeals]
 	}
 	for i, bundle := range bundles {
 		wire := WireChangeBundle(bundle)
@@ -177,7 +183,7 @@ func (s *Service) fillHomeDone(
 			DealId: wire.DealId, DealName: wire.DealName, Version: wire.Version, LatestAt: wire.LatestAt,
 			AuditLogIds: wire.AuditLogIds, UndoableAuditLogIds: wire.UndoableAuditLogIds, ValueBaseMinor: wire.ValueBaseMinor,
 			Receipts: nonNil(perDeal[i]),
-			Unloaded: max(0, len(bundle.AuditLogIDs)-len(shown[i])),
+			Unloaded: max(0, len(bundle.AuditLogIDs)-len(perDeal[i])),
 		}
 		for _, kind := range wire.Kinds {
 			entry.Kinds = append(entry.Kinds, crmcontracts.HomeDoneDealKinds(kind))

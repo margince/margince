@@ -20,11 +20,16 @@ type Activity = components["schemas"]["Activity"];
 
 export function TaskDetailTitle({
   task,
-}: Readonly<{ task: Activity | undefined }>) {
+  voiceClass = "t-voice-lead",
+}: Readonly<{
+  task: Activity | undefined;
+  // The voice role a title Margince wrote takes; the reader's own stays sans.
+  voiceClass?: "t-voice-lead" | "t-voice-task";
+}>) {
   const t = useT();
   if (!task) return t("tasks.detail");
   return (
-    <span className={subjectByMargince(task) ? "t-voice-lead" : undefined}>
+    <span className={subjectByMargince(task) ? voiceClass : undefined}>
       <GeneratedText activityId={task.id} display={task.system_display} inline>
         {displayedSubject(task) ?? t("tasks.detail")}
       </GeneratedText>

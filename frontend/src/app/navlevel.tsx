@@ -38,20 +38,9 @@ import {
 } from "./nav";
 import { useRowIntent } from "./navintent";
 import { type TipState, useRowTip } from "./navrowtip";
-import { NavTip } from "./navtip";
+import { NavTip, ShortcutTip } from "./navtip";
 
-// ONE navigation level, whatever its depth. The rail's ten destinations and the
-// entries of a section drilled into from them render through this, so the two
-// can never drift into different rows — and a third level costs nothing but the
-// data that describes it.
-//
-// Depth reaches this file only as data: a level's entries address themselves
-// from its `path`, and every level names itself the same way — through the
-// label over its first group. Nothing here counts levels.
-
-// The sidebar shows one tooltip at a time and keys it by the row's own ADDRESS,
-// so two levels' rows cannot collide on a key — and the primary level's rows
-// keep the screen id they have always been keyed by (its path is empty).
+// Rows at different depths may share an id. Only their full paths identify a tip.
 function navTipKey(level: NavTrailLevel, id: string): string {
   return [...level.path, id].join("/");
 }
@@ -258,7 +247,7 @@ function NavLevelRow({
       tip.raise(by);
     }
   };
-  const tipText = cut && !state.collapsed ? label : tip.text;
+  const tipContent = cut && !state.collapsed ? { label } : tip.content;
   const handlers = useRowIntent({
     level,
     entry,
@@ -295,7 +284,7 @@ function NavLevelRow({
           row and never tears it away mid-read (WCAG 1.4.13, hoverable). A
           sibling could not manage that without making the wrapper itself
           interactive. */}
-      {tipText !== null && state.tip === key && <NavTip>{tipText}</NavTip>}
+      {state.tip === key && tipContent && <ShortcutTip {...tipContent} />}
     </AppLink>
   );
 }
@@ -413,10 +402,17 @@ function NavLevelBack({
       type="button"
       className="navitem navback t-body"
       aria-label={label}
-      onClick={onWalkUp}
+      onClick={() => {
+        hover.onPointerLeave();
+        state.onTip(null);
+        onWalkUp();
+      }}
       onPointerEnter={hover.onPointerEnter}
       onPointerLeave={hover.onPointerLeave}
-      onFocus={() => state.onTip(BACK_TIP_KEY, "focus")}
+      onFocus={(event) => {
+        if (event.currentTarget.matches(":focus-visible"))
+          state.onTip(BACK_TIP_KEY, "focus");
+      }}
       onBlur={() => state.onTip(null)}
     >
       <ChevronLeft aria-hidden />

@@ -18,7 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func TestEveryDealKeepsItsNextFollowUpBeyondTheFeedScanCap(t *testing.T) {
+func TestAFullMeetingHistoryDoesNotForceAnEmailOnEitherDeal(t *testing.T) {
 	t.Parallel()
 	e := recordfixture.Setup(t)
 	pipeline, stage, _ := recordfixture.DealFixture(t, e)
@@ -45,12 +45,12 @@ func TestEveryDealKeepsItsNextFollowUpBeyondTheFeedScanCap(t *testing.T) {
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AdminPerms)
 	cards, slow := dealadvice.Cards(e.Pool, installseam.Deals(), func() time.Time { return at }), slowStatement(t, 5*time.Second)
 	moves, err := cards.CurrentMoves(reader, []ids.UUID{deal, otherDeal})
-	if err != nil || len(moves) != 2 || moves[deal].Action != dealstatus.ActionDraftEmail || moves[otherDeal].Action != dealstatus.ActionDraftEmail {
-		t.Fatalf("the feed cap hid a deal's current follow-up: %+v, %v\nslowest statement: %s", moves, err, slow())
+	if err != nil || len(moves) != 2 || moves[deal].Action != dealstatus.ActionCreateTask || moves[otherDeal].Action != dealstatus.ActionCreateTask {
+		t.Fatalf("a held meeting displaced an ordinary next step: %+v, %v\nslowest statement: %s", moves, err, slow())
 	}
 	record, err := cards.ReadFacts(reader, ids.From[ids.DealKind](deal))
 	if err != nil || record.Next == nil || record.Next.Recommendation.BasisFingerprint != moves[deal].Recommendation.BasisFingerprint {
-		t.Fatalf("record and batch follow-ups disagree beyond the feed cap: %+v, %v", record.Next, err)
+		t.Fatalf("record and batch moves disagree beyond the feed cap: %+v, %v", record.Next, err)
 	}
 	if got := e.WsCount(t, "SELECT count(*) FROM activity WHERE kind='meeting'"); got != activities.AwaitingReplyScanCap+2 {
 		t.Fatalf("advice checking changed source history: %d meetings", got)

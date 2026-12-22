@@ -196,7 +196,7 @@ func boundToAnotherRecordType(statement string) bool {
 // is guarded by a call this gate could not otherwise see.
 var heldScopeMarkers = []string{
 	"ActivityAccessOf", "ActivityContentSubset", "ActivityDiscoverSubset", "suggestionVisibleOnce",
-	"HeldMessageSQL", "ActivityDiscoverClause", "ActivityContentClause", "ActivityMessageContentClause", "ActivityAvailableClause", "ActivityExternalEvidenceClause",
+	"HeldMessageSQL", "ActivityDiscoverClause", "ActivityContentClause", "ActivityReadableClause", "ActivityMessageContentClause", "ActivityAvailableClause", "ActivityExternalEvidenceClause",
 	"EnsureActivityVisible", "EnsureActivityVisibleLive",
 	"EnsureActivityContentVisible", "EnsureActivityContentVisibleLive",
 	"EnsureActivityWritable",
@@ -207,6 +207,8 @@ var heldScopeMarkers = []string{
 	// storekit.ThreadImportedByClause filters archived_at and restricted_at IS NULL.
 	"ThreadImportedByClause",
 	// judgeableAudienceSQL (activities/owedaudience.go) filters restricted_at IS NULL.
+	// The shared reply candidate predicate filters restricted_at IS NULL.
+	"UnsettledReplySQL",
 	"judgeableAudienceSQL", "JudgeableAudienceTx", "ShareableAudience", "ShareableAudienceTx",
 }
 

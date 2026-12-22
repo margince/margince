@@ -25,9 +25,11 @@ import (
 const (
 	dealKind      = "deal"
 	leadKind      = "lead"
+	taskKind      = "task"
 	sentKind      = "sent"
 	actNow        = "act"
 	checkFirst    = "check"
+	routineAction = "routine"
 	waitAction    = "wait"
 	unknownAction = "unknown"
 	skipAction    = "skip"
@@ -35,6 +37,8 @@ const (
 
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
+	dealEvidence map[string]string
+	hasLeads     bool
 	reused       []Decision
 	leadEvidence map[string]string
 	input        Input
@@ -66,48 +70,24 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 		input: in, now: now, facts: make(map[string]Fact),
 		ids: keepLabels("f", kept.Facts), records: keepLabels("r", kept.Records), threads: keepLabels("t", kept.Threads),
 	}
-	rows := make([]Fact, 0, len(in.Facts))
-	prior := in.leadAdvice(now)
-	r.input.Facts = make([]Fact, 0, len(in.Facts))
-	leadSlots := 24
-	for _, f := range in.Facts {
-		if _, ok := r.facts[f.ID]; ok || f.ID == "" {
-			return nil, errors.New("each source needs its own identifier")
-		}
-		if f.WaitingUntil != "" {
-			if _, err := time.Parse(time.DateOnly, f.WaitingUntil); err != nil {
-				return nil, errors.New("invalid pause date")
-			}
-		}
-		if f.Due != "" {
-			if _, err := time.Parse(time.RFC3339, f.Due); err != nil {
-				if _, dateErr := time.Parse(time.DateOnly, f.Due); dateErr != nil {
-					return nil, errors.New("invalid obligation deadline")
-				}
-			}
-		}
-		r.facts[f.ID] = f
-		if f.Kind == leadKind {
-			if r.reuseLead(f, prior) {
-				r.input.Facts = append(r.input.Facts, f)
-				continue
-			}
-			// Keep real obligations and dated leads visible even during a large
-			// import, as fit does.
-			if !f.Obligation && f.Due == "" {
-				if leadSlots == 0 {
-					r.input.Partial = true
-					delete(r.leadEvidence, f.ID)
-					continue
-				}
-				leadSlots--
-			}
-		}
-		r.input.Facts = append(r.input.Facts, f)
-		rows = append(rows, f)
+	rows, err := r.selectFacts(in, now)
+	if err != nil {
+		return nil, err
 	}
-	rows = r.fit(rows)
+	rows, err = r.fit(rows)
+	if err != nil {
+		return nil, err
+	}
+	if r.input.Partial && len(r.dealEvidence) > 0 && len(r.reused) > 0 {
+		in.QuietDeals = nil
+		return Prepare(in, now)
+	}
 	for i := range rows {
+		r.hasLeads = r.hasLeads || rows[i].Kind == leadKind
+		full := r.facts[rows[i].ID]
+		if r.dealEvidence[full.ID] != "" && !slices.EqualFunc(full.Entries, rows[i].Entries, func(a, b Entry) bool { return a.Text == b.Text }) {
+			delete(r.dealEvidence, full.ID)
+		}
 		rows[i].ID = r.ids.For(rows[i].ID)
 		if rows[i].Thread != "" {
 			rows[i].Thread = r.threads.For(rows[i].Thread)
@@ -125,15 +105,6 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	r.records.mintIn(string(body))
 	r.Evidence = r.redact(string(body))
 	return r, nil
-}
-
-// keptLabels are the names this reader's earlier review gave today. Numbering
-// starts again each day, so a label stays short.
-func (in Input) keptLabels() Labels {
-	if p := in.Prior; p != nil && p.Reader == in.Reader && p.Day == in.Day {
-		return p.Labels
-	}
-	return Labels{}
 }
 
 // Retain ordering only. Prior prose can describe sources the reader lost.
@@ -168,21 +139,24 @@ func (r *Review) Record(ref string) (string, bool) {
 
 // Unchanged also checks records that were opened outside the initial portfolio.
 func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
+	return in.Prior != nil && !in.Prior.Partial && !in.Partial && in.Prior.Next.After(now) && in.CanDisplay(now, verify)
+}
+
+// CanDisplay checks the evidence and access for dated advice. Its deadline
+// determines when to replace it, not whether the reader may see it.
+func (in Input) CanDisplay(now time.Time, verify func([]ReadProof) bool) bool {
 	p := in.Prior
-	if p == nil || p.Partial || in.Partial || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) || !p.Next.After(now) {
+	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) {
 		return false
 	}
-	if !p.UsedTools {
-		return len(p.Reads) == 0
-	}
-	return len(p.Reads) > 0 && verify != nil && verify(p.Reads)
+	return p.replayable() && (!p.UsedTools || (verify != nil && verify(p.Reads)))
 }
 
 // CanPublish tolerates one missing deal brief, and any mail that asks for
 // nothing, alongside useful work.
 // Advice can draw on the whole portfolio, so never splice in stale prose.
 func (in Input) CanPublish(result Result) bool {
-	if result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
+	if !result.replayable() || result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
 		return false
 	}
 	if len(result.Decisions) == 0 {
@@ -244,7 +218,18 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	if err != nil {
 		return r.Empty(), err
 	}
+	r.consolidate(&out)
+	out.DealEvidence = r.dealEvidence
 	out.LeadEvidence = r.leadEvidence
+	r.bindSources(&out)
+	for _, fact := range r.input.Facts {
+		if fact.WorkVersion != "" {
+			if out.WorkVersions == nil {
+				out.WorkVersions = map[string]string{}
+			}
+			out.WorkVersions[fact.ID] = fact.WorkVersion
+		}
+	}
 	for _, d := range r.reused {
 		seen[d.ID] = true
 		out.Decisions = append(out.Decisions, d)
@@ -258,8 +243,7 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 		}
 		if !seen[f.ID] {
 			out.Unassessed = append(out.Unassessed, f.ID)
-			// A mail that asks for nothing leaves the review whole, so a
-			// later trigger may still reuse it.
+			// Mail that asks for nothing still allows reuse of the review.
 			out.Partial = out.Partial || !f.asksNothing()
 			if f.Obligation {
 				ref, _ := r.ids.RefOf(f.ID)
@@ -270,50 +254,53 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	return out, nil
 }
 
-func (d Decision) priority() bool { return d.Action == actNow || d.Action == checkFirst }
-
-func (d Decision) hasAdvice() bool { return d.Action != skipAction && d.Action != unknownAction }
-
-func (d Decision) missingDealBrief(f Fact, day string) bool {
-	return f.Kind == dealKind && !f.Obligation && f.WaitingUntil <= day &&
-		(!d.hasAdvice() || d.Action == "routine" && strings.TrimSpace(d.Why) == "")
-}
-
-// longestReason is the most runes one reason keeps. The goal asks for 240.
-// Refusing a reason a little over it would refuse the whole day, and a second
-// full answer does not fit the output budget.
+// Allow some leeway over the requested length. The budget covers one full answer.
 const longestReason = 400
 
 func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDecision) (map[string]bool, error) {
-	seen := make(map[string]bool)
-	for i, answer := range decisions {
+	names := r.input.roster()
+	seen, leading := make(map[string]bool), true
+	for _, answer := range decisions {
 		id, ok := r.ids.ID(answer.ID)
 		if _, duplicate := seen[id]; !ok || duplicate {
 			return nil, errors.New("use each visible fact label at most once")
 		}
 		f := r.facts[id]
-		d := answer.grounded(f)
+		d := answer.grounded(&f, r.input.Language)
+		// A record elsewhere in the portfolio cannot support this deal.
+		record, known := r.Record(d.Evidence)
+		d.Evidence = ""
+		if known && f.Kind == dealKind && slices.ContainsFunc(f.Entries, func(entry Entry) bool { return entry.Record == record }) {
+			d.Evidence = record
+		}
 		if d.missingDealBrief(f, r.input.Day) {
 			// Reserve the label against duplicates but report the gap.
 			seen[id] = false
 			continue
 		}
-		d.Why = textcut.RunesMarked(d.Why, longestReason, "…")
-		// A later task the reader waits on is calm work that stays in sight.
-		if d.Action == waitAction && f.Obligation && f.WaitingUntil <= r.input.Day {
-			d.Action = "routine"
+		d.Why = textcut.RunesMarked(r.supportingNote(d, f), longestReason, "…")
+		// A reply may explain why a conditional reminder can wait. Only
+		// task completion can remove the obligation.
+		if f.WaitingUntil <= r.input.Day && r.keepRoutine(d, f) {
+			d.Action = routineAction
 		}
 		if err := r.validateDecision(d, f); err != nil {
 			return nil, fmt.Errorf("%s: %w", answer.ID, err)
 		}
+		if names.otherMemberNamed(d.Why, f) {
+			d = r.recordedTask(d, f)
+		}
 		if first == "" && d.Action == actNow {
 			return nil, errors.New("place the urgent action first")
 		}
-		if i == 0 && d.ID == first && d.priority() {
-			out.First = id
+		// A valid pause can precede the ranked work but cannot be today's priority.
+		if leading && d.Action != waitAction {
+			leading = false
+			if d.ID == first && d.priority() {
+				out.First = id
+			}
 		}
-		d.ID = id
-		seen[id] = true
+		d.ID, seen[id] = id, true
 		out.Decisions = append(out.Decisions, d)
 	}
 	if first != "" && out.First == "" {
@@ -322,8 +309,27 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 	return seen, nil
 }
 
+func (r *Review) keepRoutine(d Decision, f Fact) bool {
+	if d.Action == waitAction {
+		return f.Obligation || (d.LeadIntent == "prospect" && d.Review == "")
+	}
+	if !f.Obligation || d.Action != skipAction || f.Kind != taskKind || f.Record == "" || f.Owner != "me" || d.Review != "" {
+		return false
+	}
+	return slices.ContainsFunc(r.input.Facts, func(deal Fact) bool { return deal.Kind == dealKind && deal.Record == f.Record && len(deal.Entries) > 0 })
+}
+
 func (r *Review) validateDecision(d Decision, f Fact) error {
-	if (strings.TrimSpace(d.Why) == "" && d.Action != skipAction) || r.redact(d.Why) != d.Why {
+	if strings.TrimSpace(d.Why) == "" && d.Action != skipAction {
+		return errors.New("give a reason")
+	}
+	if f.HistoryOnly && !d.explainsHistory() {
+		return errors.New("give the lead engagement, what happened, why and a next step or no action")
+	}
+	if err := d.combineLeadReason(); err != nil {
+		return err
+	}
+	if r.redact(d.Why) != d.Why {
 		return errors.New("give a reason without identifiers")
 	}
 	if r.records != nil {
@@ -348,6 +354,13 @@ func (r *Review) validateDecision(d Decision, f Fact) error {
 	return checkAction(d, f)
 }
 
+func (r *Review) dueReached(f Fact) bool {
+	if due, err := time.Parse(time.RFC3339, f.Due); err == nil {
+		return deadline.Arrived(&due, r.now)
+	}
+	return f.Due != "" && f.Due <= r.input.Day
+}
+
 func (r *Review) checkPause(d Decision, f Fact) error {
 	due := f.Due
 	if at, err := time.Parse(time.RFC3339, due); err == nil {
@@ -367,7 +380,7 @@ func (r *Review) checkPause(d Decision, f Fact) error {
 
 func checkAction(d Decision, f Fact) error {
 	switch d.Action {
-	case actNow, checkFirst, "routine":
+	case actNow, checkFirst, routineAction:
 		return nil
 	case waitAction:
 		if d.Review == "" {
@@ -375,7 +388,7 @@ func checkAction(d Decision, f Fact) error {
 		}
 	case skipAction, unknownAction:
 		if f.Obligation {
-			return errors.New("never suppress a personal obligation")
+			return errors.New("replace skip or unknown on every obligation with routine, act or check. For an opt-out with extra text use routine and unclear without suggesting outreach. Keep answered reminders routine")
 		}
 	default:
 		return errors.New("choose a supported review action")
@@ -389,6 +402,14 @@ func (r *Review) Check(ctx context.Context) error {
 		return errors.New("missing live access check")
 	}
 	return r.input.Check(ctx)
+}
+
+// RecordUnavailable prevents reuse of advice based on a missing observation.
+// Retry transient errors on the next slot. The same size limit would still apply.
+func (r *Review) RecordUnavailable(transient bool) {
+	r.input.Partial = r.input.Partial || transient
+	clear(r.leadEvidence)
+	clear(r.dealEvidence)
 }
 
 // Observation extends the alias set without sending raw identifiers.

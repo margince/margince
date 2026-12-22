@@ -54,12 +54,16 @@
   white-space: nowrap;
 }
 
-.home-q:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--groundHover);
+@media (hover: hover) {
+  .home-q:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--groundHover);
+  }
 }
 
-.home-q:hover:not(:disabled, [aria-disabled="true"]) .daily-entry-name {
-  color: var(--accentText);
+@media (hover: hover) {
+  .home-q:hover:not(:disabled, [aria-disabled="true"]) .daily-entry-name {
+    color: var(--accentText);
+  }
 }
 
 .home-q[aria-current="true"] {
@@ -78,7 +82,7 @@
 .home-focus-body,
 .home-focus-empty {
   flex: 1;
-  padding: var(--space-8);
+  padding: var(--space-5) var(--space-6) var(--space-8);
 }
 
 .home-focus-empty {
@@ -285,6 +289,11 @@
 @media (max-width: 700px) {
   .home-drawer-skip {
     padding-inline: var(--space-4);
+  }
+
+  /* Arrow keys need a keyboard, so a phone leaves their hint out. */
+  .home-drawer-skip > .t-caption {
+    display: none;
   }
 }
 

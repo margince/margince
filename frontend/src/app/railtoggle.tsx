@@ -4,9 +4,9 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useHoverIntent } from "../design-system/hoverintent";
 import { useT } from "../i18n";
-import { ariaKeyShortcuts, binding, shortcutTip } from "../lib/keymap";
+import { ariaKeyShortcuts, binding } from "../lib/keymap";
 import type { TipState } from "./navrowtip";
-import { NavTip } from "./navtip";
+import { ShortcutTip } from "./navtip";
 
 const TOGGLE_TIP_KEY = "rail-toggle";
 
@@ -30,10 +30,17 @@ export function NavRailToggle({
         aria-label={label}
         aria-expanded={!state.collapsed}
         aria-keyshortcuts={ariaKeyShortcuts(keys)}
-        onClick={onToggle}
+        onClick={() => {
+          hover.onPointerLeave();
+          state.onTip(null);
+          onToggle();
+        }}
         onPointerEnter={hover.onPointerEnter}
         onPointerLeave={hover.onPointerLeave}
-        onFocus={() => state.onTip(TOGGLE_TIP_KEY, "focus")}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible"))
+            state.onTip(TOGGLE_TIP_KEY, "focus");
+        }}
         onBlur={() => state.onTip(null)}
       >
         {state.collapsed ? (
@@ -43,7 +50,7 @@ export function NavRailToggle({
         )}
         <span className="navlabel">{t("shell.collapse")}</span>
         {state.collapsed && state.tip === TOGGLE_TIP_KEY && (
-          <NavTip>{shortcutTip(label, keys, t)}</NavTip>
+          <ShortcutTip label={label} keys={keys} />
         )}
       </button>
     </div>

@@ -40,7 +40,7 @@ func activitySystemDisplay(ctx context.Context, message *systemtext.Message, sub
 	if title == nil && text == nil && len(parts) == 0 {
 		return nil
 	}
-	out := &crmcontracts.SystemDisplay{Locale: crmcontracts.SystemDisplayLocale(locale), Subject: title, Body: text, SourceVersion: &version}
+	out := &crmcontracts.SystemDisplay{Locale: crmcontracts.SystemDisplayLocale(locale), Subject: title, Body: text, SourceVersion: &version, SubjectBySystem: new(systemtext.SubjectBySystem(title, parts))}
 	if len(parts) > 0 {
 		selected := make([]crmcontracts.SystemDisplayGeneratedParts, len(parts))
 		for i, part := range parts {
@@ -66,4 +66,19 @@ func outboundMessageText(original string, html bool) *systemtext.Message {
 		body.Following = []systemtext.Component{*systemtext.Sentence("activity.html_alternative_marker", systemtext.MessageArgument("activity.html_alternative"))}
 	}
 	return &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, ""), Body: body}
+}
+
+// ReaderWords is the task's title and text as its reader sees them:
+// Margince's own words in the reader's language, else what the author wrote.
+func ReaderWords(task crmcontracts.Activity) (string, string) {
+	title, text := deref(task.Subject), deref(task.Body)
+	if display := task.SystemDisplay; display != nil {
+		if display.Subject != nil {
+			title = *display.Subject
+		}
+		if display.Body != nil {
+			text = *display.Body
+		}
+	}
+	return title, text
 }

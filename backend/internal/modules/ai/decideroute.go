@@ -28,6 +28,7 @@ const maxDecisionStateBytes = 48_000
 // DecisionProbe is the decision half of Decide alone, as the certification
 // lane reads it.
 type DecisionProbe struct {
+	Response decision.Response
 	// Asked is whether the lane was called; false when it was refused before
 	// the call (Reason says why).
 	Asked bool
@@ -44,10 +45,11 @@ type DecisionProbe struct {
 
 // decisionTry is one decision attempt's outcome.
 type decisionTry struct {
-	asked   bool
-	decided bool
-	answer  decision.Answer
-	info    RouteInfo
+	response decision.Response
+	asked    bool
+	decided  bool
+	answer   decision.Answer
+	info     RouteInfo
 	// reason is the fallback walk's attempt_reason; "" when the lane was not
 	// eligible at all.
 	reason      string
@@ -71,7 +73,7 @@ func (r *Router) Decide(ctx context.Context, task Task, site string, dreq decisi
 	// One snapshot for the decision half and the flush, so a Rebind mid-call
 	// cannot split them across two routings. The ladder walk behind it loads
 	// its own binding per walk, exactly as CompleteStructured's walks do.
-	b := r.binding()
+	b := r.bindingFor(task)
 	lc := newLogicalCall()
 	defer r.flushDetached(ctx, b, lc)
 	try, err := r.decideFirst(ctx, lc, b, task, site, dreq, req, gate)
@@ -115,7 +117,7 @@ func (r *Router) decideFirst(ctx context.Context, lc *logicalCall, b *binding, t
 		return decisionTry{}, budgetErr
 	case budgetErr != nil:
 		return decisionTry{}, nil //nolint:nilerr // the ladder walk reads the budget again and traces this failure
-	case r.cachedAnswerServes(b, task, wsID, r.withTaskThinking(lc, task, req), ladder):
+	case r.cachedAnswerServes(b, task, wsID, r.withTaskThinking(lc, task, req, b, ladder), ladder):
 		// An entry that expires between this peek and the walk's own read
 		// costs one LLM call, never a wrong answer: the walk serves fresh.
 		return decisionTry{}, nil
@@ -130,13 +132,18 @@ func (r *Router) decideFirst(ctx context.Context, lc *logicalCall, b *binding, t
 func (r *Router) DecideProbe(ctx context.Context, task Task, site string, dreq decision.Request,
 	gate DecisionGate,
 ) (DecisionProbe, error) {
+	return r.probeDecision(ctx, task, site, dreq, gate, r.bindingFor(task))
+}
+
+func (r *Router) probeDecision(ctx context.Context, task Task, site string, dreq decision.Request,
+	gate DecisionGate, b *binding,
+) (DecisionProbe, error) {
 	if err := r.refuseUnbound(); err != nil {
 		return DecisionProbe{}, err
 	}
 	if _, ok := taskLadders[task]; !ok {
 		return DecisionProbe{}, fmt.Errorf("ai: unknown task %q", task)
 	}
-	b := r.binding()
 	if b.decisions == nil {
 		return DecisionProbe{}, fmt.Errorf("ai: task %s: no decisions lane is bound", task)
 	}
@@ -151,16 +158,24 @@ func (r *Router) DecideProbe(ctx context.Context, task Task, site string, dreq d
 	defer r.flushDetached(ctx, b, lc)
 	try, err := r.decisionAttempt(ctx, lc, b, task, site, dreq, gate)
 	if err != nil {
-		return DecisionProbe{}, err
+		return DecisionProbe{Asked: try.asked}, err
 	}
-	return DecisionProbe{Asked: try.asked, Decided: try.decided, Answer: try.answer, Reason: try.reason, ServedModel: try.servedModel}, nil
+	return DecisionProbe{Response: try.response, Asked: try.asked, Decided: try.decided, Answer: try.answer, Reason: try.reason, ServedModel: try.servedModel}, nil
 }
 
 // withTaskThinking is req carrying the call's thinking override, the field the
 // result cache keys on beside the request's own; serveAttempt sets the same.
 // An unset override leaves a level the request already names.
-func (r *Router) withTaskThinking(lc *logicalCall, task Task, req model.Request) model.Request {
-	req.ThinkingLevel = cmp.Or(r.callSettings(lc, task).Thinking, req.ThinkingLevel)
+func (r *Router) withTaskThinking(lc *logicalCall, task Task, req model.Request, b *binding, ladder []Tier) model.Request {
+	level := r.callSettings(lc, task).Thinking
+	if task == TaskHomeReview && lc.overrides[task].Thinking == "" && b.homeThinking != "" {
+		level = b.homeThinking
+		lc.settings.Thinking = level
+	}
+	if level == effortMinimal {
+		level = taskThinking(level, b.walkModels(servableLadder(b, ladder)))
+	}
+	req.ThinkingLevel = cmp.Or(level, req.ThinkingLevel)
 	return req
 }
 
@@ -207,26 +222,30 @@ func (r *Router) callDecider(ctx context.Context, lc *logicalCall, b *binding, t
 	// announceRailStartOnce gives: a trace is always appended after it.
 	lc.announceRailStartOnce(ctx, r, task)
 	lc.renewRailLease(ctx)
-	trace := r.newDecisionTrace(ctx, task, b.decisions.meta)
+	trace := r.newDecisionTrace(ctx, task, b.decisions)
 	start := r.now()
 	callCtx, cancel := context.WithTimeout(ctx, r.callSettings(lc, task).DecisionTimeout)
 	resp, callErr := b.decisions.client.Decide(callCtx, dreq)
 	cancel()
 	var meterErr error
 	if callErr == nil {
-		meterErr = r.meterDecision(ctx, task, resp)
+		meterErr = r.meterDecision(ctx, task, b.decisions.tier, resp)
 	}
 	var answer decision.Answer
 	var verdict DecisionVerdict
 	if callErr == nil {
-		answer, verdict = readDecision(dreq, resp, gate)
+		if task == TaskMailAssessment {
+			verdict = mailDecisionVerdict(b.decisions.meta.provider, dreq, resp)
+		} else {
+			answer, verdict = readDecision(dreq, resp, gate)
+		}
 		trace.DecisionAnswer = answerTrace(answer)
 	}
 	r.finalizeDecisionAttempt(ctx, lc, &trace, dreq, resp, errors.Join(callErr, meterErr), start)
 	if meterErr != nil {
-		return decisionTry{}, meterErr
+		return decisionTry{asked: true}, meterErr
 	}
-	try := decisionTry{asked: true, servedModel: trace.ServedModel}
+	try := decisionTry{response: resp, asked: true, servedModel: trace.ServedModel}
 	if callErr != nil {
 		r.logDecisionFailure(ctx, task, callErr)
 		try.reason = attemptReasonDecisionError
@@ -236,7 +255,7 @@ func (r *Router) callDecider(ctx context.Context, lc *logicalCall, b *binding, t
 	switch verdict {
 	case DecisionAccepted:
 		try.decided = true
-		try.info = RouteInfo{Tier: TierDecideLane, Provider: trace.Provider, ModelID: trace.ModelID}
+		try.info = RouteInfo{Tier: b.decisions.tier, Provider: trace.Provider, ModelID: trace.ModelID}
 	case DecisionBelowFloor:
 		try.reason = attemptReasonDecisionBelowFloor
 	default:
@@ -248,8 +267,8 @@ func (r *Router) callDecider(ctx context.Context, lc *logicalCall, b *binding, t
 // meterDecision records what an answered decision call spent, failing loudly
 // as the ladder does: unmetered spend would hollow out the budget guardrail.
 // Only an answered call is metered; a failed one reports no spend.
-func (r *Router) meterDecision(ctx context.Context, task Task, resp decision.Response) error {
-	if err := r.recordUsage(ctx, Usage{Task: task, Tier: TierDecideLane, TokensIn: resp.InputTokens}); err != nil {
+func (r *Router) meterDecision(ctx context.Context, task Task, tier Tier, resp decision.Response) error {
+	if err := r.recordUsage(ctx, Usage{Task: task, Tier: tier, TokensIn: resp.InputTokens}); err != nil {
 		return fmt.Errorf("ai: decision served but metering failed: %w", errors.Join(errMeteringFailed, err))
 	}
 	r.spendAgentTokens(ctx, resp.InputTokens)

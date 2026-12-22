@@ -223,8 +223,7 @@ export function MeetingFollowUp({
 }
 
 /**
- * Takes a recorded outcome back: the meeting asks how it went again. Read at
- * the moment of the undo, since a step chosen after the answer moved its version.
+ * Read at the moment of the undo, since a follow-up may have changed the version.
  */
 export function useUndoMeetingOutcome(invalidateKeys: readonly QueryKey[]) {
   const t = useT();

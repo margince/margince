@@ -118,11 +118,17 @@ func WithFakeDecider(client decision.Client) LocalOption {
 
 // localDecisionLane is the lane a DB-less router serves: the config's own, or
 // the injected fake under the config's binding.
-func localDecisionLane(cfg RoutingConfig, fake decision.Client) (*decisionLane, error) {
-	if fake == nil || cfg.Decisions == nil {
-		return cfg.buildDecisionLane()
+func localDecisionLane(cfg RoutingConfig, fake decision.Client) (decisionLanes, error) {
+	if fake == nil {
+		return cfg.buildDecisionLanes()
 	}
-	return &decisionLane{client: fake, meta: cfg.Decisions.routeMeta()}, nil
+	faked := func(lane *DecisionsConfig, tier DecisionTier) *decisionLane {
+		if lane == nil {
+			return nil
+		}
+		return &decisionLane{client: fake, meta: lane.routeMeta(), tier: decisionLaneTier(tier)}
+	}
+	return decisionLanes{standard: faked(cfg.Decisions, DecisionTierDefault), premium: faked(cfg.PremiumDecisions, DecisionTierPremium)}, nil
 }
 
 // sharedFakeCarriage is what ONE injected fake can honestly claim while standing

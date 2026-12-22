@@ -16,7 +16,6 @@ import { en as englishCopy } from "../../i18n/en";
 import { showLayout } from "../../testing/listquery.testkit";
 import { openViewStep } from "../../testing/listview.testkit";
 import { meFixture } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import type { CompanyNaming } from "./dealcompanymarks";
 import { buildColumns, DealScreen, DealsScreen } from "./deals";
 
@@ -40,7 +39,8 @@ type CompanyRow = {
   logo_url?: string | null;
 };
 
-const MASK = "Masked value";
+// What a withheld value's eye says, on the board and in the table alike.
+const WITHHELD = englishCopy["state.withheld"];
 
 const stages: Stage[] = [
   {
@@ -86,9 +86,7 @@ const render = (ui: ReactNode) => {
   });
   const rendered = rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <RecordShell>{ui}</RecordShell>
-      </LocaleProvider>
+      <LocaleProvider initial="en">{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
   return { ...rendered, client };
@@ -448,9 +446,8 @@ describe("the board past the picker's first page", () => {
   });
 
   // The per-id read may never name a withheld company: there is no id on the
-  // wire to read. The card draws the MASK for it — the same control the table's
-  // company cell draws — and never words, which would be a second spelling of
-  // one reading.
+  // wire to read. The card draws the eye the table's company cell draws, and
+  // never words, which would be a second spelling of one reading.
   it("draws the mask over a withheld company, with no id to resolve", async () => {
     vi.stubGlobal(
       "fetch",
@@ -462,7 +459,7 @@ describe("the board past the picker's first page", () => {
     render(<DealsScreen />);
 
     const card = await boardCard("Fleet retrofit");
-    expect(within(card).getByLabelText(MASK)).toBeTruthy();
+    expect(within(card).getByText(WITHHELD)).toBeTruthy();
     expect(screen.queryByText(englishCopy["deal.companyWithheld"])).toBeNull();
   });
 
@@ -480,7 +477,7 @@ describe("the board past the picker's first page", () => {
     render(<DealsScreen />);
 
     const card = await boardCard("Fleet retrofit");
-    expect(within(card).queryByLabelText(MASK)).toBeNull();
+    expect(within(card).queryByText(WITHHELD)).toBeNull();
     expect(screen.queryByText("o-gone")).toBeNull();
   });
 
@@ -504,7 +501,7 @@ describe("the board past the picker's first page", () => {
     expect(
       await within(card).findByText(englishCopy["ref.nameLoadFailed"]),
     ).toBeTruthy();
-    expect(within(card).queryByLabelText(MASK)).toBeNull();
+    expect(within(card).queryByText(WITHHELD)).toBeNull();
     expect(screen.queryByText("o-refused")).toBeNull();
   });
 
@@ -597,9 +594,7 @@ describe("the deals table's company columns", () => {
       expect(screen.getByText("Fleet retrofit")).toBeTruthy(),
     );
     expect(
-      within(cellUnder("Company", "Fleet retrofit")).getByRole("img", {
-        name: MASK,
-      }),
+      within(cellUnder("Company", "Fleet retrofit")).getByText(WITHHELD),
     ).toBeTruthy();
   });
 
@@ -628,8 +623,8 @@ describe("the deals table's company columns", () => {
       expect(screen.getByText("Fleet retrofit")).toBeTruthy(),
     );
     const cell = cellUnder("Company", "Fleet retrofit");
-    expect(cell.textContent).toBe("—");
-    expect(within(cell).queryByRole("img", { name: MASK })).toBeNull();
+    expect(within(cell).getByText(englishCopy["field.unset"])).toBeTruthy();
+    expect(within(cell).queryByText(WITHHELD)).toBeNull();
   });
 
   // The partner column carries the same refusal: a commission is priced from
@@ -659,9 +654,7 @@ describe("the deals table's company columns", () => {
     expect(
       within(
         cellUnder(englishCopy["deal.partnerCompany"], "Fleet retrofit"),
-      ).getByRole("img", {
-        name: MASK,
-      }),
+      ).getByText(WITHHELD),
     ).toBeTruthy();
   });
 });
@@ -820,7 +813,7 @@ describe("the deals table", () => {
     render(<DealsScreen />);
 
     expect(await screen.findByText("Fleet retrofit")).toBeTruthy();
-    expect(screen.getByRole("img", { name: MASK })).toBeTruthy();
+    expect(screen.getByText(WITHHELD)).toBeTruthy();
   });
 });
 
@@ -838,7 +831,7 @@ describe("a deal's fact line", () => {
     vi.stubGlobal("fetch", stubBackend({ deals: [single], single }));
     render(<DealScreen id="d1" />);
 
-    const masks = await screen.findAllByRole("img", { name: MASK });
+    const masks = await screen.findAllByText(WITHHELD);
     const mask = masks.find((candidate) =>
       candidate.closest(".record-split-head"),
     );

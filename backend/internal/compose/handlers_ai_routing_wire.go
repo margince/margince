@@ -4,6 +4,7 @@
 package compose
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
 
@@ -72,6 +73,51 @@ func sentRouting(r *http.Request) map[string]json.RawMessage {
 		if json.Unmarshal(raw, &lane) == nil && lane.Routing != nil {
 			out[ai.EmbeddingsRoutingPath] = lane.Routing
 		}
+	}
+	return out
+}
+
+// decisionsToWire and decisionsFromWire carry a decision lane. The pointer is
+// the meaning, as with routing: nil is "no decision model". Its tasks then go
+// to their LLM ladders, so neither direction may invent a lane.
+func decisionsToWire(d *ai.DecisionsConfig, host func(provider string) string) *crmcontracts.AiDecisionsBinding {
+	if d == nil {
+		return nil
+	}
+	return &crmcontracts.AiDecisionsBinding{Provider: d.Provider, Model: d.Model, BaseUrl: optionalString(cmp.Or(d.BaseURL, host(d.Provider)))}
+}
+
+func decisionsFromWire(d *crmcontracts.AiDecisionsBinding) *ai.DecisionsConfig {
+	if d == nil {
+		return nil
+	}
+	out := &ai.DecisionsConfig{Provider: d.Provider, Model: d.Model}
+	if d.BaseUrl != nil {
+		out.BaseURL = *d.BaseUrl
+	}
+	return out
+}
+
+// taskDecisionsToWire and taskDecisionsFromWire carry the tier each task's
+// decision is asked on; nil in either direction is "every task on its contract tier".
+func taskDecisionsToWire(tiers map[ai.Task]ai.DecisionTier) *map[string]string {
+	if len(tiers) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(tiers))
+	for task, tier := range tiers {
+		out[string(task)] = string(tier)
+	}
+	return &out
+}
+
+func taskDecisionsFromWire(tiers *map[string]string) map[ai.Task]ai.DecisionTier {
+	if tiers == nil || len(*tiers) == 0 {
+		return nil
+	}
+	out := make(map[ai.Task]ai.DecisionTier, len(*tiers))
+	for task, tier := range *tiers {
+		out[ai.Task(task)] = ai.DecisionTier(tier)
 	}
 	return out
 }

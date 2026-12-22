@@ -89,6 +89,21 @@ it("keeps the command when only colleagues' deals are listed", () => {
   ).not.toBeNull();
 });
 
+it.each([false, true])(
+  "shows the complete recommendation without an empty Details toggle (full=%s)",
+  (full) => {
+    const row = bare("a");
+    const text =
+      "Ask the buyer to confirm the new launch date.\nThe team needs a date before it can book the installation. Ask whether the second week of May still works.";
+    row.sentence = { ...row.sentence, text, made_by: "model" };
+    render(<DailyDeals data={homeDeals([row])} read={read} full={full} />);
+    const advice = screen.getByText(/Ask the buyer to confirm/);
+    expect(advice.textContent).toBe(text);
+    expect(advice.hasAttribute("data-clamp")).toBe(false);
+    expect(detailsButtons()).toHaveLength(0);
+  },
+);
+
 it("draws no Details control on a row without facts", () => {
   render(
     <DailyDeals
@@ -154,7 +169,7 @@ it("lists five deals on the front page and counts every one in See all", async (
   expect(window.location.hash).toContain("daily=deals");
 });
 
-it("gives the Deals page no summary column, whatever it is handed", () => {
+it("keeps the supplied change column on the full Deals page", () => {
   render(
     <DailyDeals
       data={homeDeals([bare("a")], [], { progress: [milestone] })}
@@ -163,28 +178,56 @@ it("gives the Deals page no summary column, whatever it is handed", () => {
       full
     />,
   );
-  expect(screen.queryByRole("complementary")).toBeNull();
-  expect(screen.queryByText("Summary")).toBeNull();
+  expect(
+    within(screen.getByRole("complementary")).getByText("Summary"),
+  ).toBeTruthy();
 });
 
 it("draws neither the milestone nor the recap on a day without progress", () => {
   const day: HomeDeals = homeDeals([bare("a")], [], { progress: [] });
   const { container } = render(
     <>
-      <DailyWin data={day} reads={false} />
-      <DailyMoved data={day} reads={false} />
+      <DailyWin data={day} />
+      <DailyMoved data={day} />
     </>,
   );
   expect(container.innerHTML).toBe("");
 });
 
 it("titles the recap by what the reader moved forward", () => {
-  const day = homeDeals([], [], { progress: [milestone] });
-  render(<DailyMoved data={day} reads={false} />);
+  const day = homeDeals([], [], {
+    progress: [
+      {
+        ...milestone,
+        kind: "advanced",
+        from_stage: "Scoping",
+        to_stage: "Proposal",
+      },
+    ],
+  });
+  render(<DailyMoved data={day} />);
   const recap = screen.getByRole("region", {
     name: en["daily.moved.title"],
   });
   expect(within(recap).getByText("Fleet renewal")).not.toBeNull();
+  expect(within(recap).getByText("Scoping to Proposal")).toBeTruthy();
+});
+
+it("separates the seller’s expired forecast from a date the owner must confirm", () => {
+  const stale = {
+    expected_close_date: "2099-01-01",
+    expected_close_past: true,
+    win_probability: 90,
+    win_probability_source: "stage" as const,
+  };
+  const data = homeDeals([
+    dealRow("mine", "review", stale),
+    withFacts("theirs", stale),
+  ]);
+  render(<DailyDeals data={data} read={read} full />);
+  expect(screen.getByText(/Confirm status and update the date/)).toBeTruthy();
+  expect(screen.getByText(/Owner confirmation needed/)).toBeTruthy();
+  expect(screen.getAllByText("90%")).toHaveLength(2);
 });
 
 it("includes owned preview rows once without adding colleagues or changing today's work", () => {
@@ -289,7 +332,7 @@ it("places a colleague check first and keeps background advice in the full secti
 it("celebrates once, then lets the reader reopen or dismiss the story without losing history", async () => {
   const user = userEvent.setup();
   const day = homeDeals([], [], { progress: [milestone] });
-  const story = <DailyWin data={day} reads={false} />;
+  const story = <DailyWin data={day} />;
   const button = (name: string) => screen.getByRole("button", { name });
   removeStored(STORAGE_KEYS.dailyMilestones);
   try {
@@ -304,7 +347,7 @@ it("celebrates once, then lets the reader reopen or dismiss the story without lo
     render(
       <>
         {story}
-        <DailyMoved data={day} reads={false} />
+        <DailyMoved data={day} />
       </>,
     );
     expect(
@@ -327,10 +370,7 @@ it("leads with a win once and keeps a later step available after dismissal", asy
     occurred_at: "2026-08-31T02:00:00Z",
   };
   render(
-    <DailyWin
-      data={homeDeals([], [], { progress: [step, milestone] })}
-      reads={false}
-    />,
+    <DailyWin data={homeDeals([], [], { progress: [step, milestone] })} />,
   );
   expect(screen.getByText(/Fleet renewal/)).toBeTruthy();
   await user.click(screen.getByRole("button", { name: en["daily.win.fold"] }));
@@ -341,4 +381,34 @@ it("leads with a win once and keeps a later step available after dismissal", asy
   expect(screen.getByText(/Fleet renewal/)).toBeTruthy();
   await user.click(screen.getByRole("button", { name: en["daily.win.close"] }));
   expect(screen.getByText(/Newer step/)).toBeTruthy();
+});
+
+it("keeps the side column on the Deals page even when only closed deals changed", () => {
+  render(
+    <DailyDeals
+      data={homeDeals([])}
+      read={read}
+      full
+      aside={<p>Renewal marked lost</p>}
+    />,
+  );
+  const side = screen.getByRole("complementary", {
+    name: en["brief.done.title"],
+  });
+  expect(within(side).getByText("Renewal marked lost")).toBeTruthy();
+  expect(screen.getByText(en["daily.deals.empty"])).toBeTruthy();
+});
+
+it("does not infer a past close from the reader's clock", () => {
+  const data = homeDeals([
+    dealRow("mine", "review", {
+      expected_close_date: "2000-01-01",
+      expected_close_past: false,
+    }),
+  ]);
+  render(<DailyDeals data={data} read={read} full />);
+  const label = screen.getByText((text) =>
+    text.startsWith(en["daily.deals.close"].split("{date}")[0] ?? ""),
+  );
+  expect(label.hasAttribute("data-urgent")).toBe(false);
 });

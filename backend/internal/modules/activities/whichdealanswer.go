@@ -190,7 +190,7 @@ func openWhichDealQuestions(ctx context.Context, tx pgx.Tx, mail ids.ActivityID,
 		  JOIN activity mail ON (mail.id = anchor.id OR `+provenConversationSQL+`)
 		  JOIN activity_link_suggestion s ON s.activity_id = mail.id AND s.unit IS NULL
 		   AND s.entity_type = 'deal' AND s.status = 'pending'
-		 WHERE anchor.id = $1 AND mail.restricted_at IS NULL AND `+asked+`
+		 WHERE anchor.id = $1 AND mail.restricted_at IS NULL AND mail.hidden_at IS NULL AND `+asked+`
 		 ORDER BY s.id`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading the deal question's conversation: %w", err)
@@ -222,10 +222,20 @@ func openWhichDealQuestions(ctx context.Context, tx pgx.Tx, mail ids.ActivityID,
 // unfiledConversationSiblings is the other proven mail of mail's conversation
 // that is on no deal, in id order.
 func unfiledConversationSiblings(ctx context.Context, tx pgx.Tx, mail ids.ActivityID) ([]ids.UUID, error) {
-	return threadIDs(ctx, tx, `SELECT mail.id FROM activity anchor JOIN activity mail ON `+provenConversationSQL+`
-		 WHERE anchor.id = $1 AND mail.restricted_at IS NULL AND mail.id <> anchor.id
+	return threadIDs(ctx, tx, siblingsSQL()+`
 		   AND NOT EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = mail.id AND l.entity_type = 'deal')
 		 ORDER BY mail.id`, mail)
+}
+
+// conversationSiblings lists the proven live messages of mail's conversation
+// besides mail itself, filed on a deal or not, in id order.
+func conversationSiblings(ctx context.Context, tx pgx.Tx, mail ids.ActivityID) ([]ids.UUID, error) {
+	return threadIDs(ctx, tx, siblingsSQL()+` ORDER BY mail.id`, mail)
+}
+
+func siblingsSQL() string {
+	return `SELECT mail.id FROM activity anchor JOIN activity mail ON ` + provenConversationSQL + `
+		 WHERE anchor.id = $1 AND mail.restricted_at IS NULL AND mail.hidden_at IS NULL AND mail.id <> anchor.id`
 }
 
 // closeWhichDealQuestions closes the questions and answers on how many

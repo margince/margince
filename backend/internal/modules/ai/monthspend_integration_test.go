@@ -243,3 +243,36 @@ func TestMonthSpendRefusesAReaderWithoutTheDiagnosticsGrant(t *testing.T) {
 		t.Fatalf("GET /ai/usage/summary without ai_diagnostics:read → %d, want 403", rec.Code)
 	}
 }
+
+func TestDailyCostStaysWithItsCallsWhenTheWindowWidens(t *testing.T) {
+	t.Parallel()
+	l := newSpendLedger(t, setupRateStore(t))
+	if _, err := l.env.owner.Exec(l.ctx, `INSERT INTO setting (key,value) VALUES ('installation.timezone','"Asia/Bangkok"')
+ ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value`); err != nil {
+		t.Fatal(err)
+	}
+	day := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
+	l.at(day.AddDate(0, 0, -3)).rate("1")
+	l.at(day.Add(-time.Hour)).call(TaskHomeReview, TierFrontier, spendPricedModel, 40000, 10000, false)
+	l.at(day.Add(time.Hour)).call(TaskHomeReview, TierFrontier, spendPricedModel, 15000, 5000, false)
+	for _, start := range []time.Time{day, day.AddDate(0, 0, -1)} {
+		days, err := l.meter.pricedDays(l.ctx, l.rates, start, day)
+		if err != nil || len(days) == 0 {
+			t.Fatalf("report: %v, %v", days, err)
+		}
+		last := days[len(days)-1]
+		if !last.Day.Equal(day) || len(last.Tasks) != 1 || last.Tasks[0].Calls != 1 || last.Tasks[0].TokensIn != 15000 || last.Tasks[0].CostEstMicroUSD != 20000 {
+			t.Fatalf("from %v: %+v", start, days)
+		}
+		if start.Before(day) && (len(days) != 2 || len(days[0].Tasks) != 1 || days[0].Tasks[0].CostEstMicroUSD != 50000) {
+			t.Fatalf("previous month: %+v", days)
+		}
+	}
+	// The reader's month starts partway through the previous UTC day.
+	l.at(day.Add(-10*time.Hour)).call(TaskHomeReview, TierFrontier, spendPricedModel, 30000, 10000, false)
+	start := time.Date(2026, 2, 1, 0, 0, 0, 0, time.FixedZone("UTC+7", 7*3600))
+	spend, err := l.meter.SpendOver(diagnosticsReader(l.ws), l.rates, start, day)
+	if err != nil || !spend.Priced || spend.Minor != 7 {
+		t.Fatalf("reader month: %+v %v", spend, err)
+	}
+}

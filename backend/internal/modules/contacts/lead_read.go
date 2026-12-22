@@ -65,7 +65,7 @@ func leadTaskWorkSQL(ctx context.Context, arg func(any) int) (string, error) {
 // every seat reads; the card names the next one its reader may open.
 func leadOpenTasksSQL(linked, owner, work, readable string) string {
 	return `(SELECT ` + owner + `a.id, a.created_at, ` + storekit.TaskDueOrderSQL("a") + ` AS due_order, ` + storekit.TaskDueSQL("a") + ` AS due,
-	        jsonb_build_object('subject', a.subject, 'system_text', a.system_text,
+	        jsonb_build_object('id', a.id, 'subject', a.subject, 'system_text', a.system_text,
 	          'due_has_time', a.due_has_time, 'due_intent', ` + storekit.IntentWireSQL("a", "due") + `) AS descriptor,
 	        (` + readable + `) AS readable
 	   FROM activity_link l JOIN activity a ON a.id = l.activity_id
@@ -145,7 +145,7 @@ func leadColumns(ctx context.Context, arg func(any) int) (string, error) {
 	source_author_id, source_author_name,
 	` + sourceAuthorSeatNameSQL("lead") + `,
 	version, created_at, updated_at, archived_at,
-	routed_at, first_response_at, first_response_marked_by,
+	routed_at, first_response_at, colleague_test_at, first_response_marked_by,
 	` + leadWebFormNameSQL + `,
 	origin, origin_detail, ` + leadOriginLabelSQL + `,
 	disqualify_reason_id, disqualify_note,
@@ -154,22 +154,8 @@ func leadColumns(ctx context.Context, arg func(any) int) (string, error) {
 	` + leadQualificationEvidenceSQL(slaNow(ctx), arg) + `,
 	` + leadLastActivitySQL() + `, ` + leadLastActivityPrecisionSQL() + `,
 	` + leadTaskSummarySQL(work) + `,
-	(SELECT factor.value->>'factor'
-	   FROM LATERAL (
-	     SELECT factors FROM lead_score_history
-	      WHERE lead_id = lead.id
-	      ORDER BY computed_at DESC, id DESC LIMIT 1
-	   ) history
-	   CROSS JOIN LATERAL jsonb_array_elements(
-	     CASE WHEN jsonb_typeof(history.factors) = 'array' THEN history.factors ELSE '[]'::jsonb END
-	   ) WITH ORDINALITY factor(value, position)
-	  WHERE jsonb_typeof(factor.value->'factor') = 'string'
-	    AND jsonb_typeof(factor.value->'points') = 'number'
-	  ORDER BY abs(CASE WHEN jsonb_typeof(factor.value->'points') = 'number'
-	                    THEN (factor.value->>'points')::numeric END) DESC,
-	           factor.position
-	  LIMIT 1),
-	legal_hold, ` + leadHasInboundSQL + `, company_id, ` + leadIndustryField + `, ` + leadCompanyFactsSQL(ctx) + `,
+	(SELECT ` + leadScoreReasonSQL + leadScoreFactorsSQL + `),
+	legal_hold, ` + leadFlowSQL(ctx) + `, ` + leadHasInboundSQL + `, ` + leadWroteAgainSQL(ctx, arg) + `, company_id, ` + leadIndustryField + `, ` + leadCompanyFactsSQL(ctx) + `,
 	partner_company_id, partner_accepted_at, partner_accepted_by, ` + leadAssessmentSQL(ctx, false, arg), nil
 }
 
@@ -288,7 +274,7 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	var version int64
 	var openTasks int
 	var lastActivityPrecision *string
-	var hasInbound bool
+	var hasInbound, wroteAgain bool
 	var authorName, authorSeatName *string
 	var authorID, markedBy *ids.UUID
 	var companyFacts, nextTask []byte
@@ -299,11 +285,11 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 		&refs.promoted, &l.PromotedAt, &refs.mergedInto, &refs.fromContact, &l.Source, &l.CapturedBy,
 		&authorID, &authorName, &authorSeatName,
 		&version, &l.CreatedAt, &l.UpdatedAt, &l.ArchivedAt,
-		&l.RoutedAt, &l.FirstResponseAt, &markedBy, &l.WebFormName, &l.Origin, &l.OriginDetail, &l.OriginLabel, &refs.disqualifyReason, &l.DisqualifyNote, &l.DisqualifyReason,
+		&l.RoutedAt, &l.FirstResponseAt, &l.ColleagueTestAt, &markedBy, &l.WebFormName, &l.Origin, &l.OriginDetail, &l.OriginLabel, &refs.disqualifyReason, &l.DisqualifyNote, &l.DisqualifyReason,
 		&statusSetBy, &refs.qualifiedDeal, &evidence,
 		&l.LastActivityAt, &lastActivityPrecision,
 		pgtype.CompositeFields{&openTasks, &nextTask, &l.NextTaskDueAt},
-		&l.ScoreReason, &l.LegalHold, &hasInbound, &refs.company,
+		&l.ScoreReason, &l.LegalHold, &l.LeadFlow, &hasInbound, &wroteAgain, &refs.company,
 		&l.Industry, &companyFacts, &refs.partner, &l.PartnerAcceptedAt, &l.PartnerAcceptedBy, assessment.scan(),
 	}
 	cf := storekit.ScanDests(active)
@@ -339,14 +325,13 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 		l.Email = &e
 	}
 	l.Status = crmcontracts.LeadStatus(status)
-	if state := assessment.status(l.CreatedAt, now); state != "" && l.ArchivedAt == nil && refs.mergedInto == nil && LeadStatus(status).Open() {
-		l.AssessmentStatus = &state
-	}
+	assessment.apply(&l, refs.mergedInto != nil, now)
 	l.Version = &version
 	l.OpenTaskCount = &openTasks
 	if lastActivityPrecision != nil {
 		l.LastActivityPrecision = new(crmcontracts.OccurredPrecision(*lastActivityPrecision))
 	}
+	l.ReplyDue = new(wroteAgain || hasInbound && l.ArchivedAt == nil && refs.mergedInto == nil && LeadStatus(status).Open() && l.FirstResponseAt == nil)
 	if !hasInbound {
 		policy.enabled = false
 	}
@@ -355,3 +340,28 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	l.ImportedFrom = provenance.ImportedFrom(l.SourceSystem)
 	return l, nil
 }
+
+func (v leadAssessment) apply(l *crmcontracts.Lead, merged bool, now time.Time) {
+	l.LastInboundAt, l.LastInboundPrecision = v.inbound, v.inboundPrecision
+	if len(v.inboundIDs) > 0 {
+		l.LastInboundId = new(openapi_types.UUID(v.inboundIDs[0]))
+	}
+	if state := v.status(l.CreatedAt, now); state != "" && l.ArchivedAt == nil && !merged && LeadStatus(l.Status).Open() {
+		l.AssessmentStatus = &state
+	}
+}
+
+const leadScoreReasonSQL = `(array_agg(factor.value->>'factor'
+          ORDER BY (factor.value->>'factor' = 'readiness_limit'), abs((factor.value->>'points')::numeric) DESC, factor.position))[1]`
+
+const leadScoreFactorsSQL = `
+	   FROM LATERAL (
+	     SELECT factors FROM lead_score_history
+	      WHERE lead_id = lead.id
+	      ORDER BY computed_at DESC, id DESC LIMIT 1
+	   ) history
+	   CROSS JOIN LATERAL jsonb_array_elements(
+	     CASE WHEN jsonb_typeof(history.factors) = 'array' THEN history.factors ELSE '[]'::jsonb END
+	   ) WITH ORDINALITY factor(value, position)
+	  WHERE jsonb_typeof(factor.value->'factor') = 'string'
+	    AND jsonb_typeof(factor.value->'points') = 'number'`

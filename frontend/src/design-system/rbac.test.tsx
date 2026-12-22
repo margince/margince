@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -58,19 +59,21 @@ describe("RoleBadge", () => {
 });
 
 describe("FieldGuard", () => {
-  it("masked reads as withheld — a visible mask with a11y semantics, the value never rendered", () => {
-    renderIn("en", <FieldGuard mode="masked">mgp_secret</FieldGuard>);
-    expect(
-      screen.getByRole("img", { name: englishCopy["rbac.masked"] }),
-    ).toBeTruthy();
+  it("masked draws the eye every withheld value draws, never the value", () => {
+    const { container } = renderIn(
+      "en",
+      <FieldGuard mode="masked">mgp_secret</FieldGuard>,
+    );
+    expect(container.querySelector(".withheld-mark > svg")).not.toBeNull();
+    expect(screen.getByText(englishCopy["state.withheld"])).toHaveClass(
+      "sr-only",
+    );
     expect(screen.queryByText(/mgp_secret/)).toBeNull();
   });
 
   it("visible passes the value through without a mask node", () => {
     renderIn("en", <FieldGuard mode="visible">plain value</FieldGuard>);
     expect(screen.getByText("plain value")).toBeTruthy();
-    expect(
-      screen.queryByRole("img", { name: englishCopy["rbac.masked"] }),
-    ).toBeNull();
+    expect(screen.queryByText(englishCopy["state.withheld"])).toBeNull();
   });
 });

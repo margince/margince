@@ -239,6 +239,7 @@ var tableOwners = map[string]string{
 	"activity_mail_reference":  "internal/modules/activities",
 	"activity_sales_state":     "internal/modules/activities",
 	"activity_link_suggestion": "internal/modules/activities",
+	"activity_mail_assessment": "internal/modules/activities",
 	"activity_reader_state":    "internal/modules/activities",
 	"activity_review_template": "internal/modules/activities",
 	"activity_review_response": "internal/modules/activities",
@@ -642,6 +643,7 @@ var tableOwners = map[string]string{
 	"home_day_version":          "internal/compose",
 	"home_day_version_everyone": "internal/compose",
 	"home_review":               "internal/compose/sellerday",
+	"home_review_pending_mail":  "internal/compose/sellerday",
 }
 
 // sqlTarget is one write a literal performs: which table, by which verb, and

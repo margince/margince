@@ -31,7 +31,6 @@ const labels: MeetingRhythmLabels = {
   meeting: "Meeting",
   noShow: "No-show",
   canceled: "Canceled",
-  awaiting: "Outcome missing",
   held: (count, more) => `${count}${more ? "+" : ""} held in the past year`,
   noShows: (count, more) =>
     `${count}${more ? "+" : ""} ${count === 1 ? "no-show" : "no-shows"}`,

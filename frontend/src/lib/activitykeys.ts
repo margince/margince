@@ -229,6 +229,15 @@ export function loggedActivityKeys(
     ...(kind === "task"
       ? taskWriteKeys(entityType, entityId)
       : entityTimelineKeys(entityType, entityId)),
+    ...attendeeTimelineKeys(attendeeIds),
+  ];
+}
+
+// An attendee's timeline, and their employer's through the employer walk.
+export function attendeeTimelineKeys(
+  attendeeIds: readonly string[],
+): QueryKey[] {
+  return [
     ...attendeeIds.flatMap((id) => entityTimelineKeys("contact", id)),
     ...(attendeeIds.length > 0 ? EVERY_COMPANY_TIMELINE : []),
   ];

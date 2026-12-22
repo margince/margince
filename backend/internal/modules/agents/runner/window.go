@@ -21,7 +21,8 @@ import (
 // Old observations are elided from the middle when the window would
 // overflow — the goal and the newest observations always survive.
 type window struct {
-	system string
+	finalOnly bool
+	system    string
 	// fence bounds every piece of captured text in this window: tool output,
 	// and T2 seed grounding. It belongs to the RUN, not to one model call, because
 	// the transcript is cumulative — an observation written in step 2 is still
@@ -119,7 +120,10 @@ func newWindow(job Job, offered, known []mcp.ToolSpec) *window {
 	fence := promptfence.New()
 	w := &window{system: systemPrompt(offered, fence, job.LanguageRule), schema: stepSchema(offered), fence: fence, knownSources: sourceVocabulary(known)}
 	if job.Home != nil {
-		w.homeProtocol(offered, job.LanguageRule)
+		if !job.Home.HasLeads() {
+			job.Goal = strings.Replace(job.Goal, leadInstructions, "", 1)
+		}
+		w.homeProtocol(offered, job.LanguageRule, job.homeSchema())
 	}
 	w.msgs = append(w.msgs, model.Message{Role: roleUser, Content: goalPrompt(job, fence)})
 	return w

@@ -276,8 +276,8 @@ func TestTheRejudgeSweepAsksAnUnsureMessageOnce(t *testing.T) {
 	brain := &owedBrainStub{verdict: activities.OwedVerdictAsksUs, confidence: 0.95, doubtful: unsureMarker}
 	for pass := 1; pass <= 2; pass++ {
 		runOwedWorker(t, e, brain)
-		if sent := len(brain.prompts); sent != 2 {
-			t.Fatalf("after pass %d the re-judge sweep had sent the message %d times, want 2: its batch and itself, once", pass, sent)
+		if sent := len(brain.prompts); sent != 1 {
+			t.Fatalf("after pass %d the re-judge sweep sent the single message %d times, want 1", pass, sent)
 		}
 	}
 	if got := verdictOf(t, e, stale); got == nil || *got != activities.OwedVerdictInformsUs {

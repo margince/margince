@@ -1,0 +1,98 @@
+/* The milestone's story in a side drawer: engraving and sentence centred, a
+   double rule, then each verified step on a line of rings, the last checked. */
+.daily-story-head time {
+  margin-inline-start: auto;
+  color: var(--textSecondary);
+  font: var(--fontBodySmall);
+}
+.daily-story {
+  display: flex;
+  flex-direction: column;
+}
+.daily-story > .daily-win-plate {
+  align-self: center;
+  inline-size: 10rem;
+  block-size: auto;
+}
+.daily-story > .daily-win-title {
+  margin: var(--space-3) 0 0;
+  padding-block-end: var(--space-6);
+  border-block-end: 3px double var(--borderStrong);
+  text-align: center;
+  text-wrap: balance;
+}
+.daily-story-title {
+  margin: var(--space-6) 0 var(--space-4);
+  color: var(--textPrimary);
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+}
+.daily-win-trail-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.daily-win-trail-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-3);
+  padding: 0 0 var(--space-6) var(--space-8);
+}
+/* The rule joins one step's ring to the next; the last step ends it. */
+.daily-win-trail-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-block: 1.25rem 0.25rem;
+  inset-inline-start: calc(0.5rem - 0.5px);
+  inline-size: 1px;
+  background: var(--borderStrong);
+}
+.daily-win-trail-steps li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.125rem;
+  inset-inline-start: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  box-sizing: border-box;
+  border: 1.5px solid var(--accent);
+  border-radius: var(--r-full);
+  background: var(--ground);
+}
+.daily-win-trail-steps li[data-latest]::before {
+  background: var(--accent);
+}
+.daily-win-trail-steps li > svg {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0.3125rem;
+  inset-inline-start: 0.1875rem;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  color: var(--textOnAccent);
+  stroke-width: 3;
+}
+.daily-win-trail-kind {
+  color: var(--textPrimary);
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+}
+.daily-win-trail-steps li[data-latest] .daily-win-trail-kind {
+  color: var(--accentText);
+}
+.daily-win-trail-when {
+  color: var(--textSecondary);
+  font: var(--fontBodySmall);
+}
+.daily-win-trail-detail {
+  grid-column: 1 / -1;
+  color: var(--textSecondary);
+  font: var(--fontBody);
+}
+.daily-win-trail-detail:empty {
+  display: none;
+}
+.daily-story-foot {
+  justify-content: flex-end;
+}

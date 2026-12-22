@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/webformlead"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/automation"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/modules/webforms"
@@ -54,7 +55,7 @@ func newWebFormHandlers(pool *pgxpool.Pool, log *slog.Logger) webforms.Handlers 
 func newWebFormLander(db *database.DB, pool *pgxpool.Pool, log *slog.Logger) webformlead.Lander {
 	catalog := customfields.NewService(pool, nil)
 	leads := newContactsStore(db).WithFieldCatalog(catalog).WithLeadArrivals(newLeadWorkTasks(db, log))
-	return webformlead.New(leads, activities.NewStore(db), catalog, automation.NewAutomationStore(db), webFormFieldValue).WithTransaction(func(ctx context.Context, run func(context.Context) error) error {
+	return webformlead.New(leads, activities.NewStore(db), catalog, automation.NewAutomationStore(db), webFormFieldValue, capture.IsColleagueAddressTx).WithTransaction(func(ctx context.Context, run func(context.Context) error) error {
 		return database.WithWriteTx(ctx, db.Pool(), run)
 	}).WithArrival(func(ctx context.Context, form, source ids.UUID, target activities.ActivityLinkInput) error {
 		return tellWebsiteLeadOwner(ctx, db, form, source, notices.Target{Type: target.EntityType, ID: target.EntityID})

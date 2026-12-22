@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Clock } from "lucide-react";
+import { CalendarClock } from "lucide-react";
 import { Badge, Button } from "../design-system/atoms";
 import {
-  queueCounts,
   SCHEDULED_SCREEN,
   useScheduledSends,
 } from "../features/mail/scheduledqueue";
+import { nearMoment, readQueue } from "../features/mail/scheduledtimeline";
 import { formatBadgeCount } from "../format/badgecount";
 import { formatNumber } from "../format/format";
+import { useNow } from "../format/now";
 import { useLocale, usePlural, useT } from "../i18n";
 import { useFirstScreenSettled } from "../lib/journeymarks";
 import { navigate } from "../lib/router";
+import { useViewerZone } from "../lib/viewerzone";
 import "./outboxbutton.css";
 
 // The way back to a scheduled message from any page. The queue has no sidebar
@@ -31,25 +33,34 @@ function Outbox() {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
   const queue = useScheduledSends();
   // A chrome control must not take the shell down. An answer that is not a
   // list, from a client and server on other versions, draws nothing.
   if (!Array.isArray(queue.data)) return null;
-  const { upcoming: waiting, attention: held } = queueCounts(queue.data);
+  const { counts, next } = readQueue(queue.data);
+  const { upcoming: waiting, attention: held } = counts;
   const total = waiting + held;
 
   // The counts join the name, as the bell's do. `aria-label` replaces the
   // contents, so a figure left to the badge would never reach a screen reader.
+  const when =
+    next && nearMoment(next.scheduled_at, new Date(now), zone, locale);
+  const figures = {
+    waiting: formatNumber(waiting, locale),
+    held: formatNumber(held, locale),
+    count: formatNumber(waiting, locale),
+  };
   const name =
     held > 0
-      ? t("outbox.nameHeld", {
-          waiting: formatNumber(waiting, locale),
-          held: formatNumber(held, locale),
-        })
+      ? when
+        ? t("outbox.nameHeldNext", { ...figures, when })
+        : t("outbox.nameHeld", figures)
       : waiting > 0
-        ? plural("outbox.nameWaiting", waiting, {
-            count: formatNumber(waiting, locale),
-          })
+        ? when
+          ? plural("outbox.nameWaitingNext", waiting, { ...figures, when })
+          : plural("outbox.nameWaiting", waiting, figures)
         : t("outbox.name");
 
   return (
@@ -58,10 +69,10 @@ function Outbox() {
         variant="bare"
         iconOnly
         aria-label={name}
-        title={t("outbox.name")}
+        title={name}
         onClick={() => navigate({ screen: SCHEDULED_SCREEN })}
       >
-        <Clock aria-hidden />
+        <CalendarClock aria-hidden />
         {total > 0 && (
           <span className="outbox-count">
             {/* A held message will not send itself, so it changes the colour. */}

@@ -120,19 +120,6 @@ func (s *Sink) internalDomainTx(ctx context.Context, tx pgx.Tx, domain string) (
 	return own.CoversDomain(domain), nil
 }
 
-// declinePhrases are what a contact writes to end a conversation they never
-// wanted. Deliberately short and unambiguous: every entry here has to be a
-// phrase whose presence means "stop", because a false positive sends a genuine
-// prospect to the verdict engine (a delay, and recoverable) while a false
-// negative admits a spammer permanently.
-var declinePhrases = []string{
-	"not interested", "no interest", "kein interesse", "nicht interessiert",
-	"please remove me", "remove me from", "unsubscribe", "opt out", "opt-out",
-	"austragen", "abmelden", "bitte löschen sie", "keine weiteren e-mails",
-	"do not contact", "don't contact", "stop emailing", "stop contacting",
-	"no thanks", "no thank you",
-}
-
 // registrySuppresses runs T2 against the transactional/ESP registry
 // (CAP-PARAM-6): a DocuSign envelope or a SendGrid relay is not a
 // counterparty's company, so contact AND company derivation are suppressed while the

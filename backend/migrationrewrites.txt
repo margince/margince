@@ -429,3 +429,29 @@
 1797417733_retire_home_sentences.up.sql | * | TRUNCATE discards a derived cache without rewriting rows. Only two retired kinds in the live River queue are removed, leaving all history.
 1797417733_retire_home_sentences.down.sql | * | the down migration is a single SELECT 1 that changes nothing
 1797418033_home_review_permission.up.sql | * | installs triggers that raise one seller's day version on future permission decisions and changes no existing rows
+1797574736_scope_home_activity_erasure.up.sql | * | replaces triggers for future erasures and access changes without rewriting existing rows
+1797574736_scope_home_activity_erasure.down.sql | * | replaces triggers for future erasures and access changes without rewriting existing rows
+1797583615_mail_owner_assessment.up.sql | * | installs two text length triggers on a new empty table and adds a nullable column without a default, changing no existing rows
+1797593722_home_message_scope.up.sql | * | installs triggers for future message erasures and access writes, changing no existing rows
+1797593722_home_message_scope.down.sql | * | restores the previous triggers and changes no existing rows
+1797600002_pipeline_deal_name_template_has_the_label_limit.up.sql | * | re-creates the pipeline table's two text_bound triggers with the new column's key; it changes no existing row
+1797600002_pipeline_deal_name_template_has_the_label_limit.down.sql | * | re-creates those two text_bound triggers as they were; it changes no existing row
+1797665017_home_review_sharing.up.sql | * | installs triggers for future mail and visibility changes without rewriting any existing row
+1797665017_home_review_sharing.down.sql | * | restores the previous triggers without changing any existing row
+1797671317_home_review_batch.up.sql | * | adds an empty transaction queue and a nullable proof for future publications without updating saved reviews
+1797673571_a_colleagues_test_post_is_a_marked_lead.down.sql | lead, lead_disqualify_reason | clears the one built-in reason from the leads that name it, which only a marked test lead can, then drops the column
+1797673571_a_colleagues_test_post_is_a_marked_lead.up.sql | lead_disqualify_reason | inserts one built-in reason, found by its shipped key, and changes no existing row
+1797698837_mail_review_digest_bound.up.sql | * | replaces the two text limit triggers for future capture imports without rewriting stored rows
+1797698837_mail_review_digest_bound.down.sql | * | restores both capture import triggers without rewriting stored rows
+1797757762_home_note_reach.up.sql | *, home_review | replaces the reach triggers and marks unverified lead snapshots due in a cache limited to one review per user
+1797757762_home_note_reach.down.sql | * | restores the mail scope and the reach triggers without updating stored reviews
+1797757967_google_standard_rates.up.sql | *, ai_model_rate, audit_log | three models with two dates each add at most six prices and six audit rows
+1797757967_google_standard_rates.down.sql | * | a single SELECT keeps the historical rates
+1797772580_mail_queue_lifecycle.down.sql | *, public.capture_import | The downgrade locks out writers and refuses more than 128 waiting imports before returning them to the timer.
+1797829174_the_premium_decision_tier_starts_as_the_default.up.sql | setting | one row, the stored ai.routing binding, and only where it binds a decision model and names no Premium one
+1797829174_the_premium_decision_tier_starts_as_the_default.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1797829181_hidden_mail_leaves_the_team_and_the_ai.up.sql | * | adds two nullable columns with no default and swaps two trigger definitions, and rewrites no row
+1797829181_hidden_mail_leaves_the_team_and_the_ai.down.sql | * | drops two nullable columns and swaps two trigger definitions back, and rewrites no row
+1797937142_home_review_audience.up.sql | * | replaces two triggers and defines their function without rewriting any rows
+1797937142_home_review_audience.down.sql | * | restores the two triggers and drops their function without rewriting any rows
+1797945432_validate_lead_buyer_evidence.down.sql | * | The guard reads lead_manual_signal to refuse a downgrade with buyer evidence. It rewrites no rows.

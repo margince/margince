@@ -15,7 +15,7 @@ import {
   useState,
 } from "react";
 import { readStoredJson, STORAGE_KEYS, writeStored } from "../lib/storage";
-import { MIN_COLUMN_WIDTH } from "./listheader";
+import { MIN_COLUMN_WIDTH, SELECT_PLACE } from "./listheader";
 import { splitFirstRoom } from "./listtable.firstroom";
 import { useColumnFloors } from "./listtable.floors";
 import { type ColumnSize, type SizedColumn, sizeOf } from "./listtable.sizes";
@@ -42,14 +42,45 @@ export function widthWorthAdopting(
  * A column's size, raised to its floor: the widest figure a numeric column
  * holds, or its header's label. No figure or label is cut to fit a share.
  */
-function boundsOf(column: SizedColumn, floors: Widths): ColumnSize {
-  const size = sizeOf(column);
-  const floor = floors[column.key] ?? 0;
+function boundsOf(column: SizedColumn, floors: ColumnFloors): ColumnSize {
+  const size = fittedSize(sizeOf(column), floors.fit?.[column.key]);
+  const floor = floors.held[column.key] ?? 0;
+  const measured =
+    size.floorsMeasured === true && floors.onScreen[column.key] !== undefined;
   return {
     ...size,
-    min: Math.max(size.min, floor),
+    min: measured
+      ? Math.max(floor, MIN_COLUMN_WIDTH)
+      : Math.max(size.min, floor),
     max: size.max === undefined ? undefined : Math.max(size.max, floor),
   };
+}
+
+/** The narrowest a dragged column is drawn: the identity column also holds the box. */
+function leastWidth(column: SizedColumn, ticks: boolean): number {
+  return MIN_COLUMN_WIDTH + (column.fixed && ticks ? SELECT_PLACE : 0);
+}
+
+/** The width a column's widest value takes before the first room is split. */
+function aheadOf(
+  column: SizedColumn,
+  floors: ColumnFloors,
+): number | undefined {
+  const { fitsFirst } = sizeOf(column);
+  const widest = floors.fit?.[column.key];
+  return fitsFirst === undefined || widest === undefined
+    ? undefined
+    : Math.min(widest, fitsFirst);
+}
+
+function fittedSize(size: ColumnSize, widest: number | undefined): ColumnSize {
+  if (!size.fitsContent || widest === undefined) {
+    return size;
+  }
+  const fit = Math.max(size.min, widest);
+  const least = (bound: number | undefined) =>
+    bound === undefined ? fit : Math.min(bound, fit);
+  return { ...size, max: least(size.max), first: least(size.first) };
 }
 
 /**
@@ -97,6 +128,7 @@ function floorsIn(value: unknown): ColumnFloors {
   return {
     held: widthsIn(Reflect.get(value, "held")) ?? {},
     onScreen: widthsIn(Reflect.get(value, "onScreen")) ?? {},
+    fit: widthsIn(Reflect.get(value, "fit")) ?? {},
   };
 }
 
@@ -117,7 +149,12 @@ type Widths = Readonly<Record<string, number>>;
  * header, and each numeric column's widest figure on screen now. A dragged
  * width answers only to the figures on screen.
  */
-export type ColumnFloors = Readonly<{ held: Widths; onScreen: Widths }>;
+export type ColumnFloors = Readonly<{
+  held: Widths;
+  onScreen: Widths;
+  /** The widest value each column that fits its content has drawn. */
+  fit?: Widths;
+}>;
 
 const NO_FLOORS: ColumnFloors = { held: {}, onScreen: {} };
 
@@ -135,23 +172,25 @@ export type ColumnLayout = Readonly<{
  * Dragged columns and verb columns keep their pixels. The rest divide what is
  * left by their shares, so hiding a column widens the others. A share outside
  * its bounds holds the bound and the others divide the rest, so the row fits
- * any box with room for every minimum.
+ * any box with room for every minimum. `ticks` says the rows lead with a
+ * selection box.
  */
 export function columnLayout(
   shown: readonly SizedColumn[],
   widths: Widths,
   available: number,
   floors: ColumnFloors = NO_FLOORS,
+  ticks = false,
 ): ColumnLayout {
-  const boundsAt = (column: SizedColumn) => boundsOf(column, floors.held);
+  const boundsAt = (column: SizedColumn) => boundsOf(column, floors);
   const fixedWidth = (column: SizedColumn) => {
     const resized = widths[column.key];
     // A width the reader set is theirs. A figure on screen raises it, since a
-    // figure cut short reads as a different number.
+    // figure cut short reads as a different number; so does its aside's control.
     if (resized) {
       // A width stored before the minimum rose is clamped on every read. A verbs
       // column states its own width, so it keeps what it measured.
-      const least = column.verbs ? 0 : MIN_COLUMN_WIDTH;
+      const least = column.verbs ? 0 : leastWidth(column, ticks);
       return Math.max(resized, least, floors.onScreen[column.key] ?? 0);
     }
     const { share, min } = boundsAt(column);
@@ -163,7 +202,12 @@ export function columnLayout(
   const firstWidths = splitFirstRoom(
     shown.filter(growsFirst).map((column) => {
       const { min, first } = boundsAt(column);
-      return { key: column.key, min, first: Math.max(first ?? min, min) };
+      return {
+        key: column.key,
+        min,
+        first: Math.max(first ?? min, min),
+        ahead: aheadOf(column, floors),
+      };
     }),
     shown
       .filter((column) => !growsFirst(column))
@@ -327,6 +371,7 @@ export function useColumnWidths(
   widthsKey: string | undefined,
   head: RefObject<HTMLTableElement | null>,
   available: number,
+  ticks: boolean,
 ): ColumnLayout & ColumnResize {
   // What the columns are on screen now, read off the rendered header: only it
   // knows what a share actually came out as.
@@ -343,9 +388,20 @@ export function useColumnWidths(
     );
   };
   const { widths, ...resize } = useResizedWidths(widthsKey, measured);
-  const floorsRead = useColumnFloors(shown, head);
+  const floorsRead = useColumnFloors(shown, head, widthsKey);
   const floors = useMemo(() => floorsIn(JSON.parse(floorsRead)), [floorsRead]);
-  return { ...columnLayout(shown, widths, available, floors), ...resize };
+  return {
+    ...columnLayout(shown, widths, available, floors, ticks),
+    ...resize,
+  };
+}
+
+/** Whether columns wait past the scroller's visible end, a pixel's rounding aside. */
+export function columnsPastEnd(
+  scroller: Pick<HTMLElement, "scrollWidth" | "clientWidth" | "scrollLeft">,
+): boolean {
+  const left = Math.abs(scroller.scrollLeft);
+  return scroller.scrollWidth - scroller.clientWidth - left > 1;
 }
 
 /**
@@ -376,8 +432,10 @@ export function useFrozenEdge(
       // The rows' height, not the box's: the shade stops where the rows do.
       const rows = table ? table.getBoundingClientRect().height : 0;
       const height = Math.min(body.clientHeight, rows);
+      const more = columnsPastEnd(body);
       edge?.style.setProperty("--lt-freeze", `${Math.round(width)}px`);
       edge?.style.setProperty("--lt-body", `${height}px`);
+      edge?.style.setProperty("--lt-more", more ? "1" : "0");
     };
     measure();
     // Without an observer the numbers stay right for this render and stop
@@ -399,7 +457,12 @@ export function useFrozenEdge(
   return {
     shifted,
     onScroll: (event: UIEvent<HTMLDivElement>) => {
-      const next = event.currentTarget.scrollLeft > 0;
+      const scroller = event.currentTarget;
+      const next = scroller.scrollLeft > 0;
+      const more = columnsPastEnd(scroller);
+      scroller
+        .querySelector<HTMLElement>(":scope > .lt-freeze")
+        ?.style.setProperty("--lt-more", more ? "1" : "0");
       if (next !== shifted) {
         setShifted(next);
       }

@@ -100,41 +100,52 @@ func (h Handlers) WithDisclosures(r DisclosureResolver) Handlers {
 }
 
 // appendDisclosures omits unavailable text; the assessment records those gaps.
-func appendDisclosures(body string, lines []DisclosureLine) string {
+// A block the signature cut down loses its separator and reads as one line
+// under it.
+func appendDisclosures(body string, lines []DisclosureLine, trimmed bool) string {
+	stated := statedDisclosures(lines)
+	if len(stated) == 0 {
+		return body
+	}
+	if short(stated, trimmed) {
+		return body + "\n\n" + strings.Join(stated, "\n")
+	}
+	return body + "\n\n--\n" + strings.Join(stated, "\n\n")
+}
+
+// htmlDisclosures renders the same obligations as markup, because the text and
+// markup alternatives of one message must disclose the same things.
+//
+// Escaped, because these are words an operator typed into a settings form and
+// they are about to become markup.
+func htmlDisclosures(lines []DisclosureLine, trimmed bool) string {
+	stated := statedDisclosures(lines)
+	if len(stated) == 0 {
+		return ""
+	}
+	if short(stated, trimmed) {
+		return "<p>" + htmlLines(strings.Join(stated, "\n")) + "</p>"
+	}
+	paragraphs := make([]string, len(stated))
+	for i, text := range stated {
+		paragraphs[i] = "<p>" + htmlLines(text) + "</p>"
+	}
+	return "<hr>\n" + strings.Join(paragraphs, "\n")
+}
+
+func statedDisclosures(lines []DisclosureLine) []string {
 	stated := make([]string, 0, len(lines))
 	for _, line := range lines {
 		if !line.Missing() {
 			stated = append(stated, strings.TrimSpace(line.Text))
 		}
 	}
-	if len(stated) == 0 {
-		return body
-	}
-	return body + "\n\n--\n" + strings.Join(stated, "\n\n")
+	return stated
 }
 
-// htmlDisclosures renders the same obligations as markup.
-//
-// The plain-text and markup alternatives of one message must disclose the same
-// things: which one a recipient reads is their mail client's decision, and a
-// message whose HTML omitted its controller identity would be compliant only
-// for readers whose client fell back to text. sendcore.go says the same about
-// the signature and the unsubscribe footer beside this.
-//
-// Escaped, because these are words an operator typed into a settings form and
-// they are about to become markup.
-func htmlDisclosures(lines []DisclosureLine) string {
-	stated := make([]string, 0, len(lines))
-	for _, line := range lines {
-		if !line.Missing() {
-			stated = append(stated, "<p>"+htmlLines(strings.TrimSpace(line.Text))+"</p>")
-		}
-	}
-	if len(stated) == 0 {
-		return ""
-	}
-	return "<hr>\n" + strings.Join(stated, "\n")
-}
+// short holds for the one or two lines that remain under a signature which
+// stated the rest.
+func short(stated []string, trimmed bool) bool { return trimmed && len(stated) <= 2 }
 
 // disclosuresFor asks the resolver, and answers nothing when none is wired.
 //

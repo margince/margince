@@ -322,7 +322,7 @@ func wire(ctx context.Context, a row, now time.Time) crmcontracts.Approval {
 	if metadata != nil {
 		subject, _ := metadata.Displays(sentence, "", systemtext.Locale(ctx))
 		if subject != nil {
-			out.SystemDisplay = &crmcontracts.SystemDisplay{Locale: crmcontracts.SystemDisplayLocale(systemtext.Locale(ctx)), Subject: subject}
+			out.SystemDisplay = &crmcontracts.SystemDisplay{Locale: crmcontracts.SystemDisplayLocale(systemtext.Locale(ctx)), Subject: subject, SubjectBySystem: new(systemtext.SubjectBySystem(subject, nil))}
 		}
 	}
 	if recipient := requestedDecider(a); !recipient.IsZero() {

@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package attention
+
+import (
+	"testing"
+	"time"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+// The Daily front leads with review.first. Without it, it says "No priorities
+// right now" above the act and check items it still lists under Up next.
+func requireLeadingFirst(t *testing.T, review *crmcontracts.HomeReview) {
+	t.Helper()
+	for _, d := range review.Decisions {
+		if (d.Action == crmcontracts.HomeDecisionActionAct || d.Action == crmcontracts.HomeDecisionActionCheck) && review.First == nil {
+			t.Fatalf("review.first is gone while %s is still %s: %+v", d.Obligation, d.Action, review)
+		}
+	}
+}
+
+func TestALeadFirstThatGetsAReplyKeepsAFirstForTheNextAction(t *testing.T) {
+	t.Parallel()
+	day := leadDay()
+	reviewedAt := day.asOf.Add(-time.Hour)
+	replyAt := day.asOf.Add(-time.Minute)
+	replied := contacts.HomeLead{
+		ID: ids.NewV7(), Name: "Replied", HasEmail: true, OwnerID: new(ids.NewV7()), Status: "engaged",
+		OwesReply: true, LastInboundAt: &replyAt, LastCaptureAt: &replyAt, CreatedAt: day.asOf.Add(-72 * time.Hour),
+	}
+	next := dueAttempt("Next", -5, 3)
+	first := "lead:" + replied.ID.String()
+	day.review = &crmcontracts.HomeReview{
+		AsOf: &reviewedAt, Coverage: crmcontracts.HomeReviewCoverageComplete, First: &first,
+		Decisions: []crmcontracts.HomeDecision{
+			{Obligation: first, Action: crmcontracts.HomeDecisionActionAct, Why: "Send Replied the quote."},
+			{Obligation: "lead:" + next.ID.String(), Action: crmcontracts.HomeDecisionActionAct, Why: "Call Next back."},
+		},
+	}
+
+	section := homeLeadSection([]contacts.HomeLead{replied, next}, day)
+
+	if len(section.Rows) != 2 {
+		t.Fatalf("both leads owe work today, got rows %v", names(section.Rows))
+	}
+	requireLeadingFirst(t, day.review)
+}
+
+func TestASentFirstThatGetsAReplyKeepsAFirstForTheNextAction(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 9, 6, 9, 0, 0, 0, time.UTC)
+	answered, waiting := ids.NewV7(), ids.NewV7()
+	contact := ids.NewV7()
+	reader := &countingAwaiting{rows: []AwaitedReply{
+		{ActivityID: waiting, ContactID: contact, SentAt: at.Add(-48 * time.Hour), EmailSummary: &crmcontracts.EmailSummary{}},
+	}}
+	s := Service{
+		awaiting:  reader,
+		names:     &stubNames{labels: map[ids.UUID]string{contact: "Ari"}},
+		employers: employersSaying{asked: new([]ids.UUID), known: map[ids.UUID]crmcontracts.ContactEmployer{}},
+	}
+	first := "sent:" + answered.String()
+	review := crmcontracts.HomeReview{
+		Coverage: crmcontracts.HomeReviewCoverageComplete, First: &first,
+		Decisions: []crmcontracts.HomeDecision{
+			{Obligation: first, Action: crmcontracts.HomeDecisionActionAct, Why: "Chase the signed offer."},
+			{Obligation: "sent:" + waiting.String(), Action: crmcontracts.HomeDecisionActionAct, Why: "Follow up with Ari."},
+		},
+	}
+	day := crmcontracts.Worklist{}
+
+	s.addReviewedOffers(t.Context(), &day, &review, at, time.UTC)
+
+	if len(day.Queue) != 1 || day.Queue[0].Id != waiting.String() {
+		t.Fatalf("the unanswered offer is the only reviewed follow-up, got %+v", day.Queue)
+	}
+	requireLeadingFirst(t, &review)
+}
+
+func TestLeadOrderKeepsOtherWorkInItsReviewedSlot(t *testing.T) {
+	t.Parallel()
+	for _, reviewed := range []bool{false, true} {
+		rows := []ranked{
+			{item: crmcontracts.WorklistItem{Id: "a", Level: levelWaiting}, leadPosition: 2},
+			{item: crmcontracts.WorklistItem{Id: "b", Level: levelWaiting}},
+			{item: crmcontracts.WorklistItem{Id: "c", Level: levelWaiting}, leadPosition: 1},
+		}
+		if reviewed {
+			rows[0].reviewRank, rows[1].reviewRank = 3, 2
+		}
+		sortByRank(rows)
+		if rows[0].item.Id != "c" || rows[1].item.Id != "b" || rows[2].item.Id != "a" {
+			t.Fatalf("reviewed %t: %s %s %s", reviewed, rows[0].item.Id, rows[1].item.Id, rows[2].item.Id)
+		}
+	}
+}

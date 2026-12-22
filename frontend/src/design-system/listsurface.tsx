@@ -8,9 +8,11 @@ import { countSays, HeadActions, type PageRange } from "./listhead";
 import { useCloseOnEscape, useCloseOnOutsideClick } from "./listmenu";
 import type { ListSearchControl } from "./listsearch";
 import {
+  type FilterDrawerSpec,
   type ListChip,
   type ListView,
   nextSortValue,
+  type OwnFilters,
   type SortControl,
   type SortOption,
   sortDirection,
@@ -38,9 +40,11 @@ export type { ViewRow, ViewToggle } from "./listviewmenu";
 // The dials' vocabulary is declared in the leaf beside this file; a caller that
 // has always imported it from here goes on doing so.
 export {
+  type FilterDrawerSpec,
   type ListChip,
   type ListView,
   nextSortValue,
+  type OwnFilters,
   type SortControl,
   type SortOption,
   sortDirection,
@@ -93,6 +97,7 @@ export function ListSurface({
   notice,
   quick,
   stated,
+  filterDrawer,
   bulk,
   children,
   footer,
@@ -200,6 +205,8 @@ export function ListSurface({
   quick?: readonly QuickFilter[];
   /** The filters the head states; see `Toolbar`. */
   stated?: Readonly<Record<string, string>>;
+  /** Filters behind a Filters button and drawer; see `Toolbar`. */
+  filterDrawer?: FilterDrawerSpec;
   /**
    * The bar of verbs over the rows ticked now, drawn in the search's row, so
    * ticking a row moves no row. A list too short for a toolbar gets one for it.
@@ -305,6 +312,7 @@ export function ListSurface({
           notice={notice}
           quick={quick}
           stated={stated}
+          filterDrawer={filterDrawer}
           bulk={bulk}
           openMenu={openMenu}
           setOpenMenu={setOpenMenu}
@@ -361,7 +369,7 @@ export function CountLine({
   }>) {
   const t = useT();
   const { locale } = useLocale();
-  if (!countSays(total, sortedBy)) {
+  if (!countSays(total, Boolean(sortedBy))) {
     return null;
   }
   // An empty list says why in its body: none yet, none matching, a failed read.

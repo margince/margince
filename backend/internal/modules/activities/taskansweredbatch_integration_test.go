@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -30,9 +31,14 @@ func (f storedAnswerFixture) seat(user ids.UUID) context.Context {
 // task writes the rep's open task on a fresh contact reached at address.
 func (f storedAnswerFixture) task(t *testing.T, address string) (ids.UUID, time.Time) {
 	t.Helper()
+	return f.typedTask(t, address, nil)
+}
+
+func (f storedAnswerFixture) typedTask(t *testing.T, address string, kind *crmcontracts.TaskType) (ids.UUID, time.Time) {
+	t.Helper()
 	contact := f.e.seedContact(t)
 	f.e.exec(t, `INSERT INTO contact_email (contact_id,email,email_type,source,captured_by) VALUES ($1,$2,'work','manual','human:test')`, contact, address)
-	task, _, err := f.store.LogActivity(f.rep, LogActivityInput{Kind: "task", Subject: new("Send the file"), Source: "manual", AssigneeID: new(ids.From[ids.UserKind](f.e.rep)), Links: []ActivityLinkInput{{EntityType: "contact", EntityID: contact}}})
+	task, _, err := f.store.LogActivity(f.rep, LogActivityInput{Kind: "task", TaskType: kind, Subject: new("Send the file"), Source: "manual", AssigneeID: new(ids.From[ids.UserKind](f.e.rep)), Links: []ActivityLinkInput{{EntityType: "contact", EntityID: contact}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,5 +152,127 @@ func TestStoredMailClosesTheTasksItAnsweredOnce(t *testing.T) {
 	}
 	if n := f.run(t, 2); n != 0 {
 		t.Fatalf("a second run completed %d tasks", n)
+	}
+}
+
+func TestMailRespectsTaskType(t *testing.T) {
+	t.Parallel()
+	e := setupResolve(t)
+	f := storedAnswerFixture{e: e, store: NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))}
+	f.rep = f.seat(e.rep)
+	for kind, want := range map[crmcontracts.TaskType]int{
+		crmcontracts.TaskTypeReply: 1, crmcontracts.TaskTypeReachOut: 1, crmcontracts.TaskTypeMeet: 0,
+		crmcontracts.TaskTypeReview: 0, crmcontracts.TaskTypeDecide: 0, crmcontracts.TaskTypeDo: 0,
+	} {
+		address := string(kind) + "@stored.test"
+		_, created := f.typedTask(t, address, &kind)
+		mail := f.mail(f.rep, t, address, created.Add(time.Hour))
+		n, err := f.store.completeContactTasksAnsweredBy(e.systemCtx(), ids.From[ids.ActivityKind](mail))
+		if err != nil || n != want {
+			t.Fatalf("type %s closed %d, want %d: %v", kind, n, want, err)
+		}
+	}
+	if n := f.run(t, 2); n != 0 {
+		t.Fatalf("replay closed %d unrelated tasks", n)
+	}
+}
+
+func TestMailSelectsOnlyOneObligationAcrossReplayPages(t *testing.T) {
+	t.Parallel()
+	for _, scenario := range []string{"ambiguous", "same thread", "different thread", "older answer"} {
+		t.Run(scenario, func(t *testing.T) {
+			e := setupResolve(t)
+			f := storedAnswerFixture{e: e, store: NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))}
+			f.rep = f.seat(e.rep)
+			buyer := f.e.seedContact(t)
+			const address = "buyer@stored.test"
+			f.e.exec(t, `INSERT INTO contact_email (contact_id,email,email_type,source,captured_by) VALUES ($1,$2,'work','manual','human:test')`, buyer, address)
+			links := []ActivityLinkInput{{EntityType: "contact", EntityID: buyer}}
+			origin, _, err := f.store.LogActivity(f.rep, LogActivityInput{Kind: "email", Direction: new("inbound"), Subject: new("Quote"), ThreadKey: "quote", EmailFrom: address, EmailTo: []string{"rep@resolve.test"}, Source: "manual", Links: links})
+			if err != nil {
+				t.Fatal(err)
+			}
+			task := func(source *ids.UUID) crmcontracts.Activity {
+				t.Helper()
+				row, _, err := f.store.LogActivity(f.rep, LogActivityInput{Kind: "task", Subject: new("Write to buyer"), SourceActivityID: source, Source: "manual", AssigneeID: new(ids.From[ids.UserKind](e.rep)), Links: links})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return row
+			}
+			var anchor *ids.UUID
+			if scenario != "ambiguous" {
+				anchor = new(ids.UUID(origin.Id))
+			}
+			first := task(anchor)
+			var other ids.UUID
+			if scenario != "different thread" && scenario != "older answer" {
+				other = ids.UUID(task(nil).Id)
+			}
+			thread := "quote"
+			if scenario == "different thread" {
+				thread = "another"
+			}
+			mail, _, err := f.store.LogActivity(f.rep, LogActivityInput{Kind: "email", Direction: new("outbound"), Subject: new("Follow-up"), ThreadKey: thread, OccurredAt: new(first.CreatedAt.Add(time.Hour)), EmailFrom: "rep@resolve.test", EmailTo: []string{address}, CounterpartyOutboundAttested: true, Source: "manual"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := 0
+			if scenario == "older answer" {
+				f.mail(f.rep, t, address, first.CreatedAt.Add(2*time.Hour))
+			}
+			if scenario == "same thread" || scenario == "older answer" {
+				want = 1
+			}
+			if n := f.run(t, 1); n != want {
+				t.Fatalf("one-task pages completed %d, want %d", n, want)
+			}
+			if e.isDone(t, ids.UUID(first.Id)) != (want == 1) || (!other.IsZero() && e.isDone(t, other)) {
+				t.Fatal("wrong obligation completed")
+			}
+			if want == 1 {
+				if _, err := f.store.UpdateActivity(f.rep, ids.From[ids.ActivityKind](ids.UUID(first.Id)), UpdateActivityInput{IsDone: new(false)}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if n, err := f.store.completeContactTasksAnsweredBy(e.systemCtx(), ids.From[ids.ActivityKind](ids.UUID(mail.Id))); err != nil || n != 0 {
+				t.Fatalf("replay completed %d: %v", n, err)
+			}
+			if n := f.run(t, 10); n != 0 {
+				t.Fatalf("replay completed %d", n)
+			}
+		})
+	}
+}
+
+func TestMailWithAConflictingDealDoesNotResolveTheContactTask(t *testing.T) {
+	t.Parallel()
+	e := setupResolve(t)
+	f := storedAnswerFixture{e: e, store: NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))}
+	f.rep = f.seat(e.rep)
+	deals := sendEnv{owner: e.owner}
+	first := deals.seedDeal(t, "First")
+	second := deals.seedDeal(t, "Second")
+	link := func(activity, deal ids.UUID) {
+		t.Helper()
+		e.exec(t, `INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES ($1,'deal',$2)`, activity, deal)
+	}
+	const address = "buyer@deal.test"
+	task, at := f.task(t, address)
+	link(task, first)
+	sent := f.mail(f.rep, t, address, at.Add(time.Hour))
+	link(sent, second)
+	if n := f.run(t, 1); n != 0 {
+		t.Fatal("email about another deal closed the task")
+	}
+	unrelated := f.mail(f.rep, t, address, at.Add(90*time.Minute))
+	link(unrelated, first)
+	e.exec(t, `UPDATE activity_link SET deal_relevance='unrelated',relevance_source='human' WHERE activity_id=$1 AND deal_id=$2`, unrelated, first)
+	if n := f.run(t, 1); n != 0 {
+		t.Fatal("email marked unrelated closed the task")
+	}
+	f.mail(f.rep, t, address, at.Add(2*time.Hour))
+	if n := f.run(t, 1); n != 1 || !e.isDone(t, task) {
+		t.Fatal("single contact match was lost without an explicit deal")
 	}
 }

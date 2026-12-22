@@ -47,6 +47,7 @@ import {
   ReportingLibrary,
   ReportingOverview,
   ReportingTargets,
+  RevenueByMonth,
   SharedForecastView,
 } from "./analytics.sections";
 import { useAnalyticsSections } from "./analytics.tabs";
@@ -138,6 +139,7 @@ export function AnalyticsScreen({
             targets: t("reporting.targets"),
             definitions: t("reporting.definitions"),
             forecast: t("analytics.sectionForecast"),
+            "revenue-by-month": t("revenue.title"),
             pipeline: t("analytics.sectionPipeline"),
             performance: t("analytics.sectionPerformance"),
             sdr: t(VIEW_SHAPE.sdr.label),
@@ -273,6 +275,7 @@ function SectionBody({
       />
     ) : null;
   }
+  const scoped = selection && context;
   switch (section) {
     case "overview":
       return (
@@ -296,7 +299,7 @@ function SectionBody({
     case "definitions":
       return <ReportingDefinitions />;
     case "questions":
-      return selection && context ? (
+      return scoped ? (
         <>
           <FilterBar label={t("analytics.filters")}>{scopeControl}</FilterBar>
           <QuestionsView
@@ -319,8 +322,15 @@ function SectionBody({
           locale={locale}
         />
       ) : null;
+    case "revenue-by-month":
+      return scoped ? (
+        <>
+          {scopeControl}
+          <RevenueByMonth scope={selection.scope} />
+        </>
+      ) : null;
     case "forecast":
-      return selection && context ? (
+      return scoped ? (
         <ForecastView
           selection={selection}
           canSubmit={context.capabilities.submit_manager_forecast}

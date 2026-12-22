@@ -22,6 +22,7 @@ run:
     # in this tree is missing from this list. It does not write the list, and it
     # does not remove an entry that has stopped being needed.
     - bench
+    - browser
     - e2e_llm
     - voicelive
     - rolesweep

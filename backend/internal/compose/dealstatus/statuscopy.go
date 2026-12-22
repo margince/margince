@@ -45,8 +45,6 @@ var statusWords = struct {
 	NoContactNext                    langcopy.Phrase
 	QuietNext                        langcopy.Phrase
 	LastEvidence                     langcopy.Phrase
-	FollowUp                         langcopy.Phrase
-	Met                              langcopy.Phrase
 	Today                            langcopy.Phrase
 	Tomorrow                         langcopy.Phrase
 	Yesterday                        langcopy.Phrase
@@ -90,7 +88,7 @@ var statusWords = struct {
 	Reminder:         langcopy.Phrase{En: "This request already has a reminder. The reply still needs to be handled.", De: "Für diese Anfrage gibt es bereits eine Erinnerung. Die Antwort steht noch aus.", Vi: "Yêu cầu này đã có lời nhắc. Vẫn cần xử lý câu trả lời."},
 	RepliedYou:       langcopy.Phrase{En: "You replied %s.", De: "Du hast %s geantwortet.", Vi: "Bạn đã trả lời %s."},
 	RepliedTeam:      langcopy.Phrase{En: "Your team replied %s.", De: "Dein Team hat %s geantwortet.", Vi: "Nhóm của bạn đã trả lời %s."},
-	RepliedMarkDone:  langcopy.Phrase{En: "If nothing more is owed, mark the reminder done.", De: "Wenn nichts mehr aussteht, erledige die Erinnerung.", Vi: "Nếu không còn gì cần làm, hãy đánh dấu lời nhắc là xong."},
+	RepliedMarkDone:  langcopy.Phrase{En: "If nothing more is owed, mark the reminder done.", De: "Wenn nichts mehr aussteht, erledige die Erinnerung.", Vi: "Nếu không cần làm gì thêm, bấm Xong để đóng lời nhắc."},
 	RepliedOpen:      langcopy.Phrase{En: "The request is still open.", De: "Die Anfrage ist noch offen.", Vi: "Yêu cầu vẫn đang mở."},
 	RepliedAsked:     langcopy.Phrase{En: "Still asked: %s", De: "Noch offen: %s", Vi: "Vẫn còn được hỏi: %s"},
 	Request:          langcopy.Phrase{En: "Request: %s", De: "Anfrage: %s", Vi: "Yêu cầu: %s"},
@@ -109,8 +107,6 @@ var statusWords = struct {
 	NoContactNext:    langcopy.Phrase{En: "No exchange is shown in this deal’s recent history. Agree the next step.", De: "Im jüngsten Verlauf dieses Deals ist kein Austausch erfasst. Nächsten Schritt vereinbaren.", Vi: "Chưa có trao đổi nào được hiển thị trong lịch sử gần đây của deal này. Thống nhất bước tiếp theo."},
 	QuietNext:        langcopy.Phrase{En: "The last recorded exchange on this deal was %s. No meeting is recorded. Agree the next step.", De: "Der letzte erfasste Austausch zu diesem Deal war %s. Es ist keine Besprechung erfasst. Nächsten Schritt vereinbaren.", Vi: "Trao đổi gần nhất được ghi nhận trong deal này là %s. Chưa ghi nhận cuộc họp nào. Thống nhất bước tiếp theo."},
 	LastEvidence:     langcopy.Phrase{En: "Last recorded exchange on this deal: %s", De: "Letzter erfasster Austausch zu diesem Deal: %s", Vi: "Trao đổi gần nhất được ghi nhận trong deal này: %s"},
-	FollowUp:         langcopy.Phrase{En: "A meeting is recorded %s and no later outgoing message is recorded. Draft a follow-up.", De: "Die Besprechung ist für %s erfasst. Seitdem ist keine ausgehende Nachricht erfasst. Entwirf eine Rückmeldung.", Vi: "Cuộc họp được ghi nhận %s và chưa ghi nhận thư gửi đi sau đó. Soạn thư phản hồi."},
-	Met:              langcopy.Phrase{En: "Met: %s", De: "Besprechung: %s", Vi: "Đã họp: %s"},
 	Today:            langcopy.Phrase{En: "today", De: "heute", Vi: "hôm nay"},
 	Tomorrow:         langcopy.Phrase{En: "tomorrow", De: "morgen", Vi: "ngày mai"},
 	Yesterday:        langcopy.Phrase{En: "yesterday", De: "gestern", Vi: "hôm qua"},

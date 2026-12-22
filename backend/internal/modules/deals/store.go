@@ -96,6 +96,7 @@ type InstallationValue func(context.Context, pgx.Tx) (string, error)
 // constructor with four bare functions in a row invites a swapped pair that
 // still compiles — currency and zone are both strings.
 type Installation struct {
+	ReconcileRequests func(context.Context, pgx.Tx, ids.DealID, bool, time.Time) error
 	// Name is the installation's own settings name — the fallback an offer
 	// issues under while nobody has confirmed a legal one.
 	Name InstallationValue
@@ -215,6 +216,11 @@ func (i Installation) orRefusing() Installation {
 	}
 	if i.StartDeliveryForWonDeal == nil {
 		i.StartDeliveryForWonDeal = refusingStartDelivery()
+	}
+	if i.ReconcileRequests == nil {
+		i.ReconcileRequests = func(context.Context, pgx.Tx, ids.DealID, bool, time.Time) error {
+			return errors.New("deals: inject ReconcileRequests through installseam.Deals()")
+		}
 	}
 	if i.MergeReach == nil {
 		i.MergeReach = func() (sweepreach.Set, error) {

@@ -55,78 +55,77 @@ var declaredWithoutFamily = []string{writesNoTask, writesCallerSource, writesFor
 
 // taskSourceWriters is each writer's declaration, keyed by file:function.
 var taskSourceWriters = map[string][]string{
-	"modules/activities/businesschatwork.go:openBusinessChatTask":          {provenance.BusinessReplyTaskSource},
-	"compose/assurancebundletask.go:mintBundleTask":                        {provenance.AssuranceTaskSource},
-	"compose/decisionseam.go:Record":                                       {provenance.AnalyticsDecisionSource},
-	"compose/leadsla.go:Plan":                                              {provenance.LeadSLATaskSource},
-	"compose/requesttask/requesttask.go:OpenRequestTaskTx":                 {provenance.PrivacyRequestTaskSource},
-	"compose/commitmenttask.go:writeCommitmentTask":                        {provenance.CommitmentTaskSource},
-	"compose/leadsla.go:Apply":                                             {provenance.LeadSLATaskSource},
-	"compose/reconcile.go:followUpTaskInput":                               {provenance.OvernightReconcileSource},
-	"compose/reconcile.go:followUpConfirmEffect":                           {provenance.OvernightReconcileSource},
-	"modules/activities/requesttask.go:emailRequestTaskInput":              {provenance.EmailRequestSource},
-	"modules/automation/taskeffect.go:taskCreateEffectFor":                 provenance.EngineTaskSources(),
-	"compose/csvactivityfields.go:activityCreateFrom":                      {writesCallerSource},
-	"modules/activities/mapping.go:logActivityInput":                       {writesCallerSource},
-	"modules/capture/sinkactivity.go:capturedActivityInsert":               {writesCallerSource},
-	"modules/activities/activityinsert.go:insertLoggedActivityRow":         {writesForItsCaller},
-	"modules/activities/activityinitialaudience.go:recordInitialActivity":  {writesForItsCaller},
-	"modules/activities/activity.go:activityCapturedPayload":               {writesForItsCaller},
-	"modules/activities/followuptask.go:preparePatchedTaskSource":          {writesForItsCaller},
-	"compose/csvcontactfields.go:contactCreateFrom":                        {writesNoTask},
-	"modules/contacts/handlers_company.go:ListCompanies":                   {writesNoTask},
-	"modules/deals/handlers_deal.go:ListDeals":                             {writesNoTask},
-	"compose/dealroomtimeline.go:write":                                    {writesNoTask},
-	"compose/chatsync/summary.go:fileNote":                                 {writesNoTask},
-	"compose/jobs_dealbackfill.go:recordOfferedBack":                       {writesNoTask},
-	"compose/dealcloselost.go:recordOnTimeline":                            {writesNoTask},
-	"compose/dealscoutopen.go:recordOnTimeline":                            {writesNoTask},
-	"compose/dealscoutrevive.go:recordRevivalOnTimeline":                   {writesNoTask},
-	"compose/dealverdictjudge.go:recordOnTimeline":                         {writesNoTask},
-	"compose/webformlead/webformlead.go:land":                              {writesNoTask},
-	"platform/database/storekit/sourcechanges.go:auditSourceChange":        {writesNoTask},
-	"platform/database/storekit/sourcechanges.go:sourceImage":              {writesNoTask},
-	"platform/database/storekit/sourceevents.go:emitSourceChange":          {writesNoTask},
-	"platform/database/storekit/sourceevents.go:stageSourceChange":         {writesNoTask},
-	"compose/assurancebundletask.go:writeBundleTask":                       {provenance.AssuranceTaskSource},
-	"compose/leadworktasks.go:repliedTaskInput":                            {provenance.LeadRepliedSource},
-	"modules/activities/scheduling_firstmeeting.go:fileFirstMeetingPrepTx": {provenance.FirstMeetingPrepSource},
-	"modules/activities/holderreview.go:holderReviewTaskInput":             {provenance.HolderReviewTaskSource},
-	"modules/activities/holderreview.go:OpenHolderReviewTx":                {provenance.HolderReviewTaskSource},
-	"compose/leadworktasks.go:arrivalTaskInput":                            {provenance.LeadForContactSource},
-	"compose/leadworktasks.go:logTaskOrUnassignedTx":                       {writesForItsCaller},
-	"modules/activities/emailrequesttasks.go:captureEmailRequest":          {provenance.EmailRequestSource},
-	"modules/activities/requesttask.go:takeEmailRequest":                   {provenance.EmailRequestSource},
-	"compose/bulkrecordverbs.go:applyTask":                                 {writesHumanTask},
-	"compose/partnersteps/partnersteps.go:WriteTx":                         {writesHumanTask},
-	"modules/activities/handlers_activity.go:LogActivity":                  {writesHumanTask},
-	"modules/activities/handlers_task.go:CreateTask":                       {writesHumanTask},
-	"modules/activities/handlers_task.go:TaskInputFrom":                    {writesHumanTask},
-	"compose/homeoutcome/write.go:createTask":                              {writesHumanTask},
-	"compose/homeoutcome/write.go:logCall":                                 {writesNoTask},
-	"modules/activities/recommendation.go:checkTaskRecommendation":         {provenance.AcceptedRecommendationSource},
-	"compose/taskrecommendationseam.go:taskRecommendationFrom":             {writesHumanTask},
-	"modules/activities/requesttask.go:emailRequestTask":                   {provenance.EmailRequestSource},
-	"modules/activities/transcriptrequest.go:FileTranscriptRequestTx":      {provenance.EmailRequestSource},
-	"compose/csvactivitywriter.go:createActivity":                          {writesCallerSource},
-	"compose/extcore.go:Create":                                            {writesCallerSource},
-	"modules/activities/provider.go:Create":                                {writesCallerSource},
-	"modules/activities/activity.go:logActivityAndReadTranscript":          {writesForItsCaller},
-	"modules/activities/channelreply.go:stageChannelReplyTx":               {writesNoTask},
-	"modules/activities/dealfiling.go:fileUpdatedActivity":                 {writesCallerSource},
-	"modules/activities/sendcore.go:SendPreparedTx":                        {writesNoTask},
-	"compose/controllermail.go:QueueConfirmationTx":                        {writesNoTask},
-	"compose/extractionaccept.go:auditAcceptedFieldsTx":                    {writesNoTask},
-	"modules/activities/chatcapture.go:writeChatActivity":                  {writesNoTask},
-	"modules/activities/channelsend.go:activity":                           {writesNoTask},
-	"modules/activities/extraction.go:RequestAttachmentAccess":             {writesNoTask},
-	"modules/activities/reviewresponse.go:WriteOutcomeReviewTx":            {writesNoTask},
-	"modules/activities/scheduling_invitation.go:insertInvitation":         {writesNoTask},
-	"modules/activities/scheduling_proposal.go:CreateProposal":             {writesNoTask},
-	"modules/activities/outboundmessage.go:activity":                       {writesNoTask},
-	"modules/activities/meetingnotesrepair.go:connectMeetingNotesTx":       {writesNoTask},
-	"modules/activities/meetingnotes.go:LandMeetingNotesTx":                {writesNoTask},
-	"modules/activities/meetingnotesmail.go:LandMeetingNotesMailTx":        {writesNoTask},
+	"modules/activities/businesschatwork.go:openBusinessChatTask":         {provenance.BusinessReplyTaskSource},
+	"compose/assurancebundletask.go:mintBundleTask":                       {provenance.AssuranceTaskSource},
+	"compose/decisionseam.go:Record":                                      {provenance.AnalyticsDecisionSource},
+	"compose/leadsla.go:Plan":                                             {provenance.LeadSLATaskSource},
+	"compose/requesttask/requesttask.go:OpenRequestTaskTx":                {provenance.PrivacyRequestTaskSource},
+	"compose/commitmenttask.go:writeCommitmentTask":                       {provenance.CommitmentTaskSource},
+	"compose/leadsla.go:Apply":                                            {provenance.LeadSLATaskSource},
+	"compose/reconcile.go:followUpTaskInput":                              {provenance.OvernightReconcileSource},
+	"compose/reconcile.go:followUpConfirmEffect":                          {provenance.OvernightReconcileSource},
+	"modules/activities/requesttask.go:emailRequestTaskInput":             {provenance.EmailRequestSource},
+	"modules/automation/taskeffect.go:taskCreateEffectFor":                provenance.EngineTaskSources(),
+	"compose/csvactivityfields.go:activityCreateFrom":                     {writesCallerSource},
+	"modules/activities/mapping.go:logActivityInput":                      {writesCallerSource},
+	"modules/capture/sinkactivity.go:capturedActivityInsert":              {writesCallerSource},
+	"modules/activities/activityinsert.go:insertLoggedActivityRow":        {writesForItsCaller},
+	"modules/activities/activityinitialaudience.go:recordInitialActivity": {writesForItsCaller},
+	"modules/activities/activity.go:activityCapturedPayload":              {writesForItsCaller},
+	"modules/activities/followuptask.go:preparePatchedTaskSource":         {writesForItsCaller},
+	"compose/csvcontactfields.go:contactCreateFrom":                       {writesNoTask},
+	"modules/contacts/handlers_company.go:ListCompanies":                  {writesNoTask},
+	"modules/deals/handlers_deal.go:ListDeals":                            {writesNoTask},
+	"compose/dealroomtimeline.go:write":                                   {writesNoTask},
+	"compose/chatsync/summary.go:fileNote":                                {writesNoTask},
+	"compose/jobs_dealbackfill.go:recordOfferedBack":                      {writesNoTask},
+	"compose/dealcloselost.go:recordOnTimeline":                           {writesNoTask},
+	"compose/dealscoutopen.go:recordOnTimeline":                           {writesNoTask},
+	"compose/dealscoutrevive.go:recordRevivalOnTimeline":                  {writesNoTask},
+	"compose/dealverdictjudge.go:recordOnTimeline":                        {writesNoTask},
+	"compose/webformlead/webformlead.go:land":                             {writesNoTask},
+	"platform/database/storekit/sourcechanges.go:auditSourceChange":       {writesNoTask},
+	"platform/database/storekit/sourcechanges.go:sourceImage":             {writesNoTask},
+	"platform/database/storekit/sourceevents.go:emitSourceChange":         {writesNoTask},
+	"platform/database/storekit/sourceevents.go:stageSourceChange":        {writesNoTask},
+	"compose/assurancebundletask.go:writeBundleTask":                      {provenance.AssuranceTaskSource},
+	"compose/leadworktasks.go:repliedTaskInput":                           {provenance.LeadRepliedSource},
+	"modules/activities/holderreview.go:holderReviewTaskInput":            {provenance.HolderReviewTaskSource},
+	"modules/activities/holderreview.go:OpenHolderReviewTx":               {provenance.HolderReviewTaskSource},
+	"compose/leadworktasks.go:arrivalTaskInput":                           {provenance.LeadForContactSource},
+	"compose/leadworktasks.go:logTaskOrUnassignedTx":                      {writesForItsCaller},
+	"modules/activities/emailrequesttasks.go:captureEmailRequest":         {provenance.EmailRequestSource},
+	"modules/activities/requesttask.go:takeEmailRequest":                  {provenance.EmailRequestSource},
+	"compose/bulkrecordverbs.go:applyTask":                                {writesHumanTask},
+	"compose/partnersteps/partnersteps.go:WriteTx":                        {writesHumanTask},
+	"modules/activities/handlers_activity.go:LogActivity":                 {writesHumanTask},
+	"modules/activities/handlers_task.go:CreateTask":                      {writesHumanTask},
+	"modules/activities/handlers_task.go:TaskInputFrom":                   {writesHumanTask},
+	"compose/homeoutcome/write.go:createTask":                             {writesHumanTask},
+	"compose/homeoutcome/write.go:logCall":                                {writesNoTask},
+	"modules/activities/recommendation.go:checkTaskRecommendation":        {provenance.AcceptedRecommendationSource},
+	"compose/taskrecommendationseam.go:taskRecommendationFrom":            {writesHumanTask},
+	"modules/activities/requesttask.go:emailRequestTask":                  {provenance.EmailRequestSource},
+	"modules/activities/transcriptrequest.go:FileTranscriptRequestTx":     {provenance.EmailRequestSource},
+	"compose/csvactivitywriter.go:createActivity":                         {writesCallerSource},
+	"compose/extcore.go:Create":                                           {writesCallerSource},
+	"modules/activities/provider.go:Create":                               {writesCallerSource},
+	"modules/activities/activity.go:logActivityAndReadTranscript":         {writesForItsCaller},
+	"modules/activities/channelreply.go:stageChannelReplyTx":              {writesNoTask},
+	"modules/activities/dealfiling.go:fileUpdatedActivity":                {writesCallerSource},
+	"modules/activities/sendcore.go:SendPreparedTx":                       {writesNoTask},
+	"compose/controllermail.go:QueueConfirmationTx":                       {writesNoTask},
+	"compose/extractionaccept.go:auditAcceptedFieldsTx":                   {writesNoTask},
+	"modules/activities/chatcapture.go:writeChatActivity":                 {writesNoTask},
+	"modules/activities/channelsend.go:activity":                          {writesNoTask},
+	"modules/activities/extraction.go:RequestAttachmentAccess":            {writesNoTask},
+	"modules/activities/reviewresponse.go:WriteOutcomeReviewTx":           {writesNoTask},
+	"modules/activities/scheduling_invitation.go:insertInvitation":        {writesNoTask},
+	"modules/activities/scheduling_proposal.go:CreateProposal":            {writesNoTask},
+	"modules/activities/outboundmessage.go:activity":                      {writesNoTask},
+	"modules/activities/meetingnotesrepair.go:connectMeetingNotesTx":      {writesNoTask},
+	"modules/activities/meetingnotes.go:LandMeetingNotesTx":               {writesNoTask},
+	"modules/activities/meetingnotesmail.go:LandMeetingNotesMailTx":       {writesNoTask},
 }
 
 // openTaskReadersElsewhere is each reader of open tasks that does not apply
@@ -142,24 +141,28 @@ var openTaskReadersElsewhere = map[string]string{
 	"platform/auth/taskwritegrant.go:openAssignedTaskSQL":              "Asks who gave the caller the open tasks they hold, to widen what the caller may change on those records. It lists no work and answers no worklist.",
 	"modules/activities/dealactions.go:DealActionsBetweenTx":           "Lists tasks that were finished inside a window, never open ones, so the forecast movement can name the work done on a deal. It surfaces no open work.",
 	"modules/activities/systemtaskopen.go:lockOpenSystemTask":          "Finds the record's open task of one source, current or stale, so an arrival keeps or repoints it instead of filing a second. It surfaces no open work.",
+	"modules/activities/retiredwork.go:ReconcileDealRequestsTx":        "Undo reads completed reminders with a matching system close audit. The open work list excludes those by design.",
 	"modules/activities/duplicatesystemtasks.go:duplicateLeadTaskSQL":  "Duplicate repair compares all open source tasks, current or stale, to preserve one newest task per lead. It returns no worklist rows.",
 
 	"modules/activities/holderreview.go:OpenHolderReviewsOfDealsTx": "Lists the open review tasks of held deal mail, current or not, so the pass that keeps them true can settle the ones nothing calls for. It surfaces no work.",
 	"modules/activities/homesources.go:openHolderReviews":           "Names who a deal's hidden mail is waiting on, from the open review task. The task asks about one mail and ends with that mail, so no commitment evidence applies. It lists no work for the assignee.",
+	"modules/activities/holderreview.go:OpenHolderReviewTx":         "Finds the open question of one deal, conversation and holder, so new hidden mail joins it instead of opening a second. It lists no work.",
+	"modules/activities/holderreview.go:CompleteHolderReviewsTx":    "Closes the open questions of a conversation the holder answered, whatever their state. It surfaces no open work.",
+	"modules/activities/holderreview.go:HolderQuestionOpenTx":       "Asks whether the holder still has an open question about a deal's conversation, before a decline is accepted. It lists no work.",
+	"modules/activities/holderreview.go:AnsweredThroughTx":          "Reads the finished questions of one conversation to find the mail they covered. It reads no open task and surfaces no work.",
 	"modules/activities/holderreview.go:HolderReviewCounts":         "Counts the review tasks by state for the metrics page. It lists and assigns no work.",
 
-	"modules/activities/taskanswered.go:answeredTaskSQL":                  "The answered-task rule: completes every existing open task for the sender and addressed contact, including dormant automatic tasks. It creates and surfaces no open work.",
+	"modules/activities/taskanswered.go:completeGuardedReviewTx":          "A confirmed send closes the exact review the sender acted on, even if it has left the queue. It lists no open work.",
+	"modules/activities/taskcompletion.go:openAnswerTaskSQL":              "Evidence can resolve an existing task even after it leaves the queue. This query lists no work.",
 	"modules/activities/taskansweredbatch.go:CompleteAnsweredTasksTx":     "Pages the same rule over open contact tasks once, to close those stored mail already answered. It creates and surfaces no open work.",
 	"modules/activities/taskansweredbatch.go:CountAnsweredTaskCandidates": "Counts the open contact tasks the one-time batch will inspect, for its progress estimate. It surfaces no open work.",
-	"modules/activities/taskanswered.go:answerableTaskSQL":                "The task side the booking and chat doors share: the holder's open tasks a user made on the evidence's records, current or dormant. It creates and surfaces no open work.",
-	"modules/activities/taskbooked.go:answeredByLapsedMeetingSQL":         "Reopens only the tasks a meeting closed itself and no longer answers, found by their completion evidence. It surfaces no list.",
+	"modules/activities/taskbooked.go:answeredLastSQL":                    "Reopens only tasks a meeting or outbound message closed and no longer answers, found by their completion evidence. It surfaces no list.",
 	"modules/activities/taskbooked.go:CloseTaskAnsweredByMeetings":        "Finds the meetings on one new task's own contact or lead, then runs the answer rule for that task alone. It surfaces no list of tasks.",
 	"modules/activities/taskanswered.go:RecentTaskCompletions":            "Reads the tasks a mail, booking or chat completed, and the open tasks a chat moved, from audit evidence for Done for you. It assigns and lists no open work.",
 	"modules/activities/memberhandover.go:ConsolidateMemberTasksTx":       "moves every open task during an admitted identity merge, including tasks no longer current, so none can be left on a hidden account",
 	"compose/automaticworksql.go:automaticItemsSQL":                       "lists what Margince did, done or not, for Done for you; it reports work, it assigns none",
 	"modules/activities/bulkcomplete.go:LockTaskForBulkTx":                "locks one task a human chose to complete",
 	"modules/activities/attemptdefer.go:PlannedAttemptsWith":              "finds the next call attempt a seller planned, to move it to the day the buyer is back",
-	"modules/activities/attemptendreply.go:endAttemptsOnReply":            "finds the planned call attempt a buyer reply ends, after a call nobody answered",
 	"modules/activities/requestcheck.go:uncheckableReminders":             "annotates tasks the lane already chose; it surfaces no open work of its own",
 	"modules/activities/awaitingreply.go:promiseKeptSQL":                  "ends a follow-up reminder once its own mail's tasks are all done; any open one, current or not, keeps the reminder, and it surfaces no task",
 	"modules/activities/followuppromises.go:followUpPromisesSQL":          "names the reader's open tasks of a mail by id and due date only; the Worklist draws one only through the task lane's own read, which applies the clause",
@@ -189,7 +192,8 @@ var (
 
 // taskCensus is what one scan of a tree found.
 type taskCensus struct {
-	writers []string
+	writers           []string
+	completionWriters []string
 	// builders maps a function that makes an activity row, stamped or not, to
 	// what its body shows about that row. It is the denominator.
 	builders map[string]activityShape
@@ -355,6 +359,9 @@ func censusPackage(root string, consts packageConsts, files []*ast.File, names m
 		if facts.writes {
 			out.writers = append(out.writers, facts.key)
 		}
+		if facts.shape.changesDone {
+			out.completionWriters = append(out.completionWriters, facts.key)
+		}
 		if facts.shape.builds {
 			out.builders[facts.key] = facts.shape
 		}
@@ -504,6 +511,7 @@ func mintBotTask() activities.LogActivityInput {
 // makes. builds is found without the source stamp, so a writer that leaves
 // source_system out is still in the denominator.
 type activityShape struct {
+	changesDone bool
 	// builds: the function makes an activity row or a create-task action.
 	builds     bool
 	constructs bool
@@ -597,6 +605,9 @@ func (s *activityShape) field(key ast.Node, value ast.Expr, values taskValueRead
 // SQL inserts can carry a runtime kind, so a non-task declaration cannot hide one.
 func (s *activityShape) observeSQL(text string) {
 	for _, write := range sqlWrites(text) {
+		if write.table == "activity" && write.verb == "update" && (slices.Contains(write.cols, "is_done") || slices.Contains(write.cols, "done_at")) {
+			s.changesDone = true
+		}
 		if write.table == "activity" && write.verb == "insert" {
 			s.builds, s.task = true, true
 			s.stampsSQL = s.stampsSQL || slices.Contains(write.cols, "source_system")
@@ -725,4 +736,16 @@ func lastName(expr ast.Expr) string {
 // spelling, which is the same rule without the shared-mailbox step.
 func isCurrentTaskClause(name string) bool {
 	return name == "CurrentTaskClause" || name == "CurrentTaskClauseToLineOnly"
+}
+
+func TestTaskTransitionsUseTheActivityWriter(t *testing.T) {
+	t.Parallel()
+	const writer = "modules/activities/lifecycle.go:applyActivityPatch"
+	if found := internalTaskCensus(t).completionWriters; !slices.Equal(found, []string{writer}) {
+		t.Errorf("task state writers %v, want only %s", found, writer)
+	}
+	planted := scanTaskCensus(t, t.TempDir(), map[string]string{"modules/planted.go": "package planted\nfunc bypass() string {return `UPDATE activity AS a SET is_done=true WHERE id=1`}"})
+	if len(planted.completionWriters) != 1 {
+		t.Fatal("missed a direct task completion")
+	}
 }

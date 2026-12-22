@@ -122,8 +122,11 @@ it("offers no Undo after a cancel of a meeting an invitation held, though the sa
   const panel = await screen.findByRole("region", { name: "Past" });
 
   await user.click(
-    await within(panel).findByRole("button", { name: "Canceled" }),
+    await within(panel).findByRole("button", {
+      name: "More actions for Call m-1",
+    }),
   );
+  await user.click(await screen.findByRole("button", { name: "Canceled" }));
 
   expect(await screen.findByText(RECORDED)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
@@ -139,8 +142,11 @@ it("offers Undo after a cancel of a meeting no invitation held", async () => {
   const panel = await screen.findByRole("region", { name: "Past" });
 
   await user.click(
-    await within(panel).findByRole("button", { name: "Canceled" }),
+    await within(panel).findByRole("button", {
+      name: "More actions for Call m-1",
+    }),
   );
+  await user.click(await screen.findByRole("button", { name: "Canceled" }));
 
   expect(await screen.findByRole("button", { name: "Undo" })).toBeTruthy();
 });
@@ -156,12 +162,15 @@ it("keeps one meeting's next step when another meeting is answered after it", as
   const user = userEvent.setup();
   const panel = await screen.findByRole("region", { name: "Past" });
 
-  const [first, second] = await within(panel).findAllByRole("button", {
-    name: "No-show",
-  });
-  await user.click(first);
-  await within(panel).findAllByRole("button", { name: AFTER_NO_SHOW });
-  await user.click(second);
+  for (const id of ["m-1", "m-2"]) {
+    await user.click(
+      await within(panel).findByRole("button", {
+        name: `More actions for Call ${id}`,
+      }),
+    );
+    await user.click(await screen.findByRole("button", { name: "No-show" }));
+    await within(panel).findAllByRole("button", { name: AFTER_NO_SHOW });
+  }
 
   expect(
     await within(panel).findAllByRole("button", { name: AFTER_NO_SHOW }),

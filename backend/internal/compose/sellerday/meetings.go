@@ -10,24 +10,24 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/attention"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
 // A later invitation can put old mail in context. Its agenda and attendees
-// need not belong to this deal, so disclose only the date and missing outcome.
-func pendingMeetings(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, touches map[ids.UUID]activities.DealActivityList) (map[ids.UUID]crmcontracts.Activity, bool, error) {
+// need not belong to this deal, so disclose only the date as context.
+func contactCalendar(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, touches map[ids.UUID]activities.DealActivityList) (map[ids.UUID]crmcontracts.Activity, bool, error) {
 	if len(touches) == 0 {
 		return nil, false, nil
 	}
-	from := attention.OutcomeWindowStart(now, now.Location())
+	from := storekit.StartOfDay(now, now.Location()).In(now.Location()).AddDate(0, 0, -14)
 	rows, page, err := activities.ListActivitiesTx(ctx, tx, activities.ListActivitiesInput{
 		Kind: new(string(crmcontracts.ActivityKindMeeting)), OnMeetingOf: new(ids.From[ids.UserKind](reader)),
-		OccurredAfter: &from, OccurredBefore: &now, AwaitingOutcomeAsOf: &now, AsOf: &now,
+		OccurredAfter: &from, OccurredBefore: &now, WithOutsideParty: true, AsOf: &now,
 		DayDates: &activities.DayDates{From: occurredday.AnchorIn(from, now.Location()), Before: occurredday.AnchorIn(now, now.Location())},
 		Limit:    new(100), ReadableOnly: true, LinkedFactsOnly: true,
 	})
@@ -40,6 +40,9 @@ func pendingMeetings(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.T
 func contactMeetings(rows []crmcontracts.Activity, zone *time.Location) map[ids.UUID]crmcontracts.Activity {
 	byContact := make(map[ids.UUID]crmcontracts.Activity)
 	for _, row := range rows {
+		if row.MeetingStatus != nil && *row.MeetingStatus != crmcontracts.ActivityMeetingStatusBooked && *row.MeetingStatus != crmcontracts.ActivityMeetingStatusHeld {
+			continue
+		}
 		if row.Links == nil || len(*row.Links) != 1 || row.ContentState != nil && *row.ContentState == crmcontracts.ActivityContentStateWithheld {
 			continue
 		}
@@ -95,7 +98,7 @@ func addLaterMeeting(in *homereview.Input, f *homereview.Fact, touches []crmcont
 			return
 		}
 		when := occurredday.When(entry)
-		f.Summary += fmt.Sprintf("\nLater calendar entry with sender of %s on %s (meeting %s). Outcome unknown, deal link unconfirmed.", a.Id, when, m.Id)
+		f.Summary += fmt.Sprintf("\nLater calendar entry with sender of %s on %s. Context only, attendance and deal link unconfirmed.", a.Id, when)
 		in.Subjects.Contacts = append(in.Subjects.Contacts, contact)
 		in.Subjects.Activities = append(in.Subjects.Activities, ids.UUID(m.Id))
 		return

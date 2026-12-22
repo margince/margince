@@ -48,13 +48,17 @@ func (s Sides) Direction() Direction {
 	return DirectionNone
 }
 
+func inboundSQL(activity string) string {
+	return activity + ".direction = 'inbound'"
+}
+
 // TheyWroteSQL admits a message the contact sent us; a colleague's reply on
 // their thread is not theirs. Older mail that lost its `from` row keeps the
 // sender as its counterparty when that address proves the contact. A message
 // stored with no direction is theirs when its sender is unambiguously them.
 // contact is a SQL expression.
 func TheyWroteSQL(contact, activity string) string {
-	return "((" + activity + ".direction = 'inbound' AND (" + SenderSQL(contact, activity) + " OR " +
+	return "((" + inboundSQL(activity) + " AND (" + SenderSQL(contact, activity) + " OR " +
 		fmt.Sprintf(senderlessCounterpartySQL, activity, AddressProvesSQL(contact, activity+".counterparty_email")) + ")) OR " +
 		fmt.Sprintf(directionlessSenderSQL, contact, activity, ParticipantNamesSQL(contact, "df")) + ")"
 }

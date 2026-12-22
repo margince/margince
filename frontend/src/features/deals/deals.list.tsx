@@ -16,6 +16,7 @@ import {
   EmptyCreateLink,
   mineEmptyLine,
   ownerColumnUnlessOneOwner,
+  recordListOrder,
 } from "../../components/recordlist";
 import { RefusedFiltersNote } from "../../components/refusedfiltersnote";
 import { ErrorLine } from "../../design-system/errorline";
@@ -54,7 +55,11 @@ import {
   type PendingAdvance,
 } from "./deal360/confirmadvance";
 import { useAdvanceDeal } from "./dealadvance";
-import { narrows, useHomeNarrow } from "./dealboard.homefilter";
+import {
+  narrows,
+  useHomeCutFilters,
+  useHomeNarrow,
+} from "./dealboard.homefilter";
 import type { StageColumnRead } from "./dealboard.queries";
 import type { Deal, Stage } from "./deals";
 import {
@@ -163,6 +168,7 @@ export function DealsScreen({
     totalsWithheldBecause(dealFilters) ??
     totalsRefusedBecause(stageTotalsQuery.data);
   const homeNarrow = useHomeNarrow().narrow;
+  const homeCuts = useHomeCutFilters(t, view === "board");
   const [pending, setPending] = useState<PendingAdvance | null>(null);
   // The deal that just closed, while the review is on offer for it. Separate
   // from `pending`, which is the question before the close; this is the offer
@@ -172,7 +178,9 @@ export function DealsScreen({
 
   const advance = useAdvanceDeal();
 
-  const stageName = new Map(stages.map((stage) => [stage.id, stage.name]));
+  const stageLabels = pipelinesQuery.isPending
+    ? undefined
+    : new Map(stages.map((stage) => [stage.id, stage]));
   // Cleared after any bulk run except for the rows that refused, since every
   // other row's version has moved.
   const chosen = useRowSelection({
@@ -278,11 +286,12 @@ export function DealsScreen({
         title={pageName}
         state={listState}
         unit="deals.unit"
+        order={recordListOrder(t)}
         columns={dealColumns(
           t,
           locale,
           readerZone,
-          stageName,
+          stageLabels,
           ownerColumnUnlessOneOwner<Deal>(t, listState, viewerId),
         )}
         rowKey={(deal) => deal.id}
@@ -319,6 +328,7 @@ export function DealsScreen({
         chips={surfaceChips}
         quickFilters={DEAL_QUICK_FILTERS}
         filterGroups={DEAL_FILTER_GROUPS}
+        filterDrawer={{ pinned: ["owner"], own: homeCuts }}
         views={dealViews(viewerId)}
         {...dealsEmptyWords({
           t,

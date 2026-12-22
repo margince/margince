@@ -95,7 +95,7 @@ MINIO_PORT ?= 29000
 
 .PHONY: gate-timings preflight
 .PHONY: repeat-changed-tests test-repeat-changed-tests
-.PHONY: help help-all install dev-fresh prod prod-stop check check-config check-all check-backend check-root-gates check-release check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-lane-generators check-q check-go check-gates check-fe test-gate-slot dev dev-stop dev-sweep dev-snapshot dev-restore dev-logs dev-tunnel test-dev-tunnel infra-up seed-dev seed-analytics verify-boot frontend-check frontend-e2e bench-mobile bench-mobile-check bench-home home-budget test-home-budget-compare e2e-company e2e-brief e2e-llm e2e-llm-guards e2e-llm-report fe-install fe-typecheck fe-typecheck-composed fe-lint fe-compiler-lint fe-build fe-preview fe-format fe-test fe-test-ext fe-ds-gates fe-drift fe-unit fe-census fe-unit-merge fe-clock-drift backend-clock-drift fe-edge-padding fe-quality fe-bundle fe-storybook ds-purity font-lock icon-lint ds-spacing ds-spacing-roles space-tokens native-controls ext-imports action-rows storybook fe-uat fe-plays craft-static craft-review test-craft-review craft-residue craft-prose check-craft-doc test-craft-pin test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-ci-test-budget test-merge-verdict test-review-coverage test-laneorder test-fetch-integration-timing test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage secret-scan test-secret-scan test-sbom-sign release-sign test-sbom-census embedded-binary-licenses test-embedded-binary-licenses test-dev-dsn test-dev-env-local test-testdb-redis test-lane-timeout-report test-dev-isolation test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard test-api-entrypoint check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity make-target-parity test-make-target-parity check-ext-migrations check-extension-modules go-work-sum contract-breaking-check messaging-rules-drift policy-refresh contract-frontend-drift test-contract-frontend-drift migration-versions test-migration-versions style-baseline-shrinks test-style-baseline-shrinks test-lanes env-reads gofmt lint-modules go-file-length fe-file-length test-fe-file-length test-budget test-input-census test-input-census-judge test-strict-lint-packages test-test-budget comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-check-lane-end test-slow-statements test-phase-timer comment-stats comment-stats-pin slop-trend rls-store-path no-jurisdiction test-no-jurisdiction pkg-freeze test-pkg-freeze test-release-tag-version test-release-dist-version test-release-license-stamped test-release-policy-sources-fresh test-release-version-file test-build-revision test-release-tag-on-main test-release-tag-go-proxy test-release-notes test-release-bundle test-release-compose test-release-version-stamped test-closing-declaration test-ci-change-base test-release-patch-base test-release-changelog docs-describing test-docs-describing test-dev-postgres-container test-e2e-llm-check hooks sbom sbom-normalize sbom-supplement sbom-parity sbom-census sbom-validate sbom-sign release-sign sbom-check sbom-gate e2e-secondary
+.PHONY: help help-all install dev-fresh prod prod-stop check check-config check-all check-backend check-root-gates check-release check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-lane-generators check-q check-go check-gates check-fe test-gate-slot dev dev-stop dev-sweep dev-snapshot dev-restore dev-logs dev-tunnel test-dev-tunnel infra-up seed-dev seed-analytics verify-boot frontend-check frontend-e2e test-offer-browser bench-mobile bench-mobile-check bench-home home-budget test-home-budget-compare e2e-company e2e-brief e2e-llm e2e-llm-guards e2e-llm-report fe-install fe-typecheck fe-typecheck-composed fe-lint fe-compiler-lint fe-build fe-preview fe-format fe-test fe-test-ext fe-ds-gates fe-drift fe-unit fe-census fe-unit-merge fe-clock-drift backend-clock-drift fe-edge-padding fe-quality fe-bundle fe-storybook ds-purity font-lock icon-lint ds-spacing ds-spacing-roles space-tokens native-controls ext-imports action-rows storybook fe-uat fe-plays craft-static craft-review test-craft-review craft-residue craft-prose check-craft-doc test-craft-pin test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-ci-test-budget test-merge-verdict test-review-coverage test-laneorder test-fetch-integration-timing test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage secret-scan test-secret-scan test-sbom-sign release-sign test-sbom-census embedded-binary-licenses test-embedded-binary-licenses test-dev-dsn test-dev-env-local test-testdb-redis test-lane-timeout-report test-dev-isolation test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard test-api-entrypoint check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity make-target-parity test-make-target-parity check-ext-migrations check-extension-modules go-work-sum contract-breaking-check messaging-rules-drift policy-refresh contract-frontend-drift test-contract-frontend-drift migration-versions test-migration-versions style-baseline-shrinks test-style-baseline-shrinks test-lanes env-reads gofmt lint-modules go-file-length fe-file-length test-fe-file-length test-budget test-input-census test-input-census-judge test-strict-lint-packages test-test-budget comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-check-lane-end test-slow-statements test-phase-timer comment-stats comment-stats-pin slop-trend rls-store-path no-jurisdiction test-no-jurisdiction pkg-freeze test-pkg-freeze test-release-tag-version test-release-dist-version test-release-license-stamped test-release-policy-sources-fresh test-release-version-file test-build-revision test-release-tag-on-main test-release-tag-go-proxy test-release-notes test-release-bundle test-release-compose test-release-version-stamped test-closing-declaration test-ci-change-base test-release-patch-base test-release-changelog docs-describing test-docs-describing test-dev-postgres-container test-e2e-llm-check hooks sbom sbom-normalize sbom-supplement sbom-parity sbom-census sbom-validate sbom-sign release-sign sbom-check sbom-gate e2e-secondary
 # Bare `make` lists every command instead of running the first target.
 .DEFAULT_GOAL := help
 
@@ -463,6 +463,9 @@ check-fe: fe-typecheck-composed
 	@bash scripts/phase-timer.sh stop
 	@[ -n "$$PHASE_TIMER_OWNED" ] || bash scripts/phase-timer.sh report
 
+## The app's type-checked program outgrows the 4 GB heap Node gives by default.
+FE_HEAP = NODE_OPTIONS="$${NODE_OPTIONS:-} --max-old-space-size=6144"
+
 ## fe-lint — Biome lint the frontend.
 fe-lint:
 	cd frontend && pnpm install --frozen-lockfile && pnpm lint
@@ -472,7 +475,7 @@ fe-compiler-lint:
 	cd frontend && pnpm install --frozen-lockfile && pnpm lint:compiler
 ## fe-build — production build of the web app.
 fe-build:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm build
 ## fe-preview — preview the production build.
 fe-preview:
 	cd frontend && pnpm preview
@@ -764,7 +767,7 @@ fe-unit:
 ## default. A thread past its heap dies as "Worker exited unexpectedly", naming no rule.
 fe-census:
 	cd frontend && pnpm install --frozen-lockfile && \
-		NODE_OPTIONS="$${NODE_OPTIONS:-} --max-old-space-size=6144" pnpm exec vitest run \
+		$(FE_HEAP) pnpm exec vitest run \
 		-c vitest.census.config.ts
 
 ## fe-unit-merge — one measurement out of the shards' blob reports. CI only:
@@ -867,7 +870,7 @@ fe-install:
 ## fe-typecheck — TypeScript typecheck of the frontend (tsc project build, no
 ## app build). A scope-aware per-task gate for FE-only work.
 fe-typecheck:
-	cd frontend && pnpm install --frozen-lockfile && pnpm exec tsc -b
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm exec tsc -b
 
 ## fe-typecheck-composed — the COMPOSED frontend lane (ADR-0120): typecheck the
 ## same sources against the generated registry under build/composition/frontend/
@@ -937,6 +940,10 @@ fe-typecheck-composed: composition
 frontend-e2e:
 	cd frontend && pnpm install --frozen-lockfile && pnpm e2e $(E2E_ARGS)
 
+## test-offer-browser — follow a proposal from the overnight job into the composer.
+test-offer-browser: fe-build
+	IT_TAGS=integration,browser $(MAKE) test-it DIR=backend/internal/compose/integration RUN=TestBrowserFollowsTheReconciledProposal
+
 ## e2e-secondary — the `@smoke` end-to-end tests in WebKit and Firefox, on
 ## Playwright's own engine builds. The daily `fe-secondary-browsers` job in
 ## scheduled.yml runs it; pull requests stay on Chromium. Needs the engines
@@ -955,7 +962,7 @@ e2e-secondary:
 ## construction.
 BENCH_RENDER ?= 1
 bench-mobile:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build && \
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm build && \
 		MARGINCE_BENCH_MOBILE=1 MARGINCE_BENCH_RECORD=1 pnpm exec playwright test
 	@if [ -n "$(BENCH_RENDER)" ]; then $(MAKE) --no-print-directory perfdoc; fi
 
@@ -967,7 +974,7 @@ bench-mobile:
 ## the mobile switch are cleared, so it always measures the build it made.
 bench-home:
 	@test -n "$(BENCH_API_PORT)" || { echo "bench-home: set BENCH_API_PORT to the api port of a running stack"; exit 2; }
-	cd frontend && pnpm install --frozen-lockfile && pnpm build && \
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm build && \
 		env -u BASE_URL -u MARGINCE_BENCH_MOBILE MARGINCE_BENCH_HOME=1 BACKEND_PORT=$(BENCH_API_PORT) \
 		pnpm exec playwright test
 
@@ -998,7 +1005,7 @@ test-home-budget-compare:
 ## perfdoc is not run here either. It re-renders the published page from the
 ## COMMITTED records, so a run that recorded nothing has nothing to re-render.
 bench-mobile-check:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build && \
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm build && \
 		MARGINCE_BENCH_MOBILE=1 MARGINCE_BENCH_RECORD= pnpm exec playwright test
 
 ## e2e-company — the company record page against the V2 mockups in
@@ -1646,6 +1653,7 @@ test-lanes:
 ## it read every file and when its comment stripper read none of them — an awk
 ## program that failed to load printed exactly the same line as a clean tree.
 	@bash ./scripts/check-test-lanes.test.sh
+	@bash ./scripts/test-memory.test.sh
 
 .PHONY: test-census-changed-packages
 test-census-changed-packages:

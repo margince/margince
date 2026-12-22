@@ -48,7 +48,7 @@ func TestCallerCancellationDoesNotReplaceTheProvidersLastOutcome(t *testing.T) {
 
 // rungHealthBoundTo is rungHealthAfter with each tier in bound serving the
 // model bound names.
-func rungHealthBoundTo(t *testing.T, bound map[Tier]ModelRef, logicalCalls ...[]Call) map[string]RungHealth {
+func rungHealthBoundTo(t *testing.T, bound map[Tier][]ModelRef, logicalCalls ...[]Call) map[string]RungHealth {
 	t.Helper()
 	env := setupRateStore(t)
 	ws, ctx := env.seedWorkspace(context.Background(), t)
@@ -202,9 +202,9 @@ func madeBy(tier Tier, provider, modelID, sentinel string) []Call {
 // would send an admin to replace a model that works.
 func TestRungHealthDropsTheAttemptsOfTheModelATierWasBoundToBefore(t *testing.T) {
 	t.Parallel()
-	bound := map[Tier]ModelRef{
-		TierPremium:   {Provider: "gemini", Model: "gemini-3.5-flash"},
-		TierEmbedLane: {Provider: "gemini", Model: "text-embedding-005"},
+	bound := map[Tier][]ModelRef{
+		TierPremium:   {{Provider: "gemini", Model: "gemini-3.5-flash"}},
+		TierEmbedLane: {{Provider: "gemini", Model: "text-embedding-005"}},
 	}
 	rungs := rungHealthBoundTo(t, bound,
 		madeBy(TierPremium, "openai_compatible", "gpt-5.4-mini", "provider_error"),
@@ -222,9 +222,9 @@ func TestRungHealthDropsTheAttemptsOfTheModelATierWasBoundToBefore(t *testing.T)
 // A tier the binding does not name keeps every attempt it made.
 func TestRungHealthKeepsTheAttemptsOfTheModelATierIsBoundToNow(t *testing.T) {
 	t.Parallel()
-	bound := map[Tier]ModelRef{
-		TierPremium:    {Provider: "gemini", Model: "gemini-3.5-flash"},
-		TierCheapCloud: {Provider: "test", Model: "test-model"},
+	bound := map[Tier][]ModelRef{
+		TierPremium:    {{Provider: "gemini", Model: "gemini-3.5-flash"}},
+		TierCheapCloud: {{Provider: "test", Model: "test-model"}},
 	}
 	rungs := rungHealthBoundTo(t, bound,
 		madeBy(TierPremium, "openai_compatible", "gpt-5.4-mini", "provider_error"),
@@ -248,9 +248,9 @@ func TestRungHealthKeepsTheAttemptsOfTheModelATierIsBoundToNow(t *testing.T) {
 
 func TestLastAnswerCountsOnlyABoundModelThatStillAnswers(t *testing.T) {
 	t.Parallel()
-	bound := map[Tier]ModelRef{
-		TierPremium:    {Provider: "gemini", Model: "gemini-3.5-flash"},
-		TierCheapCloud: {Provider: "test", Model: "test-model"},
+	bound := map[Tier][]ModelRef{
+		TierPremium:    {{Provider: "gemini", Model: "gemini-3.5-flash"}},
+		TierCheapCloud: {{Provider: "test", Model: "test-model"}},
 	}
 	for name, tc := range map[string]struct {
 		calls    [][]Call
@@ -289,7 +289,7 @@ func TestLastAnswerCountsOnlyABoundModelThatStillAnswers(t *testing.T) {
 			if last.IsZero() == tc.answered {
 				t.Fatalf("last answer = %v, want answered=%v", last, tc.answered)
 			}
-			handlers := Handlers{meter: meter}.WithBoundModels(func() map[Tier]ModelRef { return bound })
+			handlers := Handlers{meter: meter}.WithBoundModels(func() map[Tier][]ModelRef { return bound })
 			source := crmcontracts.HealthSource{Code: "providers_unobserved", Condition: crmcontracts.HealthSourceConditionUnknown}
 			if err := handlers.PassIfAnswered(diagnosticsReader(ws), &source); err != nil {
 				t.Fatal(err)
@@ -299,5 +299,28 @@ func TestLastAnswerCountsOnlyABoundModelThatStillAnswers(t *testing.T) {
 				t.Fatalf("source = %+v, want passed=%v", source, tc.answered)
 			}
 		})
+	}
+}
+
+func TestHealthCountsEachMailHalfOnItsOwnLane(t *testing.T) {
+	t.Parallel()
+	cfg := mailRoutingFixture(t)
+	router, err := NewLocalRouter(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bound := Handlers{}.WithTaskRouter(router).boundModels()
+	shared := cfg.Tiers[TierPremium]
+	rows := rungHealthBoundTo(t, bound,
+		madeBy(TierPremium, shared.Provider, shared.Model, ""),
+		madeBy(TierPremium, providerGemini, "retired", "provider_error"),
+		madeBy(TierCheapCloud, providerGemini, gemini38Flash, ""),
+		madeBy(TierDecidePremiumLane, providerGeminiDecision, geminiDecisionTwo, ""),
+	)
+	if premium := rows[string(TierPremium)]; premium.Calls != 1 || premium.Failures != 0 || !premium.Healthy() {
+		t.Fatalf("the Premium tier counts only its own current model, got %+v", premium)
+	}
+	if rows[string(TierCheapCloud)].Calls != 1 || rows[string(TierDecidePremiumLane)].Calls != 1 {
+		t.Fatalf("each mail half counts on its own lane, got %+v", rows)
 	}
 }

@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package homereview
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
+)
+
+// Lead advice written after a tool read of a mail depends on that mail. A later
+// review that reuses the advice must not show it once the mail is out of sight.
+func TestReusedLeadAdviceStaysHiddenOnceTheMailItReadIsNarrowed(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	lead, mail := ids.NewV7(), ids.NewV7()
+	leadFact := Fact{ID: "lead:" + lead.String(), Kind: leadKind, Record: lead.String(), Summary: "Casey Lane (manual) status new; first reply pending false"}
+	mailFact := Fact{
+		ID: "sent:" + mail.String(), Kind: sentKind, Owner: "me", Record: mail.String(), Summary: "sent by me to Casey; no reply visible: Rollout",
+		Entries: []Entry{{Record: mail.String(), Head: "sent", Text: "Attached is the quote for the rollout."}},
+	}
+
+	first := Input{
+		Reader: "rep", Day: start.Format(time.DateOnly), Revision: "1", Facts: []Fact{leadFact, mailFact},
+		Subjects: &model.Subjects{Leads: []ids.UUID{lead}, Activities: []ids.UUID{mail}},
+	}
+	run1, err := Prepare(first, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := run1.Include("activity", mail.String()); err != nil {
+		t.Fatal(err)
+	}
+	run1.Observation(json.RawMessage(fmt.Sprintf(`{"record_type":"activity","id":%q}`, mail)), json.RawMessage(`{"body":"Casey needs 40 seats by Friday."}`))
+	if len(run1.Reads) != 1 {
+		t.Fatalf("the tool read of the mail left no proof: %+v", run1.Reads)
+	}
+	leadRef, mailRef := factLabel(t, run1, leadKind), factLabel(t, run1, sentKind)
+	written, err := run1.Accept(json.RawMessage(fmt.Sprintf(`{"first":%q,"decisions":[
+		{"id":%q,"action":"check","why":"Confirm the 40 seats Casey needs by Friday.","review":"","lead_intent":"prospect"},
+		{"id":%q,"action":"routine","why":"Wait for the reply.","review":""}]}`, leadRef, leadRef, mailRef)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	written.UsedTools, written.Reads = true, run1.Reads
+
+	second := Input{
+		Reader: "rep", Day: first.Day, Revision: "2", Facts: []Fact{leadFact},
+		Subjects: &model.Subjects{Leads: []ids.UUID{lead}}, Prior: &written,
+	}
+	for _, proofs := range [][]ReadProof{nil, {run1.Reads[0], run1.Reads[0]}} {
+		prior := written
+		prior.Reads = proofs
+		next := second
+		next.Prior = &prior
+		fresh, err := Prepare(next, start.Add(time.Hour))
+		if err != nil || !fresh.NeedsModel() {
+			t.Fatalf("carried forward a lead without room to prove every read: %v", err)
+		}
+	}
+	unverified, err := Prepare(second, start.Add(time.Hour))
+	if err != nil || !unverified.NeedsModel() {
+		t.Fatalf("reused advice without verifying its mail: %v", err)
+	}
+	verified := second.VerifyLeadReads(t.Context(), start.Add(time.Hour), func(context.Context, time.Time, Input) func([]ReadProof) bool {
+		return func(reads []ReadProof) bool { return len(reads) == 1 && reads[0] == run1.Reads[0] }
+	})
+	run2, err := Prepare(verified, start.Add(time.Hour))
+	if err != nil || run2.NeedsModel() {
+		t.Fatalf("the unchanged lead was not reused: %v", err)
+	}
+	reused, err := run2.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
+	if err != nil || len(reused.Decisions) != 1 || reused.Decisions[0].Why != "Confirm the 40 seats Casey needs by Friday." {
+		t.Fatalf("lead advice not reused: %+v, %v", reused, err)
+	}
+	if !reused.ActivitySources[mail.String()] {
+		t.Fatalf("the reused advice lost its source mail: %v", reused.ActivitySources)
+	}
+
+	// The mail is narrowed to its participants: no read proof of it verifies now.
+	tomorrow := second
+	tomorrow.Day = start.AddDate(0, 0, 1).Format(time.DateOnly)
+	day2, err := Prepare(tomorrow, start.AddDate(0, 0, 1))
+	if err != nil || !day2.NeedsModel() {
+		t.Fatalf("reused a tool proof across a change of aliases: %v", err)
+	}
+	tomorrow.Facts = first.Facts
+	next := start.AddDate(0, 0, 1)
+	for _, visible := range []bool{false, true} {
+		checked := tomorrow.VerifyLeadReads(t.Context(), next, func(_ context.Context, at time.Time, in Input) func([]ReadProof) bool {
+			review, err := Prepare(in, at)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return func(reads []ReadProof) bool {
+				id, ok := review.Record(reads[0].Ref)
+				if !ok || id != mail.String() {
+					t.Fatal("verification lost the record behind the alias")
+				}
+				return visible
+			}
+		})
+		follow, err := Prepare(checked, next)
+		if err != nil || (len(follow.reused) == 1) != visible {
+			t.Fatalf("lead reuse after tool verification %t: %v", visible, err)
+		}
+		if visible {
+			result, err := follow.Accept(json.RawMessage(fmt.Sprintf(`{"first":"","decisions":[{"id":%q,"action":"routine","why":"Wait for the reply."}]}`, factLabel(t, follow, sentKind))))
+			if err != nil || !result.UsedTools || len(result.Reads) != 1 || result.Reads[0] != run1.Reads[0] || !result.ActivitySources[mail.String()] {
+				t.Fatalf("lost next-day read proof: %+v, %v", result, err)
+			}
+			checked.Prior = &result
+			if checked.CanDisplay(next, func([]ReadProof) bool { return false }) {
+				t.Fatal("showed withdrawn mail")
+			}
+		}
+	}
+	mailVisible := func([]ReadProof) bool { return false }
+	restored := second
+	restored.Prior = &reused
+	if restored.CanDisplay(start.Add(2*time.Hour), mailVisible) {
+		t.Errorf("reused lead advice from a narrowed mail can still display; it depends on %v, carries reads %v, used tools %t",
+			reused.ActivitySources, reused.Reads, reused.UsedTools)
+	}
+	if restored.Unchanged(start.Add(2*time.Hour), mailVisible) {
+		t.Error("reused lead advice from a narrowed mail is still returned as unchanged")
+	}
+}
+
+func factLabel(t *testing.T, r *Review, kind string) string {
+	t.Helper()
+	var sent struct{ Facts []Fact }
+	if err := json.Unmarshal([]byte(r.Evidence), &sent); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range sent.Facts {
+		if f.Kind == kind {
+			return f.ID
+		}
+	}
+	t.Fatalf("no %s fact in %s", kind, r.Evidence)
+	return ""
+}

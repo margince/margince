@@ -13,6 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -41,24 +42,11 @@ func leadEvidenceFromSQL(leadRef string, asOf time.Time, arg func(any) int) stri
 	    AND ` + storekit.SourceWithinHorizonSQL("a", asOf, arg) + `
 	    AND (` + relstrength.InboundReplySQL("a") + `
 	         OR (a.kind = 'meeting' AND ` + meetingProofSQL("a", leadRef) + ` IS NOT NULL))
-	    AND ` + leadTookPartSQL(leadRef)
+	    AND ` + leadTookPartSQL(leadRef, "a")
 }
 
-// leadTookPartSQL asks that the lead is the sender of the reply `a`, or on the
-// meeting `a`. Capture files a message under every lead whose address is on it,
-// so a lead copied on someone else's reply is linked without having replied.
-// A message with no sender address, as older captures, hand-logged mail and
-// channel messages have, names its sender in counterparty_email.
-func leadTookPartSQL(leadRef string) string {
-	return `EXISTS (SELECT 1 FROM lead party WHERE party.id = ` + leadRef + ` AND (
-	      EXISTS (SELECT 1 FROM activity_participant ap
-	               WHERE ap.activity_id = a.id AND ap.address IS NOT NULL AND NOT ap.past_party_cap
-	                 AND (a.kind = 'meeting' OR ap.role = 'from')
-	                 AND ` + storekit.LeadEmailMatchClause("party", "ap.address") + `)
-	      OR (` + storekit.LeadEmailMatchClause("party", "a.counterparty_email") + `
-	          AND (a.kind = 'meeting' OR NOT EXISTS (
-	                SELECT 1 FROM activity_participant sender
-	                 WHERE sender.activity_id = a.id AND sender.role = 'from' AND sender.address IS NOT NULL)))))`
+func leadTookPartSQL(leadRef, alias string) string {
+	return `((` + manualHeldMeetingSQL(alias) + `) OR EXISTS (SELECT 1 FROM lead party WHERE party.id = ` + leadRef + ` AND ` + correspondence.LeadPartySQL("party", alias) + `))`
 }
 
 // leadAddressedSQL asks that the lead is a recipient of the mail `a`, not only

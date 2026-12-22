@@ -151,7 +151,7 @@ func newDealStandingPasses(pool *pgxpool.Pool, log *slog.Logger) *dealstanding.P
 	store := deals.NewStore(InstallationDB(pool), DealsInstallation())
 	stored := dealstatus.NewStoredStandings(newDealStatusService(pool, time.Now), store, DealStandingSeat(pool))
 	stored = stored.WithMoves(dealstanding.NewBuyerNotices(notices.NewStore(nil), log).OnMove)
-	reviews := dealstanding.NewHolderReviews(dealstanding.OwnerSeat(IdentityService(pool)), store, store, activities.NewStore(InstallationDB(pool)))
+	reviews := dealstanding.NewHolderReviews(dealstanding.OwnerSeat(IdentityService(pool)), store, activities.NewStore(InstallationDB(pool)))
 	return dealstanding.NewPasses(pool, stored, store, log).WithHolderReviews(reviews)
 }
 

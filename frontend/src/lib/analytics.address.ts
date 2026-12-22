@@ -29,6 +29,7 @@ export const SECTIONS = [
   "partners",
   "conversion",
   "forecast",
+  "revenue-by-month",
   "reports",
   "targets",
   "definitions",

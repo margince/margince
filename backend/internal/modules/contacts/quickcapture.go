@@ -176,10 +176,6 @@ func contactFromQuickCapture(in QuickCaptureInput) CreateContactInput {
 			Email:     email,
 			EmailType: emailTypeWork,
 			IsPrimary: true,
-			// A profile states an address; it is not correspondence, and the
-			// mail ladder must not read it as a settled verdict about whether
-			// this contact writes to us.
-			VouchedNotCorresponded: true,
 		}}
 	}
 	if phone := trimmedValue(in.Phone); phone != "" {

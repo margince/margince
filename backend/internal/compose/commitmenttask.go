@@ -478,7 +478,7 @@ const promiseClosedReason = "This promise was settled or dismissed since the car
 // the claim a follow-up chases.
 func commitmentStillOpenTx(ctx context.Context, tx pgx.Tx, claims *contacts.Store, proposal CommitmentTaskProposal) (bool, error) {
 	if proposal.ReconfirmSource {
-		return activities.ChatReconfirmationCurrentTx(ctx, tx, proposal.SourceActivityID, proposal.Quote)
+		return false, nil
 	}
 	return stillowed.PromiseTx(ctx, tx, claims, commitmentClaimIDs(proposal.FollowUpOf, commitmentClaimIDs(proposal.ClaimID, proposal.ClaimIDs)),
 		proposal.SourceActivityID, proposal.Locator)

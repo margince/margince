@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -32,14 +34,10 @@ func TestProducedWorklistSourcesKeepTheirContext(t *testing.T) {
 	rows := classifyDay(day, day.AsOf, dayMoney{})
 	rows = append(rows, relationshipCandidates(day)...)
 	contact, activity := ids.NewV7(), ids.NewV7()
+	rows = append(rows, websiteReply(crmcontracts.Lead{Id: openapi_types.UUID(ids.NewV7())}, day.AsOf))
 	rows = append(rows, classifyWaiting(WaitingCustomer{ActivityID: activity, ContactID: contact, Since: day.AsOf}, day.AsOf))
 	awaited := AwaitedReply{ActivityID: activity, ContactID: contact, SentAt: day.AsOf}
 	rows = append(rows, classifyAwaiting(awaited, day.AsOf, time.UTC))
-	meeting, ok := classifyMeetingFollowUp(awaited, day.AsOf, time.UTC)
-	if !ok {
-		t.Fatal("meeting fixture produced no context")
-	}
-	rows = append(rows, meeting)
 	rows = append(rows, planRowsOf([]PlanWork{{ID: ids.NewV7(), Label: "Confirm scope", DueAt: day.AsOf}}, day.AsOf)...)
 	rows = append(rows, batchRow("uncertain_contact", "", rows[:1], false))
 	reached := map[crmcontracts.WorklistItemSource]bool{}
@@ -78,9 +76,13 @@ func TestProducedWorklistSourcesKeepTheirContext(t *testing.T) {
 		if _, known := contextSurfaceBySource[source]; !known {
 			t.Errorf("contract source %s is missing", source)
 		}
-		// Bare leads remain in the public contract for saved snapshots; no producer emits them.
-		if source != sourceLeadResponse && !reached[source] {
+		if !retiredSource(source) && !reached[source] {
 			t.Errorf("no production renderer exercised for %s", source)
 		}
 	}
+}
+
+// Saved snapshots keep their public source even when the calendar no longer creates work.
+func retiredSource(source crmcontracts.WorklistItemSource) bool {
+	return source == sourceMeetingOutcome || source == sourceMeetingFollowUp
 }

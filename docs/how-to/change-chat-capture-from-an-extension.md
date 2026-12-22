@@ -49,4 +49,6 @@ Both hooks need a declared reason when they change something, run in unit-name o
 
 ## What the operator sees
 
+The Extensions and access screen lists a unit with a chat hook under "Reads from chat capture". A counterparty hook shows the provider, the conversation key, the sender's name and the number of characters of text. A recap hook shows the provider, the channel's name and the linked record, and a recap output hook also shows the recap note so far. Settings > Capture shows one counterparty answer under the message it concerned: a failed hook first, then a refused answer, then the last change. It names the unit, what the unit asked for (a new name for the sender, link-only filing or a hold, or that it failed or was ignored) and the declared reason. An answer that named no declared reason shows without its reason. What was asked is not always what happened: an existing contact keeps its name, and a message no seat imported cannot be held. Traces are kept for 24 hours.
+
 The unit's `manifest.generated.json` names the hooks under `chat_hooks`: which are set, what each reads, the number of characters of text and the declared reasons. `make gen` refuses reasons the server would refuse at start.

@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -291,6 +292,7 @@ func TestHomeLeadsKeepALeadWhoIsOnlyAStakeholderOfADeal(t *testing.T) {
 	if _, err := w.owner.Exec(context.Background(), `UPDATE lead SET email = $2 WHERE id = $1`, lead, address); err != nil {
 		t.Fatal(err)
 	}
+	w.e.WsExec(t, `UPDATE activity SET counterparty_email=$2 WHERE id IN (SELECT activity_id FROM activity_link WHERE lead_id=$1)`, lead, address)
 	// The deal row shows no contact here, so the lead is not "under the deal".
 	sameNames(t, leadNames(w.home(w.seller(w.e.Rep1)).Leads.Rows), "Stakeholder lead")
 }
@@ -358,4 +360,40 @@ func TestHomeLeadsDoNotCountAMailTheLeadOnlyWasCopiedOnOrThatWentToSomeoneElse(t
 	w.mailWith(wrongSender, "outbound", w.emailOf(wrongSender), &sent, nil)
 
 	sameNames(t, w.waitingNames())
+}
+
+func TestHomeLeadHistoryRespectsTitleMask(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	id := ids.NewV7()
+	if _, err := w.owner.Exec(context.Background(), `INSERT INTO lead (id, full_name, title, email, status, source, captured_by, owner_id, created_at, score)
+ VALUES ($1, 'Ari Example', 'Director', 'ari@example.org', 'new', 'import', 'human:x', $2, $3, 15)`, id, w.e.Rep1, w.now.AddDate(0, 0, -2)); err != nil {
+		t.Fatal(err)
+	}
+	if err := contacts.NewStore(w.e.DB()).RecomputeLeadScore(w.seller(w.e.Rep1), ids.From[ids.LeadKind](id), w.now); err != nil {
+		t.Fatal(err)
+	}
+	section := w.home(w.seller(w.e.Rep1)).Leads
+	if section.Prospects != nil || section.Folded == nil {
+		t.Fatal("a title became a recommendation")
+	}
+	visible := section.Folded.Entries
+	if visible == nil || len(*visible) != 1 || (*visible)[0].Title == nil || *(*visible)[0].Title != "Director" {
+		t.Fatalf("visible = %+v", visible)
+	}
+	if row := (*visible)[0]; row.Score != 10 || row.ScoreReason == nil || *row.ScoreReason != "department_lead_title" {
+		t.Fatalf("missing title score and explanation: %+v", row)
+	}
+	detail, err := contacts.NewStore(w.e.DB()).GetLead(w.maskedSeller(w.e.Rep1, "title"), ids.From[ids.LeadKind](id), storekit.LiveOnly)
+	if err != nil || detail.Title != nil || detail.ScoreReason != nil || detail.Score != 10 {
+		t.Fatalf("title mask on the record: reason %v, score %d, err %v", detail.ScoreReason, detail.Score, err)
+	}
+	hidden := w.home(w.maskedSeller(w.e.Rep1, "score")).Leads.Folded.Entries
+	if hidden == nil || len(*hidden) != 1 || (*hidden)[0].ScoreHidden == nil || !*(*hidden)[0].ScoreHidden || (*hidden)[0].ScoreReason != nil {
+		t.Fatalf("score should be hidden: %+v", hidden)
+	}
+	masked := w.home(w.maskedSeller(w.e.Rep1, "title")).Leads.Folded.Entries
+	if masked == nil || len(*masked) != 1 || (*masked)[0].Title != nil || (*masked)[0].ScoreReason != nil {
+		t.Fatalf("masked = %+v", masked)
+	}
 }

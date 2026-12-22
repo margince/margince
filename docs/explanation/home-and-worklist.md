@@ -11,10 +11,7 @@ Home's completed changes and Worklist history use the same reader in `magic/comp
 It owns admission, grouping, order and receipt identity. History keeps missing-source and lower-bound counts across pages.
 
 The weekly job freezes each member's week and then each team's. A frozen week never changes, except that a team week
-with no measured member is replaced by its first real measure. The user-facing rules are in the handbook pages
-`your-day.md` and `your-week.md`; this page holds the reasons and the code.
-
-The code:
+with no measured member is replaced by its first real measure. See `your-day.md` and `your-week.md` for the user-facing rules.
 
 - `backend/internal/compose/attention/`: the ranking (`rank.go`, `ranksteps.go`, `bands.go`), the classifiers (`classify*.go`) and Focus (`focus.go`).
 - `backend/api/worklist-kinds.yaml`: each Worklist kind's category, screen, owner answers, personal read and Done.
@@ -34,7 +31,7 @@ Worklist snapshots and ranked search queries share the pool's read allowance in 
 
 Joining a snapshot shares its allowance and keeps its isolation and access checks. A single-connection pool can still run one large read. Ordinary snapshots and writes use the pool directly. Statement costs, process metrics and the morning load test count admission wait apart from pool checkout.
 
-The Worklist assembles its lanes in one database snapshot and reuses plans for that read. The waiting queue binds its scan cap so its statement text stays stable across pages, and it keeps named plans inside the snapshot. Outside that read, the waiting walk plans with each set of bound values so it can stop at the cap. The privacy notice queue uses a custom plan because its bound state list must be visible to the partial-index planner. The plan-mode scopes restore the mode they found before the next read.
+The Worklist assembles its lanes in one database snapshot and reuses plans for that read. The waiting queue binds its scan cap so its statement text stays stable across pages, and it keeps named plans inside the snapshot. The personal review also uses a snapshot for waiting mail. Outside those reads, the waiting walk plans with each set of bound values so it can stop at the cap. The privacy notice queue uses a custom plan because its bound state list must be visible to the partial-index planner. The plan-mode scopes restore the mode they found before the next read.
 
 An inbound message keeps `reply_settled_at`: when a newer message on its thread, or our reply that reached its sender, settled it. The owed check reads it before its full clause, so a settled message skips the costly thread and answer reads. Only the `reply_settled_stamp` job writes it, through the same SQL the full clause uses. Triggers on `activity`, `activity_participant` and `contact_email` clear it when a write can change it, so a missing or cleared stamp only costs time.
 
@@ -47,18 +44,18 @@ The snapshot sets its plan mode once; task windows share mail identities, and fo
 The app requests a read-only Home grant for eligible signed-in members by default.
 If a member says no or turns it off, the app leaves it off. This does not enable other agents.
 
-The worker has one slot at the start of each reader's local day. If the first tick falls in working hours, it uses the
-first of up to 8 working hours slots. These run at least an hour apart. A failed job consumes its slot. The worker
-checks the same counters as Home and reuses a saved review only while the evidence and access still match.
+The worker has one slot at the start of the reader's local day. A start in working hours takes the first of up to 8 slots at least an hour apart. A failed job consumes its slot. If the facts change while the model works, the worker checks the answer against the new facts once. The worker checks the last 24 hours of attempts before it reads mail and deals. It checks again under lock in case a refresh took the slot.
 
-The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. The
-Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
+If the answer no longer fits and Home has no safe advice, the worker can retry after ten minutes. It has one extra slot per 24 hours for this case. If no slot is free, readable advice stays. If a check on hidden advice fails, that worker waits until the next hour. A change in access, a new review or a free slot ends the wait. Home reuses advice only while the evidence and access still match.
 
-When work changes, Home shows the last advice and its time until the next review.
+The audit keeps the order of actions and why an action left the last review. It uses row numbers and leaves out names and message text. The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. If advice names a colleague the task does not name, Home uses the task title. A task without a safe title stays in the Worklist.
 
-If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It leaves the advice
-blank until the next review. During a burst of erasures, the worker can wait up to ten minutes before an hourly update.
-The first review of the day still runs on time.
+The Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
+Account owners can reuse routine briefs that day if the same cited evidence is over a week old. A new task on a different deal leaves that brief in place. A task on the same thread brings the deal back into the review. New deal activity replaces old advice even without a summary. Home keeps the last review time.
+
+A reader can lose access to mail or a note. Home keeps advice only if its saved sources rule out that item and the records made from it. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It can show an old review with its own time once the
+worker checks the same facts and every record it read. If that fails, a reader or the worker can use the next available
+hour to replace missing advice. Both use the same [daily slots](../../backend/internal/compose/sellerday/slots.go).
 
 An earlier decision to wait cannot hide new work. A check on a reply or promise you owe shows its advice beside that
 work and leaves the work on the row. A change to access, including a grant expiring, hides the saved advice. Your own
@@ -76,6 +73,9 @@ A day too full for one turn is still reviewed. `fit` in `shared/homereview` firs
 mail still to answer and a meeting held this week are cut last. Then it drops the quietest facts and marks the review
 partial, never a fact marked `Obligation`, which an owed website lead is not. A colleague's work goes first, then
 leads that do not wait for us, then sent mail. A deal behind a task or an owed mail goes last.
+
+The [review loop](../../backend/internal/modules/agents/runner/home.go) saves half the output for the answer, with thinking included. The model can open one record on its first turn. With three turns and enough output left, it can then give an answer and correct it.
+A failed refresh leaves the last readable review and its time in place. The run keeps a reason without private model text.
 
 The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
 `routine`, so the task stays listed. A mail that asks for nothing may be left to its deal's brief.
@@ -547,7 +547,7 @@ The Daily has one page and three tabs for more detail.
 - The head shows the day, the time of the review, **Today**, **Weekly** and **Add task**. The tabs **Front page**, **Deals**, **Leads** and **Meetings** stay at the top. The address dial is `daily`. The first page needs no dial.
 - The page opens with today's meetings on one line. Margince gives the first step and its reason, with the next steps beside it. When there is no first step, Home says why and offers **Open Worklist** if the queue holds work.
 - The **Deals** section lists up to five deals, the reader's own first. **See all {count} deals** opens the full list. A row opens the drawer for work the reader can do or the deal record for the rest. The next column shows what moved, [**Customer payments**](../handbook/customer-payments.md) and **Done for you**.
-- The Leads section (`daily.leads.tsx`) shows up to three lead cards, the open leads the reader holds and leads nobody holds whose first reply is late. Dormant imports have their own count. Cards open in the drawer. Leads with no action due have a count and up to 50 links to their records.
+- The Leads section (`daily.leads.tsx`) shows up to three lead cards, the open leads the reader holds and leads nobody holds whose first reply is late. Messages from the past 24 hours with no reply come first, newest first, even when the same lead writes again. This includes vendor offers and leaves out messages marked `spam`. Dormant imports have their own count. The review reads old notes once and keeps its reason and next step until the facts change. Leads with no action due have a count and up to 50 links to their records.
 - **Other work** holds tasks and meetings with no open deal and all decisions that wait on the reader. It groups them under **Other tasks**, **Decisions** and **Waiting**. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
 
   A decision about the reader's own deal is here too, because a deal row has no place for it. A decision counts as due today: its date is when it expires.

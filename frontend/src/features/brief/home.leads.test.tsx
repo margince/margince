@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
@@ -16,6 +17,7 @@ import {
 } from "../../testing/home.fixtures";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
+import { rowsOf } from "./home.drawerread";
 import { buildQueue } from "./home.queue";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
@@ -76,7 +78,11 @@ it("marks an unassigned lead and offers the two take buttons", async () => {
     "GET /home/deals": () =>
       jsonResponse(
         homeWith(
-          leadRow("a", { name: "Pool Lead", unassigned: true }),
+          leadRow("a", {
+            name: "Pool Lead",
+            unassigned: true,
+            score_reason: "decision_maker_title",
+          }),
           leadRow("b", {
             name: "Phone Lead",
             unassigned: true,
@@ -101,6 +107,15 @@ it("marks an unassigned lead and offers the two take buttons", async () => {
     expect(
       await within(drawer).findByRole("button", { name: take }),
     ).toBeTruthy();
+    if (name === "Pool Lead") {
+      const heading = within(drawer).getByRole("heading", { name });
+      heading.focus();
+      await user.tab();
+      const ring = await within(drawer).findByRole("img", {
+        name: /Decision-maker title/,
+      });
+      expect(document.activeElement).toContainElement(ring);
+    }
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   }
@@ -183,7 +198,7 @@ it("folds the leads that owe nothing today into one line", async () => {
       ),
   });
   render(<BriefScreen />);
-  const line = await screen.findByText(/3 more leads, next due/);
+  const line = await screen.findByText(/3 leads, next due/);
   // The folded leads stay one press away, on the paper's Leads page.
   expect(
     within(line.closest("section") ?? document.body).getByRole("button", {
@@ -234,12 +249,15 @@ it("keeps dormant leads out of the work count and links to the seller's list", a
   stubApi({ "GET /home/deals": () => jsonResponse(day) });
   render(<BriefScreen />);
   const dormant = await screen.findByRole("link", { name: "4 dormant leads" });
+  expect(dormant.parentElement).toHaveTextContent(
+    "7 open leads on Home · 4 dormant leads",
+  );
   const params = new URLSearchParams(
     dormant.getAttribute("href")?.split("?")[1],
   );
   expect(params.get("status")).toBe("dormant");
   expect(params.get("owner_id")).toBe("00000000-0000-4000-8000-000000000001");
-  expect(screen.getByText("2 more leads, nothing due")).toBeTruthy();
+  expect(screen.getByText("2 leads, nothing due")).toBeTruthy();
   expect(screen.getByText(en["lead.assessment.automatic"])).toBeTruthy();
   expect(screen.getByText("The buyer is away until Monday.")).toBeTruthy();
   expect(screen.queryByText(/overdue by/)).toBeNull();
@@ -357,3 +375,24 @@ it.each(["delivery_failed", "automatic_reply"] as const)(
     ).toBeNull();
   },
 );
+
+it("keeps the real deadline in Today and the newest inquiry first on the Leads tab", () => {
+  const deadline = "2026-01-02T10:00:00Z";
+  const day = withLeads(homeDeals(), [
+    leadRow("fresh", { rank: 0, state: "answered", lead_intent: "vendor" }),
+    leadRow("urgent", {
+      rank: 1,
+      state: "reply_due",
+      reply: { sla_deadline_at: deadline, state: "breached" },
+    }),
+  ]);
+  const queue = buildQueue(day, 0, "en", browserZone());
+  expect(queue[0]).toMatchObject({ key: "lead:urgent", at: deadline });
+  const tab = rowsOf("leads", {
+    queue,
+    round: { rows: [], total: 0, cleared: null, begun: false },
+    waiting: [],
+    deals: [],
+  });
+  expect(tab.map((row) => row.key)).toEqual(["lead:fresh", "lead:urgent"]);
+});

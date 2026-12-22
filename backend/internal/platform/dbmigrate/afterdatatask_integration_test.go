@@ -59,7 +59,7 @@ func newGatedFixture(t *testing.T, name string) gatedFixture {
 	f := gatedFixture{ctx: ctx, conn: conn, pool: pool, task: task, ns: dbmigrate.Namespace{
 		Name: name,
 		Migrations: []dbmigrate.Migration{
-			{Version: "0001", Name: "table", UpSQL: "CREATE TABLE " + name + " (n int);", DownSQL: "DROP TABLE " + name + ";"},
+			{Version: "0001", Name: "table", UpSQL: "CREATE TABLE " + name + " (n int, held bool NOT NULL DEFAULT false);", DownSQL: "DROP TABLE " + name + ";"},
 			{
 				Version: "0002", Name: "floor",
 				UpSQL:   "ALTER TABLE " + name + " ADD CONSTRAINT " + name + "_floor CHECK (n >= 0) NOT VALID;",
@@ -92,15 +92,15 @@ func newGatedFixture(t *testing.T, name string) gatedFixture {
 	return f
 }
 
-// floorTask raises the scratch table's negative rows to zero, as the negative
-// counts task does for ai_call.
+// floorTask raises the scratch table's negative rows to zero, and passes a held
+// row as the negative counts task passes a restricted activity.
 func floorTask(table string) datatask.Task {
 	return datatask.Task{ID: "core/1_" + table, Version: 1, Title: "Raise negative probes", Steps: []datatask.Step{{
 		Name: "raise", Limit: 100, MinLimit: 1,
 		Audit:    datatask.AuditPolicy{Reason: "a scratch table of this test"},
 		Estimate: func(context.Context, datatask.Querier, int64) (int64, bool, error) { return 0, false, nil },
 		Batch: func(ctx context.Context, tx pgx.Tx, _ datatask.BatchIn) (datatask.BatchOut, error) {
-			tag, err := tx.Exec(ctx, "UPDATE "+table+" SET n = 0 WHERE n < 0")
+			tag, err := tx.Exec(ctx, "UPDATE "+table+" SET n = 0 WHERE n < 0 AND NOT held")
 			changed := int(tag.RowsAffected())
 			return datatask.BatchOut{Done: true, Scanned: changed, Changed: changed}, err
 		},
@@ -230,5 +230,38 @@ func TestAMigratorWithoutTheLedgerDefers(t *testing.T) {
 	f.ns.DataTaskDone = nil
 	if report := f.up(t, len(f.ns.Migrations)); len(report.Deferred) != 1 || report.Applied != 1 {
 		t.Fatalf("an unwired run = %+v, want the gated migration deferred and the later one applied", report)
+	}
+}
+
+// A held row the task passes fails a VALIDATE gated on the task alone. The
+// after-no-row query defers the file until the row leaves.
+func TestAGatedMigrationWaitsOutTheRowsItsTaskPasses(t *testing.T) {
+	t.Parallel()
+	f := newGatedFixture(t, "gated_held_probe")
+	f.up(t, 1)
+	if _, err := f.conn.Exec(f.ctx, "INSERT INTO "+f.ns.Name+" (n, held) VALUES (-1, false), (-2, true)"); err != nil {
+		t.Fatal(err)
+	}
+	f.finishTask(t)
+	if _, err := dbmigrate.UpWithReport(f.ctx, f.conn, f.ns); err == nil {
+		t.Fatal("the task-gated VALIDATE passed over a held negative row; this test no longer shows why the query is needed")
+	}
+
+	query := "SELECT 1 FROM " + f.ns.Name + " WHERE n < 0"
+	f.ns.Migrations[2].UpSQL = dbmigrate.AfterNoRowMarker + " " + query + "\n" + f.ns.Migrations[2].UpSQL
+	report := f.up(t, len(f.ns.Migrations))
+	want := dbmigrate.Deferral{Namespace: f.ns.Name, Version: "0003", Name: "floor_validated", Task: f.task.ID, Rows: query}
+	if !slices.Equal(report.Deferred, []dbmigrate.Deferral{want}) || f.floorValidated(t) {
+		t.Fatalf("a run over a held row deferred %+v, want %+v and the floor NOT VALID", report.Deferred, want)
+	}
+	if short, err := dbmigrate.Pending(f.ctx, f.pool, f.ns); err != nil || len(short) != 0 {
+		t.Fatalf("Pending = %+v, %v; a migration waiting out rows must not hold the worker", short, err)
+	}
+
+	if _, err := f.conn.Exec(f.ctx, "UPDATE "+f.ns.Name+" SET n = 0, held = false WHERE held"); err != nil {
+		t.Fatal(err)
+	}
+	if report := f.up(t, len(f.ns.Migrations)); report.Applied != 1 || len(report.Deferred) != 0 || !f.floorValidated(t) {
+		t.Fatalf("the run after the held row left = %+v, want the floor validated", report)
 	}
 }

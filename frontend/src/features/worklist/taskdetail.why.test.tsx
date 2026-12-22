@@ -230,9 +230,7 @@ test("a reminder Margince cannot check says so and opens our last reply", async 
     (id) => opened.push(id),
   );
 
-  expect(
-    await screen.findByText(en["worklist.ask.task_unchecked"]),
-  ).toBeTruthy();
+  expect(await screen.findByText(en["worklist.ask.task_partial"])).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /^Latest reply sent: / }));
   expect(opened).toEqual(["reply-1"]);
 });
@@ -243,9 +241,7 @@ test("a reminder Margince cannot check names no reply the reader cannot open", a
     request_check: { state: "text_not_checked" },
   });
 
-  expect(
-    await screen.findByText(en["worklist.ask.task_unchecked"]),
-  ).toBeTruthy();
+  expect(await screen.findByText(en["worklist.ask.task_partial"])).toBeTruthy();
   expect(screen.queryByText(/^Latest reply sent: /)).toBeNull();
 });
 
@@ -260,8 +256,30 @@ test("a reminder Margince cannot check keeps its ask outside a heading no recomm
     { ...EXPLANATION, sentences: EXPLANATION.sentences.slice(0, 1) },
   );
 
-  expect(
-    await screen.findByText(en["worklist.ask.task_unchecked"]),
-  ).toBeTruthy();
+  expect(await screen.findByText(en["worklist.ask.task_partial"])).toBeTruthy();
   expect(screen.queryByText(en["worklist.why.todo"])).toBeNull();
+});
+
+test("a partial source has one warning and a named deal link", async () => {
+  openTask(
+    REQUEST_REMINDER,
+    { ...ROW, request_check: { state: "text_not_checked" } },
+    () => {},
+    {
+      ...EXPLANATION,
+      sentences: [
+        {
+          text: "The customer asked for terms.",
+          nature: "fact",
+          evidence: [
+            { entity_type: "deal", entity_id: "deal-1", name: "Acme renewal" },
+          ],
+        },
+      ],
+    },
+  );
+  await screen.findByText(en["worklist.ask.task_partial"]);
+  expect(screen.queryByText(en["worklist.ask.task_unchecked"])).toBeNull();
+  const chip = screen.getByText(/Acme renewal/);
+  expect(chip.closest("button,a")).toBeTruthy();
 });

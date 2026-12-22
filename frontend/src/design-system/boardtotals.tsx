@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { CircleAlert } from "lucide-react";
 import { formatMoneyOrAbsent, formatNumber } from "../format/format";
 import { listDay, listDayNear, listMoney } from "../format/listformat";
 import { translatePlural, useLocale, useT } from "../i18n";
@@ -18,6 +19,18 @@ function usePartialTip(coverage: MoneyCoverage | null | undefined) {
   if (!hasGap(coverage)) return null;
   const reasons = Object.values(words(coverage)).filter(Boolean);
   return [t("coverage.partialTip"), ...reasons.map((r) => `${r}.`)].join(" ");
+}
+
+// A figure that leaves deals out: a warning glyph, its word spoken. The total's
+// tip and the notes line say which deals and why.
+function PartialMark() {
+  const t = useT();
+  return (
+    <span className="board-col-partial">
+      <CircleAlert aria-hidden="true" />
+      <span className="sr-only"> {t("coverage.partial")}</span>
+    </span>
+  );
 }
 
 // The two reasons, worded apart. A missing rate links to the rate sheet.
@@ -142,14 +155,14 @@ export function ColumnTotals({
   );
   return (
     <div className="board-band">
-      <span className="board-band-label">
+      {/* Spoken, not drawn: under the stage's name the large figure reads as
+          its money, and the tip says what it sums. */}
+      <span className="sr-only">
         {money.closed ? t(CLOSED_LABEL[money.closed]) : label}
       </span>
       <span className="board-col-money" ref={ref} {...trigger}>
         {whole(money.rawMinor)}
-        {gap && money.rawMinor != null && (
-          <span className="board-col-partial"> {t("coverage.partial")}</span>
-        )}
+        {gap && money.rawMinor != null && <PartialMark />}
         {tip}
       </span>
       <BandFoot money={money} figure={whole} gap={gap} />
@@ -194,11 +207,9 @@ function BandFoot({
     <span className="board-band-foot">
       <span className="board-col-weighted-figure">
         {figure(money.weightedMinor)}
+        {gap && money.weightedMinor != null && <PartialMark />}
       </span>{" "}
       {t("board.expectedLabel")}
-      {gap && money.weightedMinor != null && (
-        <span className="board-col-partial"> {t("coverage.partial")}</span>
-      )}
     </span>
   );
 }

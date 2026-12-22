@@ -4,21 +4,55 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../../i18n/en";
+import { deal } from "../../../testing/brief.fixtures";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
 } from "../../../testing/story-utils";
+import { BillingAsk } from "./billingask";
 import { ConfirmAdvanceModal } from "./confirmadvance";
 
 function Example({
+  opened = false,
   lines = false,
   rounding = false,
   unpriced = false,
-}: Readonly<{ lines?: boolean; rounding?: boolean; unpriced?: boolean }>) {
+}: Readonly<{
+  opened?: boolean;
+  lines?: boolean;
+  rounding?: boolean;
+  unpriced?: boolean;
+}>) {
   installFetchStub({
     "GET /me": meRoute({ deal: ["read", "update"], activity: ["read"] }),
+    "GET /deals/deal-1/documents": () =>
+      jsonResponse({
+        data: opened
+          ? [
+              {
+                attachment: {
+                  id: "offer",
+                  category: "offer",
+                  entity_type: "deal",
+                  entity_id: "deal-1",
+                  filename: "Proposal.pdf",
+                },
+              },
+            ]
+          : [],
+      }),
+    "GET /attachments/offer/extraction": () =>
+      jsonResponse({
+        question: "deal_facts",
+        status: "done",
+        fields: [
+          { field: "billing_model", value: "recurring" },
+          { field: "billing_months", value: "12" },
+          { field: "work_starts_on", value: "2027-05-01" },
+        ],
+      }),
     "GET /deals/deal-1": () =>
       jsonResponse({
         id: "deal-1",
@@ -50,6 +84,25 @@ function Example({
     "GET /activities": () =>
       jsonResponse({ data: [], page: { has_more: false } }),
   });
+  if (opened)
+    return (
+      <StoryProviders>
+        <BillingAsk
+          disabled={false}
+          reader="reader"
+          deal={deal("deal-1", "Service", { version: 3, amount_minor: 360000 })}
+          stage={{
+            id: "offer",
+            name: "Offer",
+            semantic: "open",
+            position: 1,
+            pipeline_id: "pipeline",
+            win_probability: 70,
+            asks_for_billing: true,
+          }}
+        />
+      </StoryProviders>
+    );
   return (
     <StoryProviders>
       <ConfirmAdvanceModal
@@ -77,6 +130,13 @@ const meta: Meta = {
 };
 export default meta;
 type Story = StoryObj;
+export const OpenedWithProposal: Story = {
+  render: () => <Example opened />,
+  play: async ({ canvasElement }) => {
+    // state: Opening a deal shows the draft and leaves the seller in control.
+    await within(canvasElement).findByDisplayValue("12");
+  },
+};
 export const WithoutLines: Story = { render: () => <Example /> };
 export const WithLines: Story = { render: () => <Example lines /> };
 export const RoundedTotal: Story = {

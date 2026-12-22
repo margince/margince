@@ -18,6 +18,7 @@ export const AUDIT_KIND_LABEL: Readonly<Record<string, MessageKey>> = {
   chat_team_thread: "audit.kind.chat_team_thread",
 
   consent_purpose: "settings.purposes",
+  activity_mail_assessment: "audit.kind.activity_mail_assessment",
   activity_retention_evidence: "audit.kind.activity_retention_evidence",
   activity_review_template: "audit.kind.activity_review_template",
   agent_client: "audit.kind.agent_client",

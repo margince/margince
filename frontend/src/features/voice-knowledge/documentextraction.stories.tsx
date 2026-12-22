@@ -9,6 +9,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { DocumentExtractionPanel } from "./documentextraction";
+import { GroundedField } from "./documentextraction.fields";
 
 // What a reading of one attachment offers a human, and what it refuses to
 // offer. Every state below is a different answer and the differences are the
@@ -144,5 +145,27 @@ export const Failed: Story = {
         status_detail: "The file is a scan with no text layer.",
       })}
     />
+  ),
+};
+
+export const ProposedBilling: Story = {
+  render: () => (
+    <StoryProviders>
+      <ul>
+        <GroundedField
+          field={{
+            field: "billing_model",
+            value: "recurring",
+            source_quote: "Monthly invoices for twelve months.",
+            page_or_section: "page 2",
+            confidence: "high",
+          }}
+          currency="EUR"
+          draft={undefined}
+          onEdit={() => {}}
+          canEdit={false}
+        />
+      </ul>
+    </StoryProviders>
   ),
 };

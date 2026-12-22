@@ -183,6 +183,22 @@
           "maximum": 30,
           "default": 2
         },
+        "mail_attention": {
+          "description": "Show private email categories and allow changes for the importing reader.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "mail_suggestions": {
+          "description": "Show reviewed open request and promise counts with private email categories. Creates no tasks.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
         "private_mail_requests": {
           "description": "Let the AI read private mail for requests: what a customer asks of its reader, and a request for a quote. Only mail private because of a setting is read; mail held for any other reason never is. Sharing a quote request with the workspace is a separate setting.",
           "type": [
@@ -578,6 +594,14 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "assess_mail": {
+          "description": "Check queued mail for each reader with both models. Requires the mail queue and both model bindings.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
         "auto_enrich": {
           "description": "Read a new contact's company web page automatically.",
           "type": [
@@ -595,6 +619,14 @@
           "minimum": 1,
           "maximum": 20000,
           "default": 500
+        },
+        "check_mail_revisions": {
+          "description": "Require a separate privacy check for each new classified email, including replies from known senders.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
         },
         "classify_pass_cap": {
           "description": "Captured messages one labeling run may handle; the rest wait for the next run.",
@@ -735,6 +767,14 @@
           "minimum": 1,
           "maximum": 2500,
           "default": 500
+        },
+        "queue_mail": {
+          "description": "Check new email for each reader. Turn off to pause. Turn on the model check separately.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
         },
         "shared_posture_allowed": {
           "description": "Allow a seat to share their mailbox with colleagues as mail lands; turn it on only where a works agreement allows it.",
@@ -2659,8 +2699,30 @@
           "$ref": "#/$defs/embeddingsBinding"
         },
         "decisions": {
-          "description": "The decision-model lane. Optional: absent, every call is the task's own ladder. Present, a task that declares a decision form is asked it first, with or without a certification record, and falls back to its ladder whenever the answer does not stand.",
+          "description": "The Default decision model. Optional: absent, every task on the Default decision tier goes to its own ladder. Present, a task on that tier is asked it first, with or without a certification record, and falls back to its ladder whenever the answer does not stand.",
           "$ref": "#/$defs/decisionsBinding"
+        },
+        "premium_decisions": {
+          "description": "The Premium decision model. Optional: absent, a task on the Premium decision tier goes to its ladder. Each decision model answers only the tasks on its own tier.",
+          "$ref": "#/$defs/decisionsBinding"
+        },
+        "task_decisions": {
+          "description": "A task to the decision tier that answers it: default (the decisions lane) or premium (premium_decisions). Only a task that declares a decision form may be named. A task left out keeps the tier its contract declares.",
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "capture_confidentiality_verdict",
+              "capture_counterparty_verdict",
+              "mail_assessment",
+              "site_triage"
+            ]
+          },
+          "additionalProperties": {
+            "enum": [
+              "default",
+              "premium"
+            ]
+          }
         },
         "task_ladders": {
           "description": "A task to the rungs walked under this binding, in order. Name at least one of the task's own rungs, without repeats. A task left out keeps its contract ladder.",

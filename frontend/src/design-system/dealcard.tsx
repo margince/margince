@@ -4,7 +4,7 @@
 import { Mail, Send } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { type ActivityMoment, activityAgo } from "../format/activitywhen";
-import { formatDaysShort } from "../format/format";
+import { formatAgeParts } from "../format/format";
 import { listDayNear, listMoney } from "../format/listformat";
 import { type Locale, useLocale, useT } from "../i18n";
 import { type DealSignal, dealSignal } from "../lib/dealsignal";
@@ -17,7 +17,7 @@ import { OverflowMenu } from "./overflowmenu";
 import type { BoardDeal } from "./pipelineboard";
 import { Popover } from "./popover";
 import { ProbabilityRing } from "./probabilityring";
-import { FieldGuard } from "./rbac";
+import { WithheldMark } from "./rbac";
 import { Chip } from "./readings";
 import { useTooltip, useTruncationTooltipAround } from "./tooltip";
 
@@ -62,8 +62,8 @@ export type DealCardHooks = Readonly<{
 /**
  * The company's name on a deal card, in the four readings a company has.
  *
- * Withheld is the MASK — the same `FieldGuard` control the deals table's
- * company cell draws, so one refusal has one spelling wherever it is read. A
+ * Withheld is the `WithheldMark` the deals table's company cell draws too, so
+ * one refusal has one spelling wherever it is read. A
  * name that could not be read says so, in the same words the shared reference
  * resolver uses for its own failed read. A named company shows its name, as a
  * caption under the deal's. A deal with no company draws nothing.
@@ -71,17 +71,19 @@ export type DealCardHooks = Readonly<{
 function DealCardCompany({
   deal,
   onOpen,
+  dealLink,
 }: Readonly<{
   deal: BoardDeal;
   // The same press hook the deal's own link takes, so a press the caller
   // refuses opens neither the deal nor its company.
   onOpen?: (deal: BoardDeal, event: React.MouseEvent) => void;
+  dealLink: RefObject<HTMLAnchorElement | null>;
 }>) {
   const t = useT();
   if (deal.companyWithheld) {
     return (
       <span className="deal-company">
-        <FieldGuard mode="masked" />
+        <DealWithheld dealLink={dealLink} />
       </span>
     );
   }
@@ -192,7 +194,7 @@ export function DealMailChip({
 export function DealSignalBadge({ signal }: Readonly<{ signal: DealSignal }>) {
   const t = useT();
   const { locale } = useLocale();
-  const age = formatDaysShort(signal.days, locale);
+  const age = formatAgeParts({ unit: "day", count: signal.days }, locale);
   return (
     <Badge job="status" tone="warning">
       {t(signal.kind === "stalled" ? "deal.stalledIdle" : "deal.overdueBy", {
@@ -292,10 +294,24 @@ function DealCardTitle({
             {deal.name}
           </span>
         </AppLink>
-        <DealCardCompany deal={deal} onOpen={onOpen} />
+        <DealCardCompany deal={deal} onOpen={onOpen} dealLink={dealLink} />
       </span>
       {nameTip}
     </>
+  );
+}
+
+/**
+ * A withheld value on the card. It rides above the stretched link so a hover
+ * reaches its tip, and hands a press on so the card still opens the deal.
+ */
+function DealWithheld({
+  dealLink,
+}: Readonly<{ dealLink: RefObject<HTMLAnchorElement | null> }>) {
+  return (
+    <span className="deal-withheld" {...handOnTo(dealLink)}>
+      <WithheldMark />
+    </span>
   );
 }
 
@@ -432,7 +448,7 @@ export function DealCard({
         <span className="deal-worth">
           <span className="deal-value">
             {deal.valueWithheld ? (
-              <FieldGuard mode="masked" />
+              <DealWithheld dealLink={dealLink} />
             ) : (
               listMoney(deal.valueMinor, deal.currency, locale)
             )}

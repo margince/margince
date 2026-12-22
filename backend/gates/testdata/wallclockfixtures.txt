@@ -30,7 +30,7 @@ internal/compose/attentiondegradelane_integration_test.go 4
 internal/compose/attentionfeed_integration_test.go 8
 internal/compose/attentionleads_integration_test.go 5
 internal/compose/auditimagenull_integration_test.go 1
-internal/compose/awaitingseam_integration_test.go 2
+internal/compose/awaitingseam_integration_test.go 1
 internal/compose/bulkworklist_integration_test.go 2
 internal/compose/canceledmeetingclocks_integration_test.go 1
 internal/compose/canceledmeetingfolds_integration_test.go 6
@@ -164,7 +164,6 @@ internal/compose/integration/home_read_cost_plans_bench_test.go 1
 internal/compose/integration/home_read_cost_seed_bench_test.go 1
 internal/compose/integration/homedealscost_integration_test.go 1
 internal/compose/integration/idempotency_integration_test.go 2
-internal/compose/integration/installation_integration_test.go 1
 internal/compose/integration/installationseam_integration_test.go 1
 internal/compose/integration/introadvance_integration_test.go 5
 internal/compose/integration/jobfanout/agentloop_world_integration_test.go 1
@@ -263,9 +262,8 @@ internal/compose/magiccountfloor_integration_test.go 2
 internal/compose/magicneedsyou_integration_test.go 2
 internal/compose/maybedone_integration_test.go 1
 internal/compose/meetingattendeerepair_integration_test.go 4
-internal/compose/meetinghostseat_integration_test.go 1
 internal/compose/meetinglane_integration_test.go 1
-internal/compose/meetingparties_integration_test.go 3
+internal/compose/meetingparties_integration_test.go 1
 internal/compose/meetingpastcap_integration_test.go 5
 internal/compose/meetingrsvpbackfill_integration_test.go 4
 internal/compose/meetingseriessplit_integration_test.go 1
@@ -333,7 +331,6 @@ internal/modules/activities/followupsetting_integration_test.go 1
 internal/modules/activities/handled_integration_test.go 1
 internal/modules/activities/hiddenbacklog_integration_test.go 3
 internal/modules/activities/hiddenbacklogrows_integration_test.go 2
-internal/modules/activities/meetingfollowup_integration_test.go 1
 internal/modules/activities/meetinghistory_integration_test.go 14
 internal/modules/activities/meetingreplay_integration_test.go 3
 internal/modules/activities/owedverdict_integration_test.go 3
@@ -420,7 +417,6 @@ internal/modules/contacts/leadconstraints_integration_test.go 2
 internal/modules/contacts/leadladder_integration_test.go 2
 internal/modules/contacts/leadreopen_integration_test.go 2
 internal/modules/contacts/leadsla_integration_test.go 15
-internal/modules/contacts/leadworkqueue_test.go 1
 internal/modules/contacts/nudgedismissal_integration_test.go 6
 internal/modules/contacts/occurrenceimage_integration_test.go 1
 internal/modules/contacts/profilefieldprecedence_integration_test.go 1

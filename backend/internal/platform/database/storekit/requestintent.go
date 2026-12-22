@@ -4,6 +4,7 @@
 package storekit
 
 import (
+	"github.com/margince/margince/backend/internal/shared/kernel/calendarmethod"
 	"github.com/margince/margince/backend/internal/shared/kernel/capturekind"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -41,5 +42,5 @@ func SpokenRequestSQL(alias string) string {
 
 // AutomaticRequestIntentClause excludes pending or withdrawn judgments from personal work.
 func AutomaticRequestIntentClause(alias string) string {
-	return AsksUsClause(alias) + ` AND (` + capturekind.SQL(alias+".capture_label") + ` IS DISTINCT FROM 'other' OR ` + HumanReviewedOwedClause(alias) + `)`
+	return "NOT " + calendarmethod.NoticeSQL(alias) + " AND " + AsksUsClause(alias) + ` AND (` + capturekind.SQL(alias+".capture_label") + ` IS DISTINCT FROM 'other' OR ` + HumanReviewedOwedClause(alias) + `)`
 }

@@ -100,6 +100,10 @@ func (s *Store) waitingQueueSlots(
 	if err != nil {
 		return waitingSlots{}, err
 	}
+	responsibility := seats.responsibilitySQL(identities, arg, fmt.Sprintf("$%d", instant), fmt.Sprint(horizon))
+	if subject == readerOrNobody(ctx) && !seats.unowned {
+		responsibility = mailAttentionScope(ctx, responsibility, reader)
+	}
 	values := []any{
 		instant, content, linkVisible, "",
 		horizon,
@@ -107,7 +111,7 @@ func (s *Store) waitingQueueSlots(
 		liveRecord(workingLeadPredicate, "ld"),
 		liveRecord(openDealPredicate, "openDeal"),
 		reader,
-		seats.responsibilitySQL(identities, arg, fmt.Sprintf("$%d", instant), fmt.Sprint(horizon)),
+		responsibility,
 		neverRelaxed, neverRelaxed,
 		neverRelaxed, fmt.Sprintf("$%d", arg(ownDomains)),
 		messageSnoozeLiftedSQL(fmt.Sprintf("$%d", instant), backContent),

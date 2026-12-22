@@ -68,6 +68,10 @@ type MailDeal struct {
 	// Reason is one of the unit's declared MailHooks.Reasons. A hook that
 	// changes the answer must name one, or core ignores the change.
 	Reason string
+	// SelfVerified says the unit found the deal through a unique reference it
+	// keeps itself. Core then skips its company reachability check for a
+	// "linked" answer. A deal a colleague declined stays declined.
+	SelfVerified bool
 }
 
 // MailPartiesHook adjusts the contacts and companies core derived. It runs

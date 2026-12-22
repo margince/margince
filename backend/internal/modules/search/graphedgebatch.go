@@ -45,7 +45,7 @@ import (
 // hands every entry to HandleEvent instead — an event the batch cannot fold
 // costs its own retry, never its neighbours'.
 func (g *GraphEdgeGen) HandleBatch(ctx context.Context, envs []events.Envelope) error {
-	var activityIDs []ids.UUID
+	var activityIDs, withdrawn []ids.UUID
 	var arrivals []events.Envelope
 	var contactEnvs []events.Envelope
 	seenActivity := map[ids.UUID]bool{}
@@ -64,6 +64,8 @@ func (g *GraphEdgeGen) HandleBatch(ctx context.Context, envs []events.Envelope) 
 					seenArrival[key] = true
 					arrivals = append(arrivals, env)
 				}
+			} else if env.Type == eventRetentionApplied {
+				withdrawn = append(withdrawn, id)
 			} else if refoldsActivity(env) && !seenActivity[id] {
 				seenActivity[id] = true
 				activityIDs = append(activityIDs, id)
@@ -76,7 +78,7 @@ func (g *GraphEdgeGen) HandleBatch(ctx context.Context, envs []events.Envelope) 
 			}
 		}
 	}
-	if len(activityIDs)+len(arrivals)+len(contactEnvs) == 0 {
+	if len(activityIDs)+len(withdrawn)+len(arrivals)+len(contactEnvs) == 0 {
 		return nil
 	}
 
@@ -91,6 +93,9 @@ func (g *GraphEdgeGen) HandleBatch(ctx context.Context, envs []events.Envelope) 
 		var targets edgeTargets
 		if err := targets.addActivities(ctx, tx, activityIDs, true); err != nil {
 			return fmt.Errorf("graph-edge: a batch of %d activities: %w", len(activityIDs), err)
+		}
+		if err := targets.addWithdrawn(ctx, tx, withdrawn); err != nil {
+			return fmt.Errorf("graph-edge: a batch of %d withdrawn activities: %w", len(withdrawn), err)
 		}
 		if err := targets.addArrivals(ctx, tx, g.historyResolver, arrivals); err != nil {
 			return fmt.Errorf("graph-edge: naming captured activity pairs: %w", err)

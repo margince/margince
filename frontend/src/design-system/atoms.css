@@ -137,6 +137,23 @@
   border-radius: var(--r-sm);
   animation: ds-pulse 1.4s var(--ease-in-out) infinite;
 }
+.skeleton-inline {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* `WithheldMark`: the one face of a value this reader's role may not see.
+   Quiet ink, so the refusal never reads as data. */
+.withheld-mark {
+  display: inline-flex;
+  vertical-align: middle;
+  color: var(--textSecondary);
+  cursor: help;
+}
+.withheld-mark > svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
 @keyframes ds-pulse {
   0%,
   100% {
@@ -998,6 +1015,16 @@
 }
 .segmented button > .optioncount {
   margin-left: var(--controlGap);
+}
+/* An option's glyph, at the toolbar's icon size, before its word: an icon, or
+   a stage's chance ring. */
+.segmented button > svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.segmented button > :is(svg, .probability-ring) {
+  flex: none;
+  margin-inline-end: var(--controlGap);
 }
 
 /* Something waits behind this option. An accent dot rather than an indigo one:

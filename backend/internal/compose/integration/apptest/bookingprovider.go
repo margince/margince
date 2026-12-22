@@ -31,6 +31,8 @@ type BookingProvider struct {
 	// invitations are events an organizer elsewhere sent, apart from events
 	// so a free/busy read never meets one.
 	invitations map[string]json.RawMessage
+	// afterCreate runs once, after the next event the host's calendar creates.
+	afterCreate func()
 }
 
 // NewBookingProvider answers for the calendar ada@example.com, and passes
@@ -45,6 +47,25 @@ func (b *BookingProvider) SetCalendar(id string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.calendar = id
+}
+
+// AfterNextCreate runs fn once the next event is created, before the creating
+// request is answered. A test uses it to sync another calendar in the window
+// between Google accepting an event and Margince recording the receipt.
+func (b *BookingProvider) AfterNextCreate(fn func()) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.afterCreate = fn
+}
+
+func (b *BookingProvider) runAfterCreate() {
+	b.mu.Lock()
+	fn := b.afterCreate
+	b.afterCreate = nil
+	b.mu.Unlock()
+	if fn != nil {
+		fn()
+	}
 }
 
 // RoundTrip answers Google's hosts from memory and sends the rest on.
@@ -64,9 +85,13 @@ func (b *BookingProvider) RoundTrip(r *http.Request) (*http.Response, error) {
 	case strings.HasSuffix(r.URL.Path, "/calendars/primary"):
 		return BookingProviderResponse(r, fmt.Sprintf(`{"id":%q}`, calendar)), nil
 	case strings.HasSuffix(r.URL.Path, "/freeBusy"):
-		return BookingProviderResponse(r, fmt.Sprintf(`{"calendars":{%q:{"busy":[]}}}`, calendar)), nil
+		return freeEverywhere(r, calendar)
 	case strings.Contains(r.URL.Path, "/events"):
-		return b.event(r)
+		response, err := b.event(r)
+		if err == nil && r.Method == http.MethodPost {
+			b.runAfterCreate()
+		}
+		return response, err
 	default:
 		return nil, fmt.Errorf("unexpected calendar fixture request: %s %s", r.Method, r.URL.Path)
 	}
@@ -84,6 +109,33 @@ func BookingProviderResponse(r *http.Request, body string) *http.Response {
 // through the real OAuth callback and switches their booking page on.
 func EnableGoogleBookingPage(t *testing.T, e *AppEnv) {
 	t.Helper()
+	EnableGoogleBookingPageOn(t, e, "ada@example.com", "Ada")
+}
+
+// EnableGoogleBookingPageOn is EnableGoogleBookingPage for the account the
+// provider answers for at that moment, which is calendar, and a host called name.
+func EnableGoogleBookingPageOn(t *testing.T, e *AppEnv, calendar, name string) {
+	t.Helper()
+	ConnectGoogleCalendar(t, e)
+	zone := json.RawMessage(`{"timezone":"UTC","source":"chosen"}`)
+	if status := e.Call(t, "PUT", "/v1/me/timezone", zone, nil, nil); status != http.StatusOK {
+		t.Fatalf("time zone: %d", status)
+	}
+	hours := json.RawMessage(`{"start_time":"09:00","end_time":"17:00","days":[1,2,3,4,5]}`)
+	if status := e.Call(t, "PUT", "/v1/me/working-hours", hours, nil, nil); status != http.StatusOK {
+		t.Fatalf("working hours: %d", status)
+	}
+	profile := map[string]any{"provider": "gcal", "calendar_id": calendar, "enabled": true, "duration_minutes": 30, "notice_minutes": 0, "buffer_minutes": 0, "horizon_days": 30, "title": "Meeting", "host_name": name, "location": "Video call"}
+	if status := e.Call(t, "PUT", "/v1/scheduling/profile", profile, nil, nil); status != http.StatusOK {
+		t.Fatalf("enable booking page: %d", status)
+	}
+}
+
+// ConnectGoogleCalendar connects the signed-in caller's Google calendar
+// through the real OAuth callback. The account it connects is the one the
+// provider answers for at that moment (SetCalendar).
+func ConnectGoogleCalendar(t *testing.T, e *AppEnv) {
+	t.Helper()
 	var connection struct {
 		AuthorizeURL string `json:"authorize_url"`
 	}
@@ -100,18 +152,6 @@ func EnableGoogleBookingPage(t *testing.T, e *AppEnv) {
 	e.Client.CheckRedirect = redirect
 	if status != http.StatusFound && status != http.StatusSeeOther {
 		t.Fatalf("calendar callback: %d", status)
-	}
-	zone := json.RawMessage(`{"timezone":"UTC","source":"chosen"}`)
-	if status := e.Call(t, "PUT", "/v1/me/timezone", zone, nil, nil); status != http.StatusOK {
-		t.Fatalf("time zone: %d", status)
-	}
-	hours := json.RawMessage(`{"start_time":"09:00","end_time":"17:00","days":[1,2,3,4,5]}`)
-	if status := e.Call(t, "PUT", "/v1/me/working-hours", hours, nil, nil); status != http.StatusOK {
-		t.Fatalf("working hours: %d", status)
-	}
-	profile := map[string]any{"provider": "gcal", "calendar_id": "ada@example.com", "enabled": true, "duration_minutes": 30, "notice_minutes": 0, "buffer_minutes": 0, "horizon_days": 30, "title": "Meeting", "host_name": "Ada", "location": "Video call"}
-	if status := e.Call(t, "PUT", "/v1/scheduling/profile", profile, nil, nil); status != http.StatusOK {
-		t.Fatalf("enable booking page: %d", status)
 	}
 }
 
@@ -180,6 +220,9 @@ func (b *BookingProvider) event(r *http.Request) (*http.Response, error) {
 		return response, nil
 	}
 	events, err := b.listed(r.URL.Query().Get("iCalUID"))
+	if err == nil && r.URL.Query().Get("iCalUID") == "" {
+		events, err = seenFrom(events, b.calendar)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -290,4 +333,62 @@ func (b *BookingProvider) stampAsGoogle(event map[string]json.RawMessage, prior 
 		event["organizer"] = organizer
 	}
 	return nil
+}
+
+// seenFrom answers events as the owner of calendar reads them. Google marks the
+// organizer and attendee entries `self` only on their own calendar. A sync
+// names the calendar it read by that mark.
+func seenFrom(events []json.RawMessage, calendar string) ([]json.RawMessage, error) {
+	out := make([]json.RawMessage, 0, len(events))
+	for _, raw := range events {
+		var event map[string]any
+		if err := json.Unmarshal(raw, &event); err != nil {
+			return nil, err
+		}
+		organizer, ok := event["organizer"].(map[string]any)
+		if !ok {
+			out = append(out, raw)
+			continue
+		}
+		organizer["self"] = organizer["email"] == calendar
+		attendees, _ := event["attendees"].([]any)
+		for _, entry := range attendees {
+			if attendee, ok := entry.(map[string]any); ok {
+				attendee["self"] = attendee["email"] == calendar
+			}
+		}
+		seen, err := json.Marshal(event)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, seen)
+	}
+	return out, nil
+}
+
+// freeEverywhere answers a free/busy read with no busy time on every calendar
+// it asked about, or on the account's own when it named none.
+func freeEverywhere(r *http.Request, calendar string) (*http.Response, error) {
+	var asked struct {
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
+	}
+	if r.Body != nil {
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&asked); err != nil && !errors.Is(err, io.EOF) {
+			return nil, err
+		}
+	}
+	free := map[string]any{}
+	for _, item := range asked.Items {
+		free[item.ID] = map[string]any{"busy": []any{}}
+	}
+	if len(free) == 0 {
+		free[calendar] = map[string]any{"busy": []any{}}
+	}
+	body, err := json.Marshal(map[string]any{"calendars": free})
+	if err != nil {
+		return nil, err
+	}
+	return BookingProviderResponse(r, string(body)), nil
 }

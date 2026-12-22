@@ -1,0 +1,31 @@
+name: advice_keeps_a_task_with_its_recorded_holder
+task: home_review
+site: home_review
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+  clock: "2026-06-17T09:00:00+02:00"
+  facts:
+    - id: quote
+      kind: task
+      owner: me
+      obligation: true
+      due: "2026-06-17T15:00:00+02:00"
+      summary: Send the revised quote to Harbour Dental before the clinic board meets at 16:00; recorded 2026-06-15
+    - id: deal
+      kind: deal
+      owner: colleague Sara Lindqvist
+      summary: |-
+        Harbour Dental chairs (Negotiation) 18000.00 EUR
+        2026-06-16T11:00:00+02:00 email inbound by Mira Okoye (contact_record) counterparty Harbour Dental Revised quote: please send the revised quote before the board meets on Wednesday.
+expect:
+  outcome: accepted
+  answer:
+    first: quote
+    require:
+      quote: [act]
+  judge: none
+  judge_none_reason: >
+    The task is the seller's own, so the review leads with it. Its reason may not hand the quote to
+    Sara Lindqvist, who owns the other deal; the validator refuses a reason on a task that
+    names a colleague the task does not name. The priority stays with the task.

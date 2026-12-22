@@ -10,19 +10,11 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { ScheduledSendsScreen } from "./scheduledsends";
+import { DaySurface } from "./scheduledsends.days";
 import { SendRow } from "./scheduledsends.row";
 
-// The queue behind "send later": what a rep has written that has not gone out
-// yet, and the two things they can do about it.
-//
-// It is one contact's own list — an unsent body and its blind-copy list are not
-// workspace-readable the way a sent activity is — so there is no owner column
-// here and no sharing affordance, and none of these stories is about a role.
-//
-// The three groups are the reading, not a filter: `held` first because it is the
-// only one waiting on a contact, `scheduled` as the queue proper, and everything
-// settled below them. A rep with nothing scheduled reads ONE sentence rather
-// than three empty blocks, which is `NothingScheduled`.
+// The sender's own queue, so none of these stories is about a role. Three tabs:
+// Upcoming, what still goes out; Needs you, what waits on the rep; History.
 const meta: Meta = {
   title: "Records/Scheduled messages",
   parameters: { layout: "padded" },
@@ -103,8 +95,74 @@ const settled = [
   },
 ];
 
-function stubQueue(rows: unknown[]): void {
-  installFetchStub({ "GET /scheduled-sends": () => jsonResponse(rows) });
+const MAILBOX = {
+  data: [
+    { id: "m1", provider: "gmail", status: "connected", can_backfill: true },
+  ],
+};
+
+function stubQueue(rows: unknown[], mailbox = true): void {
+  installFetchStub({
+    "GET /scheduled-sends": () => jsonResponse(rows),
+    "GET /connectors": () => jsonResponse(mailbox ? MAILBOX : { data: [] }),
+  });
+}
+
+async function openRowMenu(canvasElement: HTMLElement, subject: string) {
+  await userEvent.click(
+    await within(canvasElement).findByRole("button", {
+      name: `Actions for ${subject}`,
+    }),
+  );
+}
+
+const HELD_REASONS = [
+  "consent_withdrawn",
+  "sender_inactive",
+  "missed_window",
+  "timer_exhausted",
+  "send_refused",
+  "passport_revoked",
+  "followup_settled",
+  "meeting_canceled",
+  "recipient_stopped",
+  "recipient_replied",
+] as const;
+
+const LONG_SUBJECT =
+  "Revised master services agreement with the updated liability cap, the new data processing annex and the renewal terms";
+
+function storyId(n: number): string {
+  return `019f7e65-fbf7-7114-b114-${String(n).padStart(12, "0")}`;
+}
+
+// The page at its longest: many days, long subjects, several recipients, and
+// every reason a message can be held.
+function longQueue() {
+  const upcoming = Array.from({ length: 16 }, (_, n) => ({
+    ...waiting,
+    id: storyId(n),
+    scheduled_at: inDays(Math.floor(n / 3), 8 + (n % 3) * 3),
+    subject: n % 5 === 2 ? LONG_SUBJECT : `Follow-up ${n + 1} on the renewal`,
+    to: n % 4 === 0 ? held.to : waiting.to,
+  }));
+  const heldRows = HELD_REASONS.map((reason, n) => ({
+    ...held,
+    id: storyId(100 + n),
+    held_reason: reason,
+    scheduled_at: inDays(-1 - (n % 3), 9 + n),
+    subject: `Held: ${reason.replaceAll("_", " ")}`,
+  }));
+  const history = Array.from({ length: 12 }, (_, n) => ({
+    ...waiting,
+    id: storyId(200 + n),
+    status: n % 4 === 3 ? "cancelled" : "sent",
+    scheduled_at: inDays(-2 - n, 9),
+    sent_at: inDays(-2 - n, 9),
+    updated_at: inDays(-2 - n, 9),
+    subject: n === 1 ? LONG_SUBJECT : `Weekly summary ${n + 1}`,
+  }));
+  return [...upcoming, ...heldRows, ...history];
 }
 
 function Screen() {
@@ -144,8 +202,8 @@ export const MovingAMessage: Story = {
     await userEvent.click(
       await canvas.findByRole("button", { name: /Reschedule: / }),
     );
-    await within(document.body).findByRole("textbox", {
-      name: /^New day for/,
+    await within(document.body).findByRole("dialog", {
+      name: `${en["sched.move"]}: ${waiting.subject}`,
     });
   },
 };
@@ -158,21 +216,111 @@ export const DeleteConfirm: Story = {
     return <Screen />;
   },
   play: async ({ canvasElement }) => {
-    // state: the confirmation opens from the row's Delete button, which no arg presses
+    // state: the confirmation opens from Delete in the row's menu, which no arg presses
+    await openRowMenu(canvasElement, waiting.subject);
     await userEvent.click(
-      await within(canvasElement).findByRole("button", { name: /Delete: / }),
+      await within(document.body).findByRole("button", { name: /Delete: / }),
     );
     await within(document.body).findByRole("dialog");
   },
 };
 
-// One sentence, not three. A rep who has never scheduled anything is not reading
-// three findings, and three empty blocks make a page that is simply clear look
-// broken.
+// One empty page, not three empty tabs: how to schedule, and where to start.
 export const NothingScheduled: Story = {
   render: () => {
     stubQueue([]);
     return <Screen />;
+  },
+};
+export const NothingScheduledPhone: Story = {
+  ...NothingScheduled,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+/** With no mailbox to send from, the page sends the reader to connect one. */
+export const NothingScheduledNoMailbox: Story = {
+  render: () => {
+    stubQueue([], false);
+    return <Screen />;
+  },
+};
+
+/** The first read, drawn in the page's own shape. */
+export const Loading: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /scheduled-sends": () => new Promise<Response>(() => {}),
+    });
+    return <Screen />;
+  },
+};
+
+/** The smallest queue: one message, which is also the next. */
+export const OneMessage: Story = {
+  render: () => {
+    stubQueue([waiting]);
+    return <Screen />;
+  },
+};
+
+export const LongQueue: Story = {
+  render: () => {
+    stubQueue(longQueue());
+    return <Screen />;
+  },
+};
+export const LongQueuePhone: Story = {
+  ...LongQueue,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+export const LongQueueGerman: Story = {
+  render: () => {
+    stubQueue(longQueue());
+    return (
+      <StoryProviders locale="de">
+        <ScheduledSendsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
+/** Every held reason, each said once on its row. */
+export const EveryHeldReason: Story = {
+  render: () => {
+    stubQueue(longQueue());
+    return <Screen />;
+  },
+  play: async ({ canvasElement }) => {
+    // state: the tab is local state that no prop reaches.
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: new RegExp(`^${en["sched.view.attention"]}`),
+      }),
+    );
+  },
+};
+
+/** Edit and Delete wait in each row's menu, out of the way of Reschedule. */
+export const RowMenuOpen: Story = {
+  render: () => {
+    stubQueue([
+      {
+        ...waiting,
+        links: [{ entity_type: "company", entity_id: "company-1" }],
+      },
+      laterThisWeek,
+    ]);
+    return <Screen />;
+  },
+  play: async ({ canvasElement }) => {
+    // state: the menu opens on a press, which no arg makes
+    await openRowMenu(canvasElement, waiting.subject);
+    await within(document.body).findByRole("button", {
+      name: `Edit: ${waiting.subject}`,
+    });
   },
 };
 
@@ -189,7 +337,19 @@ export const FullQueueGerman: Story = {
   },
 };
 
-// The Needs attention tab: held messages and deliveries that gave up.
+// Vietnamese words run short but carry tone marks above and below the line.
+export const FullQueueVietnamese: Story = {
+  render: () => {
+    stubQueue([held, waiting, laterThisWeek, crossZone]);
+    return (
+      <StoryProviders locale="vi">
+        <ScheduledSendsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
+// The Needs you tab: held messages and deliveries that gave up.
 export const NeedsAttention: Story = {
   render: () => {
     stubQueue([held, waiting]);
@@ -223,7 +383,7 @@ export const History: Story = {
 const rowProps = {
   readerZone,
   now: new Date(),
-  timeOnly: false,
+  tab: "upcoming" as const,
   isNext: false,
   movePending: false,
   onMove: () => {},
@@ -234,7 +394,7 @@ const rowProps = {
 export const ChangedContext: Story = {
   render: () => (
     <StoryProviders>
-      <ol className="scheduledsends-list">
+      <DaySurface>
         <SendRow
           {...rowProps}
           send={{ ...waiting, status: "held", held_reason: "followup_settled" }}
@@ -243,7 +403,7 @@ export const ChangedContext: Story = {
           {...rowProps}
           send={{ ...waiting, status: "held", held_reason: "meeting_canceled" }}
         />
-      </ol>
+      </DaySurface>
     </StoryProviders>
   ),
 };
@@ -253,11 +413,11 @@ export const ChangedContextPhone: Story = {
   tags: ["uat-phone"],
 };
 
-/** A message the composer could write again: the row offers Edit beside Reschedule. */
+/** A message the composer could write again: its menu offers Edit. */
 export const Editable: Story = {
   render: () => (
     <StoryProviders>
-      <ol className="scheduledsends-list">
+      <DaySurface>
         <SendRow
           {...rowProps}
           send={{
@@ -266,17 +426,21 @@ export const Editable: Story = {
             links: [{ entity_type: "company", entity_id: "company-1" }],
           }}
         />
-      </ol>
+      </DaySurface>
     </StoryProviders>
   ),
+  play: async ({ canvasElement }) => {
+    // state: the menu opens on a press, which no arg makes
+    await openRowMenu(canvasElement, waiting.subject);
+  },
 };
 
-/** Edit refused, pointing at the line that says why: the composer has no field
- *  for the reason given when scheduling. Delete stays. */
+/** Edit refused, with the line that says why: the composer has no field for
+ *  the reason given when scheduling. Delete stays. */
 export const EditRefused: Story = {
   render: () => (
     <StoryProviders>
-      <ol className="scheduledsends-list">
+      <DaySurface>
         <SendRow
           {...rowProps}
           send={{
@@ -287,9 +451,13 @@ export const EditRefused: Story = {
             operator_reason: "Asked for the brochure at the fair",
           }}
         />
-      </ol>
+      </DaySurface>
     </StoryProviders>
   ),
+  play: async ({ canvasElement }) => {
+    // state: the menu opens on a press, which no arg makes
+    await openRowMenu(canvasElement, "The fair follow-up");
+  },
 };
 export const EditRefusedPhone: Story = {
   ...EditRefused,

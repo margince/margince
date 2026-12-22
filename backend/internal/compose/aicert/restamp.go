@@ -168,10 +168,10 @@ func wantsMoreRuns(rows []ScenarioRecord) string {
 
 // RestampAll re-stamps each completion record of records. It answers one line
 // per record it changed or refused, and the records to write. A record already
-// current and a decision record, which has its own stamp, say nothing.
+// current and a decision or route record, which has its own stamp, say nothing.
 func (b RestampBasis) RestampAll(records []Record) (report []string, changed []Record) {
 	for _, rec := range records {
-		if rec.Kind == KindDecision {
+		if !rec.completion() {
 			continue
 		}
 		got := b.Restamp(rec)

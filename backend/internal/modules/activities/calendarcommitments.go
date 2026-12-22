@@ -22,14 +22,14 @@ import (
 
 // CalendarNotice distinguishes generated invitations and reminders from a guest's reply.
 func CalendarNotice(method, subject, body string) bool {
-	return calendarmethod.IsInvitation(method) || mailcopy.IsMeetingReminder(subject, textlang.OwnWords(body))
+	return calendarmethod.IsNotice(method, subject, body) || mailcopy.IsMeetingReminder(subject, textlang.OwnWords(body))
 }
 
 // CalendarCommitmentsDataTask withdraws only the automatic decision. A human
 // edit or pin keeps the task current independently of that decision.
 func CalendarCommitmentsDataTask(now func() time.Time) datatask.Task {
 	return datatask.Task{
-		ID: "core/1797493595_calendar_commitments", Version: 1,
+		ID: "core/1797493595_calendar_commitments", Version: 2,
 		Title:    systemtext.Literal("datatask.title.core.1797493595_calendar_commitments"),
 		Requires: []string{"core/" + CalendarMethodMigration, "core/1792393316"},
 		Steps: []datatask.Step{{

@@ -4,9 +4,12 @@ import { AppLink } from "../design-system/applink";
 import { Button } from "../design-system/atoms";
 import { useListFocusHandoff } from "../design-system/listfocus";
 import type { ListChip } from "../design-system/listsurface.dials";
-import { AbsentCell, type ListColumn } from "../design-system/listtable";
+import {
+  AbsentCell,
+  type ListColumn,
+  WithheldCell,
+} from "../design-system/listtable";
 import { RowTags } from "../design-system/rowtags";
-import { ABSENT } from "../format/absent";
 import { listDay } from "../format/listformat";
 import type { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
@@ -80,7 +83,7 @@ function TagsCell({ tags }: Readonly<{ tags?: readonly RowTag[] }>) {
   if (tags?.length) {
     return <RowTags tags={tags} />;
   }
-  return readable ? <AbsentCell /> : null;
+  return readable ? <AbsentCell /> : <WithheldCell />;
 }
 
 /** The filter chips an owner-scoped, taggable list opens with, in this order. */
@@ -99,6 +102,8 @@ export function ownerColumn<Row extends OwnedRecord>(
       <OwnerName ownerId={row.owner_id} unowned={t("list.unowned")} face />
     ),
     sort: "owner_id",
+    // The cell names an unowned record too, which the order puts last.
+    sortValue: (row) => row.owner_id,
     holds: "colleague",
     // Last to give way: who works a record matters more than when it began.
     narrowHidden: 3,
@@ -130,13 +135,21 @@ export function createdColumn<Row extends OwnedRecord>(
     header: t("list.created"),
     holds: "date",
     narrowHidden: 1,
-    cell: (row) => (
-      <span>
-        {row.created_at ? listDay(row.created_at, locale, recordZone) : ABSENT}
-      </span>
-    ),
+    cell: (row) =>
+      row.created_at ? listDay(row.created_at, locale, recordZone) : null,
     sort: "created_at",
+    // The column is often hidden, and the order means more than its header.
+    sortWords: { asc: t("table.oldestFirst"), desc: t("table.newestFirst") },
   };
+}
+
+/**
+ * The order a record list's server keeps with no sort and among ties: newest
+ * first, by creation and then id (`storekit` `ListSort.OrderBy`).
+ */
+export function recordListOrder(t: Translate) {
+  const newest = t("table.newestFirst");
+  return { unsorted: newest, ties: newest };
 }
 
 /**
@@ -152,13 +165,10 @@ export function lastActivityCell<Row extends OwnedRecord>(
   locale: Locale,
   recordZone: string,
 ): (row: Row) => ReactNode {
-  return (row) => (
-    <span>
-      {row.last_activity_at
-        ? listDay(row.last_activity_at, locale, recordZone)
-        : ABSENT}
-    </span>
-  );
+  return (row) =>
+    row.last_activity_at
+      ? listDay(row.last_activity_at, locale, recordZone)
+      : null;
 }
 
 export function lastActivityColumn<Row extends OwnedRecord>(
@@ -179,16 +189,19 @@ export function lastActivityColumn<Row extends OwnedRecord>(
  * The column of a row's one live signal, which `decide` reads from the row.
  * It takes the key of the column it replaced, so a reader's ticks still hold.
  */
-export function signalColumn<Row>(
+export function signalColumn<Row extends OwnedRecord>(
   t: Translate,
   recordZone: string,
   decide: (row: Row, now: number, zone: string) => RowSignal | null,
-  column: Readonly<{ key: string; sort?: string; sortLabel?: string }>,
+  column: Readonly<{ key: string; sortLabel?: string }>,
 ): ListColumn<Row> {
   return {
     ...column,
     header: t("list.signal"),
     holds: "signal",
+    // The signal shown need not be the last touch, but the touch is the order.
+    sort: "last_activity_at",
+    sortValue: (row) => row.last_activity_at,
     // The dash is returned bare, so a phone row can tell it and drop it.
     cell: (row) => {
       const now = Date.now();
@@ -324,7 +337,16 @@ export function EmptyCreateLink({
   screen,
   requires,
   label,
-}: Readonly<{ screen: Screen; requires: RequiredGrant; label: string }>) {
+  className = "lt-linkish",
+  asks,
+}: Readonly<{
+  screen: Screen;
+  requires: RequiredGrant;
+  label: ReactNode;
+  className?: string;
+  /** What the form starts with, as create-page dials (lib/createpage.ts). */
+  asks?: Readonly<Record<string, string>>;
+}>) {
   const [params] = useUrlParams();
   const refused = useActionRefusal(requires) !== undefined;
   if (refused) {
@@ -334,9 +356,12 @@ export function EmptyCreateLink({
   for (const key of GLOBAL_DIALS) {
     dials.delete(key);
   }
+  for (const [key, value] of Object.entries(asks ?? {})) {
+    dials.set(key, value);
+  }
   return (
     <AppLink
-      className="lt-linkish"
+      className={className}
       href={hashWithParams(routeHash({ screen, id: CREATE_ID }), dials)}
     >
       {label}

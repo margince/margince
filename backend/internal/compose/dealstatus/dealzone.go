@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dayrule"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -44,4 +45,13 @@ func ownerKey(owner *ids.UUID) ids.UUID {
 		return ids.Nil
 	}
 	return *owner
+}
+
+// HomeDealZones keeps Home and the scheduled review on the same day for each forecast.
+func HomeDealZones(ctx context.Context, tx pgx.Tx, portfolio []deals.HomeDeal) (DealZones, error) {
+	owners := make([]*ids.UUID, 0, len(portfolio))
+	for _, d := range portfolio {
+		owners = append(owners, d.OwnerID)
+	}
+	return LoadDealZones(ctx, tx, owners...)
 }

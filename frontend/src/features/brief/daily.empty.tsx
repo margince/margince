@@ -5,7 +5,9 @@ import { CircleCheck, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
+import { calendarDay } from "../../format/calendarday";
 import { formatTimeOfDay } from "../../format/format.dates";
+import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { CREATE_ID } from "../../lib/createpage";
 import { routeHash } from "../../lib/router";
@@ -13,6 +15,11 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { useActionRefusal } from "../../lib/writerefusal";
 import { NewTask } from "./brief.newtask";
 import { DailyCity } from "./daily.city";
+import {
+  calendarClearToday,
+  diaryNote,
+  useCalendarRange,
+} from "./daily.week.range";
 import { HOME_DAY_TIMING } from "./elementtiming";
 
 /**
@@ -91,6 +98,11 @@ export function DailyClearDay({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const now = useNow(60_000);
+  const today = calendarDay(new Date(now), zone);
+  const range = useCalendarRange(today, zone, true);
+  const clear = calendarClearToday(range, today, zone);
+  const notice = diaryNote(range, t);
   return (
     <>
       <section className="daily-clear" aria-labelledby="brief-today">
@@ -110,7 +122,11 @@ export function DailyClearDay({
           >
             {t("daily.clear.title")}
           </Heading>
-          <p className="daily-clear-note t-voice">{t("daily.clear.note")}</p>
+          <p className="daily-clear-note t-voice">
+            {t("daily.clear.note")}
+            {clear && ` ${t("daily.clear.calendar")}`}
+          </p>
+          {notice && <p className="daily-foot">{notice}</p>}
           <NewTask primary />
         </div>
         <DailyCity />

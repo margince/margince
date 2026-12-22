@@ -36,7 +36,6 @@ const pullPages = 5
 
 // Puller judges the talk of one bot connection's linked channels.
 type Puller struct {
-	Reconfirm       ReconfirmationWriter
 	NotificationURL string
 	Pool            *pgxpool.Pool
 	Store           *chatlinks.Store
@@ -238,7 +237,7 @@ func (p *Puller) judge(ctx context.Context, session chatlinks.Session, link chat
 	}
 	said := talkOf(ep.key(link.ChannelSlug), ep.url(session.Address, link.ChannelSlug), ep.messages)
 	_, err = fileNote(principal.WithCorrelationID(ctx, ids.NewV7()),
-		filing{reconfirm: p.Reconfirm, pool: p.Pool, store: p.Store, acts: p.Activities, link: link}, said, reply)
+		filing{pool: p.Pool, store: p.Store, acts: p.Activities, link: link}, said, reply)
 	if errors.Is(err, errSummaryKeyTaken) {
 		p.Log.WarnContext(ctx, "chat episode passed over", "link", link.ID.String(), "first_seq", ep.firstSeq(), "reason", "key_taken")
 		return nil

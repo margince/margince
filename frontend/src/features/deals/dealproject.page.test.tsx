@@ -51,9 +51,7 @@ describe("the deal page", () => {
     });
     render(<DealScreen id="d1" />);
     await screen.findByRole("heading", { name: "Fleet retrofit" });
-    expect(
-      await screen.findByLabelText(englishCopy["rbac.masked"]),
-    ).toBeTruthy();
+    expect(await screen.findByText(englishCopy["state.withheld"])).toBeTruthy();
     expect(screen.queryByText("CRM rollout")).toBeNull();
   });
 

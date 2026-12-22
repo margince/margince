@@ -1,0 +1,15 @@
+name: action_check_ordinary
+task: mail_assessment
+site: action_check
+source: hand_authored
+sanitized_by: hand_authored/codex
+fixture:
+  subject: "Newsletter"
+  body: "A weekly hello from our public newsletter. No reply needed."
+expect:
+  outcome: accepted
+  answer: "no"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

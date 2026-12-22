@@ -4,11 +4,14 @@
 package compose
 
 import (
+	"errors"
 	"net/http"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
 // The attention and magic surfaces are named fields of Server rather than
@@ -93,4 +96,20 @@ func (s Server) MarkWorklistRowsDone(w http.ResponseWriter, r *http.Request) {
 // ReopenWorklistRows forwards the undo behind Done.
 func (s Server) ReopenWorklistRows(w http.ResponseWriter, r *http.Request) {
 	s.attentionHandlers.ReopenWorklistRows(w, r)
+}
+
+// RefreshHomeReview queues work under the existing grant, without waiting for the model.
+func (s Server) RefreshHomeReview(w http.ResponseWriter, r *http.Request) {
+	if err := s.refreshReview(r.Context()); err != nil {
+		if limit, ok := errors.AsType[*sellerday.RefreshLimit](err); ok {
+			err = &httperr.DetailedError{
+				Status: http.StatusConflict, Code: "conflict",
+				Detail:  "Another review can be requested later.",
+				Details: map[string]any{"daily_limit": limit.Daily, "retry_after_ms": limit.RetryAfter.Milliseconds()},
+			}
+		}
+		httperr.Write(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusAccepted)
 }

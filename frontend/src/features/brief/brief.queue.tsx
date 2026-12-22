@@ -195,10 +195,11 @@ function drawerKind(params: ReadonlyMap<string, string>) {
   // opens the Worklist screen with that filter. Decisions has its tab.
   const filter = params.get("filter");
   const drawerFilter = !filter || filter === "all" || filter === "decisions";
-  // The reader's own System view is Home's, whatever dial asks for it.
+  // The System tab is Home's own aggregate. A `queue_scope` dial asks for the
+  // Worklist screen, whose System view lists each failure of a folded group.
   const system =
     (params.get(WORKLIST_VIEW_PARAM) === "system" || filter === "system") &&
-    (!scope || scope === "mine") &&
+    !scope &&
     !owner;
   const asked = params.get(WORKLIST_VIEW_PARAM);
   const view: import("./home.drawer").DrawerView = system

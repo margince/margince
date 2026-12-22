@@ -10,6 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -38,7 +39,7 @@ func TestADealKeepsTheLastReceivedMessageUnderOurLaterMail(t *testing.T) {
 			touchAt(crmcontracts.ActivityKindNote, out, at.Add(time.Duration(10+i)*time.Hour), "Call notes."),
 			touchAt(crmcontracts.ActivityKindTask, out, at.Add(time.Duration(20+i)*time.Hour), "Send the plan."))
 	}
-	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC))
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(text, "Not before 20 January") || !strings.Contains(text, "last message received 2026-01-05T09:00,") {
 		t.Errorf("the last received message was pushed out: %s", text)
 	}
@@ -65,7 +66,7 @@ func TestAnOpenTaskStaysPastTheTaskCap(t *testing.T) {
 		task.IsDone = &done
 		history = append(history, task)
 	}
-	if text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC)); !strings.Contains(text, "Send the signed quote.") {
+	if text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC, time.UTC)); !strings.Contains(text, "Send the signed quote.") {
 		t.Errorf("an open task was cut by the cap on done ones: %s", text)
 	}
 }
@@ -103,7 +104,7 @@ func TestATouchIsLabelledFromItsRecordedFields(t *testing.T) {
 func TestALinkInAMessageIsNamedNotCopied(t *testing.T) {
 	t.Parallel()
 	mail := storedMail("Slides", "The deck is at https://example.test/very/long/tracking?id=123 for review.")
-	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC, time.UTC))
 	if strings.Contains(text, "example.test") || !strings.Contains(text, "The deck is at [link] for review.") ||
 		!strings.Contains(text, "received none in the last 25 entries") {
 		t.Fatalf("the link reached the reviewer: %s", text)
@@ -121,7 +122,7 @@ func TestTheMostOverdueEnquiryIsReadFirst(t *testing.T) {
 		{Name: "overdue", OwesReply: true, Deadline: &soon},
 	}
 	var order []string
-	for _, l := range urgentFirst(leads) {
+	for _, l := range attention.ReviewLeadOrder(leads, late) {
 		order = append(order, l.Name)
 	}
 	if got := strings.Join(order, ","); got != "overdue,later,no deadline,quiet" {
@@ -129,7 +130,7 @@ func TestTheMostOverdueEnquiryIsReadFirst(t *testing.T) {
 	}
 }
 
-// Two enquiries due at once are read newest exchange first, as quiet leads are.
+// Two enquiries due at once are read newest exchange first.
 func TestEnquiriesDueAtOnceAreReadNewestFirst(t *testing.T) {
 	t.Parallel()
 	due := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC)
@@ -138,7 +139,7 @@ func TestEnquiriesDueAtOnceAreReadNewestFirst(t *testing.T) {
 		{Name: "older", OwesReply: true, Deadline: &due, LastInboundAt: &older},
 		{Name: "newer", OwesReply: true, Deadline: &due, LastInboundAt: &newer},
 	}
-	if first := urgentFirst(leads)[0].Name; first != "newer" {
+	if first := attention.ReviewLeadOrder(leads, due)[0].Name; first != "newer" {
 		t.Fatalf("%s read first", first)
 	}
 }
@@ -151,7 +152,7 @@ func TestAMailSentByHandIsTheLastMailSent(t *testing.T) {
 	byHand.EmailSummary.Delivery = &crmcontracts.EmailDelivery{
 		State: crmcontracts.EmailDeliveryStateParked, ReasonCode: new(deliveryreason.SentByHand), SentByHandAt: &left,
 	}
-	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), left, []crmcontracts.Activity{byHand}, nil, nil, time.UTC))
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), left, []crmcontracts.Activity{byHand}, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(text, "sent 2026-01-06T14:30") {
 		t.Fatalf("the hand-sent mail is not the last sent: %s", text)
 	}
@@ -173,7 +174,7 @@ func TestAMeetingJustHeldIsReadToItsActionList(t *testing.T) {
 		"cancelled": {now.AddDate(0, 0, -1), cancelled, false}, "later today": {now.Add(time.Hour), held, false},
 	} {
 		meeting := crmcontracts.Activity{Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindMeeting, OccurredAt: c.at, MeetingStatus: &c.status, Body: &recap}
-		fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{meeting}, nil, nil, time.UTC)
+		fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{meeting}, nil, nil, time.UTC, time.UTC)
 		if fact.Entries[0].Open != c.open || !strings.Contains(fact.Entries[0].Text, "you send the safety form") {
 			t.Errorf("%s: open=%t, text %q", name, fact.Entries[0].Open, fact.Entries[0].Text)
 		}
@@ -205,5 +206,41 @@ func TestAWebsiteEnquiryKeepsItsText(t *testing.T) {
 	touchEntry(&lead, form, touchBuyer, time.UTC)
 	if len(lead.BuyerEvidence) != 1 || lead.BuyerEvidence[0] != "Hello, we need twelve level sensors.\n\nCompany: Feldt" {
 		t.Fatalf("buyer evidence %q", lead.BuyerEvidence)
+	}
+}
+
+func TestQuietDealRequiresOlderUnsharedWorkByOthers(t *testing.T) {
+	now := time.Date(2026, 6, 15, 12, 0, 0, 0, time.UTC)
+	reader, owner := ids.NewV7(), ids.NewV7()
+	d := deals.HomeDeal{ID: ids.NewV7(), CompanyOwnerID: &reader, OwnerID: &owner}
+	note := touchAt(crmcontracts.ActivityKindNote, crmcontracts.ActivityDirectionInbound, now.AddDate(0, 0, -10), "Budget frozen")
+	filings := map[ids.UUID]filing{ids.UUID(note.Id): {count: 1}}
+	eligible := func() bool { return quietDeal(d, reader, now, []crmcontracts.Activity{note}, filings) }
+	if !eligible() {
+		t.Fatal("quiet account not eligible")
+	}
+	note.Voice = &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{IsReader: true}}
+	if eligible() {
+		t.Fatal("reader wrote the note")
+	}
+	note.Voice = nil
+	note.Kind = crmcontracts.ActivityKindTask
+	if eligible() {
+		t.Fatal("task omitted")
+	}
+	note.Kind = crmcontracts.ActivityKindNote
+	filings[ids.UUID(note.Id)] = filing{count: 2}
+	if eligible() {
+		t.Fatal("shared activity omitted")
+	}
+	filings[ids.UUID(note.Id)] = filing{count: 1}
+	note.OccurredAt = now.AddDate(0, 0, -7)
+	if eligible() {
+		t.Fatal("recent note omitted")
+	}
+	note.OccurredAt = now.AddDate(0, 0, -10)
+	d.OwnerID = &reader
+	if eligible() {
+		t.Fatal("reader-owned deal omitted")
 	}
 }
