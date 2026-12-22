@@ -72,8 +72,7 @@ func openSession(ctx context.Context, conn net.Conn, creds Credentials) (*imapcl
 		_ = client.Close()
 		// Only the server's own answer refuses a login, and a refusal parks the
 		// connection. A login cut off by a bound is retried.
-		var answered *imapv2.Error
-		if errors.As(err, &answered) {
+		if _, answered := errors.AsType[*imapv2.Error](err); answered {
 			return nil, nil, ErrLoginRejected
 		}
 		return nil, nil, fmt.Errorf("imap: logging in: %w", errors.Join(ErrUnreachable, err, ctx.Err()))
