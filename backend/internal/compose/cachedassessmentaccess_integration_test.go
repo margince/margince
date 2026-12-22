@@ -27,7 +27,7 @@ func TestAnEarlierAssessmentRequiresItsUncitedInputToRemainReadable(t *testing.T
 	pipeline, stage, _ := integration.DealFixture(t, e)
 	deal := e.SeedDeal(t, "Demo renewal", pipeline, stage, &e.Rep1)
 	at := time.Date(2026, 10, 12, 9, 0, 0, 0, time.UTC)
-	// Only a deal past its first days keeps the model's drifting call.
+	// On a new deal with no open risk the model's drifting call gives way.
 	e.WsExec(t, `UPDATE deal SET created_at = $2 WHERE id = $1`, deal, at.AddDate(0, 0, -30))
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 	store := activities.NewStore(e.DB()).WithClock(func() time.Time { return at })
