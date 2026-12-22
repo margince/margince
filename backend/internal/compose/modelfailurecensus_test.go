@@ -33,6 +33,7 @@ import (
 // function that drops the error: the handler inline, or the shared helper.
 var modelHandlersThatDegrade = gatekit.Waive(map[string]string{
 	"(*compose.OwedClassifier).reviewedVerdictPredictions": "budget deferral or an unbound lane ends the bounded preview; unattempted messages remain human-review rows with classification_not_attempted, and all other errors propagate to modelfailure.Write",
+	"compose.predictReplyBatch":                            "budget deferral or an unbound lane ends the bounded reply preview; unattempted messages remain human-review rows with classification_not_attempted, and every other error propagates to modelfailure.Write",
 	"(*compose.OwedClassifier).predictOne":                 "a decline by every model is that message's outcome and goes to the sink, which stamps it or, in a review, marks it declined; other errors propagate to modelfailure.Write",
 	"(*compose.OwedClassifier).predictBatch":               "a declined batch retries the same messages individually through the ordinary classifier; declined or uncertain outcomes stay review-only, while other errors propagate to modelfailure.Write",
 	"(*compose.ChatCaptureFile).File":                      "the chat is filed before the reading; a failed reading is logged and changes no task, which is the decided answer without a model",

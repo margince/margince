@@ -301,7 +301,7 @@ it("asks the model for nothing when a lead opens, on a tab switch, or when the r
   ).toBeNull();
   await user.click(
     within(drawer).getByRole("button", {
-      name: new RegExp(`^${en["home.lead.verb.reply"]}`),
+      name: `${en["home.lead.verb.reply"]}: Ruth Calloway`,
     }),
   );
   await vi.advanceTimersByTimeAsync(1_000);

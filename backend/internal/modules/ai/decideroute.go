@@ -222,20 +222,20 @@ func (r *Router) callDecider(ctx context.Context, lc *logicalCall, b *binding, t
 	// announceRailStartOnce gives: a trace is always appended after it.
 	lc.announceRailStartOnce(ctx, r, task)
 	lc.renewRailLease(ctx)
-	trace := r.newDecisionTrace(ctx, task, b.decisions.meta)
+	trace := r.newDecisionTrace(ctx, task, b.decisions)
 	start := r.now()
 	callCtx, cancel := context.WithTimeout(ctx, r.callSettings(lc, task).DecisionTimeout)
 	resp, callErr := b.decisions.client.Decide(callCtx, dreq)
 	cancel()
 	var meterErr error
 	if callErr == nil {
-		meterErr = r.meterDecision(ctx, task, resp)
+		meterErr = r.meterDecision(ctx, task, b.decisions.tier, resp)
 	}
 	var answer decision.Answer
 	var verdict DecisionVerdict
 	if callErr == nil {
 		if task == TaskMailAssessment {
-			verdict = MailVerdict(dreq, resp)
+			verdict = mailDecisionVerdict(b.decisions.meta.provider, dreq, resp)
 		} else {
 			answer, verdict = readDecision(dreq, resp, gate)
 		}
@@ -255,7 +255,7 @@ func (r *Router) callDecider(ctx context.Context, lc *logicalCall, b *binding, t
 	switch verdict {
 	case DecisionAccepted:
 		try.decided = true
-		try.info = RouteInfo{Tier: TierDecideLane, Provider: trace.Provider, ModelID: trace.ModelID}
+		try.info = RouteInfo{Tier: b.decisions.tier, Provider: trace.Provider, ModelID: trace.ModelID}
 	case DecisionBelowFloor:
 		try.reason = attemptReasonDecisionBelowFloor
 	default:
@@ -267,8 +267,8 @@ func (r *Router) callDecider(ctx context.Context, lc *logicalCall, b *binding, t
 // meterDecision records what an answered decision call spent, failing loudly
 // as the ladder does: unmetered spend would hollow out the budget guardrail.
 // Only an answered call is metered; a failed one reports no spend.
-func (r *Router) meterDecision(ctx context.Context, task Task, resp decision.Response) error {
-	if err := r.recordUsage(ctx, Usage{Task: task, Tier: TierDecideLane, TokensIn: resp.InputTokens}); err != nil {
+func (r *Router) meterDecision(ctx context.Context, task Task, tier Tier, resp decision.Response) error {
+	if err := r.recordUsage(ctx, Usage{Task: task, Tier: tier, TokensIn: resp.InputTokens}); err != nil {
 		return fmt.Errorf("ai: decision served but metering failed: %w", errors.Join(errMeteringFailed, err))
 	}
 	r.spendAgentTokens(ctx, resp.InputTokens)

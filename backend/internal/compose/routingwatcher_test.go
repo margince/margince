@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"maps"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -160,23 +161,32 @@ func TestAFailedMarkerSeedIsRetriedAndStillAdopts(t *testing.T) {
 func TestMailRoutingRecoversAfterAKeyReadFailsWithoutARotation(t *testing.T) {
 	cfg := routingFixture(t, "steady")
 	cfg.Profile = ai.ProfileCloudFrontier
-	cfg.Providers = map[string]ai.ProviderSettings{"gemini": {}, "gemini_decision": {}}
+	cfg.Tiers = maps.Clone(cfg.Tiers)
+	// The review tier and the decision model share a host but not a key, so
+	// only the decision model waits on its key.
+	cfg.Tiers[ai.TierCheapCloud] = ai.ProviderConfig{Provider: "openai_compatible", Model: "gemini-3.8-flash", BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai"}
+	cfg.PremiumDecisions = &ai.DecisionsConfig{Provider: "gemini_decision", Model: "gemini-decision-2"}
 	var key string
 	cfg = cfg.WithKeys(func(name string) string {
-		if name == "GEMINI_API_KEY" {
+		switch name {
+		case "OPENAI_COMPATIBLE_API_KEY":
+			return "test"
+		case "GEMINI_API_KEY":
 			return key
 		}
 		return ""
 	})
-	w, router := watcherServing(t, cfg)
-	if len(router.BoundLadder(ai.TaskMailAssessment)) != 0 || w.applyIfChanged(t.Context(), cfg) {
-		t.Fatal("a missing key must not churn shared clients")
+	serving := cfg
+	serving.PremiumDecisions = nil
+	w, router := watcherServing(t, serving)
+	if w.applyIfChanged(t.Context(), cfg) || len(router.BoundLadder(ai.TaskMailAssessment)) != 0 {
+		t.Fatal("a decision model with no key must not replace the serving clients")
 	}
 	key = "test"
 	if !w.applyIfChanged(t.Context(), cfg) {
 		t.Fatal("the watcher did not retry the key read")
 	}
-	if models := router.BoundLadder(ai.TaskMailAssessment); len(models) != 1 || models[0].Model != ai.MailReviewModel {
+	if models := router.BoundLadder(ai.TaskMailAssessment); len(models) != 1 || models[0].Model != "gemini-3.8-flash" {
 		t.Fatal("mail is still unavailable after the key recovered")
 	}
 	if w.applyIfChanged(t.Context(), cfg) {

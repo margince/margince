@@ -131,6 +131,7 @@ const TAB_SECTIONS: readonly Section[] = [
   "partners",
   "conversion",
   "forecast",
+  "revenue-by-month",
   "pipeline",
   "accounts",
   "outcomes",

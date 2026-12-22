@@ -328,7 +328,7 @@ func TestTwoTiersRecordTheirOwnWireBlocks(t *testing.T) {
 		}
 	}
 	cfg := RoutingConfig{Tiers: map[Tier]ProviderConfig{TierLocalSmall: broker(SortThroughput), TierCheapCloud: broker(SortLatency)}}
-	r.install(r.binding().withConfig(cfg, nil))
+	r.install(r.binding().withConfig(cfg, decisionLanes{}))
 
 	for range 2 {
 		if _, _, err := r.serveCompletion(wsCtx(), TaskColdStart, []Tier{TierLocalSmall, TierCheapCloud}, model.Request{}); err != nil {
@@ -378,12 +378,12 @@ func TestOneCallKeepsTheSettingsItStartedWith(t *testing.T) {
 	fcs := &fakeCallStore{}
 	fast := &deadlineClient{}
 	r := twoRungRouter(t, stubClient{}, fast, fcs)
-	r.install(r.binding().withConfig(RoutingConfig{}, nil))
+	r.install(r.binding().withConfig(RoutingConfig{}, decisionLanes{}))
 	r.SetTaskOverrides(TaskOverrides{TaskColdStart: {AttemptTimeoutMs: 120000}})
 	r.install(binding{
 		clients:   map[Tier]model.Client{TierLocalSmall: swappingClient{router: r, next: TaskOverrides{TaskColdStart: {AttemptTimeoutMs: 30000}}}, TierCheapCloud: fast},
 		routeMeta: r.binding().routeMeta,
-	}.withConfig(RoutingConfig{}, nil))
+	}.withConfig(RoutingConfig{}, decisionLanes{}))
 
 	if _, _, err := r.serveCompletion(wsCtx(), TaskColdStart, []Tier{TierLocalSmall, TierCheapCloud}, model.Request{}); err != nil {
 		t.Fatal(err)
@@ -546,7 +546,7 @@ func TestHomeThinkingFollowsTheBindingUnlessTheTaskWasPinned(t *testing.T) {
 		{providerGemini, gemini38Flash, effortHigh, effortLow, effortLow},
 	} {
 		cfg := RoutingConfig{Tiers: map[Tier]ProviderConfig{TierFrontier: {Provider: tc.provider, Model: tc.model, ThinkingLevel: tc.bindingLevel}}}
-		b := binding{}.withConfig(cfg, nil)
+		b := binding{}.withConfig(cfg, decisionLanes{})
 		lc := &logicalCall{settings: &EffectiveTask{Thinking: effortLow}, overrides: TaskOverrides{TaskHomeReview: {Thinking: tc.override}}}
 		req := new(Router).withTaskThinking(lc, TaskHomeReview, model.Request{}, &b, b.ladders[TaskHomeReview])
 		if req.ThinkingLevel != tc.want || lc.settings.Thinking != tc.want {

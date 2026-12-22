@@ -3,6 +3,7 @@
 
 import type { QueryKey } from "@tanstack/react-query";
 import { derivedRecordKeys } from "./activitykeys";
+import { worklistKey } from "./workkeys";
 
 // Which cached reads a write to ONE lead makes stale, and the keys those reads
 // are filed under — spelled here rather than at each site, the way
@@ -93,6 +94,7 @@ export function leadPromotePreviewKey(id: string): QueryKey {
 export function leadWriteKeys(id: string): QueryKey[] {
   return [
     LEAD_LIST_KEY,
+    worklistKey,
     leadKey(id),
     ["record-history", "lead", id],
     ...derivedRecordKeys("lead", id),

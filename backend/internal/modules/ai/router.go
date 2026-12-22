@@ -128,7 +128,7 @@ func NewRouter(cfg RoutingConfig, meter *Meter, budget BudgetPolicy, calls callS
 	if err != nil {
 		return nil, err
 	}
-	decisions, err := cfg.buildDecisionLane()
+	decisions, err := cfg.buildDecisionLanes()
 	if err != nil {
 		return nil, err
 	}
@@ -230,8 +230,8 @@ func (r *Router) serveAttempt(ctx context.Context, lc *logicalCall, task Task, l
 	// below comes from THIS binding, so the call lands in the meter under the
 	// configuration that actually served it.
 	b := r.bindingFor(task)
-	if task == TaskMailAssessment && (req.Model != MailReviewModel || b.mail == nil) {
-		return model.Response{}, RouteInfo{}, errors.New("ai: private mail requires the dedicated review model")
+	if err := b.mailReviewRefusal(task, req); err != nil {
+		return model.Response{}, RouteInfo{}, err
 	}
 	wsID, err := r.meter.Workspace(ctx)
 	if err != nil {
@@ -342,8 +342,7 @@ func (r *Router) serveAttempt(ctx context.Context, lc *logicalCall, task Task, l
 		return model.Response{}, RouteInfo{}, ladderErr
 	}
 	if served {
-		m := b.routeMeta[tier]
-		return out, RouteInfo{Tier: tier, Provider: m.provider, ModelID: m.model, Degraded: degraded, cacheKey: key}, nil
+		return b.servedRoute(task, tier, out, RouteInfo{Degraded: degraded, cacheKey: key})
 	}
 	// The honest degraded state (§4.3): no bound model can serve this.
 	//

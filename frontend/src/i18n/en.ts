@@ -70,6 +70,8 @@ export const en = {
   "history.field.named_customer": "Named customers",
   "history.field.quantified_outcome": "Measured outcome",
   "history.field.served_industry": "Industries served",
+  "systemJob.colleague_work": "Clearing test lead tasks",
+  "systemJob.deal_requests": "Updating reminders when a deal closes or reopens",
   "systemJob.website_lead_owner": "Telling the website lead owner",
   "history.field.close_date_provisional": "Provisional close date",
   "history.field.commercial_mode": "Commercial model",
@@ -2297,6 +2299,12 @@ export const en = {
   "aiAdmin.activity": "Activity",
   "aiAdmin.model": "Model selected by policy",
   "aiAdmin.decisionSkip.unbound": "Decision model not used: none is bound.",
+  "aiAdmin.decisionSkip.mailUnbound":
+    "Mail assessment does not run until a decision model sits on its decision tier, with one of its tiers at that model’s host. Every other task runs on its tiers.",
+  "aiAdmin.decisionSkip.split_mail_hosts":
+    "Mail assessment does not run: none of its tiers answers at its decision model’s host.",
+  "aiAdmin.decisionSkip.mail_outside_eu":
+    "Mail assessment does not run: EU hosting is on, and the decision model is not hosted in the EU.",
   "aiAdmin.certification.certified": "{model} is certified for this task.",
   "aiAdmin.certification.degraded":
     "{model} is supported for this task with reduced quality.",
@@ -5155,6 +5163,8 @@ export const en = {
   "deals.closeThisMonth": "End of this month",
   "deals.closeNextMonth": "End of next month",
   "deals.closeNextQuarter": "End of next quarter",
+  "deals.proposedBilling":
+    "Check the suggested terms from {name} before saving.",
   "deals.workStarts": "Work starts on",
   "deals.winBillingMissingTotal":
     "Enter the total and currency on the deal before choosing billing.",
@@ -6489,6 +6499,9 @@ export const en = {
   "lead.flow.outbound": "Outbound",
   "lead.flow.unclassified": "Unclassified",
   "lead.replyDue": "Reply due",
+  "lead.inquiryMessage": "Incoming message",
+  "lead.latestInquiry": "Latest inquiry · {when}",
+  "lead.addedAt": "Added · {when}",
   "lead.replyDueWhy": "Their latest message needs a reply.",
   "lead.potential": "Potential",
   "lead.filterOrigin": "Origin",
@@ -6896,6 +6909,8 @@ export const en = {
   "lead.qualify.confirm": "Qualify",
   "lead.qualify.confirmWithDeal": "Qualify and open deal",
   "lead.qualify.done": "{name} is now a contact:",
+  "lead.spam": "Spam",
+  "lead.spamDone": "Lead marked as spam.",
   "lead.disqualify.title": "Disqualify {name}?",
   "lead.disqualify.reason": "Reason",
   "lead.disqualify.pickReason": "Choose reason",
@@ -8805,6 +8820,8 @@ export const en = {
   // The staged-document-reading panel (RD-AC-N-2/-3). Three states that must
   // stay apart in the words as well as in the data: not answered yet, answered
   // and states none of them, could not be read at all.
+  "extraction.confirmBilling":
+    "Confirm start and billing on the deal when prompted. A month without a day starts on the first.",
   "extraction.neverRead": "This file has not been read for deal fields yet.",
   "extraction.readIt": "Read this file",
   "extraction.readAgain": "Read again",
@@ -18646,12 +18663,13 @@ export const en = {
   "aiusage.sub":
     "Estimates for the chosen month, separate from the token allowance and from your provider bill.",
   "aiusage.col.task": "Task",
-  "aiTier.decide": "Decision model",
+  "aiTier.decide": "Default decision model",
   "aiTier.local_small": "Small local",
   "aiTier.cheap_cloud": "Everyday cloud",
   "aiTier.premium": "Premium",
   "aiTier.frontier": "Frontier",
   "aiTier.local_large": "Large local",
+  "aiTier.decidePremium": "Premium decision model",
   "aiTier.embeddings": "Embedding model",
   "aiusage.col.calls": "Calls",
   "aiusage.col.cached": "Cached",
@@ -18673,6 +18691,11 @@ export const en = {
   "aiusage.empty": "No AI calls this month.",
   "aiusage.prevMonth": "Previous month",
   "aiusage.nextMonth": "Next month",
+  "aiusage.mail.decisions": "Decision calls",
+  "aiusage.mail.reviews": "Review calls",
+  "aiusage.mail.cached": "Cached reviews",
+  "aiusage.mail.note":
+    "One email can trigger several calls. Review calls include cached reviews. These counts measure usage. They do not measure accuracy.",
   "aiusage.decisions.note":
     "Each figure counts one request, however many models it reached. Pass means the decision model’s answer stood; a fallback went on to a language model.",
   "aiusage.decisions.empty": "No decision requests this month",
@@ -19759,12 +19782,18 @@ export const en = {
     "Higher local-tier route; inspect the configured endpoint",
   "aiRouting.lane.embeddings": "Search and retrieval across records",
   "aiRouting.lane.decisions": "Typed questions, asked before the tiers",
+  "aiRouting.lane.premium_decisions":
+    "Typed questions for tasks set to Premium",
+  "aiRouting.decisions.addPremium": "Add Premium decision model",
+  "aiRouting.decisions.absentPremium":
+    "No Premium decision model. Tasks set to Premium use the tiers, and private mail assessment does not run.",
   "aiRouting.decisions.add": "Add decision model",
   "aiRouting.decisions.remove": "Remove decision model",
   "aiRouting.decisions.preset.openrouter": "Preset: OpenRouter",
   "aiRouting.decisions.preset.openrouterKey":
     "Fills in host and model. The key goes in JEV_COMPATIBLE_API_KEY.",
-  "aiRouting.decisions.absent": "No decision model. Every task uses the tiers.",
+  "aiRouting.decisions.absent":
+    "No Default decision model. Tasks set to Default use the tiers.",
   "aiRouting.provider.label": "Provider",
   "aiProviderKeys.title": "Providers",
   "aiProviderKeys.keyless": "No key needed",
@@ -23009,6 +23038,18 @@ export const en = {
   "sched.moved": "Message moved to {when}",
   "sched.undo": "Undo",
   "sched.moveFor": "Reschedule: {subject}",
+  "sched.bulkMoveFor_one": "Reschedule {count} message",
+  "sched.bulkMoveFor_other": "Reschedule {count} messages",
+  "sched.bulkZoneMixed":
+    "The selected messages use different time zones, so these times are in yours.",
+  "sched.bulkMoved_one": "{count} message moved to {when}",
+  "sched.bulkMoved_other": "{count} messages moved to {when}",
+  "sched.bulkNotMoved_one": "{count} message not moved",
+  "sched.bulkNotMoved_other": "{count} messages not moved",
+  "sched.bulkMovedBack_one": "{count} message moved back",
+  "sched.bulkMovedBack_other": "{count} messages moved back",
+  "sched.bulkNotMovedBack_one": "{count} message not moved back",
+  "sched.bulkNotMovedBack_other": "{count} messages not moved back",
   "sched.edit": "Edit",
   "sched.channelReply": "Channel reply",
   "sched.channelReplyTo": "To the conversation it answers",
@@ -23539,6 +23580,8 @@ export const en = {
   "task.followUp.sent": "You emailed on {when}",
   "task.followUp.received": "You received an email on {when}",
   "task.followUp.email": "Email from {when}",
+  "worklist.ask.task_partial":
+    "This summary uses only the start of the email. Margince could not check the reply.",
   "worklist.ask.task_unchecked":
     "Email unavailable. Check whether you replied.",
   "worklist.ask.task_unchecked_reply": "Latest reply sent: {date}",
@@ -25401,6 +25444,11 @@ export const en = {
   "aiTaskSheet.readFailed": "The saved settings could not be read",
   "aiTaskSheet.unsaved": "Unsaved changes",
   "aiTaskSheet.applies": "Applies installation-wide within a minute.",
+  "aiTaskSheet.decisionTier": "Decision model",
+  "aiTaskSheet.decisionTier.default": "Default",
+  "aiTaskSheet.decisionTier.premium": "Premium",
+  "aiTaskSheet.decisionTierHelp":
+    "Which decision model this task asks first. If that tier has no model, the task uses its tiers. Private mail assessment does not run then.",
   "aiTaskSheet.save": "Save settings",
   "aiTaskSheet.viewCalls": "View these calls →",
   "aiTaskSheet.hostsUnder": "· which host served each call is under Providers.",
@@ -27120,7 +27168,7 @@ export const en = {
   "home.lead.overdue": "overdue by {span}",
   "home.lead.unassigned": "Unassigned",
   "home.lead.sentence.reply_due": "Waiting for a first reply.",
-  "home.lead.sentence.answered": "The lead wrote back.",
+  "home.lead.sentence.answered": "New inquiry received.",
   "home.lead.sentence.attempt_due": "An attempt is due.",
   "home.lead.source.api": "API",
   "home.lead.source.automation": "Automation",
@@ -27489,6 +27537,8 @@ export const en = {
   "daily.edition": "{name}'s edition",
   "daily.editionYours": "Your edition",
   "daily.sections": "Sections",
+  "daily.page.back": "Back to front page",
+  "home.action.replyLead": "Reply to {name}",
   "daily.page.front": "Front page",
   "daily.page.deals": "Deals",
   "daily.page.leads": "Leads",

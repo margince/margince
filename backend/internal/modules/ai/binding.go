@@ -58,12 +58,16 @@ type binding struct {
 	// Router assembled without a RoutingConfig, which records configSnapshot.
 	tierRouting map[Tier]*OpenRouterRouting
 	sent        *sentSnapshots
-	// decisions is the bound decisions lane, nil when the config binds none —
-	// the state in which Decide is exactly CompleteStructured.
-	decisions    *decisionLane
-	mailSnapshot ConfigSnapshot
-	mail         *mailClients
-	mailErr      error
+	// decisions is the decisions lane a task is asked on, nil when its tier
+	// binds none. Decide is then CompleteStructured.
+	// decisionLanes holds both tiers and decisionTiers each task's choice;
+	// bindingFor picks a task's lane from them.
+	decisions     *decisionLane
+	decisionLanes decisionLanes
+	decisionTiers map[Task]DecisionTier
+	mailSnapshot  ConfigSnapshot
+	mail          *mailClients
+	mailErr       error
 	// public is the anonymous profile of this binding's models and providers.
 	public PublicProfile
 	// Resolve model-specific defaults once per binding.
@@ -109,12 +113,19 @@ func (r *Router) binding() *binding {
 // the boot-built Router unable to notice a rotated key. The lane is the one
 // value taken separately, because building it can fail and the DB-less router
 // may stand a fake in for it; every site must still hand one over.
-func (b binding) withConfig(cfg RoutingConfig, decisions *decisionLane) binding {
-	b.decisions = decisions
-	plan := cfg.mailPlan()
+func (b binding) withConfig(cfg RoutingConfig, decisions decisionLanes) binding {
+	b.decisions, b.decisionLanes = decisions.standard, decisions
+	b.decisionTiers = make(map[Task]DecisionTier, len(DecisionTasks()))
+	for _, task := range DecisionTasks() {
+		b.decisionTiers[task] = cfg.DecisionTierOf(task)
+	}
+	plan, planErr := cfg.mailPlanOrReason()
 	b.mail, b.mailErr = plan.bindMail(cfg.keys)
+	if planErr != nil {
+		b.mailErr = planErr
+	}
 	if b.mail != nil {
-		b.mail.review = trackClient(b.mail.review, plan.Tiers[TierPremium].Provider, sharedProviderHealth)
+		b.mail.review = trackClient(b.mail.review, plan.Tiers[b.mail.reviewTier].Provider, sharedProviderHealth)
 	}
 	b.ladders = make(map[Task][]Tier, len(taskLadders))
 	for task := range taskLadders {
@@ -160,7 +171,7 @@ func (r *Router) Rebind(cfg RoutingConfig) error {
 	if err != nil {
 		return err
 	}
-	decisions, err := cfg.buildDecisionLane()
+	decisions, err := cfg.buildDecisionLanes()
 	if err != nil {
 		return err
 	}

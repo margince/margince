@@ -230,6 +230,7 @@ jobs:
               - 'backend/internal/modules/activities/testdata/replysubjects.txt'
               - 'backend/internal/modules/ai/callsentinels.go'
               - 'backend/internal/modules/ai/callstore.go'
+              - 'backend/internal/modules/ai/decide.go'
               - 'backend/internal/modules/automation/catalog_actions.go'
               - 'backend/internal/modules/identity/testdata/passwordrule.json'
               - 'backend/internal/modules/identity/testdata/redirecturi.json'

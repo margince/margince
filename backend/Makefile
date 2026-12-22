@@ -172,7 +172,7 @@ TEST_SHUFFLE_NOTE = $(if $(TEST_SHUFFLE_SEED),@echo "$@: test order -shuffle=$(T
 
 .DEFAULT_GOAL := help
 
-.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval test-db-up test-it test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln tools tools-go hooks
+.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-mail e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval test-db-up test-it test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln tools tools-go hooks
 
 help: ## List targets with their descriptions (the default goal)
 	@grep -hE '^[a-zA-Z][a-zA-Z0-9_-]*:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -571,6 +571,10 @@ e2e-ai: composition ## Certify AI tasks (paid: real model + network; opt-in). RO
 	  MARGINCE_AICERT_PARALLEL=$(PARALLEL) MARGINCE_AICERT_SITE='$(SITE)' MARGINCE_AICERT_SCENARIO='$(SCENARIO)' \
 	  MARGINCE_AICERT_THINKING=$(THINKING) MARGINCE_AICERT_RECORD_DIR=$(if $(THINKING),$(CURDIR)/../.tmp/aicert/thinking-$(THINKING)) \
 	  $(GOWORK_COMPOSED) $(GO) test -tags e2e_llm ./internal/compose/aicert/ -run TestE2ECertify -v -count=1 -timeout $(AICERT_TIMEOUT)
+
+e2e-ai-mail: ## Certify mail assessment as production runs it (paid, opt-in): the review model alone, each decision site, and each site's chain end to end. ROUTING= names a config that binds premium_decisions (no shipped preset does); every e2e-ai option passes through.
+	@test -n "$(ROUTING)" || { echo "e2e-ai-mail: set ROUTING= to a config that binds premium_decisions; see docs/how-to/certify-the-mail-route.md" >&2; exit 2; }
+	$(MAKE) e2e-ai TASK=mail_assessment ROUTING=$(ROUTING)
 
 e2e-ai-report: ## Print the certification readiness report — every shipped site, its band, and whether its record is current, stale or absent — from internal/compose/aicert/{corpus,records}/.
 	$(GO) run ./internal/compose/aicert/reportcmd

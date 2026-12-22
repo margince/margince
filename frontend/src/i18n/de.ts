@@ -77,6 +77,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.named_customer": "Genannte Kunden",
   "history.field.quantified_outcome": "Beziffertes Ergebnis",
   "history.field.served_industry": "Bediente Branchen",
+  "systemJob.colleague_work": "Aufgaben für Test-Leads entfernen",
+  "systemJob.deal_requests":
+    "Erinnerungen beim Schließen oder Wiederöffnen eines Deals aktualisieren",
   "systemJob.website_lead_owner":
     "Website-Lead-Verantwortliche benachrichtigen",
   "history.field.close_date_provisional": "Vorläufiges Abschlussdatum",
@@ -2395,6 +2398,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiAdmin.model": "Von der Richtlinie gewähltes Modell",
   "aiAdmin.decisionSkip.unbound":
     "Entscheidungsmodell nicht genutzt: keines zugeordnet.",
+  "aiAdmin.decisionSkip.mailUnbound":
+    "Mail-Bewertung läuft erst, wenn auf ihrer Entscheidungsstufe ein Entscheidungsmodell liegt und eine ihrer Stufen beim Host dieses Modells antwortet. Alle anderen Aufgaben laufen auf ihren Stufen.",
+  "aiAdmin.decisionSkip.split_mail_hosts":
+    "Mail-Bewertung läuft nicht: Keine ihrer Stufen antwortet beim Host ihres Entscheidungsmodells.",
+  "aiAdmin.decisionSkip.mail_outside_eu":
+    "Mail-Bewertung läuft nicht: EU-Hosting ist aktiv, und das Entscheidungsmodell wird nicht in der EU gehostet.",
   "aiAdmin.certification.certified":
     "{model} ist für diese Aufgabe zertifiziert.",
   "aiAdmin.certification.degraded":
@@ -5244,6 +5253,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.closeThisMonth": "Ende dieses Monats",
   "deals.closeNextMonth": "Ende nächsten Monats",
   "deals.closeNextQuarter": "Ende nächsten Quartals",
+  "deals.proposedBilling":
+    "Prüfe die vorgeschlagenen Angaben aus {name} vor dem Speichern.",
   "deals.workStarts": "Arbeitsbeginn",
   "deals.winBillingMissingTotal":
     "Trage zuerst die Vertragssumme und Währung am Deal ein.",
@@ -6600,6 +6611,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.flow.outbound": "Akquise",
   "lead.flow.unclassified": "Nicht zugeordnet",
   "lead.replyDue": "Antwort offen",
+  "lead.inquiryMessage": "Eingegangene Nachricht",
+  "lead.latestInquiry": "Letzte Anfrage · {when}",
+  "lead.addedAt": "Erstellt · {when}",
   "lead.replyDueWhy": "Die letzte Nachricht wartet auf eine Antwort.",
   "lead.potential": "Potenzial",
   "lead.filterOrigin": "Herkunft",
@@ -7015,6 +7029,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.qualify.confirm": "Qualifizieren",
   "lead.qualify.confirmWithDeal": "Qualifizieren und Deal erstellen",
   "lead.qualify.done": "{name} ist jetzt ein Kontakt:",
+  "lead.spam": "Spam",
+  "lead.spamDone": "Lead als Spam markiert.",
   "lead.disqualify.title": "{name} disqualifizieren?",
   "lead.disqualify.reason": "Grund",
   "lead.disqualify.pickReason": "Grund wählen",
@@ -8859,6 +8875,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Das Panel für die abgelegte Dokumentenlesung (RD-AC-N-2/-3). Drei Zustände,
   // die auch in den Worten getrennt bleiben müssen: noch keine Antwort, gelesen
   // und keines der Felder genannt, gar nicht lesbar.
+  "extraction.confirmBilling":
+    "Bestätige Beginn und Abrechnung im Deal, sobald die Frage erscheint. Bei Monatsangaben gilt der erste Tag.",
   "extraction.neverRead":
     "Diese Datei wurde noch nicht nach Deal-Feldern ausgewertet.",
   "extraction.readIt": "Diese Datei lesen",
@@ -18885,12 +18903,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiusage.sub":
     "Schätzungen für den gewählten Monat, unabhängig vom Token-Kontingent und von der Rechnung deines Anbieters.",
   "aiusage.col.task": "Aufgabe",
-  "aiTier.decide": "Entscheidungsmodell",
+  "aiTier.decide": "Standard-Entscheidungsmodell",
   "aiTier.local_small": "Lokal, klein",
   "aiTier.cheap_cloud": "Alltags-Cloud",
   "aiTier.premium": "Premium",
   "aiTier.frontier": "Frontier",
   "aiTier.local_large": "Lokal, groß",
+  "aiTier.decidePremium": "Premium-Entscheidungsmodell",
   "aiTier.embeddings": "Embedding-Modell",
   "aiusage.col.calls": "Aufrufe",
   "aiusage.col.cached": "Aus dem Cache",
@@ -18913,6 +18932,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiusage.empty": "Keine KI-Aufrufe in diesem Monat.",
   "aiusage.prevMonth": "Vorheriger Monat",
   "aiusage.nextMonth": "Nächster Monat",
+  "aiusage.mail.decisions": "Entscheidungsaufrufe",
+  "aiusage.mail.reviews": "Prüfaufrufe",
+  "aiusage.mail.cached": "Prüfungen aus dem Zwischenspeicher",
+  "aiusage.mail.note":
+    "Eine E-Mail kann mehrere Aufrufe auslösen. Die Prüfaufrufe enthalten auch Ergebnisse aus dem Zwischenspeicher. Die Zahlen zeigen die Nutzung. Die Genauigkeit lässt sich daraus nicht ablesen.",
   "aiusage.decisions.note":
     "Jede Zahl zählt eine Anfrage, gleich wie viele Modelle sie erreicht hat. Bestanden heißt, die Antwort des Entscheidungsmodells galt. Bei einem Fallback hat ein Sprachmodell übernommen.",
   "aiusage.decisions.empty": "Diesen Monat keine Entscheidungsanfragen",
@@ -20039,13 +20063,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiRouting.lane.embeddings": "Suche und Abruf über Datensätze hinweg",
   "aiRouting.lane.decisions":
     "Typisierte Fragen, die vor den Modellstufen gestellt werden",
+  "aiRouting.lane.premium_decisions":
+    "Typisierte Fragen für Aufgaben auf Premium",
+  "aiRouting.decisions.addPremium": "Premium-Entscheidungsmodell hinzufügen",
+  "aiRouting.decisions.absentPremium":
+    "Kein Premium-Entscheidungsmodell. Aufgaben auf Premium nutzen die Modellstufen, und die private Mail-Bewertung läuft nicht.",
   "aiRouting.decisions.add": "Entscheidungsmodell hinzufügen",
   "aiRouting.decisions.remove": "Entscheidungsmodell entfernen",
   "aiRouting.decisions.preset.openrouter": "Vorlage: OpenRouter",
   "aiRouting.decisions.preset.openrouterKey":
     "Trägt Host und Modell ein. Der Schlüssel gehört in JEV_COMPATIBLE_API_KEY.",
   "aiRouting.decisions.absent":
-    "Kein Entscheidungsmodell. Jede Aufgabe nutzt die Modellstufen.",
+    "Kein Standard-Entscheidungsmodell. Aufgaben auf Standard nutzen die Modellstufen.",
   "aiRouting.provider.label": "Anbieter",
   "aiProviderKeys.title": "Anbieter",
   "aiProviderKeys.keyless": "Kein Schlüssel nötig",
@@ -23361,6 +23390,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.moved": "Nachricht auf {when} verschoben",
   "sched.undo": "Rückgängig",
   "sched.moveFor": "Neu planen: {subject}",
+  "sched.bulkMoveFor_one": "{count} Nachricht neu planen",
+  "sched.bulkMoveFor_other": "{count} Nachrichten neu planen",
+  "sched.bulkZoneMixed":
+    "Die ausgewählten Nachrichten haben verschiedene Zeitzonen. Die Zeiten hier gelten in deiner Zeitzone.",
+  "sched.bulkMoved_one": "{count} Nachricht auf {when} verschoben",
+  "sched.bulkMoved_other": "{count} Nachrichten auf {when} verschoben",
+  "sched.bulkNotMoved_one": "{count} Nachricht nicht verschoben",
+  "sched.bulkNotMoved_other": "{count} Nachrichten nicht verschoben",
+  "sched.bulkMovedBack_one": "{count} Nachricht zurückverschoben",
+  "sched.bulkMovedBack_other": "{count} Nachrichten zurückverschoben",
+  "sched.bulkNotMovedBack_one": "{count} Nachricht nicht zurückverschoben",
+  "sched.bulkNotMovedBack_other": "{count} Nachrichten nicht zurückverschoben",
   "sched.edit": "Bearbeiten",
   "sched.channelReply": "Antwort im Chat",
   "sched.channelReplyTo": "An das Gespräch, auf das sie antwortet",
@@ -23975,6 +24016,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "task.followUp.sent": "Du hast am {when} eine E-Mail gesendet",
   "task.followUp.received": "Du hast am {when} eine E-Mail erhalten",
   "task.followUp.email": "E-Mail vom {when}",
+  "worklist.ask.task_partial":
+    "Die Zusammenfassung beruht nur auf dem Anfang der E-Mail. Margince konnte die Antwort nicht prüfen.",
   "worklist.ask.task_unchecked":
     "E-Mail nicht verfügbar. Prüfe, ob du schon geantwortet hast.",
   "worklist.ask.task_unchecked_reply": "Zuletzt gesendete Antwort: {date}",
@@ -25876,6 +25919,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiTaskSheet.unsaved": "Nicht gespeicherte Änderungen",
   "aiTaskSheet.applies":
     "Gilt innerhalb einer Minute für die ganze Installation.",
+  "aiTaskSheet.decisionTier": "Entscheidungsmodell",
+  "aiTaskSheet.decisionTier.default": "Standard",
+  "aiTaskSheet.decisionTier.premium": "Premium",
+  "aiTaskSheet.decisionTierHelp":
+    "Welches Entscheidungsmodell diese Aufgabe zuerst fragt. Hat diese Stufe kein Modell, nutzt die Aufgabe ihre Modellstufen. Die private Mail-Bewertung läuft dann nicht.",
   "aiTaskSheet.save": "Einstellungen speichern",
   "aiTaskSheet.viewCalls": "Diese Aufrufe ansehen →",
   "aiTaskSheet.hostsUnder":
@@ -27649,7 +27697,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.lead.overdue": "{span} überfällig",
   "home.lead.unassigned": "Nicht zugewiesen",
   "home.lead.sentence.reply_due": "Wartet auf die erste Antwort.",
-  "home.lead.sentence.answered": "Der Lead hat zurückgeschrieben.",
+  "home.lead.sentence.answered": "Neue Anfrage erhalten.",
   "home.lead.sentence.attempt_due": "Ein Versuch ist fällig.",
   "home.lead.source.api": "API",
   "home.lead.source.automation": "Automatisierung",
@@ -28042,6 +28090,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.edition": "Ausgabe für {name}",
   "daily.editionYours": "Deine Ausgabe",
   "daily.sections": "Rubriken",
+  "daily.page.back": "Zur Titelseite",
+  "home.action.replyLead": "{name} antworten",
   "daily.page.front": "Titelseite",
   "daily.page.deals": "Deals",
   "daily.page.leads": "Leads",

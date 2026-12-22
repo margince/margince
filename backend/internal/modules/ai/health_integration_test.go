@@ -302,7 +302,7 @@ func TestLastAnswerCountsOnlyABoundModelThatStillAnswers(t *testing.T) {
 	}
 }
 
-func TestHealthCountsMailAndSharedAnswersOnOneTier(t *testing.T) {
+func TestHealthCountsEachMailHalfOnItsOwnLane(t *testing.T) {
 	t.Parallel()
 	cfg := mailRoutingFixture(t)
 	router, err := NewLocalRouter(cfg)
@@ -313,14 +313,14 @@ func TestHealthCountsMailAndSharedAnswersOnOneTier(t *testing.T) {
 	shared := cfg.Tiers[TierPremium]
 	rows := rungHealthBoundTo(t, bound,
 		madeBy(TierPremium, shared.Provider, shared.Model, ""),
-		madeBy(TierPremium, providerGemini, MailReviewModel, ""),
 		madeBy(TierPremium, providerGemini, "retired", "provider_error"),
-		madeBy(TierDecideLane, providerGeminiDecision, MailDecisionModel, ""),
+		madeBy(TierCheapCloud, providerGemini, gemini38Flash, ""),
+		madeBy(TierDecidePremiumLane, providerGeminiDecision, geminiDecisionTwo, ""),
 	)
-	if premium := rows[string(TierPremium)]; premium.Calls != 2 || premium.Failures != 0 || !premium.Healthy() {
-		t.Fatalf("expected both current premium models only, got %+v", premium)
+	if premium := rows[string(TierPremium)]; premium.Calls != 1 || premium.Failures != 0 || !premium.Healthy() {
+		t.Fatalf("the Premium tier counts only its own current model, got %+v", premium)
 	}
-	if rows[string(TierDecideLane)].Calls != 1 {
-		t.Fatal("missing the mail decision")
+	if rows[string(TierCheapCloud)].Calls != 1 || rows[string(TierDecidePremiumLane)].Calls != 1 {
+		t.Fatalf("each mail half counts on its own lane, got %+v", rows)
 	}
 }

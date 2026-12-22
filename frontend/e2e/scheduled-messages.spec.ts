@@ -88,5 +88,60 @@ test.describe("AC-scheduled-messages: the scheduled messages page", () => {
         `scheduled messages, Needs you (${width}px)`,
       );
     });
+
+    test(`ticks rows by key and opens the bulk picker without overflow at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const later = {
+        ...waiting,
+        id: "019f7e65-fbf7-7114-b114-40af4af63aea",
+        scheduled_at: inHours(50),
+        subject: "Die Agenda für den Workshop",
+      };
+      await page.route(/\/v1\/scheduled-sends(\?.*)?$/, (route) =>
+        route.fulfill({ json: [waiting, later, held] }),
+      );
+      await page.goto("/#/scheduled");
+      await expectShellRendered(page);
+      const first = page.locator(`li[data-send="${waiting.id}"]`);
+      await expect(first).toBeVisible();
+      await first.focus();
+      await page.keyboard.press("x");
+      await page.keyboard.press("j");
+      await expect(page.locator(`li[data-send="${later.id}"]`)).toBeFocused();
+      await page.keyboard.press("x");
+      const bulk = page.getByRole("button", {
+        name: de["sched.bulkMoveFor_other"].replace("{count}", "2"),
+      });
+      await expect(bulk).toBeVisible();
+      expect(await pageOverflow(page)).toEqual([]);
+      await settleAnimations(page);
+      await expectNoAaViolations(
+        page,
+        `scheduled messages, ticked (${width}px)`,
+      );
+
+      await bulk.focus();
+      await page.keyboard.press("Enter");
+      const picker = page.getByRole("dialog", {
+        name: de["sched.bulkMoveFor_other"].replace("{count}", "2"),
+      });
+      await expect(picker).toBeVisible();
+      await expect(picker.locator(":focus")).toHaveCount(1);
+      expect(await pageOverflow(page)).toEqual([]);
+      await expectNoAaViolations(
+        page,
+        `scheduled messages, bulk picker open (${width}px)`,
+      );
+      await page.keyboard.press("Escape");
+      await expect(picker).toHaveCount(0);
+      await expect(bulk).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(bulk).toHaveCount(0);
+      await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(
+        0,
+      );
+    });
   }
 });

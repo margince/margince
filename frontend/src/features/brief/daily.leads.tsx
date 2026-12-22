@@ -4,6 +4,8 @@
 import { ArrowRight } from "lucide-react";
 import { useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
+import { LeadArrival } from "../../components/leadinquiry";
+import { LeadSpam } from "../../components/leadspam";
 import { AppLink } from "../../design-system/applink";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { activityDay } from "../../format/activitywhen";
@@ -45,16 +47,13 @@ type SectionRead = Parameters<typeof useSectionView>[2];
 /** How many lead cards the front page shows. */
 const LEADS_ON_FRONT = 3;
 
-function CardScore({
-  score,
-  label,
-}: Readonly<{ score: number; label?: string }>) {
+function CardScore({ score }: Readonly<{ score: number }>) {
   const t = useT();
   const { locale } = useLocale();
   return (
     <span className="daily-lead-score">
       <LeadScoreMark score={score} />
-      {label ?? t("daily.leads.score")}{" "}
+      {t("daily.leads.score")}{" "}
       <span className="daily-score t-num">{formatNumber(score, locale)}</span>
     </span>
   );
@@ -89,7 +88,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
           {isLeadNotice(row) || nonBuyer(row) ? (
             <span className="daily-lead-state">{assessment?.word}</span>
           ) : (
-            <CardScore score={row.score} label={assessment?.word} />
+            <CardScore score={row.score} />
           )}
           {due && (
             <span
@@ -101,6 +100,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
           )}
         </span>
         <span className="daily-lead-name">{row.name}</span>
+        <LeadArrival lead={row} />
         {(row.company || row.unassigned) && (
           <span className="daily-lead-company">
             {[row.company, row.unassigned && t("home.lead.unassigned")]
@@ -124,6 +124,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
           </span>
         </span>
       </button>
+      <LeadSpam id={row.id} />
       {row.suggest_deal && (
         <LeadDealReview lead={row} className="link-button" />
       )}
@@ -195,6 +196,7 @@ function ProspectCard({ row }: Readonly<{ row: Prospects[number] }>) {
           <CardScore score={row.score} />
         </span>
         <span className="daily-lead-name">{row.name}</span>
+        <LeadArrival lead={row} />
         <span className="daily-lead-company">
           {[row.title, row.company].filter(Boolean).join(" · ")}
         </span>
@@ -279,6 +281,7 @@ function QuietLeads({
                     !missingAssessment(row) && <CardScore score={row.score} />}
                 </span>
                 <span className="daily-lead-name">{row.name}</span>
+                <LeadArrival lead={row} />
                 {row.company && (
                   <span className="daily-lead-company">{row.company}</span>
                 )}

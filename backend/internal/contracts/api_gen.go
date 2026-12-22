@@ -16492,6 +16492,7 @@ func (e HomeRepairTaskBeforeVerdict) Valid() bool {
 // Defines values for HomeRepairTaskSource.
 const (
 	HomeRepairTaskSourceApproval   HomeRepairTaskSource = "approval"
+	HomeRepairTaskSourceReply      HomeRepairTaskSource = "reply"
 	HomeRepairTaskSourceSettlement HomeRepairTaskSource = "settlement"
 	HomeRepairTaskSourceSuggestion HomeRepairTaskSource = "suggestion"
 	HomeRepairTaskSourceTask       HomeRepairTaskSource = "task"
@@ -16502,6 +16503,8 @@ const (
 func (e HomeRepairTaskSource) Valid() bool {
 	switch e {
 	case HomeRepairTaskSourceApproval:
+		return true
+	case HomeRepairTaskSourceReply:
 		return true
 	case HomeRepairTaskSourceSettlement:
 		return true
@@ -32893,6 +32896,7 @@ func (e RelinkActivityJSONBodyEntityType) Valid() bool {
 // Defines values for PreviewHomeRepairJSONBodySource.
 const (
 	PreviewHomeRepairJSONBodySourceApproval   PreviewHomeRepairJSONBodySource = "approval"
+	PreviewHomeRepairJSONBodySourceReply      PreviewHomeRepairJSONBodySource = "reply"
 	PreviewHomeRepairJSONBodySourceSettlement PreviewHomeRepairJSONBodySource = "settlement"
 	PreviewHomeRepairJSONBodySourceSuggestion PreviewHomeRepairJSONBodySource = "suggestion"
 	PreviewHomeRepairJSONBodySourceTask       PreviewHomeRepairJSONBodySource = "task"
@@ -32903,6 +32907,8 @@ const (
 func (e PreviewHomeRepairJSONBodySource) Valid() bool {
 	switch e {
 	case PreviewHomeRepairJSONBodySourceApproval:
+		return true
+	case PreviewHomeRepairJSONBodySourceReply:
 		return true
 	case PreviewHomeRepairJSONBodySourceSettlement:
 		return true
@@ -38608,8 +38614,11 @@ type AiFeatureRoute struct {
 	// DecisionFirst The configured decision lane answers this feature before its LLM ladder. A bound lane needs no certification record; each site validates the answer against its own floor.
 	DecisionFirst bool `json:"decision_first"`
 
-	// DecisionSkipReason Why a feature that declares a decision form is not answered by the decision lane; absent when it is, and for a feature with no decision form.
+	// DecisionSkipReason Why a feature that declares a decision form is not answered by its decision model; absent when it is, and for a feature with no decision form. unbound: no model sits on its decision tier. split_mail_hosts and mail_outside_eu are mail assessment's: no tier of its ladder answers at its decision model's host, or eu_hosted meets a decision vendor with no EU region.
 	DecisionSkipReason *string `json:"decision_skip_reason,omitempty"`
+
+	// DecisionTier The decision tier that answers this feature; present on every feature that declares a decision form.
+	DecisionTier *string `json:"decision_tier,omitempty"`
 
 	// Defaults What a task's calls are sent with.
 	Defaults *AiTaskSettings `json:"defaults,omitempty"`
@@ -38684,7 +38693,7 @@ type AiLaneNeedingAKey struct {
 	// KeyEnv The environment variable that would supply the key, named so an operator can act without looking it up.
 	KeyEnv string `json:"key_env"`
 
-	// Lane The lane the binding sits on, named as the router names it: a tier name, `embed` or `decide`.
+	// Lane The lane the binding sits on, named as the router names it: a tier name, `embed`, `decide` or `decide_premium`.
 	Lane     string  `json:"lane"`
 	Model    *string `json:"model,omitempty"`
 	Provider string  `json:"provider"`
@@ -39194,6 +39203,13 @@ type AiRouting struct {
 	// shows each as read-only. Empty when nothing is locked. A write ignores it.
 	Locks *SettingLocks `json:"locks,omitempty"`
 
+	// PremiumDecisions The decision-model lane: a model that answers a typed question with calibrated
+	// probabilities, asked before a decision site's ladder. Absent means no task uses
+	// one. Bound, it answers every task that declares a decision form, with or without
+	// a certification record; each site keeps an answer only at its own floor and
+	// otherwise falls back to its ladder.
+	PremiumDecisions *AiDecisionsBinding `json:"premium_decisions,omitempty"`
+
 	// Profile The location ladder (§4). `sovereign` means zero egress by construction: a cloud
 	// provider on any tier is refused, and so is a local provider pointed at another host.
 	// `cloud_frontier` refuses no binding on residency grounds. `eu_hosted` refuses an
@@ -39207,6 +39223,10 @@ type AiRouting struct {
 	// here. A client that omits the field keeps the stored entries; one that sends it owns
 	// the map, so an entry it leaves out is removed.
 	Providers *map[string]AiProviderSettings `json:"providers,omitempty"`
+
+	// TaskDecisions A task name to the decision tier that answers it. Only a task that declares a decision
+	// form may be named. A task left out keeps the tier its contract declares.
+	TaskDecisions *map[string]string `json:"task_decisions,omitempty"`
 
 	// TaskLadders A task name to the rungs walked under this binding, in order. Name at least one
 	// of the task's own rungs, without repeats. A task left out keeps its contract ladder.
@@ -59097,6 +59117,15 @@ type HomeLeadRow struct {
 	Company  *string            `json:"company,omitempty"`
 	Id       openapi_types.UUID `json:"id"`
 
+	// LastInboundAt Latest visible inquiry from this lead including repeat website submissions.
+	LastInboundAt *time.Time `json:"last_inbound_at,omitempty"`
+
+	// LastInboundId Activity to open for the latest visible inquiry.
+	LastInboundId *openapi_types.UUID `json:"last_inbound_id,omitempty"`
+
+	// LastInboundPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
+
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent    *LeadIntent `json:"lead_intent,omitempty"`
 	Name          string      `json:"name"`
@@ -59121,7 +59150,7 @@ type HomeLeadRow struct {
 		Origin *string `json:"origin,omitempty"`
 	} `json:"source"`
 
-	// State `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+	// State `reply_due` waits for a first reply, `answered` is a recent inquiry or a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
 	State HomeLeadRowState `json:"state"`
 
 	// SuggestDeal Review the buyer’s request for a potential deal. No conversion is automatic.
@@ -59134,7 +59163,7 @@ type HomeLeadRow struct {
 	Version int64 `json:"version"`
 }
 
-// HomeLeadRowState `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+// HomeLeadRowState `reply_due` waits for a first reply, `answered` is a recent inquiry or a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
 type HomeLeadRowState string
 
 // HomeLeadWaiting defines model for HomeLeadWaiting.
@@ -59213,13 +59242,22 @@ type HomeMilestoneRecordType string
 // HomeQuietLead defines model for HomeQuietLead.
 type HomeQuietLead struct {
 	// ActivityYear Year of the last recorded activity in the reader’s time zone.
-	ActivityYear     *int    `json:"activity_year,omitempty"`
-	AssessmentReason *string `json:"assessment_reason,omitempty"`
+	ActivityYear *int `json:"activity_year,omitempty"`
+
+	// ArrivedAt When this lead was created.
+	ArrivedAt        *time.Time `json:"arrived_at,omitempty"`
+	AssessmentReason *string    `json:"assessment_reason,omitempty"`
 
 	// AssessmentStatus Current evidence about this open lead. Its workflow stage is independent.
 	AssessmentStatus *LeadAssessmentStatus `json:"assessment_status,omitempty"`
 	Company          *string               `json:"company,omitempty"`
 	Id               openapi_types.UUID    `json:"id"`
+
+	// LastInboundAt Latest visible inquiry from this lead including repeat website submissions.
+	LastInboundAt *time.Time `json:"last_inbound_at,omitempty"`
+
+	// LastInboundPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
 
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent *LeadIntent `json:"lead_intent,omitempty"`
@@ -59273,8 +59311,14 @@ type HomeRepairReview struct {
 
 // HomeRepairTask defines model for HomeRepairTask.
 type HomeRepairTask struct {
-	Action        HomeRepairTaskAction         `json:"action"`
-	AfterVerdict  *HomeRepairTaskAfterVerdict  `json:"after_verdict,omitempty"`
+	Action HomeRepairTaskAction `json:"action"`
+
+	// AfterReply The reply result the review would store. Set only for source `reply`.
+	AfterReply   *string                     `json:"after_reply,omitempty"`
+	AfterVerdict *HomeRepairTaskAfterVerdict `json:"after_verdict,omitempty"`
+
+	// BeforeReply The reply result stored before review. Set only for source `reply`.
+	BeforeReply   *string                      `json:"before_reply,omitempty"`
 	BeforeVerdict *HomeRepairTaskBeforeVerdict `json:"before_verdict,omitempty"`
 	Id            openapi_types.UUID           `json:"id"`
 	Reason        string                       `json:"reason"`
@@ -62050,6 +62094,15 @@ type Lead struct {
 
 	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. Absent when that is null.
 	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
+
+	// LastInboundAt Latest visible inquiry from this lead including repeat website submissions.
+	LastInboundAt *time.Time `json:"last_inbound_at,omitempty"`
+
+	// LastInboundId Activity to open for the latest visible inquiry.
+	LastInboundId *openapi_types.UUID `json:"last_inbound_id,omitempty"`
+
+	// LastInboundPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
 
 	// LeadFlow How the lead started. Separate from whether it needs a reply today.
 	LeadFlow *string `json:"lead_flow,omitempty"`
@@ -84152,15 +84205,15 @@ type ActivateHomeRepairJSONBody struct {
 
 // PreviewHomeRepairJSONBody defines parameters for PreviewHomeRepair.
 type PreviewHomeRepairJSONBody struct {
-	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for source `verdict`.
+	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
 	ActivityIds *[]openapi_types.UUID `json:"activity_ids,omitempty"`
 	After       *openapi_types.UUID   `json:"after,omitempty"`
 	Limit       int                   `json:"limit" maximum:"1000" minimum:"1"`
 
-	// OccurredFrom Review only mail that occurred at or after this time. Only for source `verdict`.
+	// OccurredFrom Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.
 	OccurredFrom *time.Time `json:"occurred_from,omitempty"`
 
-	// OccurredTo Review only mail that occurred before this time. Only for source `verdict`.
+	// OccurredTo Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.
 	OccurredTo *time.Time                       `json:"occurred_to,omitempty"`
 	Source     *PreviewHomeRepairJSONBodySource `json:"source,omitempty"`
 }
@@ -104534,6 +104587,30 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "last_activity_precision")
 	}
 
+	if raw, found := object["last_inbound_at"]; found {
+		err = json.Unmarshal(raw, &a.LastInboundAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'last_inbound_at': %w", err)
+		}
+		delete(object, "last_inbound_at")
+	}
+
+	if raw, found := object["last_inbound_id"]; found {
+		err = json.Unmarshal(raw, &a.LastInboundId)
+		if err != nil {
+			return fmt.Errorf("error reading 'last_inbound_id': %w", err)
+		}
+		delete(object, "last_inbound_id")
+	}
+
+	if raw, found := object["last_inbound_precision"]; found {
+		err = json.Unmarshal(raw, &a.LastInboundPrecision)
+		if err != nil {
+			return fmt.Errorf("error reading 'last_inbound_precision': %w", err)
+		}
+		delete(object, "last_inbound_precision")
+	}
+
 	if raw, found := object["lead_flow"]; found {
 		err = json.Unmarshal(raw, &a.LeadFlow)
 		if err != nil {
@@ -105087,6 +105164,27 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["last_activity_precision"], err = json.Marshal(a.LastActivityPrecision)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'last_activity_precision': %w", err)
+		}
+	}
+
+	if a.LastInboundAt != nil {
+		object["last_inbound_at"], err = json.Marshal(a.LastInboundAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'last_inbound_at': %w", err)
+		}
+	}
+
+	if a.LastInboundId != nil {
+		object["last_inbound_id"], err = json.Marshal(a.LastInboundId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'last_inbound_id': %w", err)
+		}
+	}
+
+	if a.LastInboundPrecision != nil {
+		object["last_inbound_precision"], err = json.Marshal(a.LastInboundPrecision)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'last_inbound_precision': %w", err)
 		}
 	}
 

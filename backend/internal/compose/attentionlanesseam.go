@@ -313,11 +313,15 @@ func (f attentionDealFacts) Figures(
 // reader is whose reminder the row may be, zero for none. A row whose content
 // is withheld is never raised, as the reminder read leaves it out.
 func taskFromActivity(row crmcontracts.Activity, reader ids.UUID, asOf time.Time) attention.Task {
+	title, _ := activities.ReaderWords(row)
+	if title == "" {
+		title = subjectOfActivity(row)
+	}
 	linkType, linkID := primaryLink(row)
 	task := attention.Task{
 		LeadResponseEscalation: row.SourceSystem != nil && *row.SourceSystem == leadSLATaskSource, Commitment: row.SourceSystem != nil && *row.SourceSystem == activities.CommitmentTaskSource,
 		ID:            ids.UUID(row.Id),
-		Subject:       subjectOfActivity(row),
+		Subject:       title,
 		SystemDisplay: row.SystemDisplay,
 		DueAt:         row.DueAt,
 		DueHasTime:    row.DueHasTime != nil && *row.DueHasTime,

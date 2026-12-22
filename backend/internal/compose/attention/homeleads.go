@@ -112,8 +112,15 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 				state, due = crmcontracts.HomeLeadRowStateAttemptDue, true
 			}
 		}
+		fresh := freshInquiry(lead, day.asOf)
+		if d.LeadIntent != nil && *d.LeadIntent == crmcontracts.LeadIntentSpam {
+			fresh = nil
+			state, due = taskState(lead, day)
+		} else if fresh != nil && !due {
+			state, due = crmcontracts.HomeLeadRowStateAnswered, true
+		}
 		if due {
-			shown = append(shown, homeLeadEntry{lead: lead, state: state, decision: d})
+			shown = append(shown, homeLeadEntry{lead: lead, state: state, decision: d, fresh: fresh})
 			continue
 		}
 		if repliedToday(lead, day) {
@@ -154,12 +161,16 @@ type homeLeadEntry struct {
 	state    crmcontracts.HomeLeadRowState
 	decision crmcontracts.HomeDecision
 	preview  int
+	fresh    *time.Time
 }
 
 // ReviewLead keeps today's replies for context even when no action is due.
 func ReviewLead(lead contacts.HomeLead, now time.Time) (crmcontracts.HomeLeadRowState, bool) {
 	day := homeLeadDay{asOf: now, loc: now.Location()}
 	state, due := homeLeadState(lead, day)
+	if !due && freshInquiry(lead, now) != nil {
+		return crmcontracts.HomeLeadRowStateAnswered, true
+	}
 	return state, due || repliedToday(lead, day)
 }
 
@@ -170,15 +181,17 @@ func homeLeadState(lead contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLe
 	case lead.AssessmentStatus == "delivery_failed":
 		return crmcontracts.HomeLeadRowStateAttemptDue, true
 	case lead.AssessmentStatus == "waiting" || lead.AssessmentStatus == "automatic_reply":
-		if lead.NextTaskDueAt == nil || deadline.DayPassed(day.asOf, *lead.NextTaskDueAt, day.loc) {
-			return "", false
-		}
-		return crmcontracts.HomeLeadRowStateAttemptDue, true
+		return taskState(lead, day)
 	case lead.OwesReply:
 		return crmcontracts.HomeLeadRowStateReplyDue, true
 	case lead.LastInboundAt != nil && lead.LastOutboundAt != nil && lead.LastInboundAt.After(*lead.LastOutboundAt):
 		return crmcontracts.HomeLeadRowStateAnswered, true
-	case lead.NextTaskDueAt != nil && !deadline.DayPassed(day.asOf, *lead.NextTaskDueAt, day.loc):
+	}
+	return taskState(lead, day)
+}
+
+func taskState(lead contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLeadRowState, bool) {
+	if lead.NextTaskDueAt != nil && !deadline.DayPassed(day.asOf, *lead.NextTaskDueAt, day.loc) {
 		return crmcontracts.HomeLeadRowStateAttemptDue, true
 	}
 	return "", false
@@ -247,9 +260,22 @@ func firstReplyOrder(a, b replyOrder) int {
 	return leadRank(a.owed) - leadRank(b.owed)
 }
 
-// compareHomeLeads orders the rows. Leads waiting for a first reply come first,
-// by the time left. Attempts and answers due now follow, then the score.
+// A repeat inquiry deserves a day in view even when it calls for no sales reply.
+func freshInquiry(l contacts.HomeLead, now time.Time) *time.Time {
+	at := l.LastInboundAt
+	if at == nil || at.After(now) || !at.After(now.Add(-24*time.Hour)) || (l.LastOutboundAt != nil && !at.After(*l.LastOutboundAt)) {
+		return nil
+	}
+	if l.FirstResponseAt != nil && !at.After(*l.FirstResponseAt) {
+		return nil
+	}
+	return at
+}
+
 func compareHomeLeads(a, b homeLeadEntry) int {
+	if c := newestFirst(a.fresh, b.fresh); c != 0 {
+		return c
+	}
 	waitingA, waitingB := a.state == crmcontracts.HomeLeadRowStateReplyDue, b.state == crmcontracts.HomeLeadRowStateReplyDue
 	if c := firstReplyOrder(replyOrder{waitingA, a.lead.Deadline}, replyOrder{waitingB, b.lead.Deadline}); c != 0 {
 		return c
@@ -342,7 +368,10 @@ func homeLeadFold(folded []homeLeadEntry) *crmcontracts.HomeLeadsFolded {
 
 func leadSummary(entry homeLeadEntry) crmcontracts.HomeQuietLead {
 	lead := entry.lead
-	row := crmcontracts.HomeQuietLead{Id: openapi_types.UUID(lead.ID), Name: lead.Name, Company: lead.Company, Score: lead.Score, LeadIntent: entry.decision.LeadIntent}
+	row := crmcontracts.HomeQuietLead{
+		Id: openapi_types.UUID(lead.ID), Name: lead.Name, Company: lead.Company, Score: lead.Score, LeadIntent: entry.decision.LeadIntent,
+		ArrivedAt: &lead.CreatedAt, LastInboundAt: lead.LastInboundAt, LastInboundPrecision: lead.LastInboundPrecision,
+	}
 	if status := crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus); status.Valid() {
 		row.AssessmentStatus = &status
 	}
@@ -370,10 +399,13 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.Ho
 		Id: summary.Id, Version: lead.Version, Name: summary.Name, Company: summary.Company,
 		State: entry.state, Rank: rank, Unassigned: lead.OwnerID == nil, Score: summary.Score,
 		AssessmentStatus: summary.AssessmentStatus, AssessmentReason: summary.AssessmentReason, LeadIntent: summary.LeadIntent, SuggestDeal: entry.decision.SuggestDeal,
-		ArrivedAt:     lead.CreatedAt,
-		NewSinceBrief: day.brief != nil && lead.CreatedAt.After(*day.brief),
+		ArrivedAt: lead.CreatedAt, LastInboundAt: summary.LastInboundAt, LastInboundPrecision: summary.LastInboundPrecision,
+		NewSinceBrief: day.brief != nil && (lead.CreatedAt.After(*day.brief) || entry.fresh != nil && entry.fresh.After(*day.brief)),
 		Channels:      crmcontracts.HomeLeadChannels{Email: lead.HasEmail, Call: lead.HasPhone},
 		Action:        crmcontracts.HomeLeadAction{Kind: homeLeadAction(lead)},
+	}
+	if len(lead.InboundIDs) > 0 {
+		row.LastInboundId = new(openapi_types.UUID(lead.InboundIDs[0]))
 	}
 	if outsideSales(summary.LeadIntent) || (entry.decision.Why != "" && lead.NextTaskDueAt == nil) {
 		row.Action.Kind = crmcontracts.HomeLeadActionKindOpenLead

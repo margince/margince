@@ -86,7 +86,7 @@ func createPipelineTx(ctx context.Context, tx pgx.Tx, in CreatePipelineInput) (c
 	}
 
 	for _, st := range in.Stages {
-		translations, err := labeltranslation.Normalize(stageNameTranslationsField, st.NameTranslations)
+		translations, err := labeltranslation.Normalize(stageNameTranslationsField, closingNames(st.Name, st.NameTranslations))
 		if err != nil {
 			return crmcontracts.Pipeline{}, err
 		}

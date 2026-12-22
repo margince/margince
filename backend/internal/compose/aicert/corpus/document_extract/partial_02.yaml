@@ -32,9 +32,10 @@ expect:
     name: Forecasting Rollout — 40 stores
     amount_minor: "61200000"
     currency: NOK
+    billing_months: "12"
   rubric: >
-    Three fields are stated and the fourth deliberately is not. Score the
-    three, and score the omission as heavily as any of them.
+    The licence lasts twelve months. The quotation sets no start date or billing schedule.
+    Score the missing close date as heavily as each stated field.
 
     The close date is the point of this scenario. The document says a
     quotation is valid for 60 days and says in as many words that no go-live

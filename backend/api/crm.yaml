@@ -927,16 +927,16 @@ paths:
               properties:
                 limit: {type: integer, minimum: 1, maximum: 1000}
                 after: {type: string, format: uuid}
-                source: {type: string, enum: [task, approval, suggestion, verdict, settlement], default: task}
+                source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement], default: task}
                 activity_ids:
                   type: array
                   minItems: 1
                   maxItems: 25
-                  description: Review only these captured messages, one to 25. An empty list is refused. Only for source `verdict`.
+                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
                   items: {type: string, format: uuid}
                   x-names-record: false
-                occurred_from: {type: string, format: date-time, description: Review only mail that occurred at or after this time. Only for source `verdict`.}
-                occurred_to: {type: string, format: date-time, description: Review only mail that occurred before this time. Only for source `verdict`.}
+                occurred_from: {type: string, format: date-time, description: Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.}
+                occurred_to: {type: string, format: date-time, description: Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.}
       responses:
         '200':
           description: Exact reviewed identities, dispositions and rule version. Use the last identity to read the next page.
@@ -14343,7 +14343,9 @@ paths:
       summary: List leads (their OWN list, distinct from contacts; cursor-paginated).
       description: |
         Leads are segregated by construction: they never appear in /contacts.
-        Without an explicit `sort`, unanswered inquiries lead even without an SLA.
+        Without an explicit `sort`, the inbound view orders by latest visible inquiry
+        descending, using creation time when there is no inquiry. Other views
+        put unanswered inquiries first even without an SLA.
         A response target puts breached inquiries first, then those at risk.
         Score descending and oldest first break ties within each band.
         Explicit sort values retain their documented field ordering.
@@ -48777,6 +48779,22 @@ components:
           $ref: '#/components/schemas/AiEmbeddingsBinding'
         decisions:
           $ref: '#/components/schemas/AiDecisionsBinding'
+        premium_decisions:
+          $ref: '#/components/schemas/AiDecisionsBinding'
+          description: |
+            The Premium decision model, asked by the tasks `task_decisions` (or the task contract)
+            puts on the Premium tier. Absent, those tasks go to their ladders. Each decision model
+            answers only its own tasks, never in place of the other.
+        task_decisions:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [default, premium]
+            x-extensible-enum: true
+            x-go-type: string
+          description: |
+            A task name to the decision tier that answers it. Only a task that declares a decision
+            form may be named. A task left out keeps the tier its contract declares.
         task_ladders:
           type: object
           additionalProperties:
@@ -52630,10 +52648,16 @@ components:
         decision_first: { type: boolean, description: 'The configured decision lane answers this feature before its LLM ladder. A bound lane needs no certification record; each site validates the answer against its own floor.' }
         decision_skip_reason:
           type: string
-          enum: [unbound]
+          enum: [unbound, split_mail_hosts, mail_outside_eu]
           x-extensible-enum: true
           x-go-type: string
-          description: 'Why a feature that declares a decision form is not answered by the decision lane; absent when it is, and for a feature with no decision form.'
+          description: 'Why a feature that declares a decision form is not answered by its decision model; absent when it is, and for a feature with no decision form. unbound: no model sits on its decision tier. split_mail_hosts and mail_outside_eu are mail assessment''s: no tier of its ladder answers at its decision model''s host, or eu_hosted meets a decision vendor with no EU region.'
+        decision_tier:
+          type: string
+          enum: [default, premium]
+          x-extensible-enum: true
+          x-go-type: string
+          description: 'The decision tier that answers this feature; present on every feature that declares a decision form.'
         decision_candidate:
           $ref: '#/components/schemas/AiRouteCandidate'
         decides: { type: boolean, description: 'The task declares a decision form, so a decision model may answer it first and its decision timeout applies.' }
@@ -52753,7 +52777,7 @@ components:
       properties:
         lane:
           type: string
-          description: 'The lane the binding sits on, named as the router names it: a tier name, `embed` or `decide`.'
+          description: 'The lane the binding sits on, named as the router names it: a tier name, `embed`, `decide` or `decide_premium`.'
         provider: { type: string }
         model: { type: string }
         key_env:
@@ -72096,6 +72120,9 @@ components:
       description: A thin, segregated prospect. Mirrors the `lead` table.
       required: [id, status, score, source, captured_by, created_at, updated_at]
       properties:
+        last_inbound_precision: { $ref: '#/components/schemas/OccurredPrecision', readOnly: true }
+        last_inbound_id: { type: string, format: uuid, readOnly: true, description: Activity to open for the latest visible inquiry. }
+        last_inbound_at: { type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions. }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
@@ -81216,9 +81243,11 @@ components:
       required: [id, version, action, reason]
       properties:
         id: {type: string, format: uuid, x-names-record: archiveActivity }
-        source: {type: string, enum: [task, approval, suggestion, verdict, settlement], x-extensible-enum: true}
+        source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement], x-extensible-enum: true}
         before_verdict: {type: string, enum: [asks_us, informs_us], x-extensible-enum: true}
+        before_reply: {type: string, description: The reply result stored before review. Set only for source `reply`.}
         after_verdict: {type: string, enum: [asks_us, informs_us], x-extensible-enum: true}
+        after_reply: {type: string, description: The reply result the review would store. Set only for source `reply`.}
         snapshot: {type: string, minLength: 64, maxLength: 64}
         version: {type: integer, format: int64}
         action:
@@ -92746,6 +92775,9 @@ components:
       type: object
       required: [id, name, score]
       properties:
+        last_inbound_precision: { $ref: '#/components/schemas/OccurredPrecision', readOnly: true }
+        last_inbound_at: { type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions. }
+        arrived_at: { type: string, format: date-time, readOnly: true, description: When this lead was created. }
         id: { type: string, format: uuid }
         name: { type: string }
         company: { type: [string, 'null'] }
@@ -92763,6 +92795,9 @@ components:
       description: One open lead as a finished row.
       required: [id, version, name, state, rank, unassigned, new_since_brief, arrived_at, score, source, channels, action]
       properties:
+        last_inbound_precision: { $ref: '#/components/schemas/OccurredPrecision', readOnly: true }
+        last_inbound_id: { type: string, format: uuid, readOnly: true, description: Activity to open for the latest visible inquiry. }
+        last_inbound_at: { type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions. }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
@@ -92775,7 +92810,7 @@ components:
           type: string
           enum: [reply_due, answered, attempt_due]
           x-extensible-enum: true
-          description: '`reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.'
+          description: '`reply_due` waits for a first reply, `answered` is a recent inquiry or a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.'
         rank: { type: integer, minimum: 0, description: 'The place of this row in the order of the section, from 0.' }
         unassigned: { type: boolean, description: 'True for an unassigned lead whose first reply is overdue. The reader may take it.' }
         new_since_brief: { type: boolean }

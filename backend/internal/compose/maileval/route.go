@@ -47,11 +47,24 @@ func SelectOwnerMail(e OwnerEvidence, disputed bool, dispatch func(stage, purpos
 	return routeOwnerStages(e, routingOptions{directionDisputed: disputed, checkFirst: true, selectiveReview: true}, dispatch)
 }
 
+// Partial mail cannot become noise. An undisputed broadcast cannot become work.
+// A disputed calendar copy needs a participant or a reply to establish work.
+func (e OwnerEvidence) fixedPartial(disputed bool) bool {
+	if !e.Partial || e.LocalWork || e.LocalAssignment {
+		return false
+	}
+	if !disputed {
+		return e.broadcast()
+	}
+	return e.Flags["calendar"] && e.Direction == labelInbound && e.Role == labelUnknown &&
+		!e.Flags.has("reply", "sent", "document")
+}
+
 func routeOwnerStages(e OwnerEvidence, options routingOptions, dispatch func(stage, purpose OwnerStage) (OwnerVote, error)) (Ranking, error) {
 	if !e.valid() || e.Decision != nil || e.Review != nil || e.Strong != nil || e.Context != nil {
 		return Ranking{}, errors.New("provide valid local mail evidence without model votes")
 	}
-	if !e.Readable {
+	if !e.Readable || e.fixedPartial(options.directionDisputed) {
 		return e.rank(), nil
 	}
 	if dispatch == nil {
