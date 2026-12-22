@@ -224,8 +224,7 @@ export const PhotoFailed: Story = {
 export const PhotoFormatNotCarried: Story = {
   render: () =>
     drawer({
-      [PHOTO_ROUTE]: () =>
-        jsonResponse(photoFault("format_not_carried"), 422),
+      [PHOTO_ROUTE]: () => jsonResponse(photoFault("format_not_carried"), 422),
     }),
   play: async () => {
     // state: the refusal answers only an uploaded photo, so no arg reaches it
