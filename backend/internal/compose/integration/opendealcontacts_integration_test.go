@@ -102,7 +102,7 @@ func TestOnlyContactsOnAnOpenDealTheReaderMaySeeAreReportedAsFunded(t *testing.T
 	// funded one.
 	unseated := ids.From[ids.ContactKind](e.SeedContact(t, "Unseated Contact", nil))
 
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	// OWNED by somebody other than the reader. An ownerless deal is shared for
 	// reads by design — a row nobody owns is the workspace's to see — so a
 	// fixture that left the owner unset would put every caller inside the row
@@ -202,7 +202,7 @@ func TestAContactWhoseOnlyDealHasClosedCarriesNoOpenDeal(t *testing.T) {
 	companyID := ids.From[ids.CompanyKind](company)
 	seated := ids.From[ids.ContactKind](e.SeedContact(t, "Seated Contact", nil))
 
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Retrofit", PipelineID: pipeline, StageID: open,
 		CompanyID: &companyID, Source: "manual",

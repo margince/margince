@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -19,7 +20,7 @@ import (
 
 // chatDealPerms lets Rep1 move messages and file them on deals.
 func chatDealPerms() principal.Permissions {
-	perms := activityLifecyclePerms
+	perms := testworkspace.ActivityLifecyclePerms
 	perms.Objects = maps.Clone(perms.Objects)
 	perms.Objects["deal"] = principal.ObjectGrant{Read: true, Update: true}
 	return perms
