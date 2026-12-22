@@ -6,15 +6,20 @@ import "@testing-library/jest-dom/vitest";
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { useRef } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useFocusHandoff } from "./focushandoff";
 
 function Row({
   landing,
   ready = true,
-}: Readonly<{ landing: () => HTMLElement | null; ready?: boolean }>) {
+  preventScroll,
+}: Readonly<{
+  landing: () => HTMLElement | null;
+  ready?: boolean;
+  preventScroll?: boolean;
+}>) {
   const row = useRef<HTMLDivElement | null>(null);
-  useFocusHandoff(row, landing);
+  useFocusHandoff(row, landing, { preventScroll });
   return ready ? (
     <div ref={row}>
       <button type="button">Remove</button>
@@ -26,10 +31,12 @@ function Strip({
   withRow,
   ready = true,
   landOn = "strip",
+  preventScroll,
 }: Readonly<{
   withRow: boolean;
   ready?: boolean;
   landOn?: "strip" | "aside";
+  preventScroll?: boolean;
 }>) {
   const strip = useRef<HTMLDivElement | null>(null);
   const aside = useRef<HTMLDivElement | null>(null);
@@ -39,6 +46,7 @@ function Strip({
         {withRow && (
           <Row
             ready={ready}
+            preventScroll={preventScroll}
             landing={() => (landOn === "strip" ? strip.current : aside.current)}
           />
         )}
@@ -100,4 +108,20 @@ describe("useFocusHandoff", () => {
 
     expect(screen.getByTestId("strip")).toHaveFocus();
   });
+
+  for (const preventScroll of [undefined, true]) {
+    it(`${preventScroll ? "keeps the page still" : "shows the landing"} with preventScroll ${preventScroll}`, () => {
+      const { rerender } = render(
+        <Strip withRow preventScroll={preventScroll} />,
+      );
+      screen.getByRole("button", { name: "Remove" }).focus();
+      const focused = vi.spyOn(screen.getByTestId("strip"), "focus");
+
+      rerender(<Strip withRow={false} preventScroll={preventScroll} />);
+
+      expect(focused).toHaveBeenCalledWith({
+        preventScroll: preventScroll ?? false,
+      });
+    });
+  }
 });

@@ -29,6 +29,7 @@ import {
   useRef,
 } from "react";
 import { toastStops } from "./dialogfocus";
+import { focusableStandIn, inClosedPart } from "./fold";
 
 // What a reader can land on. A CSS selector rather than a rule, but it is read
 // by all three behaviours below and a panel whose first stop and last stop were
@@ -102,7 +103,7 @@ export function usePortalPanelFocus({
     held.current = false;
     const landed = trigger.current?.ownerDocument.activeElement;
     if (landed === null || landed === trigger.current?.ownerDocument.body) {
-      trigger.current?.focus();
+      focusTrigger(trigger);
     }
   }, [open, trigger]);
 
@@ -127,7 +128,7 @@ export function usePortalPanelFocus({
           return;
         }
         event.preventDefault();
-        trigger.current?.focus();
+        focusTrigger(trigger);
         return;
       }
       if (active === stops[stops.length - 1]) {
@@ -138,6 +139,13 @@ export function usePortalPanelFocus({
   );
 
   return { onFocus, onKeyDown };
+}
+
+// The part of the page a trigger sits in can close under its open panel.
+function focusTrigger(trigger: RefObject<HTMLElement | null>): void {
+  if (trigger.current) {
+    focusableStandIn(trigger.current).focus();
+  }
 }
 
 function tabOutOfPanel(
@@ -155,7 +163,7 @@ function tabOutOfPanel(
   // With no stop after the trigger, the browser's own Tab runs from it.
   const next = besideTheTrigger(trigger.current, panel.current);
   if (!next) {
-    trigger.current?.focus();
+    focusTrigger(trigger);
     return;
   }
   event.preventDefault();
@@ -230,10 +238,11 @@ export function besideTheTrigger(
     '[role="dialog"][aria-modal="true"]',
   );
   const root = dialog ?? trigger.ownerDocument.body;
+  const from = focusableStandIn(trigger);
   const page = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (stop) => !panel?.contains(stop),
+    (stop) => !panel?.contains(stop) && (stop === from || !inClosedPart(stop)),
   );
-  const here = page.indexOf(trigger);
+  const here = page.indexOf(from);
   // A trigger the walk cannot find is one that is itself unfocusable — a
   // `disabled` attribute arriving with the panel still up. Nothing follows it
   // that this can name, so the browser's own answer stands.

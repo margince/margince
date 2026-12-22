@@ -132,6 +132,59 @@ describe("a dialog hands focus back before it hides its overlay", () => {
   });
 });
 
+// A page part that closes behind the dialog opened from it, as a record's head
+// does when Back changes the tab under an open dialog.
+function OpenerInFoldingPart({ named }: Readonly<{ named?: boolean }>) {
+  const [open, setOpen] = useState(false);
+  const [folded, setFolded] = useState(false);
+  const row = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button type="button" aria-expanded={!folded} aria-controls="part">
+        All details
+      </button>
+      <button type="button" ref={row}>
+        The new row
+      </button>
+      <div id="part" hidden={folded}>
+        <Button onClick={() => setOpen(true)}>Edit</Button>
+      </div>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        labelledBy="edit"
+        intent="form"
+        returnFocusTo={named ? () => row.current : undefined}
+      >
+        <Heading size="large" id="edit">
+          Edit the part
+        </Heading>
+        <Button onClick={() => setFolded(true)}>Fold the page</Button>
+      </Modal>
+    </>
+  );
+}
+
+describe("a dialog whose opener's part closed behind it", () => {
+  for (const [target, named] of [
+    ["All details", false],
+    ["The new row", true],
+  ] as const) {
+    it(`hands focus to "${target}"${named ? ", which the caller names" : ""}`, async () => {
+      const user = userEvent.setup();
+      render(<OpenerInFoldingPart named={named} />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      await user.click(screen.getByRole("button", { name: "Fold the page" }));
+      await user.keyboard("{Escape}");
+
+      hiding.expectHiddenAfterFocusLeft(overlayOf("edit"));
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: target }),
+      );
+    });
+  }
+});
+
 function NoteInsideDeal() {
   const [deal, setDeal] = useState(false);
   const [note, setNote] = useState(false);

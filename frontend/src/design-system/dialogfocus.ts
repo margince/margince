@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { focusableStandIn } from "./fold";
 
 // What a dialog owes the keyboard, in one place: Escape closes it, Tab stays
 // inside it, and focus goes in when it opens and back where it came from when
@@ -333,10 +334,12 @@ function restoreTarget(
 }
 
 function reachable(element: Element | null): HTMLElement | null {
-  return element instanceof HTMLElement &&
-    element.isConnected &&
-    element.closest('[inert], [aria-hidden="true"]') === null
-    ? element
+  if (!(element instanceof HTMLElement) || !element.isConnected) {
+    return null;
+  }
+  const target = focusableStandIn(element);
+  return target.closest('[inert], [aria-hidden="true"]') === null
+    ? target
     : null;
 }
 

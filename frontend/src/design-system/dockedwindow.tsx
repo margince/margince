@@ -14,6 +14,7 @@ import {
 import { createPortal } from "react-dom";
 import { useT } from "../i18n";
 import { useFocusHandoff } from "./focushandoff";
+import { focusableStandIn } from "./fold";
 import { Heading } from "./heading";
 import { IconAction } from "./iconaction";
 import "./dockedwindow.css";
@@ -118,7 +119,7 @@ export function DockedWindow({
     (focusFirst.current?.() ?? box.current)?.focus();
   }, []);
   useFocusHandoff(box, () =>
-    opener.current?.isConnected ? opener.current : null,
+    opener.current?.isConnected ? focusableStandIn(opener.current) : null,
   );
   // A narrower glass pulls a slid window back into view. The breakpoint that
   // makes it a sheet is read again too, so neither waits for another render.

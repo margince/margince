@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { watchAddress } from "./router";
 
 // Where the reader was on the page they just left.
 //
@@ -85,20 +86,40 @@ export function historyEntryId(): string {
   return id;
 }
 
+/** The id of the history entry the browser is on, re-rendering on each move. */
+export function useHistoryEntryId(): string {
+  return useSyncExternalStore(watchAddress, historyEntryId, () => "");
+}
+
 /**
- * Forget every remembered offset. For tests, which share one document.
+ * Forget every remembered offset and fold. For tests, which share one document.
  *
  * The load token goes with them: dropping the offsets is what a reload does, and
  * the ids minted after it must not answer to entries stamped before it.
  */
 export function forgetScrollMemory(): void {
   offsets.clear();
+  folds.clear();
   placeKept = false;
   stamped = 0;
   loadToken = newLoadToken();
 }
 
 const offsets = new Map<string, number>();
+
+// An offset holds only over the content height it was read at. So a fold above
+// the content is remembered with it, by a `place` that names the entry.
+const folds = new Map<string, boolean>();
+
+/** Whether the fold at `place` was left open, or `undefined` for a new place. */
+export function foldLeftAt(place: string): boolean | undefined {
+  return folds.get(place);
+}
+
+/** Remember the fold at `place` as open or shut. */
+export function keepFoldAt(place: string, open: boolean): void {
+  folds.set(place, open);
+}
 
 function arrivalOffset(place: string, sameView: boolean): number | null {
   const remembered = offsets.get(place);
