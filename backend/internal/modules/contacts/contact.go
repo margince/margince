@@ -40,7 +40,7 @@ type ContactEmailInput struct {
 	IsPrimary bool
 	Position  int
 	// VouchedNotCorresponded marks an address that identifies the contact but settles nothing about its mail.
-	// A hand-typed address leaves it false: a person adding a sender outranks an old verdict.
+	// A hand-typed address leaves it false: adding a sender by hand outranks an old verdict.
 	VouchedNotCorresponded bool
 }
 
