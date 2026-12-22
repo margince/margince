@@ -317,3 +317,13 @@ func TestSentCopyChecksFileContentsEvenForExistingImporters(t *testing.T) {
 	checkSentContext(t, env, same, true)
 	checkSentContext(t, env, changed, false)
 }
+
+func TestSentCopyChecksBodyForExistingImporter(t *testing.T) {
+	t.Parallel()
+	env := newCaptureEnv(t)
+	const msg = "changed-body@myco.example"
+	raw := email(captureOwner, "", "buyer@customer.example", msg, "")
+	env.sync(t, raw)
+	env.syncSent(t, map[string]bool{msg: true}, bytes.Replace(raw, []byte("hello"), []byte("amended terms"), 1))
+	checkSentContext(t, env, msg, false)
+}

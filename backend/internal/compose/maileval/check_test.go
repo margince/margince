@@ -169,7 +169,11 @@ func TestOwnerQuestionNeedsAnAuthenticatedDirectReply(t *testing.T) {
 			t.Errorf("unsupported question %q", got)
 		}
 	}
-	vote := &OwnerVote{Work: "yes", Action: "no", Protection: "no"}
+	vote := &OwnerVote{Work: "yes", Action: labelAbstain, Protection: "no"}
+	reviewed := OwnerEvidence{Readable: true, Role: roleDirect, Direction: labelInbound, Flags: Signals{"authenticated": true, "reply": true}, Decision: vote, Review: &OwnerVote{Work: labelYes, Action: "no", Protection: "no"}}
+	if got := reviewed.WithCurrentText("Re: Offer", "Could you please approve the offer?\nUpdate: this is already done.").rank(); got.ActionCandidate != "no" {
+		t.Errorf("retracted request: %+v", got)
+	}
 	for _, tc := range []struct {
 		role  string
 		flags Signals

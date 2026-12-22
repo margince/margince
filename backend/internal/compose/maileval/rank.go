@@ -145,7 +145,7 @@ func (e OwnerEvidence) rank() Ranking {
 	if e.broadcast() || e.Flags["calendar"] || e.indirect() {
 		r.ActionCandidate = "no"
 	}
-	if e.LocalAssignment || e.Flags["directQuestion"] && e.canAskDirectly() && r.Work == labelYes {
+	if e.LocalAssignment || r.ActionCandidate == labelAbstain && e.Flags["directQuestion"] && e.canAskDirectly() && r.Work == labelYes {
 		r.ActionCandidate = labelYes
 	}
 	if r.ActionCandidate == labelYes || e.LocalWork || !e.broadcast() && e.business(topic) {
@@ -161,7 +161,7 @@ func (e OwnerEvidence) indirect() bool {
 // A list can carry a business reply, but cannot assign work to an individual.
 func (e OwnerEvidence) listCorrespondence() bool {
 	return e.Role == "list" && e.Direction == labelInbound && e.Flags["authenticated"] &&
-		e.Flags.has("document", "reply") && !e.Flags.has("auto", "calendar", "sent", "forward")
+		e.Flags.has("document", "reply") && !e.Flags.has("auto", "calendar", "sent", "forward", marketingCue)
 }
 
 func (e OwnerEvidence) broadcast() bool { return e.Flags["bulk"] || e.Role == "list" }

@@ -207,7 +207,7 @@ func (d MailDelivery) originalDirectMail() bool {
 	return d.Original && d.Authenticated && !d.Sent && !d.Calendar && !d.List && !d.Document && d.Direction == "inbound"
 }
 
-var fileReference = regexp.MustCompile(`(?i)\b(attach(?:ed|ment|ments)?|enclosed|screenshot|image|photo|picture|anhang|anlage|anbei|bild|foto)\b|đính kèm|hình ảnh`)
+var fileReference = regexp.MustCompile(`(?i)\b(attach(?:ed|ment|ments)?|enclosed|screenshots?|images?|photos?|pictures?|anhang|anhängen?|anlagen?|anbei|bild(?:ern?)?|fotos?|(?:beigefügt|angehängt)(?:e[nmrs]?)?)\b|đính kèm|hình ảnh`)
 
 func (w MailWorkWindow) canReview(e MailEvidence) bool {
 	return w.OwnerVisible && w.LifecycleKnown && e.Digest != "" && e.Digest == w.Digest &&

@@ -168,14 +168,18 @@ func TestRequestWithUnreadImages(t *testing.T) {
 		t.Fatalf("standalone request: %+v", got)
 	}
 	for name, change := range map[string]func(*MailEvidence){
-		"missing file": func(m *MailEvidence) { m.imagesOnly = false },
-		"document":     func(m *MailEvidence) { m.businessFile = true },
-		"reference":    func(m *MailEvidence) { m.Authored += " See attached image." },
-		"subject":      func(m *MailEvidence) { m.Subject = "Attached photo" },
-		"forward":      func(m *MailEvidence) { m.Forwarded = true },
-		"excerpt":      func(m *MailEvidence) { m.Excerpt = true },
-		"unverified":   func(m *MailEvidence) { m.Delivery.Authenticated = false },
-		"copy":         func(m *MailEvidence) { m.Role.Role = "copy" },
+		"plural":             func(m *MailEvidence) { m.Authored += " See screenshots." },
+		"German":             func(m *MailEvidence) { m.Subject = "Angehängte Bilder" },
+		"German attachments": func(m *MailEvidence) { m.Authored += " Siehe Details in den Anhängen." },
+		"German pictures":    func(m *MailEvidence) { m.Authored += " Wie auf den Bildern zu sehen." },
+		"missing file":       func(m *MailEvidence) { m.imagesOnly = false },
+		"document":           func(m *MailEvidence) { m.businessFile = true },
+		"reference":          func(m *MailEvidence) { m.Authored += " See attached image." },
+		"subject":            func(m *MailEvidence) { m.Subject = "Attached photo" },
+		"forward":            func(m *MailEvidence) { m.Forwarded = true },
+		"excerpt":            func(m *MailEvidence) { m.Excerpt = true },
+		"unverified":         func(m *MailEvidence) { m.Delivery.Authenticated = false },
+		"copy":               func(m *MailEvidence) { m.Role.Role = "copy" },
 	} {
 		m := e
 		change(&m)
