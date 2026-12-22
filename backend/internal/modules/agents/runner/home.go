@@ -224,6 +224,6 @@ func (job Job) homeSchema() string {
 
 func refuseHomeRead(acc Result, win *window, step modelStep, meta Meta, resp model.Response) Result {
 	const missing = "Record unavailable. Treat it as unknown."
-	acc.Steps = append(acc.Steps, observeRefusal(win, step, missing, errors.New(missing), meta, resp))
+	acc.Steps = append(acc.Steps, observeRefusal(win, step, missing, errors.New("record unavailable"), meta, resp))
 	return acc
 }
