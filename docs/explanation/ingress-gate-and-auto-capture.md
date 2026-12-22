@@ -378,8 +378,7 @@ when the message also carries its own `List-Unsubscribe` header.
 
 The scope is small. It covers only inbound mail that links to no contact, except a contact who was only
 copied on it. The mail must come from an address we have never written to, which no live contact holds as
-two-way mail. An address stored as not two-way mail does not keep it safe, and neither does a removed
-one.
+two-way mail. An address stored as not two-way mail does not keep it safe, and neither does a removed one.
 
 One worker settles a workspace before moving to the next. It judges due senders, applies owner decisions,
 and publishes answered contacts before sharing their mail. It then retires automatic review offers
