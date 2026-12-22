@@ -51,6 +51,8 @@ export type RecordRename = Readonly<{
   // The stored name. It may be blank where `name` draws a stand-in.
   value: string;
   canEdit: boolean;
+  // A save elsewhere on the record holds the name; see `EditableValue`.
+  paused?: boolean;
   readOnlyReason?: string;
   onSave: (next: string) => Promise<void>;
   onEditingChange?: (editing: boolean) => void;
@@ -416,7 +418,7 @@ function RecordName({
 }: Readonly<{ name: string; rename: RecordRename; compact: boolean }>) {
   const t = useT();
   const { open, editing } = useFieldEditor(
-    rename.canEdit,
+    rename.canEdit && !rename.paused,
     rename.onEditingChange,
   );
   const [pending, setPending] = useState(false);
@@ -443,6 +445,7 @@ function RecordName({
               placeholder={
                 <span className="record-split-name-text">{name}</span>
               }
+              paused={rename.paused}
               onEdit={() => {
                 setProblem(null);
                 editing(true);
