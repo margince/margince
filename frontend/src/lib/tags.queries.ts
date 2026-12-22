@@ -8,7 +8,7 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { foldForMatch } from "../format/collate";
 import { grants } from "./accessgrants";
-import { unwrap } from "./problem";
+import { ProblemError, unwrap } from "./problem";
 import { RECORD_LIST_KEY } from "./recordlistkeys";
 import { useMe } from "./session";
 import type { MutationOutcome } from "./undoableremoval";
@@ -114,18 +114,32 @@ const tagVocabularyQuery = {
   staleTime: 5 * 60_000,
 };
 
-/** Apply one existing tag to one record. */
-export function useApplyTag(entityType: TaggableType, entityID: string) {
+async function applyTag(
+  entityType: TaggableType,
+  entityID: string,
+  tagID: string,
+) {
+  unwrap(
+    await api.POST("/tags/{id}/apply", {
+      params: { path: { id: tagID } },
+      body: { entity_type: entityType, entity_id: entityID },
+    }),
+  );
+}
+
+/**
+ * Apply one existing tag to one record. `onError` also hears a refusal that
+ * lands after the caller has unmounted, which a `mutate` call's own does not.
+ */
+export function useApplyTag(
+  entityType: TaggableType,
+  entityID: string,
+  onError?: (error: Error) => void,
+) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (tagID: string) => {
-      unwrap(
-        await api.POST("/tags/{id}/apply", {
-          params: { path: { id: tagID } },
-          body: { entity_type: entityType, entity_id: entityID },
-        }),
-      );
-    },
+    mutationFn: (tagID: string) => applyTag(entityType, entityID, tagID),
+    onError,
     onSuccess: () => {
       void invalidateTagged(queryClient, entityType, entityID);
     },
@@ -240,24 +254,71 @@ function sameTagName(a: string, b: string) {
  * fetched again and the existing tag is returned, so the reader still gets the
  * tag they asked for rather than a refusal.
  */
+async function createOrFindTag(
+  queryClient: ReturnType<typeof useQueryClient>,
+  name: string,
+): Promise<Tag> {
+  const created = await api.POST("/tags", { body: { name } });
+  if (created.response.status !== 409) {
+    return unwrap(created);
+  }
+  await queryClient.invalidateQueries({
+    queryKey: tagVocabularyQuery.queryKey,
+  });
+  const vocabulary = await queryClient.fetchQuery(tagVocabularyQuery);
+  const existing = vocabulary.tags.find((tag) => sameTagName(tag.name, name));
+  return existing ?? unwrap(created);
+}
+
 export function useCreateOrFindTag() {
   const queryClient = useQueryClient();
   const invalidate = useTagVocabularyInvalidation();
   return useMutation({
-    mutationFn: async (name: string): Promise<Tag> => {
-      const created = await api.POST("/tags", { body: { name } });
-      if (created.response.status !== 409) {
-        return unwrap(created);
-      }
-      await queryClient.invalidateQueries({
-        queryKey: tagVocabularyQuery.queryKey,
-      });
-      const vocabulary = await queryClient.fetchQuery(tagVocabularyQuery);
-      const existing = vocabulary.tags.find((tag) =>
-        sameTagName(tag.name, name),
-      );
-      return existing ?? unwrap(created);
-    },
+    mutationFn: (name: string) => createOrFindTag(queryClient, name),
     onSuccess: invalidate,
+  });
+}
+
+/**
+ * The tag exists and the record does not carry it: only the apply was refused.
+ * It carries that refusal's problem, so a reader of its code still finds one.
+ */
+export class TagNotAppliedError extends ProblemError {
+  readonly tagName: string;
+  constructor(tagName: string, cause: unknown) {
+    super(cause instanceof ProblemError ? cause.problem : null);
+    this.name = "TagNotAppliedError";
+    this.tagName = tagName;
+    this.cause = cause;
+  }
+}
+
+/**
+ * Create a tag, or find it, and put it on one record. One mutation, so the
+ * apply still follows when the picker unmounts while the create is out.
+ */
+export function useCreateAndApplyTag(
+  entityType: TaggableType,
+  entityID: string,
+  onError: (error: Error) => void,
+) {
+  const queryClient = useQueryClient();
+  const invalidateVocabulary = useTagVocabularyInvalidation();
+  return useMutation({
+    mutationFn: async (name: string): Promise<Tag> => {
+      const tag = await createOrFindTag(queryClient, name);
+      // Before the apply: the tag is in the vocabulary even when that is refused.
+      invalidateVocabulary();
+      try {
+        await applyTag(entityType, entityID, tag.id);
+      } catch (error) {
+        throw new TagNotAppliedError(tag.name, error);
+      }
+      return tag;
+    },
+    onError,
+    onSuccess: () => {
+      void invalidateTagged(queryClient, entityType, entityID);
+    },
   });
 }
