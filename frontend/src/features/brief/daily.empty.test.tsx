@@ -96,7 +96,13 @@ it("shows why a contact is non-sales and distinguishes a lead with no saved asse
               lead_intent: "non_sales",
               assessment_reason: "An invitation to speak.",
             },
-            { id: "b", name: "Other", score: 0, assessment_status: "review" },
+            {
+              id: "b",
+              name: "Other",
+              score: 0,
+              assessment_status: "review",
+              activity_year: 2024,
+            },
           ],
         },
       },
@@ -107,7 +113,7 @@ it("shows why a contact is non-sales and distinguishes a lead with no saved asse
   expect(host.getAttribute("href")).toContain("leads/a");
   expect(host.textContent).toContain("An invitation to speak.");
   expect(screen.getByRole("link", { name: /Other/ }).textContent).toContain(
-    en["daily.leads.unassessed"],
+    "2024",
   );
 });
 
@@ -167,6 +173,7 @@ it("summarizes quiet leads without featuring non-buyers or inventing assessments
               id: "c",
               preview: true,
               name: "Recent enquiry",
+              preview_basis: "inquiry",
               score: 15,
               assessment_status: "review",
             },
@@ -182,7 +189,7 @@ it("summarizes quiet leads without featuring non-buyers or inventing assessments
   expect(screen.queryByText("Guest host")).toBeNull();
   expect(screen.queryByText("Old import")).toBeNull();
   expect(screen.getByRole("link", { name: /Recent enquiry/ })).toBeTruthy();
-  expect(screen.getByText(en["daily.leads.unassessed"])).toBeTruthy();
+  expect(screen.getByText(en["daily.leads.inquiry"])).toBeTruthy();
 });
 
 it.each([
@@ -241,13 +248,11 @@ it("opens a shared thread's lead without implying a reply or a sales score", asy
     formatDayMonth("2026-12-10T12:00:00Z", "en", UTC_ZONE),
   );
   expect(within(card).getByText(en["daily.leads.recipient"])).toBeTruthy();
-  expect(card.textContent).not.toContain(en["daily.leads.score"]);
-  expect(
-    screen.getByRole("link", { name: /Older example/ }).textContent,
-  ).toContain("2024");
+  expect(card.textContent).not.toContain(en["lead.potential"]);
+  expect(screen.queryByRole("link", { name: /Older example/ })).toBeNull();
 });
 
-it("opens ranked dormant leads without calling them due", async () => {
+it("only recommends reviewed commercial history and explains the suggested action", async () => {
   answer(
     homeDeals([], [taskRow("t1", "Send scope")], {
       leads: {
@@ -259,6 +264,15 @@ it("opens ranked dormant leads without calling them due", async () => {
             name: "Ari Example",
             title: "VP Sales",
             score: 15,
+            assessment_status: "review",
+            lead_engagement: "commercial",
+            assessment_reason:
+              "They asked about a pilot. Ask if it is still planned.",
+          },
+          {
+            id: "ignored",
+            name: "Title only",
+            score: 99,
             assessment_status: "dormant",
           },
         ],
@@ -270,5 +284,6 @@ it("opens ranked dormant leads without calling them due", async () => {
   expect(card.getAttribute("href")).toContain("#/leads/older");
   expect(card.textContent).toContain(en["daily.leads.revisit"]);
   expect(card.textContent).toContain("VP Sales");
-  expect(card.textContent).toContain(en["daily.leads.dormantCheck"]);
+  expect(card.textContent).toContain("Ask if it is still planned.");
+  expect(screen.queryByText("Title only")).toBeNull();
 });

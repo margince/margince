@@ -78,6 +78,11 @@ type HomeLead struct {
 	Masked []string
 }
 
+// Historical separates past context from a current promise or meeting.
+func (l HomeLead) Historical(now time.Time) bool {
+	return l.LastActivityAt != nil && l.LastActivityAt.Before(now.Add(-dormantAge)) && l.UpcomingMeeting == nil && l.NextTaskID == nil && !l.OwesReply
+}
+
 // RecentEnquiry uses the buyer's message date. Import time, copies and a
 // seller's own mail say nothing about whether the buyer has been in touch.
 func (l HomeLead) RecentEnquiry(now time.Time) bool {
@@ -89,6 +94,15 @@ func (l HomeLead) RecentEnquiry(now time.Time) bool {
 // onTeam is a SQL predicate on the reader, bound as $1, that holds for a seat on
 // the SDR team. Only such a seat is offered the unassigned leads.
 func HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string) ([]HomeLead, error) {
+	return readHomeLeads(ctx, tx, reader, now, onTeam, true)
+}
+
+// PersonalLeadsTx leaves dormant imports to the list's ordinary keyset.
+func PersonalLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) ([]HomeLead, error) {
+	return readHomeLeads(ctx, tx, reader, now, "FALSE", false)
+}
+
+func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string, includeDormant bool) ([]HomeLead, error) {
 	if err := auth.Require(ctx, leadEntity, principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -116,6 +130,9 @@ func HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time,
 		where = "(" + scope + ")"
 	}
 	pool := homeLeadPool{policy: policy, mayTake: auth.Allows(ctx, leadEntity, principal.ActionUpdate), onTeam: onTeam, scope: where}
+	if !includeDormant {
+		where += " AND NOT (" + dormantLeadSQL(ctx, arg) + ")"
+	}
 	query := `SELECT id, version,
 			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
 			NULLIF(btrim(title), ''), status, score, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
