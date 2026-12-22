@@ -119,7 +119,7 @@ endif
 # -p caps how many packages build, link or run their tests at once. Go's default,
 # one per core, linked eight test binaries that import compose at once: 10.8 GiB.
 GO_P ?= 4
-ifeq (,$(filter -p=%,$(GOFLAGS)))
+ifeq (,$(filter -p=% --p=%,$(GOFLAGS)))
 override GOFLAGS += -p=$(GO_P)
 export GOFLAGS
 endif
