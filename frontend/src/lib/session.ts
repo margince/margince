@@ -110,9 +110,9 @@ export class SeatChangedError extends Error {
 }
 
 /**
- * For a write of more than one request: call it at the start, and the check it
- * returns before each later request. The check throws once that reader is
- * signed in no more, so no request goes out under the next reader's cookie.
+ * For a write of more than one request. Call it at the start, and call the
+ * check it returns before each later request. The check throws once that reader
+ * is signed out, so no request goes out under the next reader's cookie.
  */
 export function holdSeat(client: QueryClient): () => void {
   const holder = signedInUser(client);
@@ -121,8 +121,8 @@ export function holdSeat(client: QueryClient): () => void {
   };
 }
 
-// An expired session keeps the last reader's data beside the refusal, and a
-// probe that only failed to connect says nothing about who is signed in.
+// An expired session keeps the last reader's data beside the refusal. A probe
+// that only failed to connect says nothing about who is signed in.
 function signedInUser(client: QueryClient): string | undefined {
   const probe = client.getQueryState(sessionOptions.queryKey);
   const expired =
