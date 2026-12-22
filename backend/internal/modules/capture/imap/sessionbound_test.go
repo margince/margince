@@ -40,12 +40,13 @@ func TestASessionThatOutlivesItsBoundIsClosed(t *testing.T) {
 	}
 	for name, run := range sessions {
 		t.Run(name, func(t *testing.T) {
-			addr, user := startMemServer(t, 1)
-			if err := user.Create("Sent", nil); err != nil {
-				t.Fatal(err)
-			}
+			addr, listed := listenStallingList(t)
 			held := &heldTimer{}
-			c := NewStanding().withDialer(abortingOnFirstRead(addr, held)).withPhaseTimer(held.schedule)
+			c := NewStanding().withDialer(plainDialer(addr)).withPhaseTimer(held.schedule)
+			go func() {
+				<-listed
+				held.fire()
+			}()
 
 			if err := run(c, standingCreds(t)); err == nil {
 				t.Fatal("a session past its bound answered normally")
@@ -83,16 +84,47 @@ func TestTheProbeSessionsArmTheBound(t *testing.T) {
 	}
 }
 
-// A server that never finishes the login, while staying inside the client's
-// per-response timeout, is cut off and reported as unreachable. Calling it a
-// refused login would park the connection.
-func TestALoginThatNeverAnswersEndsWithItsContext(t *testing.T) {
+// A login the server never answers is cut off, by its context or by the read
+// budget, and reported as unreachable. Calling it a refused login would park the
+// connection.
+func TestALoginCutOffIsNotARefusedLogin(t *testing.T) {
+	cases := map[string]struct {
+		filler string
+		cancel bool
+	}{
+		"context cancelled": {filler: "* OK still working\r\n", cancel: true},
+		"budget exceeded":   {filler: "* OK " + strings.Repeat("a", 4096) + "\r\n"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			t.Cleanup(cancel)
+			asked := make(chan struct{})
+			conn := neverAnsweringLogin(t, tc.filler, asked)
+			if tc.cancel {
+				go func() {
+					<-asked
+					cancel()
+				}()
+			}
+
+			_, _, err := openSession(ctx, conn, standingCreds(t))
+			if !errors.Is(err, ErrUnreachable) || errors.Is(err, ErrLoginRejected) {
+				t.Fatalf("err = %v, want unreachable", err)
+			}
+		})
+	}
+}
+
+// neverAnsweringLogin greets, takes the LOGIN, and then repeats filler for as
+// long as the client reads.
+func neverAnsweringLogin(t *testing.T, filler string, asked chan<- struct{}) net.Conn {
+	t.Helper()
 	server, conn := net.Pipe()
 	t.Cleanup(func() {
 		//craft:ignore swallowed-errors test pipe teardown; the assertions already ran
 		_ = server.Close()
 	})
-	asked := make(chan struct{})
 	go func() {
 		lines := bufio.NewReader(server)
 		if _, err := io.WriteString(server, "* OK [CAPABILITY IMAP4rev1] ready\r\n"); err != nil {
@@ -103,21 +135,12 @@ func TestALoginThatNeverAnswersEndsWithItsContext(t *testing.T) {
 		}
 		close(asked)
 		for {
-			if _, err := io.WriteString(server, "* OK still working\r\n"); err != nil {
+			if _, err := io.WriteString(server, filler); err != nil {
 				return
 			}
 		}
 	}()
-	ctx, cancel := context.WithCancel(context.Background())
-	go func() {
-		<-asked
-		cancel()
-	}()
-
-	_, _, err := openSession(ctx, conn, standingCreds(t))
-	if !errors.Is(err, ErrUnreachable) || errors.Is(err, ErrLoginRejected) {
-		t.Fatalf("err = %v, want unreachable", err)
-	}
+	return conn
 }
 
 // A listing larger than a short session may read fails, rather than being
@@ -158,4 +181,30 @@ func listenFlooding(t *testing.T) string {
 	return listenMemWith(t, mem, imapserver.Options{}, func(s imapserver.Session) imapserver.Session {
 		return &floodingSession{Session: s}
 	})
+}
+
+// stallingSession takes a LIST and never answers it.
+type stallingSession struct {
+	imapserver.Session
+	listed  chan<- struct{}
+	release <-chan struct{}
+}
+
+func (s *stallingSession) List(*imapserver.ListWriter, string, []string, *imapv2.ListOptions) error {
+	s.listed <- struct{}{}
+	<-s.release
+	return errors.New("the test is over")
+}
+
+func listenStallingList(t *testing.T) (string, <-chan struct{}) {
+	t.Helper()
+	mem := imapmemserver.New()
+	mem.AddUser(imapmemserver.NewUser(memUser, memPass))
+	listed, release := make(chan struct{}, 1), make(chan struct{})
+	addr := listenMemWith(t, mem, imapserver.Options{}, func(s imapserver.Session) imapserver.Session {
+		return &stallingSession{Session: s, listed: listed, release: release}
+	})
+	// Registered after the server's own cleanup, so it runs first.
+	t.Cleanup(func() { close(release) })
+	return addr, listed
 }

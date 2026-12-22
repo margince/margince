@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	imapv2 "github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 )
 
@@ -69,12 +70,13 @@ func openSession(ctx context.Context, conn net.Conn, creds Credentials) (*imapcl
 	if err := client.Login(creds.Email, creds.Password).Wait(); err != nil {
 		//craft:ignore swallowed-errors best-effort close of a session whose login already failed; the failure below is the one to report
 		_ = client.Close()
-		// A login that was cut off was not refused, and a refusal would park the
-		// connection.
-		if ctx.Err() != nil {
-			return nil, nil, fmt.Errorf("imap: logging in: %w", errors.Join(ErrUnreachable, ctx.Err()))
+		// Only the server's own answer refuses a login, and a refusal parks the
+		// connection. A login cut off by a bound is retried.
+		var answered *imapv2.Error
+		if errors.As(err, &answered) {
+			return nil, nil, ErrLoginRejected
 		}
-		return nil, nil, ErrLoginRejected
+		return nil, nil, fmt.Errorf("imap: logging in: %w", errors.Join(ErrUnreachable, err, ctx.Err()))
 	}
 	return client, budgeted, nil
 }
