@@ -9,14 +9,16 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { EvidenceMark } from "./evidencemark";
 import { armHoverIntent, takeHoverClock } from "./hoverintent-testing";
 import { Popover } from "./popover";
+import { type Toast, ToastProvider, ToastRegion, useToast } from "./toast";
 
 // A PORTALLED PANEL BEHAVES, FOR FOCUS, AS THOUGH IT SAT BY ITS TRIGGER.
 //
@@ -45,11 +47,37 @@ afterEach(() => {
 function page(trigger: ReactNode) {
   return (
     <LocaleProvider initial="en">
-      <button type="button">before</button>
-      {trigger}
-      <button type="button">after</button>
+      <ToastProvider>
+        <button type="button">before</button>
+        {trigger}
+        <button type="button">after</button>
+        <HoldToast />
+        <ToastRegion />
+      </ToastProvider>
     </LocaleProvider>
   );
+}
+
+let toast: Toast | null = null;
+function HoldToast() {
+  const controls = useToast();
+  useEffect(() => {
+    toast = controls;
+  }, [controls]);
+  return null;
+}
+
+function showUndo() {
+  act(() => {
+    toast?.show("Hidden", {
+      action: { kind: "undo", label: "Undo", onAct: () => undefined },
+    });
+  });
+  const shown = within(screen.getByRole("status"));
+  return {
+    undo: shown.getByRole("button", { name: "Undo" }),
+    putDown: shown.getByRole("button", { name: "Close" }),
+  };
 }
 
 // Longer than any window the hover hook measures — its settle ceiling, its
@@ -118,6 +146,29 @@ describe.each(PANELS)(
       await user.tab();
 
       expect(document.activeElement?.textContent).toBe("after");
+    });
+
+    // A toast is timed and last in the DOM, so it stands between the panel and
+    // the rest of the page rather than after all of it.
+    it("tabs through a toast's controls on the way, and back into the panel", async () => {
+      const user = userEvent.setup();
+      mount();
+      await user.click(screen.getByRole("button", { name: triggerName }));
+      const inPanel = screen.getByRole("button", { name: "Full history" });
+      await waitFor(() => expect(document.activeElement).toBe(inPanel));
+      const { undo, putDown } = showUndo();
+
+      await user.tab();
+      expect(document.activeElement).toBe(undo);
+      await user.tab({ shift: true });
+      expect(document.activeElement).toBe(inPanel);
+
+      await user.tab();
+      await user.tab();
+      expect(document.activeElement).toBe(putDown);
+      await user.tab();
+      expect(document.activeElement?.textContent).toBe("after");
+      expect(inPanel.isConnected).toBe(true);
     });
 
     // And backward off the first stop returns to the trigger, so a reader who
@@ -259,4 +310,31 @@ it("takes focus past a refused control to the first one that answers", async () 
   await waitFor(() =>
     expect(document.activeElement?.textContent).toBe("Everyone"),
   );
+});
+
+// The toast is last in the DOM, so the browser's own Tab from it leaves the page.
+it("leaves Tab off the toast to the browser when no stop follows the trigger", async () => {
+  const user = userEvent.setup();
+  render(
+    <LocaleProvider initial="en">
+      <ToastProvider>
+        <HoldToast />
+        <Popover label="How it stands">
+          <button type="button">Full history</button>
+        </Popover>
+        <ToastRegion />
+      </ToastProvider>
+    </LocaleProvider>,
+  );
+  await user.click(screen.getByRole("button", { name: "How it stands" }));
+  await waitFor(() =>
+    expect(document.activeElement?.textContent).toBe("Full history"),
+  );
+  const { putDown } = showUndo();
+  await user.tab();
+  await user.tab();
+  expect(document.activeElement).toBe(putDown);
+
+  expect(fireEvent.keyDown(putDown, { key: "Tab" })).toBe(true);
+  expect(document.activeElement).toBe(putDown);
 });

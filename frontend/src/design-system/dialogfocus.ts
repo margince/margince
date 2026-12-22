@@ -44,6 +44,15 @@ export function focusableWithin(root: HTMLElement): HTMLElement[] {
 }
 
 /**
+ * The controls of the toast that is up. It stands above every layer and leaves
+ * on a timer, so a Tab rule that holds or routes focus has to count them.
+ */
+export function toastStops(): HTMLElement[] {
+  const region = document.querySelector<HTMLElement>(".toast-region");
+  return region ? focusableWithin(region) : [];
+}
+
+/**
  * The dialog's own way OUT, which `Modal` marks so this file can tell it from
  * the controls the dialog is FOR.
  */
@@ -77,30 +86,52 @@ function firstControlIn(dialog: HTMLElement | null): HTMLElement | null {
 // the page is inert; it does nothing for the Tab key, so without this a
 // keyboard reader walks straight out of the dialog into the page behind it and
 // can operate a surface the dialog is covering.
+//
+// The stops form a ring: the dialog's own, then a toast's. Between neighbours
+// in one box the browser moves focus; this moves it across the seams.
 function keepTabInside(event: KeyboardEvent, dialog: HTMLElement) {
-  const stops = focusableWithin(dialog);
-  const [first] = stops;
-  const last = stops.at(-1);
-  if (first === undefined || last === undefined) {
-    event.preventDefault();
-    return;
-  }
+  const own = focusableWithin(dialog);
+  const toast = toastStops();
+  const ring = [...own, ...toast];
   const active = document.activeElement;
+  const at = ring.findIndex((stop) => stop === active);
   // Focus already outside the dialog is the case both directions have to
   // catch, not just Shift+Tab: it happens whenever something on the page
   // behind took focus while the dialog was open, and from there a plain Tab
   // would keep walking that page rather than coming back.
-  const outside = !dialog.contains(active);
-  // The box itself (the first focus when nothing else may take it) sits before
-  // `first`, so Shift+Tab from it would leave unless it wraps too.
-  const leavingBackwards =
-    event.shiftKey && (active === first || active === dialog || outside);
-  const leavingForwards = !event.shiftKey && (active === last || outside);
-  if (!leavingBackwards && !leavingForwards) {
+  const outside = !dialog.contains(active) && at === -1;
+  const crossing =
+    own.length === 0 ||
+    outside ||
+    (event.shiftKey
+      ? active === toast[0] || atOrBefore(active, own[0])
+      : active === own.at(-1) || active === toast.at(-1));
+  if (!crossing) {
     return;
   }
   event.preventDefault();
-  (leavingBackwards ? last : first).focus();
+  // Off the ring `at` is -1: forward is then the first stop, and `at(-1)` the last.
+  const next = event.shiftKey
+    ? ring.at(Math.max(at, 0) - 1)
+    : ring[(at + 1) % ring.length];
+  next?.focus();
+}
+
+// The box and a title that only a script focuses sit before the first stop, so
+// Shift+Tab from either leaves the dialog as it does from the stop itself.
+function atOrBefore(
+  active: Element | null,
+  stop: HTMLElement | undefined,
+): boolean {
+  if (active === null || stop === undefined) {
+    return false;
+  }
+  return (
+    active === stop ||
+    (stop.compareDocumentPosition(active) &
+      Node.DOCUMENT_POSITION_PRECEDING) !==
+      0
+  );
 }
 
 // A popover opened from INSIDE a dialog, if one is holding tab stops.

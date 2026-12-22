@@ -19,7 +19,8 @@
 //
 // So the rule lives once, here: for focus, the panel behaves as though it were
 // the trigger's next sibling. It is emphatically NOT a focus trap — the page
-// behind stays usable, and a reader who tabs past the panel leaves it.
+// behind stays usable, and a reader who tabs past the panel leaves it, through
+// a toast's controls if one is up: it leaves on a timer and is last in the DOM.
 
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -28,6 +29,7 @@ import {
   useEffect,
   useRef,
 } from "react";
+import { toastStops } from "./dialogfocus";
 
 // What a reader can land on. A CSS selector rather than a rule, but it is read
 // by all three behaviours below and a panel whose first stop and last stop were
@@ -133,6 +135,13 @@ export function usePortalPanelFocus({
       if (active !== stops[stops.length - 1]) {
         return;
       }
+      const [toast] = toastStops();
+      if (toast) {
+        event.preventDefault();
+        toast.focus();
+        routeTabFromToast(trigger, panel);
+        return;
+      }
       // With no stop after the trigger, the browser's own Tab runs from it.
       const next = besideTheTrigger(trigger.current, panel.current);
       if (!next) {
@@ -146,6 +155,42 @@ export function usePortalPanelFocus({
   );
 
   return { onFocus, onKeyDown };
+}
+
+// Tab off the toast's ends. It holds until focus leaves the toast, not for the
+// panel's life: a panel that shuts on blur still owes the reader their place.
+function routeTabFromToast(
+  trigger: RefObject<HTMLElement | null>,
+  panel: RefObject<HTMLElement | null>,
+): void {
+  const visit = new AbortController();
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key !== "Tab") {
+      return;
+    }
+    const toast = toastStops();
+    const active = document.activeElement;
+    const from = event.shiftKey ? toast[0] : toast.at(-1);
+    if (from === undefined || active !== from) {
+      return;
+    }
+    const next = event.shiftKey
+      ? (stopsIn(panel.current).at(-1) ?? trigger.current)
+      : besideTheTrigger(trigger.current, panel.current);
+    // With no stop left on the page, the browser's own Tab leaves it from here.
+    if (!next || toast.includes(next)) {
+      return;
+    }
+    event.preventDefault();
+    next.focus();
+  };
+  const onFocus = (event: FocusEvent) => {
+    if (!toastStops().some((stop) => stop === event.target)) {
+      visit.abort();
+    }
+  };
+  document.addEventListener("keydown", onKey, { signal: visit.signal });
+  document.addEventListener("focusin", onFocus, { signal: visit.signal });
 }
 
 // INSIDE A DIALOG THIS RULE STANDS DOWN.

@@ -81,6 +81,11 @@
  * message. It keeps the underline so it is legible as a control without one.
  */
 .toast-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--controlHeight);
+  min-block-size: var(--controlHeight);
   flex: none;
   margin-left: var(--space-1);
   border: 0;
@@ -131,6 +136,16 @@
   outline-offset: 2px;
   border-radius: var(--r-sm);
   opacity: 1;
+}
+
+/* The touch floor every control takes (base.css), which these two miss there
+   because neither is a `Button`. */
+@media (pointer: coarse) {
+  .toast-action,
+  .toast-dismiss {
+    min-inline-size: max(var(--controlHeight), 44px);
+    min-block-size: max(var(--controlHeight), 44px);
+  }
 }
 
 /*

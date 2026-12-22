@@ -144,7 +144,7 @@ async function mockSettleAndUndo(page: Page) {
   return undone;
 }
 
-async function undoFromToast(page: Page, frame: string) {
+async function undoFromToast(page: Page, frame: string, target: number) {
   const undone = await mockSettleAndUndo(page);
   await openCentre(page);
   await page.locator(".notifbell-markall").click();
@@ -159,18 +159,51 @@ async function undoFromToast(page: Page, frame: string) {
   expect(await pageOverflow(page)).toEqual([]);
   await expectNoAaViolations(page, `notification centre, undo over ${frame}`);
 
-  await toast.getByRole("button", { name: de["common.undo"] }).click();
+  const undo = toast.getByRole("button", { name: de["common.undo"] });
+  const box = await undo.boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(target);
+
+  await undo.click();
   await expect(page.locator(".notifbell-markall")).toBeVisible();
   await expect(page.locator(".notifrow-unread")).toHaveCount(2);
   await expect(toast).toHaveCount(0);
   expect(undone).toEqual(["/v1/notices/read-all/press-1/undo"]);
+
+  await undoByKeyboard(page);
+  expect(undone).toHaveLength(2);
+}
+
+// Tab alone, from the heading that takes focus once the bulk verb is gone.
+async function undoByKeyboard(page: Page) {
+  await page.locator(".notifbell-markall").press("Enter");
+  const heading = page.getByRole("heading", {
+    level: 2,
+    name: de["notifications.centre"],
+  });
+  await expect(heading).toBeFocused();
+  const undo = page
+    .locator(".toast-region")
+    .getByRole("button", { name: de["common.undo"] });
+  await expect(undo).toBeVisible();
+  const stops = await heading.evaluate((title) => {
+    const frame = title.closest(".notifbell-loose, [role=dialog]");
+    return frame?.querySelectorAll("a[href], button").length ?? 0;
+  });
+  for (let press = 0; press <= stops; press += 1) {
+    await page.keyboard.press("Tab");
+  }
+  await expect(undo).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".notifrow-unread")).toHaveCount(2);
+  await expect(heading).toBeVisible();
+  await expect(page.locator(".toast-region")).toHaveCount(0);
 }
 
 test("AC-notification-centre-3: Undo in the toast leaves the popover open at 1440px", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await undoFromToast(page, "the popover");
+  await undoFromToast(page, "the popover", 24);
 });
 
 test.describe("AC-notification-centre-4: undoing on a phone", () => {
@@ -179,6 +212,6 @@ test.describe("AC-notification-centre-4: undoing on a phone", () => {
   test("AC-notification-centre-4: the toast stands above the phone sheet, and Undo leaves the sheet open", async ({
     page,
   }) => {
-    await undoFromToast(page, "the phone sheet");
+    await undoFromToast(page, "the phone sheet", 44);
   });
 });

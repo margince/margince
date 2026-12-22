@@ -347,9 +347,10 @@ export function useOwnToast({ leavesWithCaller = false } = {}) {
  * whatever a screen reader was saying costs more than it gives.
  *
  * Focus is never taken. The reader is mid-task and the toast is passive; what it
- * owes them instead is a way IN (it is last in the DOM, so Tab reaches it) and a
- * way OUT (Escape, while focus is inside it). Pressing its action hands focus
- * back to where it was before it entered the toast, while that is still on screen.
+ * owes them instead is a way IN (it is last in the DOM, so Tab reaches it, and a
+ * dialog or a portalled panel routes Tab to it) and a way OUT (Escape, while focus
+ * is inside it). Its action, its Close and Escape hand focus back to where it was
+ * before it entered the toast, while that is still on screen.
  */
 export function ToastRegion() {
   const t = useT();
@@ -385,6 +386,18 @@ export function ToastRegion() {
   }, [region, shownId]);
   const leftFrom = useLeftFrom();
   const handBack = useHandBack();
+  // Runs what puts the message down, then returns focus a reader had in it.
+  const leave = useCallback(
+    (putDown: () => void) => {
+      const held = region?.contains(document.activeElement) ?? false;
+      const back = held ? leftFrom.current : null;
+      putDown();
+      if (back !== null) {
+        handBack(back);
+      }
+    },
+    [region, leftFrom, handBack],
+  );
   // Where focus sat in a message that is about to unmount; a replacement takes
   // it over. A ref cleanup runs before React removes the node, focus still in it.
   const refocus = useRef<ToastControl | null>(null);
@@ -403,7 +416,7 @@ export function ToastRegion() {
     if (shownId === null || region === null) {
       return;
     }
-    // Only a replacement: a message the reader put down hands focus to nobody.
+    // Only a replacement: the message behind one put down never takes its focus.
     if (control !== null && replacedShown) {
       refocusTarget(region, control)?.focus();
     }
@@ -423,11 +436,11 @@ export function ToastRegion() {
       // The toast is not a dialog, but it is the innermost thing holding focus,
       // and a screen behind it may listen for the same key.
       event.stopPropagation();
-      dismiss();
+      leave(dismiss);
     };
     region.addEventListener("keydown", putDown);
     return () => region.removeEventListener("keydown", putDown);
-  }, [dismiss, region]);
+  }, [dismiss, leave, region]);
 
   useEffect(() => {
     if (shown === null || shown.sticky || held) {
@@ -466,17 +479,12 @@ export function ToastRegion() {
             type="button"
             className="toast-action"
             data-toast-control="act"
-            onClick={(event) => {
-              const back =
-                event.currentTarget === document.activeElement
-                  ? leftFrom.current
-                  : null;
-              act.onAct();
-              dismiss(shown.id);
-              if (back !== null) {
-                handBack(back);
-              }
-            }}
+            onClick={() =>
+              leave(() => {
+                act.onAct();
+                dismiss(shown.id);
+              })
+            }
           >
             {act.label}
           </button>
@@ -487,7 +495,7 @@ export function ToastRegion() {
             className="toast-dismiss"
             data-toast-control="close"
             aria-label={t("common.close")}
-            onClick={() => dismiss(shown.id)}
+            onClick={() => leave(() => dismiss(shown.id))}
           >
             <X size={14} aria-hidden />
           </button>
