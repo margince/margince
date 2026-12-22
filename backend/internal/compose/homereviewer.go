@@ -48,8 +48,6 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if err != nil {
 		return homereview.Result{}, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 150*time.Second)
-	defer cancel()
 	if err := review.Check(ctx); err != nil {
 		return review.Empty(), err
 	}

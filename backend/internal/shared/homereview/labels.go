@@ -83,3 +83,14 @@ func (l *dayLabels) kept() map[string]string {
 	}
 	return out
 }
+
+// Reuse today's labels for this reader. Restart numbering daily to keep them short.
+func (in Input) keptLabels() Labels {
+	if p := in.Prior; p != nil && p.Reader == in.Reader && p.Day == in.Day {
+		return p.Labels
+	}
+	if in.verifiedLeadReads {
+		return Labels{Records: in.Prior.Labels.Records}
+	}
+	return Labels{}
+}

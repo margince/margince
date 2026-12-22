@@ -34,7 +34,7 @@ func (e *Env) bindStores(t testing.TB, db *database.DB, data extprivacy.Registry
 	// A no-op rename: the installation-name edge is compose's, which this package
 	// cannot import, and compose's installationname suites prove it.
 	// Merge readers use stored plan dates; no current-week calculation is needed.
-	e.Contacts = e.Contacts.WithLeadReview(sellerday.LeadReviewTx).WithCompanyReferenceCarrier(chatlinks.MoveCompanyRefsTx).
+	e.Contacts = e.Contacts.WithLeadReview(sellerday.LeadReviewTx, sellerday.LeadOrderTx).WithCompanyReferenceCarrier(chatlinks.MoveCompanyRefsTx).
 		WithProviderRunReader(integrations.ReadRunForContactTx).
 		WithMergeSignalReader(signals.PreviewSignalCarry(nil)).
 		WithSignalCarrier(signals.CarryResolutionsTx).

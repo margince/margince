@@ -16417,6 +16417,30 @@ func (e HomeMilestoneRecordType) Valid() bool {
 	}
 }
 
+// Defines values for HomeQuietLeadPreviewBasis.
+const (
+	HomeQuietLeadPreviewBasisInquiry HomeQuietLeadPreviewBasis = "inquiry"
+	HomeQuietLeadPreviewBasisMeeting HomeQuietLeadPreviewBasis = "meeting"
+	HomeQuietLeadPreviewBasisShared  HomeQuietLeadPreviewBasis = "shared"
+	HomeQuietLeadPreviewBasisTask    HomeQuietLeadPreviewBasis = "task"
+)
+
+// Valid indicates whether the value is a known member of the HomeQuietLeadPreviewBasis enum.
+func (e HomeQuietLeadPreviewBasis) Valid() bool {
+	switch e {
+	case HomeQuietLeadPreviewBasisInquiry:
+		return true
+	case HomeQuietLeadPreviewBasisMeeting:
+		return true
+	case HomeQuietLeadPreviewBasisShared:
+		return true
+	case HomeQuietLeadPreviewBasisTask:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeRepairTaskAction.
 const (
 	HomeRepairTaskActionArchiveAutomaticReminder HomeRepairTaskAction = "archive_automatic_reminder"
@@ -18685,6 +18709,36 @@ func (e LeadCompanyMatchMatchedBy) Valid() bool {
 	case LeadCompanyMatchMatchedByDomain:
 		return true
 	case LeadCompanyMatchMatchedByName:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LeadEngagement.
+const (
+	LeadEngagementColleague  LeadEngagement = "colleague"
+	LeadEngagementCommercial LeadEngagement = "commercial"
+	LeadEngagementIrrelevant LeadEngagement = "irrelevant"
+	LeadEngagementNetworking LeadEngagement = "networking"
+	LeadEngagementRejection  LeadEngagement = "rejection"
+	LeadEngagementUncertain  LeadEngagement = "uncertain"
+)
+
+// Valid indicates whether the value is a known member of the LeadEngagement enum.
+func (e LeadEngagement) Valid() bool {
+	switch e {
+	case LeadEngagementColleague:
+		return true
+	case LeadEngagementCommercial:
+		return true
+	case LeadEngagementIrrelevant:
+		return true
+	case LeadEngagementNetworking:
+		return true
+	case LeadEngagementRejection:
+		return true
+	case LeadEngagementUncertain:
 		return true
 	default:
 		return false
@@ -58983,6 +59037,9 @@ type HomeDecision struct {
 	// Headline Short opening action from the reviewed reason. Show this or the full reason in compact lists.
 	Headline *string `json:"headline,omitempty"`
 
+	// LeadEngagement The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+	LeadEngagement *LeadEngagement `json:"lead_engagement,omitempty"`
+
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent *LeadIntent `json:"lead_intent,omitempty"`
 
@@ -59126,6 +59183,9 @@ type HomeLeadRow struct {
 	// LastInboundPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
 	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
 
+	// LeadEngagement The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+	LeadEngagement *LeadEngagement `json:"lead_engagement,omitempty"`
+
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent    *LeadIntent `json:"lead_intent,omitempty"`
 	Name          string      `json:"name"`
@@ -59187,10 +59247,10 @@ type HomeLeads struct {
 	// Folded The leads with no action due today. Absent when there are none.
 	Folded *HomeLeadsFolded `json:"folded,omitempty"`
 
-	// Prospects Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work.
+	// Prospects Reviewed commercial conversations on a quiet day. Already counted in folded, never due work.
 	Prospects *[]HomeQuietLead `json:"prospects,omitempty"`
 
-	// Rows Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.
+	// Rows Recent unanswered inquiries, then reviewed work and outstanding replies or attempts. Potential breaks ties.
 	Rows []HomeLeadRow `json:"rows"`
 
 	// Waiting Leads the reader answered today that have not written back since. Their first-reply
@@ -59259,13 +59319,19 @@ type HomeQuietLead struct {
 	// LastInboundPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
 	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
 
+	// LeadEngagement The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+	LeadEngagement *LeadEngagement `json:"lead_engagement,omitempty"`
+
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent *LeadIntent `json:"lead_intent,omitempty"`
 	Name       string      `json:"name"`
 
 	// Preview Eligible for the quiet lead preview based on recent sales evidence.
 	Preview *bool `json:"preview,omitempty"`
-	Score   int   `json:"score"`
+
+	// PreviewBasis The visible evidence for showing this lead without a sales recommendation.
+	PreviewBasis *HomeQuietLeadPreviewBasis `json:"preview_basis,omitempty"`
+	Score        int                        `json:"score"`
 
 	// SharedEmailAt A recent human email addressed to this lead by someone else. Context only, never a reply.
 	SharedEmailAt *time.Time `json:"shared_email_at,omitempty"`
@@ -59276,6 +59342,9 @@ type HomeQuietLead struct {
 	// Title Recorded job title for a prospect.
 	Title *string `json:"title,omitempty"`
 }
+
+// HomeQuietLeadPreviewBasis The visible evidence for showing this lead without a sales recommendation.
+type HomeQuietLeadPreviewBasis string
 
 // HomeRepairCounts defines model for HomeRepairCounts.
 type HomeRepairCounts struct {
@@ -62104,7 +62173,10 @@ type Lead struct {
 	// LastInboundPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
 	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
 
-	// LeadFlow How the lead started. Separate from whether it needs a reply today.
+	// LeadEngagement The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+	LeadEngagement *LeadEngagement `json:"lead_engagement,omitempty"`
+
+	// LeadFlow How the lead started. Import alone leaves the direction unclassified. Separate from whether it needs a reply today.
 	LeadFlow *string `json:"lead_flow,omitempty"`
 
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
@@ -62312,6 +62384,9 @@ type LeadDisqualifyReason struct {
 type LeadDisqualifyReasonListResponse struct {
 	Data []LeadDisqualifyReason `json:"data"`
 }
+
+// LeadEngagement The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
+type LeadEngagement string
 
 // LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 type LeadIntent string
@@ -104644,6 +104719,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "last_inbound_precision")
 	}
 
+	if raw, found := object["lead_engagement"]; found {
+		err = json.Unmarshal(raw, &a.LeadEngagement)
+		if err != nil {
+			return fmt.Errorf("error reading 'lead_engagement': %w", err)
+		}
+		delete(object, "lead_engagement")
+	}
+
 	if raw, found := object["lead_flow"]; found {
 		err = json.Unmarshal(raw, &a.LeadFlow)
 		if err != nil {
@@ -105218,6 +105301,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["last_inbound_precision"], err = json.Marshal(a.LastInboundPrecision)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'last_inbound_precision': %w", err)
+		}
+	}
+
+	if a.LeadEngagement != nil {
+		object["lead_engagement"], err = json.Marshal(a.LeadEngagement)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'lead_engagement': %w", err)
 		}
 	}
 
