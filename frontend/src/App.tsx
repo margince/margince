@@ -29,6 +29,7 @@ import { useCommandPalette } from "./app/palettehotkey";
 import { RaillessFrame } from "./app/railless";
 import { Shell, useRoute } from "./app/shell";
 import { SourceHost } from "./app/sourcehost";
+import { useToastsEndWithSession } from "./app/toastsession";
 import { UnavailableOrClaimable } from "./app/unavailableorclaimable";
 import { CallLogHost } from "./components/calllog.host";
 import { UnsavedExits } from "./components/unsaved";
@@ -52,7 +53,7 @@ import { SPA_RELEASE } from "./lib/release";
 import { routePattern } from "./lib/routepattern";
 import { type Screen, takeHashCredential, watchAddress } from "./lib/router";
 import { AuthProbeError, consumeAuthExitNotice, useMe } from "./lib/session";
-import { sessionSeenNow } from "./lib/session.read";
+import { sessionRefused, sessionSeenNow } from "./lib/session.read";
 import {
   removeStored,
   STORAGE_KEYS,
@@ -173,8 +174,7 @@ const watchSessionSeen = (changed: () => void) =>
 // Marks whether this browser has a session, and answers whether the probe was
 // refused. A refused refetch keeps the last data beside its error.
 function noteSessionSeen(data: unknown, error: unknown): boolean {
-  const refused =
-    error instanceof AuthProbeError && error.kind === "unauthorized";
+  const refused = sessionRefused(error);
   if (refused) {
     removeStored(STORAGE_KEYS.sessionSeen);
   } else if (data && !error) {
@@ -260,6 +260,7 @@ function AuthedApp({
   // signed in" and carries no notice.
   const hadSession = useRef(false);
   const [notice, setNotice] = useState<AuthNotice>(null);
+  useToastsEndWithSession(me);
   // The signed-in user's own language, handed up to the provider that sits
   // above this component. It cannot ask for `/me` itself, and this is the first
   // place the answer exists — so a choice made on another browser reaches the
