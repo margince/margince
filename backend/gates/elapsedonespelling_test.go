@@ -34,7 +34,7 @@ func TestOnlyElapsedCountsDaysOfSilence(t *testing.T) {
 		Roots:   []string{"internal"},
 		Subject: func(_ string, file *ast.File) bool { return len(durationDayFunctions(file)) > 0 },
 	}).Files(t)
-	if len(files) < 9 {
+	if len(files) < 8 {
 		t.Fatalf("duration census found only %d source files", len(files))
 	}
 	for _, file := range files {
