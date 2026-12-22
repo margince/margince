@@ -90,7 +90,7 @@ func (a attentionAtRisk) risky(ctx context.Context, candidates []agents.Slipping
 			AmountMinor:          deal.AmountMinor,
 			Currency:             deal.Currency,
 			QuietDays:            idleDaysOf(deal, now, zone),
-			LastTouchedAt:        idlebase.Since(deal.CreatedAt, deal.LastActivityAt),
+			LastTouchedAt:        idlebase.SinceTouched(deal.CreatedAt, deal.LastActivityAt, deal.SeatTouch),
 			CloseOverdue:         deal.CloseOverdue,
 			ExpectedCloseDate:    deal.ExpectedCloseDate,
 			CloseDateProvisional: deal.CloseDateProvisional,

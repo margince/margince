@@ -87,3 +87,23 @@ func TestMovingALoggedNoteAheadIsRefused(t *testing.T) {
 		t.Errorf("moving the note to tomorrow answered %v, want LoggedAheadError", err)
 	}
 }
+
+// A patch that sends a synced note's stored time again leaves it, ahead or not.
+func TestResendingASyncedNotesTimeIsAdmitted(t *testing.T) {
+	t.Parallel()
+	e := setupSend(t)
+	customer := seedCustomer(t, e)
+	store, noon := noonStore(t, e)
+	subject, ahead := "Planned agenda", noon.AddDate(0, 0, 1)
+	note, _, err := store.LogActivity(meetingCtx(e), LogActivityInput{
+		Kind: string(crmcontracts.ActivityKindNote), Subject: &subject, Body: &subject, OccurredAt: &ahead,
+		Source: "capture", SourceSystem: new("notes-sync"), SourceID: &subject,
+		Links: []ActivityLinkInput{{EntityType: "contact", EntityID: customer}},
+	})
+	if err != nil {
+		t.Fatalf("logging the synced note: %v", err)
+	}
+	if _, err := store.UpdateActivity(meetingCtx(e), ids.From[ids.ActivityKind](ids.UUID(note.Id)), UpdateActivityInput{OccurredAt: &note.OccurredAt}); err != nil {
+		t.Errorf("resending the stored time answered %v, want it admitted", err)
+	}
+}

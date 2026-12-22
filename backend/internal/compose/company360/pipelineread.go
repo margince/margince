@@ -228,7 +228,7 @@ func openPipeline(
 		FROM deal d
 		%[1]s
 		ORDER BY %[2]s, d.id`,
-		openDealsWhere(companyPos, dealScope), idlebase.SQL("d"), amountSQL, deals.MeetingAheadSQL("d"), deals.PauseEndsSQL("d"), currencySQL, deals.SeatTouchSQL("d", "now()")), args...)
+		openDealsWhere(companyPos, dealScope), deals.IdleSinceSQL("d", "now()"), amountSQL, deals.MeetingAheadSQL("d"), deals.PauseEndsSQL("d"), currencySQL, deals.SeatTouchSQL("d", "now()")), args...)
 	if err != nil {
 		return pipeline{}, fmt.Errorf("read the account's open pipeline: %w", err)
 	}

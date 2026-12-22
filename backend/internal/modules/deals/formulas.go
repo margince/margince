@@ -67,7 +67,8 @@ func seatTouchesSQL(alias, instant string) string {
 		JOIN activity_link seat_link ON seat_link.contact_id = seat.contact_id
 		JOIN activity seat_touch ON seat_touch.id = seat_link.activity_id
 		WHERE seat.deal_id = ` + deal + `.id AND ` + dealseat.CurrentAtSQL("seat", instant) + `
-		  AND seat_touch.archived_at IS NULL AND ` + auth.WorkspaceAudienceSQL("seat_touch") + `
+		  AND seat_touch.archived_at IS NULL AND ` + auth.ActivityReadableClause("seat_touch") + `
+		  AND ` + auth.WorkspaceAudienceSQL("seat_touch") + `
 		  AND ` + relstrength.InteractionCountsAtSQL("seat_touch", instant) + `
 		  AND ` + relstrength.DealEvidenceSQL("seat_touch", deal+".id")
 }
@@ -131,10 +132,10 @@ func quietAtSQL(alias string, days int, instant string) string {
 	bound := fmt.Sprintf("%s - interval '%d days'", instant, days)
 	return fmt.Sprintf(`(%[1]sstatus = 'open'
 		AND %[2]s < %[3]s
-		AND NOT EXISTS (SELECT 1 %[4]s AND %[6]s)
+		AND NOT EXISTS (SELECT 1 %[4]s
+		  AND seat_touch.occurred_at >= %[3]s) -- occurred_at raw: IsQuietFor measures the same stored instant
 		AND NOT %[5]s)`,
-		columnPrefix(alias), idlebase.SQL(alias), bound, seatTouchesSQL(alias, instant), QuietSuppressedSQL(alias, instant),
-		occurredday.FromSQL("seat_touch", bound))
+		columnPrefix(alias), idlebase.SQL(alias), bound, seatTouchesSQL(alias, instant), QuietSuppressedSQL(alias, instant))
 }
 
 // PauseEndsSQL is the instant a deal's pause ends. That is the start of the

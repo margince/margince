@@ -62,6 +62,9 @@ func refusePatchedAhead(ctx context.Context, tx pgx.Tx, current crmcontracts.Act
 	if in.OccurredPrecision != nil {
 		precision = *in.OccurredPrecision
 	}
+	if at.Equal(current.OccurredAt) && precision == string(current.OccurredPrecision) {
+		return nil
+	}
 	return refuseAheadAt(ctx, tx, string(current.Kind), at, precision, orWallClock(in.recordedAt))
 }
 
