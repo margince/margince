@@ -528,12 +528,13 @@ func TestAdviceReviewIsOnlyAQuietDealReminder(t *testing.T) {
 }
 
 // The deal overview word and the seller's slipping list are two computations.
-// A deal with nothing agreed reads as drifting on its card.
+// Past its first days, a deal with nothing agreed reads as drifting on its card.
 // It is neither quiet nor past its close date, so the list does not hold it.
 func TestADriftingDealNeedNotBeInTheSlippingList(t *testing.T) {
 	t.Parallel()
 	w := newAdviceWorld(t)
-	deal := w.deal("Fresh and unagreed")
+	deal := w.deal("Unagreed for five days")
+	w.e.WsExec(t, `UPDATE deal SET created_at = $2 WHERE id = $1`, deal, clocktest.Now(t).AddDate(0, 0, -5))
 	card := w.card(deal)
 	if card.Verdict == nil || card.Verdict.Standing != "drifting" {
 		t.Fatalf("the card's call is %+v, want drifting for a deal with nothing agreed", card.Verdict)

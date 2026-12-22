@@ -13799,7 +13799,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.fieldHint.registered_address":
     "Die Anschrift aus dem Impressum, keine Postanschrift oder Showroom-Adresse.",
   "ob.fieldHint.register_vat":
-    "Genau wie vergeben. Sie erscheint auf Rechnungen und Verträgen.",
+    "Genau wie vergeben. Steht auf Rechnungen und Verträgen.",
   "ob.fieldHint.legal_form": "Die Rechtsform, wie sie im Register steht.",
   "ob.fieldHint.register_court":
     "Das im Impressum genannte Gericht, das den Registereintrag führt.",
