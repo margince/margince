@@ -69,9 +69,9 @@ function pieces(word: string, fits: (part: string) => boolean): string[] {
 }
 
 /**
- * One pen over a growing stack of pages. A single line of `text` that does not
- * fit its measure first narrows, then ends in an ellipsis, so a long name never
- * runs over a rule. `wrap` never cuts: it returns as many lines as it takes.
+ * One pen over a growing stack of pages. A line of `text` too long for its
+ * measure narrows, then ends in an ellipsis. So a long name never runs over a
+ * rule. `wrap` never cuts: it returns as many lines as it takes.
  */
 export function pen(inks: PressInks, faces: PressFaces) {
   const sheets: HTMLCanvasElement[] = [];

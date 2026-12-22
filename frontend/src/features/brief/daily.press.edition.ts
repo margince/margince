@@ -10,6 +10,7 @@ import { itemTitle } from "../../lib/worklistcopy";
 import { byStart, started } from "./brief.schedule";
 import { sceneOf } from "./daily.art";
 import { itemKicker, leadKicker } from "./daily.kicker";
+import { milestoneWords } from "./daily.milestone";
 import {
   type DailyFront,
   isClearDay,
@@ -50,7 +51,7 @@ import {
   diaryNote,
   startOf,
 } from "./daily.week.range";
-import { milestoneWords, printedMilestone } from "./daily.win";
+import { printedMilestone } from "./daily.win";
 import { foldedLeadText, leadsInHomeOrder } from "./homeleadrow";
 
 /** A row of a front-page column: its name, then one line under it. */
@@ -364,8 +365,8 @@ export function pressEdition(
   const listed = homeMeetings(data, words);
   const daysWith = (home: readonly CalendarMeeting[] | undefined) =>
     calendarDays(today, zone, home, range === "failed" ? undefined : range);
-  // The strip takes Home's list for today only from a whole, fresh answer; the
-  // Meetings page prints a partial list too, and says that it is one.
+  // The strip takes Home's list for today only from a whole, fresh answer.
+  // The Meetings page prints a partial list too, and says that it is one.
   const whole = answered(data.sections.meetings) && !stale;
   const days = daysWith(whole ? listed : undefined);
   const clear = isClearDay(data, front, state.work, stale);

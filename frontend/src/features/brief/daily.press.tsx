@@ -114,8 +114,8 @@ type Job = Readonly<{ day: string; edition: PressEdition }>;
 
 /**
  * The dialog that prints the day. The reads Home makes beside its main answer
- * may still be out when it opens, so the edition is set once they have
- * answered, and stays as it was set until the reader prints again.
+ * may still be out when it opens, so the edition is set once they answer.
+ * It then stays as set until the reader prints again.
  */
 export function DailyPress({
   data,

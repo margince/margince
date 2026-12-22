@@ -17,6 +17,7 @@ import {
   proven,
   syncedLine,
 } from "./brief.payments";
+import { milestoneWords } from "./daily.milestone";
 import {
   count,
   joined,
@@ -27,7 +28,7 @@ import {
   type PressStory,
   type PressWords,
 } from "./daily.press.words";
-import { milestoneWords, recentWork } from "./daily.win";
+import { recentWork } from "./daily.win";
 
 // The blocks beside the deals on Home: done for you, the look back, payments.
 
