@@ -74,7 +74,7 @@ func applyHomeRepairBatch(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, in
 	activation.AsOf = asOf
 	changed := 0
 	for _, expected := range scope.Tasks[offset:end] {
-		wrote, err := applyHomeRepairItem(ctx, tx, store, expected, activation, in.RunID)
+		wrote, err := applyHomeRepairItem(ctx, tx, pool, store, expected, activation, in.RunID)
 		if err != nil {
 			return datatask.BatchOut{}, err
 		}
@@ -86,12 +86,15 @@ func applyHomeRepairBatch(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, in
 	return datatask.BatchOut{Cursor: cursor, Scanned: end - offset, Changed: changed, Done: end == len(scope.Tasks)}, err
 }
 
-func applyHomeRepairItem(ctx context.Context, tx pgx.Tx, store *activities.Store, expected homeRepairTaskRef, activation datatask.Activation, runID ids.UUID) (bool, error) {
+func applyHomeRepairItem(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, store *activities.Store, expected homeRepairTaskRef, activation datatask.Activation, runID ids.UUID) (bool, error) {
 	if expected.Source == repairSourceVerdict {
 		return applyHomeRepairVerdict(ctx, tx, expected, activation, runID)
 	}
 	if expected.Source == repairSourceReply {
 		return applyHomeRepairReply(ctx, tx, expected, activation, runID)
+	}
+	if expected.Source == repairSourceDeal {
+		return applyHomeRepairDeal(ctx, tx, pool, expected, activation, runID)
 	}
 	if expected.Source == repairSourceSuggestion {
 		return applyHomeRepairSuggestion(ctx, tx, expected, activation, runID)

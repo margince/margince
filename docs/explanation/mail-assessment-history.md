@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/compose/homerepairplan.go backend/internal/compose/homerepairverdict.go backend/internal/compose/homerepairreply.go backend/internal/modules/activities/owedreview.go backend/internal/modules/activities/replyreview.go backend/internal/modules/ai/pricing.go scripts/mail-assessment-inventory.sql -->
+<!-- describes: backend/internal/compose/homerepairdeal.go backend/internal/compose/aiconfiguration.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/compose/homerepairplan.go backend/internal/compose/homerepairverdict.go backend/internal/compose/homerepairreply.go backend/internal/modules/activities/owedreview.go backend/internal/modules/activities/replyreview.go backend/internal/modules/ai/pricing.go scripts/mail-assessment-inventory.sql -->
 # Should a new mail classifier change old decisions?
 
 Leave existing decisions alone. A reviewed proposal for a narrow class of machine mistakes could
@@ -82,7 +82,7 @@ holds the rest: a human edit, a thread another reader holds and any untraceable 
 protected and show a reason. Preview reads and model calls need `data_task:read`; activation
 needs `data_task:update`, the access the existing repair already requires. A rewrite is audited
 with the run, the old verdict and the new one. The count of the reviewed page is the estimate
-before confirming. Deal verdicts, the attention label, a reader or mailbox filter and a cost
+before confirming. The attention label, a reader or mailbox filter and a cost
 figure are not part of this slice.
 
 ## Re-run the reply verdict on chosen mail
@@ -101,6 +101,25 @@ protected and shows a reason. Archived mail and mail the reader may not read, th
 read or a restriction covers is left out before the preview and does not appear on the page. A rewrite adds a history row and an audit entry naming the run, and a
 rewritten verdict is itself protected from a second rewrite. Access and activation are as for the
 owed verdict.
+
+## Re-run the deal verdict on chosen mail
+
+The same preview takes `source` set to `deal`. It reads each open deal that the reader owns and
+that the reader's own imported chosen mail is filed on. A deal is read once, however many chosen
+mails sit on it. A colleague's copy of a mail never selects a deal, and the scope needs
+`activity_ids`, `occurred_from` or `occurred_to`, 25 deals to a page.
+
+The preview asks the deal verdict about each deal and stores nothing. Activation writes a close
+date or a win probability only while the stored value is untouched machine output. A value a
+colleague wrote, or one no audit entry explains, stays protected and shows a reason. The write
+runs as the owner's agent with the owner's switches and an Undo, as the nightly reading does.
+An amount or a stage change is shown with the deal and never written: no approval card exists for
+them yet, so the nightly reading decides them under the owner's switches.
+
+The page names the AI configuration it judged under. The configuration is part of the review, so
+a page made before the instructions changed is refused at activation. A layer that adds
+instructions per user joins through `WithAIConfigurationReader`, and until one does the core
+prompt and rules are the configuration. Access and activation are as for the owed verdict.
 
 ## Synthetic checks and stop conditions
 

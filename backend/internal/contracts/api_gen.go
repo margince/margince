@@ -16417,8 +16417,33 @@ func (e HomeMilestoneRecordType) Valid() bool {
 	}
 }
 
+// Defines values for HomeRepairCorrectionCorrection.
+const (
+	HomeRepairCorrectionCorrectionDealAmount      HomeRepairCorrectionCorrection = "deal_amount"
+	HomeRepairCorrectionCorrectionDealCloseDate   HomeRepairCorrectionCorrection = "deal_close_date"
+	HomeRepairCorrectionCorrectionDealProbability HomeRepairCorrectionCorrection = "deal_probability"
+	HomeRepairCorrectionCorrectionStageMove       HomeRepairCorrectionCorrection = "stage_move"
+)
+
+// Valid indicates whether the value is a known member of the HomeRepairCorrectionCorrection enum.
+func (e HomeRepairCorrectionCorrection) Valid() bool {
+	switch e {
+	case HomeRepairCorrectionCorrectionDealAmount:
+		return true
+	case HomeRepairCorrectionCorrectionDealCloseDate:
+		return true
+	case HomeRepairCorrectionCorrectionDealProbability:
+		return true
+	case HomeRepairCorrectionCorrectionStageMove:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeRepairTaskAction.
 const (
+	HomeRepairTaskActionApplyDealCorrections     HomeRepairTaskAction = "apply_deal_corrections"
 	HomeRepairTaskActionArchiveAutomaticReminder HomeRepairTaskAction = "archive_automatic_reminder"
 	HomeRepairTaskActionHumanReview              HomeRepairTaskAction = "human_review"
 	HomeRepairTaskActionLeaveCurrent             HomeRepairTaskAction = "leave_current"
@@ -16432,6 +16457,8 @@ const (
 // Valid indicates whether the value is a known member of the HomeRepairTaskAction enum.
 func (e HomeRepairTaskAction) Valid() bool {
 	switch e {
+	case HomeRepairTaskActionApplyDealCorrections:
+		return true
 	case HomeRepairTaskActionArchiveAutomaticReminder:
 		return true
 	case HomeRepairTaskActionHumanReview:
@@ -16492,6 +16519,7 @@ func (e HomeRepairTaskBeforeVerdict) Valid() bool {
 // Defines values for HomeRepairTaskSource.
 const (
 	HomeRepairTaskSourceApproval   HomeRepairTaskSource = "approval"
+	HomeRepairTaskSourceDeal       HomeRepairTaskSource = "deal"
 	HomeRepairTaskSourceReply      HomeRepairTaskSource = "reply"
 	HomeRepairTaskSourceSettlement HomeRepairTaskSource = "settlement"
 	HomeRepairTaskSourceSuggestion HomeRepairTaskSource = "suggestion"
@@ -16503,6 +16531,8 @@ const (
 func (e HomeRepairTaskSource) Valid() bool {
 	switch e {
 	case HomeRepairTaskSourceApproval:
+		return true
+	case HomeRepairTaskSourceDeal:
 		return true
 	case HomeRepairTaskSourceReply:
 		return true
@@ -32896,6 +32926,7 @@ func (e RelinkActivityJSONBodyEntityType) Valid() bool {
 // Defines values for PreviewHomeRepairJSONBodySource.
 const (
 	PreviewHomeRepairJSONBodySourceApproval   PreviewHomeRepairJSONBodySource = "approval"
+	PreviewHomeRepairJSONBodySourceDeal       PreviewHomeRepairJSONBodySource = "deal"
 	PreviewHomeRepairJSONBodySourceReply      PreviewHomeRepairJSONBodySource = "reply"
 	PreviewHomeRepairJSONBodySourceSettlement PreviewHomeRepairJSONBodySource = "settlement"
 	PreviewHomeRepairJSONBodySourceSuggestion PreviewHomeRepairJSONBodySource = "suggestion"
@@ -32907,6 +32938,8 @@ const (
 func (e PreviewHomeRepairJSONBodySource) Valid() bool {
 	switch e {
 	case PreviewHomeRepairJSONBodySourceApproval:
+		return true
+	case PreviewHomeRepairJSONBodySourceDeal:
 		return true
 	case PreviewHomeRepairJSONBodySourceReply:
 		return true
@@ -59277,10 +59310,24 @@ type HomeQuietLead struct {
 	Title *string `json:"title,omitempty"`
 }
 
+// HomeRepairCorrection defines model for HomeRepairCorrection.
+type HomeRepairCorrection struct {
+	// Applies True when activation writes it; false when the review only shows it.
+	Applies    bool                           `json:"applies"`
+	Correction HomeRepairCorrectionCorrection `json:"correction"`
+	Value      string                         `json:"value"`
+}
+
+// HomeRepairCorrectionCorrection defines model for HomeRepairCorrection.Correction.
+type HomeRepairCorrectionCorrection string
+
 // HomeRepairCounts defines model for HomeRepairCounts.
 type HomeRepairCounts struct {
 	Archive int `json:"archive" minimum:"0"`
-	Keep    int `json:"keep" minimum:"0"`
+
+	// Correct Deals whose close date or win probability the review would write.
+	Correct *int `json:"correct,omitempty" minimum:"0"`
+	Keep    int  `json:"keep" minimum:"0"`
 
 	// Normalize Pristine automatic tasks with a proved source reference or generated notification date to correct.
 	Normalize  *int `json:"normalize,omitempty" minimum:"0"`
@@ -59295,7 +59342,13 @@ type HomeRepairCounts struct {
 
 // HomeRepairReview defines model for HomeRepairReview.
 type HomeRepairReview struct {
-	AsOf   time.Time        `json:"as_of"`
+	AsOf time.Time `json:"as_of"`
+
+	// Configuration The AI configuration this review judged under, or null when the reviewed work uses none. Send it back unchanged on activation. A changed configuration refuses the review.
+	Configuration *struct {
+		Name    string `json:"name"`
+		Version string `json:"version"`
+	} `json:"configuration,omitempty"`
 	Counts HomeRepairCounts `json:"counts"`
 	Digest string           `json:"digest"`
 	Limit  int              `json:"limit" maximum:"1000" minimum:"0"`
@@ -59320,11 +59373,15 @@ type HomeRepairTask struct {
 	// BeforeReply The reply result stored before review. Set only for source `reply`.
 	BeforeReply   *string                      `json:"before_reply,omitempty"`
 	BeforeVerdict *HomeRepairTaskBeforeVerdict `json:"before_verdict,omitempty"`
+	Corrections   *[]HomeRepairCorrection      `json:"corrections,omitempty"`
 	Id            openapi_types.UUID           `json:"id"`
-	Reason        string                       `json:"reason"`
-	Snapshot      *string                      `json:"snapshot,omitempty"`
-	Source        *HomeRepairTaskSource        `json:"source,omitempty"`
-	Version       int64                        `json:"version"`
+
+	// Plan The reviewed deal changes
+	Plan     *string               `json:"plan,omitempty"`
+	Reason   string                `json:"reason"`
+	Snapshot *string               `json:"snapshot,omitempty"`
+	Source   *HomeRepairTaskSource `json:"source,omitempty"`
+	Version  int64                 `json:"version"`
 }
 
 // HomeRepairTaskAction defines model for HomeRepairTask.Action.
@@ -84205,15 +84262,15 @@ type ActivateHomeRepairJSONBody struct {
 
 // PreviewHomeRepairJSONBody defines parameters for PreviewHomeRepair.
 type PreviewHomeRepairJSONBody struct {
-	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
+	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply` and `deal`.
 	ActivityIds *[]openapi_types.UUID `json:"activity_ids,omitempty"`
 	After       *openapi_types.UUID   `json:"after,omitempty"`
 	Limit       int                   `json:"limit" maximum:"1000" minimum:"1"`
 
-	// OccurredFrom Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.
+	// OccurredFrom Review only mail that occurred at or after this time. Only for sources `verdict`, `reply` and `deal`.
 	OccurredFrom *time.Time `json:"occurred_from,omitempty"`
 
-	// OccurredTo Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.
+	// OccurredTo Review only mail that occurred before this time. Only for sources `verdict`, `reply` and `deal`. Sources `reply` and `deal` need one of the three bounds.
 	OccurredTo *time.Time                       `json:"occurred_to,omitempty"`
 	Source     *PreviewHomeRepairJSONBodySource `json:"source,omitempty"`
 }

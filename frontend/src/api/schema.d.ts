@@ -418,7 +418,8 @@ export interface paths {
          * Review a bounded page of automatic Home work.
          * @description Requires data_task:read and each record's content permissions. This operation changes no work.
          *     Classification review uses the ordinary model check and holds its proposed results for fifteen minutes.
-         *     Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ. Suggestion and proposal pages contain at most 200.
+         *     Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ.
+         *     Source `deal` reads each open deal the reader owns that the reader's own imported chosen mail is filed on, once per deal. It applies a close date or win probability only where the stored value is untouched machine output, and only shows amount and stage changes. The preview names the AI configuration it used, and a changed configuration refuses an older review. Suggestion and proposal pages contain at most 200.
          *     Other pages accept up to 1000 records, but activation also limits the encoded selection to 256 KiB.
          *     The application reviews 25 records per page.
          */
@@ -58524,15 +58525,27 @@ export interface components {
             preview_token?: string;
             digest: string;
             rule_version: string;
+            /** @description The AI configuration this review judged under, or null when the reviewed work uses none. Send it back unchanged on activation. A changed configuration refuses the review. */
+            configuration?: {
+                name: string;
+                version: string;
+            } | null;
             limit: number;
             /** Format: date-time */
             as_of: string;
+        };
+        HomeRepairCorrection: {
+            /** @enum {string} */
+            correction: "deal_close_date" | "deal_probability" | "deal_amount" | "stage_move";
+            value: string;
+            /** @description True when activation writes it; false when the review only shows it. */
+            applies: boolean;
         };
         HomeRepairTask: {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "settlement";
+            source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "deal" | "settlement";
             /** @enum {string} */
             before_verdict?: "asks_us" | "informs_us";
             /** @description The reply result stored before review. Set only for source `reply`. */
@@ -58542,10 +58555,13 @@ export interface components {
             /** @description The reply result the review would store. Set only for source `reply`. */
             after_reply?: string;
             snapshot?: string;
+            /** @description The reviewed deal changes, kept by the review. Send it back unchanged on activation. Set only for source `deal`. */
+            plan?: string;
+            corrections?: components["schemas"]["HomeRepairCorrection"][];
             /** Format: int64 */
             version: number;
             /** @enum {string} */
-            action: "archive_automatic_reminder" | "normalize_automatic_task" | "withdraw_proposal" | "supersede_suggestion" | "reclassify_message" | "human_review" | "leave_current" | "revalidate_settlement";
+            action: "archive_automatic_reminder" | "normalize_automatic_task" | "withdraw_proposal" | "supersede_suggestion" | "reclassify_message" | "human_review" | "leave_current" | "revalidate_settlement" | "apply_deal_corrections";
             reason: string;
         };
         HomeRepairCounts: {
@@ -58555,6 +58571,8 @@ export interface components {
             supersede: number;
             review: number;
             keep: number;
+            /** @description Deals whose close date or win probability the review would write. */
+            correct?: number;
             /** @description Older settled request results the email-request settlement pass judges again. */
             revalidate?: number;
             /** @description Pristine automatic tasks with a proved source reference or generated notification date to correct. */
@@ -72613,17 +72631,17 @@ export interface operations {
                      * @default task
                      * @enum {string}
                      */
-                    source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "settlement";
-                    /** @description Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`. */
+                    source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "deal" | "settlement";
+                    /** @description Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply` and `deal`. */
                     activity_ids?: string[];
                     /**
                      * Format: date-time
-                     * @description Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.
+                     * @description Review only mail that occurred at or after this time. Only for sources `verdict`, `reply` and `deal`.
                      */
                     occurred_from?: string;
                     /**
                      * Format: date-time
-                     * @description Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.
+                     * @description Review only mail that occurred before this time. Only for sources `verdict`, `reply` and `deal`. Sources `reply` and `deal` need one of the three bounds.
                      */
                     occurred_to?: string;
                 };

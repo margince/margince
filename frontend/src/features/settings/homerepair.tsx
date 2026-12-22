@@ -33,6 +33,7 @@ const actionLabels: Record<Task["action"], MessageKey> = {
   human_review: "homeRepair.keepReview",
   leave_current: "homeRepair.keepCurrent",
   revalidate_settlement: "homeRepair.revalidate",
+  apply_deal_corrections: "homeRepair.correctDeal",
 };
 export const HOME_REPAIR_REASON_LABELS: Record<string, MessageKey> = {
   classification_not_attempted: "homeRepair.reason.classificationNotAttempted",

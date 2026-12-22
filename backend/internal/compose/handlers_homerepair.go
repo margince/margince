@@ -34,7 +34,7 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	timeout := adminadmit.ReadTimeout
-	if in.Source != nil && (string(*in.Source) == repairSourceVerdict || string(*in.Source) == repairSourceReply) {
+	if in.Source != nil && (string(*in.Source) == repairSourceVerdict || string(*in.Source) == repairSourceReply || string(*in.Source) == repairSourceDeal) {
 		timeout = 2 * time.Minute
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), timeout)
@@ -49,8 +49,9 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 	}
 	scope, err := previewReviewScope(in)
 	// The reply repair re-judges only chosen mail, never every judged message.
-	scoped := source == repairSourceVerdict || source == repairSourceReply
-	if err != nil || (!scoped && scope.Narrowed()) || (source == repairSourceReply && !scope.Narrowed()) {
+	scoped := source == repairSourceVerdict || source == repairSourceReply || source == repairSourceDeal
+	chosenOnly := source == repairSourceReply || source == repairSourceDeal
+	if err != nil || (!scoped && scope.Narrowed()) || (chosenOnly && !scope.Narrowed()) {
 		httperr.Write(w, r, apperrors.ErrInvalidArgument)
 		return
 	}
@@ -60,7 +61,9 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 		if classifier == nil {
 			classifier = NewOwedClassifier(h.pool, nil, h.now, slog.Default())
 		}
-		if source == repairSourceReply {
+		if source == repairSourceDeal {
+			review, err = h.previewDeals(ctx, after, scope, in.Limit)
+		} else if source == repairSourceReply {
 			review, err = previewHomeRepairReplies(ctx, h.pool, h.replyBrain, after, scope, in.Limit, h.now(), h.now)
 		} else {
 			review, err = classifier.previewHomeRepairVerdicts(ctx, after, scope, in.Limit, h.now())
@@ -116,6 +119,10 @@ func (h dataTaskHandlers) ActivateHomeRepair(w http.ResponseWriter, r *http.Requ
 		httperr.Write(w, r, err)
 		return
 	}
+	if err := h.configurationHolds(r.Context(), in.Review); err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), adminadmit.ReadTimeout)
 	defer cancel()
 	review, err := homeRepairReviewInput(in.Review)
@@ -148,15 +155,25 @@ func homeRepairReviewWire(review datatask.ReviewRequest) (crmcontracts.HomeRepai
 	if review.PreviewToken != "" {
 		out.PreviewToken = &review.PreviewToken
 	}
-	revalidate, normalize := 0, 0
+	if scope.Configuration != nil {
+		out.Configuration = &struct {
+			Name    string `json:"name"`
+			Version string `json:"version"`
+		}{Name: scope.Configuration.Name, Version: scope.Configuration.Version}
+	}
+	revalidate, normalize, correct := 0, 0, 0
 	for _, task := range scope.Tasks {
 		item := crmcontracts.HomeRepairTask{Id: openapi_types.UUID(task.ID), Version: task.Version, Action: crmcontracts.HomeRepairTaskAction(task.Action), Reason: task.Reason}
 		setReviewedVerdicts(&item, task)
+		item.Corrections = dealCorrectionsWire(task)
 		if task.Source != "" {
 			item.Source = new(crmcontracts.HomeRepairTaskSource(task.Source))
 		}
 		if task.Snapshot != "" {
 			item.Snapshot = &task.Snapshot
+		}
+		if task.Plan != "" {
+			item.Plan = &task.Plan
 		}
 		out.Tasks = append(out.Tasks, item)
 		if !legacyHomeRepairAction(task.Action) {
@@ -173,6 +190,8 @@ func homeRepairReviewWire(review datatask.ReviewRequest) (crmcontracts.HomeRepai
 			out.Counts.Withdraw++
 		case repairSupersedeSuggestion:
 			out.Counts.Supersede++
+		case repairCorrectDeal:
+			correct++
 		case repairHumanReview:
 			out.Counts.Review++
 		case repairLeaveCurrent:
@@ -185,6 +204,9 @@ func homeRepairReviewWire(review datatask.ReviewRequest) (crmcontracts.HomeRepai
 	}
 	if normalize > 0 {
 		out.Counts.Normalize = &normalize
+	}
+	if correct > 0 {
+		out.Counts.Correct = &correct
 	}
 	if revalidate > 0 {
 		out.Counts.Revalidate = &revalidate
@@ -203,7 +225,13 @@ func homeRepairReviewInput(in crmcontracts.HomeRepairReview) (datatask.ReviewReq
 		if task.Snapshot != nil {
 			item.Snapshot = *task.Snapshot
 		}
+		if task.Plan != nil {
+			item.Plan = *task.Plan
+		}
 		scope.Tasks = append(scope.Tasks, item)
+	}
+	if in.Configuration != nil {
+		scope.Configuration = &reviewConfiguration{Name: in.Configuration.Name, Version: in.Configuration.Version}
 	}
 	encoded, err := json.Marshal(scope)
 	review := datatask.ReviewRequest{Scope: encoded, Digest: in.Digest, Limit: in.Limit, RuleVersion: in.RuleVersion, AsOf: in.AsOf}

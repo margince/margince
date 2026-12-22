@@ -19343,10 +19343,33 @@
                     "format": "date-time",
                     "type": "string"
                   },
+                  "configuration": {
+                    "additionalProperties": false,
+                    "description": "The AI configuration this review judged under, or null when the reviewed work uses none. Send it back unchanged on activation. A changed configuration refuses the review.",
+                    "nullable": true,
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "version"
+                    ],
+                    "type": "object"
+                  },
                   "counts": {
                     "additionalProperties": false,
                     "properties": {
                       "archive": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "correct": {
+                        "description": "Deals whose close date or win probability the review would write.",
                         "minimum": 0,
                         "type": "integer"
                       },
@@ -19427,7 +19450,8 @@
                             "reclassify_message",
                             "human_review",
                             "leave_current",
-                            "revalidate_settlement"
+                            "revalidate_settlement",
+                            "apply_deal_corrections"
                           ],
                           "type": "string",
                           "x-extensible-enum": true
@@ -19456,10 +19480,48 @@
                           "type": "string",
                           "x-extensible-enum": true
                         },
+                        "corrections": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "applies": {
+                                "description": "True when activation writes it; false when the review only shows it.",
+                                "type": "boolean"
+                              },
+                              "correction": {
+                                "enum": [
+                                  "deal_close_date",
+                                  "deal_probability",
+                                  "deal_amount",
+                                  "stage_move"
+                                ],
+                                "type": "string",
+                                "x-extensible-enum": true
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "correction",
+                              "value",
+                              "applies"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 4,
+                          "type": "array"
+                        },
                         "id": {
                           "format": "uuid",
                           "type": "string",
                           "x-names-record": "archiveActivity"
+                        },
+                        "plan": {
+                          "description": "The reviewed deal changes",
+                          "kept by the review. Send it back unchanged on activation. Set only for source `deal`.": null,
+                          "maxLength": 16384,
+                          "type": "string"
                         },
                         "reason": {
                           "type": "string"
@@ -19476,6 +19538,7 @@
                             "suggestion",
                             "verdict",
                             "reply",
+                            "deal",
                             "settlement"
                           ],
                           "type": "string",
@@ -29625,7 +29688,7 @@
             "additionalProperties": false,
             "properties": {
               "activity_ids": {
-                "description": "Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.",
+                "description": "Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply` and `deal`.",
                 "items": {
                   "format": "uuid",
                   "type": "string"
@@ -29645,12 +29708,12 @@
                 "type": "integer"
               },
               "occurred_from": {
-                "description": "Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.",
+                "description": "Review only mail that occurred at or after this time. Only for sources `verdict`, `reply` and `deal`.",
                 "format": "date-time",
                 "type": "string"
               },
               "occurred_to": {
-                "description": "Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.",
+                "description": "Review only mail that occurred before this time. Only for sources `verdict`, `reply` and `deal`. Sources `reply` and `deal` need one of the three bounds.",
                 "format": "date-time",
                 "type": "string"
               },
@@ -29662,6 +29725,7 @@
                   "suggestion",
                   "verdict",
                   "reply",
+                  "deal",
                   "settlement"
                 ],
                 "type": "string"

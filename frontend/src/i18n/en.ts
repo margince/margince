@@ -593,6 +593,7 @@ export const en = {
   "homeRepair.apply_one": "Apply {count} reviewed change",
   "homeRepair.apply_other": "Apply {count} reviewed changes",
   "homeRepair.settlements": "Answered requests",
+  "homeRepair.correctDeal": "Correct the deal",
   "homeRepair.revalidate": "Judge the request again",
   "homeRepair.revalidateSummary_one": "{count} request is judged again.",
   "homeRepair.revalidateSummary_other": "{count} requests are judged again.",

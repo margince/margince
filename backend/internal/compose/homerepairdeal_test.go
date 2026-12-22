@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package compose
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/compose/dealverdict"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+func dealDecision(correction string) dealverdict.Decision {
+	change := deals.VerdictChange{
+		Correction: correction, CloseDate: time.Date(2027, 3, 1, 0, 0, 0, 0, time.UTC), Probability: 60, AmountMinor: 12500,
+		Currency: "EUR", Evidence: map[string]any{"basis": "stated", "quoted_words": "q", deals.CitedActivitiesEvidenceKey: []string{"a1"}, "to_stage": "Proposal"},
+	}
+	return dealverdict.Decision{Outcome: dealverdict.OutcomeApply, Change: &change}
+}
+
+func TestDealRefProtectsHumanStateAndOnlyShowsMoneyAndStage(t *testing.T) {
+	id := ids.NewV7()
+	for _, test := range []struct {
+		name      string
+		facts     dealReviewFacts
+		outcome   dealOutcome
+		action    homeRepairAction
+		reason    string
+		wantApply int
+	}{
+		{"close date applies", dealReviewFacts{}, dealOutcome{Decisions: []dealverdict.Decision{dealDecision(deals.VerdictCloseDateCorrection)}}, repairCorrectDeal, reasonDealCorrections, 1},
+		{"human close date is protected", dealReviewFacts{CloseDateHuman: true}, dealOutcome{Decisions: []dealverdict.Decision{dealDecision(deals.VerdictCloseDateCorrection)}}, repairHumanReview, reasonDealProtected, 0},
+		{"human probability is protected", dealReviewFacts{ProbabilityHuman: true}, dealOutcome{Decisions: []dealverdict.Decision{dealDecision(deals.VerdictProbabilityCorrection)}}, repairHumanReview, reasonDealProtected, 0},
+		{"amount is only shown", dealReviewFacts{}, dealOutcome{Decisions: []dealverdict.Decision{dealDecision(deals.VerdictAmountCorrection)}}, repairHumanReview, reasonDealOwnerOnly, 0},
+		{"stage is only shown", dealReviewFacts{}, dealOutcome{Decisions: []dealverdict.Decision{dealDecision(deals.VerdictStageMoveCorrection)}}, repairHumanReview, reasonDealOwnerOnly, 0},
+		{"nothing to change", dealReviewFacts{}, dealOutcome{}, repairLeaveCurrent, reasonDealCurrent, 0},
+		{"switched off", dealReviewFacts{}, dealOutcome{Reason: reasonDealSwitchedOff}, repairLeaveCurrent, reasonDealSwitchedOff, 0},
+		{"declined", dealReviewFacts{}, dealOutcome{Reason: reasonClassificationDeclined}, repairHumanReview, reasonClassificationDeclined, 0},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ref := homeRepairDealRef(id, test.facts, test.outcome)
+			if ref.Action != test.action || ref.Reason != test.reason || ref.Source != repairSourceDeal {
+				t.Fatalf("ref=%+v", ref)
+			}
+			var plan reviewedDealPlan
+			if ref.Plan != "" {
+				if err := json.Unmarshal([]byte(ref.Plan), &plan); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if len(plan.Changes) != test.wantApply {
+				t.Fatalf("changes=%d", len(plan.Changes))
+			}
+			wire := dealCorrectionsWire(ref)
+			if ref.Plan != "" && (wire == nil || len(*wire) == 0) {
+				t.Fatal("a planned deal shows no corrections")
+			}
+		})
+	}
+}
+
+func TestPlannedChangeRebuildsTheCitedEvidence(t *testing.T) {
+	planned := planChangeOf(*dealDecision(deals.VerdictCloseDateCorrection).Change)
+	encoded, err := json.Marshal(planned)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back dealPlanChange
+	if err := json.Unmarshal(encoded, &back); err != nil {
+		t.Fatal(err)
+	}
+	change, err := back.verdictChange()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cited := change.Cited(); len(cited) != 1 || cited[0] != "a1" {
+		t.Fatalf("cited=%v", cited)
+	}
+	if change.CloseDate.Format(time.DateOnly) != "2027-03-01" || change.Evidence["quoted_words"] != "q" {
+		t.Fatalf("change=%+v", change)
+	}
+}
+
+func TestCoreConfigurationMovesWithTheRulesAndRefusesOtherTasks(t *testing.T) {
+	got, err := coreAIConfiguration{}.ConfigurationFor(context.Background(), ai.TaskDealVerdict)
+	if err != nil || got.Name != "core" || got.Version == "" {
+		t.Fatalf("got=%+v err=%v", got, err)
+	}
+	if _, err := (coreAIConfiguration{}).ConfigurationFor(context.Background(), ai.TaskOwedVerdict); err == nil {
+		t.Fatal("a task with no deal rules got a configuration")
+	}
+}
+
+type fixedConfiguration struct{ version string }
+
+func (f fixedConfiguration) ConfigurationFor(context.Context, ai.Task) (reviewConfiguration, error) {
+	return reviewConfiguration{Name: "own", Version: f.version}, nil
+}
+
+func TestChangedConfigurationRefusesTheReview(t *testing.T) {
+	h := dataTaskHandlers{configuration: fixedConfiguration{version: "v2"}}
+	review := dealReviewWire("own", "v1")
+	if err := h.configurationHolds(context.Background(), review); err == nil {
+		t.Fatal("a review made under older instructions activated")
+	}
+	if err := h.configurationHolds(context.Background(), dealReviewWire("own", "v2")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func dealReviewWire(name, version string) crmcontracts.HomeRepairReview {
+	return crmcontracts.HomeRepairReview{Configuration: &struct {
+		Name    string `json:"name"`
+		Version string `json:"version"`
+	}{Name: name, Version: version}}
+}

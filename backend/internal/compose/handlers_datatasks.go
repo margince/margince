@@ -27,8 +27,11 @@ type dataTaskHandlers struct {
 	classifier *OwedClassifier
 	// replyBrain is the capture-classification lane that judges reply verdicts.
 	replyBrain completer
-	pool       *pgxpool.Pool
-	clock      func() time.Time
+	// dealBrain is the deal verdict lane; configuration names the instructions it judges under.
+	dealBrain     completer
+	configuration aiConfigurationReader
+	pool          *pgxpool.Pool
+	clock         func() time.Time
 	// lossDealPage is the most deals one loss-mapping run changes; zero is
 	// maxReviewedLossDeals.
 	lossDealPage int
