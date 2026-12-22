@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/integration/approvalexpiry"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -142,7 +143,7 @@ func TestEveryEndOfAPlanKeepsItFromAReaderWhoCannotOpenWhatItTouched(t *testing.
 		}, true},
 		{"expired by the sweep", func(s *promotionSight, id ids.ApprovalID, _ ids.UUID) {
 			s.e.WsExec(s.t, `UPDATE approval SET expires_at = now() - interval '1 day' WHERE id = $1`, id.UUID)
-			if _, err := s.svc.ExpireDue(expiryCtx(s.e)); err != nil {
+			if _, err := s.svc.ExpireDue(approvalexpiry.ExpiryCtx()); err != nil {
 				s.t.Fatal(err)
 			}
 			if s.e.WsCount(s.t, `SELECT count(*) FROM approval WHERE id = $1 AND status = 'expired'`, id.UUID) != 1 {
