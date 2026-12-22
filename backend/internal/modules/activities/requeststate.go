@@ -42,7 +42,7 @@ var requestOpenAnyChannelSQL = `((a.kind IN ('email', 'message') AND a.direction
 
 var spokenRequestSQL = storekit.SpokenRequestSQL("a")
 
-const requestOpenTailSQL = ` AND a.archived_at IS NULL AND a.restricted_at IS NULL
+const requestOpenTailSQL = ` AND a.archived_at IS NULL AND a.restricted_at IS NULL AND a.hidden_at IS NULL
  AND NOT EXISTS (SELECT 1 FROM activity settled
    WHERE settled.source_system = '` + EmailRequestTaskSource + `'
      AND settled.source_activity_id = a.id AND settled.is_done)
@@ -67,7 +67,7 @@ const notDismissedSQL = `NOT EXISTS (SELECT 1 FROM activity_sales_state dismisse
 // Taking a request records intent in the audited source-linked task. It does
 // not overwrite the classifier's verdict on somebody else's correspondence.
 var acceptedRequestSQL = `EXISTS (SELECT 1 FROM activity accepted
- WHERE accepted.restricted_at IS NULL AND ` + acceptedTaskSQL + ` AND accepted.source_activity_id = a.id)`
+ WHERE accepted.restricted_at IS NULL AND accepted.hidden_at IS NULL AND ` + acceptedTaskSQL + ` AND accepted.source_activity_id = a.id)`
 
 // acceptedRequestSetSQL is acceptedRequestSQL read once per statement into a
 // hashed set. Per message, the EXISTS is priced by the audit_log it walks, and on
@@ -77,7 +77,7 @@ var acceptedRequestSetSQL = acceptedRequestFor("a")
 
 func acceptedRequestFor(alias string) string {
 	return alias + `.id IN (SELECT accepted.source_activity_id FROM activity accepted
- WHERE accepted.restricted_at IS NULL AND ` + acceptedTaskSQL + ` AND accepted.source_activity_id IS NOT NULL)`
+ WHERE accepted.restricted_at IS NULL AND accepted.hidden_at IS NULL AND ` + acceptedTaskSQL + ` AND accepted.source_activity_id IS NOT NULL)`
 }
 
 var acceptedTaskSQL = `accepted.source_system = '` + EmailRequestTaskSource + `'
@@ -95,7 +95,7 @@ func heldRequestSQL() string {
 
 func heldRequestIDsSQL() string {
 	return `ARRAY(SELECT held.source_activity_id FROM activity held
- WHERE held.source_activity_id IS NOT NULL AND held.restricted_at IS NULL
+ WHERE held.source_activity_id IS NOT NULL AND held.restricted_at IS NULL AND held.hidden_at IS NULL
  AND held.source_system = '` + EmailRequestTaskSource + `'
  AND ` + storekit.HeldTaskClause("held") + `)`
 }

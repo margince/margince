@@ -19,6 +19,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -163,14 +164,10 @@ func (e *ConfidentialityVerdictEngine) RunWorkspace(ctx context.Context, maxVerd
 func (e *ConfidentialityVerdictEngine) judgeClaimed(
 	ctx context.Context, claimed []capture.PendingThread, documents *documentPass,
 ) (int, error) {
-	// A LOCAL rather than a method, which is what makes the wrong call
-	// unwritable instead of merely unwritten: only the loop that knows where it
-	// stopped can reach this, so no caller can hand back a batch that includes
-	// the row already refunded below.
+	// A LOCAL, so only the loop that knows where it stopped can reach it.
 	releaseUnreached := func(rest []capture.PendingThread, backoff time.Duration) {
 		for _, row := range rest {
-			if err := e.threads.Defer(ctx, row, backoff,
-				"", true); err != nil {
+			if err := e.threads.Defer(ctx, row, backoff, "", true); err != nil {
 				e.log.WarnContext(ctx, "confidentiality verdict: releasing a claimed thread failed",
 					"thread", row.ID.String(), "err", err)
 			}
@@ -178,8 +175,14 @@ func (e *ConfidentialityVerdictEngine) judgeClaimed(
 	}
 	reached := 0
 	for i, row := range claimed {
-		reached++
+		if e.threads.ReleaseIfHidden(ctx, row) {
+			continue
+		}
 		err := e.judgeOne(ctx, row, documents)
+		if errors.Is(err, capture.ErrReleasedHidden) {
+			continue
+		}
+		reached++
 		if err != nil {
 			deferred := confidentialityDeferred(err)
 			backoff, cause := deferralBackoff(err), ""
@@ -227,6 +230,9 @@ func (e *ConfidentialityVerdictEngine) judgeOne(
 	}
 	if read.HasSigningLink() {
 		return e.apply(ctx, read, capture.VerdictHeld, confidentialityExplicitlyMar, 1)
+	}
+	if e.threads.ReleaseIfHidden(ctx, row) {
+		return capture.ErrReleasedHidden
 	}
 	results, err := e.ask(ctx, read)
 	if err != nil {
@@ -350,7 +356,7 @@ func threadAddressesTx(ctx context.Context, tx pgx.Tx, row capture.PendingThread
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT lower(trim(counterparty_email))
 		  FROM activity
-		 WHERE id = $1 AND restricted_at IS NULL
+		 WHERE id = $1 AND restricted_at IS NULL AND hidden_at IS NULL
 		   AND counterparty_email IS NOT NULL
 		   AND counterparty_email <> ''`, row.ActivityID)
 	if err != nil {
