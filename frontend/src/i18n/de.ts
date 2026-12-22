@@ -10641,7 +10641,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.submit": "Antwort speichern",
   "forecast.question": "Prognose für den Zeitraum",
   "forecast.nothingDue":
-    "In diesem Zeitraum soll kein offener Deal abschließen. Ein Deal ohne erwartetes Abschlussdatum zählt in keiner Prognose mit. Trage eins am Deal ein, damit er zählt.",
+    "In diesem Zeitraum soll kein offener Deal abschließen. Ein offener Deal ohne erwartetes Abschlussdatum zählt in keiner Prognose mit. Trage eins am Deal ein, damit er zählt.",
   "forecast.answerWithCall":
     "Einschätzung: {call}. Gewonnene plus wahrscheinliche Deals: {evidence}.",
   "forecast.answerNoCall":

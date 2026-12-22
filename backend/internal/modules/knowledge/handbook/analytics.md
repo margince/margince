@@ -266,8 +266,8 @@ Which deals count:
 - A **provisional** close date is a guess: in the open pipeline, out of Likely.
 
 When your scope holds deals but none is due to close in the period, the
-forecast says so under its figure. A deal with no expected close date is in no
-period.
+forecast says so under its figure. An open deal with no expected close date is
+in no period.
 
 The manager forecast is a total for the full period. Its gap sets it against
 sales already won plus Likely deals. That

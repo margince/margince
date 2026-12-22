@@ -10526,7 +10526,7 @@ export const en = {
   "review.submit": "Save answer",
   "forecast.question": "Period forecast",
   "forecast.nothingDue":
-    "No open deal is due to close in this period. A deal without an expected close date counts toward no forecast, so set one on the deal to include it.",
+    "No open deal is due to close in this period. An open deal without an expected close date counts toward no forecast, so set one on the deal to include it.",
   "forecast.answerWithCall":
     "Manager forecast: {call}. Won plus Likely deals: {evidence}.",
   "forecast.answerNoCall":

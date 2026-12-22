@@ -263,6 +263,11 @@ func (h analyticsShareHandlers) serveLive(
 	share.Scope = assembly.Scope
 	out.Readings = forecasting.ReadingsToWire(period, share.Scope, assembly.Readings, baseCurrency, at)
 	out.Readings.SelfCorrecting = &assembly.SelfCorrecting
+	holds, err := ForecastScopeHoldsDeals(ctx, tx, share.Scope)
+	if err != nil {
+		return err
+	}
+	out.Readings.ScopeHoldsDeals = &holds
 	out.Withheld = assembly.Limited
 	// The call and landing GET /forecast states for this reader.
 	mayAssert, err := forecasting.MayAssertAbout(ctx, tx, ForecastWritableScope, share.Scope)

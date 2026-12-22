@@ -10332,7 +10332,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "review.submit": "Lưu câu trả lời",
   "forecast.question": "Dự báo kỳ",
   "forecast.nothingDue":
-    "Không có deal mở nào dự kiến chốt trong kỳ này. Deal chưa có ngày chốt dự kiến sẽ không được tính vào dự báo, hãy đặt ngày trên deal để tính.",
+    "Không có deal mở nào dự kiến chốt trong kỳ này. Deal mở chưa có ngày chốt dự kiến sẽ không được tính vào dự báo, hãy đặt ngày trên deal để tính.",
   "forecast.answerWithCall":
     "Nhận định của quản lý: {call}. Deal đã chốt và deal khả năng cao: {evidence}.",
   "forecast.answerNoCall":

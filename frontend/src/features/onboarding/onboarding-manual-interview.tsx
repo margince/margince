@@ -283,8 +283,7 @@ export function ManualCompanyInterview({
   );
 }
 
-// Legal forms a legal name usually ends with, longest first so "GmbH & Co. KG"
-// is taken whole rather than leaving "GmbH &" behind.
+// Legal forms a legal name usually ends with.
 const LEGAL_FORM_SUFFIXES = [
   "GmbH & Co. KG",
   "UG (haftungsbeschränkt)",
@@ -313,7 +312,11 @@ const LEGAL_FORM_SUFFIXES = [
  *  brand question so the writer confirms it rather than types it twice. */
 export function brandFromLegalName(legalName: string, legalForm = ""): string {
   const name = legalName.trim();
-  const forms = [legalForm.trim(), ...LEGAL_FORM_SUFFIXES].filter(Boolean);
+  // Longest first, so "GmbH & Co. KG" is taken whole even when the writer gave
+  // the form as "KG".
+  const forms = [legalForm.trim(), ...LEGAL_FORM_SUFFIXES]
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
   for (const form of forms) {
     const before = name.length - form.length;
     if (before > 0 && foldForMatch(name.slice(before)) === foldForMatch(form)) {
