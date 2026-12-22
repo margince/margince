@@ -167,12 +167,42 @@ func TestHomeCarriesLeadReadProofThroughAnUnrelatedTaskUpdate(t *testing.T) {
 	in.Revision = "third record"
 	in.Facts[1].Record = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d02"
 	third := `{"tool":"read_record","args":{"id":"r3","record_type":"deal"}}`
-	overflow, err := runHome(t, now.Add(3*time.Minute), in, third, orderReview)
-	if err != nil || !overflow.UsedTools || len(overflow.Reads) != 0 || overflow.ActivitySources != nil {
-		t.Fatalf("unbounded proof set: %+v %v", overflow, err)
+	fresh, err := runHome(t, now.Add(3*time.Minute), in, third, leadReview)
+	if err != nil || !fresh.UsedTools || len(fresh.Reads) != 1 || fresh.Reads[0].Ref != "r3" || fresh.First != "scope" || !in.CanPublish(fresh) {
+		t.Fatalf("expected a fresh lead assessment with its own read: %+v %v", fresh, err)
 	}
-	in.Prior = &overflow
-	if in.Unchanged(now.Add(4*time.Minute), func([]homereview.ReadProof) bool { return true }) {
-		t.Fatal("a missing proof was accepted")
+	in.Prior = &fresh
+	restored, err := runHome(t, now.Add(4*time.Minute), in)
+	if err != nil || !restored.At.Equal(fresh.At) {
+		t.Fatalf("fresh proof could not be replayed: %+v %v", restored, err)
+	}
+	incomplete := fresh
+	incomplete.Reads = nil
+	if in.CanPublish(incomplete) {
+		t.Fatal("accepted advice with a missing proof")
+	}
+}
+
+func TestHomeReplaysARecordVisibleOnlyInAReusedLead(t *testing.T) {
+	t.Parallel()
+	now, in := reviewMorning()
+	in.Facts = append(in.Facts, homereview.Fact{ID: "scope", Kind: "lead", Record: "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01", Summary: "Buyer needs scope by noon"}, homereview.Fact{ID: "other", Kind: "lead", Summary: "Unrelated offer"})
+	const read = `{"tool":"read_record","args":{"id":"r2","record_type":"lead"}}`
+	const both = `{"final":{"first":"f3","decisions":[{"id":"f3","action":"act","why":"Confirm the buyer deadline."},{"id":"f4","action":"skip","why":"Unrelated offer."},{"id":"f1","action":"act","why":"Deliver the signed order today."},{"id":"f2","action":"routine","why":"Review the independent draft."}]}}`
+	first, err := runHome(t, now, in, read, both)
+	if err != nil || len(first.Reads) != 1 || len(first.LeadEvidence) != 1 {
+		t.Fatalf("single read of lead: %+v %v", first, err)
+	}
+	in.Prior = &first
+	in.Revision = "task changed"
+	in.Facts[1].Summary = "Review revised draft"
+	updated, err := runHome(t, now.Add(time.Minute), in, leadReview)
+	if err != nil || len(updated.LeadEvidence) != 2 || !slices.Equal(updated.Reads, first.Reads) {
+		t.Fatalf("inherited proof: %+v %v", updated, err)
+	}
+	in.Prior = &updated
+	same, err := runHome(t, now.Add(time.Hour), in)
+	if err != nil || !same.At.Equal(updated.At) {
+		t.Fatalf("unchanged portfolio triggered another assessment: %+v %v", same, err)
 	}
 }

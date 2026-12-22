@@ -4949,6 +4949,7 @@
   "home.refresh.wait": "Refresh in {minutes} min",
   "home.refresh.grant": "Check Review access under Account in Settings.",
   "home.refresh.failed": "Request unconfirmed. Check Home again in a few minutes.",
+  "home.meta.retry": "AI review on hold · Next slot from {time}",
   "home.meta.prepared": "Prepared at {time}",
   "daily.priority.undelivered": "A mail on {name} was not delivered.",
   "daily.deals.emptyNote": "Add a deal to track its value and next step.",

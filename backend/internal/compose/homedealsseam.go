@@ -430,10 +430,20 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeRea
 		f.progress = &events
 	}
 	priorities, err := homePrioritiesFor(review)
-	if err == nil {
-		f.priorities = priorities
+	if err != nil {
+		return err
 	}
-	return err
+	if priorities.Review.Coverage == crmcontracts.HomeReviewCoveragePending && priorities.Review.AsOf == nil {
+		at, err := review.NextCheck(ctx, tx, f.now)
+		if err != nil {
+			return err
+		}
+		if !at.IsZero() {
+			priorities.Review.NextReview = &at
+		}
+	}
+	f.priorities = priorities
+	return nil
 }
 
 func homePrioritiesFor(review sellerday.Read) (attention.HomePriorities, error) {
