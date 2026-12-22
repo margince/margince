@@ -53,7 +53,7 @@ function CardScore({ score }: Readonly<{ score: number }>) {
   return (
     <span className="daily-lead-score">
       <LeadScoreMark score={score} />
-      {t("daily.leads.score")}{" "}
+      {t("lead.potential")}{" "}
       <span className="daily-score t-num">{formatNumber(score, locale)}</span>
     </span>
   );
@@ -179,6 +179,9 @@ function prospectCards(
   return (leads?.prospects ?? [])
     .filter(
       (row) =>
+        row.lead_engagement === "commercial" &&
+        row.assessment_status === "review" &&
+        Boolean(row.assessment_reason?.trim()) &&
         !nonBuyer(row) &&
         !isLeadNotice(row) &&
         !shown.some((card) => card.id === row.id),
@@ -186,30 +189,87 @@ function prospectCards(
     .slice(0, LEADS_ON_FRONT - shown.length);
 }
 
-function ProspectCard({ row }: Readonly<{ row: Prospects[number] }>) {
+const previewLabels = {
+  meeting: "daily.leads.meeting",
+  task: "daily.leads.task",
+  inquiry: "daily.leads.inquiry",
+} as const;
+
+function QuietLeadLabel({
+  row,
+  word,
+}: Readonly<{ row: Prospects[number]; word?: string }>) {
   const t = useT();
+  const zone = useViewerZone();
+  const { locale } = useLocale();
+
+  const shared = row.shared_email_at;
+  return shared
+    ? t("daily.leads.shared", {
+        date: activityDay(
+          shared,
+          row.shared_email_precision ?? "instant",
+          locale,
+          zone,
+          formatDayMonth,
+        ),
+      })
+    : missingAssessment(row)
+      ? row.activity_year
+        ? t("daily.leads.lastActivity", {
+            year: identifierNumber(row.activity_year),
+          })
+        : null
+      : word;
+}
+
+function QuietLeadCard({
+  row,
+  prospect = false,
+}: Readonly<{ row: Prospects[number]; prospect?: boolean }>) {
+  const t = useT();
+  const assessment = leadAssessment(row, t);
+  const shared = row.shared_email_at;
+  const basis =
+    row.preview_basis && row.preview_basis !== "shared"
+      ? previewLabels[row.preview_basis]
+      : undefined;
+  const reason = row.assessment_reason?.trim();
+
   return (
     <li>
-      <AppLink href={leadHref(row)} className="daily-lead-card">
+      <AppLink
+        href={leadHref(row)}
+        className="daily-lead-card"
+        data-tone={assessment?.tone}
+      >
         <span className="daily-lead-card-top">
-          <span className="daily-lead-state">{t("daily.leads.revisit")}</span>
-          <CardScore score={row.score} />
+          <span className="daily-lead-state">
+            {prospect ? (
+              t("daily.leads.revisit")
+            ) : (
+              <QuietLeadLabel row={row} word={assessment?.word} />
+            )}
+          </span>
+          {prospect && <CardScore score={row.score} />}
         </span>
         <span className="daily-lead-name">{row.name}</span>
         <LeadArrival lead={row} />
-        <span className="daily-lead-company">
-          {[row.title, row.company].filter(Boolean).join(" · ")}
-        </span>
-        {row.assessment_status === "dormant" ? (
-          <span className="daily-lead-say">
-            {t("daily.leads.dormantCheck")}
+        {(row.title || row.company) && (
+          <span className="daily-lead-company">
+            {[row.title, row.company].filter(Boolean).join(" · ")}
           </span>
-        ) : row.activity_year ? (
-          <span className="daily-lead-say">
-            {t("daily.leads.lastActivity", {
-              year: identifierNumber(row.activity_year),
-            })}
+        )}
+        {shared && !reason ? (
+          <span className="daily-lead-say t-voice">
+            {t("daily.leads.recipient")}
           </span>
+        ) : reason ? (
+          <span className="daily-lead-say t-voice">
+            {assessment?.driver ?? reason}
+          </span>
+        ) : basis ? (
+          <span className="daily-lead-say">{t(basis)}</span>
         ) : null}
       </AppLink>
     </li>
@@ -227,10 +287,8 @@ function QuietLeads({
   full: boolean;
   shown: NonNullable<Fold["entries"]>;
 }>) {
-  const t = useT();
   const { locale } = useLocale();
   const plural = usePlural();
-  const zone = useViewerZone();
   const uncertain = !full || shown.some(missingAssessment);
   if (!shown.length && !prospects.length)
     return folded ? <FoldedLine folded={folded} /> : null;
@@ -248,58 +306,11 @@ function QuietLeads({
           </p>
         ))}
       <ul className="daily-lead-cards">
-        {shown.map((row) => {
-          const assessment = leadAssessment(row, t);
-          const reason = row.assessment_reason?.trim();
-          const shared = row.shared_email_at;
-          return (
-            <li key={row.id}>
-              <AppLink
-                href={leadHref(row)}
-                className="daily-lead-card"
-                data-tone={assessment?.tone}
-              >
-                <span className="daily-lead-card-top">
-                  <span className="daily-lead-state">
-                    {shared
-                      ? t("daily.leads.shared", {
-                          date: activityDay(
-                            shared,
-                            row.shared_email_precision ?? "instant",
-                            locale,
-                            zone,
-                            formatDayMonth,
-                          ),
-                        })
-                      : missingAssessment(row)
-                        ? t("daily.leads.unassessed")
-                        : assessment?.word}
-                  </span>
-                  {!shared &&
-                    !isLeadNotice(row) &&
-                    !nonBuyer(row) &&
-                    !missingAssessment(row) && <CardScore score={row.score} />}
-                </span>
-                <span className="daily-lead-name">{row.name}</span>
-                <LeadArrival lead={row} />
-                {row.company && (
-                  <span className="daily-lead-company">{row.company}</span>
-                )}
-                {shared && !reason ? (
-                  <span className="daily-lead-say t-voice">
-                    {t("daily.leads.recipient")}
-                  </span>
-                ) : reason ? (
-                  <span className="daily-lead-say t-voice">
-                    {assessment?.driver ?? reason}
-                  </span>
-                ) : null}
-              </AppLink>
-            </li>
-          );
-        })}
+        {shown.map((row) => (
+          <QuietLeadCard key={row.id} row={row} />
+        ))}
         {prospects.map((row) => (
-          <ProspectCard key={row.id} row={row} />
+          <QuietLeadCard key={row.id} row={row} prospect />
         ))}
       </ul>
       {!uncertain && folded?.next_due_at && <FoldedLine folded={folded} />}

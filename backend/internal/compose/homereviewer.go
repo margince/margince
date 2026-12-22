@@ -44,12 +44,15 @@ type incompleteHomeReview struct{ reason string }
 func (e *incompleteHomeReview) Error() string { return e.reason }
 
 func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input homereview.Input) (homereview.Result, error) {
+	ctx, cancel := context.WithTimeout(ctx, 150*time.Second)
+	defer cancel()
+	input = input.VerifyLeadReads(now, func(review *homereview.Review, reads []homereview.ReadProof) bool {
+		return s.home != nil && s.home.VerifyHomeReads(ctx, homeJob(review, input.Language), reads)
+	})
 	review, err := homereview.Prepare(input, now)
 	if err != nil {
 		return homereview.Result{}, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 150*time.Second)
-	defer cancel()
 	if err := review.Check(ctx); err != nil {
 		return review.Empty(), err
 	}

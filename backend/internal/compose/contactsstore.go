@@ -14,7 +14,7 @@ import (
 )
 
 func newContactsStore(db *database.DB) *contacts.Store {
-	return contacts.NewStore(db).WithLeadReview(sellerday.LeadReviewTx).WithConsumerMail(capture.MatcherTx).WithFloorCarry(EntityFloorCarry(db.Pool())).
+	return contacts.NewStore(db).WithLeadReview(sellerday.LeadReviewTx, sellerday.LeadOrderTx).WithConsumerMail(capture.MatcherTx).WithFloorCarry(EntityFloorCarry(db.Pool())).
 		WithSenderStamp(activities.StampProvenSendersTx).WithParticipantCohortFiler(contactParticipantFiler(db)).WithEmployerChangeProposer(employerchange.Proposer{DB: db, Inbox: approvalsInbox{}})
 }
 

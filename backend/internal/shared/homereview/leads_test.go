@@ -227,3 +227,42 @@ func TestPartialRefusalKeepsTheConversationAvailableForReview(t *testing.T) {
 		}
 	}
 }
+
+func TestLeadReasonProtectsEveryPartOfTheExplanation(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 9, 9, 14, 0, 0, 0, time.UTC)
+	in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "first", Facts: []Fact{{ID: "lead:history", Kind: "lead", HistoryOnly: true}}}
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"next_step", "what_happened"} {
+		for _, value := range []string{"Call f1", strings.Repeat("x", longestReason)} {
+			raw := fmt.Sprintf(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"They met.",%q:%q}]}`, field, value)
+			if _, err := review.Accept(json.RawMessage(raw)); err == nil {
+				t.Errorf("accepted invalid %s", field)
+			}
+		}
+	}
+	out, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"They declined.","lead_engagement":"rejection","what_happened":"A seller called.","next_step":"No action."}]}`))
+	if err != nil || len(out.Decisions) != 1 || out.Decisions[0].Action != "skip" || out.Decisions[0].Engagement != "rejection" {
+		t.Fatalf("lost the refusal: %+v, %v", out, err)
+	}
+}
+
+func TestCommercialHistoryNeedsAQuoteFromThatLead(t *testing.T) {
+	t.Parallel()
+	f := Fact{Kind: leadKind, HistoryOnly: true, Entries: []Entry{{Text: "Asked for a rollout plan in July."}}}
+	m := modelDecision{Decision: Decision{Action: actNow, Engagement: "commercial", SuggestDeal: true}, DealQuote: "please send pricing"}
+	if d := m.grounded(&f, "en"); d.Engagement != "uncertain" || d.Action != routineAction || d.SuggestDeal {
+		t.Fatalf("unsupported: %+v", d)
+	}
+	m.DealQuote = "Asked for a rollout plan"
+	if d := m.grounded(&f, "en"); d.Engagement != "uncertain" {
+		t.Fatal("our outbound offer was treated as buyer interest")
+	}
+	f.Entries[0].Keep = true
+	if d := m.grounded(&f, "en"); d.Engagement != "commercial" || d.Action != routineAction || d.SuggestDeal {
+		t.Fatalf("supported: %+v", d)
+	}
+}

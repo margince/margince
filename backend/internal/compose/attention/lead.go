@@ -61,9 +61,13 @@ func (s *Service) websiteReplies(ctx context.Context, at time.Time) ([]ranked, b
 			return err
 		}
 		more = page.HasMore
-		for _, lead := range leads {
+		for i, lead := range leads {
 			if lead.ReplyDue != nil && *lead.ReplyDue {
-				rows = append(rows, websiteReply(lead, at))
+				row := websiteReply(lead, at)
+				if s.taskScope == TasksMine {
+					row.leadPosition = i + 1
+				}
+				rows = append(rows, row)
 			}
 		}
 		return nil
@@ -87,7 +91,7 @@ func websiteReply(lead crmcontracts.Lead, at time.Time) ranked {
 	}
 	item := crmcontracts.WorklistItem{
 		Id: lead.Id.String(), Source: sourceLeadResponse, Category: categoryLeads,
-		Level: levelWaiting, Consequence: crmcontracts.WorklistItemConsequenceBuyerWaits, Title: title, DueAt: lead.SlaDeadlineAt,
+		Level: levelWaiting, Consequence: crmcontracts.WorklistItemConsequenceBuyerWaits, Title: title, DueAt: lead.SlaDeadlineAt, Detail: lead.AssessmentReason,
 		Subject: subjectOf(string(subjectLead), ids.UUID(lead.Id)),
 		Because: []crmcontracts.WorklistReason{}, Actions: []crmcontracts.WorklistItemActions{crmcontracts.WorklistItemActions(actionOpen)},
 	}
@@ -99,10 +103,19 @@ func websiteInquiry(item crmcontracts.WorklistItem) bool {
 	return item.Source == sourceLeadResponse || item.Source == sourceTask && item.Kind != nil && *item.Kind == provenance.WebsiteInquirySource
 }
 
+func leadEngagement(d homereview.Decision) *crmcontracts.LeadEngagement {
+	value := crmcontracts.LeadEngagement(d.Engagement)
+	if value.Valid() {
+		return &value
+	}
+	return nil
+}
+
 // ApplyLeadAdvice keeps a pitch visible without asking its owner to reply.
 func ApplyLeadAdvice(lead *crmcontracts.Lead, d homereview.Decision) {
-	if d.Why != "" {
-		lead.AssessmentReason = &d.Why
+	lead.LeadEngagement = leadEngagement(d)
+	if reason := d.LeadReason(); reason != "" {
+		lead.AssessmentReason = &reason
 	}
 	lead.LeadIntent, lead.SuggestDeal = LeadAdvice(d)
 	if outsideSales(lead.LeadIntent) {

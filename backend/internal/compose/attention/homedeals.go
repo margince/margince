@@ -136,7 +136,6 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		slog.WarnContext(ctx, "the Home lead rows failed", "error", leadsErr)
 	}
 	leads := homeLeadSection(leadRows, homeLeadDay{represented: represented, asOf: asOf, loc: loc, brief: dealsRead.BriefGeneratedAt, review: dealsRead.Review})
-	orderReviewedLeads(leads.Rows, dealsRead.Review)
 	day, dayErr := s.readHomeDay(ctx)
 	s.addReviewedOffers(ctx, &day, dealsRead.Review, asOf, loc)
 	carryReviewMoves(dealsRead.Rows, day.Queue)

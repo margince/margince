@@ -30,13 +30,15 @@ type Input struct {
 	// to somebody its record does not name.
 	Members []string `json:"-"`
 	// MembersPartial says the roster was cut at its cap, so the check skips it.
-	MembersPartial bool `json:"-"`
-	Partial        bool
-	Prior          *Result
+	MembersPartial    bool `json:"-"`
+	Partial           bool
+	Prior             *Result
+	verifiedLeadReads bool
 }
 
 // Fact keeps each obligation separate even when several share a deal.
 type Fact struct {
+	HistoryOnly    bool     `json:"history_only,omitempty"`
 	WorkVersion    string   `json:"work_version,omitempty"`
 	ID             string   `json:"id"`
 	Kind           string   `json:"kind"`
@@ -80,6 +82,9 @@ func (f Fact) Names(record string) bool {
 
 // Decision links advice to a source without granting authority to act.
 type Decision struct {
+	Engagement  string `json:"lead_engagement,omitempty"`
+	Happened    string `json:"what_happened,omitempty"`
+	NextStep    string `json:"next_step,omitempty"`
 	Evidence    string `json:"evidence,omitempty"`
 	ID          string `json:"id"`
 	Action      string `json:"action"`

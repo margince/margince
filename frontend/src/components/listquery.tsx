@@ -375,7 +375,22 @@ export function useListQuery<Row>({
     initialFilters: opening.filters,
     paramScope,
     hasMore: infinite.hasNextPage,
-    loadMore: () => infinite.fetchNextPage(),
+    loadMore: async () => {
+      const next = await infinite.fetchNextPage();
+      if (
+        !problemFieldErrorsOf(next.error).some(
+          (issue) =>
+            issue.field === "cursor" && issue.code === "malformed_cursor",
+        )
+      )
+        return next;
+      // A personal ranking can change between pages. Rebuild the prefix
+      // before appending anything from the new order, with one retry.
+      const refreshed = await infinite.refetch();
+      return refreshed.isSuccess && refreshed.hasNextPage
+        ? infinite.fetchNextPage()
+        : refreshed;
+    },
     loadingMore: infinite.isFetchingNextPage,
     jumped: list.jumped,
     held: list.held,
