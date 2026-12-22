@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
@@ -74,6 +75,9 @@ it("shows a late first reply as overdue and a running one as time left", async (
 
 it("marks an unassigned lead and offers the two take buttons", async () => {
   stubApi({
+    "GET /leads/a": () =>
+      jsonResponse({ ...leadRow("a"), score_reason: "decision_maker_title" }),
+    "GET /leads/b": () => jsonResponse(leadRow("b")),
     "GET /home/deals": () =>
       jsonResponse(
         homeWith(
@@ -102,6 +106,15 @@ it("marks an unassigned lead and offers the two take buttons", async () => {
     expect(
       await within(drawer).findByRole("button", { name: take }),
     ).toBeTruthy();
+    if (name === "Pool Lead") {
+      const heading = within(drawer).getByRole("heading", { name });
+      heading.focus();
+      await user.tab();
+      const ring = await within(drawer).findByRole("img", {
+        name: /Decision-maker title/,
+      });
+      expect(document.activeElement).toContainElement(ring);
+    }
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   }

@@ -22,7 +22,6 @@ import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { DealsScreen } from "./deals";
 
 // A Deal Scout suggestion on the three surfaces that draw one, and the two
@@ -243,7 +242,7 @@ function draw(ui: ReactNode) {
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
-          <RecordShell>{ui}</RecordShell>
+          {ui}
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>

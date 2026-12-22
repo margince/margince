@@ -272,8 +272,7 @@ export const Monograms: Story = {
   },
 };
 
-/** At 390px line one ends in the score, or in nothing when no signal stands
- *  behind it. Under it, as words: the company, status, assessment and signal,
+/** At 390px line one ends in the score. Under it, as words: the company, status, assessment and signal,
  *  each only when there is one, with a dot only between two. */
 export const Phone: Story = {
   parameters: { layout: "fullscreen" },

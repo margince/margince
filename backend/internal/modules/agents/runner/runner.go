@@ -330,11 +330,14 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 				meta.Reject()
 			}
 			if job.Home != nil && resp.FinishReason == model.FinishReasonLength {
-				if turn == budget.MaxSteps {
-					return r.degradeFromCause(acc, job, reasonOutputTokenBudgetExhausted, parseErr), nil
+				if callCap == remaining || acc.StepsUsed == budget.MaxSteps {
+					return r.degradeFromCause(acc, job, reasonOutputTokenBudgetExhausted, homeFailureCause(parseErr)), nil
 				}
 				win.observeThen(outputValidatorSource, "The answer was cut off.", "Return a shorter final assessment.")
 				continue
+			}
+			if job.Home != nil && acc.StepsUsed == budget.MaxSteps {
+				return r.degradeFromCause(acc, job, reasonInvalidHomeReview, homeFailureCause(parseErr)), nil
 			}
 			if reason, giveUp := retry.refuse(win, callCap, resp, parseErr); giveUp {
 				return r.degradeFromCause(acc, job, reason, parseErr), nil

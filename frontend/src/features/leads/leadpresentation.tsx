@@ -1,13 +1,14 @@
 import type { components } from "../../api/schema";
 import { isOpenStatus, leadStatusLabel } from "../../format/leadstatus";
-import type { useT } from "../../i18n";
+
+export { scoreFactorLabel } from "../../lib/leadscorebands";
+
 import type { MessageKey } from "../../i18n/en";
 
 export { isOpenStatus, LEAD_OPEN_STATUSES } from "../../format/leadstatus";
 
 export {
   LeadBoard,
-  LeadScore,
   SlaBadge,
 } from "./leadpresentation.board";
 
@@ -24,15 +25,4 @@ export const LEAD_STATUS_FILTER_OPTIONS: readonly StatusOption[] = (
 
 export function promoteEligible(lead: Lead): boolean {
   return isOpenStatus(lead.status) && Boolean(lead.email);
-}
-
-// The message key for one §3 factor name, falling back to the raw name for
-// a factor the catalog does not know yet.
-export function scoreFactorLabel(
-  factor: string,
-  t: ReturnType<typeof useT>,
-): string {
-  const key = `lead.factor.${factor}` as MessageKey;
-  const label = t(key);
-  return label === key ? factor : label;
 }

@@ -18,7 +18,6 @@ import { createQueryClient } from "../../app/queryclient";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { view as liveView } from "../../testing/contactpage.testkit";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import {
   installFetchStub,
   jsonResponse,
@@ -43,9 +42,7 @@ function mount(routes: RouteMap, client: QueryClient = createQueryClient()) {
   const page = (id: string) => (
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <RecordShell>
-          <ContactPageV2 id={id} tab="overview" />
-        </RecordShell>
+        <ContactPageV2 id={id} tab="overview" />
       </LocaleProvider>
     </QueryClientProvider>
   );

@@ -10,6 +10,7 @@ import { itemTitle } from "../../lib/worklistcopy";
 import { byStart, started } from "./brief.schedule";
 import { sceneOf } from "./daily.art";
 import { itemKicker, leadKicker } from "./daily.kicker";
+import { quietCards } from "./daily.leads";
 import { milestoneWords } from "./daily.milestone";
 import {
   type DailyFront,
@@ -269,19 +270,28 @@ const clockOf = (
   "";
 
 /**
- * The leads column lists the leads and those waiting on a reply. With none,
- * it prints what is later and what is parked, one line each. A read that
- * failed prints nothing as empty.
+ * The leads column lists the leads and those waiting on a reply. With no lead
+ * due it names the open ones Home names. With none at all it prints what is
+ * later and what is parked. A read that failed prints nothing as empty.
  */
 function leadColumn(data: HomeDeals, words: PressWords): PressColumn {
   const { t, plural } = words;
   const base = { title: t("daily.page.leads"), section: "leads" } as const;
   if (!answered(data.sections.leads))
     return { ...base, rows: [], empty: t("daily.press.unread") };
-  const { rows, waiting = [], folded, dormant_count: dormant = 0 } = data.leads;
+  const {
+    rows,
+    waiting = [],
+    prospects = [],
+    folded,
+    dormant_count: dormant = 0,
+  } = data.leads;
   const listed: PressRow[] = [
     ...leadsInHomeOrder(rows).map((r): PressRow => [r.name, r.company ?? ""]),
     ...waiting.map((r): PressRow => [r.name, t("home.lead.replySent")]),
+    ...quietCards(folded, prospects, false, !rows.length).map(
+      (r): PressRow => [r.name, r.company ?? ""],
+    ),
   ];
   if (listed.length) return { ...base, rows: listed, empty: "" };
   const summary = lines(

@@ -14,7 +14,7 @@ import type { HomeDeals } from "../../lib/homedeals";
 import { itemTitle } from "../../lib/worklistcopy";
 import { meetingRow } from "../../testing/brief.fixtures";
 import { dailyDay } from "../../testing/daily.fixtures";
-import { dealRow, homeDeals } from "../../testing/home.fixtures";
+import { dealRow, homeDeals, leadRow } from "../../testing/home.fixtures";
 import {
   pressDone,
   pressLongDay,
@@ -231,6 +231,46 @@ describe("pressEdition", () => {
     );
     expect(failed?.empty).toBe(t("daily.press.unread"));
     expect(failed?.rows).toEqual([]);
+  });
+
+  it("prints open leads with nothing due in Home's order, with their scores", () => {
+    const open = (id: string, name: string, extra = {}) => ({
+      ...leadRow(id, { name, company: `${name} Ltd`, score: 61 }),
+      ...extra,
+    });
+    const entries = [
+      open("l1", "First"),
+      open("l2", "Second", { assessment_reason: "Asked for a quote." }),
+      open("l3", "Third"),
+      open("l4", "Fourth"),
+    ];
+    const edition = editionOf(
+      homeDeals([], [], {
+        leads: {
+          rows: [],
+          prospects: [entries[1]],
+          folded: { count: 4, entries },
+        },
+      }),
+    );
+    expect(columnOf(edition, "leads")?.rows).toEqual([
+      ["First", "First Ltd"],
+      ["Second", "Second Ltd"],
+      ["Third", "Third Ltd"],
+    ]);
+    expect(titles(edition, "leads")).toEqual([
+      "First",
+      "Second",
+      "Third",
+      "Fourth",
+    ]);
+    const stories = edition.sections
+      .find((section) => section.key === "leads")
+      ?.groups.flatMap((group) => group.stories);
+    expect(stories?.map((story) => story.aside)).toEqual(
+      entries.map(() => `${t("lead.potential")} 61`),
+    );
+    expect(stories?.[1].facts).toEqual([t("daily.leads.revisit")]);
   });
 
   it("prints a failed refresh of a quiet review as unread, not quiet", () => {
