@@ -470,6 +470,7 @@ func TestInvoiceDisputeNeedsNoQuotedAmount(t *testing.T) {
 		{"Invoice No. 502 lists items I never ordered.", true},
 		{"Zur Rechnung: Wir hatten keinen Vertrag.", true},
 		{"Rechnung erhalten. Können wir den Termin klären?", false},
+		{"Invoice attached; the hotel made an incorrect charge.", false},
 		{"Können wir den Termin klären?", false},
 		{"Ich widerspreche der Rechnung.", true},
 		{"Die Rechnung muss ich klären.", true},
@@ -478,6 +479,51 @@ func TestInvoiceDisputeNeedsNoQuotedAmount(t *testing.T) {
 	} {
 		if r := e.WithCurrentText("Re: Rechnung", tc.body).rank(); (r.Protection == labelYes) != tc.private {
 			t.Errorf("%s: %+v", tc.body, r)
+		}
+	}
+}
+
+func TestAccessChangesNeedAnAuthenticatedDirectNotice(t *testing.T) {
+	const invitation = "A maintainer invited you to\ncollaborate on the tools repository. Accept or decline this invitation."
+	for _, tc := range []struct {
+		subject, body    string
+		access, assigned bool
+	}{
+		{"A maintainer invited you to tools", invitation, true, false},
+		{"A maintainer invited you to tools", invitation + " Sign the contract by Friday.", true, true},
+		{"A maintainer invited you to tools", invitation + " Unsubscribe.", false, false},
+		{"You've been removed from the team", "You've been removed from the project organization.", true, false},
+		{"You can now edit the plan", "Your request to edit the plan has been approved.", true, false},
+		{"Spreadsheet shared with you: Cash flow", "I shared Cash flow with you.", true, false},
+		{"Spreadsheet shared with you: Guide", "Free cash flow guide.", false, false},
+	} {
+		e := OwnerEvidence{Readable: true, Role: roleDirect, Direction: labelInbound, Flags: Signals{"auto": true, "authenticated": true}}
+		x := e.WithCurrentText(tc.subject, tc.body)
+		if x.accessNotice() != tc.access {
+			t.Errorf("%s: %+v", tc.body, x.Flags)
+		}
+		if !tc.access {
+			continue
+		}
+		r, err := SelectOwnerMail(x, false, func(stage, purpose OwnerStage) (OwnerVote, error) {
+			vote := OwnerVote{Work: "no", Protection: "no", Action: "no"}
+			if stage == ReviewStage {
+				vote.Work = labelYes
+				if tc.assigned {
+					vote.Action = labelYes
+				}
+			}
+			return vote, nil
+		})
+		if err != nil || r.Work != labelYes || r.Protection != labelYes || (r.ActionCandidate == labelYes) != tc.assigned {
+			t.Errorf("%s: %+v %v", tc.body, r, err)
+		}
+		if x.WithCurrentText("Hello", "Thanks").accessNotice() {
+			t.Fatal("stale access notice")
+		}
+		delete(x.Flags, "authenticated")
+		if x.accessNotice() {
+			t.Fatal("unverified access notice")
 		}
 	}
 }

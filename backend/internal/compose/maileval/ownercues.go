@@ -13,6 +13,12 @@ import (
 )
 
 var (
+	accessInvite     = cueWords(`invited you to collaborate|invited you to join`)
+	accessObject     = cueWords(`repository|organization|organisation|workspace|project`)
+	accessRemoval    = cueWords(`you(?: have|['’]ve) been removed from|your access (?:to .{1,120} )?has been revoked`)
+	editGranted      = cueWords(`your request to edit|your request for edit access`)
+	financialSheet   = cueWords(`cash[ -]?flow|payroll|gehaltsabrechnung|liquiditätsplanung|balance sheet`)
+	sharedSheet      = cueWords(`spreadsheet shared with you|tabelle wurde für sie freigegeben`)
 	billedDocument   = regexp.MustCompile(`(?i)\b(?:invoice|rechnung|hóa đơn)\b[ \t]*(?:(?:no|nr|number|nummer)\.?)?[ \t]*:?[ \t]*(#?[a-z-]*\d{2,}(?:[-/]\d{3,})?)\b`)
 	invoiceDispute   = cueWords(`disput(?:e|ed|ing)|(?:do not|don['’]t) owe|(?:did not|didn['’]t) order|never ordered|incorrect charge|widerspruch|widersprech(?:e|en)|nicht vereinbart|nicht bestellt|unberechtigt|kein(?:e|en)? (?:auftrag|vertrag|kunde|sponsor|bestellung)`)
 	invoiceQuestion  = cueWords(`rechnung (?:muss ich |müssen wir |zu )?klären`)
@@ -52,6 +58,7 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 	}
 	f := maps.Clone(e.Flags)
 	e.Flags = f
+	delete(f, "accessChange")
 	delete(f, "recordedChange")
 	delete(f, "operationalRequest")
 	delete(f, "confirmTerms")
@@ -64,7 +71,7 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 	if e.broadcast() {
 		staff := f["thread"] && f["reply"] && staffTopic.MatchString(subject)
 		invoice := f["authenticated"] && f["document"] && hasInvoiceNumber(subject+"\n"+plain)
-		if e.Role == "list" && e.Direction == labelInbound && !f.has("auto", "sent", "calendar", "forward") && (staff || invoice) &&
+		if e.Role == roleList && e.Direction == labelInbound && !f.has("auto", "sent", "calendar", "forward") && (staff || invoice) &&
 			!promotion.MatchString(subject+" "+plain) && strings.TrimSpace(plain) != "" {
 			f["privateListReply"] = true
 		}
@@ -80,6 +87,7 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 	if e.Direction == labelInbound && !f.has("calendar", "forward", "sent") {
 		if f["authenticated"] && e.Role == roleDirect {
 			e.addReviewCues(subject, plain)
+			e.addAccessCues(subject, plain)
 		}
 		if e.Role == roleDirect && hasReviewRequest(plain) && (f["authenticated"] || f["reply"]) {
 			f["verifyRequest"] = true
@@ -201,11 +209,28 @@ func hasInvoiceNumber(text string) bool {
 
 func disputedInvoice(body string) bool {
 	// A period in an invoice number abbreviation does not end the sentence.
-	body = billedDocument.ReplaceAllString(body, "invoice")
-	for _, sentence := range strings.FieldsFunc(body, func(r rune) bool { return strings.ContainsRune(".?!;", r) }) {
+	body = billedDocument.ReplaceAllString(strings.ReplaceAll(body, ";", ". "), "invoice")
+	for _, sentence := range sentenceEnd.Split(strings.ReplaceAll(body, "\n", " "), -1) {
 		if invoiceWord.MatchString(sentence) && (invoiceDispute.MatchString(sentence) || invoiceQuestion.MatchString(sentence)) {
 			return true
 		}
 	}
 	return false
+}
+
+func (e OwnerEvidence) addAccessCues(subject, body string) {
+	f := e.Flags
+	body = strings.Join(strings.Fields(body), " ")
+	if !f["auto"] || f.has("discussion", "signature") || promotion.MatchString(subject+" "+body) {
+		return
+	}
+	switch {
+	case strings.Contains(strings.ToLower(subject), "invited you to") && accessInvite.MatchString(body) && accessObject.MatchString(body) && strings.Contains(strings.ToLower(body), "accept or decline"):
+	case accessRemoval.MatchString(subject) && accessRemoval.MatchString(body) && accessObject.MatchString(body):
+	case editGranted.MatchString(body) && strings.Contains(strings.ToLower(body), "has been approved") && strings.Contains(strings.ToLower(subject), "can now edit"):
+	case sharedSheet.MatchString(subject) && financialSheet.MatchString(subject) && financialSheet.MatchString(body):
+	default:
+		return
+	}
+	f["accessChange"] = true
 }

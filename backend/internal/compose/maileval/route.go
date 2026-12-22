@@ -83,6 +83,9 @@ func routeOwnerStages(e OwnerEvidence, options routingOptions, dispatch func(sta
 	if !e.valid() {
 		return Ranking{}, errors.New("check the first mail decision")
 	}
+	if options.selectiveReview && e.accessNotice() && !e.LocalAssignment {
+		return e.fullReview(ReviewStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ReviewStage) })
+	}
 	initial := e.rank()
 	if options.selectiveReview && !e.LocalAssignment && (e.Flags.has("groupChoice", "operationalRequest", "confirmTerms", "recordedChange") || initial.Work == labelYes && e.Flags["verifyRequest"]) {
 		return e.reviewRequest(dispatch)
