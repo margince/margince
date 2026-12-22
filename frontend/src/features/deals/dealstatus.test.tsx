@@ -390,21 +390,19 @@ describe("Deal360's brief discloses the machine that wrote it", () => {
     ).toContain("btn-aiQuiet");
   });
 
-  it("keeps the tint over a composition, and says it was assembled", async () => {
-    // The tint is a claim about the FEATURE — this reading is assembled by a
-    // machine in every state it can be in — so it does not come and go with
-    // whichever writer answered on the day. That writer is still named, in the
-    // foot, which is where a reader checks sourcing rather than authorship.
+  it("draws a composition as plain text, and says it was assembled", async () => {
+    // Violet means a model wrote it, so a rule's brief takes none of it. The
+    // foot still names the writer.
     serve({ writer: "deterministic" });
     const { container } = renderCard();
     await screen.findByText("They asked for slots.");
     const brief = within(briefPanel(container));
-    expect(briefPanel(container).classList).toContain("panel-ai");
+    expect(briefPanel(container).classList).not.toContain("panel-ai");
+    expect(briefPanel(container).querySelector("[data-voice]")).toBeNull();
     expect(
       brief.getByText(en["co.brief.by.deterministic"]),
     ).toBeInTheDocument();
     expect(brief.queryByText(en["co.brief.by.model"])).toBeNull();
-    expect(briefPanel(container).querySelector(".voice-name")).toBeNull();
   });
 });
 

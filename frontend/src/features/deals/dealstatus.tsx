@@ -22,6 +22,7 @@ import { navigate } from "../../lib/router";
 import { setAsideSnooze, useSetAsideWords } from "../../lib/setasidewords";
 import { TASK_PARAM } from "../../lib/taskreminders";
 import { useViewerZone } from "../../lib/viewerzone";
+import { writtenByRule } from "../../lib/writtenby";
 import {
   hasMoveControl,
   MoveButton,
@@ -284,17 +285,16 @@ function Briefing({
   const because = card.verdict?.because.sentences ?? [];
   const rest = because.length > 1 ? { sentences: because.slice(1) } : undefined;
   const folded = [card.blocker, card.buyer, rest].some(hasSentences);
-  const ruled = card.generated_by !== "model";
+  const ruled = writtenByRule(card.generated_by);
   return (
     // What has happened and where that leaves things, in prose with its
     // sources. The blocker, the buyer and the rest of the reasoning sit behind
     // a fold, every word still cited.
     <Panel
       title={t("deal360.brief")}
-      // A machine's reading in every state it can be in, so the tint rides
-      // the panel. Which writer answered is sourcing, and sits in the foot
-      // beside the verb that has it written again.
-      tone="ai"
+      // Violet means a model wrote it. A rule is named in the foot instead,
+      // beside the verb that asks for a new writing.
+      tone={ruled ? undefined : "ai"}
       footer={
         <div className="deal360-foot">
           {/* The model's own text opens with a bubble that says so. */}
@@ -308,7 +308,7 @@ function Briefing({
     >
       <SignalStrip signals={coverage.signals} />
       <Section
-        quiet={ruled}
+        writtenBy={card.generated_by}
         section={card.story}
         onOpenRecord={openCitation}
         onOpenEmail={onOpenEmail}
@@ -318,7 +318,7 @@ function Briefing({
         <details className="deal360-fold">
           <summary>{t("deal360.readFull")}</summary>
           <Section
-            quiet={ruled}
+            writtenBy={card.generated_by}
             heading={t("deal360.blocker")}
             section={card.blocker}
             onOpenRecord={openCitation}
@@ -326,7 +326,7 @@ function Briefing({
             tone="warning"
           />
           <Section
-            quiet={ruled}
+            writtenBy={card.generated_by}
             heading={t("deal360.buyer")}
             section={card.buyer}
             onOpenRecord={openCitation}
@@ -334,7 +334,7 @@ function Briefing({
           />
           {/* Its first line is already the verdict's sentence. */}
           <Section
-            quiet={ruled}
+            writtenBy={card.generated_by}
             section={rest}
             onOpenRecord={openCitation}
             onOpenEmail={onOpenEmail}
@@ -361,7 +361,7 @@ function Section({
   onOpenEmail,
   tone,
   lead,
-  quiet,
+  writtenBy,
 }: Readonly<{
   heading?: string;
   section: DealStatusCardSection | undefined;
@@ -372,8 +372,7 @@ function Section({
   // The brief's opening block leads with its judgement, the way every other
   // written reading on a record does.
   lead?: boolean;
-  // A rule put the sentences together, so no chip calls them a summary.
-  quiet: boolean;
+  writtenBy: DealStatusCard["generated_by"];
 }>) {
   if (!hasSentences(section)) {
     return null;
@@ -387,7 +386,7 @@ function Section({
       ) : null}
       <SentenceList
         kind="summary"
-        quiet={quiet}
+        writtenBy={writtenBy}
         sentences={section.sentences}
         onOpenRecord={onOpenRecord}
         onOpenEmail={onOpenEmail}

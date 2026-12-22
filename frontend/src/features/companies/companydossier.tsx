@@ -7,6 +7,7 @@ import { Panel, PanelBody } from "../../design-system/panel";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
+import { writtenByRule } from "../../lib/writtenby";
 import {
   type OpenReceipt,
   SentenceList,
@@ -100,7 +101,7 @@ export function DossierPanel({
       ? written
       : undefined;
 
-  const ruled = readable !== undefined && readable.generated_by !== "model";
+  const ruled = writtenByRule(readable?.generated_by);
   const footer = readable && (
     <div className="co-brief-foot">
       <span className="co-brief-meta">
@@ -139,8 +140,7 @@ export function DossierPanel({
     <Panel
       title={t("co.dossier.title")}
       footer={footer}
-      // Text put together by rule is no model's, so it takes neither the tint
-      // nor the bubble's chip.
+      // Text put together by rule is no model's, so it takes no tint.
       tone={ruled ? undefined : "ai"}
     >
       {hasBody && (
@@ -158,7 +158,7 @@ export function DossierPanel({
             // sentence, not as a heading.
             <SentenceList
               kind="summary"
-              quiet={ruled}
+              writtenBy={readable.generated_by}
               nameOf={nameOf}
               sentences={readable.sections.flatMap(
                 (section) => section.sentences,

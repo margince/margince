@@ -26,6 +26,7 @@ import {
 import "./company360.css";
 import { listFormat } from "../../format/formatters";
 import { labelFor } from "../../lib/labelfor";
+import { writtenByRule } from "../../lib/writtenby";
 import { AssemblyStamp, AssemblyWait } from "./companyassembly";
 import { ReassessOutcome, useReassess } from "./companygrowthfit.reassess";
 import { GrowthFitInputs } from "./companygrowthfitinputs";
@@ -155,7 +156,7 @@ export function GrowthFitPanel({
       ? written
       : undefined;
 
-  const ruled = readable !== undefined && readable.generated_by !== "model";
+  const ruled = writtenByRule(readable?.generated_by);
   return (
     <Panel
       className="co-worth"
@@ -395,7 +396,7 @@ function GrowthFitReasons({
               <Eyebrow as="h3">{t(group.key)}</Eyebrow>
               <SentenceList
                 kind="insight"
-                quiet={fit.generated_by !== "model"}
+                writtenBy={fit.generated_by}
                 sentences={group.sentences ?? []}
                 onOpenRecord={onOpenRecord}
                 onOpenReceipt={onOpenReceipt}
@@ -412,7 +413,7 @@ function GrowthFitReasons({
             <GrowthFitRow key={group.key} label={group.key}>
               <SentenceList
                 kind="insight"
-                quiet={fit.generated_by !== "model"}
+                writtenBy={fit.generated_by}
                 sentences={group.sentences}
                 onOpenRecord={onOpenRecord}
                 onOpenReceipt={onOpenReceipt}

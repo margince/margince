@@ -12,6 +12,7 @@ import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { routeHash } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
+import { writtenByRule } from "../../lib/writtenby";
 
 // What an ANSWER looks like once there is one, including every way there is not
 // one. Its own file because the dialog around it is a different concern: that
@@ -70,6 +71,14 @@ export function AnswerView({
   // claim answers to, has written a paragraph a reader cannot check.
   const summary = answer.summary ?? "";
   const showSummary = summary !== "" && resolvesAnyCite(summary, claims);
+  const written = showSummary && (
+    <Summary
+      summary={summary}
+      claims={claims}
+      openCite={openCite}
+      onOpenCite={onOpenCite}
+    />
+  );
   return (
     <div className="form-stack">
       {/* NOBODY READ THESE. The passages are what the search ranked nearest,
@@ -99,16 +108,14 @@ export function AnswerView({
         <Badge>{t("corpusAsk.byPassages")}</Badge>
       )}
       {/* Quiet, since the badge over it already names what it is. */}
-      {showSummary ? (
-        <Voice kind="summary" quiet>
-          <Summary
-            summary={summary}
-            claims={claims}
-            openCite={openCite}
-            onOpenCite={onOpenCite}
-          />
-        </Voice>
-      ) : null}
+      {written &&
+        (writtenByRule(answer.generated_by) ? (
+          <p>{written}</p>
+        ) : (
+          <Voice kind="summary" quiet>
+            {written}
+          </Voice>
+        ))}
       {/* The claims, when the summary did not carry them. A deterministic answer
           has no summary at all — nothing wrote prose — and a written one whose
           markers resolve to nothing is the same situation for a reader: a

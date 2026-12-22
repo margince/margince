@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
+import { Button } from "./atoms";
 import { Voice, type VoiceKind } from "./voice";
 
 const meta: Meta<typeof Voice> = {
@@ -134,6 +135,7 @@ function boxes(holder: Element) {
     voice: voice.getBoundingClientRect(),
     mark: mark.getBoundingClientRect(),
     words: words.getBoundingClientRect(),
+    lines: [...words.getClientRects()],
   };
 }
 
@@ -149,13 +151,48 @@ export const Inline: Story = {
     const line = await within(canvasElement).findByTestId("line");
     const { voice, mark, words } = boxes(line);
     await expect(voice.height).toBeCloseTo(29, 1);
-    await expect(mark.width).toBeCloseTo(18, 1);
+    await expect(mark.width).toBeCloseTo(10, 1);
+    await expect(mark.left - voice.left).toBeCloseTo(11, 1);
+    await expect(words.left - voice.left).toBeCloseTo(26, 1);
     await expect(mark.top + mark.height / 2).toBeCloseTo(
       words.top + words.height / 2,
       1,
     );
-    await expect(line.querySelector(".voice-bubble, .voice-name")).toBeNull();
+    await expect(line.querySelector(".voice-name")).toBeNull();
     await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+  },
+};
+
+// Words that wrap run on under the mark, on the edge a bubble with a chip keeps.
+export const InlineWrapped: Story = {
+  render: () => (
+    <div
+      data-testid="column"
+      style={{ display: "grid", gap: "var(--space-2)", inlineSize: "18rem" }}
+    >
+      <Voice kind="insight">
+        Mareike has not answered the proposal you sent last week.
+      </Voice>
+      <p>
+        <Voice inline>
+          Ask Tomas whether Ines has answered the proposal you sent last week.
+        </Voice>
+      </p>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, both bubbles start their second line 10px from their edge
+    const column = await within(canvasElement).findByTestId("column");
+    const [chipped, inline] = [...column.querySelectorAll(".voice")].map(
+      (voice) => {
+        const { left } = voice.getBoundingClientRect();
+        const lines = voice.querySelector(".voice-words")?.getClientRects();
+        return [...(lines ?? [])].map((line) => line.left - left);
+      },
+    );
+    await expect(chipped?.[1]).toBeCloseTo(10, 1);
+    await expect(inline?.[0]).toBeCloseTo(26, 1);
+    await expect(inline?.[1]).toBeCloseTo(10, 1);
   },
 };
 
@@ -171,9 +208,75 @@ export const InlineInALink: Story = {
   play: async ({ canvasElement }) => {
     // browser: layout, the bubble wraps inside its holder, the mark on line one
     const column = await within(canvasElement).findByTestId("column");
+    const { voice, mark, lines } = boxes(column);
+    const [first, second] = lines;
+    if (!first || !second) throw new Error("the words did not wrap");
+    await expect(mark.top + mark.height / 2).toBeCloseTo(
+      first.top + first.height / 2,
+      1,
+    );
+    await expect(second.left).toBeLessThan(mark.left);
+    await expect(voice.right).toBeLessThanOrEqual(
+      column.getBoundingClientRect().right + 0.5,
+    );
+  },
+};
+
+// A row that keeps one line: the words end in an ellipsis inside the bubble.
+export const InlineClipped: Story = {
+  render: () => (
+    <div
+      data-testid="row"
+      style={{ inlineSize: "14rem", whiteSpace: "nowrap" }}
+    >
+      <Voice inline>Ask Northwind for the signed scope before Friday</Voice>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, one 29px line that is cut inside the row
+    const row = await within(canvasElement).findByTestId("row");
+    const bubble = row.querySelector(".voice-bubble");
+    if (!bubble) throw new Error("no bubble drawn");
+    await expect(bubble.getBoundingClientRect().height).toBeCloseTo(29, 1);
+    await expect(bubble.scrollWidth).toBeGreaterThan(bubble.clientWidth);
+    await expect(getComputedStyle(bubble).textOverflow).toBe("ellipsis");
+    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+  },
+};
+
+// A button sizes the icons in it, and the mark keeps its own size.
+export const InlineInAButton: Story = {
+  render: () => (
+    <Button variant="link">
+      <Voice inline>Ask for the signed scope</Voice>
+    </Button>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the same 29px bubble and 10px mark as in a line
+    const { voice, mark, words } = boxes(canvasElement);
+    await expect(voice.height).toBeCloseTo(29, 1);
+    await expect(mark.width).toBeCloseTo(10, 1);
+    await expect(words.left - voice.left).toBeCloseTo(26, 1);
+  },
+};
+
+// The mark keeps the first line to itself when the first word has no room there.
+export const InlineNarrow: Story = {
+  render: () => (
+    <div data-testid="column" style={{ inlineSize: "160px" }}>
+      <Voice inline>
+        Vertriebsinfrastrukturmodernisierungsprojekt needs a signed scope.
+      </Voice>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, a long first word starts under the mark and stays inside
+    const column = await within(canvasElement).findByTestId("column");
     const { voice, mark, words } = boxes(column);
-    await expect(words.height).toBeGreaterThan(18);
-    await expect(mark.top).toBeCloseTo(words.top, 0);
+    await expect(words.top).toBeGreaterThan(mark.bottom);
+    await expect(words.left - voice.left).toBeCloseTo(10, 1);
+    await expect(words.right).toBeLessThanOrEqual(voice.right - 10 + 0.5);
+    await expect(column.scrollWidth).toBeLessThanOrEqual(column.clientWidth);
     await expect(voice.right).toBeLessThanOrEqual(
       column.getBoundingClientRect().right + 0.5,
     );
@@ -358,6 +461,11 @@ export const OneLineDark: Story = { ...OneLine, globals: { theme: "dark" } };
 export const RunDark: Story = { ...Run, globals: { theme: "dark" } };
 
 export const InlineDark: Story = { ...Inline, globals: { theme: "dark" } };
+
+export const InlineWrappedDark: Story = {
+  ...InlineWrapped,
+  globals: { theme: "dark" },
+};
 
 export const QuietDark: Story = { ...Quiet, globals: { theme: "dark" } };
 

@@ -8,12 +8,8 @@ import { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { labelFor } from "../lib/labelfor";
 import { useViewerZone } from "../lib/viewerzone";
-import type {
-  BriefSentence,
-  Cited,
-  CitedKind,
-  WrittenByWriter,
-} from "./citations";
+import { type WrittenByWriter, writtenByRule } from "../lib/writtenby";
+import type { BriefSentence, Cited, CitedKind } from "./citations";
 import {
   type CitationChip,
   chipLabel,
@@ -210,6 +206,7 @@ const NATURE_LABELS: Record<
  */
 export function SentenceList({
   kind,
+  writtenBy,
   sentences,
   onOpenRecord,
   onOpenReceipt,
@@ -223,6 +220,9 @@ export function SentenceList({
 }: Readonly<{
   // What the block is to the reader, named once on its first bubble.
   kind: VoiceKind;
+  // The served writer of the sentences. A rule's are plain lines, since violet
+  // means AI. Undefined is for a read that has not named its writer.
+  writtenBy: WrittenByWriter | undefined;
   sentences: BriefSentence[];
   onOpenRecord?: (entityType: string, entityId: string) => void;
   onOpenReceipt?: OpenReceipt;
@@ -262,9 +262,12 @@ export function SentenceList({
   // Drops the speaker chip where the panel's own heading already marks the text.
   quiet?: boolean;
 }>) {
-  const [lead, ...rest] = leadWithJudgement
+  const plain = writtenByRule(writtenBy);
+  const [first, ...rest] = leadWithJudgement
     ? judgementFirst(sentences)
     : [undefined, ...sentences];
+  // Plain lines are one list, so the first of them is not set apart.
+  const lead = plain ? undefined : first;
   const citationsFor = (evidence: readonly Cited[]) => (
     <Citations
       evidence={evidence}
@@ -274,29 +277,39 @@ export function SentenceList({
       onOpenEmail={onOpenEmail}
     />
   );
-  const lines = lead ? rest : sentences;
+  const lines = plain && first ? [first, ...rest] : rest;
   // Read in display order, so the lead's sources count as the line above.
-  const ordered = lead ? [lead, ...rest] : [undefined, ...sentences];
+  const ordered = [lead, ...lines];
   const [leadShown, ...shown] = sourcesOnce
     ? firstCitations(ordered.map((sentence) => sentence?.evidence ?? []))
     : sourcesNotAbove(ordered);
   const list = (
-    <ul className="co-brief-lines">
-      {lines.map((sentence, index) => (
+    <ul className="co-brief-lines" data-plain={plain || undefined}>
+      {lines.map((sentence, index) => {
+        const words = (
+          <>
+            {natures && <NatureBadge sentence={sentence} />}
+            {sentence.text}
+            {citations === "per-sentence" && citationsFor(shown[index] ?? [])}
+          </>
+        );
         // Indexed: two sentences may read the same, and a text key merges them.
-        <Voice
+        return plain ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced wholesale on every read, never reordered in place
-          key={index}
-          as="li"
-          kind={kind}
-          follows={Boolean(lead) || index > 0}
-          quiet={quiet}
-        >
-          {natures && <NatureBadge sentence={sentence} />}
-          {sentence.text}
-          {citations === "per-sentence" && citationsFor(shown[index] ?? [])}
-        </Voice>
-      ))}
+          <li key={index}>{words}</li>
+        ) : (
+          <Voice
+            // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced wholesale on every read, never reordered in place
+            key={index}
+            as="li"
+            kind={kind}
+            follows={Boolean(lead) || index > 0}
+            quiet={quiet}
+          >
+            {words}
+          </Voice>
+        );
+      })}
       {citations === "collected" && (
         <li className="co-brief-sources">
           {citationsFor(sentences.flatMap((sentence) => sentence.evidence))}

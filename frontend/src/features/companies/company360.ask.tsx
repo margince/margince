@@ -16,6 +16,7 @@ import { formatDateAbbrev } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import { writtenByRule } from "../../lib/writtenby";
 import {
   type OpenReceipt,
   SentenceList,
@@ -151,7 +152,7 @@ export function AskSection({
           ) : (
             <SentenceList
               kind="summary"
-              quiet={readable.generated_by !== "model"}
+              writtenBy={readable.generated_by}
               sentences={readable.sentences}
               onOpenRecord={onOpenRecord}
               onOpenReceipt={onOpenReceipt}
@@ -164,7 +165,7 @@ export function AskSection({
           )}
           <p className="co-ask-foot co-row-meta t-caption">
             {/* The model's own answer opens with a bubble that says so. */}
-            {readable.generated_by !== "model" && (
+            {writtenByRule(readable.generated_by) && (
               <WrittenBy by={readable.generated_by} />
             )}
             <span>

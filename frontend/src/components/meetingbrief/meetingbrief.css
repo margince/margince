@@ -91,6 +91,10 @@
   color: var(--textPrimary);
 }
 
+.mb-said {
+  color: var(--textPrimary);
+}
+
 /* A part's label, with the ✦ where the model wrote it. */
 .mb-mark {
   display: inline-flex;
@@ -155,10 +159,6 @@
 .mb-about > .mb-mark,
 .mb-about > .mb-sub {
   margin: 0;
-}
-
-.mb-glance .co-brief-lines {
-  color: var(--textSecondary);
 }
 
 /* The plan as one numbered run, divided by hairlines. */

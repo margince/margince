@@ -20,7 +20,6 @@ export {
   type OpenReceipt,
   SentenceList,
   WrittenBy,
-  type WrittenByWriter,
 } from "../../../components/citations";
 export {
   dealRoleLabel,

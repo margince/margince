@@ -46,6 +46,7 @@ export const Named: Story = {
     <StoryProviders>
       <SentenceList
         kind="summary"
+        writtenBy="model"
         sentences={[
           sentence("They asked for pilot slots before the review.", [
             cite("activity", "a-1", "Slots for the pilot review"),
@@ -67,6 +68,7 @@ export const Quiet: Story = {
       <SentenceList
         quiet
         kind="summary"
+        writtenBy="model"
         sentences={[
           sentence("They asked for pilot slots before the review.", []),
           sentence("The renewal is the account's largest open deal.", []),
@@ -76,11 +78,35 @@ export const Quiet: Story = {
   ),
 };
 
+/** A rule put the lines together: plain text, no bubble, sources in place. */
+export const ByRule: Story = {
+  render: () => (
+    <StoryProviders>
+      <SentenceList
+        kind="summary"
+        writtenBy="deterministic"
+        leadWithJudgement
+        sentences={[
+          sentence("What they offer: load-shifting software.", []),
+          sentence("Open deals: 1.", [
+            cite("deal", "d-1", "Fleet renewal 2027"),
+          ]),
+          sentence("Employees: 201–500.", []),
+        ]}
+        onOpenRecord={openRecord}
+      />
+    </StoryProviders>
+  ),
+};
+
+export const ByRuleDark: Story = { ...ByRule, globals: { theme: "dark" } };
+
 export const Unnamed: Story = {
   render: () => (
     <StoryProviders>
       <SentenceList
         kind="summary"
+        writtenBy="model"
         sentences={[
           // The server sends a name when it has one; nothing invents one when
           // it does not, so the kind is what is left to say.
@@ -99,6 +125,7 @@ export const Counted: Story = {
     <StoryProviders>
       <SentenceList
         kind="summary"
+        writtenBy="model"
         sentences={[
           sentence("Three threads this month all circled the same delay.", [
             cite("activity", "a-1", "Slots for the pilot review"),
@@ -124,6 +151,7 @@ export const NoReceiptDrawer: Story = {
     <StoryProviders>
       <SentenceList
         kind="summary"
+        writtenBy="model"
         sentences={[
           sentence("The renewal rests on their headcount and revenue.", [
             cite("deal", "d-1", "Fleet renewal 2027"),
@@ -144,6 +172,7 @@ export const Unopenable: Story = {
     <StoryProviders>
       <SentenceList
         kind="summary"
+        writtenBy="model"
         sentences={[
           sentence("They asked for pilot slots before the review.", [
             cite("activity", "a-1", "Slots for the pilot review"),
@@ -164,6 +193,7 @@ export const Receipted: Story = {
     <StoryProviders>
       <SentenceList
         kind="summary"
+        writtenBy="model"
         sentences={[
           sentence("You reached out 12 days ago and nobody has come back.", [
             {

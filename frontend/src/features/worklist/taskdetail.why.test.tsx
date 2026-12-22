@@ -170,7 +170,9 @@ test("a task's details never fall back to a sentence any task would get", async 
     sentences: EXPLANATION.sentences.slice(0, 1),
   });
 
-  await screen.findByText(EXPLANATION.sentences[0]?.text ?? "");
+  const line = await screen.findByText(EXPLANATION.sentences[0]?.text ?? "");
+  // A rule wrote it, so it is a plain line.
+  expect(line.closest("[data-voice]")).toBeNull();
   expect(screen.queryByText(en["worklist.why.consequence"])).toBeNull();
   expect(screen.queryByText(/stays undone|mark it done/)).toBeNull();
 });

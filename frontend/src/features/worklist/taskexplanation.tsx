@@ -26,6 +26,7 @@ import { Voice } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import { useOpenSource, useSourceOpener } from "../../lib/opensource";
 import { unwrap } from "../../lib/problem";
+import { writtenByRule } from "../../lib/writtenby";
 
 export function useTaskExplanation(taskId: string, enabled = true) {
   const t = useT();
@@ -85,15 +86,23 @@ export function TaskExplanationSections({
     );
   }
   const parts = explanationParts(explanation.data?.sentences ?? []);
-  const said = (sentences: BriefSentence[]) => (
-    <AiReveal text={sentences.map((s) => s.text).join(" ")}>
+  const writtenBy = explanation.data?.generated_by;
+  const said = (sentences: BriefSentence[]) => {
+    const list = (
       <SentenceList
         kind="insight"
+        writtenBy={writtenBy}
         sentences={sentences}
         onOpenEmail={onOpenEmail}
       />
-    </AiReveal>
-  );
+    );
+    // The violet arrival is for words a model wrote.
+    return writtenByRule(writtenBy) ? (
+      list
+    ) : (
+      <AiReveal text={sentences.map((s) => s.text).join(" ")}>{list}</AiReveal>
+    );
+  };
   return (
     <>
       {parts.happened.length > 0 &&
@@ -151,6 +160,9 @@ export function TaskStory({
   const { story } = storyParts(explanation.data?.sentences ?? [], factsOnly);
   if (story.length === 0) return null;
   const text = story.map((sentence) => sentence.text).join(" ");
+  if (writtenByRule(explanation.data?.generated_by)) {
+    return <p className="task-home-story">{text}</p>;
+  }
   return (
     <AiReveal text={text}>
       <div className="task-home-story">

@@ -74,8 +74,10 @@ export function Voice({
   if (inline) {
     return (
       <span className="voice" data-voice="" data-inline="" {...semantics}>
-        <SparksMark className="voice-mark" />
-        <span className="voice-words">{children}</span>
+        <span className="voice-bubble">
+          <SparksMark className="voice-mark" />
+          <span className="voice-words">{children}</span>
+        </span>
       </span>
     );
   }

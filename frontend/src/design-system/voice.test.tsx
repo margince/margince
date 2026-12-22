@@ -120,8 +120,10 @@ describe("Voice", () => {
     expect(voice.tagName).toBe("SPAN");
     expect(voice.hasAttribute("data-inline")).toBe(true);
     expect(voice.hasAttribute("role")).toBe(false);
-    expect(voice.querySelector(".voice-bubble, .voice-name")).toBeNull();
-    expect(voice.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
+    expect(voice.querySelector(".voice-name")).toBeNull();
+    const [mark, words] = voice.querySelector(".voice-bubble")?.children ?? [];
+    expect(mark?.getAttribute("aria-hidden")).toBe("true");
+    expect(words?.textContent).toBe("Ask for the signed scope");
     expect(
       screen.getByRole("link", { name: "Ask for the signed scope" }),
     ).toBeTruthy();

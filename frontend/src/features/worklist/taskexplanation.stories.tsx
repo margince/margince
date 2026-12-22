@@ -33,14 +33,14 @@ const meta: Meta<typeof TaskExplanationSections> = {
     ),
   },
   decorators: [
-    (Story) => {
+    (Story, { parameters }) => {
       stubWithSession(
         {
           "GET /activities/task-1/task-explanation": () =>
             jsonResponse({
               task_id: "task-1",
               generated_at: "2026-11-10T08:00:00Z",
-              generated_by: "model",
+              generated_by: parameters.writer ?? "model",
               sentences: [
                 said(
                   "Alice Müller asked for the signed order on 8 November.",
@@ -64,3 +64,8 @@ const meta: Meta<typeof TaskExplanationSections> = {
 export default meta;
 
 export const Written: StoryObj<typeof TaskExplanationSections> = {};
+
+/** A rule put the sentences together: plain lines, and no violet. */
+export const ByRule: StoryObj<typeof TaskExplanationSections> = {
+  parameters: { writer: "deterministic" },
+};

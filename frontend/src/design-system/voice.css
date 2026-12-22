@@ -14,8 +14,10 @@ span.voice {
   display: inline-flex;
 }
 
-.voice-bubble,
-.voice[data-inline] {
+/* Set from the start in a centred holder too, or the chip leaves its corner. */
+.voice-bubble {
+  min-inline-size: 0;
+  padding: 6px 10px 5px;
   border-radius: var(--r-voice);
   background: var(--voiceWash);
   color: var(--voiceInk);
@@ -23,12 +25,6 @@ span.voice {
   text-wrap: pretty;
   /* Not anywhere: it lets an auto-width table column shrink to one letter. */
   overflow-wrap: break-word;
-}
-
-/* Set from the start in a centred holder too, or the chip leaves its corner. */
-.voice-bubble {
-  min-inline-size: 0;
-  padding: 6px 10px 5px;
   text-align: start;
 }
 
@@ -45,7 +41,6 @@ span.voice {
 }
 /* Three steps of weight, to outrank the icon size a button gives an svg. */
 .voice[data-voice] .voice-mark {
-  flex: none;
   inline-size: 10px;
   block-size: 10px;
   fill: var(--voiceMark);
@@ -55,44 +50,41 @@ span.voice {
   display: flex;
   inline-size: 100%;
 }
-.voice[data-wide] > .voice-bubble {
+.voice:is([data-wide], [data-inline]) > .voice-bubble {
   flex: 1;
 }
 
-/* A bubble of its own in a line, a link or a row: the mark, then the words. */
-.voice[data-inline] {
-  gap: 1px;
-  padding: 6px 10px 5px 7px;
-  /* A holder that keeps its text on one line keeps the bubble on it too. */
-  text-wrap-mode: inherit;
+/* The mark is a word of the first line, as the chip is. With its margins it is
+   one line high, so it adds nothing to the bubble's height. */
+.voice[data-inline] .voice-mark {
+  display: inline-block;
+  margin: 4px 5px 4px 1px;
+  vertical-align: top;
 }
-/* The mark's slot is one line of words high, so it stays on the first line. */
-.voice[data-inline] > .voice-mark {
-  box-sizing: content-box;
-  padding: 4px;
-}
-/* The words alone give the bubble its baseline, which a line or row aligns to.
-   In a holder that keeps one line, they end in an ellipsis inside the bubble. */
-.voice[data-inline] > .voice-words {
-  align-self: baseline;
-  min-inline-size: 0;
+/* A holder that keeps its text on one line keeps the bubble on it too, and the
+   words end in an ellipsis inside it. */
+.voice[data-inline] > .voice-bubble {
   overflow-x: clip;
   text-overflow: ellipsis;
+  text-wrap-mode: inherit;
 }
 
 /* A name, a link, a control or a source inside a bubble is not Margince's
    prose: it keeps the face of the screen around it. */
-.voice-bubble > .voice-words :is(a, button, .entity-link, .co-brief-cites) {
+:where(.voice:not([data-inline]))
+  > .voice-bubble
+  > .voice-words
+  :is(a, button, .entity-link, .co-brief-cites) {
   font-family: var(--fontFamilyBody);
 }
 /* An inline voice is one label, so a link in it is that label. */
-.voice[data-inline] > .voice-words a {
+.voice[data-inline] .voice-words a {
   color: inherit;
   font: inherit;
 }
 /* A link's underline does not reach into the bubble, so the words draw it. */
 :is(a, button):hover:where(:not(:disabled, [aria-disabled="true"]))
   .voice[data-inline]
-  > .voice-words {
+  .voice-words {
   text-decoration: underline;
 }

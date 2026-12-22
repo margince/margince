@@ -110,6 +110,7 @@ const EXPLANATION = {
 function openHome(
   home: Parameters<typeof TaskDetailPane>[0]["home"],
   task: object = TASK,
+  explanation: object = EXPLANATION,
 ) {
   installFetchStub({
     ...recordNamesRoutes({
@@ -127,7 +128,7 @@ function openHome(
       { seat: "full" },
     ),
     "GET /activities/task-1": () => jsonResponse(task),
-    "GET /activities/task-1/task-explanation": () => jsonResponse(EXPLANATION),
+    "GET /activities/task-1/task-explanation": () => jsonResponse(explanation),
   });
   const Band = ({ children }: Readonly<{ children: ReactNode }>) => (
     <div>{children}</div>
@@ -170,6 +171,19 @@ test("the head reads as the queue row, with the story under it", async () => {
       "A revised plan went out on Friday. Check for a reply before you ask again.",
     ),
   ).toBeTruthy();
+});
+
+test("a story a rule wrote is plain text, and a model's is in the voice", async () => {
+  const story =
+    "A revised plan went out on Friday. Check for a reply before you ask again.";
+  openHome({});
+  const voiced = await screen.findByText(story);
+  expect(voiced.closest("[data-voice]")).not.toBeNull();
+  cleanup();
+
+  openHome({}, TASK, { ...EXPLANATION, generated_by: "deterministic" });
+  const plain = await screen.findByText(story);
+  expect(plain.closest("[data-voice]")).toBeNull();
 });
 
 test("an undated task shows no deadline, and an agent's task no badge in the head", async () => {

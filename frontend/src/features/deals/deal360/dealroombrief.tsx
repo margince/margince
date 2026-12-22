@@ -15,6 +15,7 @@ import { ContactLink } from "../../../design-system/contactlink";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { useT } from "../../../i18n";
 import { unwrap } from "../../../lib/problem";
+import { writtenByRule } from "../../../lib/writtenby";
 import { useParticipants } from "../dealroomaccess";
 import { ROOM_BRIEF_PREFIX } from "../dealroombrief.key";
 import { useRoomThreads } from "../dealroomconversation";
@@ -64,9 +65,7 @@ export function RoomBrief({
   return (
     <Panel
       title={t("roomtab.brief.title")}
-      tone={
-        brief.data && brief.data.generated_by !== "model" ? undefined : "ai"
-      }
+      tone={writtenByRule(brief.data?.generated_by) ? undefined : "ai"}
       footer={brief.data ? <WrittenBy by={brief.data.generated_by} /> : null}
     >
       <PanelBody>
@@ -92,43 +91,49 @@ export function BriefSentences({
   if (!settled) {
     return <AiPending label={t("roomtab.brief.pending")} lines={2} />;
   }
-  return (
+  const said = (
+    <ul className="roombrief">
+      {brief.sentences.map((sentence) => {
+        const sources = sentence.evidence.map(
+          (evidence) => nameOf(evidence) ?? t("roomtab.brief.unknownSource"),
+        );
+        const address = offersEmail(sentence)
+          ? addressee(sentence, addressOf)
+          : undefined;
+        return (
+          <li key={sentence.text}>
+            <p>{sentence.text}</p>
+            <p className="t-caption">
+              {t("roomtab.brief.from", {
+                sources: [...new Set(sources)].join(", "),
+              })}
+            </p>
+            {address !== undefined && (
+              <ContactLink
+                kind="email"
+                appearance="button"
+                label={t("compose.draftEmail")}
+                record={{ entityType: "deal", entityId: dealId }}
+                address={address}
+                draft={{
+                  label: t("compose.draftEmail"),
+                  intent: sentence.text,
+                }}
+              />
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+  // The violet arrival is for words a model wrote.
+  return writtenByRule(brief.generated_by) ? (
+    said
+  ) : (
     <AiReveal
       text={brief.sentences.map((sentence) => sentence.text).join("\n")}
     >
-      <ul className="roombrief">
-        {brief.sentences.map((sentence) => {
-          const sources = sentence.evidence.map(
-            (evidence) => nameOf(evidence) ?? t("roomtab.brief.unknownSource"),
-          );
-          const address = offersEmail(sentence)
-            ? addressee(sentence, addressOf)
-            : undefined;
-          return (
-            <li key={sentence.text}>
-              <p>{sentence.text}</p>
-              <p className="t-caption">
-                {t("roomtab.brief.from", {
-                  sources: [...new Set(sources)].join(", "),
-                })}
-              </p>
-              {address !== undefined && (
-                <ContactLink
-                  kind="email"
-                  appearance="button"
-                  label={t("compose.draftEmail")}
-                  record={{ entityType: "deal", entityId: dealId }}
-                  address={address}
-                  draft={{
-                    label: t("compose.draftEmail"),
-                    intent: sentence.text,
-                  }}
-                />
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {said}
     </AiReveal>
   );
 }

@@ -9,6 +9,17 @@
   gap: var(--space-2);
   margin: 0;
 }
+/* Lines a rule put together: the page's own text, with no violet in them. */
+.co-brief-lines[data-plain] {
+  font: var(--fontBody);
+  color: var(--textPrimary);
+}
+.co-brief-lines[data-plain] .co-brief-nature-suggested {
+  color: inherit;
+}
+.co-brief-lines[data-plain] .co-brief-cite {
+  text-decoration-color: var(--borderStrong);
+}
 /* What kind of claim a line is, as the line's first word in a firmer weight:
    a suggestion in the accent's text ink, an assessment in the page's own. */
 .co-brief-nature {

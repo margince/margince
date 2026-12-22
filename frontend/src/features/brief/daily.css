@@ -1368,11 +1368,16 @@ div.daily-deal-say {
   color: var(--daily-ink);
   border-block-end: 1px solid var(--daily-hair);
 }
+/* One word of the bubble's line, after its mark: it leaves the mark its width, and
+   takes on the hover underline, which does not reach into an inline box. */
 .daily-done-parts {
-  display: flex;
+  display: inline-flex;
   align-items: baseline;
   gap: var(--space-1);
   min-inline-size: 0;
+  max-inline-size: calc(100% - var(--space-4));
+  vertical-align: top;
+  text-decoration: inherit;
 }
 .daily-done-parts > span {
   overflow: hidden;

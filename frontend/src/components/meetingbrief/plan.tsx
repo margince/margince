@@ -11,6 +11,7 @@ import { SparksGlyph } from "../../design-system/sparksmark";
 import { Voice, type VoiceKind } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
+import { type WrittenByWriter, writtenByRule } from "../../lib/writtenby";
 import { firstCitations, SentenceList } from "../citations";
 import { GlanceLine, sectionOf } from "./sections";
 
@@ -31,19 +32,38 @@ type Opens = Readonly<{ onOpenRecord: OpenRecord; onOpenEmail?: OpenEmail }>;
 // second spelling of a citation.
 function Claim({
   kind,
+  by,
   sentence,
   onOpenRecord,
   onOpenEmail,
-}: Opens & Readonly<{ kind: VoiceKind; sentence: BriefSentence }>) {
+}: Opens &
+  Readonly<{
+    kind: VoiceKind;
+    by: WrittenByWriter;
+    sentence: BriefSentence;
+  }>) {
   return (
     <SentenceList
       quiet
       kind={kind}
+      writtenBy={by}
       sentences={[sentence]}
       onOpenRecord={onOpenRecord}
       onOpenEmail={onOpenEmail}
       natures={false}
     />
+  );
+}
+
+// The writer's aside in a line: a model's in its voice, a rule's plain.
+function Said({
+  by,
+  children,
+}: Readonly<{ by: WrittenByWriter; children: string }>) {
+  return writtenByRule(by) ? (
+    <span className="mb-said">{children}</span>
+  ) : (
+    <Voice inline>{children}</Voice>
   );
 }
 
@@ -78,23 +98,25 @@ export function Headline({
   onOpenEmail,
 }: Opens & Readonly<{ brief: MeetingBrief }>) {
   const t = useT();
-  const objective = brief.plan?.objective;
-  if (objective) {
+  const plan = brief.plan;
+  const objective = plan?.objective;
+  if (plan && objective) {
     return (
       <section className="mb-headline">
-        <Mark tone={brief.plan?.generated_by === "model" ? "ai" : undefined}>
+        <Mark tone={plan.generated_by === "model" ? "ai" : undefined}>
           {t("contact.meeting.objective")}
         </Mark>
         <div className="mb-headline-text">
           <Claim
             kind="suggestion"
+            by={plan.generated_by}
             sentence={objective.sentence}
             onOpenRecord={onOpenRecord}
             onOpenEmail={onOpenEmail}
           />
         </div>
         <p className="mb-sub">
-          <Voice inline>{objective.caveat}</Voice>
+          <Said by={plan.generated_by}>{objective.caveat}</Said>
         </p>
       </section>
     );
@@ -112,6 +134,7 @@ export function Headline({
         <SentenceList
           quiet
           kind="suggestion"
+          writtenBy={brief.generated_by}
           natures={false}
           sourcesOnce
           sentences={goal.sentences}
@@ -148,6 +171,7 @@ export function About({ brief }: Readonly<{ brief: MeetingBrief }>) {
           <SentenceList
             quiet
             kind="summary"
+            writtenBy={plan.generated_by}
             sentences={[plan.intent.sentence]}
             natures={false}
             citations="none"
@@ -159,9 +183,7 @@ export function About({ brief }: Readonly<{ brief: MeetingBrief }>) {
       {plan && !plan.intent && (
         <p className="mb-sub">{t("contact.meeting.aboutUnstated")}</p>
       )}
-      <div className="mb-glance">
-        <GlanceLine brief={brief} />
-      </div>
+      <GlanceLine brief={brief} />
     </section>
   );
 }
@@ -190,7 +212,7 @@ export function PlanRun({
     plan.opening?.evidence ?? [],
   ]);
   const questionCites = firstCitations(plan.questions.map((q) => q.evidence));
-  const opens = { onOpenRecord, onOpenEmail };
+  const shared = { by: plan.generated_by, onOpenRecord, onOpenEmail };
   // Steps count from the opening, which is first when the plan has one.
   const first = plan.opening ? 2 : 1;
   const number = (step: number) => (
@@ -214,7 +236,7 @@ export function PlanRun({
               <Claim
                 kind="suggestion"
                 sentence={{ ...plan.opening, evidence: openingCites ?? [] }}
-                {...opens}
+                {...shared}
               />
             </div>
           </li>
@@ -235,11 +257,11 @@ export function PlanRun({
                   text: question.why,
                   evidence: questionCites[index] ?? [],
                 }}
-                {...opens}
+                {...shared}
               />
               <p className="mb-sub">
                 <em>{t("contact.meeting.question.listenFor")}</em>{" "}
-                <Voice inline>{question.listen_for}</Voice>
+                <Said by={plan.generated_by}>{question.listen_for}</Said>
               </p>
             </div>
           </li>
@@ -253,7 +275,7 @@ export function PlanRun({
               <Mark tone={tone ?? "warning"} as="h4">
                 {t("contact.meeting.beReady")}
               </Mark>
-              <Claim kind="insight" sentence={plan.top_risk.text} {...opens} />
+              <Claim kind="insight" sentence={plan.top_risk.text} {...shared} />
               <SayShowAvoid response={plan.top_risk.response_plan} />
             </div>
           </li>
@@ -324,12 +346,13 @@ export function LikelyAsks({
             </div>
             <Claim
               kind="insight"
+              by={plan.generated_by}
               sentence={{ ...ask.basis, evidence: cites[index] ?? [] }}
               onOpenRecord={onOpenRecord}
               onOpenEmail={onOpenEmail}
             />
             <p className="mb-sub">
-              <Voice inline>{ask.prepare}</Voice>
+              <Said by={plan.generated_by}>{ask.prepare}</Said>
             </p>
           </li>
         ))}
@@ -370,6 +393,7 @@ export function CompanyArc({
             {moment.title && <strong>{moment.title}</strong>}
             <Claim
               kind="summary"
+              by={plan.generated_by}
               sentence={moment.summary}
               onOpenRecord={onOpenRecord}
               onOpenEmail={onOpenEmail}

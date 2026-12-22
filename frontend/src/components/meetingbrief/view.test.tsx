@@ -9,6 +9,7 @@ import {
   briefModel,
   briefModelPlan,
   briefOmitted,
+  briefPrepared,
   briefReady,
   briefWithPlan,
   briefWithRequest,
@@ -59,9 +60,40 @@ describe("the prepared brief", () => {
   });
 
   it("repeats no speaker chip under its own headings", () => {
-    mount({ kind: "ready", brief: briefWithPlan });
+    mount({ kind: "ready", brief: briefModelPlan });
     expect(document.querySelector("[data-voice]")).not.toBeNull();
     expect(document.querySelector(".voice-name")).toBeNull();
+  });
+
+  it("sets everything a rule wrote as plain text", () => {
+    const { plan } = briefPrepared;
+    if (!plan) throw new Error("the prepared brief carries no plan");
+    mount({
+      kind: "ready",
+      brief: {
+        ...briefPrepared,
+        generated_by: "deterministic",
+        plan: { ...plan, generated_by: "deterministic" },
+      },
+    });
+    const [question] = plan.questions;
+    const [ask] = plan.likely_asks;
+    expect(screen.getByText(question.listen_for)).toBeTruthy();
+    expect(screen.getByText(ask.prepare)).toBeTruthy();
+    expect(document.querySelector("[data-voice]")).toBeNull();
+    expect(document.querySelector(".sparks-mark")).toBeNull();
+  });
+
+  it("keeps the voice to the plan when a rule wrote the sections", () => {
+    mount({
+      kind: "ready",
+      brief: { ...briefModelPlan, generated_by: "deterministic" },
+    });
+    expect(document.querySelector(".mb-run [data-voice]")).not.toBeNull();
+    expect(document.querySelector(".mb-rows [data-voice]")).toBeNull();
+    const glance = briefModelPlan.sections.find((s) => s.kind === "header");
+    const line = screen.getByText(glance?.sentences[0]?.text ?? "");
+    expect(line.closest("[data-voice]")).toBeNull();
   });
 
   it("draws no heading for a section the server did not send", () => {
