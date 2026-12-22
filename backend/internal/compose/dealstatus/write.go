@@ -160,7 +160,7 @@ func foldWritten(
 	out.Story = crmcontracts.DealStatusCardSection{Sentences: wire(w.Story, f)}
 	out.Blocker = optionalSection(w.Blocker, f)
 	out.Buyer = optionalSection(w.Buyer, f)
-	out.Verdict = writtenVerdict(floor.Verdict, verdictOf(w, f))
+	out.Verdict = writtenVerdict(f, floor.Verdict, verdictOf(w, f))
 	out.Next = writtenMove(mv, w, f)
 	return out
 }

@@ -1,0 +1,99 @@
+/** @vitest-environment happy-dom */
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { cleanup, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
+import { carryCard } from "../../testing/boardcarry";
+import { UNNARROWED_LIST_QUERY } from "../../testing/listquery.fixture";
+import { LeadBoard } from "./leadpresentation.board";
+import { LeadScreen } from "./leads";
+import { jsonResponse, lead, render, stubFetch } from "./leads.testkit";
+
+beforeEach(() => {
+  localStorage.setItem("margince.workspaceSlug", "acme");
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  window.location.hash = "";
+});
+
+// A lead with no deal at its employer, and what the promotion was sent.
+function qualifying(ui: ReactNode) {
+  let sent: unknown;
+  stubFetch(async (url, method, request) => {
+    if (url.includes("/promote-preview")) {
+      return jsonResponse({ outcome: "create", existing_deals: [] });
+    }
+    if (method === "POST" && url.includes("/promote")) {
+      const body = JSON.parse(await request.text());
+      sent = body;
+      return jsonResponse({
+        contact: { id: "contact-one" },
+        merged: false,
+        deal_id: body.deal ? "deal-new" : null,
+      });
+    }
+    if (url.includes(`/leads/${lead.id}`)) return jsonResponse(lead);
+    return jsonResponse({ data: [], rows: [] });
+  });
+  render(ui);
+  return () => sent;
+}
+
+const board = (
+  <LeadBoard
+    query={UNNARROWED_LIST_QUERY}
+    rows={[lead]}
+    onMoved={() => undefined}
+    hasMore={false}
+    loadMore={() => undefined}
+  />
+);
+
+async function openNewDeal() {
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole("radio", { name: en["lead.qualify.newDeal"] }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["lead.qualify.confirmWithDeal"] }),
+  );
+}
+
+it("opens the new deal, named after the company alone, from the lead's page", async () => {
+  const sent = qualifying(<LeadScreen id={lead.id} />);
+  await userEvent.click(
+    await screen.findByRole("button", { name: en["lead.qualify.confirm"] }),
+  );
+  await openNewDeal();
+  await waitFor(() => expect(window.location.hash).toBe("#/deals/deal-new"));
+  expect(sent()).toMatchObject({ deal: { name: lead.company_name } });
+});
+
+it("opens the new deal from a card dropped on Qualified", async () => {
+  qualifying(board);
+  carryCard(lead.id, "promoted");
+  await openNewDeal();
+  await waitFor(() => expect(window.location.hash).toBe("#/deals/deal-new"));
+});
+
+it("stays on the board when the lead qualifies without a deal", async () => {
+  const sent = qualifying(board);
+  carryCard(lead.id, "promoted");
+  await screen.findByText(en["lead.previewCreate"]);
+  await userEvent.click(
+    screen.getByRole("radio", { name: en["lead.qualify.withoutDeal"] }),
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: en["lead.qualify.confirm"] }),
+  );
+  await waitFor(() => expect(sent()).toBeTruthy());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(window.location.hash).toBe("");
+});

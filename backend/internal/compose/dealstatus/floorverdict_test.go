@@ -224,7 +224,7 @@ func TestAWrittenLiveCallGivesWayToAnOpenRisk(t *testing.T) {
 			written := &crmcontracts.DealStatusCardVerdict{Standing: tc.written, Because: crmcontracts.DealStatusCardSection{
 				Sentences: []sentence{plain("The model's reason.")},
 			}}
-			got := writtenVerdict(floorVerdict(tc.f), written)
+			got := writtenVerdict(tc.f, floorVerdict(tc.f), written)
 			if got.Standing != tc.wantStanding || driverKind(got) != tc.wantDriver {
 				t.Fatalf("verdict = %+v, want %s driven by %q", got, tc.wantStanding, tc.wantDriver)
 			}
@@ -254,4 +254,73 @@ func TestTheCacheKeyMovesWhenACoverageFindingOpens(t *testing.T) {
 
 func closeDate(at time.Time) *openapi_types.Date {
 	return &openapi_types.Date{Time: time.Date(at.Year(), at.Month(), at.Day(), 0, 0, 0, 0, time.UTC)}
+}
+
+// A deal opened today has had no time for an exchange, a next step or a second
+// contact, so none of those calls it drifting. Once it is a few days old they do.
+func TestANewDealIsNotCalledDriftingForWhatItHasHadNoTimeToDo(t *testing.T) {
+	bare := func(created time.Time) facts {
+		f := healthyFacts()
+		f.deal.CreatedAt = created
+		f.nextMeeting = nil
+		f.health.Evidence.LastActivityAt = nil
+		f.coverageRisks = []CoverageRisk{{Kind: "single_threaded_theirs", Summary: "The deal rests on one relationship."}}
+		return f
+	}
+	if got := floorCall(t, bare(testNow.Add(-time.Hour))); got != nil {
+		t.Fatalf("verdict on a deal opened an hour ago = %+v, want no call yet", got)
+	}
+	agreed := bare(testNow.Add(-time.Hour))
+	agreed.openTasks = []activities.OpenTask{{ID: ids.NewV7(), Subject: "Send pilot pricing"}}
+	if got := floorCall(t, agreed); got == nil || got.Standing != standingLive {
+		t.Fatalf("verdict on a new deal with a step agreed = %+v, want live", got)
+	}
+	late := bare(testNow.Add(-time.Hour))
+	late.openTasks = []activities.OpenTask{{ID: ids.NewV7(), Subject: "Send the offer", Overdue: true}}
+	if got := floorCall(t, late); got == nil || driverKind(got) != crmcontracts.DealVerdictDriverKindOverdueTask {
+		t.Fatalf("verdict on a new deal with an overdue task = %+v, want drifting on the task", got)
+	}
+	if got := floorCall(t, bare(testNow.AddDate(0, 0, -youngDealDays))); got == nil || got.Standing != standingDrifting {
+		t.Fatalf("verdict on a deal %d days old = %+v, want drifting", youngDealDays, got)
+	}
+}
+
+// The model reads the same empty record, so its own drifting call on a new deal
+// gives way too. A call that names something wrong still stands.
+func TestAWrittenDriftingCallOnANewDealGivesWayToTheRecords(t *testing.T) {
+	quiet := func(created time.Time) facts {
+		f := healthyFacts()
+		f.deal.CreatedAt = created
+		f.nextMeeting = nil
+		f.health.Evidence.LastActivityAt = nil
+		return f
+	}
+	today := testNow.Add(-time.Hour)
+	agreed := quiet(today)
+	agreed.openTasks = []activities.OpenTask{{ID: ids.NewV7(), Subject: "Send pilot pricing"}}
+	late := quiet(today)
+	late.openTasks = []activities.OpenTask{{ID: ids.NewV7(), Subject: "Send the offer", Overdue: true}}
+	cases := map[string]struct {
+		f       facts
+		written string
+		want    string
+	}{
+		"drifting on a new deal":                  {quiet(today), standingDrifting, ""},
+		"drifting on a new deal with a step":      {agreed, standingDrifting, standingLive},
+		"drifting on a new deal with a late task": {late, standingDrifting, standingDrifting},
+		"blocked on a new deal":                   {quiet(today), "blocked", "blocked"},
+		"drifting once the deal is no longer new": {quiet(testNow.AddDate(0, 0, -youngDealDays)), standingDrifting, standingDrifting},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			got := writtenVerdict(tc.f, floorVerdict(tc.f), &crmcontracts.DealStatusCardVerdict{Standing: tc.written})
+			standing := ""
+			if got != nil {
+				standing = got.Standing
+			}
+			if standing != tc.want {
+				t.Fatalf("standing = %q, want %q", standing, tc.want)
+			}
+		})
+	}
 }

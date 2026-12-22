@@ -126,6 +126,15 @@ describe("a lead's signals", () => {
     );
     expect(signals.map((signal) => signal.key)).not.toContain("company");
   });
+
+  it("does not call a qualified lead's company unlinked", () => {
+    const signals = leadFocusSignals(
+      newLead({ status: "promoted", company_name: "Nordwind Logistik" }),
+      undefined,
+      ctx,
+    );
+    expect(signals.map((signal) => signal.key)).not.toContain("company");
+  });
 });
 
 describe("a lead's move", () => {

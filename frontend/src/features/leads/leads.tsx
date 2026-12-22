@@ -25,6 +25,7 @@ import {
 import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
 import { unwrap } from "../../lib/problem";
+import { navigate } from "../../lib/router";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { leadBand } from "./leadband";
@@ -302,9 +303,14 @@ function LeadRecord({
         lead={lead}
         dialog={dialog}
         onClose={closeDialog}
-        onQualified={(done) => {
+        onQualified={(done, dealId) => {
           closeDialog();
           toast.show(done);
+          // "Qualify and open deal" opens it: the next step is on the deal,
+          // and the lead it came from is now read-only.
+          if (dealId) {
+            navigate({ screen: "deals", id: dealId });
+          }
         }}
       />
       {tab === "history" && (

@@ -183,13 +183,17 @@ export function firstTouchWait(
 }
 
 /** The four signals: speed to the first touch, fit, where the lead came
- *  from, and the company it named while no company is linked. */
+ *  from, and the company it named while no company is linked and the lead is
+ *  still open. */
 export function leadFocusSignals(
   lead: Lead,
   factors: readonly ScoreFactor[] | undefined,
   ctx: ReadingContext,
 ): FocusSignal[] {
-  const company = lead.company_name?.trim();
+  // A qualified or merged lead hands its company on with it, so "not linked"
+  // there reads as an error when nothing is left to link.
+  const handedOn = lead.status === "promoted" || Boolean(lead.merged_into_id);
+  const company = handedOn ? undefined : lead.company_name?.trim();
   return [
     speedSignal(lead, ctx),
     fitSignal(lead, factors, ctx),

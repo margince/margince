@@ -139,6 +139,21 @@ describe("ChangePasswordCard", () => {
     expect(within(dialog).getByText(/agents acting for you/)).toBeTruthy();
   });
 
+  it("opens the form at once on a forced change, with no warning about other sessions", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleProvider initial="en">
+          <ChangePasswordCard forced />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByLabelText(/current password/i)).toBeTruthy();
+    expect(
+      within(dialog).queryByText(englishCopy["account.passwordWarnTitle"]),
+    ).toBeNull();
+  });
+
   it("says each empty field is required on Change, focuses the first, and sends nothing", async () => {
     const user = userEvent.setup();
     const fetchSpy = vi.spyOn(globalThis, "fetch");

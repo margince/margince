@@ -13,7 +13,7 @@ A lead needs no origin. Email and LinkedIn address are the fields used to find c
 ### How do I create a lead?
 To create a lead in Margince, open **Leads** in the sidebar and choose **New lead**.
 1. Enter the **Full name** (required).
-2. You may fill **Email**, **LinkedIn URL**, **Title**, **Company** and **Industry**. The company is free text.
+2. You may fill **Email**, **Phone**, **LinkedIn URL**, **Title**, **Company** and **Industry**. The company is free text.
 3. Pick the **Owner** (required; **Unassigned** is one of the choices).
 4. Pick the **Origin** if you know it: where the lead came from, such as a referral or an event. You may add an **Origin note**, such as the event name. Only the origin counts for the score, and a lead with none gets no points for it.
 5. Pick **Referred by partner** if a partner sent the lead. The choice shows once a company is a partner, and only to a role that may see companies and partners.
@@ -40,16 +40,16 @@ Messages about failed delivery and out-of-office replies stay on the timeline. T
 
 Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which. You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Press the status under the lead's name to open it. Margince itself only ever moves it forward.
 
-**Overview** shows the next step, first touch, score, source and company. **Details** shows fit and engagement, and **History** opens the timeline. An **Engaged** lead with no reply or meeting reads **Not confirmed**. Your review shows whether the writer is a buyer or wants to sell or apply for a job. Choose **Review for a deal** to check a buyer’s request and decide whether to create a deal. The **Leads** table's **Assessment** column names what an open lead needs, such as **Review** or **Delivery failed**, and gives way first on a narrow window.
+**Overview** shows the next step, first touch, score and source. An open lead with no linked company also shows the company it named. **Details** shows fit and engagement, and **History** opens the timeline. An **Engaged** lead with no reply or meeting reads **Not confirmed**. Your review shows whether the writer is a buyer or wants to sell or apply for a job. Choose **Review for a deal** to check a buyer’s request and decide whether to create a deal. The **Leads** table's **Assessment** column names what an open lead needs, such as **Review** or **Delivery failed**, and gives way first on a narrow window.
 
 On the leads board, the **Qualified** and **Disqualified** columns follow the board's filters, both their counts and their cards. When a filter cannot be counted, such as a search or tags, the count is withheld and the column says why. An open column lists a page of matching leads, and **Load more** at its foot adds the next page. If the owner filter names someone whose figures you may not see, it says "No count for this owner’s leads. Only an administrator can let you measure them." If the counts or the leads fail to load, the board offers **Retry**.
 
 ### How do I qualify a lead or convert it into a deal?
 To qualify a lead in Margince, open the lead and choose **Qualify**. The dialog offers deal choices.
 1. Check the **Contact** preview: "Qualifying creates a new contact." or "Qualifying merges into the existing contact". A lead linked to a company you can open gives that contact a job link there. If that company has no industry, it gets the **Industry** typed on the lead. A company the qualifying creates gets that **Industry** too, and a new contact gets the lead's **LinkedIn URL**.
-2. Pick **Add to an existing deal** to join an open deal at the employer. Pick **Open a new deal** for a new one. A new deal asks for **Pipeline**, **Stage**, **Deal name** and, if you like, **Amount**.
+2. Pick **Add to an existing deal** to join an open deal at the employer. Pick **Open a new deal** for a new one. A new deal asks for **Pipeline**, **Stage**, **Deal name** and, if you like, **Amount**. The deal name starts as the company's name.
 3. Read **Why** and add an **Evidence note (optional)**.
-4. Choose **Qualify**, **Qualify and add to deal**, or **Qualify and open deal**.
+4. Choose **Qualify**, **Qualify and add to deal**, or **Qualify and open deal**. **Qualify and open deal** takes you to the new deal.
 **Qualify** is turned off until the lead has an email address and an open status.
 
 Qualifying a lead records what started it: a reply that came in, a meeting booked, a meeting held, or your own call. A synced meeting nobody marked counts as booked. A reply or meeting counts only within the last 30 days, or the shorter time your team's reply speed sets. The **Why** line in the dialog is filled from that activity, or reads "Reason: qualified by you." when there is none. Mail you sent that had no reply **does not count**. A lead qualifies when they engage with you; importing it or writing to it is not enough.

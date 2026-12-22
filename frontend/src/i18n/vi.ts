@@ -8467,6 +8467,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "task.next.draftEmail": "Soạn email",
   "task.next.draftIntent": "viết về nhiệm vụ này",
   "task.next.noAddress": "Liên hệ này chưa có địa chỉ email.",
+  "task.next.noNumber":
+    "Liên hệ này chưa có số điện thoại. Thêm số để gọi từ đây.",
   "task.next.noLeadAddress": "Lead này chưa có địa chỉ email.",
   "task.type.reply": "Trả lời",
   "task.type.reachOut": "Liên hệ",
@@ -8796,6 +8798,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "log.assigneeMe": "Tôi",
   "log.unassigned": "Chưa giao",
   "log.save": "Ghi nhận",
+  "log.reason.subject": "Thêm tiêu đề để ghi nhận.",
+  "log.reason.followUp":
+    "Đặt tên cho việc tiếp theo hoặc bỏ nó đi để ghi nhận.",
+  "log.reason.attendee": "Chọn liên hệ đã tham gia để ghi nhận.",
+  "log.reason.channel": "Chọn kênh đã gửi tin nhắn để ghi nhận.",
   "log.saving": "Đang ghi nhận…",
 
   "recordAccess.contact.title": "Quyền xem liên hệ này",
@@ -10323,6 +10330,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "review.cancel": "Hủy",
   "review.submit": "Lưu câu trả lời",
   "forecast.question": "Dự báo kỳ",
+  "forecast.nothingDue":
+    "Không có deal mở nào dự kiến chốt trong kỳ này. Deal chưa có ngày chốt dự kiến sẽ không được tính vào dự báo, hãy đặt ngày trên deal để tính.",
   "forecast.answerWithCall":
     "Nhận định của quản lý: {call}. Deal đã chốt và deal khả năng cao: {evidence}.",
   "forecast.answerNoCall":
@@ -13294,13 +13303,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tên quen thuộc hoặc tên giao dịch, hiển thị khắp Margince.",
   "ob.manual.legal_name": "Tên pháp lý đầy đủ đã đăng ký là gì?",
   "ob.manual.legal_nameHint":
-    "Ghi kèm loại hình pháp lý nếu có, ví dụ GmbH, Ltd, Inc. hoặc AG.",
+    "Ghi đúng như trong đăng ký kinh doanh hoặc thông tin pháp lý.",
   "ob.manual.registered_address": "Địa chỉ đăng ký là gì?",
   "ob.manual.registered_addressHint":
     "Dùng địa chỉ chính thức trong sổ đăng ký kinh doanh hoặc trang thông tin pháp lý.",
-  "ob.manual.register_vat": "Số đăng ký kinh doanh và mã số VAT/UID là gì?",
+  "ob.manual.register_vat": "Mã số VAT là gì?",
   "ob.manual.register_vatHint":
-    "Nhập mã số đúng như khi được cấp. Để trống nếu không có.",
+    "Mã số VAT hoặc UID đúng như khi được cấp. Để trống nếu không có.",
   "ob.manual.legal_form": "Công ty thuộc loại hình pháp lý nào?",
   "ob.manual.legal_formHint":
     "Loại hình như ghi trong sổ đăng ký, ví dụ GmbH, AG hoặc Ltd.",
@@ -13308,8 +13317,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.manual.register_courtHint":
     "Tòa án nêu trên trang thông tin pháp lý, ví dụ Amtsgericht Charlottenburg.",
   "ob.manual.register_number": "Số đăng ký kinh doanh là gì?",
-  "ob.manual.register_numberHint":
-    "Chỉ số đăng ký, ví dụ HRB 12345 B. Mã số VAT điền ở trường phía trên.",
+  "ob.manual.register_numberHint": "Chỉ số đăng ký, ví dụ HRB 12345 B.",
   "ob.manual.industry": "Công ty thuộc ngành nào?",
   "ob.manual.industryHint": "Cách mô tả khách hàng nhận ra ngay.",
   "ob.manual.history":
@@ -24257,6 +24265,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "firstRun.step.model": "Mô hình",
   "firstRun.step.platform": "Nền tảng",
   "firstRun.google.eyebrow": "Đã kết nối mô hình · chưa kết nối thư",
+  "firstRun.google.eyebrowNoModel": "Chưa kết nối mô hình · chưa kết nối thư",
   "firstRun.platform.title": "Công ty của bạn đang dùng nền tảng nào?",
   "firstRun.platform.sub":
     "Lựa chọn này ảnh hưởng đến cách nhận thư và đăng nhập của mọi người. Bạn có thể đổi sau trong Cài đặt.",

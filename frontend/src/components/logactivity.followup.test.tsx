@@ -51,6 +51,7 @@ it("saves a note and its undated next step in one request", async () => {
   expect(
     screen.getByRole("button", { name: "Log" }).hasAttribute("disabled"),
   ).toBe(true);
+  expect(screen.getByText(englishCopy["log.reason.followUp"])).toBeTruthy();
   fireEvent.change(screen.getByRole("textbox", { name: "Next step" }), {
     target: { value: "Send revised quote" },
   });

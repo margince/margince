@@ -29,6 +29,7 @@ import {
 import {
   CallVerb,
   EmailVerb,
+  NoNumberCall,
   RecordDraftStep,
   refusalOf,
 } from "./tasknextsteps.verbs";
@@ -281,15 +282,15 @@ function conversationSteps(ways: Ways): TypedStep {
 
 /** Email first, filled when it can be drafted; else Call is the filled one. */
 function bothWaysSteps(ways: Ways): TypedStep {
-  const { task, offerOpen, mailFills, mailWorks, phone } = ways;
+  const { task, offerOpen, mailFills, mailWorks, phone, reachable, pending } =
+    ways;
+  const call = phone ? (
+    <CallSteps contact={phone} filled={!mailWorks} />
+  ) : (
+    reachable && !pending && <NoNumberCall />
+  );
   return {
-    steps: (
-      <MailSteps
-        task={task}
-        offerOpen={offerOpen}
-        after={phone && <CallSteps contact={phone} filled={!mailWorks} />}
-      />
-    ),
+    steps: <MailSteps task={task} offerOpen={offerOpen} after={call} />,
     fills: mailFills || Boolean(phone),
   };
 }

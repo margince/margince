@@ -212,9 +212,9 @@ function QualificationForm({
   // name into a record of its own, so the stale one would outlive the lead.
   const company = useLeadCompanyNameReading(lead);
   const companyName = company.name ?? leadIdentityName(lead);
-  const suggestedName = chosenStage
-    ? `${companyName} — ${chosenStage.name}`
-    : companyName;
+  // The company alone: the stage moves on as the deal does, and a name that
+  // still says the first stage reads wrong on the board within a week.
+  const suggestedName = companyName;
 
   const qualify = useMutation({
     mutationFn: async (body: PromoteLeadRequest) => {

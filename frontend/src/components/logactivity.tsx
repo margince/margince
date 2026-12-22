@@ -9,6 +9,7 @@ import { Panel, PanelBody } from "../design-system/panel";
 import { useSinglePress } from "../design-system/presslatch";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 import {
   type ActivityDraft,
   activityRequestBody,
@@ -69,6 +70,57 @@ import { useTaskUpdate } from "./taskwrite";
 import { useUnsavedGuard } from "./unsaved";
 
 export type OpeningKind = "note" | "task" | "call" | "meeting";
+
+/** The first thing that still stops the save, as the sentence that says so. */
+function missingFromLog(
+  draft: ActivityDraft,
+  unpicked: Readonly<{ attendee: boolean; channel: boolean }>,
+): MessageKey | undefined {
+  if (!draftSaysSomething(draft)) return "log.reason.subject";
+  if (draft.kind !== "task" && draft.followUp?.subject.trim() === "") {
+    return "log.reason.followUp";
+  }
+  if (unpicked.attendee) return "log.reason.attendee";
+  return unpicked.channel ? "log.reason.channel" : undefined;
+}
+
+/** Log, or why it is off. The reason waits until the writer has started: an
+ *  untouched form is plainly empty. */
+function LogSubmit({
+  formId,
+  label,
+  draft,
+  missing,
+  filing,
+  pending,
+  logged,
+}: Readonly<{
+  formId: string;
+  label: string;
+  draft: ActivityDraft;
+  missing: MessageKey | undefined;
+  filing: Readonly<{ blocked: boolean; reason?: string }>;
+  pending: boolean;
+  logged: boolean;
+}>) {
+  const t = useT();
+  const open = !pending && !logged;
+  const missingReason =
+    open && missing && draftHoldsWork(draft) ? t(missing) : undefined;
+  return (
+    <Button
+      variant="primary"
+      type="submit"
+      form={formId}
+      disabled={open && (filing.blocked || missing !== undefined)}
+      reason={filing.reason ?? missingReason}
+      pending={pending}
+      busyLabel={t("log.saving")}
+    >
+      {label}
+    </Button>
+  );
+}
 
 export function LogActivityForm({
   entityType,
@@ -267,27 +319,18 @@ export function LogActivityForm({
     setDraft((current) => ({ ...current, ...patch }));
 
   const submit = (
-    <Button
-      variant="primary"
-      type="submit"
-      form={formId}
-      disabled={
-        !log.isPending &&
-        !logged &&
-        (dealFiling.blocked ||
-          !draftSaysSomething(draft) ||
-          (draft.kind !== "task" &&
-            draft.followUp !== undefined &&
-            !draft.followUp.subject.trim()) ||
-          (needsAttendee && attendees.contacts.length === 0) ||
-          messageChannel.missing)
-      }
-      reason={dealFiling.reason}
+    <LogSubmit
+      formId={formId}
+      label={t(onlyTasks ? "log.addTask" : "log.save")}
+      draft={draft}
+      missing={missingFromLog(draft, {
+        attendee: needsAttendee && attendees.contacts.length === 0,
+        channel: messageChannel.missing,
+      })}
+      filing={dealFiling}
       pending={log.isPending}
-      busyLabel={t("log.saving")}
-    >
-      {t(onlyTasks ? "log.addTask" : "log.save")}
-    </Button>
+      logged={logged}
+    />
   );
   const completionControl = (
     <TaskCompletionChoice

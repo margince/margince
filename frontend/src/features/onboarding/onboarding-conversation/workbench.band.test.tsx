@@ -44,6 +44,19 @@ describe("the onboarding band", () => {
     expect(screen.getByRole("button", { name: chipName })).toBeTruthy();
   });
 
+  it("names no research status while the model step was skipped", async () => {
+    stubApi({ modelReady: false });
+    render(<VoiceHarness initial={collectingState()} />);
+
+    expect(
+      await screen.findByText(en["ob.conv.voice.sceneTitle"]),
+    ).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByText(en["ob.ai.ready"])).toBeNull();
+      expect(screen.queryByRole("button", { name: chipName })).toBeNull();
+    });
+  });
+
   it("offers Sign out on every step of the journey", async () => {
     const calls = stubApi();
     render(
