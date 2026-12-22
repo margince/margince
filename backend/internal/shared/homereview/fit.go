@@ -102,10 +102,11 @@ func (r *Review) fit(rows []Fact) ([]Fact, error) {
 				return sized, err
 			}
 			at := calmest(rows, beside)
-			if i != len(rooms)-1 && !(i == 2 && at >= 0 && rows[at].HistoryOnly && len(rows) > 1) {
+			if at < 0 {
 				break
 			}
-			if at < 0 {
+			dropHistory := i == 2 && rows[at].HistoryOnly && len(rows) > 1
+			if i != len(rooms)-1 && !dropHistory {
 				break
 			}
 			limit -= rows[at].labelSavings()
