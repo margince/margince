@@ -41,24 +41,12 @@ import {
   leadsInHomeOrder,
   replyOverdue,
 } from "./homeleadrow";
-import { LeadScoreMark } from "./leadscoremark";
+import { HomeLeadScore } from "./homeleadscore";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
 /** How many lead cards the front page shows. */
 const LEADS_ON_FRONT = 3;
-
-function CardScore({ score }: Readonly<{ score: number }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  return (
-    <span className="daily-lead-score">
-      <LeadScoreMark score={score} />
-      {t("lead.potential")}{" "}
-      <span className="daily-score t-num">{formatNumber(score, locale)}</span>
-    </span>
-  );
-}
 
 /**
  * One lead as a card: the whole card opens it in the Worklist's Leads view,
@@ -89,7 +77,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
           {isLeadNotice(row) || nonBuyer(row) ? (
             <span className="daily-lead-state">{assessment?.word}</span>
           ) : (
-            <CardScore score={row.score} />
+            <HomeLeadScore lead={row} />
           )}
           {due && (
             <span
@@ -190,6 +178,40 @@ function prospectCards(
     .slice(0, LEADS_ON_FRONT - shown.length);
 }
 
+function frontCards(full: boolean, quiet: boolean, leads?: HomeDeals["leads"]) {
+  const folded = leads?.folded;
+  const context = contextLeads(full, quiet, folded);
+  const prospects = prospectCards(quiet, context, leads);
+  const cards =
+    !full && quiet && !context.length && !prospects.length
+      ? openLeadCards(folded?.entries)
+      : context;
+  return { cards, prospects };
+}
+
+function openLeadCards(entries: Fold["entries"]) {
+  const available = entries ?? [];
+  const candidates = available.filter(
+    (row) =>
+      !isLeadNotice(row) &&
+      row.lead_intent !== "spam" &&
+      row.lead_engagement !== "rejection" &&
+      row.lead_engagement !== "irrelevant",
+  );
+  const reconnect = candidates.filter(
+    (row) =>
+      row.lead_engagement === "networking" && row.assessment_reason?.trim(),
+  );
+  const others = candidates.filter(
+    (row) =>
+      !reconnect.includes(row) &&
+      !nonBuyer(row) &&
+      row.lead_engagement !== "colleague",
+  );
+  const picks = [...reconnect, ...others];
+  return (picks.length ? picks : available).slice(0, LEADS_ON_FRONT);
+}
+
 const previewLabels = {
   meeting: "daily.leads.meeting",
   task: "daily.leads.task",
@@ -205,6 +227,13 @@ function QuietLeadLabel({
   const { locale } = useLocale();
 
   const shared = row.shared_email_at;
+  if (
+    !row.preview &&
+    row.lead_engagement === "networking" &&
+    row.assessment_reason?.trim() &&
+    row.lead_intent !== "spam"
+  )
+    return t("daily.leads.reconnect");
   return shared
     ? t("daily.leads.shared", {
         date: activityDay(
@@ -220,7 +249,7 @@ function QuietLeadLabel({
         ? t("daily.leads.lastActivity", {
             year: identifierNumber(row.activity_year),
           })
-        : null
+        : t("daily.leads.review")
       : word;
 }
 
@@ -252,7 +281,7 @@ function QuietLeadCard({
               <QuietLeadLabel row={row} word={assessment?.word} />
             )}
           </span>
-          {prospect && <CardScore score={row.score} />}
+          {!isLeadNotice(row) && <HomeLeadScore lead={row} />}
         </span>
         <span className="daily-lead-name">{row.name}</span>
         <LeadArrival lead={row} />
@@ -340,9 +369,13 @@ export function DailyLeads({
   const folded = data?.leads.folded;
   const dormant = data?.leads.dormant_count ?? 0;
   const quiet =
-    view.currency === "confirmed_empty" && !data?.leads.waiting?.length;
-  const none = !folded && dormant === 0;
-  if (quiet && none && full)
+    !rows.length && view.currency !== "failed" && view.currency !== "loading";
+  const none =
+    !folded &&
+    dormant === 0 &&
+    !data?.leads.waiting?.length &&
+    !data?.leads.prospects?.length;
+  if (view.currency === "confirmed_empty" && none && full)
     return (
       <DailyStrip
         title={t("daily.leads.empty")}
@@ -350,9 +383,14 @@ export function DailyLeads({
         action={<DailyAdd kind="lead" />}
       />
     );
-  const context = contextLeads(full, quiet, folded);
-  const prospects = prospectCards(quiet, context, data?.leads);
-  if (!full && quiet && !context.length && !prospects.length)
+  const { cards, prospects } = frontCards(full, quiet, data?.leads);
+  if (
+    !full &&
+    !cards.length &&
+    !prospects.length &&
+    !data?.leads.waiting?.length &&
+    view.currency === "confirmed_empty"
+  )
     return (
       <section
         className="daily-section"
@@ -413,7 +451,7 @@ export function DailyLeads({
       <QuietLeads
         folded={folded}
         full={full}
-        shown={context}
+        shown={cards}
         prospects={prospects}
       />
       <DormantLine count={dormant} />

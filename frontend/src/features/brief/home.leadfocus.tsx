@@ -20,7 +20,7 @@ import {
   leadSourceText,
   replyOverdue,
 } from "./homeleadrow";
-import { LeadScoreMark } from "./leadscoremark";
+import { HomeLeadScore } from "./homeleadscore";
 
 /** The lead in the panel: what it asked for, and its call or its next step. */
 export function LeadFocus({
@@ -63,7 +63,7 @@ export function LeadFocus({
         <Heading size="large" as="h2" tabIndex={-1}>
           {lead.name}
         </Heading>
-        {!isLeadNotice(lead) && <LeadScoreMark score={lead.score} />}
+        {!isLeadNotice(lead) && <HomeLeadScore lead={lead} />}
       </div>
       <LeadArrival lead={lead} />
       <p className="home-focus-say t-voice-lead">{leadSentence(lead, t)}</p>

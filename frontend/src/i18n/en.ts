@@ -6802,6 +6802,9 @@ export const en = {
     "The saved score counts a reply that the latest evidence does not confirm.",
   "lead.scoreNotStoredYet":
     "The breakdown for this score is not stored yet. The next update shows it.",
+  "lead.scoreUnavailable": "Score details unavailable",
+  "daily.leads.reconnect": "Worth reconnecting",
+  "daily.leads.review": "Review lead",
   "lead.scoreLoading": "Loading score factors…",
   "lead.scoreNoFactors": "No factors counted toward this score yet.",
   "lead.scoreSources": "{count} activities",

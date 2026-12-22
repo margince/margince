@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { armHoverIntent } from "../../design-system/hoverintent-testing";
 import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
 import { browserZone, UTC_ZONE } from "../../format/timezone";
 import { en } from "../../i18n/en";
@@ -117,7 +120,7 @@ it("shows why a contact is non-sales and distinguishes a lead with no saved asse
   );
 });
 
-it("keeps the quiet summary when the only lead is outside sales", async () => {
+it("keeps the only open lead visible as outside sales", async () => {
   answer(
     homeDeals([], [taskRow("t1", "Send scope")], {
       leads: {
@@ -140,7 +143,9 @@ it("keeps the quiet summary when the only lead is outside sales", async () => {
   );
   renderHome();
   expect(await screen.findByText(/Outside sales: 1/)).toBeTruthy();
-  expect(screen.queryByText("Guest host")).toBeNull();
+  expect(screen.getByRole("link", { name: /Guest host/ })).toHaveTextContent(
+    "An invitation to speak.",
+  );
   expect(screen.queryByText("Old import")).toBeNull();
   expect(
     screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
@@ -248,7 +253,7 @@ it("opens a shared thread's lead without implying a reply or a sales score", asy
     formatDayMonth("2026-12-10T12:00:00Z", "en", UTC_ZONE),
   );
   expect(within(card).getByText(en["daily.leads.recipient"])).toBeTruthy();
-  expect(card.textContent).not.toContain(en["lead.potential"]);
+  expect(within(card).getByRole("img", { name: /Potential 15/ })).toBeTruthy();
   expect(screen.queryByRole("link", { name: /Older example/ })).toBeNull();
 });
 
@@ -287,3 +292,86 @@ it("only recommends reviewed commercial history and explains the suggested actio
   expect(card.textContent).toContain("Ask if it is still planned.");
   expect(screen.queryByText("Title only")).toBeNull();
 });
+
+it("shows networking context and open leads without suggesting a purchase", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      sections: {
+        ...homeDeals().sections,
+        leads: { state: "partial", failed_sources: ["mail"] },
+      },
+      leads: {
+        rows: [],
+        folded: {
+          count: 5,
+          entries: [
+            {
+              id: "c",
+              name: "Colleague",
+              score: 50,
+              lead_engagement: "colleague",
+            },
+            {
+              id: "a",
+              name: "Network contact",
+              score: 0,
+              lead_engagement: "networking",
+              assessment_reason: "Met at a conference.",
+            },
+            ...["One", "Two", "Three"].map((name) => ({
+              id: name,
+              name,
+              score: 15,
+            })),
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  const link = await screen.findByRole("link", { name: /Network contact/ });
+  expect(link).toHaveTextContent(en["daily.leads.reconnect"]);
+  expect(link).toHaveTextContent("Met at a conference.");
+  expect(screen.queryByText(en["daily.leads.revisit"])).toBeNull();
+  expect(
+    Array.from(
+      document.querySelectorAll("#home-leads .daily-lead-name"),
+      (node) => node.textContent,
+    ),
+  ).toEqual(["Network contact", "One", "Two"]);
+});
+
+it.each([15, 20])(
+  "reads the reason on hover and checks the saved total of %i",
+  async (score) => {
+    const user = userEvent.setup();
+    armHoverIntent();
+    const detail = vi.fn(() =>
+      jsonResponse({ id: "a", score, score_reason: "decision_maker_title" }),
+    );
+    stubApi({
+      "GET /home/deals": () =>
+        jsonResponse(
+          homeDeals([], [], {
+            leads: {
+              rows: [],
+              folded: {
+                count: 1,
+                entries: [{ id: "a", name: "Morgan", score: 15 }],
+              },
+            },
+          }),
+        ),
+      "GET /leads/a": detail,
+    });
+    renderHome();
+    const ring = await screen.findByRole("img", { name: /Potential 15/ });
+    expect(detail).not.toHaveBeenCalled();
+    await user.hover(ring);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      score === 15
+        ? "Potential 15/100 · Fit · Decision-maker title"
+        : "Potential 15/100 · Score details unavailable",
+    );
+  },
+);
