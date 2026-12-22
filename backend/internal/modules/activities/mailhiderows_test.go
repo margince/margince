@@ -26,10 +26,9 @@ import (
 // mailRowsScript hands back fixed rows, copying each value into the Scan targets.
 type mailRowsScript struct {
 	pgx.Rows
-	rows  [][]any
-	at    int
-	err   error
-	execs []string
+	rows [][]any
+	at   int
+	err  error
 }
 
 func (r *mailRowsScript) Next() bool { r.at++; return r.at <= len(r.rows) }
