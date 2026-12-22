@@ -114,8 +114,7 @@ func logMailResult(ctx context.Context, l capture.MailLease, start time.Time, st
 			cause = fmt.Sprintf("%T", err)
 		}
 	}
-	trace, _ := principal.CorrelationID(ctx)
-	slog.Log(ctx, level, "mail assessment", "correlation_id", trace, "cause", cause, "result", stop, "queue_seconds", start.Sub(l.Imported).Seconds(), "latency_ms", time.Since(start).Milliseconds())
+	slog.Log(ctx, level, "mail assessment", "cause", cause, "result", stop, "queue_seconds", start.Sub(l.Imported).Seconds(), "latency_ms", time.Since(start).Milliseconds())
 }
 
 func mailAccessDenied(err error) bool {
