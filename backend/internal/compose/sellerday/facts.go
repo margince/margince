@@ -190,7 +190,8 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, record *tim
 	}
 	fmt.Fprintf(&b, "; first reply pending %t; Home state %s", l.OwesReply, detail)
 	f := homereview.Fact{
-		ID: "lead:" + l.ID.String(), Kind: leadKind, Record: l.ID.String(), Owner: reviewOwner(l.OwnerID, reader),
+		HistoryOnly: state == "" && l.Historical(now),
+		ID:          "lead:" + l.ID.String(), Kind: leadKind, Record: l.ID.String(), Owner: reviewOwner(l.OwnerID, reader),
 		Due: reviewInstant(l.Deadline, loc), Obligation: needsReview && l.Source != string(provenance.RecordSourceWebform) && l.OwnerID != nil && *l.OwnerID == reader,
 		Summary: b.String(),
 	}

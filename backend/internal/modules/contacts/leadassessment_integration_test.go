@@ -86,7 +86,7 @@ func TestLeadAssessmentDormantFilterMatchesDetailAndHome(t *testing.T) {
 			}
 		}
 		return nil
-	})
+	}, nil)
 	home := e.assessmentHome(ctx, t, at)
 	if len(home) != 6 {
 		t.Fatalf("Home received %d leads", len(home))
@@ -399,5 +399,46 @@ func TestSharedThreadDoesNotStartAReplyClock(t *testing.T) {
 		if item.LastInboundAt != nil || item.LastOutboundAt != nil || item.OwesReply || (item.SharedEmailAt != nil) != tc.shared {
 			t.Errorf("%s %s: visible %t, shared %v, inbound %v, outbound %v, owes reply %t", tc.role, tc.subject, ok, item.SharedEmailAt, item.LastInboundAt, item.LastOutboundAt, item.OwesReply)
 		}
+	}
+}
+
+func TestPersonalLeadOrderFallsBackAndRejectsAChangedSequence(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	at := clocktest.Now(t).Truncate(time.Second)
+	ctx := e.assessmentReader(t, at)
+	first := e.assessmentLead(t, "first@example.test", "manual", at.Add(-time.Hour))
+	second := e.assessmentLead(t, "second@example.test", "manual", at)
+	in := ListLeadsInput{OwnerID: new(ids.From[ids.UserKind](e.user)), Limit: new(1)}
+	e.store.WithLeadReview(nil, func(ctx context.Context, tx pgx.Tx, _ ids.UUID, _ time.Time) ([]ids.UUID, error) {
+		_, err := tx.Exec(ctx, "SELECT 1/0")
+		return nil, err
+	})
+	page, more, err := e.store.ListLeads(ctx, in)
+	if err != nil || len(page) != 1 || !more.HasMore {
+		t.Fatalf("lost the page on a failed read: %+v %v", page, err)
+	}
+	order := []ids.UUID{second.UUID, first.UUID}
+	var unavailable error
+	e.store.WithLeadReview(nil, func(context.Context, pgx.Tx, ids.UUID, time.Time) ([]ids.UUID, error) { return order, unavailable })
+	fallback := in
+	fallback.Cursor = &more.NextCursor
+	rest, _, err := e.store.ListLeads(ctx, fallback)
+	if err != nil || len(rest) != 1 || page[0].Id == rest[0].Id {
+		t.Fatalf("fallback crossed orders: %+v %v", rest, err)
+	}
+	page, more, err = e.store.ListLeads(ctx, in)
+	if err != nil || len(page) != 1 || ids.UUID(page[0].Id) != second.UUID || !more.HasMore {
+		t.Fatalf("personal page: %+v %v", page, err)
+	}
+	in.Cursor = &more.NextCursor
+	unavailable = errors.New("order unavailable")
+	if _, _, err = e.store.ListLeads(ctx, in); !errors.Is(err, unavailable) {
+		t.Fatalf("transient failure: %v", err)
+	}
+	unavailable = nil
+	slices.Reverse(order)
+	if _, _, err = e.store.ListLeads(ctx, in); !errors.As(err, new(*storekit.MalformedCursorError)) {
+		t.Fatalf("changed order accepted: %v", err)
 	}
 }
