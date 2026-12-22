@@ -4,7 +4,7 @@
 import type { components } from "../api/schema";
 import { ReadOnlyValue } from "../design-system/readonlyvalue";
 import { formatNumber } from "../format/format";
-import { type Translator, useLocale, useT } from "../i18n";
+import { type Locale, type Translator, useLocale, useT } from "../i18n";
 import { unconfirmedReplyScore } from "../lib/leadassessment";
 import {
   isEngagementFactor,
@@ -46,6 +46,19 @@ function scoreReason(lead: Score, t: Translator) {
   return label;
 }
 
+/** The score with its band and reason, or nothing when this reader may not see it. */
+export function leadScoreText(lead: Score, t: Translator, locale: Locale) {
+  if (hideLeadScore(lead)) return undefined;
+  const band = leadBandOf(lead.score);
+  return [
+    `${t("lead.potential")} ${formatNumber(lead.score, locale)}/100`,
+    band && t(band.word),
+    scoreReason(lead, t),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function LeadScoreMark({
   lead,
   showReason,
@@ -57,16 +70,8 @@ export function LeadScoreMark({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  if (hideLeadScore(lead)) return null;
-  const score = formatNumber(lead.score, locale);
-  const band = leadBandOf(lead.score);
-  const label = [
-    `${t("lead.potential")} ${score}/100`,
-    band && t(band.word),
-    scoreReason(lead, t),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const label = leadScoreText(lead, t, locale);
+  if (!label) return null;
   return (
     <>
       <ReadOnlyValue reason={label} tabStop={tabStop}>
@@ -81,7 +86,7 @@ export function LeadScoreMark({
               strokeDasharray={`${lead.score} 100`}
             />
           </svg>
-          <span>{score}</span>
+          <span>{formatNumber(lead.score, locale)}</span>
         </span>
       </ReadOnlyValue>
       {showReason && <span role="status">{label}</span>}

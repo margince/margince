@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { PAGE } from "./daily.press.sheet";
+import { PAGE } from "./daily.press.pen";
 
 const encoder = new TextEncoder();
 

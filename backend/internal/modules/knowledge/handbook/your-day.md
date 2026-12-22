@@ -164,9 +164,9 @@ Margince writes the review on the Monday after the week, and then it is **Frozen
 - A day with no work, meetings, deals or leads shows "Your day is clear." with the time Margince checked and **Add task**. Home says so only when every source answered. An empty **Deals**, **Leads** or **Meetings** page says so, with **Add a deal** or **Add a lead** where you may add one.
 
 ### How do I get my Daily as a PDF?
-Press **Get newspaper PDF** at the foot of **Home** on **Today**. Press **Skip animation** to see the pages at once. When you turn down motion on your device, the pages show at once. Press **Download PDF** to save the file. **Print again** prints a new copy.
+Press **Get newspaper PDF** at the foot of **Home** on **Today**. The pages show at once when you press **Skip animation** or turn down motion on your device. Press **Download PDF** to save the file. **Print again** prints a new copy. The pages are pictures, so you cannot select their text. If printing fails, it says "The press stopped."
 
-The PDF is A4 and holds your next steps, today's meetings, your deals and leads due today, marked "Personal copy". An amount you may not see is never printed. The pages are pictures, so you cannot select their text. If printing fails, it says "The press stopped."
+The PDF is A4 and marked "Personal copy". The first page holds your week, your newest milestone, what to do first and the start of your main lists. The next pages hold every section of **Home** in full. A long list takes as many pages as it needs, and a section with nothing in it is left out. A section Margince could not read says "Not read for this edition." It never prints an amount you may not see, or the single invoices behind **Customer payments**.
 
 ### What comes first on Today?
 A customer who waits for your reply, and a reply deadline that comes close, come first on Today and in the Worklist.

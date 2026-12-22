@@ -102,28 +102,31 @@ function DealCompany({ row }: Readonly<{ row: HomeDealRow }>) {
   );
 }
 
+/** The expected close date, and whether it has passed on the company's clock. */
+export function closeDateText(
+  row: HomeDealRow,
+  words: RowWords,
+  companyZone: string,
+): string | undefined {
+  const close = row.expected_close_date;
+  if (!close) return undefined;
+  return words.t(
+    !row.expected_close_past
+      ? "daily.deals.close"
+      : readersOwn(row)
+        ? "daily.deals.past"
+        : "daily.deals.pastOwner",
+    { date: formatDate(close, words.locale, companyZone) },
+  );
+}
+
 function CloseDate({
   row,
   words,
 }: Readonly<{ row: HomeDealRow; words: RowWords }>) {
-  const companyZone = useCompanyZone();
-  const close = row.expected_close_date;
-  if (!close) return null;
-  const past = row.expected_close_past;
-  return (
-    <span data-urgent={past || undefined}>
-      {words.t(
-        !past
-          ? "daily.deals.close"
-          : readersOwn(row)
-            ? "daily.deals.past"
-            : "daily.deals.pastOwner",
-        {
-          date: formatDate(close, words.locale, companyZone),
-        },
-      )}
-    </span>
-  );
+  const text = closeDateText(row, words, useCompanyZone());
+  if (!text) return null;
+  return <span data-urgent={row.expected_close_past || undefined}>{text}</span>;
 }
 
 /** The row's deadline and the control that opens what the face leaves out. */
@@ -303,7 +306,7 @@ function useRowKit(
   };
 }
 
-function pipelineGroups(data: HomeDeals | undefined) {
+export function pipelineGroups(data: HomeDeals | undefined) {
   const { mine, others } = dealGroups(data?.deals ?? []);
   const review = data?.review;
   const active =

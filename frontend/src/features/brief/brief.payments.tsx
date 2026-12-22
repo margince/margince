@@ -28,7 +28,7 @@ import {
   formatMoney,
   formatNumber,
 } from "../../format/format";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import { companyTabRoute } from "../../lib/companytab";
 import { financeProvenance } from "../../lib/financeprovenance";
 import { problemCodeOf } from "../../lib/problem";
@@ -54,13 +54,13 @@ const SHOWN_STATES: ReadonlySet<string> = new Set([
   "syncing",
 ]);
 
-function proven(summary: Payments): boolean {
+export function proven(summary: Payments): boolean {
   return PROVEN_STATES.has(summary.state) && Boolean(summary.last_synced_at);
 }
 
 // `invoice_count` covers the long overdue group too; both are read so a
 // zero is claimed only when neither counter has an invoice.
-function nothingOverdue(summary: Payments): boolean {
+export function nothingOverdue(summary: Payments): boolean {
   return (
     summary.invoice_count === 0 &&
     (summary.long_overdue?.invoice_count ?? 0) === 0
@@ -71,20 +71,28 @@ export function CustomerPaymentsCard({
   enabled = true,
 }: Readonly<{ enabled?: boolean }>) {
   const payments = useCustomerPayments(enabled);
-  const { query, allowed, latest: summary } = payments;
+  const shown = enabled ? shownPayments(payments) : undefined;
+  return shown ? <PaymentsCard payments={payments} {...shown} /> : null;
+}
+
+/** The payments Home shows, and whether the last read failed; undefined while it says nothing of them. */
+export function shownPayments({
+  query,
+  allowed,
+  latest: summary,
+}: PaymentsRead): { summary: Payments; failed: boolean } | undefined {
   if (
-    !enabled ||
     !allowed ||
     !summary ||
+    summary.state === "no_connection" ||
     problemCodeOf(query.error) === "permission_denied"
   )
-    return null;
-  if (summary.state === "no_connection") return null;
+    return undefined;
   // A failed "Load more" keeps the pages already read, so only a failed first
   // read or refetch takes the card and its drawer down.
   const failed = query.isError && !query.isFetchNextPageError;
-  if (!failed && quietOnHome(summary)) return null;
-  return <PaymentsCard payments={payments} summary={summary} failed={failed} />;
+  if (!failed && quietOnHome(summary)) return undefined;
+  return { summary, failed };
 }
 
 function PaymentsCard({
@@ -194,7 +202,7 @@ function InvoiceGroups({
   );
 }
 
-function syncedLine(
+export function syncedLine(
   summary: Payments,
   t: ReturnType<typeof useT>,
   locale: ReturnType<typeof useLocale>["locale"],
@@ -347,14 +355,21 @@ function PaymentState({
         </Button>
       }
     >
-      {t(
-        summary.state === "stale"
-          ? "payments.stale"
-          : summary.last_synced_at
-            ? "payments.syncFailed"
-            : "payments.syncUnavailable",
-      )}
+      {paymentsCaveat(summary, t)}
     </Callout>
+  );
+}
+
+/** Why the figures may be wrong or missing; undefined for a current sync. */
+export function paymentsCaveat(
+  summary: Payments,
+  t: Translator,
+): string | undefined {
+  if (summary.state === "syncing") return t("finance.syncing");
+  if (summary.state === "stale") return t("payments.stale");
+  if (summary.state !== "error") return undefined;
+  return t(
+    summary.last_synced_at ? "payments.syncFailed" : "payments.syncUnavailable",
   );
 }
 

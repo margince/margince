@@ -16,6 +16,9 @@ export type Tone =
   | "leaf"
   | "hatch";
 
+/** The one transform that moves a shape: it mirrors it about the plate's middle. */
+export const MIRRORED = "translate(170 0) scale(-1 1)";
+
 export type Shape = Readonly<{
   d?: string;
   rect?: readonly number[];
@@ -25,7 +28,7 @@ export type Shape = Readonly<{
   width?: number;
   join?: boolean;
   opacity?: number;
-  transform?: string;
+  transform?: typeof MIRRORED;
 }>;
 
 export type Scene =
@@ -38,6 +41,29 @@ export type Scene =
   | "bridge"
   | "arch"
   | "cup";
+
+/** A plate's own units. */
+export const PLATE = { width: 170, height: 110 } as const;
+
+/** Where the morning sun stands behind each scene. */
+export const SUN: Record<Scene, number> = {
+  advance: 70,
+  funicular: 47,
+  viaduct: 99,
+  flight: 86,
+  beacon: 66,
+  post: 86,
+  bridge: 86,
+  arch: 85,
+  cup: 86,
+};
+
+/** How many rays the sun has; they fan over its upper half, 8 degrees apart. */
+export const RAYS = 23;
+
+/** The two four-pointed stars in every plate's sky. */
+export const STARS =
+  "M23 8q0 11 9 11-9 0-9 11 0-11-9-11 9 0 9-11m118 13q0 8 7 8-7 0-7 8 0-8-7-8 7 0 7-8";
 
 export const SCENES: Record<Scene, readonly Shape[]> = {
   advance: [
@@ -361,23 +387,21 @@ export const SCENES: Record<Scene, readonly Shape[]> = {
       d: "M52 89Q20 80 17 41",
       stroke: "deep",
       width: 2,
-      transform: "translate(0 0) scale(1 1)",
     },
     {
       d: "M18 56Q6 52 8 34q11 7 10 22m4 13Q8 66 5 51q16 4 17 18m11 12Q16 82 11 69q16-1 22 12m14 7Q30 95 23 85q12-5 24 3M20 63q-1-16 9-20 1 11-9 20m8 11q-3-15 6-18 4 10-6 18m14 11q-10-13-3-21 9 6 3 21m13 4q-11-9-8-17 12 6 8 17",
       fill: "deep",
-      transform: "translate(0 0) scale(1 1)",
     },
     {
       d: "M52 89Q20 80 17 41",
       stroke: "deep",
       width: 2,
-      transform: "translate(170 0) scale(-1 1)",
+      transform: MIRRORED,
     },
     {
       d: "M18 56Q6 52 8 34q11 7 10 22m4 13Q8 66 5 51q16 4 17 18m11 12Q16 82 11 69q16-1 22 12m14 7Q30 95 23 85q12-5 24 3M20 63q-1-16 9-20 1 11-9 20m8 11q-3-15 6-18 4 10-6 18m14 11q-10-13-3-21 9 6 3 21m13 4q-11-9-8-17 12 6 8 17",
       fill: "deep",
-      transform: "translate(170 0) scale(-1 1)",
+      transform: MIRRORED,
     },
     { d: "M16 94h138m-103 5h68", stroke: "ink", width: 2 },
   ],

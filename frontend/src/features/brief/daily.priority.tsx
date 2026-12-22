@@ -11,7 +11,13 @@ import { Heading } from "../../design-system/heading";
 import { formatNumber } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
 import { useNow } from "../../format/now";
-import { type Translator, useLocale, usePlural, useT } from "../../i18n";
+import {
+  type Locale,
+  type Translator,
+  useLocale,
+  usePlural,
+  useT,
+} from "../../i18n";
 import {
   amountOf,
   dealHref,
@@ -276,6 +282,25 @@ function QuietLead({
   );
 }
 
+/** What the advice stands on, in words; nothing for a whole, current review. */
+export function adviceNotes(
+  advice: DailyAdvice,
+  staleAsOf: string | undefined,
+  t: Translator,
+  locale: Locale,
+  zone: string,
+): string[] {
+  if (advice.state !== "reviewed") return [];
+  return [
+    advice.previous &&
+      t("homeReview.previous", {
+        when: formatDateTime(advice.previous, locale, zone),
+      }),
+    advice.partial && t("homeReview.partial"),
+    advice.stale && staleAsOf && t("state.staleAsOf", { when: staleAsOf }),
+  ].filter((note): note is string => !!note);
+}
+
 /** What the advice stands on: a review being redone, a partial one, or an old answer. */
 function AdviceNote({
   advice,
@@ -291,19 +316,7 @@ function AdviceNote({
   const { locale } = useLocale();
   const zone = useViewerZone();
   if (advice.state === "none") return null;
-  const notes =
-    advice.state !== "reviewed"
-      ? []
-      : [
-          advice.previous &&
-            t("homeReview.previous", {
-              when: formatDateTime(advice.previous, locale, zone),
-            }),
-          advice.partial && t("homeReview.partial"),
-          advice.stale &&
-            staleAsOf &&
-            t("state.staleAsOf", { when: staleAsOf }),
-        ].filter(Boolean);
+  const notes = adviceNotes(advice, staleAsOf, t, locale, zone);
   if (led && notes.length === 0) return null;
   return (
     <p className="daily-front-note">

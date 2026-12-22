@@ -102,6 +102,14 @@ export const companyZoneSites: { file: string; why: string }[] = [
     file: "features/brief/daily.deals.tsx",
     why: "The expected close date is a calendar day on the deal. It passes at midnight in the company zone for all readers.",
   },
+  {
+    file: "features/brief/daily.entry.tsx",
+    why: "A row of Up next or the lead can carry a date-only task or an expected close date, and both turn at midnight in the company zone.",
+  },
+  {
+    file: "features/brief/daily.press.tsx",
+    why: "The printed Daily carries the same due days and close dates as the screen, which turn at midnight in the company zone.",
+  },
   { file: "features/brief/brief.plan.tsx", why: SERVER_WEEK },
   { file: "features/brief/brief.teamweekly.tsx", why: SERVER_WEEK },
   { file: "features/brief/brief.weekly.deals.tsx", why: SERVER_WEEK },

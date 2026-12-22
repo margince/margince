@@ -15,7 +15,14 @@ import {
   identifierNumber,
 } from "../../format/format";
 import { useNow } from "../../format/now";
-import { useLocale, usePlural, useT } from "../../i18n";
+import {
+  type Locale,
+  type PluralTranslator,
+  type Translator,
+  useLocale,
+  usePlural,
+  useT,
+} from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
 import { valueFor } from "../../lib/labelfor";
 import {
@@ -29,7 +36,7 @@ import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
-import { entrySentence } from "./daily.model";
+import { entrySentence, type Said } from "./daily.model";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { FoldedLine, WaitingLines } from "./home.leads";
@@ -122,30 +129,35 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
   );
 }
 
+/** Every open lead Home counts, said only beside dormant ones that share the list. */
+export function openLeadsText(
+  leads: HomeDeals["leads"],
+  plural: PluralTranslator,
+  locale: Locale,
+): string | undefined {
+  const active =
+    leads.rows.length +
+    (leads.folded?.count ?? 0) +
+    (leads.waiting?.length ?? 0);
+  if (!leads.dormant_count || active === 0) return undefined;
+  const open = leads.dormant_count + active;
+  return plural("home.leads.open", open, { count: formatNumber(open, locale) });
+}
+
 /** Leads parked as dormant stay one press away, as on the classic Home. */
 function DormantLine({ leads }: Readonly<{ leads?: HomeDeals["leads"] }>) {
   const count = leads?.dormant_count ?? 0;
-  const active =
-    (leads?.rows.length ?? 0) +
-    (leads?.folded?.count ?? 0) +
-    (leads?.waiting?.length ?? 0);
   const plural = usePlural();
   const { locale } = useLocale();
   const viewer = useViewerId(count > 0);
-  if (count === 0) return null;
+  if (!leads || count === 0) return null;
+  const open = openLeadsText(leads, plural, locale);
   const text = plural("home.leads.dormant", count, {
     count: formatNumber(count, locale),
   });
   return (
     <p className="daily-foot">
-      {active > 0 && (
-        <>
-          {plural("home.leads.open", count + active, {
-            count: formatNumber(count + active, locale),
-          })}{" "}
-          ·{" "}
-        </>
-      )}
+      {open && `${open} · `}
       {viewer ? (
         <AppLink
           href={`${routeHash({ screen: "leads" })}?${new URLSearchParams({ owner_id: viewer, status: "dormant" })}`}
@@ -163,7 +175,8 @@ type Fold = NonNullable<HomeDeals["leads"]["folded"]>;
 
 type Prospects = NonNullable<HomeDeals["leads"]["prospects"]>;
 
-function quietCards(
+/** The leads that owe nothing today: all of them in full, else the first few on a quiet day. */
+export function quietCards(
   folded: Fold | undefined,
   prospects: Prospects,
   full: boolean,
@@ -181,41 +194,57 @@ const previewLabels = {
   inquiry: "daily.leads.inquiry",
 } as const;
 
-function QuietLeadLabel({
-  row,
-  assessment,
-}: Readonly<{
-  row: Prospects[number];
-  assessment: ReturnType<typeof leadAssessment>;
-}>) {
-  const t = useT();
-  const zone = useViewerZone();
-  const { locale } = useLocale();
+/** True for a lead the server picked as worth another look, with its reason. */
+export const worthRevisit = (prospects: Prospects, id: string) =>
+  prospects.some((p) => p.id === id && p.assessment_reason?.trim());
 
-  const shared = row.shared_email_at;
+/** The word over a lead with no action due: how it reached the reader, or its assessment. */
+export function quietLeadLabel(
+  row: Prospects[number],
+  t: Translator,
+  locale: Locale,
+  zone: string,
+): string | undefined {
+  const assessment = leadAssessment(row, t);
   if (
     !row.preview &&
     assessment?.wordKey === "lead.engagement.networking" &&
     row.assessment_reason?.trim()
   )
     return t("daily.leads.reconnect");
-  return shared
-    ? t("daily.leads.shared", {
-        date: activityDay(
-          shared,
-          row.shared_email_precision ?? "instant",
-          locale,
-          zone,
-          formatDayMonth,
-        ),
+  if (row.shared_email_at)
+    return t("daily.leads.shared", {
+      date: activityDay(
+        row.shared_email_at,
+        row.shared_email_precision ?? "instant",
+        locale,
+        zone,
+        formatDayMonth,
+      ),
+    });
+  if (!missingAssessment(row)) return assessment?.word;
+  return row.activity_year
+    ? t("daily.leads.lastActivity", {
+        year: identifierNumber(row.activity_year),
       })
-    : missingAssessment(row)
-      ? row.activity_year
-        ? t("daily.leads.lastActivity", {
-            year: identifierNumber(row.activity_year),
-          })
-        : t("lead.assessment.review")
-      : assessment?.word;
+    : t("lead.assessment.review");
+}
+
+/** Why such a lead is listed or what to check next, and whether Margince wrote it. */
+export function quietLeadSay(row: Prospects[number], t: Translator): Said {
+  const driver = leadAssessment(row, t)?.driver;
+  const reason = row.assessment_reason?.trim();
+  if (reason) return { text: driver ?? reason, voice: true };
+  if (row.shared_email_at)
+    return { text: t("daily.leads.recipient"), voice: false };
+  const basis =
+    row.preview_basis && row.preview_basis !== "shared"
+      ? valueFor(previewLabels, row.preview_basis, undefined)
+      : undefined;
+  return {
+    text: basis ? t(basis) : (driver ?? t("lead.assessment.reviewWhy")),
+    voice: false,
+  };
 }
 
 function QuietLeadCard({
@@ -223,21 +252,10 @@ function QuietLeadCard({
   prospect = false,
 }: Readonly<{ row: Prospects[number]; prospect?: boolean }>) {
   const t = useT();
-  const assessment = leadAssessment(row, t);
+  const { locale } = useLocale();
+  const zone = useViewerZone();
   const score = useHomeLeadScore(row, isLeadNotice(row));
-  const shared = row.shared_email_at;
-  const basis =
-    row.preview_basis && row.preview_basis !== "shared"
-      ? valueFor(previewLabels, row.preview_basis, undefined)
-      : undefined;
-  const reason = row.assessment_reason?.trim();
-  const explanation = reason
-    ? (assessment?.driver ?? reason)
-    : shared
-      ? t("daily.leads.recipient")
-      : basis
-        ? t(basis)
-        : (assessment?.driver ?? t("lead.assessment.reviewWhy"));
+  const said = quietLeadSay(row, t);
 
   return (
     <li>
@@ -245,15 +263,13 @@ function QuietLeadCard({
         href={leadHref(row)}
         {...score.focusProps}
         className="daily-lead-card"
-        data-tone={assessment?.tone}
+        data-tone={leadAssessment(row, t)?.tone}
       >
         <span className="daily-lead-card-top">
           <span className="daily-lead-state">
-            {prospect ? (
-              t("daily.leads.revisit")
-            ) : (
-              <QuietLeadLabel row={row} assessment={assessment} />
-            )}
+            {prospect
+              ? t("daily.leads.revisit")
+              : quietLeadLabel(row, t, locale, zone)}
           </span>
           {score.mark}
         </span>
@@ -264,8 +280,8 @@ function QuietLeadCard({
             {[row.title, row.company].filter(Boolean).join(" · ")}
           </span>
         )}
-        <span className={reason ? "daily-lead-say t-voice" : "daily-lead-say"}>
-          {explanation}
+        <span className={`daily-lead-say${said.voice ? " t-voice" : ""}`}>
+          {said.text}
         </span>
       </AppLink>
     </li>
@@ -305,9 +321,7 @@ function QuietLeads({
           <QuietLeadCard
             key={row.id}
             row={row}
-            prospect={prospects.some(
-              (p) => p.id === row.id && p.assessment_reason?.trim(),
-            )}
+            prospect={worthRevisit(prospects, row.id)}
           />
         ))}
       </ul>

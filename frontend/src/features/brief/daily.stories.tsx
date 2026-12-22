@@ -8,14 +8,22 @@ import type { HomeDeals } from "../../lib/homedeals";
 import {
   dailyDay,
   dailyQuiet,
+  dailyReviewed,
   dailyUnreviewed,
 } from "../../testing/daily.fixtures";
 import { meeting } from "../../testing/meetingfixture";
+import {
+  pressCalendar,
+  pressDone,
+  pressLongDay,
+  pressPayments,
+} from "../../testing/press.fixtures";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
+  stubWithSession,
 } from "../../testing/story-utils";
 import { NewTask } from "./brief.newtask";
 import { DailyEdition } from "./daily";
@@ -358,32 +366,57 @@ export const ClearWithArtwork: Story = {
     </div>
   ),
 };
+/** Every section Home shows on this day, with the reads it makes beside its main answer. */
 export const PrintEdition: Story = {
+  args: { day: dailyReviewed },
+  beforeEach: ({ args }) => {
+    stubWithSession(
+      {
+        "GET /home/deals": () => jsonResponse(args.day),
+        "GET /home/done": () => jsonResponse(pressDone),
+        "GET /finance/customer-payments": () => jsonResponse(pressPayments),
+        "GET /activities": (_, url) =>
+          jsonResponse(
+            pressCalendar(
+              url.searchParams.get("occurred_after") ?? args.day.as_of,
+            ),
+          ),
+      },
+      { deal: ["read", "update"], company: ["read"], finance: ["read"] },
+    );
+  },
   render: ({ day }) => (
     <DailyPress data={day} firstName="Sam" stale={false} onClose={() => {}} />
   ),
 };
-
-// The review also weighed three deals, so they follow the lead as Up next.
-const reviewedDay: HomeDeals = {
-  ...dailyDay,
-  review: dailyDay.review && {
-    ...dailyDay.review,
-    decisions: [
-      ...dailyDay.review.decisions,
-      ...dailyDay.deals.slice(1, 4).map((row) => ({
-        obligation: `deal:${row.id}`,
-        action: "act" as const,
-        why: row.sentence?.text ?? row.name,
-      })),
-    ],
-  },
+export const PrintEditionDark: Story = {
+  ...PrintEdition,
+  globals: { theme: "dark" },
+};
+/** The longest words of the three catalogs, in the same columns. */
+export const PrintEditionGerman: Story = {
+  ...PrintEdition,
+  render: ({ day }) => (
+    <StoryProviders locale="de">
+      <DailyPress data={day} firstName="Sam" stale={false} onClose={() => {}} />
+    </StoryProviders>
+  ),
+};
+/** Every list runs past its page: the edition grows by as many pages as it takes. */
+export const PrintLongDay: Story = {
+  ...PrintEdition,
+  args: { day: pressLongDay },
+};
+/** The main answer only: no calendar entries, no changes, no payments. */
+export const PrintClearDay: Story = {
+  args: { day: dailyQuiet },
+  render: PrintEdition.render,
 };
 
 /** The review's other recommendations, after the one the lead names. */
 export const UpNextList: Story = {
   render: () => {
-    const { advice } = dailyFront(reviewedDay, queue);
+    const { advice } = dailyFront(dailyReviewed, queue);
     return (
       <div className="daily">
         {advice.state === "reviewed" && <UpNext recs={advice.upNext} />}
@@ -409,7 +442,7 @@ export const UpNextFolded: Story = {
     await waitFor(() => expect(shown()).toBe(rows.length));
   },
   render: () => {
-    const { advice } = dailyFront(reviewedDay, queue);
+    const { advice } = dailyFront(dailyReviewed, queue);
     const recs = advice.state === "reviewed" ? advice.upNext : [];
     const twice = [
       ...recs,
