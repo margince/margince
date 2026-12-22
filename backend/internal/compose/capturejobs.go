@@ -46,14 +46,16 @@ func (w *captureClassifyWorker) classifyWorkspace(ctx context.Context, workspace
 		Type: principal.PrincipalSystem, ID: "system:capture_classify",
 		Permissions: principal.Permissions{RowScope: principal.RowScopeAll},
 	})
-	if err := w.classifier.RunWorkspace(wsCtx, 0); err != nil {
-		return err
+	shared := w.classifier.RunWorkspace(wsCtx, 0)
+	if wsCtx.Err() != nil {
+		return errors.Join(shared, wsCtx.Err())
 	}
 	var owner completer
 	if capture.ModelAssessmentEnabled(wsCtx) {
 		owner = w.assessment
 	}
-	return drainOwnerMail(wsCtx, InstallationDB(w.pool), owner, capture.MailPressure)
+	private := drainOwnerMail(wsCtx, InstallationDB(w.pool), owner, capture.MailPressure)
+	return errors.Join(shared, private)
 }
 
 // CaptureEnrichArgs runs one signature-enrich pass (ADR-0063; §2.9).

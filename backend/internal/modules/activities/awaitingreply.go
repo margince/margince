@@ -411,7 +411,7 @@ func awaitingNeedSQL() string {
 	                WHERE sent.activity_id = c.id AND sent.contact_id IS NOT NULL OFFSET 0) sent
 	         GROUP BY 1) recipient
 	   CROSS JOIN LATERAL ` + contactLinksSQL("recipient.contact_id", "heard") + `
-	   JOIN activity later ON later.id = heard.activity_id AND later.restricted_at IS NULL
+	   JOIN activity later ON later.id = heard.activity_id AND later.restricted_at IS NULL AND later.hidden_at IS NULL
 	    AND later.occurred_at >= recipient.since -- occurred_at raw: the statement's own after-the-mail order, which this set may not narrow
 `
 }
@@ -476,7 +476,7 @@ var awaitingRepliesSQL = `
 // names a relation with an activity's id, thread_key, kind and channel_provider.
 func threadNeedSQL(candidates string) string {
 	return `SELECT c.id FROM ` + candidates + ` c
-	 UNION SELECT t.id FROM ` + candidates + ` c JOIN activity t ON ` + correspondence.ThreadSQL("t", "c") + ` AND t.restricted_at IS NULL`
+	 UNION SELECT t.id FROM ` + candidates + ` c JOIN activity t ON ` + correspondence.ThreadSQL("t", "c") + ` AND t.restricted_at IS NULL AND t.hidden_at IS NULL`
 }
 
 // promiseKeptSQL is true when the reader completed a task derived from the
@@ -484,6 +484,6 @@ func threadNeedSQL(candidates string) string {
 // on the worklist, so completing it completes the reminder too.
 func promiseKeptSQL(reader string) string {
 	derived := `SELECT 1 FROM activity promise
-	    WHERE promise.restricted_at IS NULL AND promise.source_activity_id = a.id AND promise.kind = 'task' AND ` + readersPromiseSQL("promise", reader)
+	    WHERE promise.restricted_at IS NULL AND promise.hidden_at IS NULL AND promise.source_activity_id = a.id AND promise.kind = 'task' AND ` + readersPromiseSQL("promise", reader)
 	return `(EXISTS (` + derived + ` AND promise.is_done) AND NOT EXISTS (` + derived + ` AND NOT promise.is_done))`
 }

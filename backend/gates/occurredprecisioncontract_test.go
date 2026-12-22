@@ -68,6 +68,8 @@ var precisionlessTimes = gatekit.Waive(map[string]string{
 	"api/crm.yaml MessengerAttempt.retry_at":                              "earliest retry instant from provider backoff, never a source activity time",
 	"api/crm.yaml GoogleDirectoryStatus.last_checked_at":                  "when the newest Google directory check ran, a server instant and not an activity time",
 	"api/crm.yaml CustomerPayments.last_synced_at":                        "when the accounting import finished; always an instant, never an activity date",
+	"api/crm.yaml MailHideThread.last_at":                                 "the newest email in a mail thread, which a connector dates to the second; a day entry is never an email",
+	"api/crm.yaml MailHideThread.hidden_at":                               "when a colleague hid the thread, a server instant and not an activity time",
 	"api/crm.yaml LicenseTrial.ends_at":                                   "when an unlicensed installation's trial ends, a server instant derived from the workspace's creation, not an activity time",
 	"api/crm.yaml EmailCalendarChange.ends_at":                            "a meeting's end, read with the same starts_precision: an all-day meeting's end is a date as its start is",
 	"api/crm.yaml EmailCalendarBefore.ends_at":                            "the earlier send's end, read with the same starts_precision as EmailCalendarChange.ends_at",

@@ -73,7 +73,7 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 			(a.kind = 'meeting' AND a.captured_by = '`+publicBookingActor+`'), a.created_at,
 			(a.kind IN ('email', 'message') AND COALESCE(a.direction, '') = 'inbound'
 			  AND EXISTS (SELECT 1 FROM activity o WHERE `+answersOurMailSQL("a", "o")+`))
-		FROM activity a WHERE a.id = ANY($1) AND `+activityLive+` AND `+auth.ActivityAvailableClause("a"), activityIDs)
+		FROM activity a WHERE a.id = ANY($1) AND `+activityLive+` AND `+auth.ActivityReadableClause("a"), activityIDs)
 	if err != nil {
 		return nil, fmt.Errorf("read the outline of the activities a row cites: %w", err)
 	}

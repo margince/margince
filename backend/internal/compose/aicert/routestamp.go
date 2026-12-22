@@ -116,7 +116,7 @@ func chainRequests(ctx context.Context, rc aitasks.RouteCase) ([]string, error) 
 		}
 		requests = append(requests, pass.requests...)
 		if err == nil {
-			requests = append(requests, "stored "+run.Outcome.Result+" "+run.Outcome.Detail)
+			requests = append(requests, fmt.Sprintf("stored %+v", run.Outcome))
 		}
 	}
 	return requests, nil

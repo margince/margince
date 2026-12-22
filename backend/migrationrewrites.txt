@@ -450,3 +450,5 @@
 1797772580_mail_queue_lifecycle.down.sql | *, public.capture_import | The downgrade locks out writers and refuses more than 128 waiting imports before returning them to the timer.
 1797829174_the_premium_decision_tier_starts_as_the_default.up.sql | setting | one row, the stored ai.routing binding, and only where it binds a decision model and names no Premium one
 1797829174_the_premium_decision_tier_starts_as_the_default.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1797829181_hidden_mail_leaves_the_team_and_the_ai.up.sql | * | adds two nullable columns with no default and swaps two trigger definitions, and rewrites no row
+1797829181_hidden_mail_leaves_the_team_and_the_ai.down.sql | * | drops two nullable columns and swaps two trigger definitions back, and rewrites no row

@@ -59,9 +59,20 @@ func (s *Sink) WithThreadJoin(j ThreadJoiner) *Sink {
 	return &c
 }
 
-// joinThread joins keys only when this seat claims every message under them.
-// Import provenance must be written first, including on replays and takeovers.
+// joinThread joins the thread, then hides the message if that thread is hidden.
+// Every capture path ends here, so none can commit a visible reply.
 func (s *Sink) joinThread(
+	ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, created bool,
+) error {
+	if err := s.joinThreadKeys(ctx, tx, id, rec, created); err != nil {
+		return err
+	}
+	return inheritHiddenThread(ctx, tx, id)
+}
+
+// joinThreadKeys joins keys only when this seat claims every message under them.
+// Import provenance must be written first, including on replays and takeovers.
+func (s *Sink) joinThreadKeys(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, created bool,
 ) error {
 	if !s.threadJoin.complete() || rec.NaturalKey.SourceSystem != connector.EmailSourceSystem {
