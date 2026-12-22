@@ -150,7 +150,7 @@ func OwnerQuestion(current string) string {
 }
 
 func hasReviewRequest(text string) bool {
-	for _, sentence := range sentenceEnd.Split(text, -1) {
+	for _, sentence := range sentenceEnd.Split(strings.ReplaceAll(text, "\n", " "), -1) {
 		if requestReview.MatchString(sentence) && !conditionalAsk.MatchString(sentence) {
 			return true
 		}

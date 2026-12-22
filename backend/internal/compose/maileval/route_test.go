@@ -256,6 +256,7 @@ func TestRequestNeedsAnIndependentReview(t *testing.T) {
 		want       bool
 	}{
 		{"direct", "Please review the attached draft.", true},
+		{"direct", "If you have time,\nplease review the draft.", false},
 		{"direct", "Xem giúp bản mới.", true},
 		{"multiple", "Can we reschedule the call to Friday?", true},
 		{"multiple", "Anna, can you change the logo?", false},
@@ -353,5 +354,24 @@ func TestRestrictedOperationalMail(t *testing.T) {
 		if (r.Protection == labelYes) != tc.want {
 			t.Errorf("%s: %+v", tc.subject, r)
 		}
+	}
+}
+
+func TestGroupChoiceDoesNotUseAnUncitedReplayVote(t *testing.T) {
+	e := OwnerEvidence{Readable: true, Direction: labelInbound, Role: "multiple", Flags: Signals{"groupChoice": true}}
+	got, err := replayOwnerMail(e, routingOptions{checkFirst: true}, func(stage OwnerStage) (OwnerVote, error) {
+		switch stage {
+		case DecisionStage:
+			return OwnerVote{Work: "no", Protection: "no", Action: labelYes}, nil
+		case CheckStage:
+			return OwnerVote{Work: labelYes, Protection: "no", Action: labelYes, Check: &OwnerCheck{Action: .5, Protection: .95, Absent: .5}}, nil
+		case ReviewStage:
+			return OwnerVote{Work: labelYes, Protection: "no", Action: "no"}, nil
+		default:
+			return OwnerVote{}, errors.New("unexpected stage")
+		}
+	})
+	if err != nil || got.ActionCandidate != "no" {
+		t.Fatalf("uncited group vote: %+v %v", got, err)
 	}
 }
