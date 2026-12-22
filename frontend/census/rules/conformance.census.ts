@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // The source-wide design gates: four type families (Outfit, Geist, Geist
-// Mono, and Geist Serif for the sentences Margince wrote), and every colour from a token. Copy comes from the i18n catalogs, no
-// emoji, and one spelling each for the button and the card.
+// Mono, and Aleo for the sentences Margince wrote), and every colour from a
+// token. Copy comes from the i18n catalogs, no emoji, and one spelling each for
+// the button and the card.
 
 import ts from "typescript";
 import { parseSource } from "../../scripts/lib/source-tree";
@@ -15,11 +16,9 @@ const allowedFamilies = new Set([
   "Be Vietnam Pro",
   "Geist",
   "Geist Mono",
-  // The serif for Margince's own sentences (decision D5 of #14855). Geist
-  // Serif has Latin and Vietnamese letters, so it needs no switch for
-  // Vietnamese; Newsreader draws the Latin Extended letters it lacks.
-  "Geist Serif",
-  "Newsreader",
+  // The serif for Margince's own sentences (decision D5 of #14855). Aleo has
+  // Latin and Vietnamese letters, so it needs no switch for Vietnamese.
+  "Aleo",
   // Stack fallbacks named in the token definitions.
   "system-ui",
   "sans-serif",
@@ -317,7 +316,7 @@ export const rule: CensusRule = {
   ],
   visit: conformanceFindings,
   advice:
-    "Type families are Outfit, Geist, Geist Mono and Geist Serif. Colours read a token; " +
+    "Type families are Outfit, Geist, Geist Mono and Aleo. Colours read a token; " +
     "literal colours live only in tokens.css. Copy comes from the i18n " +
     "catalogs. No emoji: use a lucide or Material glyph. Buttons render " +
     "through Button and cards through Card.",

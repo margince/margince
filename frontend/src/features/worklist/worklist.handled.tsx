@@ -58,6 +58,7 @@ import { ReceiptsMore } from "./receiptsmore";
 import { AFTER_THE_DAY } from "./worklist.layout";
 import { type Receipt, useHandledForYou } from "./worklist.queries";
 import { ReceiptNote } from "./worklist.receiptnote";
+import "./worklist.handled.css";
 
 /** The id a link to the Change history panel lands on. */
 export const CHANGE_HISTORY_ID = "worklist-change-history";
@@ -161,7 +162,7 @@ export function HandledForYouPanel() {
                     key: "summary",
                     header: t("worklist.handled.what"),
                     render: (row: Receipt) => (
-                      <>
+                      <div className="worklist-handled-what">
                         {row.subject?.type === "deal" ? (
                           <Voice inline>
                             {receiptSummary(row, t, locale, readerZone)}
@@ -177,7 +178,7 @@ export function HandledForYouPanel() {
                           </p>
                         )}
                         <ReceiptDetail receipt={row} />
-                      </>
+                      </div>
                     ),
                   },
                   {

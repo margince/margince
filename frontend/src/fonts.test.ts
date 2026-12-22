@@ -50,13 +50,9 @@ const own = faces(declared, (src) => {
   return url;
 });
 
-// Geist Serif draws one weight, and its bold face is that same file. Newsreader
-// fills only the Latin Extended letters Geist Serif has no glyph for.
+// The serif loads one weight, and its bold faces are those same files.
 const DRAWN_WEIGHT: Readonly<Record<string, string>> = {
-  "Geist Serif": "400",
-};
-const FALLBACK_SUBSETS: Readonly<Record<string, readonly string[]>> = {
-  newsreader: ["latin-ext"],
+  Aleo: "400",
 };
 
 it("declares every subset of each face it loads, as its @fontsource package does", () => {
@@ -69,9 +65,7 @@ it("declares every subset of each face it loads, as its @fontsource package does
     ).values(),
   ];
   const loaded = new Set(
-    drawn.map(
-      (face) => `${PACKAGED_FILE.exec(face.file)?.[1]}/${face.weight}`,
-    ),
+    drawn.map((face) => `${PACKAGED_FILE.exec(face.file)?.[1]}/${face.weight}`),
   );
   const packaged = [...loaded].flatMap((sheet) => {
     const family = sheet.split("/")[0];
@@ -82,11 +76,6 @@ it("declares every subset of each face it loads, as its @fontsource package does
         if (file === undefined) throw new Error(`${sheet} names no woff2`);
         return `@fontsource/${family}/files/${file}`;
       },
-    ).filter(
-      (face) =>
-        FALLBACK_SUBSETS[family]?.some((subset) =>
-          face.file.includes(`-${subset}-`),
-        ) ?? true,
     );
   });
   const byFile = (a: Face, b: Face) => stable(a.file, b.file);
@@ -174,9 +163,18 @@ function mappedCodePoints(file: string): Set<number> {
 // Vietnamese keeps the serif and Home needs no per-language switch the way the
 // heading face does.
 it("sets the serif in a face that has every letter of every shipped locale", async () => {
-  const serif = own.filter((face) => face.family === "Geist Serif");
-  expect(serif.map((face) => face.weight).sort(stable)).toEqual(["400", "700"]);
-  const glyphs = mappedCodePoints(resolvePackaged(serif[0].file));
+  const serif = own.filter((face) => face.family === "Aleo");
+  const files = [...new Set(serif.map((face) => face.file))];
+  for (const file of files) {
+    const weights = serif.filter((face) => face.file === file);
+    expect(weights.map((face) => face.weight).sort(stable)).toEqual([
+      "400",
+      "700",
+    ]);
+  }
+  const glyphs = new Set(
+    files.flatMap((file) => [...mappedCodePoints(resolvePackaged(file))]),
+  );
   const letters = /[\p{L}\p{M}]/u;
   const uncovered = new Set<string>();
   for (const [name, load] of [

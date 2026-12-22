@@ -261,13 +261,13 @@ then `[data-theme="dark"]`.
 Four families, which is the limit `check-font-lock.sh` holds. The third is for code alone. A mono
 face made an amount or a date look like machine text. In a full row, it pulled the eye too much. `tabular-nums` gives a column the lined-up figures that mono was once used for.
 
-The fourth is `Geist Serif`: **Margince speaks in serif**, on every screen. It sets what Margince wrote itself, by a model or by a fixed rule: a full sentence, and the title of a task Margince filed. Names, numbers, labels, buttons, chips, empty states, system notices and the buyer's own words stay in the sans face. So does text that has become the user's: a draft once it is in the composer, a task the user typed or renamed. A short line of computed facts ("Best route Alice, of 3 contacts") is a label, not a sentence. A reader sees at once which words are Margince's and which are the buyer's or their own.
+The fourth is `Aleo`: **Margince speaks in serif**, on every screen. It sets what Margince wrote itself, by a model or by a fixed rule: a full sentence, and the title of a task Margince filed. Names, numbers, labels, buttons, chips, empty states, system notices and the buyer's own words stay in the sans face. So does text that has become the user's: a draft once it is in the composer, a task the user typed or renamed. A short line of computed facts ("Best route Alice, of 3 contacts") is a label, not a sentence. A reader sees at once which words are Margince's and which are the buyer's or their own.
 
-A screen sets these words with the `Voice` component (`frontend/src/design-system/voice.tsx`): the serif in a bubble whose speaker line names what the text is (Suggested, Summary, Insight or Update), at one size everywhere. Inside a line of other words, such as a row title or a link, `inline` drops the bubble: a small mark leads the serif words, which take the line's size and colour. A name, a link or a citation chip inside such a sentence keeps the sans. A task title is Margince's when the server sends its subject in `system_display` (`subjectByMargince`), which it stops doing once someone edits the subject.
+A screen sets these words with the `Voice` component (`frontend/src/design-system/voice.tsx`): the serif in a bubble, at one size everywhere. A chip at its top names what the text is (Suggested, Summary, Insights or Update). `inline` is for a line of other words, such as a row title or a link. It draws a small bubble with no chip: the mark, then the words. A name, a link or a citation chip inside such a sentence keeps the sans. A task title is Margince's when the server sends its subject in `system_display` (`subjectByMargince`), which it stops doing once someone edits the subject.
 
-`Geist Serif` ships weight 400 only, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. The few letters it has no glyph for come from Newsreader, which the browser fetches only for a text that holds one. Its tokens all set weight 400. `fonts.css` declares its bold as the same file, so a bold request draws the regular letters.
+`Aleo` loads weight 400 only, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. A rare letter it has no glyph for comes from the system serif. Its tokens all set weight 400. `fonts.css` declares its bold as the same files, so a bold request draws the regular letters.
 
-Only `voice.css` reads the token `--fontVoice` (14 on a line of 1.25); a feature uses the component instead. `census/rules/voice.census.ts` fails a token read or the family's name anywhere else, and `check-font-lock.sh` refuses the family outside the tokens. The product serves the face from its own origin and never loads a font from a third-party host.
+Only `voice.css` reads the token `--fontVoice` (13 on a line of 18); a feature uses the component instead. `census/rules/voice.census.ts` fails a token read or the family's name anywhere else, and `check-font-lock.sh` refuses the family outside the tokens. The product serves the face from its own origin and never loads a font from a third-party host.
 
 **Size answers the context; level answers the structure**. The size of a heading says what it
 leads into, and where. Brand and sales pages sit at the top of the ladder. The title of a product
@@ -305,7 +305,7 @@ target for that new build. The shipped sheet may not match it.
 | Display figure | **Outfit**, tabular | The one figure a report view leads with, such as Sales won, at `--fontDisplayFigure`. It sits beside the line of how it was reached. It stays smaller than the greeting, so the readings and the first action fit the first screen. |
 | Body and UI | **Geist** | Everything else, prose included. |
 | Figures | **Geist**, tabular (`.t-num`) | Every amount, count, share in %, length of time and date in a row or a cell. An id is plain body type. |
-| Margince's words | **Geist Serif**, weight 400 | What Margince wrote, on every screen: its sentences and the titles of tasks it filed, through the `Voice` component: at 14 on a line of 1.25 in a bubble, or at the line's size inline. Never a name, a number, a label, a button, the buyer's words or the user's own. |
+| Margince's words | **Aleo**, weight 400 | What Margince wrote, on every screen: its sentences and the titles of tasks it filed, through the `Voice` component: at 13 on a line of 18, in a bubble or in the small inline one. Never a name, a number, a label, a button, the buyer's words or the user's own. |
 | Code | **Geist** `Mono` | `<pre>`, `<code>` and `<samp>` through one rule in `base.css`, and the `.code-block` surface; nothing else. A `<kbd>` is body type. |
 
 ## 5. Space, shape, depth
@@ -1004,9 +1004,9 @@ The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200m
 - Does not tint anything indigo that a human wrote.
 - Does not set a number in the proportional face.
 - Does not centre a title, a section or a table.
-- Does not use upper case outside an eyebrow, a reading label and the kind in the timeline. Does not use
+- Does not use upper case outside an eyebrow, a reading label, the chip of a `Voice` and the kind in the timeline. Does not use
   weight 700 outside a heading and a few cases of emphasis.
-- Does not add a fifth typeface. Does not set a label, a buyer's word or the user's own words in `Geist Serif`. Does not read a `--fontVoice*` token outside `voice.css`.
+- Does not add a fifth typeface. Does not set a label, a buyer's word or the user's own words in `Aleo`. Does not read a `--fontVoice*` token outside `voice.css`.
 - Does not use an emoji glyph, a gradient hero, or a shadow under a shadow.
 - Does not make a component that the catalog already names. Search the tree first.
 

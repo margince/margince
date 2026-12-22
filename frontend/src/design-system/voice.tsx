@@ -20,11 +20,8 @@ const KIND_LABEL = {
   update: "voiceKind.update",
 } as const satisfies Record<VoiceKind, MessageKey>;
 
-export type VoiceTone = "accent" | "ai";
-
 type Said = AriaAttributes & {
   children?: ReactNode;
-  tone?: VoiceTone;
   id?: string;
   "data-testid"?: string;
 };
@@ -41,8 +38,8 @@ type Bubble = Said & {
   inline?: false;
 };
 
-// Words inside a line of other words or controls: the mark leads them in the
-// line's own size and colour, with no bubble and no speaker line.
+// Words inside a line, a row, a link or a control: a small bubble of its own,
+// the mark before the words and no speaker line.
 type Inline = Said & {
   inline: true;
   as?: never;
@@ -70,19 +67,13 @@ export function Voice({
   inline = false,
   wide = false,
   kind,
-  tone = "accent",
   ...semantics
 }: VoiceProps) {
   const t = useT();
   if (inline) {
     return (
-      <span
-        className="voice"
-        data-voice=""
-        data-inline=""
-        data-tone={tone}
-        {...semantics}
-      >
+      <span className="voice" data-voice="" data-inline="" {...semantics}>
+        <SparksMark className="voice-mark" />
         <span className="voice-words">{children}</span>
       </span>
     );
@@ -96,7 +87,6 @@ export function Voice({
       data-follows={follows || undefined}
       data-quiet={quiet || undefined}
       data-wide={wide || undefined}
-      data-tone={tone}
       role={note ? "note" : undefined}
       {...semantics}
     >

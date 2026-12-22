@@ -13585,7 +13585,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.ai.speakerName": "Margince",
   "voiceKind.suggestion": "Vorschlag",
   "voiceKind.summary": "Zusammenfassung",
-  "voiceKind.insight": "Erkenntnis",
+  "voiceKind.insight": "Erkenntnisse",
   "voiceKind.update": "Update",
   "ob.ai.ready": "Bereit für die Recherche",
   "ob.ai.configured": "Konfigurierte KI",

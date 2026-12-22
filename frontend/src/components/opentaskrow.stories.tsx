@@ -116,6 +116,18 @@ export const NoDate: Story = {
   },
 };
 
+/** A task Margince named: its subject is a bubble that wraps beside the mark. */
+export const NamedByMargince: Story = {
+  args: {
+    asOf: AS_OF,
+    task: {
+      ...task,
+      subject: "Ask Nordlicht for the signed scope before the board meets",
+      voice: true,
+    },
+  },
+};
+
 export const LateOnTheCompanyDayDark: Story = {
   ...LateOnTheCompanyDay,
   globals: { theme: "dark" },

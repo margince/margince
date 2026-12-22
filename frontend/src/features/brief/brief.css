@@ -427,6 +427,9 @@
   align-items: baseline;
   gap: var(--space-2) var(--space-3);
 }
+.brief-done-fold-wrap:not(:last-child) {
+  margin-block-end: var(--space-2);
+}
 @container (max-width: 32rem) {
   .brief-done-fold-wrap {
     grid-template-columns: minmax(0, 1fr);
@@ -471,9 +474,6 @@
 }
 .brief-done-name {
   overflow-wrap: anywhere;
-}
-.brief-done-name a {
-  color: var(--textPrimary);
 }
 /* The tick that puts the deal in the review list's Undo, before its name. */
 .brief-done-pick {

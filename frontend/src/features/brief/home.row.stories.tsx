@@ -50,6 +50,21 @@ export const ActNow: Story = {
   },
 };
 
+// A title Margince wrote is a bubble in the row's link, on the selected ground too.
+export const TitledByMargince: Story = {
+  args: {
+    ...base,
+    title: "Ask Tomas whether Ines replied to the revised offer",
+    titleVoice: true,
+    titleHref: "#/tasks/1",
+    selected: true,
+    sentence: undefined,
+    mark: "suggested",
+    due: "Tomorrow",
+    action: call,
+  },
+};
+
 export const Suggested: Story = {
   args: {
     ...base,

@@ -80,7 +80,7 @@
 }
 
 .mb-sub {
-  margin: var(--space-1) 0 0;
+  margin: var(--space-2) 0 0;
   font: var(--fontBody);
   color: var(--textSecondary);
 }

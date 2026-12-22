@@ -84,7 +84,7 @@ describe("Voice", () => {
     expect(voice?.getAttribute("aria-label")).toBe("Margince's reading");
   });
 
-  it("sets its words in a bare span with no role when inline", () => {
+  it("sets the mark, then the words, in a span with no role when inline", () => {
     render(
       <a href="#deal">
         <Voice inline data-testid="title">
@@ -97,10 +97,10 @@ describe("Voice", () => {
     expect(voice.hasAttribute("data-inline")).toBe(true);
     expect(voice.hasAttribute("role")).toBe(false);
     expect(voice.querySelector(".voice-bubble, .voice-name")).toBeNull();
-    expect(screen.getByRole("link").textContent).toContain(
-      "Ask for the signed scope",
-    );
-    expect(screen.getByRole("link").textContent).not.toContain("Margince");
+    expect(voice.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
+    expect(
+      screen.getByRole("link", { name: "Ask for the signed scope" }),
+    ).toBeTruthy();
   });
 
   it("draws a quiet bubble without its speaker line, the speaker still read", () => {
@@ -118,34 +118,13 @@ describe("Voice", () => {
   it.each([
     ["suggestion", "Suggested"],
     ["summary", "Summary"],
-    ["insight", "Insight"],
+    ["insight", "Insights"],
     ["update", "Update"],
   ] as const)("names a %s on its speaker line as %s", (kind, label) => {
     render(<Voice kind={kind}>The pilot runs in two depots.</Voice>);
     expect(
       screen.getByRole("note").querySelector(".voice-name")?.textContent,
     ).toBe(label);
-  });
-
-  it("wears the accent unless asked for the AI tone", () => {
-    render(
-      <>
-        <Voice kind="insight" data-testid="accent">
-          One
-        </Voice>
-        <Voice kind="insight" tone="ai" data-testid="ai">
-          Two
-        </Voice>
-        <Voice inline tone="ai" data-testid="inline">
-          Three
-        </Voice>
-      </>,
-    );
-    expect(screen.getByTestId("accent").getAttribute("data-tone")).toBe(
-      "accent",
-    );
-    expect(screen.getByTestId("ai").getAttribute("data-tone")).toBe("ai");
-    expect(screen.getByTestId("inline").getAttribute("data-tone")).toBe("ai");
   });
 
   it("marks a wide bubble, and only when asked", () => {

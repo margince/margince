@@ -2,9 +2,6 @@
    classes in any other sheet, so a Voice changes only through its props. */
 
 .voice {
-  --voice-wash: var(--voiceWash);
-  --voice-edge: var(--voiceEdge);
-  --voice-mark: var(--voiceMark);
   display: flex;
   min-inline-size: 0;
   max-inline-size: 100%;
@@ -12,47 +9,64 @@
   padding: 0;
   list-style: none;
 }
-/* The AI family's colours, on trial beside the accent. */
-.voice[data-tone="ai"] {
-  --voice-wash: var(--aiLight);
-  --voice-edge: var(--aiMed);
-  --voice-mark: var(--ai);
-}
 /* Inline, so a voice stays valid and in the line inside a <p>, <button> or <a>. */
 span.voice {
   display: inline-flex;
   vertical-align: middle;
 }
 
-.voice-bubble {
-  min-inline-size: 0;
-  padding: calc(var(--space-3) / 2) var(--space-2) var(--space-1);
-  border: 1px solid var(--voice-edge);
-  border-radius: var(--r-sm);
-  background: var(--voice-wash);
+.voice-bubble,
+.voice[data-inline] {
+  border-radius: var(--r-voice);
+  background: var(--voiceWash);
   color: var(--voiceInk);
   font: var(--fontVoice);
-  letter-spacing: -0.0075em;
   text-wrap: pretty;
   /* Not anywhere: it lets an auto-width table column shrink to one letter. */
   overflow-wrap: break-word;
 }
 
+.voice-bubble {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-inline-size: 0;
+  padding: 6px 10px 6px 6px;
+}
+/* Stretched, not fitted: a fitted item is never narrower than its longest word. */
+.voice-bubble > .voice-words {
+  align-self: stretch;
+  padding-inline-start: 2px;
+}
+
 .voice-name {
   display: flex;
   align-items: center;
-  gap: calc(var(--space-1) - 1px);
-  color: color-mix(in srgb, var(--voiceInk) 70%, transparent);
-  font: var(--fontBodySmall);
-  font-weight: var(--fontWeightBold);
+  gap: 4px;
+  /* Capitals sit half a pixel high in their line, so the word moves down by it
+     and the mark, centred already, moves back. */
+  padding: 4.5px 8px 3.5px;
+  border-radius: var(--r-voicename);
+  /* The wash a second time, over the bubble's own. */
+  background: var(--voiceWash);
+  color: var(--voiceMark);
+  font: var(--fontVoiceName);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
   user-select: none;
 }
-.voice-mark {
+/* Three steps of weight, to outrank the icon size a button gives an svg. */
+.voice[data-voice] .voice-mark {
   flex: none;
-  inline-size: calc(var(--space-3) * 3 / 4);
-  block-size: calc(var(--space-3) * 3 / 4);
-  transform: translateY(-1px);
-  fill: var(--voice-mark);
+  inline-size: 10px;
+  block-size: 10px;
+  fill: var(--voiceMark);
+}
+
+.voice-name > .voice-mark {
+  margin-block: -0.5px 0.5px;
 }
 
 .voice[data-wide] {
@@ -63,33 +77,41 @@ span.voice {
   flex: 1;
 }
 
-/* Without the speaker line the words sit alone, so the top inset meets the bottom. */
-.voice[data-quiet] > .voice-bubble {
-  padding-block-start: var(--space-1);
-}
-
-/* In a line of other words the voice keeps its face and mark only: the line
-   keeps its size, colour and box. */
+/* A bubble of its own in a line, a link or a row: the mark, then the words. */
 .voice[data-inline] {
-  display: inline;
+  gap: 1px;
+  padding: 6px 10px 5px 7px;
+  /* A holder that keeps its text on one line keeps the bubble on it too. */
+  text-wrap-mode: inherit;
+  vertical-align: baseline;
 }
-/* Masked text, not an svg: a line may break after an svg whatever follows it,
-   and never after a word joiner. Its empty alt keeps it out of the name. */
-.voice[data-inline]::before {
-  content: "\2060" / "";
-  padding-inline-start: calc(var(--space-5) / 2 + var(--space-1));
-  background-color: var(--voice-mark);
-  mask: url("./sparks.svg") left center / calc(var(--space-5) / 2) no-repeat;
+/* The mark's slot is one line of words high, so it stays on the first line. */
+.voice[data-inline] > .voice-mark {
+  box-sizing: content-box;
+  padding: 4px;
 }
+/* The words alone give the bubble its baseline, which a line or row aligns to.
+   In a holder that keeps one line, they end in an ellipsis inside the bubble. */
 .voice[data-inline] > .voice-words {
-  font: var(--fontVoice);
-  font-size: inherit;
-  line-height: inherit;
-  letter-spacing: -0.0075em;
+  align-self: baseline;
+  min-inline-size: 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
 }
 
-/* A name, a link, a control or a source inside the voice is not Margince's
+/* A name, a link, a control or a source inside a bubble is not Margince's
    prose: it keeps the face of the screen around it. */
-.voice-words :is(a, button, .entity-link, .co-brief-cites) {
+.voice-bubble > .voice-words :is(a, button, .entity-link, .co-brief-cites) {
   font-family: var(--fontFamilyBody);
+}
+/* An inline voice is one label, so a link in it is that label. */
+.voice[data-inline] > .voice-words a {
+  color: inherit;
+  font: inherit;
+}
+/* A link's underline does not reach into the bubble, so the words draw it. */
+:is(a, button):hover:where(:not(:disabled, [aria-disabled="true"]))
+  .voice[data-inline]
+  > .voice-words {
+  text-decoration: underline;
 }

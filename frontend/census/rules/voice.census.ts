@@ -11,13 +11,13 @@
 //  (a) a read of a `--fontVoice*` token anywhere but tokens.css and voice.css,
 //      or of `--fontFamilySerif` anywhere but tokens.css and base.css (the
 //      Daily's editorial furniture, which is no voice);
-//  (b) the serif's name ("Geist Serif", or its fallback "Newsreader") anywhere
+//  (b) the serif's name ("Aleo") anywhere
 //      but tokens.css and the font faces that load it;
 //  (c) a `t-voice` class name anywhere under src/, tests and comments included;
 //  (d) a stylesheet other than voice.css that selects the component's classes
 //      or attributes, which would change its look past its props.
 
-import type { CensusFile, CensusRule } from "../tree";
+import type { CensusRule } from "../tree";
 
 export const TOKENS = "src/design-system/tokens.css";
 export const VOICE_SHEET = "src/design-system/voice.css";
@@ -27,10 +27,14 @@ export const FACES = "src/fonts.css";
 
 const VOICE_TOKEN_READ = /var\(\s*--(fontVoice[A-Za-z]*)\s*[,)]/g;
 const SERIF_READ = /var\(\s*--(fontFamilySerif)\s*[,)]/g;
-const SERIF_NAME = /Geist Serif|Newsreader/g;
+const SERIF_NAME = /(?<![\w-])Aleo(?![\w-])/g;
 const ROLE_CLASS = /(?<![\w-])t-voice(?:-[a-z]+)*(?![\w-])/g;
 const COMPONENT_SELECTOR =
-  /\.voice(?:-bubble|-name|-words|-mark)?(?![\w-])|\[data-(?:voice|follows|quiet|inline|tone|wide)(?![\w-])/g;
+  /\.voice(?:-bubble|-name|-words|-mark)?(?![\w-])|\[data-voice(?![\w-])/g;
+// Other components own attributes of these names, so one counts only in a
+// compound that names the voice too.
+const PROP_SELECTOR = /\[data-(?:follows|quiet|inline|wide)(?![\w-])/g;
+const COMPOUND = /(?:[\w*&#.:-]|\[[^\]]*\]|\((?:[^()]|\([^()]*\))*\))+/g;
 
 /** Comments blanked, keeping every line, so prose about the voice is not a read. */
 const withoutComments = (text: string, file: string) =>
@@ -48,6 +52,20 @@ const lineOf = (text: string, index: number) =>
 
 const at = (file: string, text: string, match: RegExpMatchArray) =>
   `${file}:${lineOf(text, match.index ?? 0)}`;
+
+/** Every selector on the Voice in one stylesheet, in source order. */
+function voiceSelectors(sheet: string): { name: string; index: number }[] {
+  return [...sheet.matchAll(COMPOUND)].flatMap((compound) => {
+    const named = [...compound[0].matchAll(COMPONENT_SELECTOR)];
+    if (named.length === 0) return [];
+    return [...named, ...compound[0].matchAll(PROP_SELECTOR)]
+      .map((match) => ({
+        name: match[0],
+        index: compound.index + match.index,
+      }))
+      .sort((a, b) => a.index - b.index);
+  });
+}
 
 /** Every token read, serif name and stray selector in one shipped source. */
 export function voiceViolations(file: string, text: string): string[] {
@@ -75,9 +93,9 @@ export function voiceViolations(file: string, text: string): string[] {
         );
   const selectors =
     file.endsWith(".css") && file !== VOICE_SHEET
-      ? [...body.matchAll(COMPONENT_SELECTOR)].map(
-          (match) =>
-            `${at(file, body, match)} selects ${match[0]}: a Voice changes only through its props`,
+      ? voiceSelectors(body).map(
+          ({ name, index }) =>
+            `${file}:${lineOf(body, index)} selects ${name}: a Voice changes only through its props`,
         )
       : [];
   return [...tokenReads, ...serifReads, ...names, ...selectors];

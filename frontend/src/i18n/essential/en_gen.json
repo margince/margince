@@ -3180,7 +3180,7 @@
   "stage.lastClosing": "A pipeline needs a Won and a Lost stage. Add another of this type first.",
   "voiceKind.suggestion": "Suggested",
   "voiceKind.summary": "Summary",
-  "voiceKind.insight": "Insight",
+  "voiceKind.insight": "Insights",
   "voiceKind.update": "Update",
   "ob.field.display_name": "Company name",
   "ob.field.offer_summary": "Products and services",

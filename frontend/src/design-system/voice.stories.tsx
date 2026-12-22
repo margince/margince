@@ -3,8 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
-import { Card } from "./atoms";
-import { Voice, type VoiceKind, type VoiceTone } from "./voice";
+import { Voice, type VoiceKind } from "./voice";
 
 const meta: Meta<typeof Voice> = {
   title: "Components/AI and provenance/Voice",
@@ -21,6 +20,30 @@ export default meta;
 type Story = StoryObj<typeof Voice>;
 
 export const Sentence: Story = {};
+
+export const OneLine: Story = {
+  args: {
+    kind: "insight",
+    children: "Call Behamics about the retainer renewal",
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout, one line of words makes a 54px bubble with a 20px chip
+    const bubble = canvasElement.querySelector(".voice-bubble");
+    const chip = canvasElement.querySelector(".voice-name");
+    const words = canvasElement.querySelector(".voice-words");
+    if (!bubble || !chip || !words?.firstChild)
+      throw new Error("no bubble drawn");
+    const box = bubble.getBoundingClientRect();
+    const said = document.createRange();
+    said.selectNodeContents(words);
+    await expect(box.height).toBeCloseTo(54, 1);
+    await expect(chip.getBoundingClientRect().height).toBeCloseTo(20, 1);
+    await expect(said.getBoundingClientRect().left - box.left).toBeCloseTo(
+      8,
+      1,
+    );
+  },
+};
 
 // A run of one message: the speaker is named on its first bubble only.
 export const Run: Story = {
@@ -76,71 +99,57 @@ export const InASentence: Story = {
   },
 };
 
-// In a line of other words, the mark leads them and the line keeps its look.
+function boxes(holder: Element) {
+  const voice = holder.querySelector(".voice");
+  const mark = holder.querySelector(".voice-mark");
+  const words = holder.querySelector(".voice-words");
+  if (!voice || !mark || !words) throw new Error("no whole voice drawn");
+  return {
+    voice: voice.getBoundingClientRect(),
+    mark: mark.getBoundingClientRect(),
+    words: words.getBoundingClientRect(),
+  };
+}
+
+// In a line of other words, a small bubble of its own: the mark, then the words.
 export const Inline: Story = {
   render: () => (
-    <p
-      data-testid="line"
-      style={{ inlineSize: "14rem", color: "var(--textSecondary)" }}
-    >
-      Listen for <Voice inline>a concrete deliverable and a start window</Voice>{" "}
-      before you name a price.
+    <p data-testid="line" style={{ color: "var(--textSecondary)" }}>
+      Listen for <Voice inline>a start window</Voice> before you name a price.
     </p>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, the inline voice wears no bubble and takes the line's colour and size
+    // browser: layout, one line of words is a 29px bubble with its mark centred
     const line = await within(canvasElement).findByTestId("line");
-    const voice = line.querySelector(".voice");
-    const said = line.querySelector(".voice-words");
-    if (!(voice instanceof HTMLElement) || !(said instanceof HTMLElement))
-      throw new Error("no inline voice drawn");
-    const mark = getComputedStyle(voice, "::before");
-    await expect(getComputedStyle(voice).display).toBe("inline");
-    await expect(mark.maskImage).not.toBe("none");
-    await expect(mark.paddingInlineStart).toBe("14px");
+    const { voice, mark, words } = boxes(line);
+    await expect(voice.height).toBeCloseTo(29, 1);
+    await expect(mark.width).toBeCloseTo(18, 1);
+    await expect(mark.top + mark.height / 2).toBeCloseTo(
+      words.top + words.height / 2,
+      1,
+    );
     await expect(line.querySelector(".voice-bubble, .voice-name")).toBeNull();
-    await expect(getComputedStyle(said).color).toBe(
-      getComputedStyle(line).color,
-    );
-    await expect(getComputedStyle(said).fontSize).toBe(
-      getComputedStyle(line).fontSize,
-    );
-    await expect(getComputedStyle(said).fontFamily).toMatch(/Serif/);
     await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
   },
 };
 
-// A row title that is a link: the words stay the link's, and the mark never
-// ends a line its words start the next.
+// A row title that is a link and wraps: the mark stays on the first line.
 export const InlineInALink: Story = {
   render: () => (
-    <a
-      href="#deal"
-      data-testid="link"
-      style={{ display: "block", inlineSize: "9rem" }}
-    >
-      <Voice inline>Ask Northwind for the signed scope</Voice>
-    </a>
+    <div data-testid="column" style={{ inlineSize: "9rem" }}>
+      <a href="#deal">
+        <Voice inline>Ask Northwind for the signed scope</Voice>
+      </a>
+    </div>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, the mark sits on the first line of a title that wraps
-    const link = await within(canvasElement).findByTestId("link");
-    const voice = link.querySelector(".voice");
-    const said = link.querySelector(".voice-words");
-    const first = said?.firstChild;
-    if (!(voice instanceof HTMLElement) || !(said instanceof HTMLElement))
-      throw new Error("no inline voice drawn");
-    if (!first) throw new Error("the voice has no words");
-    await expect(said.getClientRects().length).toBeGreaterThan(1);
-    const firstWord = document.createRange();
-    firstWord.setStart(first, 0);
-    firstWord.setEnd(first, 1);
-    await expect(firstWord.getBoundingClientRect().top).toBeCloseTo(
-      voice.getClientRects()[0].top,
-      0,
-    );
-    await expect(getComputedStyle(said).color).toBe(
-      getComputedStyle(link).color,
+    // browser: layout, the bubble wraps inside its holder, the mark on line one
+    const column = await within(canvasElement).findByTestId("column");
+    const { voice, mark, words } = boxes(column);
+    await expect(words.height).toBeGreaterThan(18);
+    await expect(mark.top).toBeCloseTo(words.top, 0);
+    await expect(voice.right).toBeLessThanOrEqual(
+      column.getBoundingClientRect().right + 0.5,
     );
   },
 };
@@ -183,82 +192,8 @@ export const Kinds: Story = {
     const names = [...kinds.querySelectorAll(".voice-name")].map(
       (name) => name.textContent,
     );
-    await expect(names).toEqual(["Suggested", "Summary", "Insight", "Update"]);
+    await expect(names).toEqual(["Suggested", "Summary", "Insights", "Update"]);
   },
-};
-
-function ToneColumn({ tone }: Readonly<{ tone: VoiceTone }>) {
-  return (
-    <div
-      data-testid={tone}
-      style={{ display: "grid", gap: "var(--space-4)", alignContent: "start" }}
-    >
-      <Voice kind="suggestion" tone={tone}>
-        Anna asked for the depot plan twice. Send it before you talk price.
-      </Voice>
-      <Voice kind="insight" tone={tone} quiet>
-        Mara has not answered the proposal you sent last week.
-      </Voice>
-      <p style={{ margin: 0 }}>
-        Listen for{" "}
-        <Voice inline tone={tone}>
-          a concrete deliverable and a start window
-        </Voice>{" "}
-        before you name a price.
-      </p>
-      <ul style={{ display: "grid", gap: "var(--space-2)", padding: 0 }}>
-        <Voice as="li" kind="summary" tone={tone}>
-          The pilot runs in two depots from September.
-        </Voice>
-        <Voice as="li" kind="summary" tone={tone} follows>
-          Procurement wants the survey before a price.
-        </Voice>
-      </ul>
-      <Card title="Data platform review">
-        <Voice kind="insight" tone={tone}>
-          Check with Tomas before following up with Ines.
-        </Voice>
-      </Card>
-    </div>
-  );
-}
-
-// The accent beside the AI family's colours, for the same five uses.
-export const ToneSideBySide: Story = {
-  render: () => (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(18rem, 1fr))",
-        gap: "var(--space-8)",
-      }}
-    >
-      <ToneColumn tone="accent" />
-      <ToneColumn tone="ai" />
-    </div>
-  ),
-  play: async ({ canvasElement }) => {
-    // browser: layout, the two columns differ only in the bubble's colours
-    const canvas = within(canvasElement);
-    const bubbleIn = async (tone: VoiceTone) => {
-      const bubble = (await canvas.findByTestId(tone)).querySelector(
-        ".voice-bubble",
-      );
-      if (!(bubble instanceof HTMLElement)) throw new Error("no bubble drawn");
-      return getComputedStyle(bubble);
-    };
-    const accent = await bubbleIn("accent");
-    const ai = await bubbleIn("ai");
-    await expect(ai.borderTopColor).not.toBe(accent.borderTopColor);
-    await expect(ai.backgroundColor).not.toBe(accent.backgroundColor);
-    await expect(ai.color).toBe(accent.color);
-    await expect(ai.fontSize).toBe(accent.fontSize);
-  },
-};
-
-export const ToneSideBySideDark: Story = {
-  ...ToneSideBySide,
-  globals: { theme: "dark" },
 };
 
 // A bubble that fills its holder, as on a pipeline card, even for a short line.
@@ -335,6 +270,8 @@ export const InATableCell: Story = {
 };
 
 export const SentenceDark: Story = { globals: { theme: "dark" } };
+
+export const OneLineDark: Story = { ...OneLine, globals: { theme: "dark" } };
 
 export const RunDark: Story = { ...Run, globals: { theme: "dark" } };
 

@@ -172,6 +172,9 @@ importers:
 
   frontend:
     dependencies:
+      '@fontsource/aleo':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource/be-vietnam-pro':
         specifier: 5.3.0
         version: 5.3.0
@@ -181,12 +184,6 @@ importers:
       '@fontsource/geist-mono':
         specifier: 5.3.0
         version: 5.3.0
-      '@fontsource/geist-serif':
-        specifier: 5.2.2
-        version: 5.2.2
-      '@fontsource/newsreader':
-        specifier: 5.3.1
-        version: 5.3.1
       '@fontsource/outfit':
         specifier: 5.3.0
         version: 5.3.0
@@ -743,20 +740,17 @@ packages:
       '@noble/hashes':
         optional: true
 
+  '@fontsource/aleo@5.3.1':
+    resolution: {integrity: sha512-eUHzQ631tGUO+eI6H42BVyelgvgyqEAAHlsOu5LD8NKYq/5knLDoZ3ao8P53lcqdS6Qfm+MRTfKDKO30BgeXlQ==}
+
   '@fontsource/be-vietnam-pro@5.3.0':
     resolution: {integrity: sha512-xhAQBGHDxP5BF8IJxedy5MoWUmc1DlPCcZbMLhvnPkf8TaYCbbUVs3LjpuJ4BYdTrdiCLaewNaY8z+owq/FqFw==}
 
   '@fontsource/geist-mono@5.3.0':
     resolution: {integrity: sha512-UtJ1BBBCVpMYdIcW7nEB45UAoAw5M53ZXs2t0ciPW+IokuAAIc56M8+kW5tXbRJCTpDw4XTtU7proT6NdQAHTg==}
 
-  '@fontsource/geist-serif@5.2.2':
-    resolution: {integrity: sha512-6aIajsuamG9cqs7kGnjzpsZO0LSiN2MaVyDcVq2BMFDrQoulDTcTfvOk616wxTnPS3zwNpFmBKw6FK831u9iAw==}
-
   '@fontsource/geist@5.3.0':
     resolution: {integrity: sha512-u03ftlfVwb05uijq2jGDJ03/HKGqMKaNFk7KOhkpBUex8+BhrAOfMs/XciJ2UUNUX9fEsZbZQld/RWMA2oFU7g==}
-
-  '@fontsource/newsreader@5.3.1':
-    resolution: {integrity: sha512-J5p6/1kMOBRwz09Jg+7S2TI3nIe/zYrIIW9ZK1LA4Xm2onRR2vd5BYMoisQ3/jeu/i9bzbTuf6i8b6BJCrdRdw==}
 
   '@fontsource/outfit@5.3.0':
     resolution: {integrity: sha512-0AVHzTTVJSxWDOxPKSfMeHhZeBFDU3cmgrcOb76ZEyhGo0+xgyG3GsLF3h9+X8w0IX7G4jzjJgFQEBiWdX6VgA==}
@@ -3378,15 +3372,13 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
+  '@fontsource/aleo@5.3.1': {}
+
   '@fontsource/be-vietnam-pro@5.3.0': {}
 
   '@fontsource/geist-mono@5.3.0': {}
 
-  '@fontsource/geist-serif@5.2.2': {}
-
   '@fontsource/geist@5.3.0': {}
-
-  '@fontsource/newsreader@5.3.1': {}
 
   '@fontsource/outfit@5.3.0': {}
 

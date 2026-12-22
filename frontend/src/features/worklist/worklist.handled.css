@@ -1,0 +1,5 @@
+/* The table scrolls on a phone, so what was done keeps a line worth reading
+   instead of one word beside the mark. */
+.worklist-handled-what {
+  min-inline-size: 14rem;
+}

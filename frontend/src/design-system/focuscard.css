@@ -112,9 +112,12 @@
   .focus-card-status > .focus-card-sep {
     display: none;
   }
-  .focus-card-status > .focus-card-driver::before {
-    content: "\A";
-    white-space: pre;
+  .focus-card-status > .focus-card-driver {
+    display: block;
+    margin-block: var(--space-2) var(--space-1);
+  }
+  .focus-card-receipts {
+    margin-inline-start: 0;
   }
 }
 .focus-card-word {

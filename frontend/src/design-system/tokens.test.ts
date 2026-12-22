@@ -125,7 +125,7 @@ const canonical: Record<string, string> = {
   "--fontFamilyHeading": '"Outfit",system-ui,sans-serif',
   "--fontFamilyBody": '"Geist",system-ui,sans-serif',
   "--fontFamilyMono": '"Geist Mono",ui-monospace,monospace',
-  "--fontFamilySerif": '"Geist Serif","Newsreader",ui-serif,serif',
+  "--fontFamilySerif": '"Aleo",ui-serif,serif',
 };
 
 // A media query opened INSIDE :root ends the block early, and every token

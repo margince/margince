@@ -106,6 +106,48 @@ export const OneLine: Story = {
   },
 };
 
+// A task Margince named. The bubble holds its words to the row's one line, and
+// the record's name follows it as a plain name.
+export const NamedByMargince: Story = {
+  args: {
+    ...COMPACT,
+    item: dealRow({
+      id: "task-1",
+      source: "task",
+      category: "tasks",
+      consequence: "task_slips",
+      title:
+        "Ask Tomas whether Ines replied to the revised retrofit offer and its delivery plan",
+      system_display: {
+        locale: "en",
+        source_version: 1,
+        generated_parts: [],
+        subject_by_system: true,
+      },
+    }),
+  },
+  render: (args) => {
+    stubRow();
+    return <WorklistRow {...args} />;
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout, the bubble keeps one line, inside the row
+    const title = canvasElement.querySelector(".worklist-row-title");
+    const bubble = title?.querySelector("[data-voice]");
+    if (!title || !bubble) throw new Error("no named row drawn");
+    const box = bubble.getBoundingClientRect();
+    await expect(box.height).toBeCloseTo(29, 1);
+    await expect(box.right).toBeLessThanOrEqual(
+      title.getBoundingClientRect().right + 0.5,
+    );
+  },
+};
+
+export const NamedByMargincePhone: Story = {
+  ...NamedByMargince,
+  globals: { viewport: { value: "phone" } },
+};
+
 // PINNED. The reader's own override arrives as a reason like any other, so the
 // line says it among the rest and the pin glyph at the end offers to lift it.
 export const Pinned: Story = {

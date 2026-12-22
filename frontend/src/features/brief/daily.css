@@ -1370,9 +1370,6 @@
   flex: none;
   max-inline-size: 22%;
 }
-.daily-done-line:hover {
-  color: var(--accentText);
-}
 @container daily (inline-size < 48rem) {
   .daily-deals-side .daily-done {
     border-block-start: 3px double var(--daily-rule);

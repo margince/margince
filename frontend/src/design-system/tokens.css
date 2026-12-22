@@ -194,10 +194,9 @@
   --aiText: #3f45b0;
 
   /* The Voice bubble's own colours. */
-  --voiceWash: #ebe0ff;
-  --voiceEdge: #d7ccfc;
-  --voiceInk: #19181b;
-  --voiceMark: #7c4dff;
+  --voiceWash: rgba(123, 102, 255, 0.102);
+  --voiceInk: #170944;
+  --voiceMark: #673de6;
 
   /* The Core's palette: the states of the agent orb, and nothing else in the
    * product. Read only through the Core's own --coreC1/2/3 triples
@@ -387,6 +386,10 @@
   --r-md: var(--r-sm);
   --r-lg: var(--r-sm);
   --r-full: 9999px;
+  /* The Voice's bubble and the chip in it, off the ladder by design: on one
+     line of words the bubble's corner reads as a pill. */
+  --r-voice: 14px;
+  --r-voicename: 9px;
 
   /* The geometry of an interactive control, in ONE size. A button, a text
      input and the select's trigger are the same box on screen, and until this
@@ -615,12 +618,12 @@
    * id or a key is read, not compiled, so it is body text too. The fourth,
    * a serif, is the voice of the sentences Margince wrote (decision D5 of
    * #14855): the greeting, the count sentence, a row's sentence, "Done for
-   * you" and drafts. It ships weight 400 only. Names, numbers, labels,
+   * you" and drafts. It loads weight 400 only. Names, numbers, labels,
    * buttons and the buyer's own words stay in the grotesk. */
   --fontFamilyHeading: "Outfit", system-ui, sans-serif;
   --fontFamilyBody: "Geist", system-ui, sans-serif;
   --fontFamilyMono: "Geist Mono", ui-monospace, monospace;
-  --fontFamilySerif: "Geist Serif", "Newsreader", ui-serif, serif;
+  --fontFamilySerif: "Aleo", ui-serif, serif;
 
   /* L — comfortable reading: marketing and blog prose, rare in the product. */
   --fontBodyLarge: var(--fontWeightRegular) 1rem / 1.5rem var(--fontFamilyBody);
@@ -701,7 +704,11 @@
   --fontLead: var(--fontWeightRegular) 1.3125rem / 2.5rem var(--fontFamilyBody);
 
   /* The voice: every sentence Margince wrote, in the serif at weight 400. */
-  --fontVoice: var(--fontWeightRegular) 0.875rem / 1.25 var(--fontFamilySerif);
+  --fontVoice:
+    var(--fontWeightRegular) 0.8125rem / 1.125rem var(--fontFamilySerif);
+  /* The chip that names what a voice's words are. */
+  --fontVoiceName:
+    var(--fontWeightBold) 0.625rem / 0.75rem var(--fontFamilyBody);
 
   /* The Daily's printed furniture: section titles, the section tabs at three
      widths, and the dateline. Type the paper sets, not Margince speaking. */
@@ -1000,10 +1007,9 @@
   --tealText: #66c0d9;
 
   --aiText: #a7adfe;
-  --voiceWash: rgba(124, 77, 255, 0.18);
-  --voiceEdge: rgba(124, 77, 255, 0.36);
-  --voiceInk: var(--textPrimary);
-  --voiceMark: #a98bff;
+  --voiceWash: rgba(123, 102, 255, 0.2);
+  --voiceInk: #ece8ff;
+  --voiceMark: #cbbaff;
 
   /* The five states on a dark ground. Information keeps its light base, a hue
    * that reads on both papers; success steps yellower, apart from the teal.
@@ -1168,10 +1174,9 @@
     --tealText: #66c0d9;
 
     --aiText: #a7adfe;
-    --voiceWash: rgba(124, 77, 255, 0.18);
-    --voiceEdge: rgba(124, 77, 255, 0.36);
-    --voiceInk: var(--textPrimary);
-    --voiceMark: #a98bff;
+    --voiceWash: rgba(123, 102, 255, 0.2);
+    --voiceInk: #ece8ff;
+    --voiceMark: #cbbaff;
 
     --info: #0485f7;
     --infoText: #62aaff;

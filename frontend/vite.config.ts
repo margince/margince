@@ -184,13 +184,13 @@ export default defineConfig({
   plugins: [
     preloadEntries([...entries.startup, ...entries.analyticsPreparation]),
     // The faces both sign-in and Home draw. Body and labels are Geist and
-    // headings are Outfit. Home's own sentences are Geist Serif, which draws
-    // one weight.
+    // headings are Outfit. Home's own sentences are Aleo, loaded in one
+    // weight.
     startupStyles(entries.startup, [
       "geist-latin-400-normal.woff2",
       "geist-latin-500-normal.woff2",
       "outfit-latin-700-normal.woff2",
-      "geist-serif-latin-400-normal.woff2",
+      "aleo-latin-400-normal.woff2",
     ]),
     bootstrap.plugin,
     analyticsPreparation.plugin,

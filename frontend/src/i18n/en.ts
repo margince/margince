@@ -13435,7 +13435,7 @@ export const en = {
   "ob.ai.speakerName": "Margince",
   "voiceKind.suggestion": "Suggested",
   "voiceKind.summary": "Summary",
-  "voiceKind.insight": "Insight",
+  "voiceKind.insight": "Insights",
   "voiceKind.update": "Update",
   "ob.ai.ready": "Ready to research",
   "ob.ai.configured": "Configured AI",
