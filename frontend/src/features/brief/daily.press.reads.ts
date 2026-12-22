@@ -23,8 +23,8 @@ function usePatience(): boolean {
 }
 
 /**
- * The reads Home makes beside its main answer, from the queries Home itself
- * mounts: the week's meetings, the changes done for the reader and customer
+ * The reads Home makes beside its main answer, from the queries Home mounts.
+ * They are the week's meetings, the changes done for the reader and customer
  * payments. `settled` turns true once each has answered or failed. A read the
  * press gave up on prints as unread, never as empty.
  */

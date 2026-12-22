@@ -367,9 +367,9 @@ function fitStage(canvas: HTMLCanvasElement, ratio: number): boolean {
 }
 
 /**
- * The edition leaving a press slot: the inner pages one after another, the last
- * one first, then the front page pass by pass on top of them, and the whole
- * paper fanned out on the table. Returns a function that draws the frame at
+ * The edition leaving a press slot. The inner pages come first, last one
+ * leading, then the front page pass by pass on top. The whole paper then fans
+ * out on the table. Returns a function that draws the frame at
  * `ms`, so the caller owns the clock and can jump to `feedMs`.
  */
 export function paperFeed(
