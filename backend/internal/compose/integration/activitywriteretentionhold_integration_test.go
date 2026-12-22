@@ -21,6 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -238,7 +239,7 @@ func TestARetentionHeldRowStaysHiddenFromAnUnrelatedWriter(t *testing.T) {
 	// and auth.EnsureActivityWritableIn independently, so a boundary that
 	// held for UpdateActivity alone would still leave the other three able
 	// to disclose the row through a 423 an unrelated caller should never see.
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	assertHidden := func(name string, err error) {
 		t.Helper()
 		if !errors.Is(err, apperrors.ErrNotFound) {

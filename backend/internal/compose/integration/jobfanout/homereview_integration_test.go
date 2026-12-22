@@ -184,8 +184,8 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 	}
 	read(seller, false)
 	home(false, "")
-	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE passport SET created_at=now()-interval '2 days',expires_at=now()-interval '1 day'
-  WHERE id=(SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review')`); err != nil {
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE passport SET created_at=@created,expires_at=@expired
+  WHERE id=(SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review')`, pgx.StrictNamedArgs{"created": now.AddDate(0, 0, -2), "expired": now.AddDate(0, 0, -1)}); err != nil {
 		t.Fatal(err)
 	}
 	read(seller, false)

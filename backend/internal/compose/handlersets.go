@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/accountdraft"
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/companybrief"
 	"github.com/margince/margince/backend/internal/compose/companydossier"
@@ -128,7 +129,7 @@ type (
 // Its own function so the composition root reads as a list of what is wired
 // rather than how each piece is built.
 func (s *Server) wireContact360(pool *pgxpool.Pool) {
-	s.contact360Svc = contact360.NewService(pool, s.contactsStore, s.dealsStore, ProjectsStore(pool), consent.NewStore(InstallationDB(pool)), comms.NewStore(InstallationDB(pool), time.Now, activities.NewStore(InstallationDB(pool))), ai.NewFeedbackStore(InstallationDB(pool)), time.Now).WithMailCoverage(mailCaptureCoverageReader(InstallationDB(pool))).
+	s.contact360Svc = contact360.NewService(pool, s.contactsStore, s.dealsStore, ProjectsStore(pool), consent.NewStore(InstallationDB(pool)), comms.NewStore(InstallationDB(pool), time.Now, activities.NewStore(InstallationDB(pool))), ai.NewFeedbackStore(InstallationDB(pool)), time.Now).WithMailCoverage(capturehealth.MailCoverage(InstallationDB(pool))).
 		WithActivityFields(activities.NewStore(InstallationDB(pool)).WithFieldCatalog(customfields.NewService(pool, nil))).
 		WithMessageDone(activities.NewStore(InstallationDB(pool)).WithOwnDomains(ownDomainReader{store: capture.NewOwnDomainStore(InstallationDB(pool))}))
 	s.contact360Handlers = contact360.NewHandlers(s.contact360Svc)

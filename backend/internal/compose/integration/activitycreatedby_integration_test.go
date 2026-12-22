@@ -15,6 +15,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -66,7 +68,7 @@ func TestAWithheldAgentNoteNamesNoCreator(t *testing.T) {
 	s := setupStanding(t)
 	link := s.contactAt(t, "Anna Weber", "")
 	note := s.agentNote(t, link)
-	author := s.As(s.Rep1, []ids.UUID{s.Team1}, activityLifecyclePerms)
+	author := s.As(s.Rep1, []ids.UUID{s.Team1}, testworkspace.ActivityLifecyclePerms)
 	if _, err := s.Activities.SetAudience(author, ids.From[ids.ActivityKind](note), activities.SetAudienceInput{
 		Audience: "selected", Members: []activities.AudienceMember{{SubjectType: "user", SubjectID: s.Rep1}},
 	}); err != nil {
@@ -78,7 +80,7 @@ func TestAWithheldAgentNoteNamesNoCreator(t *testing.T) {
 			t.Errorf("%s: the author's own read lost created_by", read)
 		}
 	}
-	outsider := s.As(s.Rep3, []ids.UUID{s.Team2}, roomPerms)
+	outsider := s.As(s.Rep3, []ids.UUID{s.Team2}, viewfixture.TeamGrants)
 	for read, row := range s.everyReadOf(outsider, t, link.EntityID, note) {
 		if row.ContentState == nil || *row.ContentState != crmcontracts.ActivityContentStateWithheld {
 			t.Fatalf("%s: the outsider's read is not withheld; the case tests nothing", read)
@@ -94,7 +96,7 @@ func TestAWithheldAgentNoteNamesNoCreator(t *testing.T) {
 func (s *standingEnv) agentNote(t *testing.T, link activities.ActivityLinkInput) ids.UUID {
 	t.Helper()
 	passport := seedGrantedPassport(t, s.Env, s.Rep1, "Claude")
-	agent := s.AgentOnPassport(t, s.Rep1, []ids.UUID{s.Team1}, activityLifecyclePerms, ids.From[ids.PassportKind](passport))
+	agent := s.AgentOnPassport(t, s.Rep1, []ids.UUID{s.Team1}, testworkspace.ActivityLifecyclePerms, ids.From[ids.PassportKind](passport))
 	body := "Asked for the renewal terms."
 	logged, _, err := s.Activities.LogActivity(agent, activities.LogActivityInput{
 		Kind: "note", Body: &body, Links: []activities.ActivityLinkInput{link},
@@ -127,7 +129,7 @@ func (s *standingEnv) everyReadOf(ctx context.Context, t *testing.T, contact, no
 		t.Fatalf("GET /activities/{id} answered %d", code)
 	}
 	out["GET /activities/{id}"] = readBody[crmcontracts.Activity](t, body)
-	page := contact360.NewHandlers(contactRoomService(s.Env))
+	page := contact360.NewHandlers(viewfixture.Contact(&s.Env.Env))
 	code, body = serve(ctx, t, func(w http.ResponseWriter, r *http.Request) {
 		page.GetContact360(w, r, crmcontracts.Id(contact), crmcontracts.GetContact360Params{})
 	})
