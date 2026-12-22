@@ -127,17 +127,7 @@ func (d *reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp revie
 		d.busy = true
 		return "", nil
 	}
-	if window.wait > 0 {
-		trigger = ""
-	}
-	if !stamp.readable() && window.retryAt != nil {
-		if d.local.Before(*window.retryAt) {
-			return "", nil
-		}
-		if trigger == "" {
-			trigger = d.retry
-		}
-	}
+	trigger = d.eligible(trigger, stamp, window)
 	if trigger == "" {
 		return "", nil
 	}
@@ -147,6 +137,21 @@ func (d *reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp revie
 		}
 	}
 	return trigger, nil
+}
+
+func (d reviewDay) eligible(trigger string, stamp reviewStamp, window reviewWindow) string {
+	if window.wait > 0 {
+		trigger = ""
+	}
+	if !stamp.readable() && window.retryAt != nil {
+		if d.local.Before(*window.retryAt) {
+			return ""
+		}
+		if trigger == "" {
+			trigger = d.retry
+		}
+	}
+	return trigger
 }
 
 func (d reviewDay) automatic(stamp reviewStamp) string {
@@ -298,16 +303,18 @@ func (d reviewDay) window(ctx context.Context, tx pgx.Tx, ref func(time.Time) st
 	var oldest, conflict *time.Time
 	err := tx.QueryRow(ctx, `WITH recent AS (
  SELECT trigger_ref,due_at,status,passport_id,`+reviewBusySQL+` AS busy,trigger_ref=ANY(@retries::text[]) AS retry
- FROM runner_job WHERE agent_spec=@spec AND trigger_ref=ANY(@keys::text[]) AND due_at>@since
+ FROM runner_job WHERE agent_spec=@agentSpec AND trigger_ref=ANY(@keys::text[]) AND due_at>@since
 ), latest AS (SELECT * FROM recent ORDER BY due_at DESC,trigger_ref LIMIT 1)
 SELECT coalesce((SELECT trigger_ref FROM latest WHERE retry AND passport_id=@passport),''), EXISTS(SELECT FROM recent WHERE busy), (SELECT due_at FROM recent WHERE NOT retry ORDER BY due_at DESC OFFSET @offset LIMIT 1),
  (SELECT l.due_at FROM latest l JOIN agent_run a USING(trigger_ref)
   WHERE l.status='done' AND l.passport_id=@passport AND a.status='degraded'
   AND a.degrade_reason=@superseded AND NOT EXISTS (SELECT FROM recent WHERE retry)
-  AND NOT EXISTS (SELECT FROM runner_job WHERE agent_spec=@spec AND trigger_ref=@todayRetry))`,
-		pgx.NamedArgs{"keys": append(keys, retries...), "retries": retries, "spec": runner.HomeReviewSpec().Name,
+  AND NOT EXISTS (SELECT FROM runner_job WHERE agent_spec=@agentSpec AND trigger_ref=@todayRetry))`,
+		pgx.NamedArgs{
+			"keys": append(keys, retries...), "retries": retries, "agentSpec": runner.HomeReviewSpec().Name,
 			"cutoff": d.local.Add(-15 * time.Minute), "since": d.local.Add(-24 * time.Hour), "offset": len(d.triggers) + len(d.extras) - 1,
-			"passport": stamp.passport, "todayRetry": d.retry, "superseded": runner.ReasonReviewSuperseded}).Scan(&window.latestRetry, &window.busy, &oldest, &conflict)
+			"passport": stamp.passport, "todayRetry": d.retry, "superseded": runner.ReasonReviewSuperseded,
+		}).Scan(&window.latestRetry, &window.busy, &oldest, &conflict)
 	if err != nil {
 		return reviewWindow{}, err
 	}
@@ -323,33 +330,32 @@ SELECT coalesce((SELECT trigger_ref FROM latest WHERE retry AND passport_id=@pas
 
 // NextCheck reports the earliest automatic retry allowed by the rolling limits.
 // A check may still wait for a worker or a quiet period after cleanup.
-func (r Read) NextCheck(ctx context.Context, tx pgx.Tx, now time.Time) (*time.Time, error) {
+func (r Read) NextCheck(ctx context.Context, tx pgx.Tx, now time.Time) (time.Time, error) {
 	if !r.Granted() || r.stamp.readable() {
-		return nil, nil
+		return time.Time{}, nil
 	}
 	user := ids.From[ids.UserKind](r.stamp.reader)
 	day, err := reviewDayTx(ctx, tx, user, now)
 	if err != nil {
-		return nil, err
+		return time.Time{}, err
 	}
 	spec := runner.HomeReviewSpec()
 	ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), user) }
 	day.keys(ref(day.local))
 	window, err := day.window(ctx, tx, ref, r.stamp)
 	if err != nil || window.busy {
-		return nil, err
+		return time.Time{}, err
 	}
 	if window.retryAt != nil {
 		if window.retryAt.After(now) {
-			return window.retryAt, nil
+			return *window.retryAt, nil
 		}
-		return nil, nil
+		return time.Time{}, nil
 	}
 	if window.wait > 0 {
-		at := now.Add(window.wait)
-		return &at, nil
+		return now.Add(window.wait), nil
 	}
-	return nil, nil
+	return time.Time{}, nil
 }
 
 // TriggerRef normalizes to UTC. Keep the seller's calendar date.

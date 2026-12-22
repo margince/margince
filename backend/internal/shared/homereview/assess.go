@@ -404,7 +404,7 @@ func (r *Review) Check(ctx context.Context) error {
 	return r.input.Check(ctx)
 }
 
-// A missing observation must not become reusable lead or deal prose.
+// RecordUnavailable prevents reuse of advice based on a missing observation.
 // Retry transient errors on the next slot. The same size limit would still apply.
 func (r *Review) RecordUnavailable(transient bool) {
 	r.input.Partial = r.input.Partial || transient

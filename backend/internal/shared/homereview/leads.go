@@ -20,7 +20,7 @@ import (
 // NeedsModel excludes leads whose current evidence has already been assessed.
 func (r *Review) NeedsModel() bool { return len(r.input.Facts) > len(r.reused) }
 
-// A change to the portfolio can reassign record aliases even within one day.
+// VerifyLeadReads checks aliases that may change even within one day.
 func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(context.Context, time.Time, Input) func([]ReadProof) bool) Input {
 	p := in.Prior
 	if check == nil || p == nil || p.Reader != in.Reader || !p.SourcesKnown() || p.At.After(now) ||

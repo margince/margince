@@ -202,11 +202,11 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 
 func setReviewZone(t *testing.T, re *runnerEnv, zone string) {
 	t.Helper()
-	t.Helper()
 	if status := re.Call(t, http.MethodPut, "/v1/me/timezone", integration.AnyMap{"timezone": zone, "source": "chosen"}, nil, nil); status != http.StatusOK {
 		t.Fatalf("timezone: %d", status)
 	}
 }
+
 func setReviewHours(t *testing.T, re *runnerEnv) {
 	t.Helper()
 	setReviewZone(t, re, "Asia/Kolkata")
