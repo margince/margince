@@ -60,10 +60,7 @@ To add many contacts from a .vcf file in Margince, open **Contacts**, choose **M
 - On a company's **Contacts** tab, **Import vCards** files the contacts it creates under that company. It takes .vcf files only, and its link opens the import on the Contacts list for a photo. A contact it only updates keeps its own employer. A card photo can be a JPEG, PNG, GIF or WebP picture. An iPhone converts its photo to JPEG when you pick it, and another format is refused until you save it as JPEG or PNG.
 
 ### How do I edit a contact?
-To edit a contact in Margince, open it and press **Edit** in a section of the details under its name. The sections are **Reach**, **People** and **More details**. Each **Edit** opens a dialog with only the fields of its section.
-
-On a phone, a contact, company, lead or deal closes its details on every tab but **Overview**. To open them, press **All details**, the arrow beside the name. They then stay open on every tab of that record. There, **People** and **More details** are under **Details**. Open it to reach their **Edit**.
-
+To edit a contact in Margince, open it and press **Edit** in a section of the details under its name. The sections are **Reach**, **People** and **More details**. Each **Edit** opens a dialog with only the fields of its section. On a phone, a contact, company, lead or deal closes its details on every tab but **Overview**. To open them, press **All details**, the arrow beside the name. There, **People** and **More details** are under **Details**.
 1. **More details** is folded, and its **Edit** is on its head. It stays open or folded on every record as you leave it.
 2. Press **Edit** in the section, change the fields in the dialog, and press **Save**. Nothing in the dialog is stored before that, even a choice from a list. **Cancel** or `Esc` closes the dialog without saving. **Change Employer** closes the dialog and opens its own, which stores the employer on its own **Save**.
 3. **Reach** holds **Email**, **Phone** and **LinkedIn**. Each email or phone is one row with **Type**, **Primary** and buttons to move or remove it. The section shows them one line each with its type, **Primary** first. Past three of a kind, a **+N more** link opens the rest. Pressing an address or number starts a message or call.
