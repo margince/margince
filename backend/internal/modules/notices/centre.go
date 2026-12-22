@@ -156,6 +156,9 @@ func (s *Store) ListFor(ctx context.Context, limit int, cursor string) (CentrePa
 // AuditKeyReadAll marks a MarkAllRead in its audit entry's after image.
 const AuditKeyReadAll = "read_all"
 
+// auditKeyUnread is how many notices the contact holds unread, in both images.
+const auditKeyUnread = "unread"
+
 // BulkSettle is one MarkAllRead that moved something. Its zero ID says that
 // nothing was unread, so there is nothing to undo.
 type BulkSettle struct {
@@ -244,8 +247,8 @@ func (s *Store) MarkAllRead(ctx context.Context) (BulkSettle, error) {
 		// the ledger is what an operator reads to know what the write did,
 		// and it says so without a reader subtracting one image from the other.
 		press.ID, txErr = storekit.Audit(ctx, tx, "update", "user", seat,
-			map[string]any{"unread": settled},
-			map[string]any{"unread": 0, AuditKeyReadAll: true, "count": settled})
+			map[string]any{auditKeyUnread: settled},
+			map[string]any{auditKeyUnread: 0, AuditKeyReadAll: true, "count": settled})
 		return txErr
 	}); err != nil {
 		return BulkSettle{}, fmt.Errorf("notices: settling your notifications: %w", err)

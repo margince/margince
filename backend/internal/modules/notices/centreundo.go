@@ -45,8 +45,8 @@ func (s *Store) UndoMarkAllRead(ctx context.Context, press ids.UUID) error {
 			return nil
 		}
 		_, err = storekit.AuditWithEvidence(ctx, tx, "update", "user", seat,
-			map[string]any{"unread": unreadBefore},
-			map[string]any{"unread": unreadBefore + reopened, "count": reopened},
+			map[string]any{auditKeyUnread: unreadBefore},
+			map[string]any{auditKeyUnread: unreadBefore + reopened, "count": reopened},
 			map[string]any{storekit.EvidenceKeyUndidAuditLog: press.String()})
 		return err
 	})
