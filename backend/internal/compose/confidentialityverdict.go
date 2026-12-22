@@ -231,6 +231,9 @@ func (e *ConfidentialityVerdictEngine) judgeOne(
 	if read.HasSigningLink() {
 		return e.apply(ctx, read, capture.VerdictHeld, confidentialityExplicitlyMar, 1)
 	}
+	if e.threads.ReleaseIfHidden(ctx, row) {
+		return nil
+	}
 	results, err := e.ask(ctx, read)
 	if err != nil {
 		return err

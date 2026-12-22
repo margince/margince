@@ -35,3 +35,11 @@ func TestAFailedInheritanceFailsTheLogInsteadOfLeavingTheReplyVisible(t *testing
 		t.Fatalf("inheritHiddenThread = %v, want the failure returned", err)
 	}
 }
+
+// A restore that cannot clear the archived copies fails whole, so no stale
+// hidden state is left to hide a later reply.
+func TestARestoreThatCannotClearArchivedMailFails(t *testing.T) {
+	if err := clearArchivedHidden(context.Background(), failingTx{}, []string{"t"}); !errors.Is(err, errInherit) {
+		t.Fatalf("clearArchivedHidden = %v, want the failure returned", err)
+	}
+}

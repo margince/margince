@@ -13,6 +13,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 
@@ -360,8 +361,15 @@ func applyMailHidden(ctx context.Context, tx pgx.Tx, restore bool, keys []string
 		}
 	}
 	reached := map[string]bool{}
-	for key, id := range first {
+	for key := range first {
 		reached[key] = true
+	}
+	if restore {
+		if err := clearArchivedHidden(ctx, tx, slices.Collect(maps.Keys(reached))); err != nil {
+			return nil, err
+		}
+	}
+	for key, id := range first {
 		evidence := map[string]any{"thread_key": key, "messages": count[key], "hidden": !restore}
 		if reason != "" {
 			evidence["reason"] = reason
@@ -421,6 +429,21 @@ func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in L
 	}
 	if tag.RowsAffected() > 0 {
 		slog.DebugContext(ctx, "activities: a reply joined a hidden thread and is hidden", "thread", in.ThreadKey)
+	}
+	return nil
+}
+
+// clearArchivedHidden lets go of the hidden state an archived message keeps
+// after its thread is restored. A reply to the thread would otherwise copy that
+// stale state and be hidden again.
+func clearArchivedHidden(ctx context.Context, tx pgx.Tx, keys []string) error {
+	tag, err := tx.Exec(ctx, `UPDATE activity SET hidden_at = NULL, hidden_by = NULL
+	  WHERE kind = 'email' AND archived_at IS NOT NULL AND hidden_at IS NOT NULL AND thread_key = ANY($1)`, keys)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() > 0 {
+		slog.DebugContext(ctx, "activities: a restore cleared the hidden state of archived mail")
 	}
 	return nil
 }
