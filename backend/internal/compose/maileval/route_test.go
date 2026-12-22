@@ -587,6 +587,7 @@ func TestSharedApprovalNeedsAnExplicitGroupQuestion(t *testing.T) {
 		}
 	}
 }
+
 func TestPaymentConfirmationNeedsAnInvoiceReference(t *testing.T) {
 	e := OwnerEvidence{Readable: true, Direction: labelOutbound, Role: roleAuthor, Flags: Signals{"sent": true}}
 	for _, tc := range []struct {
