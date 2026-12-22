@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Under the 30 s a capture allows a story, so the report still gets out.
+// Under the 30 s a capture allows a story, so a slow face is still named.
 export const FONT_WAIT_MS = 10_000;
 
 /**
