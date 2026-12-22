@@ -15,11 +15,11 @@ import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
 import { unconfirmedReplyScore } from "../../lib/leadassessment";
 import { originLabelFor, useLeadOrigins } from "../../lib/leadorigins";
+import { isEngagementFactor, isFitFactor } from "../../lib/leadscorebands";
 import { scoreFactorLabel } from "./leadpresentation";
 import type { Lead, LeadWriter } from "./leads";
 import { FactorSources } from "./leads.score.sources";
 import { useLeadScore } from "./leadscore.queries";
-import { isEngagementFactor, isFitFactor } from "./leadstandingparts";
 
 type ScoreFactor = components["schemas"]["LeadScoreFactor"];
 

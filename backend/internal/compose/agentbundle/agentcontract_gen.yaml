@@ -25345,10 +25345,45 @@ paths:
 
         Runs at once.
       responses:
+        '200':
+          description: 'Settled. The body names this press, so it can be undone.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NoticesMarkedRead'}
         '204':
-          description: 'Settled. Clearing an already-clear center is the same success: the goal state holds.'
+          description: 'The center was already clear, so nothing was settled and there is nothing to undo.'
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+  /notices/read-all/{id}/undo:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+        description: The `id` that `POST /notices/read-all` answered with.
+    post:
+      tags: [Notices]
+      operationId: undoMarkAllNoticesRead
+      security: [{bearerAuth: []}]
+      summary: Make unread again the notices that one mark-all-read settled.
+      description: |-
+        Makes unread exactly what that press settled, including notices the badge does not
+        count. A notice read before the press, or settled again after an earlier undo, stays read.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
+      responses:
+        '204':
+          description: 'Undone, or already undone.'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404':
+          description: No such press by the acting contact (another contact's press reads as not-found).
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '422': {$ref: '#/components/responses/ValidationError'}
   /brief/items/{itemId}/dismiss:
     parameters:
       - name: itemId
@@ -33491,6 +33526,22 @@ components:
           allOf: [{$ref: '#/components/schemas/ApprovalSummaryParts'}]
           description: >-
             On an approval notice, its subject taken apart into the sentence and the field values, so a client can show the values as a list. Absent on any other notice, and on one written before the parts were kept.
+    NoticesMarkedRead:
+      type: object
+      description: One mark-all-read that settled something.
+      required: [id, marked_read_count]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: This press. Send it to `POST /notices/read-all/{id}/undo` to undo it.
+        marked_read_count:
+          type: integer
+          minimum: 0
+          description: |-
+            How many of the settled notices `unread_count` was counting. The press also settles
+            notices the badge does not count, and the undo brings those back too, so this can be
+            smaller than what moved. It is 0 when only such notices were settled.
     NotificationPage:
       type: object
       description: One window of the calling contact's notification center.
@@ -59087,7 +59138,8 @@ components:
           minimum: 0
           description: |-
             Changes an agent, a connector or the system made that a member of the team undid
-            inside the week.
+            inside the week. Taking back an agent's mark-all-read of a member's own notices is not
+            counted.
     TeamWeeklyCoverage:
       type: object
       additionalProperties: false

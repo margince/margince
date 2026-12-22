@@ -22,7 +22,6 @@ import {
 } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
 import { meFixture } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { CompanyScreen } from "../companies/companies";
 import { useContact360 } from "../contacts/contact360";
 import { RecordAccess } from "./recordaccess";
@@ -916,9 +915,7 @@ describe("RecordAccess — a company", () => {
     });
     draw(
       <LocaleProvider initial="en">
-        <RecordShell>
-          <CompanyScreen id="o-1" />
-        </RecordShell>
+        <CompanyScreen id="o-1" />
       </LocaleProvider>,
     );
     const panel = await open(user, "company");

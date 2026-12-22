@@ -139,6 +139,14 @@ func workSeeders(s sweepSeed) map[string]func() string {
 			}
 			return id.String()
 		},
+		"settled_notices": func() string {
+			s.create["notice"]()
+			var press struct {
+				ID string `json:"id"`
+			}
+			s.call("POST", "/v1/notices/read-all", nil, nil, &press)
+			return press.ID
+		},
 		"approval_bundle": func() string { return apptest.StageBundleRows(s.t, s.e, s.create["company"](), 2).String() },
 		"approval":        func() string { return stagedApproval(s) },
 		// Only a released effect that errors fails, so the seed records the

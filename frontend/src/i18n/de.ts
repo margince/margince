@@ -6880,12 +6880,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.assessment.dormantWhy":
     "Importierter Lead ohne erfasste Aktivität oder offene Aufgabe.",
   "lead.assessment.prospect": "Potenzieller Kunde",
-  "lead.assessment.prospectWhy": "Noch kein laufendes Gespräch.",
+  "lead.assessment.prospectWhy":
+    "Es gibt noch kein laufendes Gespräch. Prüfe vor einer Vorstellung, wie der Kontakt zustande kam.",
   "lead.assessment.review": "Prüfen",
+  "lead.assessment.roleWhy":
+    "Die erfasste Position ist {title}. Prüfe vor der Kontaktaufnahme, ob es eine Anfrage oder Vorstellung gab.",
   "lead.assessment.reviewWhy":
-    "Kein bestätigtes Kaufinteresse in der vorliegenden Einschätzung.",
+    "Es gibt kein bestätigtes Kaufinteresse. Prüfe die letzte Aktivität auf eine Anfrage oder einen Anlass für ein Gespräch.",
   "lead.assessment.waiting": "Antwort ausstehend",
-  "lead.assessment.waitingWhy": "Dein Team hat die letzte Nachricht gesendet.",
+  "lead.assessment.waitingWhy":
+    "Dein Team hat die letzte Nachricht gesendet. Prüfe die Vereinbarung, bevor du nachfasst.",
   "lead.assessment.failed": "Zustellung fehlgeschlagen",
   "lead.assessment.failedWhy":
     "Prüfe vor dem nächsten Versuch die E-Mail-Adresse.",
@@ -6921,6 +6925,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der gespeicherte Wert zählt eine Antwort, für die kein Nachweis mehr vorliegt.",
   "lead.scoreNotStoredYet":
     "Die Aufschlüsselung dieses Scores ist noch nicht gespeichert. Die nächste Aktualisierung zeigt sie.",
+  "lead.scoreUnavailable": "Score-Details nicht verfügbar",
+  "daily.leads.reconnect": "Kontakt wieder aufnehmen",
   "lead.scoreLoading": "Score-Faktoren werden geladen…",
   "lead.scoreNoFactors": "Bisher fließen keine Faktoren in diesen Score ein.",
   "lead.scoreSources": "Aktivitäten: {count}",
@@ -12957,6 +12963,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.action.review": "Anfrage prüfen",
   "notifications.action.systemHealth": "Systemzustand öffnen",
   "notifications.markAllFailed": "Es wurde nichts als gelesen markiert",
+  "notifications.markedRead_one": "{count} als gelesen markiert",
+  "notifications.markedRead_other": "{count} als gelesen markiert",
+  "notifications.undoMarkAllFailed":
+    "Die Aktion konnte nicht rückgängig gemacht werden.",
   "notifications.markReadFailed":
     "Diese Benachrichtigung wurde nicht als gelesen markiert",
   "notifications.unread": "Ungelesen",
@@ -26238,6 +26248,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.reach.label": "Erreichbarkeit",
   "record.details.editSection": "{section} bearbeiten",
   "record.verb.email": "E-Mail",
+  "record.head.details": "Alle Angaben",
   "record.details.title": "Details",
   "record.details.more": "Weitere Angaben",
   "record.details.team": "Personen",

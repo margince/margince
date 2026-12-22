@@ -1,7 +1,5 @@
-// The lead score bands, in one place. A lead score runs 0..100. The lead list
-// filters on these floors and Home draws its three-bar mark from them. The deal opportunity bands are owned by the
-// backend (briefs/briefscore.go), which sends the bar count.
-
+import type { useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 /**
  * Lead score floors, as the `min_score` filter values. Each band names the
  * bottom of a range, not a bucket: "60+" and "80+" overlap, because that is
@@ -9,18 +7,16 @@
  * the test holds the two together.
  */
 export const LEAD_SCORE_BANDS = [
-  { value: "80", label: "lead.filterScoreHot", word: "lead.band.hot", bars: 3 },
+  { value: "80", label: "lead.filterScoreHot", word: "lead.band.hot" },
   {
     value: "60",
     label: "lead.filterScoreWarm",
     word: "lead.band.warm",
-    bars: 2,
   },
   {
     value: "40",
     label: "lead.filterScoreCool",
     word: "lead.band.cool",
-    bars: 1,
   },
 ] as const;
 
@@ -33,3 +29,29 @@ export function leadBandOf(
 
 /** The floor of the hottest lead band: the lead list's Hot quick filter narrows to it. */
 export const LEAD_HOT_MIN_SCORE = LEAD_SCORE_BANDS[0].value;
+
+// The factor names the server's lead scorer writes (`GET /leads/{id}/score`):
+// who the lead is, and what they did. Manual signals are neither.
+const FIT_FACTORS = new Set([
+  "decision_maker_title",
+  "high_intent_source",
+  "low_intent_source",
+]);
+const ENGAGEMENT_FACTORS = new Set(["reply", "meeting_held", "meeting_booked"]);
+
+export function isFitFactor(factor: string): boolean {
+  return FIT_FACTORS.has(factor);
+}
+
+export function isEngagementFactor(factor: string): boolean {
+  return ENGAGEMENT_FACTORS.has(factor);
+}
+
+export function scoreFactorLabel(
+  factor: string,
+  t: ReturnType<typeof useT>,
+): string {
+  const key = `lead.factor.${factor}` as MessageKey;
+  const label = t(key);
+  return label === key ? factor : label;
+}
