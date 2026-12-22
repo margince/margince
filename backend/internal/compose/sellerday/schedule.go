@@ -344,7 +344,10 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if err != nil {
 		return err
 	}
-	result, err := s.Review(ctx, local, input)
+	reviewCtx, cancel := context.WithTimeout(ctx, 150*time.Second)
+	input = input.VerifyLeadReads(reviewCtx, local, s.ReadCheck)
+	result, err := s.Review(reviewCtx, local, input)
+	cancel()
 	if err != nil {
 		return err
 	}
