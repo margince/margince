@@ -17,6 +17,7 @@ import {
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
+import { valueFor } from "../../lib/labelfor";
 import {
   isLeadNotice,
   leadAssessment,
@@ -232,7 +233,7 @@ function QuietLeadCard({
   const shared = row.shared_email_at;
   const basis =
     row.preview_basis && row.preview_basis !== "shared"
-      ? previewLabels[row.preview_basis]
+      ? valueFor(previewLabels, row.preview_basis, undefined)
       : undefined;
   const reason = row.assessment_reason?.trim();
 

@@ -113,8 +113,7 @@ func rankLeads(leads []contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLea
 			continue
 		}
 		d, assessed := decisions[lead.ID.String()]
-		if assessed && (contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) ||
-			(day.review.AsOf != nil && lead.LastCaptureAt != nil && lead.LastCaptureAt.After(*day.review.AsOf))) {
+		if assessed && leadDecisionExpired(lead, day.review.AsOf) {
 			stale[lead.ID.String()] = true
 			d, assessed = crmcontracts.HomeDecision{}, false
 		}
@@ -144,9 +143,7 @@ func rankLeads(leads []contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLea
 func reviewedLeadState(lead contacts.HomeLead, day homeLeadDay, d crmcontracts.HomeDecision, assessed bool) (crmcontracts.HomeLeadRowState, bool, *time.Time) {
 	state, due := homeLeadState(lead, day)
 	if assessed && lead.NextTaskDueAt == nil {
-		quiet := d.Action == crmcontracts.HomeDecisionActionSkip || d.Action == crmcontracts.HomeDecisionActionWait ||
-			d.Action == crmcontracts.HomeDecisionActionRoutine && outsideSales(d.LeadIntent)
-		if quiet && (!lead.OwesReply || outsideSales(d.LeadIntent)) && day.review.Coverage != crmcontracts.HomeReviewCoveragePending {
+		if reviewDefersLead(lead, d, day.review.Coverage) {
 			due = false
 		}
 		// Waiting for a buyer still leaves the seller free to review a deal internally.

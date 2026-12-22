@@ -20,7 +20,7 @@ import (
 // NeedsModel excludes leads whose current evidence has already been assessed.
 func (r *Review) NeedsModel() bool { return len(r.input.Facts) > len(r.reused) }
 
-// Replay yesterday's tool reads with their original aliases before carrying
+// VerifyLeadReads replays yesterday's tool reads with their original aliases before carrying
 // any advice that could depend on them into a new day.
 func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(context.Context, time.Time, Input) func([]ReadProof) bool) Input {
 	p := in.Prior

@@ -125,3 +125,17 @@ func ApplyLeadAdvice(lead *crmcontracts.Lead, d homereview.Decision) {
 		lead.SuggestDeal = nil
 	}
 }
+
+func leadDecisionExpired(lead contacts.HomeLead, asOf *time.Time) bool {
+	return contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) ||
+		asOf != nil && lead.LastCaptureAt != nil && lead.LastCaptureAt.After(*asOf)
+}
+
+func reviewDefersLead(lead contacts.HomeLead, d crmcontracts.HomeDecision, coverage crmcontracts.HomeReviewCoverage) bool {
+	nonSales := outsideSales(d.LeadIntent)
+	if coverage == crmcontracts.HomeReviewCoveragePending || lead.OwesReply && !nonSales {
+		return false
+	}
+	return d.Action == crmcontracts.HomeDecisionActionSkip || d.Action == crmcontracts.HomeDecisionActionWait ||
+		d.Action == crmcontracts.HomeDecisionActionRoutine && nonSales
+}
