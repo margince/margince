@@ -258,8 +258,8 @@ function useHeadFold(
   };
 }
 
-// Hidden, not unmounted: a refused verb takes its reason from a pill in here,
-// and a hidden element still describes the control that points at it.
+// Hidden, not unmounted: a refused verb takes its reason from a pill in here.
+// A hidden element still describes the control that points at it.
 function FoldingPart({
   as: Part = "div",
   part,

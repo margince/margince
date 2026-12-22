@@ -126,27 +126,27 @@ function onNextPress(page: Page, { above }: Readonly<{ above: number }>) {
 // The distinct heights a hidden element is drawn at once `show` brings it back,
 // over 60 frames, which outlast a fold's move.
 async function heightsOnceShown(element: Locator, show: () => Promise<void>) {
-  const drawn = element.evaluate(
-    (box) =>
-      new Promise<number[]>((resolve) => {
-        const heights: number[] = [];
-        let shownFor = 0;
-        const frame = () => {
-          if (box.getClientRects().length > 0) {
-            shownFor += 1;
-            heights.push(Math.round(box.getBoundingClientRect().height));
-          }
-          if (shownFor < 60) {
-            requestAnimationFrame(frame);
-          } else {
-            resolve([...new Set(heights)]);
-          }
-        };
-        requestAnimationFrame(frame);
-      }),
-  );
+  // In an object, since `evaluateHandle` would wait for a bare promise.
+  const armed = await element.evaluateHandle((box) => ({
+    drawn: new Promise<number[]>((resolve) => {
+      const heights: number[] = [];
+      let shownFor = 0;
+      const frame = () => {
+        if (box.getClientRects().length > 0) {
+          shownFor += 1;
+          heights.push(Math.round(box.getBoundingClientRect().height));
+        }
+        if (shownFor < 60) {
+          requestAnimationFrame(frame);
+        } else {
+          resolve([...new Set(heights)]);
+        }
+      };
+      requestAnimationFrame(frame);
+    }),
+  }));
   await show();
-  return drawn;
+  return armed.evaluate(({ drawn }) => drawn);
 }
 
 test.describe("a tab switch on a phone", () => {
