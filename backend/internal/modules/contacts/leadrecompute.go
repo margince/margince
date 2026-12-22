@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"reflect"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -62,12 +61,10 @@ func writeLeadScoreTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now tim
 	var currentComputed *int
 	var status string
 	var colleagueTest bool
-	var previous []ScoreFactor
 	err := tx.QueryRow(ctx,
-		`SELECT title, origin, score, score_override_reason, score_computed, status, `+auth.LeadIsColleagueTestSQL("lead")+`,
-        (SELECT factors FROM lead_score_history WHERE lead_id=lead.id ORDER BY computed_at DESC,id DESC LIMIT 1)
+		`SELECT title, origin, score, score_override_reason, score_computed, status, `+auth.LeadIsColleagueTestSQL("lead")+`
 		   FROM lead WHERE id = $1 AND archived_at IS NULL`,
-		leadID).Scan(&title, &origin, &currentScore, &overrideReason, &currentComputed, &status, &colleagueTest, &previous)
+		leadID).Scan(&title, &origin, &currentScore, &overrideReason, &currentComputed, &status, &colleagueTest)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // archived or gone: nothing to score
 	}
@@ -83,9 +80,10 @@ func writeLeadScoreTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now tim
 		return err
 	}
 	machine := scored.Score
-	// Equal totals can cite different evidence, especially at a band ceiling.
-	if len(previous) > 0 || len(scored.Factors) > 0 {
-		replaceEvidence = replaceEvidence || !reflect.DeepEqual(previous, scored.Factors)
+	if !replaceEvidence {
+		if replaceEvidence, err = evidenceChanged(ctx, tx, leadID, scored); err != nil {
+			return err
+		}
 	}
 
 	// Sticky override: the machine value moves score_computed, never score.
