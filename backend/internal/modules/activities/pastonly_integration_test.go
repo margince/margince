@@ -41,8 +41,7 @@ func TestALoggedExchangeDatedAheadIsRefused(t *testing.T) {
 			Links: []ActivityLinkInput{{EntityType: "contact", EntityID: customer}},
 		}
 		_, _, err := store.LogActivity(meetingCtx(e), in)
-		var ahead *LoggedAheadError
-		if !errors.As(err, &ahead) {
+		if _, ok := errors.AsType[*LoggedAheadError](err); !ok {
 			t.Errorf("a %s six hours ahead answered %v, want LoggedAheadError", kind, err)
 		}
 	}
@@ -84,8 +83,7 @@ func TestMovingALoggedNoteAheadIsRefused(t *testing.T) {
 		t.Fatalf("logging the note: %v", err)
 	}
 	_, err = store.UpdateActivity(meetingCtx(e), ids.From[ids.ActivityKind](ids.UUID(note.Id)), UpdateActivityInput{OccurredAt: new(noon.AddDate(0, 0, 1))})
-	var ahead *LoggedAheadError
-	if !errors.As(err, &ahead) {
+	if _, ok := errors.AsType[*LoggedAheadError](err); !ok {
 		t.Errorf("moving the note to tomorrow answered %v, want LoggedAheadError", err)
 	}
 }

@@ -126,9 +126,20 @@ func (f accountFixture) log(t *testing.T, kind string, at time.Time) {
 	if kind == "email" {
 		in.Direction = new("inbound")
 	}
+	syncedFromPhone(&in, at)
 	if _, _, err := f.e.Activities.LogActivity(f.e.Admin(), in); err != nil {
 		t.Fatalf("logging the %s: %v", kind, err)
 	}
+}
+
+// syncedFromPhone files a note or call as synced, since a hand-logged one may
+// not be dated ahead and these cases need one that is.
+func syncedFromPhone(in *activities.LogActivityInput, at time.Time) {
+	if in.Kind != "note" && in.Kind != "call" {
+		return
+	}
+	in.Source, in.SourceSystem = "capture", new("phone-system")
+	in.SourceID = new(*in.Subject + at.Format(time.RFC3339Nano))
 }
 
 // assertClocks holds the contact, company and deal clock to want.
@@ -202,6 +213,7 @@ func (f accountFixture) logDay(t *testing.T, kind string, date time.Time) time.T
 		Kind: kind, Subject: &subject, OccurredAt: &at, OccurredPrecision: activities.PrecisionDay, Source: "manual",
 		Links: []activities.ActivityLinkInput{onRecord("contact", f.contact), onRecord("deal", f.deal)},
 	}
+	syncedFromPhone(&in, at)
 	if _, _, err := f.e.Activities.LogActivity(f.e.Admin(), in); err != nil {
 		t.Fatalf("logging the day %s: %v", kind, err)
 	}
