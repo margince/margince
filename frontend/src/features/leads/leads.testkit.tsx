@@ -11,7 +11,6 @@ import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { meFixture } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { WriteToHost } from "../settings/writetohost";
 
 export { loadComposer } from "../settings/writetohost";
@@ -94,9 +93,7 @@ export function render(
         <ToastProvider>
           {/* The composer host is the shell's too (`App.tsx`): the header's
               address is a button into it. */}
-          <WriteToHost>
-            <RecordShell>{ui}</RecordShell>
-          </WriteToHost>
+          <WriteToHost>{ui}</WriteToHost>
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>

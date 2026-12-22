@@ -21,7 +21,6 @@ import { LocaleProvider } from "../../../i18n";
 import { en } from "../../../i18n/en";
 import { useShortcutDispatcher } from "../../../lib/shortcuts";
 import { deal } from "../../../testing/brief.fixtures";
-import { RecordShell } from "../../../testing/recordshell.testkit";
 import { stubWithSession } from "../../../testing/story-utils";
 import { DealActions } from "./dealactions";
 
@@ -42,17 +41,15 @@ function mount(
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
-        <RecordShell>
-          <DealActions
-            deal={deal("d-1", "Fleet telematics rollout", {
-              writable: true,
-              ...over,
-            })}
-            openStages={extra.openStages ?? []}
-            refusedReasonId={extra.refusedReasonId}
-            onEditDetails={() => undefined}
-          />
-        </RecordShell>
+        <DealActions
+          deal={deal("d-1", "Fleet telematics rollout", {
+            writable: true,
+            ...over,
+          })}
+          openStages={extra.openStages ?? []}
+          refusedReasonId={extra.refusedReasonId}
+          onEditDetails={() => undefined}
+        />
       </LocaleProvider>
     </QueryClientProvider>,
   );
