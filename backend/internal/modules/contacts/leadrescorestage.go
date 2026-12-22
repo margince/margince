@@ -53,12 +53,24 @@ func stageLeadRescore(
 		return stagedLeadRescore{}, err
 	}
 	machine := scored.Score
+	changed := resume
+	if !changed {
+		if changed, err = evidenceChanged(ctx, tx, id, scored); err != nil {
+			return stagedLeadRescore{}, err
+		}
+	}
 	if reason != nil {
 		computed, held := stagedOptionalInt(after, fieldKeyScoreComputed, current.ScoreComputed)
+		if held && computed == machine && !changed {
+			return stagedLeadRescore{}, nil
+		}
 		if !held || computed != machine {
 			p.SetStamp(fieldKeyScoreComputed, machine)
 		}
 		return stagedLeadRescore{moved: true, displayed: displayed, scored: scored, reason: reason}, nil
+	}
+	if machine == displayed && !changed {
+		return stagedLeadRescore{}, nil
 	}
 	if machine != displayed {
 		p.SetStamp("score", machine)

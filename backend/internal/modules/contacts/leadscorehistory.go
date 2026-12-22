@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 
 	"github.com/jackc/pgx/v5"
 
@@ -38,6 +39,23 @@ func ScoreCapturedLead(ctx context.Context, tx pgx.Tx, title, origin string) (in
 	return fit.Score, func(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) error {
 		return appendLeadScoreHistory(ctx, tx, leadID, fit.Score, fit, nil)
 	}, nil
+}
+
+// evidenceChanged says whether scored cites other evidence than the lead's
+// newest history entry. Equal totals can cite different evidence, most often
+// at a band ceiling, and that change still owes the series an entry.
+func evidenceChanged(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, scored LeadScoring) (bool, error) {
+	var previous []ScoreFactor
+	err := tx.QueryRow(ctx,
+		`SELECT factors FROM lead_score_history WHERE lead_id = $1 ORDER BY computed_at DESC, id DESC LIMIT 1`,
+		leadID).Scan(&previous)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return false, fmt.Errorf("read the newest lead score evidence: %w", err)
+	}
+	if len(previous) == 0 && len(scored.Factors) == 0 {
+		return false, nil
+	}
+	return !reflect.DeepEqual(previous, scored.Factors), nil
 }
 
 // appendLeadScoreHistory records one point in the series.

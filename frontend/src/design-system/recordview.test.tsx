@@ -4,12 +4,22 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import {
+  cloneElement,
+  Fragment,
+  StrictMode,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UTC_ZONE } from "../format/timezone";
 import { en } from "../i18n/en";
 import { ProblemError } from "../lib/problem";
+import { announceAddressChanged } from "../lib/router";
+import { ScreenAddress } from "../lib/screenaddress";
+import { forgetScrollMemory } from "../lib/scrollmemory";
 import { PHONE_MAX_WIDTH, widthMedia } from "../lib/viewport";
 import { Button } from "./atoms";
 import { RecordView } from "./recordview";
@@ -17,6 +27,8 @@ import { RecordView } from "./recordview";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  forgetScrollMemory();
+  window.history.replaceState(null, "", "#/");
 });
 
 const record = {
@@ -216,7 +228,7 @@ describe("the head on a phone", () => {
     expect(chevron()).toBeNull();
   });
 
-  it("keeps an opened head open across tabs, and folds the next record's", async () => {
+  it("keeps an opened head open across tabs", async () => {
     onPhone();
     const user = userEvent.setup();
     const { rerender } = render(
@@ -228,14 +240,214 @@ describe("the head on a phone", () => {
     rerender(<RecordView {...phoneRecord} />);
     rerender(<RecordView {...phoneRecord} overviewOpen={false} />);
     expect(screen.getByText("Details")).toBeVisible();
+  });
 
-    rerender(
-      <RecordView {...phoneRecord} overviewOpen={false} identity="o-2" />,
+  describe("on each history entry", () => {
+    type Page = Readonly<{ id: string; tab: string }>;
+    const timeline = { id: "o-1", tab: "timeline" };
+    const meetings = { id: "o-1", tab: "meetings" };
+    const overview = { id: "o-1", tab: "overview" };
+    const other = { id: "o-2", tab: "timeline" };
+    const hashOf = ({ id, tab }: Page) => `#/companies/${id}/${tab}`;
+    const viewOf = ({ id, tab }: Page) => (
+      <RecordView
+        {...phoneRecord}
+        identity={id}
+        overviewOpen={tab === "overview"}
+      />
     );
-    expect(screen.getByText("Details")).not.toBeVisible();
-    // Back on the first record: leaving it ended what the reader opened there.
-    rerender(<RecordView {...phoneRecord} overviewOpen={false} />);
-    expect(screen.getByText("Details")).not.toBeVisible();
+    const details = () => screen.getByText("Details");
+    const pressChevron = (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(
+        screen.getByRole("button", { name: en["record.head.details"] }),
+      );
+
+    // A browser's history, over the one entry happy-dom keeps: it holds each
+    // entry's state, and `show` draws the page of the entry moved to.
+    function startOn(first: Page, show: (page: Page) => void) {
+      const entries: { page: Page; state: unknown }[] = [
+        { page: first, state: null },
+      ];
+      let at = 0;
+      const arrive = (index: number) =>
+        act(async () => {
+          const left = entries[at];
+          const entry = entries[index];
+          if (!left || !entry) throw new Error("no such history entry");
+          left.state = window.history.state;
+          at = index;
+          window.history.replaceState(entry.state, "", hashOf(entry.page));
+          announceAddressChanged();
+          show(entry.page);
+        });
+      window.history.replaceState(null, "", hashOf(first));
+      return {
+        follow: (page: Page) => {
+          entries.splice(at + 1, entries.length, { page, state: null });
+          return arrive(at + 1);
+        },
+        back: () => arrive(at - 1),
+        forward: () => arrive(at + 1),
+      };
+    }
+
+    function reused(first: Page) {
+      const history = startOn(first, (page) => view.rerender(viewOf(page)));
+      const view = render(viewOf(first));
+      return history;
+    }
+
+    function remounted(first: Page) {
+      const history = startOn(first, (page) => {
+        view.unmount();
+        view = render(viewOf(page));
+      });
+      let view = render(viewOf(first));
+      return history;
+    }
+
+    for (const [name, open] of [
+      ["the page is reused for the next record", reused],
+      ["the page mounts again", remounted],
+    ] as const) {
+      it(`opens again on Back where it was left open, and folds on a new link, when ${name}`, async () => {
+        onPhone();
+        const user = userEvent.setup();
+        const history = open(timeline);
+        await pressChevron(user);
+
+        await history.follow(other);
+        expect(details()).not.toBeVisible();
+        await history.back();
+        expect(details()).toBeVisible();
+        await history.forward();
+        expect(details()).not.toBeVisible();
+
+        await history.follow(timeline);
+        expect(details()).not.toBeVisible();
+      });
+    }
+
+    it("gives each tab's entry the head it was left with", async () => {
+      onPhone();
+      const user = userEvent.setup();
+      const history = reused(timeline);
+      await pressChevron(user);
+      await history.follow(meetings);
+      expect(details()).toBeVisible();
+      await pressChevron(user);
+
+      await history.back();
+      expect(details()).toBeVisible();
+      await history.forward();
+      expect(details()).not.toBeVisible();
+    });
+
+    it("folds again on Back to a tab that was never opened", async () => {
+      onPhone();
+      const user = userEvent.setup();
+      const history = reused(timeline);
+      await history.follow(meetings);
+      await pressChevron(user);
+
+      await history.back();
+      expect(details()).not.toBeVisible();
+    });
+
+    it("comes back through Overview, which folds nothing", async () => {
+      onPhone();
+      const user = userEvent.setup();
+      const history = reused(overview);
+      await history.follow(timeline);
+      await pressChevron(user);
+      await history.back();
+      expect(details()).toBeVisible();
+      expect(chevron()).toBeNull();
+
+      await history.forward();
+      expect(details()).toBeVisible();
+      expect(chevron()).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("draws the head open in the first commit that shows the tab again", async () => {
+      onPhone();
+      const user = userEvent.setup();
+      const hiddenAtCommit: (boolean | undefined)[] = [];
+      function Probe() {
+        const mark = useRef<HTMLSpanElement>(null);
+        useLayoutEffect(() => {
+          const details = mark.current?.closest("aside");
+          hiddenAtCommit.push(details?.hasAttribute("hidden"));
+        });
+        return <span ref={mark}>Details</span>;
+      }
+      const probed = (page: Page) =>
+        cloneElement(viewOf(page), { aside: <Probe /> });
+      const history = startOn(timeline, (page) => view.rerender(probed(page)));
+      const view = render(probed(timeline));
+      await pressChevron(user);
+      await history.follow(meetings);
+      await pressChevron(user);
+      hiddenAtCommit.length = 0;
+
+      await history.back();
+      expect(hiddenAtCommit[0]).toBe(false);
+    });
+
+    it("folds the next record when the last one is still drawn as its entry arrives", async () => {
+      onPhone();
+      const user = userEvent.setup();
+      const history = startOn(timeline, () => undefined);
+      const view = render(viewOf(timeline));
+      await pressChevron(user);
+
+      await history.follow(other);
+      view.rerender(viewOf(other));
+      expect(details()).not.toBeVisible();
+    });
+
+    it("opens a new tab as the last tab was left, past a visit to Overview", async () => {
+      onPhone();
+      const user = userEvent.setup();
+      const history = reused(overview);
+      await history.follow(timeline);
+      await pressChevron(user);
+      await history.back();
+
+      await history.follow(meetings);
+      expect(details()).toBeVisible();
+    });
+
+    it("starts folded after a reload, which drops what was remembered", async () => {
+      onPhone();
+      const user = userEvent.setup();
+      const view = render(viewOf(timeline));
+      await pressChevron(user);
+      view.unmount();
+      forgetScrollMemory();
+
+      render(viewOf(timeline));
+      expect(details()).not.toBeVisible();
+    });
+
+    it("leaves the next entry alone while a page is held past a move", async () => {
+      onPhone();
+      const user = userEvent.setup();
+      const held = (page: Page) => (
+        <ScreenAddress.Provider value={hashOf(page)}>
+          {viewOf(page)}
+        </ScreenAddress.Provider>
+      );
+      const history = startOn(timeline, () => view.rerender(held(timeline)));
+      const view = render(held(timeline));
+      await history.follow(meetings);
+      await pressChevron(user);
+      expect(details()).toBeVisible();
+
+      view.unmount();
+      render(held(meetings));
+      expect(details()).not.toBeVisible();
+    });
   });
 
   it("keeps a refused verb's reason while the pill that states it is folded", () => {
@@ -256,15 +468,55 @@ describe("the head on a phone", () => {
     ).toHaveAccessibleDescription("Only the owner can change this.");
   });
 
-  it("hands focus to the chevron when a tab change folds what held it", () => {
+  it.each([
+    ["once", Fragment],
+    // StrictMode takes the chevron down and up again right after it mounts.
+    ["twice, as StrictMode does", StrictMode],
+  ])(
+    "hands focus to the chevron when a tab change folds what held it, mounted %s",
+    (_how, wrapper) => {
+      onPhone();
+      const aside = <button type="button">Edit reach</button>;
+      const { rerender } = render(
+        <RecordView {...phoneRecord} aside={aside} />,
+        {
+          wrapper,
+        },
+      );
+      screen.getByRole("button", { name: "Edit reach" }).focus();
+      rerender(
+        <RecordView {...phoneRecord} aside={aside} overviewOpen={false} />,
+      );
+      expect(chevron()).toHaveFocus();
+    },
+  );
+
+  it("hands focus to the record's name when Overview takes the chevron away", () => {
     onPhone();
-    const aside = <button type="button">Edit reach</button>;
-    const { rerender } = render(<RecordView {...phoneRecord} aside={aside} />);
-    screen.getByRole("button", { name: "Edit reach" }).focus();
-    rerender(
-      <RecordView {...phoneRecord} aside={aside} overviewOpen={false} />,
+    const { rerender } = render(
+      <RecordView {...phoneRecord} overviewOpen={false} />,
     );
-    expect(chevron()).toHaveFocus();
+    chevron()?.focus();
+    const name = screen.getByRole("heading", { level: 1 });
+    const focused = vi.spyOn(name, "focus");
+    rerender(<RecordView {...phoneRecord} />);
+    expect(name).toHaveFocus();
+    expect(focused).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  it("takes no focus to the name when the page leaves with the chevron", () => {
+    onPhone();
+    const { rerender } = render(
+      <RecordView {...phoneRecord} overviewOpen={false} />,
+    );
+    chevron()?.focus();
+    const focused = vi.spyOn(
+      screen.getByRole("heading", { level: 1 }),
+      "focus",
+    );
+    rerender(<p>Another page</p>);
+    expect(focused).not.toHaveBeenCalled();
+    expect(document.body).toHaveFocus();
   });
 });
 

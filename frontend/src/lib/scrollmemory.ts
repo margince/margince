@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { watchAddress } from "./router";
 
 // Where the reader was on the page they just left.
 //
@@ -85,20 +86,40 @@ export function historyEntryId(): string {
   return id;
 }
 
+/** The id of the history entry the browser is on, re-rendering on each move. */
+export function useHistoryEntryId(): string {
+  return useSyncExternalStore(watchAddress, historyEntryId, () => "");
+}
+
 /**
- * Forget every remembered offset. For tests, which share one document.
+ * Forget every remembered offset and fold. For tests, which share one document.
  *
  * The load token goes with them: dropping the offsets is what a reload does, and
  * the ids minted after it must not answer to entries stamped before it.
  */
 export function forgetScrollMemory(): void {
   offsets.clear();
+  folds.clear();
   placeKept = false;
   stamped = 0;
   loadToken = newLoadToken();
 }
 
 const offsets = new Map<string, number>();
+
+// An offset holds only over the content height it was read at. So a fold above
+// the content is remembered with it, by a `place` that names the entry.
+const folds = new Map<string, boolean>();
+
+/** Whether the fold at `place` was left open, or `undefined` for a new place. */
+export function foldLeftAt(place: string): boolean | undefined {
+  return folds.get(place);
+}
+
+/** Remember the fold at `place` as open or shut. */
+export function keepFoldAt(place: string, open: boolean): void {
+  folds.set(place, open);
+}
 
 function arrivalOffset(place: string, sameView: boolean): number | null {
   const remembered = offsets.get(place);
@@ -214,9 +235,9 @@ export function seekScrollTop(
 /**
  * Keep `column` at the offset this history entry was left at.
  *
- * `address` is the trigger: it changes on every move, including the ones the
- * browser makes for Back and Forward. On the way OUT the current offset is
- * recorded against the entry being left; on the way IN a recorded one is
+ * The trigger is a move to another entry, Back and Forward included, once
+ * `address`, the page on screen, follows it. On the way OUT the current offset
+ * is recorded against the entry being left; on the way IN a recorded one is
  * restored. A new entry with the same `view` as the one left keeps the offset
  * it arrives with, when `keepPlaceOnNextMove` asked for it. Anything else
  * opens at the top: a page nobody has visited has no place to return to.
@@ -254,19 +275,26 @@ export function useScrollMemory(
   }));
   const viewLeft = useRef(view);
   const seeking = useRef(false);
-  // `address` is the TRIGGER and not a value the body reads: a move is what
-  // makes the entry worth asking about again, and `history.state` is where the
-  // answer lives. Reading the address instead would key the memory on the URL,
-  // which a screen rewrites in place whenever a reader turns a dial — and that
-  // is not leaving the page.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: trigger-only dep
+  const current = useHistoryEntryId();
+  const addressShown = useRef(address);
+  // A change of address or of entry is the TRIGGER, and `history.state` is where
+  // the answer lives. Keying the memory on the address instead would key it on
+  // the URL, which a screen rewrites in place whenever a reader turns a dial.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `current` is a trigger-only dep
   useEffect(() => {
+    // A page held on screen past a move is not the new entry's page.
+    const held =
+      address === addressShown.current && address !== globalThis.location.hash;
+    addressShown.current = address;
+    if (held) {
+      return;
+    }
     const id = historyEntryId();
     const kept = view !== undefined && takeKeptPlace();
     const sameView = kept && view === viewLeft.current;
     viewLeft.current = view;
     setEntry((shown) => (shown.id === id ? shown : { id, sameView }));
-  }, [address, view]);
+  }, [address, view, current]);
 
   // The element this lane scrolls, as a value the effect below can depend on.
   //
