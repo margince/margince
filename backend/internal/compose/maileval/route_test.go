@@ -417,6 +417,7 @@ func TestProjectNoticesNeedSpecificEvidence(t *testing.T) {
 		{"Build failed", "Learn about our platform.", false},
 		{"Build failed", "Upload your debug symbols. Unsubscribe.", false},
 		{"File updated", "New activity in the following document\nResolved\nAdd: The revised support term applies next quarter.", true},
+		{"File updated", "New activity in the following document\nReplace: the support period with six months.\nAccepted suggestion", true},
 		{"File updated", "New activity in the following document\nOne comment resolved.", false},
 		{"File updated", "New activity in the following document\nResolved\nComments on this document are sent to you.", false},
 	} {
@@ -451,5 +452,32 @@ func TestListInvoiceNumberInSubject(t *testing.T) {
 	e := OwnerEvidence{Readable: true, Role: "list", Direction: labelInbound, Flags: Signals{"bulk": true, "authenticated": true, "document": true}}
 	if !e.WithCurrentText("Invoice 502", "See attached").Flags["privateListReply"] {
 		t.Fatal("missed invoice in subject")
+	}
+}
+
+func TestInvoiceDisputeNeedsNoQuotedAmount(t *testing.T) {
+	e := OwnerEvidence{Readable: true, Role: roleAuthor, Direction: labelOutbound, Flags: Signals{"sent": true}}
+	for _, tc := range []struct {
+		body    string
+		private bool
+	}{
+		{"We dispute this invoice.", true},
+		{"We don't owe this invoice.", true},
+		{"I’m disputing the invoice.", true},
+		{"I didn’t order the items on this invoice.", true},
+		{"Widerspruch gegen die Rechnung", true},
+		{"Rechnung Nr. 4711 ist unberechtigt.", true},
+		{"Invoice No. 502 lists items I never ordered.", true},
+		{"Zur Rechnung: Wir hatten keinen Vertrag.", true},
+		{"Rechnung erhalten. Können wir den Termin klären?", false},
+		{"Können wir den Termin klären?", false},
+		{"Ich widerspreche der Rechnung.", true},
+		{"Die Rechnung muss ich klären.", true},
+		{"Please send an invoice.", false},
+		{"We dispute the proposed deadline.", false},
+	} {
+		if r := e.WithCurrentText("Re: Rechnung", tc.body).rank(); (r.Protection == labelYes) != tc.private {
+			t.Errorf("%s: %+v", tc.body, r)
+		}
 	}
 }

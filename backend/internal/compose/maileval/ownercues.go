@@ -14,13 +14,15 @@ import (
 
 var (
 	billedDocument   = regexp.MustCompile(`(?i)\b(?:invoice|rechnung|hóa đơn)\b[ \t]*(?:(?:no|nr|number|nummer)\.?)?[ \t]*:?[ \t]*(#?[a-z-]*\d{2,}(?:[-/]\d{3,})?)\b`)
+	invoiceDispute   = cueWords(`disput(?:e|ed|ing)|(?:do not|don['’]t) owe|(?:did not|didn['’]t) order|never ordered|incorrect charge|widerspruch|widersprech(?:e|en)|nicht vereinbart|nicht bestellt|unberechtigt|kein(?:e|en)? (?:auftrag|vertrag|kunde|sponsor|bestellung)`)
+	invoiceQuestion  = cueWords(`rechnung (?:muss ich |müssen wir |zu )?klären`)
 	taxTerms         = cueWords(`withholding tax(?:es)?|tax liability|tax return|quellensteuer|steuererklärung`)
 	serviceFailure   = cueWords(`missing|failed|failure|expired|invalid|blocked`)
 	serviceRemedy    = cueWords(`upload|configure|renew|restore|reconnect|update your`)
 	projectArtifact  = cueWords(`debug symbols?|dsym|source maps?|build artifacts?|deployment|software certificate`)
 	changeNotice     = regexp.MustCompile(`(?i)^new activity in the following document\b`)
 	changeState      = cueWords(`resolved|accepted suggestion|rejected suggestion`)
-	changeText       = regexp.MustCompile(`(?im)^[ \t]*(?:add:|delete:)[ \t]+[^\n]{16,}`)
+	changeText       = regexp.MustCompile(`(?im)^[ \t]*(?:add:|delete:|replace:)[ \t]+[^\n]{16,}`)
 	confirmation     = regexp.MustCompile(`(?i)\b(?:are we|we are|should we|do we|could you confirm|can you confirm|is it correct|sollen wir|stimmt es)\b(?:[^.?!\n]|\.\d){2,160}\?`)
 	certificate      = cueWords(`(?:ssl|tls|domain) certificates?|(?:ssl|tls)-zertifikat|chứng chỉ (?:ssl|tls)`)
 	validationRecord = cueWords(`cname|dns records?|domain validation|dns-eintrag|bản ghi dns`)
@@ -72,7 +74,7 @@ func (e OwnerEvidence) WithCurrentText(subject, body string) OwnerEvidence {
 		f["security"] = true
 	}
 	verifiedReply := f["authenticated"] && f["reply"] || f["sent"] && e.Role == roleAuthor
-	if verifiedReply && !f["auto"] && (invoiceWord.MatchString(subject+" "+plain) && currencyAmount.MatchString(plain) || taxTerms.MatchString(plain)) {
+	if verifiedReply && !f["auto"] && (invoiceWord.MatchString(subject+" "+plain) && currencyAmount.MatchString(plain) || disputedInvoice(plain) || taxTerms.MatchString(plain)) {
 		f["financial"] = true
 	}
 	if e.Direction == labelInbound && !f.has("calendar", "forward", "sent") {
@@ -191,6 +193,17 @@ func hasInvoiceNumber(text string) bool {
 	for _, match := range billedDocument.FindAllStringSubmatch(text, -1) {
 		id := match[1]
 		if len(id) != 4 || id < "1900" || id > "2099" {
+			return true
+		}
+	}
+	return false
+}
+
+func disputedInvoice(body string) bool {
+	// A period in an invoice number abbreviation does not end the sentence.
+	body = billedDocument.ReplaceAllString(body, "invoice")
+	for _, sentence := range strings.FieldsFunc(body, func(r rune) bool { return strings.ContainsRune(".?!;", r) }) {
+		if invoiceWord.MatchString(sentence) && (invoiceDispute.MatchString(sentence) || invoiceQuestion.MatchString(sentence)) {
 			return true
 		}
 	}
