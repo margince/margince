@@ -34,9 +34,9 @@ const (
 
 // An assistant’s title may name the executive they support.
 var (
-	supportTitle       = regexp.MustCompile(`(?i)\b(assistant|assistent(in)?|assistenz|secretary|intern|trainee|former|retired|office of|chief of staff)\b`)
-	decisionMakerTitle = regexp.MustCompile(`(?i)\b(chief|[es]?vp|vice[ -]president|founder|managing director|general director|geschäftsführer(in)?|ceo|cfo|coo|cto|cio|cmo|cro|cpo|cso|cdo|cho|clo|chro|ciso)\b|^\s*(business |company |co[- ]?)?owner\b`)
-	departmentTitle    = regexp.MustCompile(`(?i)\b(head|director|general manager|department lead|team lead|leiter(in)?|abteilungsleiter(in)?)\b`)
+	supportTitle       = regexp.MustCompile(`(?i)\b([ep]a to|assistant|assistent(in)?|assistenz|secretary|intern|trainee|former|retired|office of|chief of staff)\b`)
+	decisionMakerTitle = regexp.MustCompile(`(?i)\b(chief|[es]?vp|president|(?:co[- ]?)?founder|cco|managing director|general director|geschäftsführer(in)?|ceo|cfo|coo|cto|cio|cmo|cro|cpo|cso|cdo|cho|clo|chro|ciso)\b|^\s*(small business |business |company |co[- ]?)?owner\b`)
+	departmentTitle    = regexp.MustCompile(`(?i)\b(head|director|general manager|department lead|team lead|(vertriebs|abteilungs|bereichs|team|geschäfts)?leiter(in)?)\b`)
 	managerTitle       = regexp.MustCompile(`(?i)\b(manager|product owner|projektleiter(in)?)\b`)
 )
 

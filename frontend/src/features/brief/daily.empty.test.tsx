@@ -405,8 +405,9 @@ it.each([false, true])(
         leads: {
           rows: [],
           folded: {
-            count: 1,
+            count: 2,
             entries: [
+              { id: "b", name: "Robin", score: 0, score_hidden: true },
               {
                 id: "a",
                 name: "Morgan",
@@ -421,6 +422,9 @@ it.each([false, true])(
     renderHome();
     const label = "Potential 15/100 · Fit · Decision-maker title";
     const ring = await screen.findByRole("img", { name: label });
+    expect(
+      within(screen.getByRole("link", { name: /Robin/ })).queryByRole("img"),
+    ).toBeNull();
     if (focus) {
       const link = screen.getByRole("link", { name: /Morgan/ });
       act(() => link.focus());

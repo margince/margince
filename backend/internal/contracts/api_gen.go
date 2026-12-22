@@ -59278,6 +59278,9 @@ type HomeLeadRow struct {
 	// Score The lead score. The screen reads the band from it.
 	Score int `json:"score" maximum:"100" minimum:"0"`
 
+	// ScoreHidden When true, omit the score and its explanation from the screen.
+	ScoreHidden *bool `json:"score_hidden,omitempty"`
+
 	// ScoreOverrideReason The visible reason for a manually assigned score.
 	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
 
@@ -59413,6 +59416,9 @@ type HomeQuietLead struct {
 	// PreviewBasis The visible evidence for showing this lead without a sales recommendation.
 	PreviewBasis *HomeQuietLeadPreviewBasis `json:"preview_basis,omitempty"`
 	Score        int                        `json:"score"`
+
+	// ScoreHidden When true, omit the score and its explanation from the screen.
+	ScoreHidden *bool `json:"score_hidden,omitempty"`
 
 	// ScoreOverrideReason The visible reason for a manually assigned score.
 	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
@@ -62353,6 +62359,9 @@ type Lead struct {
 
 	// ScoreComputed Server-derived. The latest machine-computed §3 score, retained ONLY while an override is in force (else null, because score itself is the machine value).
 	ScoreComputed *int `json:"score_computed,omitempty"`
+
+	// ScoreHidden When true, omit the score and its explanation from the screen.
+	ScoreHidden *bool `json:"score_hidden,omitempty"`
 
 	// ScoreOverrideReason Non-null ⇒ `score` is a human Commercial-Judgment override and recompute is suppressed; the machine value is retained in `score_computed`.
 	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
@@ -105124,6 +105133,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "score_computed")
 	}
 
+	if raw, found := object["score_hidden"]; found {
+		err = json.Unmarshal(raw, &a.ScoreHidden)
+		if err != nil {
+			return fmt.Errorf("error reading 'score_hidden': %w", err)
+		}
+		delete(object, "score_hidden")
+	}
+
 	if raw, found := object["score_override_reason"]; found {
 		err = json.Unmarshal(raw, &a.ScoreOverrideReason)
 		if err != nil {
@@ -105673,6 +105690,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["score_computed"], err = json.Marshal(a.ScoreComputed)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'score_computed': %w", err)
+		}
+	}
+
+	if a.ScoreHidden != nil {
+		object["score_hidden"], err = json.Marshal(a.ScoreHidden)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'score_hidden': %w", err)
 		}
 	}
 

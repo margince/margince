@@ -17,6 +17,7 @@ import "./leadscoremark.css";
 type Score = Pick<
   components["schemas"]["Lead"],
   | "score"
+  | "score_hidden"
   | "score_reason"
   | "score_override_reason"
   | "assessment_status"
@@ -24,7 +25,10 @@ type Score = Pick<
 >;
 
 export function hideLeadScore(lead: Score) {
-  return !lead.score_override_reason && unconfirmedReplyScore(lead);
+  return (
+    lead.score_hidden ||
+    (!lead.score_override_reason && unconfirmedReplyScore(lead))
+  );
 }
 
 function scoreReason(lead: Score, t: Translator) {

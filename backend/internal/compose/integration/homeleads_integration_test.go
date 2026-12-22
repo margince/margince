@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -383,7 +384,15 @@ func TestHomeLeadHistoryRespectsTitleMask(t *testing.T) {
 	if row := (*visible)[0]; row.Score != 10 || row.ScoreReason == nil || *row.ScoreReason != "department_lead_title" {
 		t.Fatalf("missing title score and explanation: %+v", row)
 	}
-	masked := w.home(w.maskedSeller(w.e.Rep1, "title", "score")).Leads.Folded.Entries
+	detail, err := contacts.NewStore(w.e.DB()).GetLead(w.maskedSeller(w.e.Rep1, "title"), ids.From[ids.LeadKind](id), storekit.LiveOnly)
+	if err != nil || detail.Title != nil || detail.ScoreReason != nil || detail.Score != 10 {
+		t.Fatalf("title mask on the record: reason %v, score %d, err %v", detail.ScoreReason, detail.Score, err)
+	}
+	hidden := w.home(w.maskedSeller(w.e.Rep1, "score")).Leads.Folded.Entries
+	if hidden == nil || len(*hidden) != 1 || (*hidden)[0].ScoreHidden == nil || !*(*hidden)[0].ScoreHidden || (*hidden)[0].ScoreReason != nil {
+		t.Fatalf("score should be hidden: %+v", hidden)
+	}
+	masked := w.home(w.maskedSeller(w.e.Rep1, "title")).Leads.Folded.Entries
 	if masked == nil || len(*masked) != 1 || (*masked)[0].Title != nil || (*masked)[0].ScoreReason != nil {
 		t.Fatalf("masked = %+v", masked)
 	}

@@ -44,6 +44,8 @@ type HomeLead struct {
 	ActivityIDs         []ids.UUID
 	Score               int
 	ScoreReason         *string
+	HasEngagement       bool
+	ScoreHidden         *bool
 	ScoreOverrideReason *string
 	OwnerID             *ids.UUID
 	// Source is the channel the lead arrived by, Origin the label of its origin.
@@ -137,7 +139,7 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 	}
 	query := `SELECT id, version,
 			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
-			NULLIF(btrim(title), ''), status, score, ` + leadScoreReasonSQL + `, score_override_reason, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
+			NULLIF(btrim(title), ''), status, score, evidence.reason, evidence.engaged, score_override_reason, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
 			COALESCE(email, '') <> '', COALESCE(phone, '') <> '', COALESCE(phone, ''),
 			` + leadOwesAReplySQL + `, routed_at, first_response_at,
 			` + leadAssessmentSQL(ctx, true, arg) + `,
@@ -145,7 +147,13 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 			ARRAY(SELECT ce.contact_id FROM contact_email ce
 			       WHERE ce.email = lead.email AND ce.archived_at IS NULL)
 		FROM lead
-		WHERE ` + where + ` AND ` + pool.where(arg) + `
+        CROSS JOIN LATERAL (
+            SELECT ` + leadScoreReasonSQL + ` AS reason,
+                COALESCE(bool_or(factor.value->>'factor' IN ('meeting_booked','meeting_held','reply')
+                    AND (factor.value->>'points')::numeric >= 1), false) AS engaged
+            ` + leadScoreFactorsSQL + `
+        ) evidence
+        WHERE ` + where + ` AND ` + pool.where(arg) + `
 		ORDER BY id`
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
@@ -179,16 +187,25 @@ const (
 
 // homeLeadWithheld blanks what each maskable lead field shows on a Home row.
 var homeLeadWithheld = map[string]func(*HomeLead){
-	maskFullName:                 func(l *HomeLead) { l.Name = "" },
-	fieldTitle:                   func(l *HomeLead) { l.Title = nil },
-	maskCompany:                  func(l *HomeLead) { l.Company = nil },
-	maskScore:                    func(l *HomeLead) { l.Score, l.ScoreReason, l.ScoreOverrideReason = 0, nil, nil },
-	"score_reason":               func(l *HomeLead) { l.ScoreReason = nil },
-	leadScoreOverrideReasonField: func(l *HomeLead) { l.ScoreOverrideReason = nil },
-	maskSource:                   func(l *HomeLead) { l.Source, l.Origin = "", nil },
-	maskEmail:                    func(l *HomeLead) { l.HasEmail = false },
-	maskPhone:                    func(l *HomeLead) { l.HasPhone, l.Phone = false, "" },
-	maskTaskSubject:              func(l *HomeLead) { l.NextTaskSubject = nil },
+	leadOriginField: func(l *HomeLead) { l.Origin = nil },
+	maskFullName:    func(l *HomeLead) { l.Name = "" },
+	fieldTitle:      func(l *HomeLead) { l.Title = nil },
+	maskCompany:     func(l *HomeLead) { l.Company = nil },
+	maskScore: func(l *HomeLead) {
+		l.Score, l.ScoreReason, l.ScoreOverrideReason = 0, nil, nil
+		l.ScoreHidden = new(true)
+		l.HasEngagement = false
+	},
+	"score_reason": func(l *HomeLead) { l.ScoreReason = nil; l.HasEngagement = false },
+	leadScoreOverrideReasonField: func(l *HomeLead) {
+		if l.ScoreOverrideReason != nil {
+			l.ScoreReason, l.ScoreOverrideReason = nil, nil
+		}
+	},
+	maskSource:      func(l *HomeLead) { l.Source, l.Origin = "", nil },
+	maskEmail:       func(l *HomeLead) { l.HasEmail = false },
+	maskPhone:       func(l *HomeLead) { l.HasPhone, l.Phone = false, "" },
+	maskTaskSubject: func(l *HomeLead) { l.NextTaskSubject = nil },
 }
 
 // withholdHomeLeadFields applies the reader's field masks to the rows, as the
@@ -196,7 +213,10 @@ var homeLeadWithheld = map[string]func(*HomeLead){
 func withholdHomeLeadFields(ctx context.Context, tx pgx.Tx, leads []HomeLead) error {
 	return auth.ApplyFieldMasks(ctx, tx, leadEntity, leads,
 		func(l HomeLead) ids.UUID { return l.ID }, homeLeadWithheld,
-		func(l *HomeLead, names []string) { l.Masked = names }, nil, nil)
+		func(l *HomeLead, names []string) {
+			l.Masked = names
+			l.ScoreReason = visibleScoreReason(l.ScoreReason, names)
+		}, nil, nil)
 }
 
 // homeLeadPool decides which open leads a reader is offered. $1 is the reader.
@@ -229,7 +249,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	var openTasks int
 	var nextTask []byte
 	var dueAt *time.Time
-	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Title, &l.Status, &l.Score, &l.ScoreReason, &l.ScoreOverrideReason, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
+	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Title, &l.Status, &l.Score, &l.ScoreReason, &l.HasEngagement, &l.ScoreOverrideReason, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
 		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &routedAt, &firstResponseAt, assessment.scan(),
 		pgtype.CompositeFields{&openTasks, &nextTask, &dueAt}, &l.ContactIDs); err != nil {
 		return l, err

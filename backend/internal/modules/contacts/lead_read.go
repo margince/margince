@@ -154,7 +154,7 @@ func leadColumns(ctx context.Context, arg func(any) int) (string, error) {
 	` + leadQualificationEvidenceSQL(slaNow(ctx), arg) + `,
 	` + leadLastActivitySQL() + `, ` + leadLastActivityPrecisionSQL() + `,
 	` + leadTaskSummarySQL(work) + `,
-	` + leadScoreReasonSQL + `,
+	(SELECT ` + leadScoreReasonSQL + leadScoreFactorsSQL + `),
 	legal_hold, ` + leadFlowSQL(ctx) + `, ` + leadHasInboundSQL + `, ` + leadWroteAgainSQL(ctx, arg) + `, company_id, ` + leadIndustryField + `, ` + leadCompanyFactsSQL(ctx) + `,
 	partner_company_id, partner_accepted_at, partner_accepted_by, ` + leadAssessmentSQL(ctx, false, arg), nil
 }
@@ -351,7 +351,10 @@ func (v leadAssessment) apply(l *crmcontracts.Lead, merged bool, now time.Time) 
 	}
 }
 
-const leadScoreReasonSQL = `(SELECT factor.value->>'factor'
+const leadScoreReasonSQL = `(array_agg(factor.value->>'factor'
+          ORDER BY abs((factor.value->>'points')::numeric) DESC, factor.position))[1]`
+
+const leadScoreFactorsSQL = `
 	   FROM LATERAL (
 	     SELECT factors FROM lead_score_history
 	      WHERE lead_id = lead.id
@@ -361,8 +364,4 @@ const leadScoreReasonSQL = `(SELECT factor.value->>'factor'
 	     CASE WHEN jsonb_typeof(history.factors) = 'array' THEN history.factors ELSE '[]'::jsonb END
 	   ) WITH ORDINALITY factor(value, position)
 	  WHERE jsonb_typeof(factor.value->'factor') = 'string'
-	    AND jsonb_typeof(factor.value->'points') = 'number'
-	  ORDER BY abs(CASE WHEN jsonb_typeof(factor.value->'points') = 'number'
-	                    THEN (factor.value->>'points')::numeric END) DESC,
-	           factor.position
-	  LIMIT 1)`
+	    AND jsonb_typeof(factor.value->'points') = 'number'`

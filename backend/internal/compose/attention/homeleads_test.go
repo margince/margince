@@ -479,7 +479,7 @@ func TestMeetingEvidenceOutranksTitleOnlyBeforeReview(t *testing.T) {
 	day := leadDay()
 	owner := ids.NewV7()
 	contact := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Owner", Score: 15, ScoreReason: new("decision_maker_title"), AssessmentStatus: "review"}
-	booked := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Guest", Score: 21, ScoreReason: new("meeting_booked"), AssessmentStatus: "review"}
+	booked := contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Guest", Score: 29, HasEngagement: true, ScoreReason: new("decision_maker_title"), AssessmentStatus: "review"}
 	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
 		{Obligation: "lead:" + contact.ID.String(), Action: crmcontracts.HomeDecisionActionSkip, LeadEngagement: new(crmcontracts.LeadEngagementColleague), Why: "A colleague met them."},
 	}}

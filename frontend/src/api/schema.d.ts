@@ -52332,6 +52332,8 @@ export interface components {
             readonly next_task_due_has_time?: boolean;
             /** @description The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader. */
             readonly next_task_due_intent?: components["schemas"]["IntentTime"];
+            /** @description When true, omit the score and its explanation from the screen. */
+            readonly score_hidden?: boolean;
             /** @description The highest-impact factor in the retained current score explanation, for a compact queue reason. */
             readonly score_reason?: string | null;
             /** @description The channel this lead arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older lead can show another value until the background correction reaches it. It never scores; use `origin` for where the lead came from. */
@@ -68638,6 +68640,8 @@ export interface components {
             /** @description Year of the last recorded activity in the reader’s time zone. */
             activity_year?: number;
             score: number;
+            /** @description When true, omit the score and its explanation from the screen. */
+            readonly score_hidden?: boolean;
             /** @description The leading factor from the same score history as the lead list. */
             readonly score_reason?: string;
             /** @description The visible reason for a manually assigned score. */
@@ -68706,6 +68710,8 @@ export interface components {
             arrived_at: string;
             /** @description The lead score. The screen reads the band from it. */
             score: number;
+            /** @description When true, omit the score and its explanation from the screen. */
+            readonly score_hidden?: boolean;
             /** @description The leading factor from the same score history as the lead list. */
             readonly score_reason?: string;
             /** @description The visible reason for a manually assigned score. */

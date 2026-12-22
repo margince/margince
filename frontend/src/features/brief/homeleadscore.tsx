@@ -8,7 +8,7 @@ import { LeadScoreMark } from "../../components/leadscoremark";
 export function useHomeLeadScore(
   lead: Pick<
     components["schemas"]["HomeLeadRow"],
-    "score" | "score_reason" | "score_override_reason"
+    "score" | "score_hidden" | "score_reason" | "score_override_reason"
   >,
   hidden: boolean,
   placement: "panel" | "card" = "card",
