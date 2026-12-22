@@ -108,7 +108,7 @@ func TestOnlyTheOutputsASkippedScriptNamesGoUnchecked(t *testing.T) {
 	}
 }
 
-// A frontend that did not run is reported, and where the frontend is required
+// A frontend that did not run is reported. Where the frontend is required,
 // that report is a failure: a skipped gate must not read as a passing one.
 func TestASkippedFrontendFailsOnlyWhereItIsRequired(t *testing.T) {
 	t.Parallel()
