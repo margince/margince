@@ -75,6 +75,14 @@ func (stubs) SetThreadAudience(w nethttp.ResponseWriter, r *nethttp.Request, thr
 	httperr.NotImplemented(w, r, "SetThreadAudience")
 }
 
+func (stubs) HideMailThread(w nethttp.ResponseWriter, r *nethttp.Request, threadKey string) {
+	httperr.NotImplemented(w, r, "HideMailThread")
+}
+
+func (stubs) RestoreMailThread(w nethttp.ResponseWriter, r *nethttp.Request, threadKey string) {
+	httperr.NotImplemented(w, r, "RestoreMailThread")
+}
+
 func (stubs) ArchiveActivity(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, params crmcontracts.ArchiveActivityParams) {
 	httperr.NotImplemented(w, r, "ArchiveActivity")
 }
@@ -261,6 +269,14 @@ func (stubs) GetJobHealthHistory(w nethttp.ResponseWriter, r *nethttp.Request, p
 
 func (stubs) PreviewMailDealRepair(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "PreviewMailDealRepair")
+}
+
+func (stubs) ActivateMailHide(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "ActivateMailHide")
+}
+
+func (stubs) PreviewMailHide(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "PreviewMailHide")
 }
 
 func (stubs) GetRecoveryHealth(w nethttp.ResponseWriter, r *nethttp.Request) {
@@ -1125,6 +1141,10 @@ func (stubs) PurgeCaptureExclusion(w nethttp.ResponseWriter, r *nethttp.Request,
 
 func (stubs) ListHeldThreads(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListHeldThreadsParams) {
 	httperr.NotImplemented(w, r, "ListHeldThreads")
+}
+
+func (stubs) ListHiddenMail(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListHiddenMailParams) {
+	httperr.NotImplemented(w, r, "ListHiddenMail")
 }
 
 func (stubs) ListCaptureOwnerIdentities(w nethttp.ResponseWriter, r *nethttp.Request) {

@@ -37,7 +37,7 @@ func StampDealTopicCheckedTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, 
 		return false, err
 	}
 	tag, err := tx.Exec(ctx, `UPDATE activity SET deal_topic_digest = $2, deal_topic_checked_at = now()
-		 WHERE id = $1 AND restricted_at IS NULL AND archived_at IS NULL`, id, digest)
+		 WHERE id = $1 AND restricted_at IS NULL AND hidden_at IS NULL AND archived_at IS NULL`, id, digest)
 	if err != nil {
 		return false, fmt.Errorf("activities: recording the deal topic check: %w", err)
 	}

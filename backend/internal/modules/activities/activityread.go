@@ -293,7 +293,7 @@ func readActivityRow(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived
 	// text back from a write.
 	//
 	// The hold says no principal reads restricted content.
-	content := "(" + audience + ") AND " + auth.ActivityAvailableClause("a")
+	content := "(" + audience + ") AND " + auth.ActivityReadableClause("a")
 	// The id filter names only a, so it runs at a's scan, before the decision.
 	from, content := ActivityContentFrom("activity a", content)
 	columns, err := activityColumns(ctx, content, arg)
