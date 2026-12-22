@@ -216,8 +216,9 @@ func writeSiteTable(b *strings.Builder, c contract, taskNames []string) {
 	b.WriteString("// invokes the model, because an agent loop is a cumulative tool-fed\n")
 	b.WriteString("// window and must not be described as a request factory. Thinking is the\n")
 	b.WriteString("// level the router asks the site's requests to think at, empty for the\n")
-	b.WriteString("// binding's own (sitethinking.go says who may override it).\n")
-	b.WriteString("type Site struct {\n\tName     string\n\tKind     string\n\tThinking string\n}\n\n")
+	b.WriteString("// binding's own (sitethinking.go says who may override it). Overridable lets an\n")
+	b.WriteString("// extension change the site's system text (siteoverride.go).\n")
+	b.WriteString("type Site struct {\n\tName        string\n\tKind        string\n\tThinking    string\n\tOverridable bool\n}\n\n")
 	b.WriteString(goConstBlockStart)
 	fmt.Fprintf(b, "\tSiteKindOneShot   = %q\n", kindOneShot)
 	fmt.Fprintf(b, "\tSiteKindMultiTurn = %q\n", kindMultiTurn)
@@ -231,11 +232,14 @@ func writeSiteTable(b *strings.Builder, c contract, taskNames []string) {
 		}
 		fmt.Fprintf(b, "\t%s: {\n", taskConst(name))
 		for _, s := range sites {
+			fmt.Fprintf(b, "\t\t{Name: %q, Kind: %q", s.Name, s.Kind)
 			if s.Thinking != "" {
-				fmt.Fprintf(b, "\t\t{Name: %q, Kind: %q, Thinking: %q},\n", s.Name, s.Kind, s.Thinking)
-				continue
+				fmt.Fprintf(b, ", Thinking: %q", s.Thinking)
 			}
-			fmt.Fprintf(b, "\t\t{Name: %q, Kind: %q},\n", s.Name, s.Kind)
+			if s.Overridable {
+				b.WriteString(", Overridable: true")
+			}
+			b.WriteString("},\n")
 		}
 		b.WriteString("\t},\n")
 	}
