@@ -126,8 +126,8 @@ func TestNotificationCentreSettlesEverythingOnceAndOnlyForItsReader(t *testing.T
 	// The LINES THE READER SAW, and not every row the statement touched: a
 	// figure a reader is ever shown may not exceed what they saw, and "3
 	// notifications marked read" over two visible lines is a lie to them.
-	if settled != 2 {
-		t.Fatalf("MarkAllRead answered %d, want the 2 notices the reader was actually shown", settled)
+	if settled.Shown != 2 {
+		t.Fatalf("MarkAllRead answered %d, want the 2 notices the reader was actually shown", settled.Shown)
 	}
 	// And yet the hidden one IS settled. Leaving it unread would strand a row
 	// in the partial unread index that no act of the reader's could clear.
@@ -146,8 +146,8 @@ func TestNotificationCentreSettlesEverythingOnceAndOnlyForItsReader(t *testing.T
 	if err != nil {
 		t.Fatalf("second MarkAllRead: %v", err)
 	}
-	if again != 0 {
-		t.Errorf("a second MarkAllRead settled %d notices, want none", again)
+	if again != (BulkSettle{}) {
+		t.Errorf("a second MarkAllRead answered %+v, want nothing settled and nothing to undo", again)
 	}
 	page, err = e.store.ListFor(e.asUser(e.recipient), 10, "")
 	if err != nil {
@@ -325,12 +325,12 @@ func TestSettlingTheCentreClearsMutedLinesAndCountsOnlyTheBadge(t *testing.T) {
 	}
 	e.seedNotice(t, e.recipient, "A lead’s first response is overdue")
 
-	shown, err := e.store.MarkAllRead(e.asUser(e.recipient))
+	press, err := e.store.MarkAllRead(e.asUser(e.recipient))
 	if err != nil {
 		t.Fatalf("settling the centre: %v", err)
 	}
-	if shown != 1 {
-		t.Errorf("the settle reports %d notices, want the 1 the badge was carrying", shown)
+	if press.Shown != 1 {
+		t.Errorf("the settle reports %d notices, want the 1 the badge was carrying", press.Shown)
 	}
 
 	var stillUnread int

@@ -153,6 +153,15 @@ func (s *Store) ListFor(ctx context.Context, limit int, cursor string) (CentrePa
 	return page, nil
 }
 
+// BulkSettle is one MarkAllRead that moved something. Its zero ID says that
+// nothing was unread, so there is nothing to undo.
+type BulkSettle struct {
+	// ID is the settle's own audit entry, which UndoMarkAllRead takes.
+	ID ids.UUID
+	// Shown is how many settled notices the reader's badge was counting.
+	Shown int
+}
+
 // MarkAllRead settles every unread notice the calling contact holds and answers
 // how many of them the reader could SEE.
 //
@@ -175,12 +184,13 @@ func (s *Store) ListFor(ctx context.Context, limit int, cursor string) (CentrePa
 //
 // Idempotent, like settling one notice twice: a second tap on a lane already
 // clear moves no row and writes no entry for a change nobody made.
-func (s *Store) MarkAllRead(ctx context.Context) (int, error) {
+func (s *Store) MarkAllRead(ctx context.Context) (BulkSettle, error) {
 	seat, err := actingSeat(ctx, "settling your notifications")
 	if err != nil {
-		return 0, err
+		return BulkSettle{}, err
 	}
-	var settled, shown int
+	var press BulkSettle
+	var settled int
 	if err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		// RETURNING the visibility predicate rather than counting twice: one
 		// statement settles the rows and says, per row, whether the reader was
@@ -206,7 +216,7 @@ func (s *Store) MarkAllRead(ctx context.Context) (int, error) {
 			}
 			settled++
 			if theBadgeWasCountingIt {
-				shown++
+				press.Shown++
 			}
 		}
 		if err := rows.Err(); err != nil {
@@ -233,14 +243,14 @@ func (s *Store) MarkAllRead(ctx context.Context) (int, error) {
 		// The count is the rows that MOVED and not the reader-facing figure:
 		// the ledger is what an operator reads to know what the write did,
 		// and it says so without a reader subtracting one image from the other.
-		_, txErr = storekit.Audit(ctx, tx, "update", "user", seat,
+		press.ID, txErr = storekit.Audit(ctx, tx, "update", "user", seat,
 			map[string]any{"unread": settled},
 			map[string]any{"unread": 0, "read_all": true, "count": settled})
 		return txErr
 	}); err != nil {
-		return 0, fmt.Errorf("notices: settling your notifications: %w", err)
+		return BulkSettle{}, fmt.Errorf("notices: settling your notifications: %w", err)
 	}
-	return shown, nil
+	return press, nil
 }
 
 // boundedPageSize is how many lines one call may answer with. An absent or

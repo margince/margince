@@ -9,11 +9,11 @@ Counting what another tool covers, it is 79.9%. Once every pending operation ope
 
 | Counted over | Operations | Open to an agent | Parity |
 |---|---:|---:|---:|
-| Every operation in the contract | 1256 | 898 | 71.4% |
-| Operations a signed-in user reaches | 1201 | 898 | 74.7% |
+| Every operation in the contract | 1257 | 899 | 71.5% |
+| Operations a signed-in user reaches | 1202 | 899 | 74.7% |
 | Operations the web app calls for a signed-in user | 1065 | 799 | 75.0% |
 
-The last count answers the question of parity with the web app, so it leads this page. The first adds pages for visitors with no account, where no agent acts because no signed-in user does. The second adds routes where the scan found no web app call: 99 of those are open, so an agent can do them.
+The last count answers the question of parity with the web app, so it leads this page. The first adds pages for visitors with no account, where no agent acts because no signed-in user does. The second adds routes where the scan found no web app call: 100 of those are open, so an agent can do them.
 
 | Of the operations the web app calls | Count |
 |---|---:|
@@ -46,7 +46,7 @@ Each operation is in one group. Ask first is a part of Open, so leave it out of 
 
 | Group | Passport area | Operations | Open | Ask first | Pending | Security | Covered | Web app calls | Parity (web app) | Parity (signed-in) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| [Business operations](#business-operations) | Sales work | 649 | 569 | 45 | 0 | 45 | 35 | 558 | 87.9% | 87.6% |
+| [Business operations](#business-operations) | Sales work | 650 | 570 | 45 | 0 | 45 | 35 | 558 | 87.9% | 87.6% |
 | [Compliance and privacy](#compliance-and-privacy) | Compliance and privacy | 77 | 51 | 22 | 0 | 26 | 0 | 67 | 64.1% | 66.2% |
 | [Capture and connectors](#capture-and-connectors) | Email and calendar capture | 129 | 48 | 12 | 0 | 57 | 24 | 119 | 38.6% | 37.2% |
 | [Workspace settings a non-admin can reach](#workspace-settings-a-non-admin-can-reach) | Company settings | 89 | 69 | 5 | 0 | 13 | 7 | 76 | 82.8% | 77.5% |
@@ -84,7 +84,7 @@ Passport area: Sales work.
 | Tags | 14 | 13 | 0 | 0 | 0 | 1 | 14 | 92.8% | 92.8% |
 | Bulk changes | 5 | 5 | 0 | 0 | 0 | 0 | 4 | 100.0% | 100.0% |
 | Search and record context | 18 | 14 | 0 | 0 | 3 | 1 | 7 | 57.1% | 77.7% |
-| Brief, worklist, weekly plan and notices | 47 | 39 | 0 | 0 | 2 | 6 | 41 | 82.9% | 82.9% |
+| Brief, worklist, weekly plan and notices | 48 | 40 | 0 | 0 | 2 | 6 | 41 | 82.9% | 83.3% |
 | Signals | 8 | 8 | 1 | 0 | 0 | 0 | 2 | 100.0% | 100.0% |
 | Documents | 19 | 16 | 1 | 0 | 1 | 2 | 17 | 82.3% | 84.2% |
 | Imports | 13 | 12 | 1 | 0 | 0 | 1 | 12 | 91.6% | 92.3% |
@@ -675,6 +675,7 @@ An operation an agent can call, by the passport area that admits it. A passport 
 | `listNotices` | `GET /notices` | `list_notices` |
 | `raiseNotice` | `POST /notices` | `raise_notice` |
 | `markAllNoticesRead` | `POST /notices/read-all` | `mark_all_notices_read` |
+| `undoMarkAllNoticesRead` | `POST /notices/read-all/{id}/undo` | `undo_mark_all_notices_read` |
 | `markNoticeRead` | `POST /notices/{id}/read` | `mark_notice_read` |
 | `archiveOffer` | `DELETE /offers/{id}` | `archive_record` |
 | `getOffer` | `GET /offers/{id}` | `read_record` |
