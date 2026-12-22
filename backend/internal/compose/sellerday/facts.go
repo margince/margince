@@ -102,7 +102,7 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 
 func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UUID, now time.Time, record *time.Location) {
 	taskLeads := in.Subjects.Leads
-	for _, lead := range attention.ReviewLeadOrder(leads) {
+	for _, lead := range attention.ReviewLeadOrder(leads, now) {
 		state, visible := attention.ReviewLead(lead, now)
 		if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) || (!visible && !leadConversation(lead, now)) {
 			if slices.Contains(taskLeads, lead.ID) {

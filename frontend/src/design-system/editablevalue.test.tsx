@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -117,6 +117,30 @@ describe("EditableValue", () => {
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Change Email" })).toHaveFocus();
   });
+
+  it.each([
+    ["a plain value", false, "Change Email ana@example.com"],
+    ["a link value", true, "Change Email"],
+  ])(
+    "focuses the edit button of %s before the editor opens",
+    (_, link, name) => {
+      let focused: Element | null = null;
+      render(
+        <EditableValue
+          editLabel="Change Email"
+          onEdit={() => {
+            focused = document.activeElement;
+          }}
+          link={link}
+        >
+          ana@example.com
+        </EditableValue>,
+      );
+      const button = screen.getByRole("button", { name });
+      fireEvent.click(button);
+      expect(focused).toBe(button);
+    },
+  );
 
   it("nests no control inside another in a link value", () => {
     const { container } = render(

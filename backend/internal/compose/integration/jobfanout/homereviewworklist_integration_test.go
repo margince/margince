@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
@@ -21,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 )
 
 // Home and the Worklist read one personal review. A paused first deal gives up
@@ -164,14 +166,15 @@ func TestHomeReviewRefreshRechecksFactsWithoutRewritingUnchangedAdvice(t *testin
 
 func TestHomeReviewChangingZonesCannotRefillTheLast24Hours(t *testing.T) {
 	t.Parallel()
-	re := setupRunner(t)
+	var recorder *testdb.StatementRecorder
+	re := setupRunnerPool(t, nil, func(cfg *pgxpool.Config) { recorder = testdb.RecordStatements(cfg) })
 	setReviewHours(t, re)
 	if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
 		t.Fatalf("grant: %d", status)
 	}
 	seller := re.asRep(re.sessionUser(t))
 	scheduler := sellerday.Scheduler{DB: compose.InstallationDB(re.pool)}
-	apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	deal := apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
 	// Midnight in Kolkata, eight hourly slots on shift and three manual requests.
 	first := time.Date(2026, 1, 5, 18, 35, 0, 0, time.UTC)
 	tick := func(at time.Time) {
@@ -188,13 +191,36 @@ func TestHomeReviewChangingZonesCannotRefillTheLast24Hours(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+		if hour == 16 {
+			re.brain.Script(reviewAnswer)
+			re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+		}
 		tick(at)
 	}
 	if status := re.Call(t, http.MethodPut, "/v1/me/timezone", integration.AnyMap{"timezone": "Pacific/Kiritimati", "source": "chosen"}, nil, nil); status != http.StatusOK {
 		t.Fatalf("zone: %d", status)
 	}
 	at := first.Add(17 * time.Hour)
-	tick(at)
+	checkAdvice(t, re, at, lastAdvice, 1)
+	readMail := func(now time.Time, want bool) {
+		t.Helper()
+		recorder.Start()
+		tick(now)
+		statements, _, _ := recorder.Recorded()
+		got := strings.Contains(strings.Join(statements, "\n"), "SELECT waiting.*")
+		if got != want {
+			t.Fatalf("at %s read waiting mail = %t, want %t (%d statements)", now, got, want, len(statements))
+		}
+	}
+	write := reviewWriter(t, re)
+	write("UPDATE deal SET name='Changed' WHERE id=$1", deal)
+	readMail(at, false)
+	write("SELECT bump_home_access_version()")
+	readMail(at.Add(time.Minute), true)
+	readMail(at.Add(90*time.Second), false)
+	checkAdvice(t, re, at, hiddenAdvice, 1)
+	write("SELECT bump_home_access_version()")
+	readMail(at.Add(2*time.Minute), true)
 	limit, ok := errors.AsType[*sellerday.RefreshLimit](scheduler.Refresh(seller, at))
 	if !ok || limit.RetryAfter != 7*time.Hour {
 		t.Fatalf("expected wait for first slot to leave the window, got %+v", limit)

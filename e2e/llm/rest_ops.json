@@ -768,6 +768,7 @@
     "POST /v1/me/linkedin-connections": "import_linkedin_connections",
     "POST /v1/notices": "raise_notice",
     "POST /v1/notices/read-all": "mark_all_notices_read",
+    "POST /v1/notices/read-all/{id}/undo": "undo_mark_all_notices_read",
     "POST /v1/notices/{id}/read": "mark_notice_read",
     "POST /v1/offer-templates": "create_record",
     "POST /v1/offers/{id}/accept": "accept_offer",
@@ -3659,6 +3660,9 @@
       "request_body"
     ],
     "undo_import_run": [
+      "id"
+    ],
+    "undo_mark_all_notices_read": [
       "id"
     ],
     "undo_meeting_ready": [

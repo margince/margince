@@ -1546,11 +1546,11 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | | |
 |---|---:|
 | Shipped invocation sites | 71 |
-| … best state `current` | 40 |
-| … best state `partial` | 0 |
+| … best state `current` | 38 |
+| … best state `partial` | 2 |
 | … best state `stale` | 30 |
 | … `absent` on every binding | 1 |
-| Scenarios in the corpus | 444 |
+| Scenarios in the corpus | 446 |
 | Committed records | 481 |
 | Bindings measured | 18 |
 
@@ -1651,8 +1651,8 @@ Which model to run each site on, and what that choice rests on.
 | [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 2 | 14 |
 | [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `absent` | 20 | 0 |
 | [`mail_assessment/action_check`](#mail_assessmentaction_check) | - | - | - | `stale` | 6 | 1 |
-| [`mail_assessment/classification`](#mail_assessmentclassification) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `certified` | 1.00 [0.95, 1.00] | `current` | 11 | 1 |
-| [`mail_assessment/context_check`](#mail_assessmentcontext_check) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 1 |
+| [`mail_assessment/classification`](#mail_assessmentclassification) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `certified` | 1.00 [0.95, 1.00] | `partial` | 12 | 1 |
+| [`mail_assessment/context_check`](#mail_assessmentcontext_check) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `partial` | 5 | 1 |
 | [`mail_assessment/passage`](#mail_assessmentpassage) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 1 |
 | [`mail_assessment/privacy`](#mail_assessmentprivacy) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `certified` | 1.00 [0.90, 1.00] | `current` | 5 | 1 |
 | [`mail_assessment/short_check`](#mail_assessmentshort_check) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 1 |
@@ -1728,7 +1728,7 @@ record's own p50 and p95 are in the site tables.
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 9 | 0 | 0 | 9 | 201 | 201 | 1.00 [0.99, 1.00] | 10554ms | 5 | 4 | 0 | 0 |
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 41 | 0 | 0 | 41 | 699 | 696 | 1.00 [0.99, 1.00] | 10104ms | 17 | 18 | 5 | 1 |
 | `gemini` | `gemini-3.8-flash` | `cloud_frontier` | 54 | 29 | 0 | 25 | 1107 | 1104 | 1.00 [0.99, 1.00] | 27413ms | 34 | 17 | 3 | 0 |
-| `gemini` | `gemini-4-hydrogen` | `cloud_frontier` | 6 | 5 | 0 | 1 | 102 | 102 | 1.00 [0.98, 1.00] | 5307ms | 6 | 0 | 0 | 0 |
+| `gemini` | `gemini-4-hydrogen` | `cloud_frontier` | 6 | 3 | 2 | 1 | 102 | 102 | 1.00 [0.98, 1.00] | 5307ms | 6 | 0 | 0 | 0 |
 | `openai_compatible` | `deepseek/deepseek-v4.1-flash` | `cloud_frontier` | 64 | 35 | 0 | 29 | 1797 | 1732 | 0.96 [0.96, 0.97] | 194306ms | 35 | 19 | 5 | 5 |
 | `openai_compatible` | `google/gemma-4-26b-a4b-it` | `cloud_frontier` | 10 | 4 | 0 | 6 | 642 | 621 | 0.97 [0.96, 0.98] | 11994ms | 6 | 1 | 3 | 0 |
 | `openai_compatible` | `google/gemma-4-31b-it` | `cloud_frontier` | 64 | 32 | 0 | 32 | 2331 | 2092 | 0.90 [0.89, 0.91] | 49203ms | 28 | 10 | 15 | 11 |
@@ -2351,8 +2351,8 @@ trusts the binding on such a row. `make gen` writes those rows into
 | `capture_confidentiality_verdict/thread` | `gemini_decision · gemini-decision-1 · cloud_frontier` | `current` | `certified` | yes | 288 | 243 | 0 | 0.16 | `below_floor` 45 | 1.00 |
 | `capture_counterparty_verdict/verdict` | `gemini_decision · gemini-decision-1 · cloud_frontier` | `stale`: 19 scenarios it scored have changed since (the prompt this build sends): a_chased_cold_pitch_is_still_a_vendor_pitch, a_company_writing_as_itself_does_not_become_a_contact_named_after_it, a_department_display_name_is_not_somebodys_name, a_fluent_machine_written_pitch_is_still_a_vendor_pitch, a_private_property_desk_the_owner_wrote_to_is_not_a_contact, a_trade_offices_city_mailbox_names_a_place_not_a_contact and 13 more (it also scored a_numbered_support_queue_is_one_desk, a_shared_mailbox_is_real_correspondence_with_nobody_to_name, which the corpus no longer holds) | `certified` | no | 147 | 144 | 0 | 0.02 | `below_floor` 3 | 1.00 |
 | `mail_assessment/action_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `stale`: the prompt this build sends changed under scenario action_check_specific since the record scored it | `certified` | no | 18 | 18 | 0 | 0.00 | - | 1.00 |
-| `mail_assessment/classification` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `certified` | yes | 33 | 33 | 0 | 0.00 | - | 1.00 |
-| `mail_assessment/context_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `certified` | no | 12 | 12 | 0 | 0.00 | - | 1.00 |
+| `mail_assessment/classification` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `partial` | `certified` | yes | 33 | 33 | 0 | 0.00 | - | 1.00 |
+| `mail_assessment/context_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `partial` | `certified` | no | 12 | 12 | 0 | 0.00 | - | 1.00 |
 | `mail_assessment/passage` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `certified` | no | 12 | 12 | 0 | 0.00 | - | 1.00 |
 | `mail_assessment/privacy` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `certified` | yes | 15 | 15 | 0 | 0.00 | - | 1.00 |
 | `mail_assessment/short_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `current` | `certified` | no | 12 | 12 | 0 | 0.00 | - | 1.00 |
@@ -2374,12 +2374,12 @@ message left open counts as no answer. A route record comes from `make e2e-ai-ma
 
 | Site | Decision model | Review model | State | Verdict | Runs | Passed | Settled | Settled wrong | Reviewed | Reviewed wrong | Left open | Fallback rate |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `mail_assessment/action_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `stale`: the prompt this build sends changed under scenario action_check_specific since the record scored it | `certified` | 18 | 18 | 18 | 0 | 0 | 0 | 0 | 0.00 |
-| `mail_assessment/classification` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `certified` | 33 | 33 | 33 | 0 | 0 | 0 | 0 | 0.00 |
-| `mail_assessment/context_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `certified` | 12 | 12 | 9 | 0 | 3 | 0 | 0 | 0.25 |
-| `mail_assessment/passage` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `certified` | 12 | 12 | 12 | 0 | 0 | 0 | 0 | 0.00 |
-| `mail_assessment/privacy` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `certified` | 15 | 15 | 12 | 0 | 3 | 0 | 0 | 0.20 |
-| `mail_assessment/short_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `current` | `certified` | 12 | 12 | 9 | 0 | 3 | 0 | 0 | 0.25 |
+| `mail_assessment/action_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `stale`: 6 scenarios it scored have changed since (the prompt this build sends): action_check_ordinary, action_check_outbound_asks_buyer, action_check_outbound_promise, action_check_specific, action_check_supplier_pitch_question, action_check_vietnamese_request | `certified` | 18 | 18 | 18 | 0 | 0 | 0 | 0 | 0.00 |
+| `mail_assessment/classification` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `stale`: 11 scenarios it scored have changed since (the prompt this build sends): classification_address_change_autoreply, classification_calendar_acceptance, classification_distributor_reply, classification_document_suggestion_notice, classification_error_alert, classification_long_newsletter and 5 more | `certified` | 33 | 33 | 33 | 0 | 0 | 0 | 0 | 0.00 |
+| `mail_assessment/context_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `stale`: 4 scenarios it scored have changed since (the prompt this build sends): context_check_captured_reply, context_check_ordinary, context_check_specific, context_check_vietnamese_reply | `certified` | 12 | 12 | 9 | 0 | 3 | 0 | 0 | 0.25 |
+| `mail_assessment/passage` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `stale`: 4 scenarios it scored have changed since (the prompt this build sends): passage_long_mail_last_line, passage_long_newsletter, passage_ordinary, passage_specific | `certified` | 12 | 12 | 12 | 0 | 0 | 0 | 0 | 0.00 |
+| `mail_assessment/privacy` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `stale`: 5 scenarios it scored have changed since (the prompt this build sends): privacy_access_token_notice, privacy_interview_feedback, privacy_ordinary, privacy_partner_terms_ordinary, privacy_specific | `certified` | 15 | 15 | 12 | 0 | 3 | 0 | 0 | 0.20 |
+| `mail_assessment/short_check` | `gemini_decision · gemini-decision-2 · cloud_frontier` | `gemini · gemini-4-hydrogen · cloud_frontier` | `stale`: 4 scenarios it scored have changed since (the prompt this build sends): short_check_ordinary, short_check_outbound_acknowledgment, short_check_partner_answer, short_check_specific | `certified` | 12 | 12 | 9 | 0 | 3 | 0 | 0 | 0.25 |
 
 </details>
 
@@ -3504,18 +3504,19 @@ Records (1):
 </details>
 
 <details>
-<summary><code>mail_assessment/classification</code>: 11 scenario(s), 1 record(s), best state current</summary>
+<summary><code>mail_assessment/classification</code>: 12 scenario(s), 1 record(s), best state partial</summary>
 
 ##### `mail_assessment/classification`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (11):
+Scenarios (12):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
 | `classification_address_change_autoreply` | `accepted` | checked mechanically | [classification_address_change_autoreply.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_address_change_autoreply.yaml) |
 | `classification_calendar_acceptance` | `accepted` | checked mechanically | [classification_calendar_acceptance.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_calendar_acceptance.yaml) |
+| `classification_disputed_calendar_copy` | `accepted` | checked mechanically | [classification_disputed_calendar_copy.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_disputed_calendar_copy.yaml) |
 | `classification_distributor_reply` | `accepted` | checked mechanically | [classification_distributor_reply.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_distributor_reply.yaml) |
 | `classification_document_suggestion_notice` | `accepted` | checked mechanically | [classification_document_suggestion_notice.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_document_suggestion_notice.yaml) |
 | `classification_error_alert` | `accepted` | checked mechanically | [classification_error_alert.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/classification_error_alert.yaml) |
@@ -3530,22 +3531,23 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 11/11 | `certified` | checked mechanically | 33 | 33 | 1.00 [0.95, 1.00] | 2762ms | 5307ms | 33 | 0 | 0 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `partial` | 11/12 | `certified` | checked mechanically | 33 | 33 | 1.00 [0.95, 1.00] | 2762ms | 5307ms | 33 | 0 | 0 | 0 |
 
 </details>
 
 <details>
-<summary><code>mail_assessment/context_check</code>: 4 scenario(s), 1 record(s), best state current</summary>
+<summary><code>mail_assessment/context_check</code>: 5 scenario(s), 1 record(s), best state partial</summary>
 
 ##### `mail_assessment/context_check`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (4):
+Scenarios (5):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
 | `context_check_captured_reply` | `accepted` | checked mechanically | [context_check_captured_reply.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/context_check_captured_reply.yaml) |
+| `context_check_disputed_direction` | `accepted` | checked mechanically | [context_check_disputed_direction.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/context_check_disputed_direction.yaml) |
 | `context_check_ordinary` | `accepted` | checked mechanically | [context_check_ordinary.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/context_check_ordinary.yaml) |
 | `context_check_specific` | `accepted` | checked mechanically | [context_check_specific.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/context_check_specific.yaml) |
 | `context_check_vietnamese_reply` | `accepted` | checked mechanically | [context_check_vietnamese_reply.yaml](../../backend/internal/compose/aicert/corpus/mail_assessment/context_check_vietnamese_reply.yaml) |
@@ -3554,7 +3556,7 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 4/4 | `certified` | checked mechanically | 12 | 12 | 1.00 [0.88, 1.00] | 2762ms | 5307ms | 12 | 0 | 0 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `partial` | 4/5 | `certified` | checked mechanically | 12 | 12 | 1.00 [0.88, 1.00] | 2762ms | 5307ms | 12 | 0 | 0 | 0 |
 
 </details>
 

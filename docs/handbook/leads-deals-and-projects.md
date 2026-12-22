@@ -103,7 +103,7 @@ The lead goes back to the status it held before it was disqualified, and the rea
 Also called: restore a lead, undo a disqualification.
 
 ### How do I edit a lead?
-To edit a lead in Margince, open it from **Leads** and press **Edit** in a section of the details under its name. The sections are **About**, **Reach**, **People** and **More details**. Each **Edit** opens a dialog with only the fields of its section.
+To edit a lead in Margince, open it from **Leads** and press **Edit** in a section of the details under its name. The sections are **About**, **Reach**, **People** and **More details**. Each **Edit** opens a dialog with only the fields of its section. On a phone, if the sections are closed, press **All details**, the arrow beside the name. There, **People** and **More details** are under **Details**.
 1. Press **Edit** in the section, change the fields in the dialog, and press **Save**. Nothing in the dialog is stored until **Save**; **Cancel** or Esc closes without saving. To rename the lead, press the name at the top. Pressing the **Email** address starts a message.
 2. **About** holds **Company**, **Title**, **Industry**, **Project** and **Product**, and **Full name** while the lead has none. **Reach** holds **Email** and **Phone**. **More details** holds **Salutation**, **Origin**, **Origin note**, **Referred by partner**, **Company routing key** and **Tags**. In the dialog, **Change Project**, **Change Product** and **Change Tags** close it and open a list of their own. A pick there saves at once.
 3. The owner has its own control; see [How do I change a lead's owner?](#how-do-i-change-a-leads-owner). **Added by** shows how the row came into Margince, and Margince writes it.
@@ -126,7 +126,7 @@ To name a lead's product in Margince, open the lead, press **Edit** in the **Abo
 Also called: lead product, the product a lead asks about.
 
 ### How do I see why a lead has its score?
-To see why a lead has its score in Margince, open the lead and look at its **Score** panel. Each factor lists what counted, and **{count} activities** on a factor opens **Activities behind this factor**. On the **Leads** table, point at a score to read its main reason. A lead with no signals yet shows no score there, not 0.
+To see why a lead has its score in Margince, open the lead and look at its **Score** panel. Each factor lists what counted, and **{count} activities** on a factor opens **Activities behind this factor**. On **Home** and in **Leads**, point at **Potential** to see the score out of 100 and its main reason. Zero with **No signals** means no factor has counted yet.
 Also called: lead score explained, why is this lead hot.
 
 ### Scoring
@@ -184,7 +184,7 @@ On a company or project page, the button is hidden when the pipeline has no open
 Also called: opportunity.
 
 ### How do I edit a deal?
-To edit a deal in Margince, open it from **Deals** and press **Edit** in a section of the details under its name. The sections are **About**, **People** and **More details**. Each **Edit** opens a dialog with only the fields of its section. **More actions** → **Edit details** opens every field in one place.
+To edit a deal in Margince, open it from **Deals** and press **Edit** in a section of the details under its name. The sections are **About**, **People** and **More details**. Each **Edit** opens a dialog with only the fields of its section. **More actions** → **Edit details** opens every field in one place. On a phone, if the sections are closed, press **All details**, the arrow beside the name. There, **People** and **More details** are under **Details**.
 1. **More details** is folded, and its **Edit** is on its head. When it holds more than one group, open it and use that group's **Edit**.
 2. Press **Edit** in the section, change the fields in the dialog, and press **Save**. Nothing in the dialog is stored until **Save**; **Cancel** or Esc closes without saving. To rename the deal, press the name at the top.
 
