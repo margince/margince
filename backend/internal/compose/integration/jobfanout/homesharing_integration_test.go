@@ -468,14 +468,14 @@ func TestHomePublicationAuditsRankWithoutCustomerWords(t *testing.T) {
 	}
 }
 
-func TestHomeReviewChecksSelectedNotesWhenMembershipEnds(t *testing.T) {
+func TestHomeReviewChecksSelectedMailAndNotesWhenMembershipEnds(t *testing.T) {
 	t.Parallel()
 	re, now, deal := reviewFixture(t)
 	reader := re.sessionUser(t)
 	other := re.colleague(t, "other@example.test")
 	write := reviewWriter(t, re)
 	used := selectedActivity(t, re, now, "note")
-	unrelated := selectedActivity(t, re, now, "note")
+	unrelated := selectedActivity(t, re, now, "email")
 	write(`INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES (@id,'deal',@deal)`, pgx.NamedArgs{"id": used, "deal": deal})
 	scheduler := sellerday.Scheduler{DB: compose.InstallationDB(re.pool)}
 	if _, err := scheduler.ReviewCounts(re.asRep(reader), now); !errors.Is(err, apperrors.ErrPermissionDenied) {
