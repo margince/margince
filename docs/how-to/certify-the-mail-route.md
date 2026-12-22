@@ -52,6 +52,8 @@ Its `route` block counts where each run ended:
 - `settled`, `settled_wrong`: runs the decisions alone answered, and how many of those were wrong.
 - `reviewed`, `reviewed_wrong`: runs that reached the review model.
 - `undecided`: runs where a decision, or an answer, could not be used, so the message stayed open.
+  A decision call that fails at the provider is not counted here: it stops the run with an error,
+  and the record is not written.
 - `fallback_rate`: `reviewed` over all runs, which is how often the review model is paid.
 - `mean_decision_calls`, `mean_review_calls`: the calls one message costs.
 
@@ -69,8 +71,10 @@ record and whether it is current.
 ## 4. When the route changes
 
 A route record holds a stamp for each scenario. The stamp covers the scenario, each request the route
-sends on its way to the review model, and the rule that judges a route run. The route turns on its
-answers, so the stamp is taken over three set runs that call no provider.
+sends on its way to the review model, the answer stored by each run the decisions settle, and the
+rule that judges a route run. The route turns on its answers, so the stamp is taken over six set
+runs that call no provider: three ways to answer, each at two confidences.
 
-A change to a decision question, to the review prompt, or to the scenario makes the record stale. Run
+A change to a decision question, to the review prompt, to the code that turns the last answer into
+what is stored, or to the scenario makes the record stale. Run
 step 2 again with no `SITE=` and no `SCENARIO=`, so the run writes every route record again.

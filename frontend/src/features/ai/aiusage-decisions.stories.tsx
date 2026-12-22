@@ -69,18 +69,25 @@ export const FallbacksPhone: Story = {
   tags: ["uat-phone"],
 };
 
+// One decision of eight failed, so the strip shows 88% answered: the share an
+// outage of the decision model would pull down.
 const mail = { task: "mail_assessment", tokens_in: 12, tokens_out: 2 };
 export const PrivateMail: Story = {
   args: {
     decisions: [
       ...DECISIONS,
-      { task: mail.task, asked: 7, decided: 7, fallbacks: {} },
+      { task: mail.task, asked: 8, decided: 7, fallbacks: {} },
     ],
     taskName: (task) => (task === mail.task ? "Private mail assessment" : task),
     usage: [
       { ...mail, tier: "decide_premium", calls: 7 },
       { ...mail, tier: "frontier", calls: 3, cached_hits: 1 },
     ],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText("88%"),
+    ).toBeInTheDocument();
   },
 };
 export const PrivateMailDark: Story = {

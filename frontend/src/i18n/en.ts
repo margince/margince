@@ -18700,8 +18700,9 @@ export const en = {
   "aiusage.mail.decisions": "Decision calls",
   "aiusage.mail.reviews": "Review calls",
   "aiusage.mail.cached": "Cached reviews",
+  "aiusage.mail.answered": "Decisions answered",
   "aiusage.mail.note":
-    "One email can trigger several calls. Review calls include cached reviews. These counts measure usage. They do not measure accuracy.",
+    "One email can trigger several calls. Review calls include cached reviews. Decisions answered is the share of decision requests that got an answer; it drops when the decision model fails or times out. These figures measure usage. They do not measure accuracy.",
   "aiusage.decisions.note":
     "Each figure counts one request, however many models it reached. Pass means the decision model’s answer stood; a fallback went on to a language model.",
   "aiusage.decisions.empty": "No decision requests this month",

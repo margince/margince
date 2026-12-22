@@ -18940,8 +18940,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiusage.mail.decisions": "Entscheidungsaufrufe",
   "aiusage.mail.reviews": "Prüfaufrufe",
   "aiusage.mail.cached": "Prüfungen aus dem Zwischenspeicher",
+  "aiusage.mail.answered": "Beantwortete Entscheidungen",
   "aiusage.mail.note":
-    "Eine E-Mail kann mehrere Aufrufe auslösen. Die Prüfaufrufe enthalten auch Ergebnisse aus dem Zwischenspeicher. Die Zahlen zeigen die Nutzung. Die Genauigkeit lässt sich daraus nicht ablesen.",
+    "Eine E-Mail kann mehrere Aufrufe auslösen. Die Prüfaufrufe enthalten auch Ergebnisse aus dem Zwischenspeicher. Beantwortete Entscheidungen ist der Anteil der Entscheidungsanfragen mit einer Antwort; er sinkt, wenn das Entscheidungsmodell ausfällt oder nicht rechtzeitig antwortet. Die Zahlen zeigen die Nutzung. Die Genauigkeit lässt sich daraus nicht ablesen.",
   "aiusage.decisions.note":
     "Jede Zahl zählt eine Anfrage, gleich wie viele Modelle sie erreicht hat. Bestanden heißt, die Antwort des Entscheidungsmodells galt. Bei einem Fallback hat ein Sprachmodell übernommen.",
   "aiusage.decisions.empty": "Diesen Monat keine Entscheidungsanfragen",

@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
@@ -20,11 +21,15 @@ type scriptedMail struct {
 	choices   map[string]string
 	review    string
 	undecided bool
+	failed    bool
 }
 
 func (m scriptedMail) DecideMail(_ context.Context, _ string, q decision.Request, _ *model.Subjects) (decision.Response, error) {
 	if m.undecided {
 		return decision.Response{}, ai.ErrMailUndecided
+	}
+	if m.failed {
+		return decision.Response{}, ai.ErrMailDecisionFailed
 	}
 	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 10}
 	for k := range q.Questions {
@@ -90,5 +95,14 @@ func TestTheMailRouteGradesWhatTheReaderIsShown(t *testing.T) {
 		if err != nil || run != tc.want {
 			t.Errorf("%s: got %+v, %v; want %+v", name, run, err, tc.want)
 		}
+	}
+}
+
+// A provider outage says nothing about the chain, so it voids the run instead
+// of counting as an abstention against every case that expects an answer.
+func TestAFailedDecisionCallVoidsTheRouteRun(t *testing.T) {
+	c := routeCase(t, ownerAction, "Hi Sam,\n\nPlease approve the release plan by Friday.\n\nThanks,\nAda", mailActionYes)
+	if _, err := c.RunRoute(t.Context(), scriptedMail{failed: true}); !errors.Is(err, ai.ErrMailDecisionFailed) {
+		t.Fatalf("graded a provider failure: %v", err)
 	}
 }
