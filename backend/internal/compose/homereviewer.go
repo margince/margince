@@ -37,13 +37,19 @@ func homeReviewSpec() runner.AgentSpec {
 	return spec
 }
 
-// Only the runner's public reason can cross the scheduler boundary. Steps
-// and validation errors may contain private record text.
+// Keep private record text in steps and validation errors out of the scheduler.
 type incompleteHomeReview struct{ reason string }
 
 func (e *incompleteHomeReview) Error() string { return e.reason }
 
 func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input homereview.Input) (homereview.Result, error) {
+	// Replay against the full portfolio before reused leads leave the prompt.
+	if input.Check != nil && input.Unchanged(now, s.homeReadCheck(ctx, now, input)) {
+		if err := input.Check(ctx); err != nil {
+			return homereview.Result{}, err
+		}
+		return *input.Prior, nil
+	}
 	input = input.VerifyLeadReads(ctx, now, s.homeReadCheck)
 	review, err := homereview.Prepare(input, now)
 	if err != nil {
@@ -51,9 +57,6 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	}
 	if err := review.Check(ctx); err != nil {
 		return review.Empty(), err
-	}
-	if input.Unchanged(now, s.homeReadCheck(ctx, now, input)) {
-		return *input.Prior, nil
 	}
 	if !review.NeedsModel() {
 		return review.Accept([]byte(`{"first":"","decisions":[]}`))
