@@ -9,11 +9,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -316,8 +318,14 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	}
 	ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
 	e.WsExec(t, `UPDATE capture_import SET mail_due_at=now(), mail_review_digest=NULL, mail_review_lease=NULL WHERE activity_id=@id`, pgx.StrictNamedArgs{"id": id})
-	if err := drainOwnerMail(ctx, InstallationDB(e.Pool), fixture, idleMailPool); err != nil {
+	shared, err := pgxpool.NewWithConfig(ctx, e.Pool.Config())
+	if err != nil {
 		t.Fatal(err)
+	}
+	shared.Close()
+	worker := captureClassifyWorker{pool: e.Pool, classifier: NewCaptureClassifier(shared, &scriptedClassifyBrain{}, slog.Default()), assessment: fixture}
+	if err := worker.classifyWorkspace(ctx, ids.NewV7()); err == nil {
+		t.Fatal("lost the shared classifier error")
 	}
 	if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND mail_due_at IS NULL AND mail_review_digest IS NULL`, pgx.StrictNamedArgs{"id": id}) != 1 {
 		t.Fatal("expected reuse without a review reservation")

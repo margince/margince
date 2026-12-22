@@ -14,6 +14,23 @@ keeps the opening and looks for a request, a promise or a question within the sa
 A gap separates passages that were apart in the email. A reminder can quote only a continuous
 passage. Neither a gap nor a link marker can appear in that quote.
 
+## Shared labels and private attention
+
+A first-time sender check decides whether to create records. A thread review decides who can
+read the mail. The shared classifier labels messages the workspace can read, including chat.
+The private assessment asks what one reader needs. A salary negotiation may require a reply
+while staying private. A private verdict can neither open a thread nor create a contact.
+
+The hourly worker tries shared labels first because the label is part of the private evidence
+revision. A failed shared pass still lets the private queue run while the worker has time. The
+job reports errors from both passes. Disabling the shared worker stops both.
+
+A provider can file its own invitation in Sent. Capture records a digest only for a recognized
+calendar copy. Both passes check it against the subject and complete body. On an original
+outbound calendar email eligible for shared labels, an exact match earns the meeting label
+without a model call. The private pass can recognize the notice without sharing a reader's
+decision. Edits, forwards and partial bodies do not qualify.
+
 ## Follow one message
 
 1. Capture records one import per mailbox. For classified mail the revision check keeps an
