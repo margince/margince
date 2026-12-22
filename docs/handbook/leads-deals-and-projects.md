@@ -126,7 +126,7 @@ To name a lead's product in Margince, open the lead, press **Edit** in the **Abo
 Also called: lead product, the product a lead asks about.
 
 ### How do I see why a lead has its score?
-Point at **Potential** on **Home** or in **Leads** to see the score out of 100 and its main reason. A title counts once. Meeting points halve every 60 days, other activity points every 14. Open **Score** and choose **{count} activities** to see what counted. Zero with **No signals** means no factor has counted yet.
+Point at **Potential** on **Home** or in **Leads** to see the score out of 100 and its main reason. A title counts once. Only the strongest signal counts. Open **Score** and choose **{count} activities** to see what counted. Zero with **No signals** means no factor has counted yet.
 Also called: lead score explained, why is this lead hot.
 
 ### Scoring
@@ -136,11 +136,11 @@ In **Leads**, choose `Inbound` for forms and referrals or `Outbound` for leads y
 
 **Potential** shows the score from 0 to 100. You can override it by hand, but a reason is required. The override stops the score being updated until you clear it.
 
-The score falls over time: under the score the panel says "activity points halve every 14
-days".
+A title alone stays below 20. Fit and a message from the lead can bring the score up to 39. Messages both ways start at 40, a booked meeting at 50 and a meeting that took place at 55. More messages do not add points. The score stays put as time passes. Home uses dates to show what needs a reply.
 
-An optional first-response target, **off by default**, runs 15 minutes to 7 days. When on, a lead that wrote to you by email or a website form shows as **On time**, **Due soon** or **Overdue**. That includes a lead you typed in, once such a message is linked to
-it. A lead without one, or one from a data import, gets no deadline. Mail from a data import does not count.
+Under **What did the buyer confirm?**, choose what you can show, give the reason and choose **Verified**. A request to talk starts at 60, a clear need at 80 and a decision to purchase with a next step agreed at 95. Fit can take that last score to 100. Clear the answer if it no longer holds.
+
+An optional first-response target, **off by default**, runs 15 minutes to 7 days. When on, a lead that wrote to you by email or a website form shows as **On time**, **Due soon** or **Overdue**. That includes a lead you typed in, once such a message is linked to it. A lead without one, or one from a data import, gets no deadline. Mail from a data import does not count.
 
 ## Deals
 

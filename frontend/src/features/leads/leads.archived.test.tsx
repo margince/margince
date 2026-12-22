@@ -258,21 +258,22 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     expect(screen.getByText("Model score: 50")).toBeTruthy();
   });
 
-  it("explains the score with its factors and one line on the total and its decay", async () => {
+  it("explains the score with its factors and its evidence limit", async () => {
     stubFetchWithMe(async (url) => {
       if (url.includes("/score")) {
         return jsonResponse({
-          score: 46,
+          score: 49,
           explained: true,
           current: {
-            score: 46,
-            score_computed: 46,
-            raw_sum: 45.6,
-            rounded_sum: 46,
+            score: 49,
+            score_computed: 49,
+            raw_sum: 49,
+            rounded_sum: 49,
             computed_at: "2026-06-04T00:00:00Z",
             factors: [
               { factor: "decision_maker_title", points: 15 },
-              { factor: "reply", points: 22.6, base_points: 25 },
+              { factor: "reply", points: 40 },
+              { factor: "readiness_limit", points: -6 },
             ],
           },
         });
@@ -281,9 +282,8 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     });
     render(<LeadScreen id="l-1" />);
 
-    // A decayed factor puts the decay rule in the foot, once for the card.
     const foot = await screen.findByText(
-      "46 in total · Meeting points halve every 60 days. Other activity points halve every 14 days.",
+      "49 in total · Only the strongest milestone counts. Fit adjusts the score within its range. Scores of 60 or more require verified buyer evidence.",
     );
     // Scoped to the score card: the readings behind the Focus card name the same
     // factors as what Fit and Engagement rest on.
@@ -295,7 +295,9 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
       within(card).getByText(en["lead.factor.decision_maker_title"]),
     ).toBeTruthy();
     expect(within(card).getByText(en["lead.factor.reply"])).toBeTruthy();
-    expect(within(card).queryByText(/halved every/)).toBeNull();
+    expect(
+      within(card).getByText(en["lead.factor.readiness_limit"]),
+    ).toBeTruthy();
   });
 
   it("shows a manual signal from the breakdown, and offers the questions that add one", async () => {
@@ -343,7 +345,7 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     await waitFor(() =>
       expect(budget?.textContent).toContain("Set by Lena F."),
     );
-    expect(screen.getAllByText(en["lead.signal.notAsked"])).toHaveLength(2);
+    expect(screen.getAllByText(en["lead.signal.notAsked"])).toHaveLength(3);
     // The questions that add one sit behind the card's link.
     expect(screen.queryByLabelText("Budget?")).toBeNull();
     await userEvent.click(

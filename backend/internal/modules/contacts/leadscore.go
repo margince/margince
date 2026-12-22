@@ -3,33 +3,30 @@
 
 package contacts
 
-// Lead scoring (formulas-and-rules §3): a transparent weighted-signal
-// model — never trained ML (P6). The score decomposes to factors that
-// sum exactly to it ("Explain This Score", AC-S1), decays behavioral
-// signals on the one 2^(−t/halflife) primitive, and reads ONLY
-// lead-local signals — the contact graph never leaks in.
-
 import (
 	"math"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// §3 tunables (spec parameter registry names in comments).
 const (
-	leadScoreMax              = 100 // LEADSCORE_MAX
-	behavioralHalflifeDays    = 14.0
-	meetingHalflifeDays       = 60.0
+	leadReply                 = "reply"
+	leadScoreMax              = 100
 	fitDecisionMakerPoints    = 15
 	fitHighIntentSourcePoints = 20
 	fitLowIntentSourcePenalty = -5
-	behavioralReplyPoints     = 25
-	behavioralMeetingHeld     = 30
-	behavioralMeetingBooked   = 20
-	behavioralLinkClickPoints = 4
-	behavioralEmailOpenPoints = 2
+	inboundFloor              = 20
+	exchangeFloor             = 40
+	behavioralMeetingBooked   = 50
+	heldFloor                 = 55
+	buyerFactorPrefix         = "manual:" + buyerEvidence + ":"
+	buyerEvidence             = "buyer_evidence"
+	interestFloor             = 60
+	needFloor                 = 80
+	purchaseFloor             = 95
 )
 
 // An assistant’s title may name the executive they support.
@@ -58,18 +55,14 @@ func titleFactor(title string) ScoreFactor {
 	}
 }
 
-// BehavioralSignal is one lead-linked engagement event; Kind names the
-// §3.1 base-point row.
+// BehavioralSignal carries the source activity for the score explanation.
 type BehavioralSignal struct {
-	Kind       string // reply | meeting_held | meeting_booked | link_click | email_open
+	Kind       string
 	OccurredAt time.Time
 	ActivityID ids.ActivityID
 }
 
-// ScoreFactor is one Explain-This-Score row. Points is the contribution
-// AFTER decay and BEFORE the rounding and clamping that produce the
-// stored score, so factors sum to LeadScoring.RawSum — never, on their
-// own, to the score itself.
+// ScoreFactor includes range adjustments so the explanation adds up to RawSum.
 type ScoreFactor struct {
 	Factor            string           `json:"factor"`
 	Points            float64          `json:"points"`
@@ -95,12 +88,6 @@ type ScoreFactor struct {
 	Reason     *string   `json:"reason,omitempty"`
 }
 
-// LeadScoring is one run of §3.1 with its arithmetic left visible.
-// Rounding and clamping are SEPARATE steps and a reader that cannot tell
-// them apart misreports the second: raw 45.6 stores 46 with no clamp
-// involved, and raw 100.6 rounds to 101 before the cap acts on it, so
-// naming 100.6 as what was clamped states something that never happened
-// (ADR-0105 §2).
 type LeadScoring struct {
 	Score      int // RoundedSum bounded to 0..100 — what the record carries
 	RoundedSum int // RawSum rounded half-up, before the clamp
@@ -108,41 +95,52 @@ type LeadScoring struct {
 	Factors    []ScoreFactor
 }
 
-// withManual folds a rep's own inputs into the run and re-derives the
-// arithmetic, so the two intermediate values keep describing the total the
-// score actually came from. Rounding and clamping run once, over the whole
-// breakdown — applying them twice would round a rounded number.
-func (s LeadScoring) withManual(manual []ScoreFactor) LeadScoring {
-	if len(manual) == 0 {
-		return s
+// Each milestone replaces the previous one. Repeated messages cannot
+// establish a buying decision, and a booking never proves attendance.
+func strongestActivity(signals []BehavioralSignal, now time.Time) ScoreFactor {
+	var best ScoreFactor
+	var incoming, sent *BehavioralSignal
+	for i := range signals {
+		signal := &signals[i]
+		if signal.Kind != "meeting_booked" && signal.OccurredAt.After(now) {
+			continue
+		}
+		switch signal.Kind {
+		case leadReply:
+			if incoming == nil {
+				incoming = signal
+			}
+		case "outbound":
+			if sent == nil {
+				sent = signal
+			}
+		case "meeting_held", "meeting_booked":
+			points := float64(behavioralMeetingBooked)
+			if signal.Kind == "meeting_held" {
+				points = heldFloor
+			}
+			if points > best.Points {
+				best = ScoreFactor{Factor: signal.Kind, Points: points, SourceActivityIDs: []ids.ActivityID{signal.ActivityID}}
+			}
+		}
 	}
-	factors := append(append([]ScoreFactor{}, s.Factors...), manual...)
-	var sum float64
-	for _, f := range factors {
-		sum += f.Points
+	if best.Points > 0 || incoming == nil {
+		return best
 	}
-	rounded := int(math.Floor(sum + 0.5))
-	score := min(max(rounded, 0), leadScoreMax)
-	return LeadScoring{Score: score, RoundedSum: rounded, RawSum: sum, Factors: factors}
+	if sent == nil {
+		return ScoreFactor{Factor: "inbound_message", Points: inboundFloor, SourceActivityIDs: []ids.ActivityID{incoming.ActivityID}}
+	}
+	return ScoreFactor{Factor: leadReply, Points: exchangeFloor, SourceActivityIDs: []ids.ActivityID{incoming.ActivityID, sent.ActivityID}}
 }
 
-var behavioralBasePoints = map[string]float64{
-	"reply":          behavioralReplyPoints,
-	"meeting_held":   behavioralMeetingHeld,
-	"meeting_booked": behavioralMeetingBooked,
-	"link_click":     behavioralLinkClickPoints,
-	"email_open":     behavioralEmailOpenPoints,
-}
-
-// ScoreLeadDetail computes §3.1 at one instant and reports the score with
-// its breakdown and the intermediate arithmetic, for the caller that has to
-// persist an explanation rather than a number. An unknown signal kind
-// contributes zero — column-readiness degradation, not an error. The
-// origin's weight arrives resolved (OriginIntents.Of) because the weighting
-// is the installation's lead_origin table, not a literal here.
+// ScoreLeadDetail is the preview and automatic score. The live writer
+// supplies the rep's evidence to the same calculation.
 func ScoreLeadDetail(title string, intent SourceIntent, signals []BehavioralSignal, now time.Time) LeadScoring {
-	var factors []ScoreFactor
+	return scoreReadiness(title, intent, signals, nil, now)
+}
 
+func scoreReadiness(title string, intent SourceIntent, signals []BehavioralSignal, manual []ScoreFactor, now time.Time) LeadScoring {
+	var factors []ScoreFactor
 	if role := titleFactor(title); role.Points > 0 {
 		factors = append(factors, role)
 	}
@@ -153,38 +151,59 @@ func ScoreLeadDetail(title string, intent SourceIntent, signals []BehavioralSign
 		factors = append(factors, ScoreFactor{Factor: "low_intent_source", Points: fitLowIntentSourcePenalty})
 	case SourceIntentNeutral:
 	}
-
-	// One decayed factor per signal KIND, sources aggregated — the
-	// breakdown stays readable when a lead has fifty opens. Order is
-	// first-seen, so a fixed fixture yields a fixed breakdown.
-	perKind := map[string]int{}
-	for _, signal := range signals {
-		base, known := behavioralBasePoints[signal.Kind]
-		if !known {
+	stage := strongestActivity(signals, now)
+	for _, f := range manual {
+		if isBuyerFactor(f.Factor) {
+			if f.SignalKind == "fact" {
+				stage = f
+			}
 			continue
 		}
-		// A booking dated ahead scores its base value: decay over a negative age would grow it.
-		days := max(now.Sub(signal.OccurredAt).Hours()/24, 0)
-		halfLife := behavioralHalflifeDays
-		if signal.Kind == "meeting_booked" || signal.Kind == "meeting_held" {
-			halfLife = meetingHalflifeDays
-		}
-		decayed := base * math.Exp2(-days/halfLife)
-		ix, seen := perKind[signal.Kind]
-		if !seen {
-			ix = len(factors)
-			perKind[signal.Kind] = ix
-			factors = append(factors, ScoreFactor{Factor: signal.Kind, BasePoints: base})
-		}
-		factors[ix].Points += decayed
-		factors[ix].SourceActivityIDs = append(factors[ix].SourceActivityIDs, signal.ActivityID)
+		factors = append(factors, f)
 	}
-
-	var sum float64
+	var fit float64
 	for _, f := range factors {
-		sum += f.Points
+		fit += f.Points
 	}
-	rounded := int(math.Floor(sum + 0.5)) // round half-up per the worked example
-	score := min(max(rounded, 0), leadScoreMax)
-	return LeadScoring{Score: score, RoundedSum: rounded, RawSum: sum, Factors: factors}
+	if stage.Points > 0 {
+		factors = append(factors, stage)
+	}
+	// Keep every input visible, including the amount excluded by the band.
+	// Fit can refine a milestone but never supply the missing buyer evidence.
+	low, high := readinessRange(stage.Points)
+	raw := fit + stage.Points
+	limited := min(max(raw, low), high)
+	if limited != raw {
+		factors = append(factors, ScoreFactor{Factor: "readiness_limit", Points: limited - raw})
+	}
+	rounded := int(math.Floor(limited + 0.5))
+	return LeadScoring{Score: min(max(rounded, 0), leadScoreMax), RoundedSum: rounded, RawSum: limited, Factors: factors}
+}
+
+func readinessRange(floor float64) (float64, float64) {
+	switch floor {
+	case purchaseFloor:
+		return floor, leadScoreMax
+	case needFloor:
+		return floor, purchaseFloor - 1
+	case interestFloor:
+		return floor, needFloor - 1
+	case heldFloor:
+		return floor, interestFloor - 1
+	case behavioralMeetingBooked:
+		return floor, heldFloor - 1
+	case exchangeFloor:
+		return floor, behavioralMeetingBooked - 1
+	default:
+		return floor, exchangeFloor - 1
+	}
+}
+
+func isBuyerFactor(factor string) bool {
+	return strings.HasPrefix(factor, buyerFactorPrefix)
+}
+
+// VerifiedBuyer excludes overrides because a chosen score cannot verify intent.
+func (l HomeLead) VerifiedBuyer() bool {
+	return l.ScoreReason != nil && isBuyerFactor(*l.ScoreReason) && l.ScoreOverrideReason == nil
 }
