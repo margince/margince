@@ -382,8 +382,8 @@ func (s *Sink) alreadyDecided(
 const priorKnownNonContact = "known_noncontact"
 
 // priorDispositionTx reports what this workspace already concluded about an
-// address, or "" if it has never decided. A live contact counts as `real` when
-// its address came from mail or was typed by hand.
+// address, or "" if it has never decided. A live contact counts as `real`
+// through a live address with from_correspondence set.
 //
 // An address with from_correspondence false identifies a contact but is no
 // verdict about mail. Reading it as one would create a contact from every later

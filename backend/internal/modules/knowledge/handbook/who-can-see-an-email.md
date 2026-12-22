@@ -23,12 +23,14 @@ carries none of their data. Margince keeps the message itself. It still lists
 each file by name and size, with its kind where the file name shows one, marked
 as not kept.
 
-A sender verdict does not apply to a sender you marked as business under
-**Sender decisions**. It does not apply to an address on a contact either, such
-as one you type in by hand. An archived contact does not count. Nor does an
-address that came only from a file import, a contact card, an email signature or
-a chat app. A reply does not undo the verdict: mail from a sender judged personal
-loses its files even after you or a colleague answered.
+A sender verdict does not apply to a sender you marked as business under **Sender
+decisions**. It does not apply to an address on a contact either, such as one you
+type in by hand. An address you removed, or one on an archived contact, does not
+count. Nor does one that came only from a file import, a contact card, an email
+signature or a chat app. Some that an older version saved through **New contact** do
+not count until you remove the address, save, and add it again. A reply does not
+undo the verdict: mail from a sender judged personal loses its files even after you
+or a colleague answered.
 
 Mail that came in before the verdict loses its files later, once you have
 time to change your view. On a thread held as personal, Margince stops keeping its
@@ -40,13 +42,12 @@ This skips archived mail, and mail under a legal hold or inside the time the law
 keeps it. It also skips mail a privacy request is about, and mail a colleague
 also imported.
 
-The sweep of personal mail deletes all of the mail from a sender judged
-personal, on the same timing. Marking the sender as business first stops it, and
-so does filing the mail against a contact. A reply to the sender, by you or a
-colleague, does not keep the mail. The
-sweep also keeps mail under a legal hold or inside the time the law keeps it.
-It keeps mail a privacy request is about, and a colleague's copy of mail they
-imported too.
+The sweep of personal mail deletes all of the mail from a sender judged personal,
+on the same timing. Marking the sender as business first stops it, and so does
+filing the mail against a contact. A reply to the sender, by you or a colleague,
+does not keep the mail. The sweep also keeps mail under a legal hold or inside the
+time the law keeps it. It keeps mail a privacy request is about, and a colleague's
+copy of mail they imported too.
 
 ### Who can see an email I captured or sent?
 To see who can read an email in Margince, open the message from a timeline. The line under its subject shows **Team**, **Shared**, **Participants**, **Selected** or **Withheld**, with a sentence saying what that means.
@@ -96,13 +97,12 @@ Other members see no message or count. A link to a company, deal or project
 does not change that. This mail adds no contact and is not proof of a client
 reply or a reason to write to a client.
 
-Capture starts with mail received after the source was chosen. To approve an
-older range, select the option to allow a separate internal history import.
-Then set the first date in the field below it.
-That choice starts no import. The mailbox owner opens **Import older email**,
-reads the scope, and chooses **Include authorized internal mail in a new history
-import** before **Start import**. An ordinary history import still leaves
-internal mail out.
+Capture starts with mail received after the source was chosen. To approve an older
+range, select the option to allow a separate internal history import. Then set the
+first date in the field below it. That choice starts no import. The mailbox owner
+opens **Import older email**, reads the scope, and chooses **Include authorized
+internal mail in a new history import** before **Start import**. An ordinary
+history import still leaves internal mail out.
 
 The usual import windows and mail rules still apply.
 
