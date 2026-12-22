@@ -369,6 +369,7 @@ it("shows commitment review counts on a thread without exposing private readings
 });
 
 it("opens the commitments a count names, from the thread and from its message", async () => {
+  const user = userEvent.setup();
   const opened: string[] = [];
   render(
     <GroupedTimelineList
@@ -391,7 +392,7 @@ it("opens the commitments a count names, from the thread and from its message", 
   // The conversation's head and the message that holds it back.
   expect(counts).toHaveLength(2);
   for (const count of counts) {
-    await userEvent.click(count);
+    await user.click(count);
   }
   expect(opened).toEqual(["promised", "promised"]);
 });
