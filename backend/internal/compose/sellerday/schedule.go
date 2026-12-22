@@ -352,9 +352,8 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if err != nil {
 		return err
 	}
-	reviewCtx, cancel := context.WithTimeout(ctx, 150*time.Second)
-	result, err := s.Review(reviewCtx, local, input)
-	cancel()
+	// The runner bounds the whole review. The router bounds each model turn.
+	result, err := s.Review(ctx, local, input)
 	if err != nil {
 		return err
 	}
