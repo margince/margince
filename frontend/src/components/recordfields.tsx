@@ -19,7 +19,6 @@ import {
 } from "./create";
 import { EditRecordModal, refusedSave } from "./edit";
 import { prefillFromRecord, prefillRowsFromRecord } from "./edit.prefill";
-import { useDetailsFieldTarget } from "./pageaside";
 import type {
   FieldGroup,
   FieldRecord,
@@ -114,7 +113,6 @@ function RecordField({
 >) {
   const t = useT();
   const [opened, setOpened] = useState(props.record);
-  const target = useDetailsFieldTarget(field.key);
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
   useUnsavedGuard(dirty, "details");
@@ -186,7 +184,7 @@ function RecordField({
   const refusal = mutation.error;
   if (grouped)
     return (
-      <FieldRow valueRef={target} label={label} align="top">
+      <FieldRow label={label} align="top">
         <GroupReading
           props={props}
           field={field}
@@ -227,7 +225,6 @@ function RecordField({
   return (
     <RecordScalarField
       field={field}
-      valueRef={target}
       link={props.links?.[field.key]}
       rendered={renderedValue}
       display={props.displayValues?.[field.key]}
@@ -300,7 +297,6 @@ function GroupReading({
 
 function RecordScalarField({
   field,
-  valueRef,
   link,
   rendered,
   display,
@@ -314,7 +310,6 @@ function RecordScalarField({
   onSave,
 }: Readonly<{
   field: CreateField;
-  valueRef: ReturnType<typeof useDetailsFieldTarget>;
   link?: { href: string; label: string };
   rendered?: ReactNode;
   display?: string;
@@ -332,7 +327,7 @@ function RecordScalarField({
   const stored = values[field.key] ?? "";
   const options = selectOptions(field, values, t);
   return (
-    <FieldRow valueRef={valueRef} label={label}>
+    <FieldRow label={label}>
       {field.type === "select" ? (
         <InlineChoice
           label={label}

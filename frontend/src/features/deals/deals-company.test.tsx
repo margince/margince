@@ -16,7 +16,6 @@ import { en as englishCopy } from "../../i18n/en";
 import { showLayout } from "../../testing/listquery.testkit";
 import { openViewStep } from "../../testing/listview.testkit";
 import { meFixture } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import type { CompanyNaming } from "./dealcompanymarks";
 import { buildColumns, DealScreen, DealsScreen } from "./deals";
 
@@ -87,9 +86,7 @@ const render = (ui: ReactNode) => {
   });
   const rendered = rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <RecordShell>{ui}</RecordShell>
-      </LocaleProvider>
+      <LocaleProvider initial="en">{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
   return { ...rendered, client };

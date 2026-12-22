@@ -15,7 +15,6 @@ import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { useShortcutDispatcher } from "../../lib/shortcuts";
 import { meFixture } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { LeadScreen } from "./leads";
 import { SIGNAL_CATALOG } from "./leadsignals.fixture";
 
@@ -87,9 +86,7 @@ function render(ui: ReactNode) {
   });
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <RecordShell>{ui}</RecordShell>
-      </LocaleProvider>
+      <LocaleProvider initial="en">{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
 }

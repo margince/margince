@@ -16,7 +16,6 @@ import { CompanyScreen } from "../features/companies/companies";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { company, company360 } from "./company.fixtures";
-import { RecordShell } from "./recordshell.testkit";
 import { installFetchStub, jsonResponse, meRoute } from "./story-utils";
 
 // The account scan is the slowest read on the record page. The Tasks tab opens
@@ -55,9 +54,7 @@ function openTasks(scan: ScanAnswer): string[] {
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <RecordShell>
-          <CompanyScreen id="o-1" />
-        </RecordShell>
+        <CompanyScreen id="o-1" />
       </LocaleProvider>
     </QueryClientProvider>,
   );

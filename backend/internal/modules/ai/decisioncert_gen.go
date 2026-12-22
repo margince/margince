@@ -7,8 +7,6 @@ package ai
 var decisionCertified = map[DecisionCertKey]DecisionCert{
 	// records/capture_confidentiality_verdict/decision_thread_gemini_decision_gemini-decision-1_cloud_frontier.json
 	{Task: "capture_confidentiality_verdict", Site: "thread", Provider: "gemini_decision", Model: "gemini-decision-1"}: {PromptVersion: "pf7da57b4a7315366fe502ff398b3035e", CorpusVersion: "v1"},
-	// records/mail_assessment/decision_action_check_gemini_decision_gemini-decision-2_cloud_frontier.json
-	{Task: "mail_assessment", Site: "action_check", Provider: "gemini_decision", Model: "gemini-decision-2"}: {PromptVersion: "pe0d2dbfd4f2eb0d7b57837674767087f", CorpusVersion: "v1"},
 	// records/mail_assessment/decision_classification_gemini_decision_gemini-decision-2_cloud_frontier.json
 	{Task: "mail_assessment", Site: "classification", Provider: "gemini_decision", Model: "gemini-decision-2"}: {PromptVersion: "pc30f752401108f1783da0fca9f11a15c", CorpusVersion: "v1"},
 	// records/mail_assessment/decision_privacy_gemini_decision_gemini-decision-2_cloud_frontier.json
