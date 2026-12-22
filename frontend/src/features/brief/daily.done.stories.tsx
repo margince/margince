@@ -61,15 +61,13 @@ export const Lines: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, a long deal name ends in an ellipsis inside the bubble
+    // browser: layout, a long deal name ends in an ellipsis inside the line
     const column = await within(canvasElement).findByTestId("column");
-    const [line] = await within(column).findAllByRole("link");
-    const voice = line?.querySelector("[data-voice]");
-    if (!(line instanceof HTMLElement) || !(voice instanceof HTMLElement))
-      throw new Error("the done line drew no voice");
+    const lines = await within(column).findAllByRole("link");
     await expect(column.scrollWidth).toBeLessThanOrEqual(column.clientWidth);
-    await expect(voice.getBoundingClientRect().right).toBeLessThanOrEqual(
-      line.getBoundingClientRect().right + 0.5,
-    );
+    for (const line of lines)
+      await expect(
+        line.lastElementChild?.getBoundingClientRect().right,
+      ).toBeLessThanOrEqual(line.getBoundingClientRect().right + 0.5);
   },
 };

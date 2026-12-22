@@ -4,11 +4,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useAssignableUserOptions } from "../../components/assigneepicker";
 import { LogActivityAction } from "../../components/logactivity.action";
+import { SaidLine } from "../../components/saidline";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
 import { Heading } from "../../design-system/heading";
-import { Voice } from "../../design-system/voice";
 import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
@@ -16,6 +16,7 @@ import { useCan, useCanWrite } from "../../lib/capability";
 import {
   colleagueNotes,
   dealHref,
+  dealSaid,
   dealSentence,
   dealStateWord,
   displayState,
@@ -150,6 +151,7 @@ export function HomeDealDetail({
   const source = sourceText(row, words);
   const due = dueText(row, words);
   const notes = colleagueNotes(row, words);
+  const said = dealSaid(row, t);
   const refused = notRightNote(row, t);
   const cited = row.source.ref
     ? subjectHref({ subject: row.source.ref })
@@ -169,9 +171,7 @@ export function HomeDealDetail({
           {row.name}
         </Heading>
       </div>
-      {dealSentence(row, t) && (
-        <Voice kind="insight">{dealSentence(row, t)}</Voice>
-      )}
+      {said && <SaidLine said={said} />}
       <HomeForecast row={row} />
       {refused && <p className="home-held-note">{refused}</p>}
       <div className="home-verbs">

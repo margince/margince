@@ -10,9 +10,11 @@ describe("the words of a deal's move", () => {
       moveWords(
         "The last exchange was 19 days ago. Book a meeting with Dana, the champion.",
         "meeting_request",
+        "deterministic",
       ),
     ).toEqual({
       title: "Book a meeting with Dana, the champion.",
+      writtenBy: "deterministic",
       why: "The last exchange was 19 days ago.",
       says: "suggestion",
     });
@@ -23,9 +25,11 @@ describe("the words of a deal's move", () => {
       moveWords(
         "Margince set a review of this deal. It is due in 3 days. Open it to finish it.",
         "open_review",
+        "deterministic",
       ),
     ).toEqual({
       title: "Margince set a review of this deal.",
+      writtenBy: "deterministic",
       sub: "It is due in 3 days. Open it to finish it.",
       says: "fact",
     });
@@ -33,14 +37,24 @@ describe("the words of a deal's move", () => {
 
   it("keeps a task's own subject whole, whatever stops it holds", () => {
     const reason = "Complete the existing task: Send terms. Then call Dana";
-    expect(moveWords(reason, "open_task").title).toBe(reason);
+    expect(moveWords(reason, "open_task", "deterministic").title).toBe(reason);
+  });
+
+  it("keeps a model's reason whole, so all of it stands in its bubble", () => {
+    const reason = "The call promised the terms. Send them before Friday.";
+    expect(moveWords(reason, "meeting_request", "model")).toEqual({
+      title: reason,
+      writtenBy: "model",
+      says: "suggestion",
+    });
   });
 
   it.each([undefined, "a_newer_rule"])(
     "claims no more than a fact for the rule %s",
     (rule) => {
-      expect(moveWords("This deal is won.", rule)).toEqual({
+      expect(moveWords("This deal is won.", rule, "deterministic")).toEqual({
         title: "This deal is won.",
+        writtenBy: "deterministic",
         says: "fact",
       });
     },

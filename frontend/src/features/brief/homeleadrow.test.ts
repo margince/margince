@@ -6,6 +6,7 @@ import {
   leadMark,
   leadQueueAt,
   leadQueueTimes,
+  leadSaid,
   leadSentence,
   replyTimerText,
 } from "./homeleadrow";
@@ -57,6 +58,28 @@ describe("the lead sentence", () => {
       },
     });
     expect(leadSentence(row, (key) => en[key])).toBe("Call about the quote");
+    expect(leadSaid(row, (key) => en[key]).voice).toBe(false);
+  });
+
+  it("puts only the review's reason in the voice", () => {
+    const reason = "Asked for a price for two sites.";
+    const row = leadRow("a", {
+      state: "attempt_due",
+      next_attempt: {
+        at: at(10),
+        has_time: true,
+        subject: "Call about the quote",
+      },
+      assessment_status: "review",
+      assessment_reason: reason,
+    });
+    expect(leadSaid(row, (key) => en[key])).toEqual({
+      text: reason,
+      voice: true,
+      before: "Call about the quote",
+    });
+    const plain = leadRow("b", { state: "reply_due" });
+    expect(leadSaid(plain, (key) => en[key]).voice).toBe(false);
   });
 });
 

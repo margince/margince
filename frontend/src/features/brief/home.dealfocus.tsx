@@ -3,10 +3,10 @@
 
 import { DealSummary } from "../../components/dealsummary";
 import { DealAction } from "../../components/homedealaction";
+import { SaidLine } from "../../components/saidline";
 import { WhyFrame } from "../../components/whyframe";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
-import { Voice } from "../../design-system/voice";
 import { formatElapsed, useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
 import {
@@ -14,7 +14,7 @@ import {
   amountOf,
   colleagueNotes,
   dealHref,
-  dealSentence,
+  dealSaid,
   dealStateWord,
   displayState,
   dueText,
@@ -44,7 +44,7 @@ function DealEvidence({
   deal,
   words,
 }: Readonly<{ deal: HomeDealRow; words: RowWords }>) {
-  const sentence = dealSentence(deal, words.t);
+  const said = dealSaid(deal, words.t);
   const source = sourceText(deal, words);
   const cited = deal.source.ref
     ? subjectHref({ subject: deal.source.ref })
@@ -52,7 +52,7 @@ function DealEvidence({
   const age = sourceAge(deal, words);
   return (
     <>
-      {sentence && <Voice kind="insight">{sentence}</Voice>}
+      {said && <SaidLine said={said} />}
       {source && (
         <p className="t-caption">
           {cited ? <AppLink href={cited}>{source}</AppLink> : source}

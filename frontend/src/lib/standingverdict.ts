@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import type { FocusWriter } from "../design-system/focuscard";
 import type { ReadingTone } from "../design-system/readingtone";
 
 /**
@@ -20,4 +21,6 @@ export type StandingVerdict = Readonly<{
   sentence?: ReactNode;
   note?: string;
   tone: ReadingTone;
+  // Who wrote the sentence.
+  writtenBy: FocusWriter;
 }>;

@@ -35,6 +35,10 @@ export function subjectByMargince(record: Presentable): boolean {
 export function subjectByModel(record: Presentable): boolean {
   return record.system_display?.generated_parts?.includes("subject") === true;
 }
+/** Whether a model wrote the body shown, which is also a task's stated reason. */
+export function bodyByModel(record: Presentable): boolean {
+  return record.system_display?.generated_parts?.includes("body") === true;
+}
 
 function matching(record: Presentable): Display | undefined {
   const display = record.system_display;

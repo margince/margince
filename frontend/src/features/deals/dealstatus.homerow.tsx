@@ -6,7 +6,7 @@ import { DealAction } from "../../components/homedealaction";
 import { Button } from "../../design-system/atoms";
 import type { FocusStep } from "../../design-system/focuscard";
 import { taskDueZone } from "../../format/calendarday";
-import type { PluralTranslator, Translator } from "../../i18n";
+import type { PluralTranslator } from "../../i18n";
 import {
   actionText,
   dealSentence,
@@ -54,20 +54,17 @@ function rowFacts(row: HomeDealRow, words: RowWords): ReactNode {
 
 const taskTitle = (row: HomeDealRow) => row.source.task_title?.trim();
 
-// What the row says besides its task. The rule's own line for a task only
-// counts its due day, which the step gives.
-function besideTheTask(row: HomeDealRow, t: Translator): string | undefined {
+// The row for what it says besides its task, or nothing when it says no more.
+// The rule's own line for a task only counts its due day, which the step gives.
+function besideTheTask(row: HomeDealRow): HomeDealRow | undefined {
   if (!taskTitle(row)) {
-    return dealSentence(row, t);
+    return row;
   }
   const { made_by, text } = row.sentence;
   const own =
     made_by === "model" || row.pause_ends_at || row.source.email_excerpt;
   return own && text && text !== row.source.task_title
-    ? dealSentence(
-        { ...row, source: { ...row.source, task_title: undefined } },
-        t,
-      )
+    ? { ...row, source: { ...row.source, task_title: undefined } }
     : undefined;
 }
 
@@ -80,14 +77,18 @@ export function homeRowHead(
   head: DealStandingHead,
   words: RowWords,
 ): DealStandingHead {
+  const said = besideTheTask(row);
   return {
     ...head,
     verdict: {
       word: dealStateWord(row, words.t),
       tone: displayState(row) === "act_now" ? "warning" : "neutral",
-      sentence: besideTheTask(row, words.t) || null,
+      sentence: (said && dealSentence(said, words.t)) || null,
+      writtenBy:
+        said && dealSentenceByMargince(said) ? "model" : "deterministic",
     },
-    typed: !dealSentenceByMargince(row),
+    // The count of sources is the card's own call's, which this row replaces.
+    sources: { by: "records" },
     receipts: taskTitle(row) ? undefined : rowFacts(row, words),
     receiptIds: undefined,
     readAt: head.readAt ?? row.sentence.made_at,
@@ -115,6 +116,7 @@ export function homeRowMove(
       step: {
         ...step,
         title: task,
+        writtenBy: "typed",
         late: taskLateness(row, words),
         sub: rowFacts(row, words),
         // Opening the task writes nothing, so a row with no action offers it.
@@ -133,6 +135,7 @@ export function homeRowMove(
     step: {
       ...step,
       title: label,
+      writtenBy: "deterministic",
       // A thread to review brings its own verb, which does not say the label.
       titleInVerb: !row.action?.follow_up_move,
     },

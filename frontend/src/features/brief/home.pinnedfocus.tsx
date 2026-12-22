@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { SaidLine } from "../../components/saidline";
 import { Heading } from "../../design-system/heading";
-import { Voice } from "../../design-system/voice";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { colleagueNotes, dealStateWord } from "../../lib/homedealrow";
@@ -41,9 +41,7 @@ export function HomePinnedFocus({
           {pinned.target.name}
         </Heading>
       </div>
-      <div className="home-focus-say">
-        <Voice kind="insight">{pinned.said}</Voice>
-      </div>
+      <SaidLine said={pinned.said} className="home-focus-say" />
       <div className="home-focus-go" role="status">
         <p className="home-row-held">
           {reads

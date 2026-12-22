@@ -42,15 +42,21 @@ export const BylineOnly: Story = {
   args: { evidence: { head: "Meeting · Demo Admin · 18 Nov" } },
 };
 
-/** Margince wrote it, so the line wears the violet source badge. */
+/** Margince's own note, in a rule's words: the badge names it and is neutral. */
 export const ByMargince: Story = {
   args: {
     evidence: {
       head: "Note · 25 Nov",
       quote: "Budget is frozen until the new fiscal year.",
       byMargince: true,
+      writtenBy: "deterministic",
     },
   },
+};
+
+/** The same note where a model wrote the words: the badge is violet. */
+export const ByModel: Story = {
+  args: { evidence: { ...ByMargince.args.evidence, writtenBy: "model" } },
 };
 
 /** Long words hold at two lines until Show more opens them. */

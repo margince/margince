@@ -44,6 +44,7 @@ const move: DealMoveFocus = {
     key: "move",
     kind: "urgent",
     title: "Book a meeting with Dana Buyer, the champion.",
+    writtenBy: "typed",
     sub: "Offer v2 went out 12 days ago and nobody has answered.",
     action: <Button variant="primary">Create follow-up</Button>,
     snooze: { onSnooze: () => undefined },
@@ -109,7 +110,11 @@ export const RichPhone: Story = { ...Rich, ...PHONE };
 export const ActiveWithFindingAiOff: Story = {
   render: card(
     {
-      verdict: { word: "On track", tone: "success" },
+      verdict: {
+        word: "On track",
+        tone: "success",
+        writtenBy: "deterministic",
+      },
       standing: "live",
       sources: { by: "records" },
       readAt: AS_OF,
@@ -131,7 +136,11 @@ export const ActiveWithFindingAiOff: Story = {
 export const Sparse: Story = {
   render: card(
     {
-      verdict: { word: "Not assessed", tone: "neutral" },
+      verdict: {
+        word: "Not assessed",
+        tone: "neutral",
+        writtenBy: "deterministic",
+      },
       sources: { by: "records" },
     },
     {

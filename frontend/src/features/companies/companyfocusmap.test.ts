@@ -85,12 +85,13 @@ describe("companyFocusStatus", () => {
     ["commercial", "pipeline"],
     ["payment", "revenue"],
   ] as const)(
-    "lights the signal a %s rating is read from",
+    "lights the signal a %s rating is read from, whose reason the Breakdown repeats",
     (dimension, key) => {
       expect(
         companyFocusStatus(
           { word: "co.health.rating.atRisk", tone: "danger", dimension },
           "Payment is overdue.",
+          "deterministic",
           t,
         ),
       ).toEqual({
@@ -98,6 +99,8 @@ describe("companyFocusStatus", () => {
           word: "At risk",
           tone: "danger",
           driver: "Payment is overdue.",
+          writtenBy: "deterministic",
+          repeated: true,
         },
         driving: key,
       });
@@ -106,9 +109,28 @@ describe("companyFocusStatus", () => {
 
   it("lights the last contact when the dormancy rung made the call", () => {
     expect(
-      companyFocusStatus({ word: "co.verdict.new", tone: "neutral" }, "x", t)
-        .driving,
+      companyFocusStatus(
+        { word: "co.verdict.new", tone: "neutral" },
+        "x",
+        "deterministic",
+        t,
+      ).driving,
     ).toBe("lastContact");
+  });
+
+  it("repeats no model's line, which says more than the rating's reason", () => {
+    const { status } = companyFocusStatus(
+      {
+        word: "co.health.rating.atRisk",
+        tone: "danger",
+        dimension: "payment",
+      },
+      "They asked for a new payment date.",
+      "model",
+      t,
+    );
+    expect(status.writtenBy).toBe("model");
+    expect(status.repeated).toBeUndefined();
   });
 });
 

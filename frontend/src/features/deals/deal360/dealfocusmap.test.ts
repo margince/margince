@@ -55,7 +55,7 @@ function inputs(over: Partial<DealStandingInputs> = {}): DealStandingInputs {
 }
 
 const live: DealStandingHead = {
-  verdict: { word: "On track", tone: "success" },
+  verdict: { word: "On track", tone: "success", writtenBy: "deterministic" },
   standing: "live",
   sources: { by: "records" },
   readAt: AS_OF,
@@ -80,7 +80,7 @@ function called(
 }
 
 const slipping: DealStandingHead = {
-  verdict: { word: "Slipping", tone: "warning" },
+  verdict: { word: "Slipping", tone: "warning", writtenBy: "deterministic" },
   standing: "drifting",
   sources: { by: "records" },
   readAt: AS_OF,
@@ -179,7 +179,11 @@ describe("an open deal's status line", () => {
   });
 
   it("says a fact off the record is the record's, undated", () => {
-    const fact: StandingVerdict = { word: "Gone quiet", tone: "danger" };
+    const fact: StandingVerdict = {
+      word: "Gone quiet",
+      tone: "danger",
+      writtenBy: "deterministic",
+    };
     const focus = openDealStatus(
       { ...live, readAt: "2026-05-01T09:00:00Z" },
       fact,

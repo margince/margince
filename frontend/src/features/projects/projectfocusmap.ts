@@ -66,6 +66,7 @@ export function projectFocusStatus(
         word: verdict.word,
         tone: verdict.tone,
         driver: verdict.sentence,
+        writtenBy: verdict.writtenBy,
       },
       byAI,
       note: byAI ? undefined : verdict.note,
@@ -83,6 +84,7 @@ export function projectFocusStatus(
         word: schedule.word,
         tone: schedule.tone,
         driver: schedule.sentence,
+        writtenBy: schedule.writtenBy,
       },
       driving: scheduleSignal(schedule.tone, view, ctx.zone),
       byAI: false,
@@ -124,7 +126,7 @@ function closedStatus(view: Project360, ctx: Ctx): FocusStatus {
     word: phaseName("closed", ctx.t),
     tone: "neutral",
     driver: [day, reason].filter(Boolean).join(" · ") || undefined,
-    typed: reason ? true : undefined,
+    writtenBy: reason ? "typed" : "deterministic",
   };
 }
 
@@ -135,6 +137,7 @@ function phaseStatus(view: Project360, ctx: Ctx): FocusStatus {
   return {
     word: phaseName(phase, ctx.t),
     tone: "neutral",
+    writtenBy: "deterministic",
     driver:
       days === undefined
         ? undefined

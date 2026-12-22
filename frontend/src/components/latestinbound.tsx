@@ -176,6 +176,7 @@ export function colleagueWorkStep(
     key: `moment-${moment.rule}-colleagues`,
     kind: "task",
     title: moment.headline,
+    writtenBy: "deterministic",
     says: momentSays(moment),
     why: moment.why_now,
     open: onOpen && (
@@ -199,6 +200,7 @@ function justInStep(
     key: `inbound-${activity.id}`,
     kind: "inbound",
     title: subject ?? kindLabel(kind, t),
+    writtenBy: "typed",
     late: { label: kindLabel(kind, t), tone: "success" },
     detail: excerpt !== subject ? excerpt : undefined,
     sub: (

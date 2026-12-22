@@ -12,7 +12,7 @@ import { formatDueCompact } from "../format/format.dates";
 import { daysPast } from "../format/lateness";
 import { useLocale, usePlural, useT } from "../i18n";
 import { useTaskDueClocks } from "../lib/companyzone";
-import { displayedSubject, subjectByMargince } from "../lib/systemdisplay";
+import { displayedSubject, subjectByModel } from "../lib/systemdisplay";
 import { type DatedTask, taskStanding } from "../lib/taskstanding";
 import { TaskCompleteCheck, type useTaskUpdate } from "./taskactions";
 import { taskLine, useTaskHolder } from "./taskassignee";
@@ -36,7 +36,7 @@ export type OpenTask = DatedTask &
     // Whether this reader may complete it. A box that cannot be ticked is
     // worse than none, so a task they may not change draws no tick.
     writable: boolean;
-    // Margince wrote the subject, so it reads in its voice.
+    // A model wrote the subject, so it reads in the voice.
     voice?: boolean;
   }>;
 
@@ -51,7 +51,7 @@ export function openTaskOf(
   return {
     id: task.id,
     subject: displayedSubject(task) ?? untitled,
-    voice: subjectByMargince(task),
+    voice: subjectByModel(task),
     due_at: task.due_at,
     due_has_time: task.due_has_time,
     due_intent: task.due_intent,

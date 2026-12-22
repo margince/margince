@@ -23,6 +23,7 @@ const written: StandingVerdict = {
   word: "On track",
   sentence: "Last activity 2 days ago.",
   tone: "success",
+  writtenBy: "deterministic",
 };
 
 function verdictFor(
@@ -73,6 +74,7 @@ describe("an open deal's verdict", () => {
       word: t("deal.verdict.yourMove"),
       sentence: "The buyer wrote 3 days ago and is waiting for a reply.",
       tone: "warning",
+      writtenBy: "deterministic",
       note: t("deal.verdict.clockScope"),
     });
   });
@@ -100,6 +102,7 @@ describe("an open deal's verdict", () => {
       word: t("deal.verdict.youReplied"),
       sentence: t("deal.verdict.youRepliedOn", { date: "27 May" }),
       tone: "neutral",
+      writtenBy: "deterministic",
       note: t("deal.verdict.clockScope"),
     });
   });
@@ -109,6 +112,7 @@ describe("an open deal's verdict", () => {
       word: t("deal.verdict.teamReplied"),
       sentence: t("deal.verdict.teamRepliedOn", { date: "27 May" }),
       tone: "neutral",
+      writtenBy: "deterministic",
       note: t("deal.verdict.clockScope"),
     });
   });
@@ -135,6 +139,7 @@ describe("an open deal's verdict", () => {
       word: t("deal.verdict.goneQuiet"),
       sentence: t("deal.verdict.goneQuietSince", { date: "28 May" }),
       tone: "danger",
+      writtenBy: "deterministic",
       note: t("deal.verdict.clockScope"),
     });
   });
@@ -180,6 +185,7 @@ describe("an open deal's verdict", () => {
         word: t("deal.verdict.waitOver"),
         sentence: t("deal.verdict.waitOverSince", { date }),
         tone: "warning",
+        writtenBy: "deterministic",
         note: t("deal.verdict.clockScope"),
       });
     },

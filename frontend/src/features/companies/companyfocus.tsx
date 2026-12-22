@@ -236,7 +236,12 @@ function useCompanyStanding(
     { rows, t, locale, zone, open: openSource },
   );
   return {
-    focus: companyFocusStatus(verdict, line.verdict.sentence, t),
+    focus: companyFocusStatus(
+      verdict,
+      line.verdict.sentence,
+      line.writtenBy,
+      t,
+    ),
     line,
     dimensions,
     withheld,
@@ -253,6 +258,7 @@ function invoiceStep(
     key: "invoice",
     kind: "invoice",
     title: invoice.title,
+    writtenBy: "deterministic",
     sub: invoice.lines.join(" ") || undefined,
     open: (
       <Button variant="ghost" onClick={invoice.onOpen}>

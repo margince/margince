@@ -44010,6 +44010,11 @@ export interface components {
             action: string;
             /** @description One sentence saying why this move and not another. */
             reason: string;
+            /**
+             * @description Which writer produced `reason`. The rules' reason can stand on a card a model wrote, so
+             *     the card's `generated_by` does not answer for it. Absent on a card stored before the field.
+             */
+            reason_by?: components["schemas"]["WrittenBy"];
             /** @description `draft_email`, `open_task` and `open_meeting_brief` carry `{activity_id}`; `create_task` carries a `CreateTaskRequest` body. */
             arguments?: {
                 [key: string]: unknown;

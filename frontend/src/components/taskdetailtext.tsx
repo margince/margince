@@ -14,7 +14,7 @@ import { useMe } from "../lib/session";
 import {
   displayedBody,
   displayedSubject,
-  subjectByMargince,
+  subjectByModel,
 } from "../lib/systemdisplay";
 
 type Activity = components["schemas"]["Activity"];
@@ -29,7 +29,7 @@ export function TaskDetailTitle({
       {displayedSubject(task) ?? t("tasks.detail")}
     </GeneratedText>
   );
-  return subjectByMargince(task) ? (
+  return subjectByModel(task) ? (
     <Voice as="span" kind="suggestion">
       {subject}
     </Voice>

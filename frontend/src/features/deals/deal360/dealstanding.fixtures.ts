@@ -129,6 +129,7 @@ export const read: DealStandingHead = {
   verdict: {
     word: "Drifting",
     tone: "warning",
+    writtenBy: "deterministic",
     sentence:
       "Offer v2 has gone unanswered and the deal runs through Dana alone, 48 days before close.",
   },

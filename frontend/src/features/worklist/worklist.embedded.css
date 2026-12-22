@@ -74,13 +74,21 @@
 
 /* The day's head carries its title and badge together and Select at its far
    end, on the cards' own inset. Once rows are picked the bar takes its own line. */
-.worklist-embedded .worklist-day > .panel-ai > .panel-head {
+.worklist-embedded .worklist-day > .worklist-today > .panel-head {
   padding-inline: 0;
 }
-.worklist-embedded .worklist-day > .panel-ai > .panel-head > .panel-title {
+.worklist-embedded
+  .worklist-day
+  > .worklist-today
+  > .panel-head
+  > .panel-title {
   margin-inline-end: 0;
 }
-.worklist-embedded .worklist-day > .panel-ai > .panel-head > .worklist-select {
+.worklist-embedded
+  .worklist-day
+  > .worklist-today
+  > .panel-head
+  > .worklist-select {
   margin-inline-start: auto;
 }
 .worklist-embedded .worklist-band {

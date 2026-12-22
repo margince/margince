@@ -35,7 +35,6 @@ import {
   type SectionState,
   SurfaceState,
 } from "../../design-system/surfacestate";
-import { Voice } from "../../design-system/voice";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
@@ -43,7 +42,11 @@ import {
   shownUndoable,
   usePendingMarginceChanges,
 } from "../../lib/marginchanges";
-import { receiptBasis, receiptSummary } from "../../lib/receiptcopy";
+import {
+  receiptActor,
+  receiptBasis,
+  receiptSummary,
+} from "../../lib/receiptcopy";
 import { isOpenReceipt, receiptAuditId } from "../../lib/receiptstate";
 import { useRememberedUndoRun } from "../../lib/undorun";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
@@ -161,25 +164,27 @@ export function HandledForYouPanel() {
                   {
                     key: "summary",
                     header: t("worklist.handled.what"),
-                    render: (row: Receipt) => (
-                      <div className="worklist-handled-what">
-                        {row.subject?.type === "deal" ? (
-                          <Voice inline>
-                            {receiptSummary(row, t, locale, readerZone)}
-                          </Voice>
-                        ) : (
+                    render: (row: Receipt) => {
+                      const actor = receiptActor(row, t);
+                      return (
+                        <div className="worklist-handled-what">
                           <span>
                             {receiptSummary(row, t, locale, readerZone)}
                           </span>
-                        )}
-                        {receiptBasis(row, t, locale) && (
-                          <p className="t-caption">
-                            {receiptBasis(row, t, locale)}
-                          </p>
-                        )}
-                        <ReceiptDetail receipt={row} />
-                      </div>
-                    ),
+                          {actor && (
+                            <p className="t-caption">
+                              {t("home.change.by", { actor })}
+                            </p>
+                          )}
+                          {receiptBasis(row, t, locale) && (
+                            <p className="t-caption">
+                              {receiptBasis(row, t, locale)}
+                            </p>
+                          )}
+                          <ReceiptDetail receipt={row} />
+                        </div>
+                      );
+                    },
                   },
                   {
                     key: "subject",

@@ -54490,6 +54490,10 @@ type DealStatusCardMove struct {
 	// Reason One sentence saying why this move and not another.
 	Reason string `json:"reason"`
 
+	// ReasonBy Which writer produced `reason`. The rules' reason can stand on a card a model wrote, so
+	// the card's `generated_by` does not answer for it. Absent on a card stored before the field.
+	ReasonBy *WrittenBy `json:"reason_by,omitempty"`
+
 	// Recommendation The rule and current facts behind a suggested action. The server checks these facts again when accepting the suggestion; the receipt grants no authority. Replaying the same accepted observation returns its original task.
 	Recommendation *RecommendationReceipt `json:"recommendation,omitempty"`
 	TaskSubject    *string                `json:"task_subject,omitempty"`

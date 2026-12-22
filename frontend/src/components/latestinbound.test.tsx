@@ -106,12 +106,17 @@ function scoped(
   );
 }
 
-const ACTIVE = { word: "Active", tone: "neutral" } as const;
+const ACTIVE = {
+  word: "Active",
+  tone: "neutral",
+  writtenBy: "deterministic",
+} as const;
 
 const PILOT: FocusStep = {
   key: "pilot",
   kind: "task",
   title: "Send the pilot results",
+  writtenBy: "typed",
   sub: "Due 30 Oct",
 };
 

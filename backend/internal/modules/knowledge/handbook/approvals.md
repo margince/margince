@@ -178,8 +178,8 @@ An approval card in Margince holds four things:
 1. **What is proposed**: the change itself, in full.
 2. **The evidence it was formed on**: the records, the passage, the part of the text.
 3. **How confident** the proposal is: high, medium or low.
-4. **Who proposed it**: the agent, tagged "Automated by {agent}", with the
-   action it was trying to take.
+4. **Who proposed it**: the agent, tagged **Agent**, with the action it was trying to
+   take. Point at the tag to read "Automated by {agent}".
 
 Nothing has happened yet. The card is a request, not a receipt. **Approval
 detail** shows when it was **Asked** and **Decided**, and **Technical details**

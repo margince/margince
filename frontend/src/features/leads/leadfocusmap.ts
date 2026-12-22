@@ -65,12 +65,22 @@ export function leadFocusStatus(
   ) {
     const ended = leadStanding(lead, t, locale, zone, record, reasons);
     return {
-      status: { word: ended.word, tone: ended.tone, driver: ended.sentence },
+      status: {
+        word: ended.word,
+        tone: ended.tone,
+        driver: ended.sentence,
+        writtenBy: "deterministic",
+      },
       note: ended.note,
     };
   }
   const assessment = leadAssessment(lead, t);
   if (assessment) {
+    // The reason is set from the AI review alone; the words without it are the
+    // catalog's.
+    const writtenBy = lead.assessment_reason?.trim()
+      ? "model"
+      : "deterministic";
     if (
       allowsReplyClock(lead) &&
       !lead.first_response_at &&
@@ -84,11 +94,12 @@ export function leadFocusStatus(
             ? assessment.driver
             : wait.words,
           tone: wait.tone,
+          writtenBy,
         },
         driving: "speed",
       };
     }
-    return { status: assessment };
+    return { status: { ...assessment, writtenBy } };
   }
   if (lead.status === "engaged") {
     return engagedStatus(lead, ctx);
@@ -100,6 +111,7 @@ export function leadFocusStatus(
         word: t("lead.focus.noTouch"),
         tone: wait.tone,
         driver: wait.words,
+        writtenBy: "deterministic",
       },
       driving: "speed",
     };
@@ -111,6 +123,7 @@ export function leadFocusStatus(
       driver: t("lead.standing.answeredOn", {
         at: formatDateAbbrev(lead.first_response_at, locale, zone),
       }),
+      writtenBy: "deterministic",
     },
     driving: "speed",
   };
@@ -127,6 +140,7 @@ function engagedStatus(lead: Lead, ctx: ReadingContext): LeadFocusStatus {
         word: t("lead.focus.unconfirmed"),
         tone: "neutral",
         driver: t("lead.focus.engagedUnbacked"),
+        writtenBy: "deterministic",
       },
     };
   }
@@ -135,6 +149,7 @@ function engagedStatus(lead: Lead, ctx: ReadingContext): LeadFocusStatus {
       word: t("lead.standing.inMotion"),
       tone: "success",
       driver: leadStanding(lead, t, locale, zone, record, undefined).sentence,
+      writtenBy: "deterministic",
     },
   };
 }
@@ -303,7 +318,7 @@ export type LeadFocusMove =
       urgent: boolean;
     }>;
 
-/** What Margince wrote of each move. A task's subject is not its own. */
+/** What each move is to the reader. A task is open work, not a suggestion. */
 export const LEAD_MOVE_SAYS: Readonly<
   Record<Exclude<LeadFocusMove["kind"], "none">, FocusSays | undefined>
 > = { qualify: "suggestion", firstTouch: "suggestion", task: undefined };

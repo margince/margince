@@ -107,6 +107,7 @@ func nextMove(f facts) crmcontracts.DealStatusCardMove {
 		return crmcontracts.DealStatusCardMove{
 			Action:   ActionNone,
 			Reason:   fmt.Sprintf(said.Say(statusWords.Closed), said.dealStatus(string(f.deal.Status))),
+			ReasonBy: new(crmcontracts.WrittenByDeterministic),
 			Evidence: []crmcontracts.DealNextBestActionEvidence{},
 		}
 	}
@@ -318,7 +319,9 @@ func move(action, reason string, args map[string]any, evidence ...crmcontracts.D
 	if args == nil {
 		args = map[string]any{}
 	}
-	out := crmcontracts.DealStatusCardMove{Action: action, Reason: reason, Arguments: &args}
+	out := crmcontracts.DealStatusCardMove{
+		Action: action, Reason: reason, ReasonBy: new(crmcontracts.WrittenByDeterministic), Arguments: &args,
+	}
 	if action == ActionNone {
 		out.Arguments = nil
 	}

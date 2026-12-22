@@ -220,6 +220,7 @@ func writtenMove(mv crmcontracts.DealStatusCardMove, w WrittenStatus, f facts) *
 		return &written
 	}
 	written.Reason = w.MoveReason.Text
+	written.ReasonBy = new(crmcontracts.WrittenByModel)
 	written.Evidence = cited
 	return &written
 }

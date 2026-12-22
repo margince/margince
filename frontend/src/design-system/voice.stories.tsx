@@ -307,22 +307,20 @@ export const Quiet: Story = {
 export const Kinds: Story = {
   render: () => (
     <div data-testid="kinds" style={{ display: "grid", gap: "var(--space-2)" }}>
-      {(["suggestion", "summary", "insight", "update"] as VoiceKind[]).map(
-        (kind) => (
-          <Voice key={kind} kind={kind}>
-            Anna asked for the depot plan twice.
-          </Voice>
-        ),
-      )}
+      {(["suggestion", "summary", "insight"] as VoiceKind[]).map((kind) => (
+        <Voice key={kind} kind={kind}>
+          Anna asked for the depot plan twice.
+        </Voice>
+      ))}
     </div>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, four bubbles, each led by its own kind
+    // browser: layout, three bubbles, each led by its own kind
     const kinds = await within(canvasElement).findByTestId("kinds");
     const names = [...kinds.querySelectorAll(".voice-name")].map(
       (name) => name.textContent,
     );
-    await expect(names).toEqual(["Suggested", "Summary", "Insights", "Update"]);
+    await expect(names).toEqual(["Suggested", "Summary", "Insights"]);
   },
 };
 
@@ -385,7 +383,7 @@ export const LongLabels: Story = {
       </LocaleProvider>
       <LocaleProvider initial="vi">
         <Voice kind="insight">Khách hàng đã mở đề xuất hai lần.</Voice>
-        <Voice kind="update">Đã chuyển ngày chốt.</Voice>
+        <Voice kind="suggestion">Gọi lại cho khách trong tuần này.</Voice>
       </LocaleProvider>
     </div>
   ),
@@ -430,10 +428,10 @@ export const InATableCell: Story = {
       <tbody>
         <tr>
           <td style={{ whiteSpace: "nowrap" }}>21 Dec, 14:00</td>
-          <td style={{ whiteSpace: "nowrap" }}>Close date moved</td>
+          <td style={{ whiteSpace: "nowrap" }}>Depot rollout</td>
           <td>
-            <Voice kind="update">
-              Moved the close from 30 January to 27 February
+            <Voice kind="insight">
+              Tomas expects the board to decide in late February
             </Voice>
           </td>
         </tr>

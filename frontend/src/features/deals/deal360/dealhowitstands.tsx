@@ -50,8 +50,6 @@ type Deal = components["schemas"]["Deal"];
 
 export type DealStandingHead = Readonly<{
   verdict: StandingVerdict;
-  // The sentence is a task's title or the buyer's words, not Margince's.
-  typed?: boolean;
   // The records a written verdict's sentence cites, drawn under it.
   receipts?: ReactNode;
   // The rows those receipts name.
@@ -125,6 +123,7 @@ export function closedVerdict(
     sentence: lines.length > 0 ? lines.join(" · ") : undefined,
     ...(why.note ? { note: why.note } : {}),
     tone: outcomeTone(deal.status),
+    writtenBy: "deterministic",
   };
 }
 

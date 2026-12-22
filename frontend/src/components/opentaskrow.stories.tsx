@@ -116,7 +116,7 @@ export const NoDate: Story = {
   },
 };
 
-/** A task Margince named: its subject is a bubble that wraps beside the mark. */
+/** A task a model named: its subject is a bubble that wraps beside the mark. */
 export const NamedByMargince: Story = {
   args: {
     asOf: AS_OF,

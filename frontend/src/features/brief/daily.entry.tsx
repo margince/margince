@@ -6,13 +6,14 @@ import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { isUrgent, whenText } from "../../lib/homedealrow";
 import { useViewerZone } from "../../lib/viewerzone";
-import { entryHeadline, type Said } from "./daily.model";
+import type { Said } from "../../lib/writtenby";
+import { entryHeadline } from "./daily.model";
 import { useWhen } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";
 import { leadDueText, replyOverdue } from "./homeleadrow";
 import "./daily.css";
 
-/** Words set in Margince's voice when it wrote them, in the page's face when not. */
+/** Words in the voice when a model wrote them, in the page's face when not. */
 export function Voiced({
   said,
   as: Tag = "p",

@@ -5,8 +5,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StoryProviders } from "../../testing/story-utils";
 import { WeekActivity } from "./brief.weekly.activity";
 
-// The weekly report's activity columns. The line under them names the busiest
-// day, a sentence Margince wrote, so it reads in its voice.
+// The weekly report's activity columns, with a counted line that names the
+// busiest day under them.
 
 const quiet = { emails_sent: 0, calls_logged: 0, meetings_held: 0 };
 

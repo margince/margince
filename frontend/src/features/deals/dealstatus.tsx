@@ -189,7 +189,7 @@ function CallAndMove({
         word: head.verdict.word,
         tone: head.verdict.tone,
         driver: head.verdict.sentence,
-        typed: head.typed,
+        writtenBy: head.verdict.writtenBy,
       }}
       modelSources={
         head.sources.by === "model" ? head.sources.count : undefined
@@ -216,9 +216,13 @@ export function unreadHead(
   sentence?: string,
 ): DealStandingHead {
   return {
-    verdict: deal.stalled
-      ? { word: t("deal.stalledBadge"), tone: "warning", sentence }
-      : { word: t("standing.notAssessed"), tone: "neutral", sentence },
+    verdict: {
+      ...(deal.stalled
+        ? { word: t("deal.stalledBadge"), tone: "warning" }
+        : { word: t("standing.notAssessed"), tone: "neutral" }),
+      sentence,
+      writtenBy: "deterministic",
+    },
     sources: { by: "records" },
   };
 }
@@ -242,6 +246,7 @@ function cardHead(
       word: verdictLabel(card.verdict.standing, t),
       tone: dealVerdictTone(card.verdict.standing),
       sentence: lead?.text,
+      writtenBy: card.generated_by,
     },
     // The lead line keeps its receipts: it is the sentence a reader is most
     // likely to challenge.
@@ -436,7 +441,12 @@ function useDealMoveFocus(
       // The deal's ladder already weighs its requests, so its move keeps
       // the slot over what just came in.
       kind: "urgent",
-      ...moveWords(move.reason, move.recommendation?.rule),
+      ...moveWords(
+        move.reason,
+        move.recommendation?.rule,
+        // A card stored before the field names one writer for all its words.
+        move.reason_by ?? card.generated_by,
+      ),
       ...(move.blocked_reason ? {} : dealMoveVerbs(dealId, card, move)),
       snooze: setAsideSnooze(snooze, setAside),
     },

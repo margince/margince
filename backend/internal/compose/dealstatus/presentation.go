@@ -24,7 +24,7 @@ func presentMove(ctx context.Context, f facts, card crmcontracts.DealStatusCard)
 	}
 	rendered := nextMove(f)
 	next := *card.Next
-	next.Reason = rendered.Reason
+	next.Reason, next.ReasonBy = rendered.Reason, rendered.ReasonBy
 	if rendered.Arguments != nil {
 		arguments := map[string]any{}
 		if next.Arguments != nil {

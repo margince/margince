@@ -13,3 +13,9 @@ export type WrittenByWriter = components["schemas"]["WrittenBy"];
 export function writtenByRule(writer: WrittenByWriter | undefined): boolean {
   return writer !== undefined && writer !== "model";
 }
+
+/**
+ * One line of words and whether a model wrote them. `before` is a task's own
+ * title, which leads the model's words and is not part of them.
+ */
+export type Said = Readonly<{ text: string; voice: boolean; before?: string }>;

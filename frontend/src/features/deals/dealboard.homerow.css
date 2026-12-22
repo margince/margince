@@ -1,19 +1,13 @@
 /* A pipeline card's recommendation, from Home's row of the deal. Tokens only. */
 
-/* The card's foot: Margince's sentence, then the state and its facts as one
-   line of small print. The card's own gap sets it off; the bubble is its edge. */
+/* The card's foot: the deal's sentence, then the state and its facts as one
+   line of small print. The card's own gap sets it off. */
 .deal-card .deal-home {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
   min-width: 0;
-}
-
-/* A flex line, so the bubble fits its words and adds no line space of its own. */
-.deal-card .deal-home-say {
-  display: flex;
-  min-inline-size: 0;
 }
 
 .deal-card .deal-home-meta {

@@ -101,6 +101,8 @@ export function openDealStatus(
           locale,
         })
       : undefined;
+  // Every line here but the call's own sentence is catalog text.
+  const ownSentence = !servedWords && open.sentence;
   const driver: ReactNode =
     servedWords ??
     open.sentence ??
@@ -120,6 +122,7 @@ export function openDealStatus(
       word: open.word,
       tone: open.tone,
       driver,
+      writtenBy: ownSentence ? open.writtenBy : "deterministic",
       updated: fromRecords
         ? undefined
         : staleSince(head.readAt, asOf, { t, locale, zone }),

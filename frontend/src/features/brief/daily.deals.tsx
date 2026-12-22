@@ -3,11 +3,11 @@
 
 import { Minus, Plus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
+import { SaidLine } from "../../components/saidline";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { Voice } from "../../design-system/voice";
 import { formatDate, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -15,6 +15,7 @@ import { useCompanyZone } from "../../lib/companyzone";
 import { recordRoute } from "../../lib/entity";
 import {
   amountOf,
+  dealSaid,
   dealStateWord,
   displayState,
   dueText,
@@ -33,7 +34,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { DealGo, DealName } from "./daily.dealactions";
 import { useShownDeals } from "./daily.deals.shown";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
-import { dealGroups, dealSaid, recommendations } from "./daily.model";
+import { dealGroups, recommendations } from "./daily.model";
 import { pipelineValue } from "./daily.pipeline";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
@@ -41,11 +42,6 @@ import { HomeForecast } from "./home.forecast";
 import { activeDecisions, dealReviewAction } from "./home.queue";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
-
-const TONE: Partial<Record<HomeDealRow["state"], "accent" | "ai">> = {
-  act_now: "accent",
-  suggested: "ai",
-};
 
 // Keep supporting facts off the face of the row so each appears once.
 
@@ -183,21 +179,14 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
         </Heading>
         <DealCompany row={row} />
         <p className="daily-deal-who">
-          <Badge job="status" tone={TONE[state] ?? "default"}>
+          <Badge job="status" tone={state === "act_now" ? "accent" : "default"}>
             {dealStateWord(row, t)}
           </Badge>
           <span>{ownerText(row, t) ?? t("daily.deals.yours")}</span>
         </p>
       </div>
       <div className="daily-deal-reason">
-        {said &&
-          (said.voice ? (
-            <div className="daily-deal-say">
-              <Voice inline>{said.text}</Voice>
-            </div>
-          ) : (
-            <p className="daily-deal-say">{said.text}</p>
-          ))}
+        {said && <SaidLine said={said} className="daily-deal-say" inline />}
         <DealMeta
           row={row}
           kit={kit}

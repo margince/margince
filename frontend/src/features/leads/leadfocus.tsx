@@ -176,6 +176,7 @@ function moveStep(
     key: `lead-${move.kind}`,
     kind: move.urgent ? "urgent" : "task",
     title: move.title,
+    writtenBy: move.kind === "task" ? "typed" : "deterministic",
     says: LEAD_MOVE_SAYS[move.kind],
     late: move.late,
     sub: move.sub,

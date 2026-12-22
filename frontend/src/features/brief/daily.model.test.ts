@@ -16,7 +16,6 @@ import {
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import {
   dailyFront,
-  dealSaid,
   entryHeadline,
   isClearDay,
   nextRows,
@@ -421,29 +420,17 @@ describe("the Focus round a front page proposes", () => {
   });
 });
 
-it("sets a mail step in Margince's voice and a bare record name in the reader's", () => {
+it("sets a step and a bare record name as plain text", () => {
   const write = dealRow("a", "act_now", {
     action: { kind: "email", label: { verb: "Write", object: "Ana" } },
   });
   const plain = dealRow("b", "review", { action: undefined });
   expect(
     entryHeadline({ kind: "deal", key: "deal:a", deal: write }, t, "en"),
-  ).toEqual({ text: "Write to Ana", voice: true });
+  ).toEqual({ text: "Write to Ana", voice: false });
   expect(
     entryHeadline({ kind: "deal", key: "deal:b", deal: plain }, t, "en"),
   ).toEqual({ text: plain.name, voice: false });
-});
-
-it("keeps the buyer's quoted words out of Margince's voice", () => {
-  const quoted = dealRow("a", "act_now", {
-    source: {
-      kind: "request",
-      ref: { type: "activity", id: "m" },
-      email_excerpt: "Can we move the start to February?",
-    },
-  });
-  expect(dealSaid(quoted, t)?.voice).toBe(false);
-  expect(dealSaid(dealRow("b", "act_now"), t)?.voice).toBe(true);
 });
 
 describe("isClearDay", () => {

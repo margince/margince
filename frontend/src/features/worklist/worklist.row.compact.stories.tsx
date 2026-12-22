@@ -106,7 +106,7 @@ export const OneLine: Story = {
   },
 };
 
-// A task Margince named. The bubble holds its words to the row's one line, and
+// A task a model named. The bubble holds its words to the row's one line, and
 // the record's name follows it as a plain name.
 export const NamedByMargince: Story = {
   args: {
@@ -121,7 +121,7 @@ export const NamedByMargince: Story = {
       system_display: {
         locale: "en",
         source_version: 1,
-        generated_parts: [],
+        generated_parts: ["subject"],
         subject_by_system: true,
       },
     }),

@@ -30,20 +30,25 @@ afterEach(() => {
 const stalled = { ...drifting, deal: { ...DEAL, stalled: true } };
 
 const [row] = stalled.activities;
-function taskRow(byMargince: boolean) {
+type Worded = "model" | "template" | "typed";
+function taskRow(worded: Worded) {
   return {
     ...row,
     id: "task-1",
     kind: "task",
     subject: "Check the timeline",
-    system_display: { locale: "en", subject_by_system: byMargince },
+    system_display: {
+      locale: "en",
+      subject_by_system: worded !== "typed",
+      generated_parts: worded === "model" ? ["subject"] : [],
+    },
   } as Activity;
 }
 
 function show(
   head: DealStandingHead,
   move: DealMoveFocus = { about: [] },
-  byMargince = false,
+  worded: Worded = "typed",
 ) {
   installFetchStub({
     "GET /me": meRoute({ deal: ["read"], activity: ["read"] }),
@@ -55,7 +60,7 @@ function show(
       <DealFocusCard
         head={head}
         move={move}
-        inputs={{ ...stalled, activities: [taskRow(byMargince)] }}
+        inputs={{ ...stalled, activities: [taskRow(worded)] }}
       />
     </StoryProviders>,
   );
@@ -65,6 +70,7 @@ const verdict = {
   word: "Act now",
   tone: "warning",
   sentence: "The sentence of the Home row.",
+  writtenBy: "deterministic",
 } as const;
 
 it("keeps Home's word and sentence when the records would head the card with their own verdict", async () => {
@@ -76,7 +82,7 @@ it("keeps Home's word and sentence when the records would head the card with the
 
 it("lets the records' verdict head the card when there is no Home row", async () => {
   show({
-    verdict: { word: "Drifting", tone: "warning" },
+    verdict: { word: "Drifting", tone: "warning", writtenBy: "deterministic" },
     standing: "drifting",
     sources: { by: "records" },
   });
@@ -86,25 +92,49 @@ it("lets the records' verdict head the card when there is no Home row", async ()
 const taskMove: DealMoveFocus = {
   about: [],
   taskId: "task-1",
-  step: { key: "home", kind: "urgent", title: "Check the timeline" },
+  step: {
+    key: "home",
+    kind: "urgent",
+    title: "Check the timeline",
+    writtenBy: "typed",
+  },
 };
 const home: DealStandingHead = {
-  verdict: { word: "Act now", tone: "warning" },
+  verdict: { word: "Act now", tone: "warning", writtenBy: "deterministic" },
   sources: { by: "records" },
   fromHome: true,
 };
 
-it("suggests a task whose subject Margince wrote", async () => {
-  show(home, taskMove, true);
+it("suggests a task whose subject a model wrote", async () => {
+  show(home, taskMove, "model");
   const words = await screen.findByText("Check the timeline");
   expect(words.closest("[data-voice]")).toHaveTextContent(
     en["voiceKind.suggestion"],
   );
 });
 
-it("keeps a task somebody typed plain", async () => {
-  show(home, taskMove, false);
-  const words = await screen.findByText("Check the timeline");
+it.each(["template", "typed"] as const)(
+  "keeps a task with a %s subject plain, as open work and no suggestion",
+  async (worded) => {
+    show(home, taskMove, worded);
+    const words = await screen.findByText("Check the timeline");
+    expect(words.closest("[data-voice]")).toBeNull();
+    expect(words.closest(".focus-card-move")).not.toBeNull();
+    expect(screen.queryByText(en["voiceKind.suggestion"])).toBeNull();
+  },
+);
+
+it("keeps the bubble on a sentence a model wrote for Home", async () => {
+  show({
+    ...home,
+    verdict: { ...verdict, writtenBy: "model" },
+  });
+  const words = await screen.findByText("The sentence of the Home row.");
+  expect(words.closest("[data-voice]")).not.toBeNull();
+});
+
+it("draws a rule's sentence for Home as plain text", async () => {
+  show({ ...home, verdict });
+  const words = await screen.findByText("The sentence of the Home row.");
   expect(words.closest("[data-voice]")).toBeNull();
-  expect(words.closest(".focus-card-move")).not.toBeNull();
 });

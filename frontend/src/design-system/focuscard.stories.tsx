@@ -10,7 +10,12 @@ import { ScreenAddress } from "../lib/screenaddress";
 import { expectFocusStepHoldsItsText } from "../testing/focusstepchecks";
 import { UNBROKEN_SUBJECT } from "../testing/unbrokentext";
 import { Button } from "./atoms";
-import { FocusCard, type FocusSignal, type FocusStep } from "./focuscard";
+import {
+  FocusCard,
+  type FocusSignal,
+  type FocusStatus,
+  type FocusStep,
+} from "./focuscard";
 import { SourceLink } from "./sourcelink";
 import { StandingCitations } from "./standingcitations";
 import { StandingDims } from "./standingdims";
@@ -44,6 +49,7 @@ const meetingStep: FocusStep = {
   key: "move",
   kind: "urgent",
   title: "Book a meeting with Annabelle Malherbe, the champion",
+  writtenBy: "deterministic",
   why: "The last recorded exchange was 19 days ago and no meeting is recorded.",
   says: "suggestion",
   action: (
@@ -147,6 +153,7 @@ export const Rich: Story = {
     status: {
       word: "Slipping",
       tone: "warning",
+      writtenBy: "deterministic",
       driver: "No meeting in 19 days · no engaged champion",
     },
     steps: [meetingStep],
@@ -202,6 +209,7 @@ export const Sparse: Story = {
     status: {
       word: "No activity yet",
       tone: "neutral",
+      writtenBy: "deterministic",
       driver: "Nothing has been filed on this deal yet.",
     },
     add: <Button onClick={noop}>Add task</Button>,
@@ -216,6 +224,7 @@ export const NoNextStep: Story = {
     status: {
       word: "On track",
       tone: "success",
+      writtenBy: "deterministic",
       driver: "Last activity 2 Dec",
     },
     add: <Button onClick={noop}>Add task</Button>,
@@ -241,12 +250,18 @@ export const ReadOnlyPhone: Story = { ...ReadOnly, ...PHONE };
  *  set-aside says on hover and focus that it hides the step for them alone. */
 export const SetAsideForMe: Story = {
   args: {
-    status: { word: "Cooling", tone: "warning", driver: "No reply in 40 days" },
+    status: {
+      word: "Cooling",
+      tone: "warning",
+      writtenBy: "deterministic",
+      driver: "No reply in 40 days",
+    },
     steps: [
       {
         key: "quiet",
         kind: "task",
         title: "Dana has gone quiet",
+        writtenBy: "deterministic",
         why: "Your last message went out 40 days ago.",
         says: "fact",
         action: (
@@ -274,7 +289,12 @@ export const SetAsideForMeDark: Story = {
 /** A closed record heads with its outcome and has no step slot. */
 export const Closed: Story = {
   args: {
-    status: { word: "Won", tone: "success", driver: "Closed 12 Aug" },
+    status: {
+      word: "Won",
+      tone: "success",
+      writtenBy: "deterministic",
+      driver: "Closed 12 Aug",
+    },
     empty: null,
     evidence: {
       head: "Note on the close",
@@ -296,19 +316,30 @@ export const Closed: Story = {
 export const LostLightsDanger: Story = {
   args: {
     ...Closed.args,
-    status: { word: "Lost", tone: "neutral", driver: "Closed 2 Dec" },
+    status: {
+      word: "Lost",
+      tone: "neutral",
+      writtenBy: "deterministic",
+      driver: "Closed 2 Dec",
+    },
     light: "danger",
   },
 };
 
 export const NoticesRanked: Story = {
   args: {
-    status: { word: "Your move", tone: "warning", driver: "Waiting 3 days" },
+    status: {
+      word: "Your move",
+      tone: "warning",
+      writtenBy: "deterministic",
+      driver: "Waiting 3 days",
+    },
     steps: [
       {
         key: "inbound",
         kind: "inbound",
         title: "Re: retrofit timeline",
+        writtenBy: "typed",
         late: { label: "New email", tone: "success" },
         detail: "Could you send the revised plan before Friday?",
         action: <Button onClick={noop}>Create task</Button>,
@@ -328,6 +359,7 @@ export const OverdueOnItsDay: Story = {
     status: {
       word: "No first touch",
       tone: "warning",
+      writtenBy: "deterministic",
       driver: "Added 7 days ago",
     },
     steps: [
@@ -335,6 +367,7 @@ export const OverdueOnItsDay: Story = {
         key: "task",
         kind: "urgent",
         title: "Follow up with the new lead",
+        writtenBy: "typed",
         late: { label: "Overdue", tone: "danger", on: "3 Dec" },
         action: <Button onClick={noop}>Log call</Button>,
       },
@@ -368,10 +401,18 @@ export const OverdueOnItsDay: Story = {
   },
 };
 
+const writtenStatus: FocusStatus = {
+  word: "Slipping",
+  tone: "warning",
+  driver: "They wait for the revised rollout plan.",
+  writtenBy: "model",
+};
+
 /** The rows a written driver rests on follow it on the status line. */
 export const WithReceipts: Story = {
   args: {
     ...Rich.args,
+    status: writtenStatus,
     modelSources: 1,
     receipts: (
       <StandingCitations
@@ -430,7 +471,7 @@ export const BylineOnly: Story = {
 
 /** A status a model wrote names its sources; the rules' own needs no label. */
 export const WrittenByModel: Story = {
-  args: { ...Rich.args, modelSources: 4 },
+  args: { ...Rich.args, status: writtenStatus, modelSources: 4 },
 };
 
 /** Margince's AI is off: the same card from the records alone, unlabelled. */
@@ -442,7 +483,7 @@ export const AiOff: Story = {
 export const UnbrokenSubjectPhone: Story = {
   ...PHONE,
   args: {
-    status: { word: "Your move", tone: "warning" },
+    status: { word: "Your move", tone: "warning", writtenBy: "deterministic" },
     steps: [{ ...meetingStep, title: UNBROKEN_SUBJECT }],
   },
   play: async ({ canvasElement }) => {

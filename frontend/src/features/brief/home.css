@@ -24,13 +24,8 @@ div.home-main {
   background: var(--accent);
 }
 
-.home-row-mark[data-mark="suggested"],
-.filterpill-mark[data-mark="suggested"] {
-  background: var(--ai);
-}
-
-.home-row-mark[data-mark="review"],
-.filterpill-mark[data-mark="review"] {
+.home-row-mark:is([data-mark="suggested"], [data-mark="review"]),
+.filterpill-mark:is([data-mark="suggested"], [data-mark="review"]) {
   background: var(--home-review);
 }
 

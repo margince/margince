@@ -283,6 +283,9 @@
   align-items: end;
   gap: var(--space-5);
 }
+.brief-weekly-activity-busiest {
+  margin: 0;
+}
 .brief-weekly-activity-days {
   display: flex;
   align-items: flex-end;

@@ -10,7 +10,6 @@ import { BundleUndo, bundleKinds } from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Card, Checkbox } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
-import { Voice } from "../../design-system/voice";
 import {
   formatDayMonth,
   formatMoneyWhole,
@@ -88,9 +87,7 @@ export function DealCard({
                 }
               />
             )}
-            <Voice inline>
-              <EntityRef kind="deal" id={deal.deal_id} name={deal.deal_name} />
-            </Voice>
+            <EntityRef kind="deal" id={deal.deal_id} name={deal.deal_name} />
           </span>
           <Disclosure
             className="brief-done-fold"
@@ -102,7 +99,7 @@ export function DealCard({
                 <span className="brief-done-chips">
                   {value && <Badge>{value}</Badge>}
                   {total > 1 && (
-                    <Badge tone="ai">
+                    <Badge>
                       {plural("brief.done.changeCount", total, {
                         count: formatNumber(total, locale),
                       })}
@@ -146,12 +143,12 @@ export function DealCard({
           </Disclosure>
         </div>
         {!open && newest && (
-          <Voice kind="update">
+          <p className="brief-done-what">
             <ChangeWhat receipt={newest} />
-          </Voice>
+          </p>
         )}
         {deal.receipts.length === 0 && deal.unloaded > 0 && (
-          <Voice kind="update">{bundleKinds(deal.kinds, t)}</Voice>
+          <p className="brief-done-what">{bundleKinds(deal.kinds, t)}</p>
         )}
       </Card>
     </li>

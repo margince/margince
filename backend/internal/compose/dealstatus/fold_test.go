@@ -146,6 +146,22 @@ func TestTheModelWritesTheReasonAndNeverTheVerb(t *testing.T) {
 	if card.Next.Reason != "the model's reason" {
 		t.Fatalf("reason = %q, want the model's words", card.Next.Reason)
 	}
+	if by := card.Next.ReasonBy; by == nil || *by != crmcontracts.WrittenByModel {
+		t.Fatalf("reason_by = %v, want the model", by)
+	}
+}
+
+func TestARulesReasonOnAModelCardStaysTheRules(t *testing.T) {
+	f, id := factsCitingOneRow(t)
+	rules := move(ActionDraftEmail, "the rules' reason", nil)
+	written := WrittenStatus{Story: []WrittenLine{{Text: "It went out.", Evidence: []string{id}}}}
+	card := foldWritten(composeDeterministic(f, rules), written, f, rules)
+	if card.GeneratedBy != crmcontracts.WrittenByModel || card.Next == nil {
+		t.Fatalf("fixture is no model card with a move: %+v", card)
+	}
+	if by := card.Next.ReasonBy; by == nil || *by != crmcontracts.WrittenByDeterministic {
+		t.Fatalf("reason_by = %v, want the rules", by)
+	}
 }
 
 func TestAFoldedCardSaysTheModelWroteIt(t *testing.T) {

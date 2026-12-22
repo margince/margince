@@ -10,9 +10,11 @@ import { EvidenceLine } from "./focuscard.evidence";
 import { useFirstReveal, usePointerLight } from "./focuscard.motion";
 import {
   type FocusBehind,
+  type FocusLine,
   LateBadge,
   LeadStep,
   MoreTasks,
+  Written,
 } from "./focuscard.move";
 import { FocusCardGhost } from "./focuscard.skeleton";
 import {
@@ -22,6 +24,7 @@ import {
   type FocusSignal,
   type FocusStatus,
   type FocusStep,
+  modelWords,
   quotedAlready,
   rankFocusSteps,
 } from "./focuscard.steps";
@@ -47,9 +50,11 @@ export * from "./focuscard.steps";
  * The top of a record's Overview. The status line heads it, with the Breakdown
  * at its end. The next step follows with the verbs that settle it, then the
  * evidence, up to four signals and the timeline. The step is the best ranked
- * of `steps`; the others wait behind "+N more". The face holds one bubble: a
- * step's fact in the status line, else its suggestion, else the driver. What
- * that leaves out waits in the Breakdown. A `statement` replaces every verb
+ * of `steps`; the others wait behind "+N more". A step's fact stands in the
+ * status line in the driver's place, and the driver waits in the Breakdown. So
+ * does a model's driver beside a model's suggestion, since the face holds one
+ * bubble. A line a model wrote is in a bubble, wherever it stands; every other
+ * line is plain. A `statement` replaces every verb
  * for a reader who may not take them. With no step the card says so (`empty`)
  * and offers `add`; `empty={null}` draws no slot.
  */
@@ -191,11 +196,27 @@ export function FocusCard({
 
 type Source = Readonly<{ receipts?: ReactNode; modelSources?: number }>;
 
-// What the one bubble leaves no room for. A step's fact takes the driver's
-// place on the status line, so the driver goes here unless it is said anyway.
+// A step's fact takes the driver's place on the status line. A suggestion in a
+// bubble sends a driver in one away, so the two never compete.
+function driverYields(status: FocusStatus, step?: FocusStep): boolean {
+  return (
+    step?.says === "fact" ||
+    (step?.says === "suggestion" &&
+      modelWords(step.writtenBy) &&
+      modelWords(status.writtenBy))
+  );
+}
+
+// The driver goes here when it yields its place, unless it is said anyway.
 function behindFace(status: FocusStatus, step?: FocusStep): FocusBehind {
-  const unseated = step?.says === "fact" && !status.repeated;
-  return { why: step?.why, driver: unseated ? status.driver : undefined };
+  const unseated = driverYields(status, step) && !status.repeated;
+  return {
+    why: step?.why ? { words: step.why, writtenBy: step.writtenBy } : undefined,
+    driver:
+      unseated && status.driver
+        ? { words: status.driver, writtenBy: status.writtenBy }
+        : undefined,
+  };
 }
 
 function Breakdown({
@@ -237,9 +258,9 @@ function StatusLine({
   id: string;
 }>) {
   const fact = step?.says === "fact";
-  const said = fact ? step.title : status.driver;
-  // A suggestion takes the card's one bubble, so the driver stands plain.
-  const plain = !fact && (status.typed || step?.says === "suggestion");
+  const seated = driverYields(status, step) ? undefined : status.driver;
+  const said = fact ? step.title : seated;
+  const writtenBy = fact ? step.writtenBy : status.writtenBy;
   return (
     <>
       <div className="focus-card-line">
@@ -250,9 +271,9 @@ function StatusLine({
               <span className="sr-only"> </span>
               <span
                 className="focus-card-driver"
-                data-bubble={plain ? undefined : ""}
+                data-bubble={modelWords(writtenBy) ? "" : undefined}
               >
-                {plain ? said : <Voice inline>{said}</Voice>}
+                <Written words={said} writtenBy={writtenBy} />
               </span>
             </>
           ) : null}
@@ -282,8 +303,8 @@ function ModelSources({ count }: Readonly<{ count?: number }>) {
   );
 }
 
-// The head of the Breakdown: why Margince raises the step, then the driver the
-// step's fact took the place of, with what that driver rests on.
+// The head of the Breakdown: why Margince raises the step, then the driver that
+// yielded its place, with what that driver rests on.
 function Behind({
   behind: { why, driver },
   source,
@@ -293,13 +314,19 @@ function Behind({
   }
   return (
     <div className="focus-card-behind">
-      <Voice kind="insight">
-        {why && <span className="focus-card-behind-line">{why}</span>}
-        {driver && <span className="focus-card-behind-line">{driver}</span>}
-      </Voice>
+      {why && <BehindLine {...why} />}
+      {driver && <BehindLine {...driver} />}
       {source.receipts}
       <ModelSources count={source.modelSources} />
     </div>
+  );
+}
+
+function BehindLine({ words, writtenBy }: FocusLine) {
+  return modelWords(writtenBy) ? (
+    <Voice kind="insight">{words}</Voice>
+  ) : (
+    <p className="focus-card-behind-line">{words}</p>
   );
 }
 

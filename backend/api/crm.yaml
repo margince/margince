@@ -62650,6 +62650,11 @@ components:
         mail_coverage: { $ref: '#/components/schemas/MailCaptureCoverage' }
         action: { type: string }
         reason: { type: string, description: "One sentence saying why this move and not another." }
+        reason_by:
+          allOf: [{ $ref: '#/components/schemas/WrittenBy' }]
+          description: |
+            Which writer produced `reason`. The rules' reason can stand on a card a model wrote, so
+            the card's `generated_by` does not answer for it. Absent on a card stored before the field.
         arguments:
           type: object
           additionalProperties: true

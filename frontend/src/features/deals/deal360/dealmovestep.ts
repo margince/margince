@@ -4,6 +4,7 @@
 import type { FocusSays, FocusStep } from "../../../design-system/focuscard";
 import { valueFor } from "../../../lib/labelfor";
 import { oneSentence } from "../../../lib/sentences";
+import { type WrittenByWriter, writtenByRule } from "../../../lib/writtenby";
 
 /** The rules the server picks a deal's move by (`recommendation.rule`). */
 export type DealMoveRule =
@@ -45,18 +46,29 @@ const MOVE_WORDS: Readonly<Record<DealMoveRule, MoveWords>> = {
 // A move with no rule this build knows claims no more than a fact.
 const UNKNOWN_MOVE: MoveWords = { says: "fact", title: "first", onFace: true };
 
-/** The move's reason as the step's words: its title, and the rest of it under
- *  the step or behind the Breakdown. */
+/**
+ * The move's reason as the step's words. A rule's reason splits into its title
+ * and the rest of it, under the step or behind the Breakdown. A model's is one
+ * sentence of its own shape and stays whole.
+ */
 export function moveWords(
   reason: string,
   rule: string | undefined,
-): Pick<FocusStep, "title" | "sub" | "why" | "says"> {
+  writtenBy: WrittenByWriter,
+): Pick<FocusStep, "title" | "writtenBy" | "sub" | "why" | "says"> {
   const { says, title, onFace } = valueFor<string, MoveWords>(
     MOVE_WORDS,
     rule ?? "",
     UNKNOWN_MOVE,
   );
   const { said, rest }: ReturnType<typeof oneSentence> =
-    title === "all" ? { said: reason } : oneSentence(reason, title);
-  return { title: said, says, ...(onFace ? { sub: rest } : { why: rest }) };
+    title === "all" || !writtenByRule(writtenBy)
+      ? { said: reason }
+      : oneSentence(reason, title);
+  return {
+    title: said,
+    writtenBy,
+    says,
+    ...(onFace ? { sub: rest } : { why: rest }),
+  };
 }

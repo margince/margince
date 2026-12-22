@@ -12,13 +12,12 @@ export type VoiceElement = "p" | "span" | "div" | "li" | "h2" | "h3" | "h4";
 
 // What the words are to the reader, named on the chip before them. A new kind is one
 // member here and one label key in each catalog.
-export type VoiceKind = "suggestion" | "summary" | "insight" | "update";
+export type VoiceKind = "suggestion" | "summary" | "insight";
 
 const KIND_LABEL = {
   suggestion: "voiceKind.suggestion",
   summary: "voiceKind.summary",
   insight: "voiceKind.insight",
-  update: "voiceKind.update",
 } as const satisfies Record<VoiceKind, MessageKey>;
 
 type Said = AriaAttributes & {

@@ -83,6 +83,7 @@ function status(view: Contact360) {
     view,
     contactVerdict(view, t),
     t("record.notShown"),
+    "deterministic",
   );
 }
 
@@ -121,6 +122,7 @@ describe("contactFocusStatus", () => {
     expect(status(VIEW).status).toEqual({
       word: t("record.notShown"),
       tone: "neutral",
+      writtenBy: "deterministic",
     });
   });
 });

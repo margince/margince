@@ -64,7 +64,7 @@ export const Populated: Story = {
   ),
 };
 
-// A task whose subject Margince wrote reads in its voice inside the row's link.
+// A task whose subject a model wrote reads in the voice inside the row's link.
 export const MarginceNamedTask: Story = {
   render: () => (
     <ContactCommitmentsCard

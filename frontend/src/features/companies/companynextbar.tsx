@@ -250,6 +250,7 @@ export function useCompanyNext({
         key: `task-${task.activity_id}`,
         kind: parts.late ? "urgent" : "task",
         title: task.subject,
+        writtenBy: "typed",
         late: parts.late,
         detail: taskDetail(task),
         sub: parts.heldBy(due || undefined),
@@ -282,6 +283,8 @@ function momentStep(
     // A company moment is an owed promise or a meeting today. Both outrank a new mail.
     kind: "urgent",
     title: task?.subject ?? moment.headline,
+    // The account's task row does not say when a template or a model worded it.
+    writtenBy: task ? "typed" : "deterministic",
     says: task ? undefined : momentSays(moment),
     late,
     detail: task && taskDetail(task),

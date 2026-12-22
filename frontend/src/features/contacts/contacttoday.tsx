@@ -24,7 +24,7 @@ import { momentReason, momentSays } from "../../lib/momentsays";
 import { useSourceOpener } from "../../lib/opensource";
 import { oneSentence } from "../../lib/sentences";
 import { tasksPeek } from "../../lib/standingpeeks";
-import { displayedSubject, subjectByMargince } from "../../lib/systemdisplay";
+import { displayedSubject, subjectByModel } from "../../lib/systemdisplay";
 import { taskDetail } from "../../lib/taskdetail";
 import { momentVerbWrites } from "../../lib/writeverbs";
 import { MoveButton } from "../records/movebutton";
@@ -266,6 +266,7 @@ function momentStep(
     key: `moment-${moment.rule}`,
     kind: URGENT_RULES.has(moment.rule) || late ? "urgent" : "task",
     title: said,
+    writtenBy: "deterministic",
     says: momentSays(moment),
     late: late ? { label: late.badge, tone: "danger" } : undefined,
     ...momentReason(moment, rest),
@@ -416,7 +417,8 @@ function taskStep(task: Activity, view: Contact360, words: Words): FocusStep {
     key: `task-${task.id}`,
     kind: late ? "urgent" : "task",
     title: displayedSubject(task) ?? t("task.untitled"),
-    says: subjectByMargince(task) ? "suggestion" : undefined,
+    writtenBy: subjectByModel(task) ? "model" : "typed",
+    says: subjectByModel(task) ? "suggestion" : undefined,
     late: late ? { label: late.badge, tone: "danger" } : undefined,
     detail: taskDetail(task),
     sub: <TaskTerms task={task} />,
@@ -474,6 +476,7 @@ function answer(
           key: "moment-thin_relationship",
           kind: "task",
           title: momentWords(moment, moment.why_now, t).said,
+          writtenBy: "deterministic",
           why: t("contact.overview.coverage"),
           says: momentSays(moment),
           open: writes ? undefined : verb,

@@ -4,15 +4,12 @@
 import { formatNumber } from "../../format/format";
 import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import { looksLikeEmail } from "../../lib/emailshape";
-import {
-  actionText,
-  dealSentence,
-  dealSentenceByMargince,
-} from "../../lib/homedealrow";
+import { actionText } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
-import { subjectByMargince } from "../../lib/systemdisplay";
+import { subjectByModel } from "../../lib/systemdisplay";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
+import type { Said } from "../../lib/writtenby";
 import { everySourceAnswered } from "./home.model";
 import {
   activeDecisions,
@@ -22,7 +19,7 @@ import {
   namesEntry,
   type QueueEntry,
 } from "./home.queue";
-import { type HomeLeadRow, leadActionKind, leadSentence } from "./homeleadrow";
+import { type HomeLeadRow, leadActionKind } from "./homeleadrow";
 
 /** How many keys a Focus round begins with. */
 export const ROUND_ROWS = 5;
@@ -295,16 +292,13 @@ export function dealGroups(deals: readonly HomeDealRow[]) {
   };
 }
 
-/** A line of words and whether Margince wrote them, so the page can set them in its voice. */
-export type Said = Readonly<{ text: string; voice: boolean }>;
-
 const firstWord = (name: string) =>
   looksLikeEmail(name) ? name : (name.trim().split(/\s+/)[0] ?? name);
 
 /**
- * What an entry asks, as a headline. A call or a mail is the rule's own
- * sentence ("Write to Daniel"); a row with no such step is named by its
- * record. Other work keeps the voice of whoever wrote its title.
+ * What an entry asks, as a headline. A call or a mail is catalog text ("Write
+ * to Daniel"); a row with no such step is named by its record. Only a task
+ * title a model wrote takes the voice.
  */
 export function entryHeadline(
   entry: QueueEntry,
@@ -318,53 +312,23 @@ export function entryHeadline(
       entry.reviewAction !== "check" && (kind === "call" || kind === "email")
         ? actionText(deal, t)
         : undefined;
-    return asked
-      ? { text: asked, voice: true }
-      : { text: deal.name, voice: false };
+    return { text: asked ?? deal.name, voice: false };
   }
   if (entry.kind === "lead") {
     const { lead } = entry;
     const name = firstWord(lead.name);
     const kind = leadActionKind(lead);
     if (kind === "email")
-      return { text: t("home.action.email", { name }), voice: true };
+      return { text: t("home.action.email", { name }), voice: false };
     if (kind === "call")
-      return { text: t("home.action.call", { name }), voice: true };
+      return { text: t("home.action.call", { name }), voice: false };
     return { text: lead.name, voice: false };
   }
   // The contact goes on the meta line under it, so the step stays one clause.
   return {
     text: itemTitle(entry.item, t, locale, true),
-    voice: subjectByMargince(entry.item),
+    voice: subjectByModel(entry.item),
   };
-}
-
-/**
- * The sentence under a headline. A deal's is Margince's reading of it; a
- * lead's is the rule's word for its state, unless the next attempt carries a
- * subject someone typed.
- */
-export function entrySentence(
-  entry: QueueEntry,
-  t: Translator,
-): Said | undefined {
-  if (entry.kind === "deal") return dealSaid(entry.deal, t);
-  if (entry.kind === "lead") {
-    const typed =
-      entry.lead.state === "attempt_due" && !!entry.lead.next_attempt?.subject;
-    return { text: leadSentence(entry.lead, t), voice: !typed };
-  }
-  return undefined;
-}
-
-/**
- * A deal's sentence. Margince's own reading is its voice; a task title or the
- * buyer's quoted words, which stand in for it, are not.
- */
-export function dealSaid(row: HomeDealRow, t: Translator): Said | undefined {
-  const text = dealSentence(row, t);
-  if (!text) return undefined;
-  return { text, voice: dealSentenceByMargince(row) };
 }
 
 /** Advice that leaves nothing to say: no review, or a whole, current one with no recommendation. */

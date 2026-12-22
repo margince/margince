@@ -122,6 +122,7 @@ export const DraftWaiting: Story = {
         key: "draft",
         kind: "draft",
         title: en["compose.waitingDraftTitle"],
+        writtenBy: "typed",
         sub: "The unsent email “Retrofit timeline” was saved from the composer.",
         action: (
           <Button variant="primary">{en["compose.waitingDraftOpen"]}</Button>

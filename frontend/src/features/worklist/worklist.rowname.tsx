@@ -7,7 +7,7 @@ import { Button } from "../../design-system/atoms";
 import { GeneratedText } from "../../design-system/generatedtext";
 import { Voice } from "../../design-system/voice";
 import { useT } from "../../i18n";
-import { displayedTitle, subjectByMargince } from "../../lib/systemdisplay";
+import { displayedTitle, subjectByModel } from "../../lib/systemdisplay";
 
 export function RowName({
   title,
@@ -25,8 +25,8 @@ export function RowName({
   const t = useT();
   const original = item && displayedTitle(item);
   // The task's own words and the record after them ("Send the offer · Alice").
-  // Margince's subject reads in its voice; the record's name stays a name.
-  const voiced = Boolean(item && subjectByMargince(item));
+  // A model's subject reads in the voice; the record's name stays a name.
+  const voiced = Boolean(item && subjectByModel(item));
   const said = (subject: string, rest: string) =>
     voiced ? (
       <>

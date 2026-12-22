@@ -5,7 +5,11 @@ import type { components } from "../../api/schema";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useMe } from "../../lib/session";
-import { subjectByMargince } from "../../lib/systemdisplay";
+import {
+  bodyByModel,
+  subjectByMargince,
+  subjectByModel,
+} from "../../lib/systemdisplay";
 import { itemTitle } from "../../lib/worklistcopy";
 import { noticeDetail } from "../../lib/worklistreader";
 import { openQueue } from "./brief.queue";
@@ -35,21 +39,24 @@ export function OtherRow({
   const show = () => openQueue(rowKey(item));
   const { action, aside } = useOtherVerbs(item, show, onHold);
   const viewer = useMe(false).data?.user;
-  const generated = item.source === "task" && subjectByMargince(item);
+  const task = item.source === "task";
   const mail = item.source_record?.label;
   const why = item.why?.text;
   const detail =
-    generated && mail?.includes("@")
+    task && subjectByMargince(item) && mail?.includes("@")
       ? why?.replace(mail, mail.replace(/\s*\([^()\s]+@[^()\s]+\)/gu, ""))
       : why;
+  const notice = noticeDetail(item, viewer, t);
   return (
     <HomeRow
       mark="other"
       title={itemTitle(item, t, locale)}
-      titleVoice={generated}
+      titleVoice={task && subjectByModel(item)}
       onTitle={show}
       context={t(kindWord(item))}
-      sentence={noticeDetail(item, viewer, t) ?? detail}
+      sentence={notice ?? detail}
+      // An approval's reason names no writer, so its words keep the voice.
+      sentenceVoice={bodyByModel(item) || (notice === undefined && !task)}
       due={due}
       urgent={item.overdue}
       action={action}

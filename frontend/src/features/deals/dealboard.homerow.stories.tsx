@@ -80,6 +80,22 @@ export const ActNowWithCall: Story = {
   render: () => <BoardHomeRow row={askedForACall} />,
 };
 
+/** The night's review wrote the sentence, so it stands in the voice. */
+export const SentenceByAModel: Story = {
+  render: () => (
+    <BoardHomeRow
+      row={{
+        ...askedForACall,
+        sentence: {
+          ...askedForACall.sentence,
+          text: "Mira needs the revised terms before the board meets on Thursday.",
+          made_by: "model",
+        },
+      }}
+    />
+  ),
+};
+
 export const WaitingWithoutAction: Story = {
   render: () => <BoardHomeRow row={waiting} />,
 };

@@ -12,6 +12,7 @@ import { ratingTone } from "../../design-system/readingtone";
 import { omitted } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import type { Locale, Translator } from "../../i18n";
+import type { WrittenByWriter } from "../../lib/writtenby";
 import { type FinanceRead, moneySignal } from "./company360.money";
 import { pipelineSignal } from "./company360.strip";
 import { lastTouchSignal } from "./company360lasttouch";
@@ -49,6 +50,7 @@ const DIMENSION_SIGNAL: Readonly<
 export function companyFocusStatus(
   verdict: CompanyVerdict,
   sentence: string | undefined,
+  writtenBy: WrittenByWriter,
   t: Translator,
 ): Readonly<{ status: FocusStatus; driving?: CompanySignalKey }> {
   return {
@@ -56,9 +58,10 @@ export function companyFocusStatus(
       word: t(verdict.word),
       tone: verdict.tone,
       driver: sentence,
+      writtenBy,
       // A rating's reason is a row of the Breakdown already.
       repeated:
-        (verdict.dimension && sentence === verdict.sentence) || undefined,
+        (verdict.dimension !== undefined && writtenBy !== "model") || undefined,
     },
     driving: verdict.dimension
       ? DIMENSION_SIGNAL[verdict.dimension]

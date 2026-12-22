@@ -341,7 +341,7 @@ it("names lost deals with reasons and reveals the others without leaving Home", 
   });
   render(<DoneForYou />);
   expect(await screen.findByRole("link", { name: "Deal 1" })).toBeTruthy();
-  expect(screen.getByText("reason 1.0").closest("[data-voice]")).not.toBeNull();
+  expect(screen.getByText("reason 1.0").closest("[data-voice]")).toBeNull();
   expect(
     screen.getAllByText(en["brief.done.markedLost"]).length,
   ).toBeGreaterThanOrEqual(2);
@@ -454,7 +454,24 @@ it("shows the stage move in the preview before opening details", async () => {
   render(<DoneForYou />);
   const text = await screen.findByText("Moved from Discovery to Proposal");
   expect(text.closest("details")).toBeNull();
-  expect(text.closest("[data-voice]")).not.toBeNull();
+  expect(text.closest("[data-voice]")).toBeNull();
+});
+
+it("sets a reason in the voice only where Margince read it from what the customer wrote", async () => {
+  routes([], [], undefined, {
+    other_deal_changes: [
+      change(1, 0, { kind: "deal_close_lost", reason_kind: "inference" }),
+      change(2, 0, { kind: "deal_close_lost", reason_kind: "rule" }),
+    ],
+  });
+  render(<DoneForYou />);
+  const read = await screen.findByText("reason 1.0");
+  const counted = screen.getByText("reason 2.0");
+  expect(read.closest("[data-voice]")).not.toBeNull();
+  expect(counted.closest("[data-voice]")).toBeNull();
+  expect(
+    screen.getByRole("link", { name: "Deal 1" }).closest("[data-voice]"),
+  ).toBeNull();
 });
 
 it("says what a change moved without naming the deal it sits under", async () => {
@@ -800,7 +817,7 @@ it("reads /home/done again on Home's cadence", async () => {
   }
 });
 
-it("links one serif line per deal to its change card without putting Undo on the front page", async () => {
+it("links one plain line per deal to its change card without putting Undo on the front page", async () => {
   const calls = routes(
     [
       change(1, 0, {
@@ -832,7 +849,7 @@ it("links one serif line per deal to its change card without putting Undo on the
   expect(lines[0]?.textContent).toContain("+1 more");
   expect(lines[1]?.textContent).toContain("Deal 2 marked lost");
   for (const [i, line] of lines.entries()) {
-    expect(line.querySelector("[data-voice]")).not.toBeNull();
+    expect(line.querySelector("[data-voice]")).toBeNull();
     expect(line.getAttribute("href")).toContain(
       `#/home?daily=deals&done_deal=${dealId(i + 1)}`,
     );

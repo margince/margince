@@ -16,6 +16,7 @@ import { looksLikeEmail } from "./emailshape";
 import { recordRoute } from "./entity";
 import type { HomeDealRow, HomeDealState } from "./homedeals";
 import { routeHash } from "./router";
+import type { Said } from "./writtenby";
 
 /** What colours the row's mark: a deal's state, or Other work. */
 export type HomeMark =
@@ -258,10 +259,10 @@ export function dealStateWord(row: HomeDealRow, t: Translator): string {
   return stateWord(displayState(row), t);
 }
 
-/** Whether `dealSentence` is Margince's own reading. A task's title or the
- *  buyer's quoted words, which stand in for it, are not. */
+/** Whether a model wrote the words `dealSentence` shows. A task's title, the
+ *  buyer's quote and catalog text stand in only for a rule's sentence. */
 export function dealSentenceByMargince(row: HomeDealRow): boolean {
-  return !!row.sentence.text && !row.source.email_excerpt;
+  return row.sentence.made_by === "model" && !!row.sentence.text;
 }
 
 export function dealSentence(
@@ -299,6 +300,16 @@ export function dealSentence(
   return row.pause_ends_at || row.sentence.made_by === "model"
     ? `${task} · ${row.sentence.text}`
     : task;
+}
+
+/** `dealSentence` with its writer, and a typed task title apart from a model's words. */
+export function dealSaid(row: HomeDealRow, t: Translator): Said | undefined {
+  const text = dealSentence(row, t);
+  if (!text) return undefined;
+  if (!dealSentenceByMargince(row)) return { text, voice: false };
+  const own = row.sentence.text;
+  const task = row.source.task_title;
+  return { text: own, voice: true, before: task === own ? undefined : task };
 }
 
 function colleagueName(row: HomeDealRow, party: { id: string; name: string }) {

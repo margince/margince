@@ -25,7 +25,7 @@ import {
   latestWord,
   rowEvidence,
 } from "../../../lib/standinglatest";
-import { subjectByMargince } from "../../../lib/systemdisplay";
+import { subjectByModel } from "../../../lib/systemdisplay";
 import { useViewerZone } from "../../../lib/viewerzone";
 import type { DealMoveFocus } from "../dealstatus";
 import { DealTimeline } from "./dealfigures";
@@ -187,15 +187,15 @@ function dealSignals(
   );
 }
 
-// A task whose subject Margince wrote is its suggestion. Home's row does not say
+// A task whose subject a model wrote is its suggestion. Home's row does not say
 // who worded it; the deal's own row for the task does.
 function wordedStep(
   { step, taskId }: DealMoveFocus,
   { activities }: DealStandingInputs,
 ): FocusStep | undefined {
   const task = taskId && activities.find((each) => each.id === taskId);
-  return step && task && subjectByMargince(task)
-    ? { ...step, says: "suggestion" }
+  return step && task && subjectByModel(task)
+    ? { ...step, says: "suggestion", writtenBy: "model" }
     : step;
 }
 
@@ -207,7 +207,7 @@ function homeStatus(head: DealStandingHead): Status {
       word: head.verdict.word,
       tone: head.verdict.tone,
       driver: head.verdict.sentence,
-      typed: head.typed,
+      writtenBy: head.verdict.writtenBy,
     },
     fromRecords: false,
   };
@@ -243,6 +243,7 @@ function closedStatus(
       word: verdict?.word ?? "",
       tone: verdict?.tone ?? "neutral",
       driver: verdict?.sentence,
+      writtenBy: "deterministic",
     },
     fromRecords: true,
     note: verdict?.note

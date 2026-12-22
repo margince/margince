@@ -113,8 +113,10 @@
   }
   .focus-card-head > * {
     grid-column: 1 / -1;
+    justify-self: start;
   }
   .focus-card-head > .focus-card-line {
+    justify-self: stretch;
     grid-row: 1;
   }
   .focus-card-head > .focus-card-measures-toggle {
@@ -210,6 +212,7 @@
   text-wrap: pretty;
 }
 .focus-card-move {
+  row-gap: var(--space-2);
   font: var(--fontHeadingMedium);
   text-wrap: balance;
 }
@@ -488,11 +491,9 @@
   gap: var(--space-1);
 }
 .focus-card-behind-line {
-  display: block;
-}
-/* The chip leads the first line, so that line runs on from it. */
-.focus-card-behind-line:first-child {
-  display: inline;
+  margin: 0;
+  font: var(--fontBody);
+  color: var(--textSecondary);
 }
 .focus-card-measures .standing-dims {
   min-inline-size: 18rem;

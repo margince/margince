@@ -41,8 +41,7 @@
   cursor: pointer;
 }
 
-/* One size for every step, Margince's serif or the reader's own sans, so the
-   queue keeps one rhythm whoever wrote each row. */
+/* One size for every step, so the queue keeps one rhythm whoever wrote each row. */
 .home-q .daily-entry-name {
   font: var(--fontBodyLarge);
 }
@@ -132,11 +131,6 @@
 .home-chip[data-mark="act_now"] {
   background: var(--accent);
   color: var(--textOnAccent);
-}
-
-.home-chip[data-mark="suggested"] {
-  background: var(--aiChip);
-  color: var(--ai);
 }
 
 .home-focus-title {

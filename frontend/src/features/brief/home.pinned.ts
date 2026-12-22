@@ -12,6 +12,7 @@ import type { HomeDeals } from "../../lib/homedeals";
 import { seatStore } from "../../lib/seatstore";
 import { useViewerId } from "../../lib/session";
 import { STORAGE_KEYS } from "../../lib/storage";
+import type { Said } from "../../lib/writtenby";
 import { isFullRow } from "./home.model";
 import {
   dealTarget,
@@ -32,7 +33,7 @@ export type Pinned = Readonly<{
   /** Whom the seller talks to. */
   contact?: string;
   /** What the buyer asked for, in the row's own sentence. */
-  said: string;
+  said: Said;
   /** The request's mark. Another one on the live row means it was settled. */
   request: string;
 }>;
@@ -58,7 +59,7 @@ export function requestOf(entry: RecordEntry): string {
 }
 
 /** The pin for a row as it stands now. */
-export function pinnedAt(entry: RecordEntry, said: string): Pinned {
+export function pinnedAt(entry: RecordEntry, said: Said): Pinned {
   return {
     key: entry.key,
     said,
@@ -89,17 +90,27 @@ function isTarget(value: unknown): value is OutcomeTarget {
   );
 }
 
+// A call kept as a bare string names no writer, so its words keep the voice.
+function parseSaid(value: unknown): Said | undefined {
+  if (typeof value === "string") return { text: value, voice: true };
+  if (typeof value !== "object" || value === null) return undefined;
+  const { text, voice, before } = value as Record<string, unknown>;
+  if (typeof text !== "string" || typeof voice !== "boolean") return undefined;
+  return { text, voice, ...(typeof before === "string" ? { before } : {}) };
+}
+
 function parseCall(value: unknown): KeptCall | null {
   if (typeof value !== "object" || value === null) return null;
   const { seat, at, key, said, request, target, contact } = value as Record<
     string,
     unknown
   >;
+  const words = parseSaid(said);
   if (
     typeof seat !== "string" ||
     typeof at !== "string" ||
     typeof key !== "string" ||
-    typeof said !== "string" ||
+    !words ||
     typeof request !== "string" ||
     !isTarget(target)
   ) {
@@ -109,7 +120,7 @@ function parseCall(value: unknown): KeptCall | null {
     seat,
     at,
     key,
-    said,
+    said: words,
     request,
     target,
     ...(typeof contact === "string" ? { contact } : {}),

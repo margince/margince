@@ -107,6 +107,15 @@ it.each([false, true])(
   },
 );
 
+it("sets a rule's sentence and its suggested state without the voice", () => {
+  const row = { ...bare("a"), state: "suggested" as const };
+  render(<DailyDeals data={homeDeals([row])} read={read} />);
+  const text = screen.getByText(row.sentence.text);
+  expect(text.closest("[data-voice]")).toBeNull();
+  const state = screen.getByText(en["home.state.suggested"]);
+  expect(state.closest(".badge")?.classList).not.toContain("badge-ai");
+});
+
 it("draws no Details control on a row without facts", () => {
   render(
     <DailyDeals

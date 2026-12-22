@@ -46,6 +46,7 @@ describe("an unassessed project's verdict", () => {
       word: t("project.verdict.onSchedule"),
       sentence: t("project.verdict.dayOf", { day: "166", total: "275" }),
       tone: "success",
+      writtenBy: "deterministic",
     });
   });
 
@@ -54,6 +55,7 @@ describe("an unassessed project's verdict", () => {
       word: t("project.verdict.behind"),
       sentence: "1 task is overdue: Send the kickoff agenda.",
       tone: "warning",
+      writtenBy: "deterministic",
     });
   });
 
@@ -70,6 +72,7 @@ describe("an unassessed project's verdict", () => {
       word: t("project.verdict.wrappingUp"),
       sentence: "7 days are left, and no task is overdue.",
       tone: "success",
+      writtenBy: "deterministic",
     });
   });
 

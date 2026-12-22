@@ -13198,7 +13198,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "voiceKind.suggestion": "Gợi ý",
   "voiceKind.summary": "Tóm tắt",
   "voiceKind.insight": "Phát hiện",
-  "voiceKind.update": "Cập nhật",
   "aiBadge.ai": "AI",
   "aiBadge.answer": "Câu trả lời",
   "aiBadge.draft": "Bản nháp",

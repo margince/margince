@@ -39,13 +39,13 @@ Also called: AI writer, write a reply, compose with AI.
 ### Can the AI make a task or note I typed read clearly?
 Yes. In **Log activity** and **Add task**, once you have typed a **Subject** or **Details**, choose **Polish wording**. The AI writes them again so they read clearly. It keeps the language you wrote in, and names, numbers, dates and links stay as they were.
 
-**Undo** brings your own words back until you change the new ones. A saved entry with AI words shows **AI-assisted** in History. With no AI model connected, or on a record whose contact asked that their data not be processed, the button says why. A transcript is never changed.
+**Undo** brings your own words back until you change the new ones. A saved entry with AI words shows **AI** in History. With no AI model connected, or on a record whose contact asked that their data not be processed, the button says why. A transcript is never changed.
 Also called: fix my wording, rewrite a note, clean up a task.
 
 ### Does the AI write a summary of a meeting transcript?
 Yes. When you log a meeting with a transcript, or choose **Read transcript** on it, the AI writes a short summary onto the meeting. It lists the key points and the next steps, in the language the meeting was held in. Each point names the transcript lines it comes from.
 
-History shows the summary above the transcript, marked **AI-assisted**. The transcript is never changed. If a reading cannot write a summary, the meeting keeps the one it had, and the reading says "No summary was written this time."
+History shows the summary above the transcript, marked **AI**. The transcript is never changed. If a reading cannot write a summary, the meeting keeps the one it had, and the reading says "No summary was written this time."
 Also called: meeting summary, call summary, meeting notes.
 
 ### How do I get the AI to read a document for deal fields?
@@ -162,9 +162,9 @@ Where Margince can say who put a value there, it does. On a contact, company, le
 
 - "Typed by a person", "Typed by you", "Typed by a buyer", or the colleague's
   name
-- "Automated by {agent}", or "Automated by an agent" when the passport has no
-  name to show
-- "Made by {agent} for {colleague}" on an activity an agent made. It names the tool, such as Claude, and the colleague the agent
+- **Agent**, with an AI mark. Point at it to read "Automated by {agent}", or "Automated by an agent" when the
+  passport has no name to show
+- **Agent** on an activity an agent made. Point at it to read "Made by {agent} for {colleague}". It names the tool, such as Claude, and the colleague the agent
   worked for. It reads "Made by an agent for {colleague}" when the tool is not
   recorded. Without the colleague it reads "Automated by {agent}" or "Automated by an agent".
 - "System task: {job}", naming the job in words such as "Mail participant
@@ -180,8 +180,8 @@ Where Margince can say who put a value there, it does. On a contact, company, le
   you set for the upload. An upload named after a
   system you use reads as that system, such as "Imported from HubSpot". It reads
   plain "Imported" when the upload has no name.
-- On a field change an agent made, the name of your own agent passport. A
-  colleague's passport reads "An agent".
+- On a field change an agent made, the name of your own agent passport beside **Agent**. A
+  colleague's passport shows **Agent** alone.
 - "Source not recorded": when nobody knows where it came from
 
 ## What your agent can set up, and what stays yours
@@ -189,7 +189,7 @@ An agent acting for you can set up pipelines and open stages, custom fields and 
 
 It can upload a logo, a vCard or your LinkedIn export. A vCard from your agent fills blanks and replaces nothing a contact already holds. It asks you first where its tool says so. That covers a custom field, a removal, a change to your name and a rule it turns on.
 
-A rule it set up stops at its next run after you revoke its passport or disconnect it, or an admin turns its tool off. It also stops once its passport runs out with no way to renew. A run already under way can finish. A rule it set up says **By your agent**, and so does a time zone it set for you. Margince tells you it stopped; resume the rule and it runs with no agent behind it. A contact's details cost credits, so it needs a daily limit on the connection, and it pays for a detail only when it names one.
+A rule it set up stops at its next run after you revoke its passport or disconnect it, or an admin turns its tool off. It also stops once its passport runs out with no way to renew. A run already under way can finish. A rule it set up says **Your agent**, and so does a time zone it set for you. Margince tells you it stopped; resume the rule and it runs with no agent behind it. A contact's details cost credits, so it needs a daily limit on the connection, and it pays for a detail only when it names one.
 
 These stay with you, in the app, because they would give it more than you want to give:
 

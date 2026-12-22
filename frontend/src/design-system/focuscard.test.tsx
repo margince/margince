@@ -40,11 +40,12 @@ afterEach(() => {
 const status: FocusStatus = {
   word: "Slipping",
   tone: "warning",
+  writtenBy: "deterministic",
   driver: "No meeting",
 };
 
 function step(over: Partial<FocusStep> & Pick<FocusStep, "key">): FocusStep {
-  return { kind: "task", title: over.key, ...over };
+  return { kind: "task", title: over.key, writtenBy: "typed", ...over };
 }
 
 describe("the status line's receipts", () => {
@@ -323,7 +324,11 @@ describe("the signals", () => {
     expect(lit[0]).toHaveTextContent("Value c");
     rerender(
       <FocusCard
-        status={{ word: "Not assessed", tone: "neutral" }}
+        status={{
+          word: "Not assessed",
+          tone: "neutral",
+          writtenBy: "deterministic",
+        }}
         empty={null}
         signals={many}
         driving="c"

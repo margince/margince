@@ -133,6 +133,7 @@ it("says what the newest mail said once a status line is written", () => {
   );
   const sentence = container.querySelector(".focus-card-driver");
   expect(sentence?.textContent).toBe(line);
+  expect(sentence?.querySelector("[data-voice]")).not.toBeNull();
   expect(container.textContent).not.toContain(
     en["contact.standing.direction.twoWay"],
   );
@@ -185,4 +186,5 @@ it("opens the mail a status line was read from", () => {
 it("keeps the page's own reading while no status line is written", () => {
   const text = standingText({ ...VIEW, relationship_direction: "two_way" });
   expect(text).toContain(en["contact.standing.direction.twoWay"]);
+  expect(document.querySelector(".focus-card [data-voice]")).toBeNull();
 });

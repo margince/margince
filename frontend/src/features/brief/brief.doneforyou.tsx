@@ -24,7 +24,6 @@ import {
 import { Heading } from "../../design-system/heading";
 import { useJumpTo } from "../../design-system/jumpbar";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { Voice } from "../../design-system/voice";
 import { stable } from "../../format/collate";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -182,12 +181,12 @@ function OtherDealChanges({
             aria-current={(linked === "selected" && index === 0) || undefined}
             href={href}
           >
-            <Voice inline>{receipt.subject?.label}</Voice>
+            {receipt.subject?.label}
           </AppLink>
         ) : (
-          <Voice kind="update">
+          <p className="brief-done-name">
             {receipt.subject?.label || t("worklist.handled.hiddenRecord")}
-          </Voice>
+          </p>
         )}
         <ol className="brief-done-changes">
           <ChangeRow receipt={receipt} asOf={data.as_of} />

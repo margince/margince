@@ -4,10 +4,10 @@
 import { ArrowRight } from "lucide-react";
 import { useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
+import { SaidLine } from "../../components/saidline";
 import { AppLink } from "../../design-system/applink";
 import { Card } from "../../design-system/atoms";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { Voice } from "../../design-system/voice";
 import { activityDay } from "../../format/activitywhen";
 import {
   formatDayMonth,
@@ -28,7 +28,6 @@ import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
-import { entrySentence } from "./daily.model";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { FoldedLine, WaitingLines } from "./home.leads";
@@ -36,6 +35,7 @@ import {
   type HomeLeadRow,
   leadDueText,
   leadHref,
+  leadSaid,
   leadSourceText,
   leadsInHomeOrder,
   replyOverdue,
@@ -75,10 +75,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
   const words = { t, locale, zone, now };
   const due = leadDueText(row, words);
   const assessment = leadAssessment(row, t);
-  const said = entrySentence(
-    { key: `lead:${row.id}`, kind: "lead", lead: row },
-    t,
-  );
+  const said = leadSaid(row, t);
   return (
     <li>
       <Card as="div" className="daily-lead-shell">
@@ -111,17 +108,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
                 .join(" · ")}
             </span>
           )}
-          {said && (
-            <span className="daily-lead-say">
-              {said.voice ? (
-                <Voice as="span" kind="insight" wide>
-                  {said.text}
-                </Voice>
-              ) : (
-                said.text
-              )}
-            </span>
-          )}
+          <SaidLine said={said} className="daily-lead-say" phrasing wide />
           <span className="daily-lead-foot">
             <span>{leadSourceText(row, t)}</span>
             <span className="daily-arrow-link">
@@ -295,13 +282,16 @@ function QuietLeads({
                     <span className="daily-lead-company">{row.company}</span>
                   )}
                   {(shared || reason) && (
-                    <span className="daily-lead-say">
-                      <Voice as="span" kind="insight" wide>
-                        {reason
-                          ? (assessment?.driver ?? reason)
-                          : t("daily.leads.recipient")}
-                      </Voice>
-                    </span>
+                    <SaidLine
+                      said={
+                        reason
+                          ? { text: assessment?.driver ?? reason, voice: true }
+                          : { text: t("daily.leads.recipient"), voice: false }
+                      }
+                      className="daily-lead-say"
+                      phrasing
+                      wide
+                    />
                   )}
                 </AppLink>
               </Card>

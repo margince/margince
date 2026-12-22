@@ -3,7 +3,7 @@
 
 import { ReceiptDetail } from "../../components/receiptdetail";
 import { ReceiptVerbs } from "../../components/receiptverbs";
-import { Voice } from "../../design-system/voice";
+import { SaidLine } from "../../components/saidline";
 import { sameCalendarDay } from "../../format/calendarday";
 import {
   formatDateTime,
@@ -41,12 +41,14 @@ export function ChangeRow({
   const reason =
     receiptReason(receipt, t, locale) ??
     (closed && receipt.headline ? t("brief.done.noReason") : null);
+  // Only the served reason can be a model's; what stands in for it is counted.
+  const voice = !!receipt.reason && receipt.reason_kind === "inference";
   return (
     <li className="brief-done-change" data-state={changeState(receipt)}>
       {showHeadline && (
-        <Voice kind="update">
+        <p className="brief-done-what">
           <ChangeWhat receipt={receipt} />
-        </Voice>
+        </p>
       )}
       <time
         className="t-caption brief-done-when"
@@ -56,9 +58,10 @@ export function ChangeRow({
         {changeWhen(receipt.occurred_at, asOf, locale, zone)}
       </time>
       {reason && (
-        <div className="brief-done-reason">
-          <Voice kind="insight">{reason}</Voice>
-        </div>
+        <SaidLine
+          said={{ text: reason, voice }}
+          className="brief-done-reason"
+        />
       )}
       {receipt.customer_quote && (
         <figure className="brief-done-quote">

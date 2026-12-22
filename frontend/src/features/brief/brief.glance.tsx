@@ -3,8 +3,6 @@
 
 import type { ReactNode } from "react";
 import { Heading } from "../../design-system/heading";
-import { SparksGlyph } from "../../design-system/sparksmark";
-import { Voice } from "../../design-system/voice";
 import { isoWeekOf } from "../../format/calendarday";
 import {
   calendarDaysBetween,
@@ -71,7 +69,7 @@ export type GlanceFacts = Readonly<{
    *  from the ranked queue, the weekly's from the counts the week was frozen
    *  with. Neither can describe the other. */
   view: BriefView;
-  /** When the agent wrote the morning brief, for the provenance badge. Only
+  /** When the agent wrote the morning brief, as the facts line says it. Only
    *  the reader's own morning carries one. */
   briefedAt?: string;
   /** The page's controls, at the far end of the facts' line. */
@@ -171,8 +169,7 @@ export function GlanceFactsLine({
     <div className="glance-facts t-caption">
       <GlanceWhen view={view} now={at} week={week} />
       {briefedAt && (
-        <p className="glance-briefed">
-          <SparksGlyph size={12} />
+        <p>
           <BriefedAt at={briefedAt} now={at} />
         </p>
       )}
@@ -256,9 +253,9 @@ function GlanceOpening({
   const t = useT();
   if (sentence)
     return (
-      <Voice kind="summary" data-testid="glance-sentence">
+      <p className="glance-sentence" data-testid="glance-sentence">
         {t(sentence.key, sentence.values)}
-      </Voice>
+      </p>
     );
   return null;
 }
