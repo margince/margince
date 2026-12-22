@@ -310,12 +310,13 @@ export function useCreateAndApplyTag(
     mutationFn: async (name: string): Promise<Tag> => {
       const checkSeat = holdSeat(queryClient);
       const tag = await createOrFindTag(queryClient, name);
-      checkSeat();
       // Before the apply: the tag is in the vocabulary even when that is refused.
       invalidateVocabulary();
       try {
+        await checkSeat();
         await applyTag(entityType, entityID, tag.id);
       } catch (error) {
+        if (error instanceof SeatChangedError) throw error;
         throw new TagNotAppliedError(tag.name, error);
       }
       return tag;

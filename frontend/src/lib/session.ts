@@ -110,25 +110,27 @@ export class SeatChangedError extends Error {
 }
 
 /**
- * For a write of more than one request. Call it at the start, and call the
- * check it returns before each later request. The check throws once that reader
- * is signed out, so no request goes out under the next reader's cookie.
+ * For a write of more than one request. Call it at the start, and await the
+ * check it returns before each later request. The check asks the server who is
+ * signed in, because a switch in another tab shows in no cache here.
  */
-export function holdSeat(client: QueryClient): () => void {
-  const holder = signedInUser(client);
-  return () => {
-    if (signedInUser(client) !== holder) throw new SeatChangedError();
+export function holdSeat(client: QueryClient): () => Promise<void> {
+  const holder = client.getQueryData(sessionOptions.queryKey)?.user.id;
+  return async () => {
+    const reader = await readSession().catch((error: unknown) => {
+      if (error instanceof AuthProbeError && error.kind === "unauthorized") {
+        return null;
+      }
+      throw error;
+    });
+    if (reader === null || reader.user.id !== holder) {
+      void client.invalidateQueries({
+        queryKey: sessionOptions.queryKey,
+        exact: true,
+      });
+      throw new SeatChangedError();
+    }
   };
-}
-
-// An expired session keeps the last reader's data beside the refusal. A probe
-// that only failed to connect says nothing about who is signed in.
-function signedInUser(client: QueryClient): string | undefined {
-  const probe = client.getQueryState(sessionOptions.queryKey);
-  const expired =
-    probe?.error instanceof AuthProbeError &&
-    probe.error.kind === "unauthorized";
-  return expired ? undefined : probe?.data?.user.id;
 }
 
 /** True when /me gives the boundary any answer but the connection screen. */

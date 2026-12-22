@@ -39,7 +39,8 @@ const ROSTER_LIMIT = 200;
  * "Also tag <company>?" after a contact was tagged. Silent when the reader may
  * not change the company, when its tags are hidden from them, or when it
  * already carries the word. Key it by company: a pending answer otherwise
- * reads the company of the latest render, not the one it tagged.
+ * reads the company of the latest render, not the one it tagged. `onClose` also
+ * runs after an offer replaced this one, once the tag it sent has landed.
  */
 export function EmployerTagOffer({
   employer,
@@ -60,7 +61,10 @@ export function EmployerTagOffer({
     problemMessageOf(error, t),
   );
   const apply = useApplyTag("company", employer.company_id, {
-    onSuccess: () => toast.show(t("tags.offerCompanyDone", words)),
+    onSuccess: () => {
+      toast.show(t("tags.offerCompanyDone", words));
+      onClose();
+    },
     onError: refused,
   });
   const carried = (tags.data?.data ?? []).some((on) => on.tag_id === tag.id);
@@ -82,7 +86,7 @@ export function EmployerTagOffer({
           ref={anchor}
           variant="primary"
           pending={apply.isPending}
-          onClick={() => apply.mutate(tag.id, { onSuccess: onClose })}
+          onClick={() => apply.mutate(tag.id)}
         >
           {t("tags.offerCompanyAccept", words)}
         </Button>

@@ -173,7 +173,10 @@ function LiveTagsPanel({
             entityID={entityID}
             employer={employer}
             tag={applied}
-            onClose={() => setApplied(null)}
+            // Late, it must not close the offer of a tag applied since.
+            onClose={() =>
+              setApplied((latest) => (latest === applied ? null : latest))
+            }
           />
         </div>
       )}
