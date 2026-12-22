@@ -3,9 +3,10 @@
 
 package aicert
 
-// Route stamps: a route record measured the requests the chain sends. Its
-// stamp digests those requests as the chain builds them for the fixture.
-// The answers that steer it are scripted here, so stamping calls no provider.
+// Route stamps: a route record measured the requests the chain sends and the
+// answer it stored. Its stamp digests both as the chain produces them for the
+// fixture. The answers that steer it are scripted here, so stamping calls no
+// provider.
 
 import (
 	"context"
@@ -101,22 +102,29 @@ func (s *stampMail) Complete(_ context.Context, req model.Request) (model.Respon
 	return model.Response{}, errStampEnd
 }
 
-// chainRequests collects the requests the chain sends in the stamping passes.
+// chainRequests collects the requests the chain sends in the stamping passes,
+// and the graded answer of each pass the decisions settled. The code that turns
+// the last answer into what is stored sends no request, so only its result can
+// show that it changed.
 func chainRequests(ctx context.Context, rc aitasks.RouteCase) ([]string, error) {
 	var requests []string
 	for _, walk := range stampPasses {
 		pass := &stampMail{stampPass: walk}
-		if _, err := rc.RunRoute(ctx, pass); err != nil && !errors.Is(err, errStampEnd) {
+		run, err := rc.RunRoute(ctx, pass)
+		if err != nil && !errors.Is(err, errStampEnd) {
 			return nil, err
 		}
 		requests = append(requests, pass.requests...)
+		if err == nil {
+			requests = append(requests, fmt.Sprintf("stored %+v", run.Outcome))
+		}
 	}
 	return requests, nil
 }
 
 // RouteScenarioStamps stamps each scenario whose case runs a chain. A stamp
-// covers the scenario, the chain's requests up to the review model, and the
-// grading rule. A scenario without a chain is left out.
+// covers the scenario, the chain's requests up to the review model, the answer
+// each settled pass stored, and the grading rule. A scenario without a chain is left out.
 func RouteScenarioStamps(ctx context.Context, scenarios []Scenario, census *aitasks.Registry) (map[string]string, error) {
 	if census == nil {
 		return nil, errors.New("aicert: route stamp: no census supplied — only the census says which case runs a chain")

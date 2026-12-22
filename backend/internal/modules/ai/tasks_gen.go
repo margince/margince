@@ -217,7 +217,7 @@ const (
 // TaskContractHash is the sha256 of api/ai-tasks.yaml at generation
 // time: a build fingerprint the cert runner can compare against a
 // freshly hashed contract file to catch a stale generated table.
-const TaskContractHash = "bebcf058a38c8a7bcc33480f9887fb1f91031544792c442e5407e8696c3d45d3"
+const TaskContractHash = "297e82da5589304312c04497b4b413bbfe4f51fc7636888ee5224d1a2d5d72a5"
 
 // AllTasks returns every contract task, sorted — the completeness
 // check a certification run walks to prove it covers every routed
