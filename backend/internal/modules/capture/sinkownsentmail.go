@@ -13,7 +13,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -69,17 +68,22 @@ func (s *Sink) claimOwnSentMailTx(ctx context.Context, tx pgx.Tx, id ids.Activit
 }
 
 func (s *Sink) applySentClaimTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, fields ActivityFields, stored string) error {
-	// Permission to claim a delivery does not prove that both copies have
-	// identical contents. Keep the row locked through the direction change.
-	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.LiveOnly); err != nil {
-		if errors.Is(err, apperrors.ErrNotFound) {
-			return nil
-		}
-		return err
+	// Only the state under lock can authorize retaining the original context.
+	var original bool
+	err := tx.QueryRow(ctx, `SELECT coalesce(original_mail_context,false) AND hidden_at IS NULL AND restricted_at IS NULL
+ FROM activity WHERE id=@id AND archived_at IS NULL FOR UPDATE`, pgx.StrictNamedArgs{"id": id}).Scan(&original)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
 	}
-	matched, err := originalSentCopyTx(ctx, tx, id, rec, fields)
 	if err != nil {
 		return err
+	}
+	matched := false
+	if original {
+		matched, err = originalSentCopyTx(ctx, tx, id, rec, fields)
+		if err != nil {
+			return err
+		}
 	}
 	if matched {
 		if err := markSentCopyTx(ctx, tx, id.UUID.String()); err != nil {
@@ -121,13 +125,17 @@ func originalSentCopyTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec c
 	if _, err := tx.Exec(ctx, `SELECT f.id`+files+` ORDER BY f.id FOR SHARE`, pgx.StrictNamedArgs{"id": id}); err != nil {
 		return false, err
 	}
+	checksums := carriedChecksums(rec.Parts)
+	same, err := replayContentMatchesTx(ctx, tx, id, fields, checksums)
+	if err != nil || !same {
+		return false, err
+	}
+	// The grant check accepts extra arriving files. The original must match
+	// every copy, including duplicate attachments.
 	var matched bool
-	err = tx.QueryRow(ctx, `SELECT EXISTS (
- SELECT 1 FROM activity a WHERE a.id=@id AND a.hidden_at IS NULL AND a.original_mail_context AND a.body_completeness='complete'
- AND a.subject IS NOT DISTINCT FROM nullif(@subject,'') AND a.body=@body
- AND ARRAY(SELECT CASE WHEN NOT f.bytes_withheld AND f.archived_at IS NULL THEN f.checksum::text END`+files+` ORDER BY 1)
- = ARRAY(SELECT unnest(@checksums::text[]) ORDER BY 1))`,
-		pgx.StrictNamedArgs{"id": id, "subject": fields.Subject, "body": fields.Body, "checksums": carriedChecksums(rec.Parts)}).Scan(&matched)
+	err = tx.QueryRow(ctx, `SELECT ARRAY(SELECT CASE WHEN NOT f.bytes_withheld AND f.archived_at IS NULL THEN f.checksum::text END`+files+` ORDER BY 1)
+ = ARRAY(SELECT unnest(@checksums::text[]) ORDER BY 1)`,
+		pgx.StrictNamedArgs{"id": id, "checksums": checksums}).Scan(&matched)
 	return matched, err
 }
 

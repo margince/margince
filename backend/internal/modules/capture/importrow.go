@@ -366,6 +366,12 @@ func replayClaimIsProvenTx(
 		}
 		return maskedReplayIsProvenTx(ctx, tx, id, seat, carried)
 	}
+	return replayContentMatchesTx(ctx, tx, id, fields, carried)
+}
+
+// A seat may already hold the import. Retaining original context still needs
+// the content comparison, independent of that seat's standing.
+func replayContentMatchesTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, fields ActivityFields, carried []string) (bool, error) {
 	var same bool
 	args := []any{id, fields.Subject, fields.Body, carried}
 	if err := tx.QueryRow(ctx, `

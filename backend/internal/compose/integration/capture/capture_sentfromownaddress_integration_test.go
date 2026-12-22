@@ -243,6 +243,7 @@ func TestAnAliasAnotherSeatHoldsInAnotherSpellingDoesNotTurnACopyRound(t *testin
 }
 
 func TestSentCopyPreservesOnlyMatchingOriginalMail(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name                        string
 		sentFirst, edit, changeBody bool
