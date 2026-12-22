@@ -209,6 +209,10 @@ uses the configured model and still rejects a different name.
 The [selection rules](../../backend/internal/compose/maileval/route.go)
 check work, sensitivity and possible obligations separately. The worker can ask for a
 specific passage before requesting a full review. A missing answer or missing usage cannot support a decision. A disputed direction cannot support an assignment.
+A meeting time change addressed to several people can need a response from each.
+A reviewer can flag that choice for attention. The group question alone cannot
+establish a personal assignment. A request inside a shared file notice needs its
+own evidence. A sensitive payroll reply can still be work on a mailing list.
 No result grants access or writes a task. The budget for a recorded sample does not
 limit spending on future mail. Compare costs on the same messages at the same rates.
 Keep the other tasks and their models fixed. Add every paid `mail_assessment`
