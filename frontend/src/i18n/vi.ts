@@ -19363,7 +19363,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thêm lời của bạn lên trên quyết định thư tiêu chuẩn. Chúng chỉ áp dụng cho hộp thư của bạn. Chúng không bao giờ đổi định dạng trả lời, quy tắc an toàn hay ai được đọc thư.",
   "aiInstructions.textLabel": "Hướng dẫn của bạn",
   "aiInstructions.textHint":
-    "Tối đa 600 ký tự. Để trống để dùng quyết định tiêu chuẩn.",
+    "Tối đa 600 ký tự. Các loại thư bên dưới vẫn áp dụng khi để trống.",
   "aiInstructions.businessLegend": "Tính các loại thư này là công việc",
   "aiInstructions.notBusinessLegend":
     "Tính các loại thư này không phải công việc",

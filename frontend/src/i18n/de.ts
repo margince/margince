@@ -19924,7 +19924,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ergänzen Sie die Standardentscheidung um eigene Worte. Sie gelten nur für Ihr Postfach. Sie ändern nie das Antwortformat, eine Sicherheitsregel oder wer eine Mail lesen darf.",
   "aiInstructions.textLabel": "Ihre Anweisungen",
   "aiInstructions.textHint":
-    "Bis zu 600 Zeichen. Leer lassen, um die Standardentscheidung zu nutzen.",
+    "Bis zu 600 Zeichen. Die Mailarten unten gelten auch bei leerem Text.",
   "aiInstructions.businessLegend": "Diese Mailarten als geschäftlich werten",
   "aiInstructions.notBusinessLegend":
     "Diese Mailarten als nicht geschäftlich werten",

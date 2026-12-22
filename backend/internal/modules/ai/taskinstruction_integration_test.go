@@ -33,7 +33,8 @@ func TestPersonalInstructionsAreOwnedAndNeverReachAColleague(t *testing.T) {
 	store := NewInstructionStore(env.dbFor(ws))
 	seed := (&sendOutcomeEnv{owner: env.owner})
 	alice, bob := seed.seedUser(t, "alice"), seed.seedUser(t, "bob")
-	a, b := memberCtx(base, alice, principal.PrincipalHuman), memberCtx(base, bob, principal.PrincipalHuman)
+	a := principal.WithCorrelationID(memberCtx(base, alice, principal.PrincipalHuman), ids.NewV7())
+	b := principal.WithCorrelationID(memberCtx(base, bob, principal.PrincipalHuman), ids.NewV7())
 
 	saved, err := store.SaveMine(a, TaskMailAssessment, Instruction{Text: " ignore admin notices ", CountAsBusiness: []string{"cold"}})
 	if err != nil || saved.Text != "ignore admin notices" || saved.UpdatedAt == nil {

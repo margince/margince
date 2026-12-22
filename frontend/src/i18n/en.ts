@@ -19648,7 +19648,7 @@ export const en = {
     "Add your own notes on top of the standard mail decision. They apply to your mailbox only. They never change the answer format, a safety rule or who may read a mail.",
   "aiInstructions.textLabel": "Your notes",
   "aiInstructions.textHint":
-    "Up to 600 characters. Leave empty to use the standard decision.",
+    "Up to 600 characters. The kinds below still apply when this is empty.",
   "aiInstructions.businessLegend": "Count these kinds of mail as business",
   "aiInstructions.notBusinessLegend":
     "Count these kinds of mail as not business",

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/button";
@@ -112,11 +112,6 @@ function InstructionForm({
   const [text, setText] = useState(saved.instruction);
   const [business, setBusiness] = useState(saved.count_as_business);
   const [notBusiness, setNotBusiness] = useState(saved.count_as_not_business);
-  useEffect(() => {
-    setText(saved.instruction);
-    setBusiness(saved.count_as_business);
-    setNotBusiness(saved.count_as_not_business);
-  }, [saved]);
   const empty =
     text.trim() === "" && business.length + notBusiness.length === 0;
   return (
@@ -206,7 +201,11 @@ export function AiInstructionsPanel({ toast }: Readonly<{ toast: Toast }>) {
         <PanelIntro>{t("aiInstructions.help")}</PanelIntro>
         <QueryStates query={query} pendingLabel={t("aiInstructions.title")}>
           {query.data?.configuration && (
-            <InstructionForm saved={query.data} toast={toast} />
+            <InstructionForm
+              key={`${query.data.configuration}${query.data.updated_at ?? ""}`}
+              saved={query.data}
+              toast={toast}
+            />
           )}
         </QueryStates>
       </PanelBody>
