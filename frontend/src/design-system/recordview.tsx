@@ -369,6 +369,7 @@ function HeadChevron({ fold }: Readonly<{ fold: HeadFold }>) {
       <IconAction
         label={t("record.head.details")}
         icon={<ExpanderChevron />}
+        inline
         disclosure={{ expanded: !fold.folded, controls: fold.controls }}
         onClick={fold.toggle}
       />

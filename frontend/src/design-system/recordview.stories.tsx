@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CalendarPlus, Ellipsis, Mail, NotebookPen } from "lucide-react";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { en } from "../i18n/en";
 import { Badge, Button } from "./atoms";
 import { Panel, PanelBody } from "./panel";
@@ -76,17 +76,18 @@ const details = (
         ],
       },
       {
-        key: "ownership",
-        label: "Ownership",
-        rows: [{ key: "owner", term: "Owner", value: "Lena Fischer" }],
-      },
-      {
         key: "registration",
         label: "Registration",
         rows: [
           { key: "source", term: "Source", value: "Typed by a person" },
           { key: "vat", term: "VAT ID", value: "Add…", empty: true },
         ],
+      },
+      {
+        key: "ownership",
+        tier: "team",
+        label: "Ownership",
+        rows: [{ key: "owner", term: "Owner", value: "Lena Fischer" }],
       },
     ]}
   />
@@ -351,24 +352,46 @@ export const PhoneFolded: Story = {
   },
 };
 
-// The chevron opens the whole head where it stands, and keeps its place so the
-// next press closes it.
+// The chevron opens the whole head and keeps its place, in line with the
+// Details chevron, so the next press closes it.
 export const PhoneOpened: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   args: foldedArgs,
   play: async ({ canvasElement }) => {
-    // browser: layout, the chevron does not move when the head opens
+    // browser: layout, the head's chevron stands over the Details chevron and stays there when the head opens
     const user = userEvent.setup();
+    const glyph = (control: Element) => {
+      const drawn = control.querySelector(".expander-chevron");
+      if (!drawn) throw new Error("a chevron is missing");
+      return drawn.getBoundingClientRect();
+    };
     const chevron = within(canvasElement).getByRole("button", {
       name: en["record.head.details"],
     });
-    const before = chevron.getBoundingClientRect();
+    const edges = () => {
+      const card = chevron.closest(".record-split-head");
+      if (!card) throw new Error("the chevron stands outside the head");
+      const { left, top, right } = card.getBoundingClientRect();
+      return { left, top, right };
+    };
+    const before = glyph(chevron);
+    const folded = edges();
     await user.click(chevron);
     await expect(chevron).toHaveAttribute("aria-expanded", "true");
-    const after = chevron.getBoundingClientRect();
-    await expect(Math.abs(after.top - before.top)).toBeLessThan(1);
-    await expect(Math.abs(after.left - before.left)).toBeLessThan(1);
+    await expect(edges()).toEqual(folded);
+    const fold = within(canvasElement)
+      .getByText(en["record.details.title"])
+      .closest("summary, button");
+    if (!fold) throw new Error("the Details panel does not fold");
+    // The glyph turns, so its box is square to the page again only at rest.
+    await waitFor(() => {
+      const after = glyph(chevron);
+      for (const side of ["top", "right", "bottom", "left"] as const) {
+        expect(Math.abs(after[side] - before[side]), side).toBeLessThan(0.5);
+      }
+      expect(Math.abs(after.right - glyph(fold).right)).toBeLessThan(0.5);
+    });
   },
 };
 

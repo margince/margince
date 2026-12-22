@@ -366,21 +366,34 @@
 .record-split-head.panel:has(> .record-split-chevron) {
   position: relative;
 }
+/* In a Details chevron's place: its glyph on the panel's inset, centred on a
+   line as tall as the folded name's. */
 .record-split-chevron {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
+  inset-block-start: var(--padPanel);
+  inset-inline-end: calc(
+    var(--padPanel) -
+    (var(--controlHeight) - var(--controlIcon)) /
+    2
+  );
+  font: var(--fontHeadingMedium);
 }
 .record-split-head > .record-split-chevron .btn {
   border-color: transparent;
   background: none;
   box-shadow: none;
+  color: var(--textSecondary);
+}
+/* A Details chevron turns in place, so a press here moves nothing either. */
+.record-split-head > .record-split-chevron .btn:active {
+  transform: none;
 }
 @media (hover: hover) {
   .record-split-head
     > .record-split-chevron
     .btn:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--groundHover);
+    color: var(--textPrimary);
   }
 }
 @media (max-width: 700px) {
@@ -395,15 +408,8 @@
     column-gap: var(--space-3);
     justify-items: start;
     text-align: start;
-    margin: 0;
-    padding: var(--padPane);
-    border: 0;
-    background: none;
-  }
-  /* Where the open head's corner stands: its inset, and the edge it drops. */
-  .record-split-head[data-folded] > .record-split-chevron {
-    inset-block-start: calc(var(--space-3) + 1px);
-    inset-inline-end: calc(var(--space-3) + 1px);
+    margin-block-end: var(--space-3);
+    padding: var(--padPanel);
   }
   .record-split-head[data-folded] > .avatar {
     grid-area: mark;
@@ -413,15 +419,10 @@
     grid-area: name;
     margin-block-start: 0;
   }
-  /* Clear of the chevron, whose touch target is 44px. */
+  /* Clear of the chevron's 44px press layer, which is centred on its glyph. */
   .record-split-head[data-folded]
     > :is(.record-split-name, .record-split-rename, .record-split-lines) {
-    padding-inline-end: 44px;
-  }
-  .record-split-head[data-folded]
-    :is(.record-split-name:not(.record-split-rename *), .record-split-name-text) {
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    padding-inline-end: calc((44px + var(--controlIcon)) / 2);
   }
   .record-split-head[data-folded] .record-split-rename .editable-value {
     padding-inline-start: 0;
@@ -435,6 +436,8 @@
     justify-self: stretch;
     justify-content: start;
     max-inline-size: none;
+    /* Six 44px verbs fit one line of a 390px phone. */
+    gap: var(--space-2);
     margin: var(--space-2) 0 0;
     padding-block-start: 0;
     border-block-start: 0;
