@@ -203,9 +203,9 @@ Notes on some tiers:
 - **T1 also wins over an old verdict.** A reply to a sender we once marked as noise returns
   them in full.
 - **T2.5 stops a second cost.** Without it, every new message from a decided sender asks the model
-  again, and offers again a decision a human already made. A live contact that holds the address
-  counts as a decided `real`. The exception is an address that a channel connector stands behind:
-  that names a contact, but it is not two-way mail.
+  again, and offers again a decision a human already made. A live contact counts as a
+  decided `real` when its address came from mail or was typed by hand. An address from a file import,
+  a contact card, an email signature or a channel connector names a contact, but it is not two-way mail.
 
 **At the end of the same transaction,** the contacts module creates the contact and files the
 message under it. No reader sees the message before it is filed, so the link does not move the Home
@@ -376,8 +376,8 @@ when the message also carries its own `List-Unsubscribe` header.
 
 The scope is small. It covers only
 inbound mail that links to no contact, except a contact who was only copied on it. The mail must come
-from an address we have never written to, which no live contact holds as two-way mail. An address that a channel connector
-only stands behind does not keep it safe.
+from an address we have never written to, which no live contact holds as two-way mail. An address stored as not
+two-way mail does not keep it safe.
 
 One worker settles a workspace before moving to the next. It judges due senders, applies owner decisions,
 and publishes answered contacts before sharing their mail. It then retires automatic review offers

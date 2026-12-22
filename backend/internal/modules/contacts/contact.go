@@ -39,8 +39,8 @@ type ContactEmailInput struct {
 	EmailType string
 	IsPrimary bool
 	Position  int
-	// VouchedNotCorresponded is set when a file, card, signature or directory supplied the address: it
-	// identifies the contact but settles no mail verdict. False for correspondence or hand-typed ones.
+	// VouchedNotCorresponded marks an address that identifies the contact but settles nothing about its mail.
+	// A hand-typed address leaves it false: a person adding a sender outranks an old verdict.
 	VouchedNotCorresponded bool
 }
 
