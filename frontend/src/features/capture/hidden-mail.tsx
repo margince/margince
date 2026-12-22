@@ -2,8 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Button, EmptyState } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
-import { LoadMoreButton, QueryStates } from "../../design-system/querystates";
+import {
+  LoadMoreButton,
+  QueryStates,
+  WriteRefused,
+} from "../../design-system/querystates";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
@@ -54,7 +57,7 @@ export function HiddenMail() {
           ))}
         </SettingList>
       )}
-      <ErrorLine error={restore.error} />
+      <WriteRefused titleKey="hiddenMail.notRestored" error={restore.error} />
       <LoadMoreButton query={query} />
     </QueryStates>
   );

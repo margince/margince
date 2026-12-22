@@ -13920,6 +13920,7 @@ export const en = {
   "hiddenMail.restore": "Restore",
   "hiddenMail.restoreNamed": "Restore {subject}",
   "hiddenMail.restored": "Thread restored.",
+  "hiddenMail.notRestored": "Thread not restored",
   "hiddenMail.notHidden": "Thread not hidden",
   "hiddenMail.empty": "No hidden mail.",
   "hiddenMail.messages_one": "{count} message",
