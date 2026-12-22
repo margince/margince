@@ -142,6 +142,8 @@ export function CommitmentReviewFlag({
       </ChipFace>
     </button>
   ) : (
-    <Badge tone="ai">{label}</Badge>
+    <Badge tone="ai" job="status">
+      {label}
+    </Badge>
   );
 }
