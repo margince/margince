@@ -211,8 +211,8 @@ public.activity_audience_member.activity_audience_member_subject_type_check CHEC
 public.activity_audience_member.activity_id uuid NOT NULL gen=- def=-
 public.activity_audience_member.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.activity_audience_member.created_by text NOT NULL gen=- def=-
-public.activity_audience_member.home_day_version_fence_audience_member CREATE TRIGGER home_day_version_fence_audience_member AFTER DELETE ON public.activity_audience_member REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
-public.activity_audience_member.home_day_version_fence_audience_member_update CREATE TRIGGER home_day_version_fence_audience_member_update AFTER UPDATE ON public.activity_audience_member REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
+public.activity_audience_member.home_day_version_fence_audience_member CREATE TRIGGER home_day_version_fence_audience_member AFTER DELETE ON public.activity_audience_member REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION queue_home_review_membership_loss()
+public.activity_audience_member.home_day_version_fence_audience_member_update CREATE TRIGGER home_day_version_fence_audience_member_update AFTER UPDATE ON public.activity_audience_member REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION queue_home_review_membership_loss()
 public.activity_audience_member.home_read_fence_audience_member CREATE TRIGGER home_read_fence_audience_member AFTER DELETE OR UPDATE ON public.activity_audience_member FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.activity_audience_member.subject_id uuid NOT NULL gen=- def=-
 public.activity_audience_member.subject_type text NOT NULL gen=- def=-
@@ -10361,6 +10361,21 @@ END;
 public.queue_home_review_mail() secdef=false cfg=- acl=- 
 BEGIN
     INSERT INTO home_review_pending_mail (message_id) VALUES (NEW.id) ON CONFLICT DO NOTHING;
+    RETURN NULL;
+END
+public.queue_home_review_membership_loss() secdef=false cfg=- acl=- 
+BEGIN
+    -- Only the old membership can lose access. Missing rows and other kinds
+    -- have no mail or note source guarantee.
+    IF EXISTS (
+        SELECT FROM changed_rows c LEFT JOIN activity a ON a.id = c.activity_id
+        WHERE a.id IS NULL OR a.kind NOT IN ('email','note')
+    ) THEN
+        PERFORM bump_home_access_version();
+    ELSE
+        INSERT INTO home_review_pending_mail(message_id)
+        SELECT DISTINCT activity_id FROM changed_rows ON CONFLICT DO NOTHING;
+    END IF;
     RETURN NULL;
 END
 public.raw_capture acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false

@@ -70,7 +70,7 @@ describe("pressEdition", () => {
       leads: { rows: [], folded: { count: 12 }, dormant_count: 45 },
     });
     expect(editionOf(day).columns[3]?.rows).toEqual([
-      ["12 more leads, nothing due", ""],
+      ["12 leads, nothing due", ""],
       ["45 dormant leads", ""],
     ]);
     const failed = editionOf({
