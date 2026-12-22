@@ -266,3 +266,31 @@ func TestCommercialHistoryNeedsAQuoteFromThatLead(t *testing.T) {
 		t.Fatalf("supported: %+v", d)
 	}
 }
+
+func TestAnExpiredLeadWaitReplacesItsNextStepWithoutAnotherModelCall(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "one", Language: "en", Facts: []Fact{{ID: "lead:casey", Kind: leadKind}}}
+	first, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := first.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"wait","review":"2026-06-16","why":"Casey requested time to review the quote.","next_step":"No action until June 16."}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tomorrow := now.AddDate(0, 0, 1)
+	in.Prior, in.Day = &saved, tomorrow.Format(time.DateOnly)
+	review, err := Prepare(in, tomorrow)
+	if err != nil || review.NeedsModel() {
+		t.Fatalf("unchanged lead needed another assessment: %v", err)
+	}
+	result, err := review.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
+	if err != nil || len(result.Decisions) != 1 {
+		t.Fatalf("missing follow-up: %v", err)
+	}
+	d := result.Decisions[0]
+	if d.Action != checkFirst || d.Review != "" || !strings.Contains(d.NextStep, "Check") || strings.Contains(d.LeadReason(), "No action") || !strings.Contains(d.LeadReason(), "Casey") {
+		t.Fatalf("expired advice: %+v", d)
+	}
+}

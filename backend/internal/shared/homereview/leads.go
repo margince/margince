@@ -66,6 +66,10 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 	}
 	if d.Action == waitAction && d.Review != "" && d.Review <= r.input.Day {
 		d.Action, d.Review = checkFirst, ""
+		d.NextStep = langcopy.For(r.input.Language).Say(handoffWords.FollowUp)
+		if utf8.RuneCountInString(d.LeadReason()) > longestReason {
+			d.NextStep = ""
+		}
 	}
 	r.reused = append(r.reused, d)
 	return true
