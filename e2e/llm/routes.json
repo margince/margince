@@ -115,6 +115,7 @@
         "set_weekly_plan": "set_weekly_plan_contract",
         "snooze_brief_item": "snooze_brief_item",
         "start_weekly_plan": "start_weekly_plan",
+        "undo_mark_all_notices_read": "undo_mark_all_notices_read",
         "unpin_row": "unpin_worklist_row",
         "unsnooze_brief_item": "unsnooze_brief_item",
         "update_signal": "update_signal",

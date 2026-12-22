@@ -12582,6 +12582,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.action.review": "Xem lại yêu cầu",
   "notifications.action.systemHealth": "Mở Tình trạng hệ thống",
   "notifications.markAllFailed": "Không thể đánh dấu các thông báo là đã đọc",
+  "notifications.markedRead_one": "Đã đánh dấu {count} thông báo là đã đọc",
+  "notifications.markedRead_other": "Đã đánh dấu {count} thông báo là đã đọc",
+  "notifications.undoMarkAllFailed": "Không thể hoàn tác.",
   "notifications.markReadFailed": "Không thể đánh dấu thông báo đó là đã đọc",
   "notifications.unread": "Chưa đọc",
   "notifications.empty":
