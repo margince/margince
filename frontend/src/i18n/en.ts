@@ -6450,7 +6450,7 @@ export const en = {
   "tags.shortlistInstead": "Add to a Shortlist instead",
   "tags.manage": "Manage tags",
   "tags.createdNotApplied":
-    "{name} was created but not added to this record: {reason} Pick it in the list to add it again.",
+    "{name} was created but not added to the record: {reason} Pick it under Add tag to add it again.",
   "tags.whoAdds":
     "Need another tag? An administrator or operations user can add one in Settings → Records and fields, on the Tags tab.",
   "tags.noMatch":

@@ -1,4 +1,4 @@
-import { AuthProbeError, readSession } from "./session.read";
+import { AuthProbeError, readSession, sessionRefused } from "./session.read";
 
 export {
   AuthProbeError,
@@ -99,6 +99,36 @@ export function useMe(enabled = true) {
     if (scope !== undefined) forgetPreviousSeat(client, scope, user);
   }, [client, scope, user]);
   return query;
+}
+
+/** A write stopped between its requests, because its reader is signed in no more. */
+export class SeatChangedError extends Error {
+  constructor() {
+    super("The session ended before the write did");
+    this.name = "SeatChangedError";
+  }
+}
+
+/**
+ * For a write of more than one request. Call it at the start, and await the
+ * check it returns before each later request. The check asks the server who is
+ * signed in, because a switch in another tab shows in no cache here.
+ */
+export function holdSeat(client: QueryClient): () => Promise<void> {
+  const holder = client.getQueryData(sessionOptions.queryKey)?.user.id;
+  return async () => {
+    const reader = await readSession().catch((error: unknown) => {
+      if (sessionRefused(error)) return null;
+      throw error;
+    });
+    if (reader === null || reader.user.id !== holder) {
+      void client.invalidateQueries({
+        queryKey: sessionOptions.queryKey,
+        exact: true,
+      });
+      throw new SeatChangedError();
+    }
+  };
 }
 
 /** True when /me gives the boundary any answer but the connection screen. */
