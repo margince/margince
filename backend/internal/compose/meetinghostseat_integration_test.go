@@ -46,7 +46,7 @@ func TestAMeetingRowIsHostedByItsOrganizerNotTheCalendarThatSyncedFirst(t *testi
 	organizedBy(t, e, disputed, "shared@example.test", &e.Rep1)
 	organizedBy(t, e, disputed, "shared-alias@example.test", &e.Rep3)
 
-	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return laneDay })
+	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return integration.LaneDay })
 	day, err := feed.Worklist(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms), "all", "all", ids.Nil, 100, "")
 	if err != nil {
 		t.Fatalf("reading the Worklist: %v", err)
@@ -79,7 +79,7 @@ func TestAFoldedMeetingRowIsOwnedByItsOrganiser(t *testing.T) {
 
 	runCalendarDescriptionTask(principal.SystemActing(e.Admin(), "system:datatask-test"), t, e, meetingOrganizerHostDataTask(e.Pool))
 
-	now := laneDay
+	now := integration.LaneDay
 	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
 	day, err := feed.Worklist(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms), "team", "all", ids.Nil, 100, "")
 	if err != nil {

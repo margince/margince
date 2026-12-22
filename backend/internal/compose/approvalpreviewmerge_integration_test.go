@@ -24,7 +24,7 @@ func TestRecordMergePreviewUsesTheNativeSurvivorshipPlan(t *testing.T) {
 	permissions.Objects = maps.Clone(permissions.Objects)
 	permissions.Objects["introduction"] = principal.ObjectGrant{Read: true}
 	ctx := e.As(e.AdminUser, nil, permissions)
-	source, survivor := mergeContentPair(t, e, "contact")
+	source, survivor := integration.MergeContentPair(t, e, "contact")
 	records := NewProviderFor(e.DB())
 	target, err := records.Read(ctx, datasource.EntityRef{Type: datasource.EntityContact, ID: survivor})
 	if err != nil {

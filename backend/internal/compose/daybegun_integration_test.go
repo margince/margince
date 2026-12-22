@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/workmeetings"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -141,7 +142,7 @@ func TestABusyDayKeepsTheDayMeetingOnTheLane(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	for i := range 13 {
-		bookMeeting(t, e, fmt.Sprintf("Slot %02d", i), laneDay.Add(time.Duration(10+i*20)*time.Minute), "")
+		integration.BookMeeting(t, e, fmt.Sprintf("Slot %02d", i), integration.LaneDay.Add(time.Duration(10+i*20)*time.Minute), "")
 	}
 	subject, date := "Trade fair", time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
 	if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
@@ -149,10 +150,10 @@ func TestABusyDayKeepsTheDayMeetingOnTheLane(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("logging the day meeting: %v", err)
 	}
-	lane := attentionMeetings{store: activities.NewStore(InstallationDB(e.Pool))}
+	lane := workmeetings.Meetings{Store: activities.NewStore(InstallationDB(e.Pool))}
 	window := attention.MeetingWindow{
-		From: laneDay, Until: laneDay.Truncate(24 * time.Hour).Add(24 * time.Hour),
-		DaysFrom: occurredday.Anchor(laneDay), DaysUntil: occurredday.Anchor(laneDay).AddDate(0, 0, 1),
+		From: integration.LaneDay, Until: integration.LaneDay.Truncate(24 * time.Hour).Add(24 * time.Hour),
+		DaysFrom: occurredday.Anchor(integration.LaneDay), DaysUntil: occurredday.Anchor(integration.LaneDay).AddDate(0, 0, 1),
 	}
 	rows, _, err := lane.Today(e.Admin(), window, 12, attention.TasksVisible, ids.UUID{})
 	if err != nil {

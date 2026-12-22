@@ -15,6 +15,7 @@ import {
 import { createPortal } from "react-dom";
 import { useT } from "../i18n";
 import { useFocusHandoff } from "./focushandoff";
+import { focusableStandIn } from "./fold";
 import { Heading } from "./heading";
 import { IconAction } from "./iconaction";
 import "./dockedwindow.css";
@@ -125,7 +126,8 @@ export function DockedWindow({
     }
     focusInside(box.current, focusFirst.current?.());
   }, []);
-  const toOpener = () => (opener.current?.isConnected ? opener.current : null);
+  const toOpener = () =>
+    opener.current?.isConnected ? focusableStandIn(opener.current) : null;
   useFocusHandoff(box, toOpener);
   useFocusHandoff(bar, toOpener);
   // Folding hides the window and opening removes the bar, each with focus still
