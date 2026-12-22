@@ -336,7 +336,7 @@ Also called: backfill, import past mail, sync old emails, email history.
 To keep old mail from turning into suggested commitments, set **Suggest commitments from** on the mailbox. It is in the mailbox's settings under **Settings → Connections**, and in **Import old emails**.
 1. Open **Settings**, then **Connections**, and open the mailbox.
 2. Pick a date in **Suggest commitments from** and press **Save date**.
-Mail sent before that day, in your own time zone, suggests no commitments for you. Mail sent on that day still does. The mail stays captured and you can still search it. A promise it holds is listed under **Commitment review** on the email.
+Mail sent before that day, in your own time zone, suggests no commitments for you. Mail sent on that day still does. The mail stays captured and you can still search it. A promise it holds is listed under **Commitment review** on the email. In a record's history, select **Commitment to review** on the message to open the email there.
 
 The date applies only to this mailbox and only to your own commitments. A colleague who has the same email in their mailbox still gets their suggestions. Meeting transcripts stay as they are.
 
