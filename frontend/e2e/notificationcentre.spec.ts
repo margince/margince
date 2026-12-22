@@ -48,6 +48,10 @@ async function openNoticeCentre(page: Page) {
   await page.route(/\/v1\/notices(\?.*)?$/, (route) =>
     route.fulfill({ json: { items: CENTRE_NOTICES, unread_count: 2 } }),
   );
+  await openCentre(page);
+}
+
+async function openCentre(page: Page) {
   await page.clock.setFixedTime(new Date(NOW));
   await page.goto("/#/home");
   await expectShellRendered(page);
@@ -109,5 +113,72 @@ test.describe("AC-notification-centre-2: the centre on a phone", () => {
       await smallestCentreTarget(page, "[role=dialog]"),
     ).toBeGreaterThanOrEqual(44);
     await expectNoAaViolations(page, "notification centre, phone sheet");
+  });
+});
+
+// The mock settles and restores the way the server does, one press deep.
+async function mockSettleAndUndo(page: Page) {
+  let settled = false;
+  const undone: string[] = [];
+  await page.route(/\/v1\/notices(\?.*)?$/, (route) =>
+    route.fulfill({
+      json: {
+        items: CENTRE_NOTICES.map((row) =>
+          settled && row.counted
+            ? { ...row, counted: false, read_at: new Date(NOW).toISOString() }
+            : row,
+        ),
+        unread_count: settled ? 0 : 2,
+      },
+    }),
+  );
+  await page.route("**/v1/notices/read-all", (route) => {
+    settled = true;
+    return route.fulfill({ json: { id: "press-1", marked_read_count: 2 } });
+  });
+  await page.route("**/v1/notices/read-all/*/undo", (route) => {
+    settled = false;
+    undone.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 204 });
+  });
+  return undone;
+}
+
+async function undoFromToast(page: Page, frame: string) {
+  const undone = await mockSettleAndUndo(page);
+  await openCentre(page);
+  await page.locator(".notifbell-markall").click();
+
+  const toast = page.locator(".toast-region").getByRole("status");
+  await expect(toast).toContainText("2 als gelesen markiert");
+  await expect(
+    page.getByRole("heading", { level: 2, name: de["notifications.centre"] }),
+  ).toBeFocused();
+  // The pointer rests on the toast, so its clock stops while axe reads it.
+  await toast.hover();
+  expect(await pageOverflow(page)).toEqual([]);
+  await expectNoAaViolations(page, `notification centre, undo over ${frame}`);
+
+  await toast.getByRole("button", { name: de["common.undo"] }).click();
+  await expect(page.locator(".notifbell-markall")).toBeVisible();
+  await expect(page.locator(".notifrow-unread")).toHaveCount(2);
+  await expect(toast).toHaveCount(0);
+  expect(undone).toEqual(["/v1/notices/read-all/press-1/undo"]);
+}
+
+test("AC-notification-centre-3: Undo in the toast leaves the popover open at 1440px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await undoFromToast(page, "the popover");
+});
+
+test.describe("AC-notification-centre-4: undoing on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test("AC-notification-centre-4: the toast stands above the phone sheet, and Undo leaves the sheet open", async ({
+    page,
+  }) => {
+    await undoFromToast(page, "the phone sheet");
   });
 });

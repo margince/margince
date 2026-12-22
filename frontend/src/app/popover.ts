@@ -40,6 +40,11 @@ export function usePopoverDismiss(
       if (target instanceof Node && panel.current?.contains(target)) {
         return;
       }
+      // The message, not its region: a press can swap the message before this
+      // runs, and a removed one has no region above it.
+      if (target instanceof Element && target.closest(".toast")) {
+        return;
+      }
       const layer =
         target instanceof Element ? target.closest(".overlay") : null;
       if (layer && !layer.contains(panel.current)) {

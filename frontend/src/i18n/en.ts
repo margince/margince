@@ -12826,6 +12826,10 @@ export const en = {
   "notifications.action.review": "Review request",
   "notifications.action.systemHealth": "Open System health",
   "notifications.markAllFailed": "Nothing was marked read",
+  "notifications.markedRead_one": "{count} marked read",
+  "notifications.markedRead_other": "{count} marked read",
+  "notifications.undoMarkAllFailed":
+    "Undo failed. The notices are still marked read.",
   "notifications.markReadFailed": "That notice was not marked read",
   "notifications.unread": "Unread",
   "notifications.empty":

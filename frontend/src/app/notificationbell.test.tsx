@@ -60,9 +60,8 @@ function notice(
 // and `unread_count` is recomputed from what is left, which is what the badge
 // clearing depends on.
 //
-// The bulk settle answers 204 with NO BODY on purpose: the server's own count
-// also covers notices the centre never shows, so no number reaches the UI and
-// the screen re-asks instead.
+// The bulk settle's own answer is only for the toast (notificationundo.test.tsx);
+// the badge re-asks instead of trusting a number that left the server earlier.
 function backendFor(notices: readonly Notice[]) {
   let state = notices;
   const calls: string[] = [];
@@ -75,12 +74,13 @@ function backendFor(notices: readonly Notice[]) {
       }
       if (req.url.includes("/notices/read-all")) {
         calls.push("read-all");
+        const marked = state.filter((row) => row.counted).length;
         state = state.map((row) => ({
           ...row,
           read_at: row.read_at ?? "2026-09-15T10:00:00Z",
           counted: false,
         }));
-        return new Response(null, { status: 204 });
+        return jsonResponse({ id: "press-1", marked_read_count: marked });
       }
       const settled = /\/notices\/([^/]+)\/read$/.exec(req.url);
       if (settled) {

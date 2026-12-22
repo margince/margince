@@ -9,6 +9,9 @@ import {
 } from "@tanstack/react-query";
 import { api, FIRST_PAGE } from "../../api/client";
 import type { components } from "../../api/schema";
+import { undoAction, useToast } from "../../design-system/toast";
+import { formatNumber } from "../../format/format";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 import { worklistKey } from "../../lib/workkeys";
 
@@ -75,28 +78,62 @@ export function useNotifications({ enabled = true } = {}) {
 }
 
 /**
- * Settle everything this reader could see.
- *
- * The answer is 204 with NO BODY, and that is the contract doing the screen a
- * favour: the server also clears notices the centre never shows — a reader's
- * own stage-move notices among them — so its internal count is larger than
- * anything the reader was looking at. No number reaches here to be quoted at
- * them, and the screen re-asks instead of keeping its own arithmetic.
- *
- * The Worklist's notices lane counts the same rows, so it is invalidated
- * beside the centre: settling here and leaving that lane carrying the old
- * figure is one product disagreeing with itself on two screens.
+ * The reads a bulk settle or its undo moves. The Worklist's notices lane counts
+ * the same rows as the centre, so refreshing one alone makes them disagree.
  */
-export function useMarkAllNoticesRead() {
+function useRefreshNotices(): () => void {
   const queryClient = useQueryClient();
+  return () => {
+    queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+    queryClient.invalidateQueries({ queryKey: worklistKey });
+  };
+}
+
+// The server also settles notices the badge leaves out, so the toast quotes its
+// `marked_read_count`, never a sum of the rows on screen.
+export function useMarkAllNoticesRead() {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const toast = useToast();
+  const refresh = useRefreshNotices();
+  const undo = useUndoMarkAllNoticesRead();
   return useMutation({
-    mutationFn: async () => {
-      unwrap(await api.POST("/notices/read-all"));
+    mutationFn: async () => unwrap(await api.POST("/notices/read-all")),
+    onSuccess: (press) => {
+      refresh();
+      if (!press || press.marked_read_count < 1) {
+        return;
+      }
+      toast.show(
+        plural("notifications.markedRead", press.marked_read_count, {
+          count: formatNumber(press.marked_read_count, locale),
+        }),
+        { action: undoAction(t("common.undo"), () => undo.mutate(press.id)) },
+      );
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
-      queryClient.invalidateQueries({ queryKey: worklistKey });
+  });
+}
+
+function useUndoMarkAllNoticesRead() {
+  const t = useT();
+  const toast = useToast();
+  const refresh = useRefreshNotices();
+  return useMutation({
+    mutationFn: async (pressId: string) => {
+      unwrap(
+        await api.POST("/notices/read-all/{id}/undo", {
+          params: { path: { id: pressId } },
+        }),
+      );
     },
+    onSuccess: refresh,
+    // Sticky: the centre may be closed by now, so it has no other place to land.
+    onError: () =>
+      toast.show(t("notifications.undoMarkAllFailed"), {
+        tone: "danger",
+        sticky: true,
+      }),
   });
 }
 

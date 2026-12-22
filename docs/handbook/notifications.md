@@ -13,7 +13,7 @@ Choose the bell to open the center. It starts on **Unread** while something wait
 
 - Choose a notice to open what it is about. That also marks it read.
 - Choose the check beside a notice to mark it read without opening it.
-- **Mark all read**, at the foot, marks every notice read.
+- **Mark all read**, at the foot, marks every notice read. The note that follows offers **Undo** for a few seconds. It makes unread again only what that press marked.
 - **Notification settings**, the button at the top, opens this Settings page.
 
 On a phone the center fills the screen.
