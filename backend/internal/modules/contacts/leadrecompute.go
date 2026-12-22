@@ -225,7 +225,7 @@ func leadBehavioralSignals(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) ([
 		case outbound:
 			signalKind = "outbound"
 		case reply:
-			signalKind = "reply"
+			signalKind = leadReply
 		case kind == "meeting" && proves:
 			signalKind = string(proof)
 		default:

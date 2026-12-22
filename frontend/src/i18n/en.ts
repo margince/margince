@@ -6815,7 +6815,7 @@ export const en = {
   "lead.signal.ask.buyer_evidence": "What did the buyer confirm?",
   "lead.signal.buyer_evidence.interest":
     "Commercial interest in a conversation",
-  "lead.signal.buyer_evidence.need": "A specific need we can meet",
+  "lead.signal.buyer_evidence.need": "A specific need the offer meets",
   "lead.signal.buyer_evidence.purchase":
     "Intent to buy and an agreed next step",
   "lead.factor.inbound_message": "Inbound message",

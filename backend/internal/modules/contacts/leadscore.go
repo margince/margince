@@ -13,6 +13,7 @@ import (
 )
 
 const (
+	leadReply                 = "reply"
 	leadScoreMax              = 100
 	fitDecisionMakerPoints    = 15
 	fitHighIntentSourcePoints = 20
@@ -54,14 +55,14 @@ func titleFactor(title string) ScoreFactor {
 	}
 }
 
-// Activity evidence must belong to this lead.
+// BehavioralSignal carries the source activity for the score explanation.
 type BehavioralSignal struct {
 	Kind       string
 	OccurredAt time.Time
 	ActivityID ids.ActivityID
 }
 
-// Factors reconcile to RawSum, including adjustments at band boundaries.
+// ScoreFactor includes range adjustments so the explanation adds up to RawSum.
 type ScoreFactor struct {
 	Factor            string           `json:"factor"`
 	Points            float64          `json:"points"`
@@ -105,7 +106,7 @@ func strongestActivity(signals []BehavioralSignal, now time.Time) ScoreFactor {
 			continue
 		}
 		switch signal.Kind {
-		case "reply":
+		case leadReply:
 			if incoming == nil {
 				incoming = signal
 			}
@@ -129,7 +130,7 @@ func strongestActivity(signals []BehavioralSignal, now time.Time) ScoreFactor {
 	if sent == nil {
 		return ScoreFactor{Factor: "inbound_message", Points: inboundFloor, SourceActivityIDs: []ids.ActivityID{incoming.ActivityID}}
 	}
-	return ScoreFactor{Factor: "reply", Points: exchangeFloor, SourceActivityIDs: []ids.ActivityID{incoming.ActivityID, sent.ActivityID}}
+	return ScoreFactor{Factor: leadReply, Points: exchangeFloor, SourceActivityIDs: []ids.ActivityID{incoming.ActivityID, sent.ActivityID}}
 }
 
 // ScoreLeadDetail is the preview and automatic score. The live writer
@@ -202,6 +203,7 @@ func isBuyerFactor(factor string) bool {
 	return strings.HasPrefix(factor, buyerFactorPrefix)
 }
 
+// VerifiedBuyer excludes overrides because a chosen score cannot verify intent.
 func (l HomeLead) VerifiedBuyer() bool {
 	return l.ScoreReason != nil && isBuyerFactor(*l.ScoreReason) && l.ScoreOverrideReason == nil
 }
