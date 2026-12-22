@@ -230,8 +230,8 @@ describe("a long list", () => {
   });
 });
 
-// The part of the page a select stands in can close under its open list, and
-// focus is then in the list's own box, outside that part.
+// The part of the page a select stands in can close under its open list. Focus
+// is then in the list's own box, outside that part.
 describe("a long list whose select's part of the page closed", () => {
   const OPTIONS: readonly SelectOption[] = Array.from(
     { length: FILTER_FROM },

@@ -70,8 +70,8 @@ function useHeadOpened(identity: string, pastOverview: boolean) {
 const leftOpen = (place: string | null) =>
   place === null ? undefined : foldLeftAt(place);
 
-// Null where there is no fold to remember: on Overview, and on a page held on
-// screen after the browser has moved to an entry that is not its own.
+// Null where there is no fold to remember. That is Overview, and a page held on
+// screen after the browser has moved to another entry.
 function useHeadPlace(identity: string, pastOverview: boolean): string | null {
   const entry = useHistoryEntryId();
   const onItsEntry = useHash() === useLiveHash();

@@ -88,8 +88,8 @@ function drawn(element: HTMLElement): boolean {
   );
 }
 
-/** Where focus meant for `element` lands: on it, or while it sits in a closed part,
- * on the control on screen that opens that part, if there is one. */
+/** Where focus meant for `element` lands. While it sits in a closed part, that is
+ * the control on screen that opens the part, if there is one. */
 export function focusableStandIn(element: HTMLElement): HTMLElement {
   if (!inClosedPart(element)) {
     return element;

@@ -371,8 +371,8 @@ it("leaves Tab off the toast to the browser when no stop follows the trigger", a
   expect(document.activeElement).toBe(putDown);
 });
 
-// The panel and the part its trigger stands in can both close while the reader
-// is on the toast, so neither is there to go back to.
+// The panel can close while the reader is on the toast, and so can the part its
+// trigger stands in. Neither is then there to go back to.
 it("goes back from the toast to the control that opens the trigger's closed part", async () => {
   const user = userEvent.setup();
   const pageWith = (folded: boolean) => (
