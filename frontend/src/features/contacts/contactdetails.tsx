@@ -214,7 +214,9 @@ function useSectionEdits(
   const edit = useContactEdit(view.contact);
   const employerChange = useEmployerChange(view, employer);
   const changeEmployer = proposed ? undefined : employerChange.open;
-  const tags = useTagsFlow("contact", view.contact, false, view.contact);
+  const tags = useTagsFlow("contact", view.contact, {
+    contact: view.contact,
+  });
   const reach = useSectionEdit(edit, {
     label: t("record.reach.label"),
     keys: ["emails", "phones", "social.linkedin"],

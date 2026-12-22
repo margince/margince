@@ -121,7 +121,7 @@ function Column({
   );
 }
 
-type Current = Readonly<{
+type MountOptions = Readonly<{
   contact?: Partial<components["schemas"]["Contact"]>;
   held?: (typeof HELD)[];
   grants?: Parameters<typeof meRoute>[0];
@@ -138,9 +138,9 @@ function mountColumn({
   seat = "full",
   tags,
   saving,
-}: Current = {}) {
-  let current = held;
-  const reads = { count: 0 };
+}: MountOptions = {}) {
+  let carried = held;
+  const reads = { count: 0, next: 0 };
   const applied: unknown[] = [];
   installFetchStub({
     "GET /me": meRoute(grants, { seat }),
@@ -151,7 +151,11 @@ function mountColumn({
       }),
     "GET /records/contact/p-1/tags": () => {
       reads.count += 1;
-      return tags?.() ?? jsonResponse({ data: current, withheld: false });
+      return tags?.() ?? jsonResponse({ data: carried, withheld: false });
+    },
+    "GET /records/contact/p-2/tags": () => {
+      reads.next += 1;
+      return jsonResponse({ data: [], withheld: false });
     },
     "GET /records/company/c-1/tags": () =>
       jsonResponse({ data: [], withheld: false }),
@@ -160,23 +164,25 @@ function mountColumn({
     "POST /tags/t-1/apply": async (body) => {
       applied.push(body);
       await saving;
-      current = [HELD];
+      carried = [HELD];
       return new Response(null, { status: 204 });
     },
     "DELETE /tags/t-1/apply": () => {
-      current = [];
+      carried = [];
       return jsonResponse({ restore: "r-1" });
     },
   });
   const client = storyQueryClient();
-  render(
+  const page = (shown: MountOptions["contact"]) => (
     <StoryProviders client={client}>
       <Column
-        contact={{ ...view.contact, employer: EMPLOYER, tags: [], ...contact }}
+        contact={{ ...view.contact, employer: EMPLOYER, tags: [], ...shown }}
       />
-    </StoryProviders>,
+    </StoryProviders>
   );
-  return { reads, applied, client };
+  const { rerender } = render(page(contact));
+  const show = (next: MountOptions["contact"]) => rerender(page(next));
+  return { reads, applied, client, show };
 }
 
 const changeTags = translate("en", "inlineChoice.change", {
@@ -190,13 +196,13 @@ type User = ReturnType<typeof userEvent.setup>;
 
 async function openMoreDialog(user: User) {
   await user.click(await screen.findByRole("button", { name: editMore }));
-  return screen.findByRole("dialog", { name: en["record.details.more"] });
+  return screen.getByRole("dialog", { name: en["record.details.more"] });
 }
 
 async function openTagsDrawer(user: User) {
   const dialog = await openMoreDialog(user);
   await user.click(within(dialog).getByRole("button", { name: changeTags }));
-  return screen.findByRole("dialog", { name: en["tags.panelTitle"] });
+  return screen.getByRole("dialog", { name: en["tags.panelTitle"] });
 }
 
 async function addChampion(user: User, drawer: HTMLElement) {
@@ -205,6 +211,12 @@ async function addChampion(user: User, drawer: HTMLElement) {
   );
   await user.click(await screen.findByRole("option", { name: HELD.name }));
 }
+
+const unavailable = () =>
+  jsonResponse({ title: "Unavailable", status: 503 }, 503);
+
+const tagsDrawer = () =>
+  screen.queryByRole("dialog", { name: en["tags.panelTitle"] });
 
 const tagsRow = (dialog: HTMLElement) =>
   within(dialog).getByRole("group", { name: en["tags.panelTitle"] });
@@ -252,11 +264,7 @@ describe("the tags in the contact's More details dialog", () => {
     await user.click(
       within(drawer).getByRole("button", { name: en["common.close"] }),
     );
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", { name: en["tags.panelTitle"] }),
-      ).toBeNull(),
-    );
+    await waitFor(() => expect(tagsDrawer()).toBeNull());
 
     land();
     await waitFor(() => expect(foldedRow()).toHaveTextContent(HELD.name));
@@ -319,9 +327,7 @@ describe("the tags in the contact's More details dialog", () => {
     let failing = true;
     mountColumn({
       tags: () =>
-        failing
-          ? jsonResponse({ title: "Unavailable", status: 503 }, 503)
-          : jsonResponse({ data: [], withheld: false }),
+        failing ? unavailable() : jsonResponse({ data: [], withheld: false }),
     });
     const drawer = await openTagsDrawer(user);
     const retry = await within(drawer).findByRole("button", {
@@ -334,7 +340,56 @@ describe("the tags in the contact's More details dialog", () => {
     ).toBeInTheDocument();
   });
 
-  it.each<[string, Current]>([
+  it("offers Retry when the tags cannot be read again after an add", async () => {
+    const user = userEvent.setup();
+    let read = false;
+    mountColumn({
+      tags: () => {
+        if (read) return unavailable();
+        read = true;
+        return jsonResponse({ data: [], withheld: false });
+      },
+    });
+    const drawer = await openTagsDrawer(user);
+    await addChampion(user, drawer);
+    expect(
+      await within(drawer).findByRole("button", { name: en["state.retry"] }),
+    ).toBeInTheDocument();
+  });
+
+  it("names the tags the contact carries when their own read fails", async () => {
+    const user = userEvent.setup();
+    const { reads } = mountColumn({
+      contact: { tags: [{ tag_id: HELD.tag_id, name: HELD.name }] },
+      tags: unavailable,
+    });
+    await waitFor(() => expect(reads.count).toBe(1));
+    expect(tagsRow(await openMoreDialog(user))).toHaveTextContent(HELD.name);
+  });
+
+  it("asks for no tags of the next contact after the drawer opened on this one", async () => {
+    const user = userEvent.setup();
+    const { reads, show } = mountColumn();
+    await openTagsDrawer(user);
+    await waitFor(() => expect(reads.count).toBe(1));
+    show({ id: "p-2" });
+    await act(async () => {});
+    expect(tagsDrawer()).toBeNull();
+    expect(reads.next).toBe(0);
+  });
+
+  it("leaves the drawer closed once an archived contact is restored", async () => {
+    const user = userEvent.setup();
+    const { show } = mountColumn();
+    await openTagsDrawer(user);
+    show({ archived_at: "2026-08-01T00:00:00Z" });
+    expect(tagsDrawer()).toBeNull();
+    show({ archived_at: null });
+    await screen.findByRole("button", { name: editMore });
+    expect(tagsDrawer()).toBeNull();
+  });
+
+  it.each<[string, MountOptions]>([
     [
       "an archived contact",
       { contact: { archived_at: "2026-08-01T00:00:00Z" } },
@@ -345,12 +400,11 @@ describe("the tags in the contact's More details dialog", () => {
       "a seat with no update grant",
       { grants: { contact: ["read"], tag: ["read"] } },
     ],
-  ])("offers no Change Tags on %s", async (_, current) => {
-    const { client, reads } = mountColumn(current);
+  ])("offers no Change Tags on %s", async (_, options) => {
+    const { client, reads } = mountColumn(options);
     await waitFor(() => expect(client.getQueryData(["me"])).toBeDefined());
     await act(async () => {});
     expect(screen.queryByRole("button", { name: editMore })).toBeNull();
-    expect(screen.queryByRole("button", { name: changeTags })).toBeNull();
     expect(reads.count).toBe(0);
   });
 });

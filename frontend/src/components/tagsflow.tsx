@@ -62,13 +62,16 @@ export function useTagsRow(
 /**
  * The Tags row of a section's dialog, which opens the tags' own editor. No
  * flow for a reader who may not change the record, or one held read-only.
- * With `contact`, the row reads its tags and only the editor asks for them.
+ * With `contact`, the row shows the tags it carries and only the editor
+ * fetches; its employer gets the offer.
  */
 export function useTagsFlow(
   entityType: TaggableType,
   record: TaggedRecord,
-  readOnly = false,
-  contact?: ContactOnPage,
+  {
+    readOnly = false,
+    contact,
+  }: Readonly<{ readOnly?: boolean; contact?: ContactOnPage }> = {},
 ): Readonly<{ flow: SectionFlow | undefined; element: ReactNode }> {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -77,8 +80,10 @@ export function useTagsFlow(
   const archived = Boolean(record.archived_at);
   const asks = !contact || openedFor === record.id;
   const tags = useRecordTags(entityType, record.id, !archived && asks);
-  const mayTag = useCanWriteRecord(entityType, record) && !archived;
-  if (!mayTag || readOnly) {
+  const mayWrite = useCanWriteRecord(entityType, record);
+  const mayTag = mayWrite && !archived && !readOnly;
+  if (open && (!mayTag || openedFor !== record.id)) setOpen(false);
+  if (!mayTag) {
     return { flow: undefined, element: null };
   }
   const reading = tags.data?.withheld
@@ -97,12 +102,13 @@ export function useTagsFlow(
     },
     element: (
       <TagsDrawer
+        key={record.id}
         entityType={entityType}
         entityID={record.id}
         employer={contact?.employer}
         open={open}
         onClose={() => setOpen(false)}
-        onRetry={tags.isLoadingError ? () => void tags.refetch() : undefined}
+        onRetry={tags.isError ? () => void tags.refetch() : undefined}
       />
     ),
   };
@@ -122,7 +128,7 @@ function TagsDrawer({
   employer?: ContactOnPage["employer"];
   open: boolean;
   onClose: () => void;
-  /** Given once the tags' first read failed; the panel draws nothing then. */
+  /** Given while the last read of the tags failed; the panel draws nothing then. */
   onRetry?: () => void;
 }>) {
   const t = useT();

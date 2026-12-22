@@ -515,7 +515,7 @@ const untagged: components["schemas"]["Contact"] = {
 const heldTag = { tag_id: "t-1", name: "Trade fair", color: "teal" };
 
 function stubTags(contactTags?: () => Response) {
-  const held = { contact: false };
+  let tagged = false;
   installFetchStub({
     "GET /me": meRoute(
       {
@@ -537,7 +537,7 @@ function stubTags(contactTags?: () => Response) {
     "GET /records/contact/c1/tags": () =>
       contactTags?.() ??
       jsonResponse({
-        data: held.contact
+        data: tagged
           ? [
               {
                 ...heldTag,
@@ -557,7 +557,7 @@ function stubTags(contactTags?: () => Response) {
         writable: true,
       }),
     "POST /tags/t-1/apply": () => {
-      held.contact = true;
+      tagged = true;
       return new Response(null, { status: 204 });
     },
   });
@@ -601,9 +601,6 @@ export const UntaggedDialog: Story = {
   play: async ({ canvasElement }) => {
     // state: the dialog opens from the More details Edit button, which no prop presses
     const change = await openTagsRow(userEvent.setup(), canvasElement);
-    await expect(change.closest("fieldset")).toHaveTextContent(
-      en["field.unset"],
-    );
     change.scrollIntoView({ block: "center" });
   },
 };

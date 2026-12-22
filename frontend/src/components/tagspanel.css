@@ -19,7 +19,8 @@
   max-inline-size: 100%;
 }
 
-/* Over the cross at rest, so a tap on the word never meets a hidden cross. */
+/* Over the hidden cross, so a press on the word opens the tag until a hover
+   shows the cross. */
 .tagspanel-open {
   position: relative;
   z-index: 1;
@@ -62,9 +63,9 @@
 .tagspanel-remove:focus-visible {
   outline: var(--focus-ring);
 }
-/* A mouse meets the cross over the end of its own word, hidden until the pill
-   is hovered or holds focus. Elsewhere it always shows and needs its own room. */
-@media (hover: hover) and (pointer: fine) {
+/* A mouse meets the cross over the end of its own word, hidden until the pill is
+   hovered or holds focus. With any touch it always shows and needs its own room. */
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
   /* A word shorter than its cross still keeps a control's width to press. */
   .tagspanel-combo:has(.tagspanel-remove) {
     min-inline-size: calc(var(--controlHeight) + var(--space-6));
@@ -82,7 +83,7 @@
     /* Opaque, because the chip's own tint lets the letters show through. */
     background: linear-gradient(var(--bgChip), var(--bgChip)) var(--ground);
   }
-  .tagspanel-remove:hover svg {
+  .tagspanel-remove:hover:where(:not(:disabled, [aria-disabled="true"])) svg {
     background: none;
   }
   .tagspanel-combo:hover .tagspanel-remove,
