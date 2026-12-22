@@ -166,7 +166,7 @@ func TestHomeDoesNotUseARefusedRecordAsEvidence(t *testing.T) {
 			t.Fatalf("unexpected model input: %s %v", messages, err)
 		}
 		saved, err := review.Accept(res.Final)
-		if err != nil || saved.UsedTools || len(saved.Reads) != 0 {
+		if err != nil || saved.UsedTools || len(saved.Reads) != 0 || saved.Partial != (surface.errs != nil) {
 			t.Fatalf("refused read left a dependency: %+v %v", saved.Reads, err)
 		}
 	}

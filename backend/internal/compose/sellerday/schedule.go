@@ -111,7 +111,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 	if trigger == "" && stamp.readable() {
 		return nil
 	}
-	restored, err := s.revalidate(runCtx, stamp, day, ref(day.local), trigger != "")
+	restored, err := s.revalidate(runCtx, stamp, day, ref, trigger != "")
 	if errors.Is(err, apperrors.ErrConflict) {
 		return nil
 	}
@@ -220,7 +220,7 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 
 // A counter can change for an unrelated seller. Verify the whole authorized
 // input before spending a slot, including when the hourly budget is exhausted.
-func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, day reviewDay, ref string, due bool) (bool, error) {
+func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, day reviewDay, ref func(time.Time) string, due bool) (bool, error) {
 	local := day.local
 	// A deadline cannot make a hidden review safe, or readable advice unsafe.
 	if stamp.revision.IsZero() || (stamp.authorized() && stamp.next <= local.UnixMicro()) {
@@ -309,7 +309,7 @@ func (s Scheduler) savedReview(ctx context.Context, stamp reviewStamp, local tim
 	return candidate, nil
 }
 
-func (s Scheduler) restore(ctx context.Context, stamp reviewStamp, day reviewDay, ref string, candidate publication, fresh bool) error {
+func (s Scheduler) restore(ctx context.Context, stamp reviewStamp, day reviewDay, ref func(time.Time) string, candidate publication, fresh bool) error {
 	local := day.local
 	return s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		// A click during verification must win. Moving the saved deadline
@@ -317,10 +317,11 @@ func (s Scheduler) restore(ctx context.Context, stamp reviewStamp, day reviewDay
 		if err := lockReviewSeat(ctx, tx, stamp.reader); err != nil {
 			return err
 		}
-		if err := day.loadSlots(ctx, tx, ref); err != nil {
+		window, err := day.window(ctx, tx, ref, stamp)
+		if err != nil {
 			return err
 		}
-		if day.busy {
+		if window.busy {
 			return apperrors.ErrConflict
 		}
 		if candidate.Access == stamp.access {

@@ -113,9 +113,9 @@ func (d reviewDay) canRecover(stamp reviewStamp) bool {
 
 // Only an available slot can bypass the evidence memo. The locked reservation
 // checks the ledger again because a click may spend that slot during verification.
-func (d reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp reviewStamp, ref func(time.Time) string) (string, error) {
+func (d *reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp reviewStamp, ref func(time.Time) string) (string, error) {
 	trigger := d.automatic(stamp)
-	if d.busy || (trigger == "" && (stamp.readable() || d.lastSucceeded || d.latest == d.retry)) {
+	if d.busy || (trigger == "" && stamp.readable()) {
 		return "", nil
 	}
 	window, err := d.window(ctx, tx, ref, stamp)
@@ -123,6 +123,7 @@ func (d reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp review
 		return "", err
 	}
 	if window.busy {
+		d.busy = true
 		return "", nil
 	}
 	if window.wait > 0 {

@@ -404,6 +404,12 @@ func (r *Review) Check(ctx context.Context) error {
 	return r.input.Check(ctx)
 }
 
+// A temporary failure must not freeze an incomplete answer into later reviews.
+func (r *Review) ReadFailed() {
+	r.input.Partial = true
+	clear(r.leadEvidence)
+}
+
 // Observation extends the alias set without sending raw identifiers.
 func (r *Review) Observation(args, raw json.RawMessage) string {
 	var request struct {

@@ -117,8 +117,10 @@ func checkNextSlot(t *testing.T, re *runnerEnv, at, want time.Time) {
 
 func TestHomeReviewReplacesASupersededLastSlotOnlyOnce(t *testing.T) {
 	t.Parallel()
-	for _, again := range []bool{false, true} {
-		t.Run(map[bool]string{false: "recovered", true: "second conflict"}[again], func(t *testing.T) {
+	for _, scenario := range []string{"recovered", "second conflict", "westward zone change"} {
+		t.Run(scenario, func(t *testing.T) {
+			again := scenario == "second conflict"
+			travel := scenario == "westward zone change"
 			re := setupRunner(t)
 			deal, first := spendReviewSlots(t, re, true)
 			at := first.Add(16 * time.Hour)
@@ -128,6 +130,9 @@ func TestHomeReviewReplacesASupersededLastSlotOnlyOnce(t *testing.T) {
 				write(`UPDATE deal SET name=@name WHERE id=@id`, pgx.NamedArgs{"name": name, "id": deal})
 			}
 			change("First edit")
+			if travel {
+				setReviewZone(t, re, "Pacific/Kiritimati")
+			}
 			scheduler := sellerday.Scheduler{DB: compose.InstallationDB(re.pool)}
 			seller := re.asRep(re.sessionUser(t))
 			if err := scheduler.Refresh(seller, at); err != nil {
@@ -157,6 +162,9 @@ func TestHomeReviewReplacesASupersededLastSlotOnlyOnce(t *testing.T) {
 				}
 			}
 			tick(racing, 0)
+			if travel {
+				setReviewZone(t, re, "Asia/Kolkata")
+			}
 			checkAdvice(t, re, at, hiddenAdvice, 2)
 			checkNextSlot(t, re, at, at.Add(10*time.Minute))
 			if _, limited := errors.AsType[*sellerday.RefreshLimit](scheduler.Refresh(seller, at.Add(9*time.Minute))); !limited {
@@ -171,7 +179,11 @@ func TestHomeReviewReplacesASupersededLastSlotOnlyOnce(t *testing.T) {
 			}
 			tick(re.svc, 10*time.Minute)
 			checkAdvice(t, re, at.Add(10*time.Minute), want, 3)
+			setReviewZone(t, re, "Pacific/Pago_Pago")
 			tick(re.svc, 20*time.Minute)
+			if !again {
+				want = lastAdvice
+			}
 			checkAdvice(t, re, at.Add(20*time.Minute), want, 3)
 			var count int
 			if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM runner_job WHERE agent_spec='home_review'`).Scan(&count); err != nil || count != 13 {
