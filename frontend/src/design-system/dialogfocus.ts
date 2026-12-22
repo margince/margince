@@ -125,8 +125,8 @@ function keepTabInside(event: KeyboardEvent, dialog: HTMLElement) {
   next?.focus();
 }
 
-// The box and a title that only a script focuses sit before the first stop, so
-// Shift+Tab from either leaves the dialog as it does from the stop itself.
+// The box and a title that only a script focuses sit before the first stop.
+// Shift+Tab from either would leave the dialog.
 function atOrBefore(
   active: Element | null,
   stop: HTMLElement | undefined,

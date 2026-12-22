@@ -168,14 +168,11 @@ type BulkSettle struct {
 // MarkAllRead settles every unread notice the calling contact holds. It answers
 // the settle's id, for UndoMarkAllRead, and how many notices the badge counted.
 //
-// That count and the number of rows settled differ. The statement settles
-// everything — self-made stage moves and muted classes
-// included — because both are hidden from the badge, so leaving them unread
-// would strand rows in the partial unread index that no act of the reader's
-// could ever clear. The ANSWER counts the lines the reader's BADGE was
-// carrying, because a figure a reader is ever shown may not exceed the one it
-// replaces: "3 notifications marked read" over a badge that read two is a lie
-// to them. The ledger entry keeps the true figure.
+// That count and the number of rows settled differ. Self-made stage moves and
+// muted classes are hidden from the badge and settled too. Left unread, they
+// would stay in the partial unread index, and no act of the reader's could clear
+// them. A figure shown to a reader may not exceed the badge it replaces. The
+// ledger entry keeps the true figure.
 //
 // ONE ledger entry, and no announcement. A seat clearing a month of notices is
 // one act by one contact, and the per-notice alternative puts a hundred

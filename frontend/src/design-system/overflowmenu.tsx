@@ -292,8 +292,8 @@ export function OverflowMenu({
       if (!(event.target instanceof Node)) {
         return;
       }
-      // A toast, a dialog or a panel this menu opened is portalled out of it,
-      // so every click inside it looks like a click outside the menu. Closing on
+      // A toast, a dialog or a panel this menu opened is portalled out of it. A
+      // click inside one looks like a click outside the menu. Closing on
       // those would hide the item it has to give focus back to when it closes.
       if (pressedInLayerAbove(event.target, layer, panel.current)) {
         return;

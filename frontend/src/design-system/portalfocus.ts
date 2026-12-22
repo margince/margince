@@ -14,13 +14,12 @@
 // two holes. A pointer leaving the trigger closed the panel while a control
 // inside it still held focus, so focus fell to `<body>` and the next Tab
 // started the page again from the top. And Tab out of the panel walked into
-// whatever the body happened to render next, such as the next portal, rather
-// than the control that follows the trigger on the page.
+// whatever the body rendered next, not the control that follows the trigger.
 //
 // So the rule lives once, here: for focus, the panel behaves as though it were
-// the trigger's next sibling. It is emphatically NOT a focus trap — the page
-// behind stays usable, and a reader who tabs past the panel leaves it, through
-// a toast's controls if one is up: it leaves on a timer and is last in the DOM.
+// the trigger's next sibling. It is no focus trap: a reader who tabs past the
+// panel leaves it. A toast's controls come first if one is up, because it leaves
+// on a timer and is last in the DOM.
 
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -115,9 +114,7 @@ export function usePortalPanelFocus({
   //
   // Forward off the last stop goes to a toast's controls if one is up, then to
   // whatever follows the trigger on the page. Backward off the first stop goes to
-  // the trigger itself. Every stop between them is the browser's own, untouched:
-  // this is not a trap, and a reader who keeps tabbing leaves the panel exactly
-  // as they would leave any aside.
+  // the trigger itself. Every stop between them is the browser's own.
   const onKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {
       if (event.key !== "Tab" || insideADialog(trigger.current)) {

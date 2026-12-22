@@ -53,7 +53,8 @@ import "./toast.css";
 export type ToastAction = Readonly<{
   /**
    * `undo` takes back the write the message reports: it lives `ACTION_TOAST_MS`
-   * and a newer undo replaces it. `open` leads somewhere and stays until dismissed.
+   * and a newer undo replaces it, unless it is a refusal's verb. `open` leads
+   * somewhere and stays until dismissed.
    */
   kind: "undo" | "open";
   label: string;
@@ -276,11 +277,9 @@ export function useOwnToast({ leavesWithCaller = false } = {}) {
  * is polite rather than assertive on purpose — a confirmation that interrupts
  * whatever a screen reader was saying costs more than it gives.
  *
- * Focus is never taken. The reader is mid-task and the toast is passive; what it
- * owes them instead is a way IN (it is last in the DOM, so Tab reaches it, and a
- * dialog or a portalled panel routes Tab to it) and a way OUT (Escape, while focus
- * is inside it). Its action, its Close and Escape hand focus back to where it was
- * before it entered the toast, while that is still on screen.
+ * Focus is never taken: the reader is mid-task. Tab reaches it last in the DOM,
+ * and a dialog or a portalled panel routes Tab to it. Its action, its Close and
+ * Escape hand focus back to where it was before, while that is still on screen.
  */
 export function ToastRegion() {
   const t = useT();

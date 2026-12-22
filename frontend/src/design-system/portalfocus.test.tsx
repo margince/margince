@@ -148,8 +148,7 @@ describe.each(PANELS)(
       expect(document.activeElement?.textContent).toBe("after");
     });
 
-    // A toast is timed and last in the DOM, so it stands between the panel and
-    // the rest of the page rather than after all of it.
+    // A toast is timed and last in the DOM, so it comes before the rest of the page.
     it("tabs through a toast's controls on the way, and back into the panel", async () => {
       const user = userEvent.setup();
       mount();

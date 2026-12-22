@@ -15,8 +15,8 @@ import { ToastProvider, ToastRegion, useToast } from "./toast";
 
 afterEach(cleanup);
 
-// The message waiting behind takes the pressed one's place, so the press's own
-// target has left the page by the time an outside listener may read it.
+// The message waiting behind takes the pressed one's place, so the press's
+// target may be gone before an outside listener reads it.
 function TwoToasts() {
   const toast = useToast();
   useEffect(() => {
