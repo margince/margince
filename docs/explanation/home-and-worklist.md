@@ -44,14 +44,9 @@ The snapshot sets its plan mode once; task windows share mail identities, and fo
 The app requests a read-only Home grant for eligible signed-in members by default.
 If a member says no or turns it off, the app leaves it off. This does not enable other agents.
 
-The worker has one slot at the start of each reader's local day. If the first tick falls in working hours, it uses the
-first of up to 8 working hours slots. These run at least an hour apart. A failed job consumes its slot. The worker
-checks the same counters as Home and reuses a saved review only while the evidence and access still match.
+The worker has one slot at the start of the reader's local day. A start in working hours takes the first of up to 8 slots at least an hour apart. A failed job consumes its slot. The worker checks the last 24 hours of attempts before it reads mail and deals. It checks again under lock in case a refresh took the slot.
 
-Before loading mail and deals, the worker checks the last 24 hours of attempts. If no slot is free,
-readable advice stays in place. For hidden advice, each worker remembers a failed access check for the
-rest of the hour. A change in access or a free slot lets it check again sooner. The worker checks the
-limit again under the reader’s lock because a manual refresh can take the slot during those reads.
+If no slot is free, readable advice stays. If a check on hidden advice fails, that worker waits until the next hour. A change in access, a new review or a free slot ends the wait. Home reuses advice only while the evidence and access still match.
 
 The audit keeps the order of actions and why an action left the last review. It uses row numbers and leaves out names and message text. The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. If advice names a colleague the task does not name, Home uses the task title. A task without a safe title stays in the Worklist.
 
@@ -79,9 +74,7 @@ mail still to answer and a meeting held this week are cut last. Then it drops th
 partial, never a fact marked `Obligation`, which an owed website lead is not. A colleague's work goes first, then
 leads that do not wait for us, then sent mail. A deal behind a task or an owed mail goes last.
 
-The [review loop](../../backend/internal/modules/agents/runner/home.go) saves half the output for the answer, with thinking included.
-The model may open one record on its first turn. With three turns and enough output left, it can then
-give an answer and correct it if the validator refuses it or the answer ends too soon.
+The [review loop](../../backend/internal/modules/agents/runner/home.go) saves half the output for the answer, with thinking included. The model can open one record on its first turn. With three turns and enough output left, it can then give an answer and correct it.
 A failed refresh leaves the last readable review and its time in place. The run keeps a reason without private model text.
 
 The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
