@@ -435,7 +435,7 @@ describe("the company offer in the tags drawer, accepted and not yet answered", 
     const taggingEmployer = new Promise<Response>((resolve) => {
       answer = resolve;
     });
-    const { applied } = mountColumn({ taggingEmployer });
+    const { applied, show } = mountColumn({ taggingEmployer });
     const drawer = await openTagsDrawer(user);
     await addChampion(user, drawer);
     await user.click(
@@ -451,7 +451,7 @@ describe("the company offer in the tags drawer, accepted and not yet answered", 
         entity_id: EMPLOYER.company_id,
       }),
     );
-    return { drawer, answer };
+    return { drawer, answer, show };
   }
 
   const close = (user: User, drawer: HTMLElement) =>
@@ -501,6 +501,21 @@ describe("the company offer in the tags drawer, accepted and not yet answered", 
     const { drawer, answer } = await acceptOffer(user);
     await close(user, drawer);
     await waitFor(() => expect(tagsDrawer()).toBeNull());
+
+    answer(new Response(null, { status: 204 }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      translate("en", "tags.offerCompanyDone", {
+        tag: HELD.name,
+        company: EMPLOYER.company_name,
+      }),
+    );
+  });
+
+  it("names the company it tagged when the contact's company changes first", async () => {
+    const user = userEvent.setup();
+    const { answer, show } = await acceptOffer(user);
+    show({ employer: { company_id: "c-2", company_name: "Nordwind GmbH" } });
 
     answer(new Response(null, { status: 204 }));
 

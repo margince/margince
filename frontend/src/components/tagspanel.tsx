@@ -196,7 +196,14 @@ function TagFollowOffer({
   onClose: () => void;
 }>) {
   if (entityType === "contact" && employer) {
-    return <EmployerTagOffer employer={employer} tag={tag} onClose={onClose} />;
+    return (
+      <EmployerTagOffer
+        key={employer.company_id}
+        employer={employer}
+        tag={tag}
+        onClose={onClose}
+      />
+    );
   }
   if (entityType === "company") {
     return (

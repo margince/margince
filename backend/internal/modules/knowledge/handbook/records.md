@@ -372,7 +372,7 @@ To tag a contact, company, deal or lead in Margince, open the record and its **M
 
 To see who put a tag on a record and when, point at the tag or move to it with the keyboard.
 
-Anyone can put a tag on a record; only Admin and Ops users create, rename or retire one, in **Settings → Records and fields → Tags**. If no tag matches, an Admin or Ops user gets **Create tag {name}**, also in a bulk change. It creates the tag and adds it, or makes it the tag of the bulk change. If the tag is created but not added, the picker says so, and you can pick it in the list again. If you have closed the tags by then, a message on the page says so. Others are told who can add a tag, and with lists on, a seat that may create lists also gets **Add to a Shortlist instead**.
+Anyone can put a tag on a record; only Admin and Ops users create, rename or retire one, in **Settings → Records and fields → Tags**. If no tag matches, an Admin or Ops user gets **Create tag {name}**, also in a bulk change. It creates the tag and adds it, or makes it the tag of the bulk change. If the tag is created but not added, a message says so, and you can pick it in the list again. Others are told who can add a tag, and with lists on, a seat that may create lists also gets **Add to a Shortlist instead**.
 Also called: label, add a label, categorise a record.
 
 Renaming a tag renames it everywhere, because every record shares the one tag.

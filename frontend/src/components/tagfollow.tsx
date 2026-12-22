@@ -38,7 +38,8 @@ const ROSTER_LIMIT = 200;
 /**
  * "Also tag <company>?" after a contact was tagged. Silent when the reader may
  * not change the company, when its tags are hidden from them, or when it
- * already carries the word.
+ * already carries the word. Key it by company: a pending answer otherwise
+ * reads the company of the latest render, not the one it tagged.
  */
 export function EmployerTagOffer({
   employer,
