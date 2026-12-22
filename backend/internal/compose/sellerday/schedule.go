@@ -86,7 +86,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 	runCtx := principal.WithActor(ctx, agent.Principal())
 	var stamp reviewStamp
 	var day reviewDay
-	var clearing bool
+	var trigger string
 	err = s.DB.Tx(runCtx, func(tx pgx.Tx) error {
 		var err error
 		stamp, _, err = readReviewStamp(runCtx, tx, now, false)
@@ -97,18 +97,14 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 		if err != nil {
 			return err
 		}
-		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !day.checkCleanup(stamp) {
+		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil {
 			return err
 		}
-		clearing, err = reviewCleanupActive(runCtx, tx, now)
+		trigger, err = day.availableTrigger(runCtx, tx, stamp, ref)
 		return err
 	})
 	if err != nil || day.local.IsZero() || day.busy {
 		return err
-	}
-	trigger := day.automatic(stamp)
-	if clearing {
-		trigger = ""
 	}
 	// Readable advice can wait for the next slot. Only a hidden or empty
 	// review can gain anything from reopening the portfolio between slots.

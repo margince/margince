@@ -6562,7 +6562,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tags.shortlistInstead": "Stattdessen zu einer Shortlist hinzufügen",
   "tags.manage": "Tags verwalten",
   "tags.createdNotApplied":
-    "{name} wurde erstellt, aber nicht zu diesem Datensatz hinzugefügt: {reason} Wähle es in der Liste, um es erneut hinzuzufügen.",
+    "{name} wurde erstellt, aber nicht zum Datensatz hinzugefügt: {reason} Wähle es unter „Tag hinzufügen“, um es erneut hinzuzufügen.",
   "tags.whoAdds":
     "Ein weiteres Tag nötig? Admins und Operations können es unter Einstellungen → Datensätze und Felder im Bereich Tags erstellen.",
   "tags.noMatch":
@@ -6883,10 +6883,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.assessment.prospectWhy":
     "Es gibt noch kein laufendes Gespräch. Prüfe vor einer Vorstellung, wie der Kontakt zustande kam.",
   "lead.assessment.review": "Prüfen",
-  "lead.assessment.roleWhy":
-    "Die erfasste Position ist {title}. Prüfe vor der Kontaktaufnahme, ob es eine Anfrage oder Vorstellung gab.",
-  "lead.assessment.reviewWhy":
-    "Es gibt kein bestätigtes Kaufinteresse. Prüfe die letzte Aktivität auf eine Anfrage oder einen Anlass für ein Gespräch.",
+  "lead.assessment.reviewWhy": "Noch keine Einschätzung.",
   "lead.assessment.waiting": "Antwort ausstehend",
   "lead.assessment.waitingWhy":
     "Dein Team hat die letzte Nachricht gesendet. Prüfe die Vereinbarung, bevor du nachfasst.",
@@ -6910,7 +6907,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.overrideReason": "Grund",
   "lead.shortfall.lead": "Eingaben für den Score:",
   "lead.shortfall.engagementMoves":
-    "Eine Antwort oder ein Termin hebt den Score am stärksten.",
+    "Ein Austausch oder ein Termin zeigt, dass Kontakt besteht. Halte fest, was der Lead bestätigt hat.",
   "lead.shortfall.noSource": "Keine Quelle hinterlegt.",
   "lead.shortfall.noOrigin": "Keine Herkunft hinterlegt.",
   "lead.shortfall.originPenalised": "Die Herkunft „{origin}“ senkt den Score.",
@@ -6919,8 +6916,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.factor.high_intent_source": "Herkunft mit hohem Kaufinteresse",
   "lead.factor.low_intent_source": "Herkunft mit geringem Kaufinteresse",
   "lead.shortfall.noTitle": "Kein Jobtitel hinterlegt.",
-  "lead.shortfall.titleNotSenior":
-    "„{title}“ ist kein Jobtitel einer Führungskraft, den das Modell erkennt.",
   "lead.scoreReplyUnconfirmed":
     "Der gespeicherte Wert zählt eine Antwort, für die kein Nachweis mehr vorliegt.",
   "lead.scoreNotStoredYet":
@@ -6932,7 +6927,22 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.scoreSources": "Aktivitäten: {count}",
   "lead.scoreSourcesHead": "Aktivitäten hinter diesem Faktor",
   "lead.scoreSourceNoSubject": "Kein Betreff",
+  "lead.factor.department_lead_title": "Bereichsleitung",
+  "lead.factor.manager_title": "Managementposition",
   "lead.factor.decision_maker_title": "Titel des Entscheidungstragenden",
+  "lead.signal.buyer_evidence": "Angaben des Leads",
+  "lead.signal.ask.buyer_evidence": "Was hat der Lead bestätigt?",
+  "lead.signal.buyer_evidence.interest": "Geschäftliches Interesse im Gespräch",
+  "lead.signal.buyer_evidence.need":
+    "Einen konkreten Bedarf, zu dem das Angebot passt",
+  "lead.signal.buyer_evidence.purchase":
+    "Kaufabsicht und einen vereinbarten nächsten Schritt",
+  "lead.factor.inbound_message": "Eingehende Nachricht",
+  "lead.factor.readiness_limit": "Anpassung an die belegte Stufe",
+  "lead.buyerVerification":
+    "Wähle „Bestätigt“ und beschreibe, was der Lead bestätigt hat.",
+  "lead.scoreReadiness":
+    "Nur der höchste belegte Schritt zählt. Die Eignung wirkt innerhalb der Stufe. Ab 60 Punkten sind bestätigte Angaben des Leads nötig.",
   "lead.factor.reply": "Lead hat geantwortet",
   "lead.factor.meeting_held": "Termin stattgefunden",
   "lead.factor.meeting_booked": "Termin gebucht",
@@ -18963,8 +18973,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiusage.mail.decisions": "Entscheidungsaufrufe",
   "aiusage.mail.reviews": "Prüfaufrufe",
   "aiusage.mail.cached": "Prüfungen aus dem Zwischenspeicher",
+  "aiusage.mail.answered": "Entscheidungen ohne Fehler",
   "aiusage.mail.note":
-    "Eine E-Mail kann mehrere Aufrufe auslösen. Die Prüfaufrufe enthalten auch Ergebnisse aus dem Zwischenspeicher. Die Zahlen zeigen die Nutzung. Die Genauigkeit lässt sich daraus nicht ablesen.",
+    "Eine E-Mail kann mehrere Aufrufe auslösen, auch aus dem Zwischenspeicher. Entscheidungen ohne Fehler ist der Anteil fehlerfreier Entscheidungsaufrufe, nicht ihre Genauigkeit.",
   "aiusage.decisions.note":
     "Jede Zahl zählt eine Anfrage, gleich wie viele Modelle sie erreicht hat. Bestanden heißt, die Antwort des Entscheidungsmodells galt. Bei einem Fallback hat ein Sprachmodell übernommen.",
   "aiusage.decisions.empty": "Diesen Monat keine Entscheidungsanfragen",
@@ -25182,7 +25193,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.card.askedQuote": "„{text}“",
   "lead.signal.notAsked": "Noch nicht gefragt",
   "lead.signal.setBy": "Eingetragen von",
-  "lead.scoreHalves": "Aktivitätspunkte halbieren sich alle 14 Tage",
   "lead.dims.fit": "Passung",
   "lead.dims.engagement": "Engagement",
   "lead.dims.notRead": "Nicht gelesen",
@@ -27719,13 +27729,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.amount.masked": "Betrag verborgen",
   "home.row.new": "Neu",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.open_one": "{count} offener Lead auf der Startseite",
+  "home.leads.open_other": "{count} offene Leads auf der Startseite",
   "home.leads.dormant_one": "{count} ruhender Lead",
   "home.leads.dormant_other": "{count} ruhende Leads",
   "home.leads.title": "Leads",
-  "home.leads.later_one": "{count} weiterer Lead, nächster fällig {when}",
-  "home.leads.later_other": "{count} weitere Leads, nächster fällig {when}",
-  "home.leads.laterUndated_one": "{count} weiterer Lead, nichts fällig",
-  "home.leads.laterUndated_other": "{count} weitere Leads, nichts fällig",
+  "home.leads.later_one": "{count} Lead, nächster fällig {when}",
+  "home.leads.later_other": "{count} Leads, nächster fällig {when}",
+  "home.leads.laterUndated_one": "{count} Lead, nichts fällig",
+  "home.leads.laterUndated_other": "{count} Leads, nichts fällig",
   "home.lead.left": "noch {span}",
   "home.lead.overdue": "{span} überfällig",
   "home.lead.unassigned": "Nicht zugewiesen",

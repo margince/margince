@@ -36,12 +36,19 @@ type ownerMailCase struct {
 	expected string
 }
 
+// mailRoleUnknown is the role capture stores when no seat address places the
+// reader on the message.
+const mailRoleUnknown = "unknown"
+
 // ownerMailFixture is a message as capture stores it. The defaults describe a
 // verified human writing straight to the reader with no files.
 type ownerMailFixture struct {
 	Subject, Body         string
 	Direction, Sender     string
 	Bulk, Calendar, Files bool
+	// Recorded is the direction the stored record claims where the provider's
+	// sent flag disagrees, and Role "unknown" a reader capture could not place.
+	Recorded, Role string
 }
 
 func (m ownerMailFixture) source() (activities.MailSource, error) {
@@ -60,6 +67,24 @@ func (m ownerMailFixture) source() (activities.MailSource, error) {
 	default:
 		return activities.MailSource{}, errors.New("sender is human or machine")
 	}
+	recorded := ownerInbound
+	if outbound {
+		recorded = ownerOutbound
+	}
+	switch m.Recorded {
+	case "":
+	case ownerInbound, ownerOutbound:
+		recorded = m.Recorded
+	default:
+		return activities.MailSource{}, errors.New("recorded is inbound or outbound")
+	}
+	switch m.Role {
+	case "":
+	case mailRoleUnknown:
+		role = mailRoleUnknown
+	default:
+		return activities.MailSource{}, errors.New("role is unknown or left out")
+	}
 	documents := mailNoFiles
 	if m.Files {
 		documents = "unread"
@@ -68,10 +93,7 @@ func (m ownerMailFixture) source() (activities.MailSource, error) {
 		Activity: "fixture", Seat: "reader", SourceRevision: "1", ParticipantRevision: "1", OwnerRevision: "1",
 		At: time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC), Subject: m.Subject, Body: m.Body,
 		BodyState: "complete", DocumentState: documents, Origin: origin,
-		Delivery: activities.MailDelivery{Direction: ownerInbound, Authenticated: true, Original: true, Calendar: m.Calendar, List: m.Bulk},
-	}
-	if outbound {
-		s.Delivery.Direction, s.Delivery.Sent = ownerOutbound, true
+		Delivery: activities.MailDelivery{Direction: recorded, Sent: outbound, Authenticated: true, Original: true, Calendar: m.Calendar, List: m.Bulk},
 	}
 	s.Role.Role, s.Role.Since = role, s.At
 	return s, nil

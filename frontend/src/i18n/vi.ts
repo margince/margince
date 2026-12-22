@@ -6372,7 +6372,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tags.shortlistInstead": "Thay vào đó, thêm vào danh sách chọn tay",
   "tags.manage": "Quản lý thẻ",
   "tags.createdNotApplied":
-    "Đã tạo {name} nhưng chưa thêm vào bản ghi này: {reason} Chọn thẻ trong danh sách để thêm lại.",
+    "Đã tạo {name} nhưng chưa thêm vào bản ghi: {reason} Chọn thẻ trong “Thêm thẻ” để thêm lại.",
   "tags.whoAdds":
     "Cần thêm thẻ? Quản trị viên hoặc thành viên Vận hành có thể thêm trong Cài đặt → Bản ghi và trường, phần Thẻ.",
   "tags.noMatch":
@@ -6687,10 +6687,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.assessment.prospectWhy":
     "Chưa có cuộc trao đổi nào đang diễn ra. Hãy xem nguồn của lead trước khi giới thiệu.",
   "lead.assessment.review": "Cần xem lại",
-  "lead.assessment.roleWhy":
-    "Chức danh đã ghi là {title}. Trước khi liên hệ, hãy xem cuộc trao đổi có yêu cầu hay lời giới thiệu nào không.",
-  "lead.assessment.reviewWhy":
-    "Chưa có xác nhận về nhu cầu mua. Hãy xem hoạt động gần nhất để tìm yêu cầu hoặc lý do liên hệ lại.",
+  "lead.assessment.reviewWhy": "Chưa có đánh giá.",
   "lead.assessment.waiting": "Đang chờ trả lời",
   "lead.assessment.waitingWhy":
     "Nhóm của bạn đã gửi tin nhắn gần nhất. Hãy xem lại thỏa thuận trước khi liên hệ tiếp.",
@@ -6713,7 +6710,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.overrideReason": "Lý do",
   "lead.shortfall.lead": "Dữ liệu tính điểm:",
   "lead.shortfall.engagementMoves":
-    "Thư trả lời hoặc cuộc họp làm tăng điểm nhiều nhất.",
+    "Trao đổi hoặc họp cho thấy có tương tác. Hãy ghi lại điều bên mua đã xác nhận.",
   "lead.shortfall.noSource": "Chưa ghi nhận nguồn.",
   "lead.shortfall.noOrigin": "Chưa ghi nhận nguồn gốc.",
   "lead.shortfall.originPenalised": "Nguồn gốc “{origin}” làm giảm điểm.",
@@ -6722,8 +6719,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.factor.high_intent_source": "Nguồn gốc có ý định cao",
   "lead.factor.low_intent_source": "Nguồn gốc có ý định thấp",
   "lead.shortfall.noTitle": "Chưa ghi nhận chức danh.",
-  "lead.shortfall.titleNotSenior":
-    "“{title}” không phải chức danh cấp cao mà mô hình nhận ra.",
   "lead.scoreReplyUnconfirmed":
     "Điểm đã lưu tính cả một phản hồi chưa được xác nhận.",
   "lead.scoreNotStoredYet":
@@ -6735,7 +6730,23 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.scoreSources": "{count} hoạt động",
   "lead.scoreSourcesHead": "Hoạt động phía sau yếu tố này",
   "lead.scoreSourceNoSubject": "Không có tiêu đề",
+  "lead.factor.department_lead_title": "Trưởng bộ phận",
+  "lead.factor.manager_title": "Quản lý",
   "lead.factor.decision_maker_title": "Chức danh có quyền quyết định",
+  "lead.signal.buyer_evidence": "Bằng chứng từ bên mua",
+  "lead.signal.ask.buyer_evidence": "Bên mua đã xác nhận điều gì?",
+  "lead.signal.buyer_evidence.interest":
+    "Quan tâm đến việc mua hàng khi trao đổi",
+  "lead.signal.buyer_evidence.need":
+    "Nhu cầu cụ thể phù hợp với sản phẩm hoặc dịch vụ",
+  "lead.signal.buyer_evidence.purchase":
+    "Ý định mua và bước tiếp theo đã thống nhất",
+  "lead.factor.inbound_message": "Tin nhắn đến",
+  "lead.factor.readiness_limit": "Điều chỉnh theo mức có bằng chứng",
+  "lead.buyerVerification":
+    "Chọn bằng chứng đã xác minh và mô tả điều bên mua xác nhận.",
+  "lead.scoreReadiness":
+    "Chỉ tính mốc cao nhất. Độ phù hợp điều chỉnh điểm trong từng mức. Từ 60 điểm cần bằng chứng đã xác minh từ bên mua.",
   "lead.factor.reply": "Lead đã trả lời",
   "lead.factor.meeting_held": "Đã họp",
   "lead.factor.meeting_booked": "Đã đặt cuộc họp",
@@ -18427,8 +18438,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiusage.mail.decisions": "Lượt gọi mô hình quyết định",
   "aiusage.mail.reviews": "Lượt gọi để kiểm tra lại",
   "aiusage.mail.cached": "Lượt dùng kết quả đã lưu",
+  "aiusage.mail.answered": "Quyết định không lỗi",
   "aiusage.mail.note":
-    "Một email có thể cần nhiều lượt gọi mô hình. Số lượt kiểm tra lại bao gồm cả những lần dùng kết quả đã lưu. Các số liệu này cho biết mức sử dụng, không phản ánh độ chính xác.",
+    "Một email có thể cần nhiều lượt gọi, kể cả kết quả đã lưu. Quyết định không lỗi là tỷ lệ lượt gọi quyết định không gặp lỗi, không phản ánh độ chính xác.",
   "aiusage.decisions.note":
     "Mỗi con số tính một yêu cầu, dù yêu cầu đó đến bao nhiêu mô hình. Đạt nghĩa là câu trả lời của mô hình quyết định được giữ nguyên; chuyển tiếp nghĩa là yêu cầu đã chuyển sang một mô hình ngôn ngữ.",
   "aiusage.decisions.empty": "Tháng này chưa có yêu cầu quyết định nào",
@@ -24507,7 +24519,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.card.askedQuote": "“{text}”",
   "lead.signal.notAsked": "Chưa hỏi",
   "lead.signal.setBy": "Người nhập:",
-  "lead.scoreHalves": "điểm hoạt động giảm một nửa sau mỗi 14 ngày",
   "lead.dims.fit": "Mức phù hợp",
   "lead.dims.engagement": "Mức tương tác",
   "lead.dims.notRead": "Chưa đọc được",
@@ -26975,13 +26986,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.amount.masked": "Số tiền bị ẩn",
   "home.row.new": "Mới",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.open_one": "{count} lead đang mở trên Trang chủ",
+  "home.leads.open_other": "{count} lead đang mở trên Trang chủ",
   "home.leads.dormant_one": "{count} lead không hoạt động",
   "home.leads.dormant_other": "{count} lead không hoạt động",
   "home.leads.title": "Lead",
-  "home.leads.later_one": "{count} lead nữa, gần nhất đến hạn {when}",
-  "home.leads.later_other": "{count} lead nữa, gần nhất đến hạn {when}",
-  "home.leads.laterUndated_one": "{count} lead nữa, chưa có hạn",
-  "home.leads.laterUndated_other": "{count} lead nữa, chưa có hạn",
+  "home.leads.later_one": "{count} lead, gần nhất đến hạn {when}",
+  "home.leads.later_other": "{count} lead, gần nhất đến hạn {when}",
+  "home.leads.laterUndated_one": "{count} lead, chưa có hạn",
+  "home.leads.laterUndated_other": "{count} lead, chưa có hạn",
   "home.lead.left": "còn {span}",
   "home.lead.overdue": "quá hạn {span}",
   "home.lead.unassigned": "Chưa phân công",

@@ -1590,7 +1590,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
 | `band` | `text` | yes | The band picked for this factor; validated per factor. |
 | `confidence` | `numeric(4,3)` |  |  |
-| `factor` | `text` | yes | One of `web_traffic`, `employees`, `budget_hint`. |
+| `factor` | `text` | yes | One of `web_traffic`, `employees`, `budget_hint`, `buyer_evidence`. |
 | `lead_id` | `uuid` | yes | Points at `lead.id`. |
 | `points` | `smallint` | yes | The band→points mapping. |
 | `reason` | `text` | yes |  |
@@ -1611,7 +1611,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 - `lead_manual_signal_band_check`: `CHECK ((length(btrim(band)) > 0))`
 - `lead_manual_signal_confidence_check`: `CHECK (((confidence IS NULL) OR ((confidence >= (0)::numeric) AND (confidence <= (1)::numeric))))`
-- `lead_manual_signal_factor_check`: `CHECK ((factor = ANY (ARRAY['web_traffic', 'employees', 'budget_hint'])))`
+- `lead_manual_signal_factor_check`: `CHECK ((factor = ANY (ARRAY['web_traffic', 'employees', 'budget_hint', 'buyer_evidence'])))`
 - `lead_manual_signal_reason_check`: `CHECK ((length(btrim(reason)) > 0))`
 - `lead_manual_signal_signal_kind_check`: `CHECK ((signal_kind = ANY (ARRAY['fact', 'assumption', 'judgement'])))`
 - `lead_manual_signal_superseded_by_check`: `CHECK (((superseded_by IS NULL) OR (length(btrim(superseded_by)) > 0)))`

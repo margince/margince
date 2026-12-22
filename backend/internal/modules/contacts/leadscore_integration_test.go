@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	openapitypes "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -536,4 +537,70 @@ func TestAnonymizingALeadRemovesItsScoreExplanation(t *testing.T) {
 	// clear these two tables would be relying on an event that never happens.
 	assertCount("lead_score_history", 2)
 	assertCount("lead_manual_signal", 1)
+}
+
+func TestBuyerEvidenceNeedsVerificationAndCanBeWithdrawn(t *testing.T) {
+	t.Parallel()
+	ctx, store := newLeadScoreEnv(t)
+	id := seedScoredLead(ctx, t, store)
+	input := SetLeadManualSignalInput{Factor: buyerEvidence, Band: "purchase", SignalKind: "assumption", Reason: "Buyer agreed to sign on Friday."}
+	if _, err := store.SetLeadManualSignal(ctx, id, input); err == nil {
+		t.Fatal("an estimate cannot establish intent")
+	}
+	input.SignalKind = "fact"
+	for _, tc := range []struct {
+		band string
+		want int
+	}{{"interest", 79}, {"need", 94}, {"purchase", 100}} {
+		input.Band = tc.band
+		if _, err := store.SetLeadManualSignal(ctx, id, input); err != nil {
+			t.Fatal(err)
+		}
+		lead, err := store.GetLead(ctx, id, storekit.LiveOnly)
+		if err != nil || lead.Score != tc.want || lead.ScoreReason == nil || *lead.ScoreReason != buyerFactorPrefix+tc.band {
+			t.Fatalf("%s: score %d reason %v error %v", tc.band, lead.Score, lead.ScoreReason, err)
+		}
+	}
+	if err := store.ClearLeadManualSignal(ctx, id, buyerEvidence); err != nil {
+		t.Fatal(err)
+	}
+	lead, err := store.GetLead(ctx, id, storekit.LiveOnly)
+	if err != nil || lead.Score != 35 {
+		t.Fatalf("after clear: score %d error %v", lead.Score, err)
+	}
+}
+
+func TestTitleEditsRescoreSalesLeadsButSkipColleagueTests(t *testing.T) {
+	t.Parallel()
+	ctx, store := newLeadScoreEnv(t)
+	const colleague = "tester@team.example"
+	for _, tc := range []struct {
+		email          string
+		score, entries int
+	}{
+		{colleague, 0, 0},
+		{"buyer@outside.example", 15, 2},
+	} {
+		lead, _, err := store.CreateLead(ctx, CreateLeadInput{
+			FullName: new("Alex Webb"), Email: &tc.email, Source: "manual", Status: "new",
+			ColleagueRule: func(_ context.Context, _ pgx.Tx, address string) (bool, error) {
+				return address == colleague, nil
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := ids.From[ids.LeadKind](ids.UUID(lead.Id))
+		edited, err := store.UpdateLead(ctx, id, UpdateLeadInput{Title: new("CEO")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var entries int
+		if err := store.db.Pool().QueryRow(ctx, `SELECT count(*) FROM lead_score_history WHERE lead_id=@lead`, pgx.NamedArgs{leadEntity: id}).Scan(&entries); err != nil {
+			t.Fatal(err)
+		}
+		if edited.Title == nil || *edited.Title != "CEO" || edited.Score != tc.score || entries != tc.entries {
+			t.Errorf("%s after title edit: score %d, history %d, want %d and %d", tc.email, edited.Score, entries, tc.score, tc.entries)
+		}
+	}
 }

@@ -107,8 +107,23 @@ func (d reviewDay) canRecover(stamp reviewStamp) bool {
 	return stamp.revision.IsZero() || ((!d.onShift || d.used >= len(d.triggers)) && !stamp.authorized())
 }
 
-func (d reviewDay) checkCleanup(stamp reviewStamp) bool {
-	return !stamp.authorized() && d.last != nil && d.automatic(stamp) != ""
+// Only an available slot can bypass the evidence memo. The locked reservation
+// checks the ledger again because a click may spend that slot during verification.
+func (d reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp reviewStamp, ref func(time.Time) string) (string, error) {
+	trigger := d.automatic(stamp)
+	if trigger == "" {
+		return "", nil
+	}
+	wait, err := d.rollingWait(ctx, tx, ref)
+	if err != nil || wait > 0 {
+		return "", err
+	}
+	if !stamp.authorized() && d.last != nil {
+		if clearing, err := reviewCleanupActive(ctx, tx, d.local); err != nil || clearing {
+			return "", err
+		}
+	}
+	return trigger, nil
 }
 
 func (d reviewDay) automatic(stamp reviewStamp) string {
@@ -230,8 +245,8 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 	})
 }
 
-// A change of zone must not refill the budget. Enumerate indexed keys only
-// when reserving a run. UTC-12 through UTC+14 can span three calendar dates.
+// A change of zone must not refill the budget. Include all calendar dates seen in
+// the last 24 hours, including moves between UTC-12 and UTC+14.
 func (d reviewDay) rollingWait(ctx context.Context, tx pgx.Tx, ref func(time.Time) string) (time.Duration, error) {
 	var keys []string
 	for delta := -3; delta <= 2; delta++ {

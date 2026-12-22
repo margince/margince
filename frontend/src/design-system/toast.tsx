@@ -133,13 +133,14 @@ export type Toast = Readonly<{
 /**
  * Two contexts rather than one, and the split is load-bearing.
  *
- * The controls never change, so a screen that only shows toasts never re-renders
- * because one appeared somewhere else. The QUEUE changes on every message, and
- * the only thing subscribed to it is the region. One context carrying both would
- * re-render every screen in the tree each time a confirmation arrived.
+ * The controls change only when a session ends, so a screen that only shows
+ * toasts never re-renders because one appeared somewhere else. The QUEUE changes
+ * on every message, and the only thing subscribed to it is the region. One context
+ * carrying both would re-render every screen each time a confirmation arrived.
  */
 const ToastControlsContext = createContext<Toast | null>(null);
 const ToastQueueContext = createContext<readonly ToastMessage[]>([]);
+const ToastSessionContext = createContext<() => void>(() => {});
 
 /**
  * The default controls are a no-op, and deliberately not a throw.
@@ -164,6 +165,14 @@ const NO_REGION: Toast = { show: () => 0, dismiss: () => {} };
 export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [queue, setQueue] = useState<readonly ToastMessage[]>([]);
   const nextId = useRef(0);
+  const [session, setSession] = useState(0);
+  const liveSession = useRef(0);
+
+  const endSession = useCallback(() => {
+    liveSession.current += 1;
+    setSession(liveSession.current);
+    setQueue([]);
+  }, []);
 
   const dismiss = useCallback((id?: ToastId) => {
     setQueue((waiting) =>
@@ -173,27 +182,35 @@ export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
     );
   }, []);
 
-  const show = useCallback((message: ReactNode, options?: ToastOptions) => {
-    const action = options?.action ?? null;
-    nextId.current += 1;
-    const arriving: ToastMessage = {
-      id: nextId.current,
-      node: message,
-      tone: options?.tone ?? "success",
-      sticky: options?.sticky ?? action?.kind === "open",
-      action,
-      replacedShown: false,
-    };
-    setQueue((waiting) => enqueue(waiting, arriving));
-    return arriving.id;
-  }, []);
+  const show = useCallback(
+    (message: ReactNode, options?: ToastOptions) => {
+      const action = options?.action ?? null;
+      nextId.current += 1;
+      const arriving: ToastMessage = {
+        id: nextId.current,
+        node: message,
+        tone: options?.tone ?? "success",
+        sticky: options?.sticky ?? action?.kind === "open",
+        action,
+        replacedShown: false,
+      };
+      // A write that outlived its session still holds that session's controls.
+      if (session === liveSession.current) {
+        setQueue((waiting) => enqueue(waiting, arriving));
+      }
+      return arriving.id;
+    },
+    [session],
+  );
 
   const controls = useMemo(() => ({ show, dismiss }), [show, dismiss]);
   return (
     <ToastControlsContext.Provider value={controls}>
-      <ToastQueueContext.Provider value={queue}>
-        {children}
-      </ToastQueueContext.Provider>
+      <ToastSessionContext.Provider value={endSession}>
+        <ToastQueueContext.Provider value={queue}>
+          {children}
+        </ToastQueueContext.Provider>
+      </ToastSessionContext.Provider>
     </ToastControlsContext.Provider>
   );
 }
@@ -231,6 +248,14 @@ function enqueue(
 /** What a screen calls to say something landed. */
 export function useToast(): Toast {
   return useContext(ToastControlsContext) ?? NO_REGION;
+}
+
+/**
+ * Clears every message, and drops any shown later through controls handed out
+ * before now. For the sign-in boundary alone: the next reader sees none of them.
+ */
+export function useEndToastSession(): () => void {
+  return useContext(ToastSessionContext);
 }
 
 /**

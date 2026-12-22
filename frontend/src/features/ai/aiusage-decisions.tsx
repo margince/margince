@@ -113,8 +113,10 @@ export function DecisionSummary({
   const t = useT();
   const { locale } = useLocale();
   const automatic = decisions?.filter((row) => row.task !== privateMail);
+  const mailDecisions = decisions?.find((row) => row.task === privateMail);
   const mail = mailCounts(usage);
-  const hasMail = mail.decisions + mail.reviews > 0;
+  const hasMail =
+    mail.decisions + mail.reviews > 0 || (mailDecisions?.asked ?? 0) > 0;
   const columns: DataTableColumn<DecisionRate>[] = [
     {
       key: "task",
@@ -184,6 +186,17 @@ export function DecisionSummary({
                 label={t("aiusage.mail.decisions")}
                 value={formatNumber(mail.decisions, locale)}
               />
+              {mailDecisions && (
+                <StatCard
+                  narrow="row"
+                  label={t("aiusage.mail.answered")}
+                  value={rate(
+                    mailDecisions.decided,
+                    mailDecisions.asked,
+                    locale,
+                  )}
+                />
+              )}
               <StatCard
                 narrow="row"
                 label={t("aiusage.mail.reviews")}
