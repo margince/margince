@@ -9,8 +9,8 @@ Counting what another tool covers, it is 79.9%. Once every pending operation ope
 
 | Counted over | Operations | Open to an agent | Parity |
 |---|---:|---:|---:|
-| Every operation in the contract | 1256 | 898 | 71.4% |
-| Operations a signed-in user reaches | 1201 | 898 | 74.7% |
+| Every operation in the contract | 1258 | 898 | 71.3% |
+| Operations a signed-in user reaches | 1203 | 898 | 74.6% |
 | Operations the web app calls for a signed-in user | 1065 | 799 | 75.0% |
 
 The last count answers the question of parity with the web app, so it leads this page. The first adds pages for visitors with no account, where no agent acts because no signed-in user does. The second adds routes where the scan found no web app call: 99 of those are open, so an agent can do them.
@@ -51,7 +51,7 @@ Each operation is in one group. Ask first is a part of Open, so leave it out of 
 | [Capture and connectors](#capture-and-connectors) | Email and calendar capture | 129 | 48 | 12 | 0 | 57 | 24 | 119 | 38.6% | 37.2% |
 | [Workspace settings a non-admin can reach](#workspace-settings-a-non-admin-can-reach) | Company settings | 89 | 69 | 5 | 0 | 13 | 7 | 76 | 82.8% | 77.5% |
 | [Admin settings](#admin-settings) | Admin settings | 167 | 118 | 33 | 0 | 48 | 1 | 159 | 72.9% | 70.6% |
-| [The user's own account and security](#the-users-own-account-and-security) | My account | 36 | 18 | 5 | 0 | 15 | 2 | 35 | 48.5% | 50.0% |
+| [The user's own account and security](#the-users-own-account-and-security) | My account | 38 | 18 | 5 | 0 | 17 | 2 | 35 | 48.5% | 47.3% |
 | [Agent governance](#agent-governance) | every passport, in no area | 29 | 8 | 0 | 0 | 20 | 1 | 29 | 27.5% | 27.5% |
 | [Operator and system](#operator-and-system) | Admin settings, held as that area | 25 | 17 | 3 | 0 | 8 | 0 | 22 | 68.1% | 68.0% |
 | [Public, with no signed-in user](#public-with-no-signed-in-user) | none: no agent acts here | 55 | 0 | 0 | 0 | 0 | 0 | 35 | n/a | n/a |
@@ -176,7 +176,7 @@ Passport area: My account.
 
 | Area | Operations | Open | Ask first | Pending | Security | Covered | Web app calls | Parity (web app) | Parity (signed-in) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Profile and preferences | 27 | 18 | 5 | 0 | 7 | 2 | 26 | 65.3% | 66.6% |
+| Profile and preferences | 29 | 18 | 5 | 0 | 9 | 2 | 26 | 65.3% | 62.0% |
 | Password, sessions and second factor | 9 | 0 | 0 | 0 | 8 | 0 | 9 | 0.0% | 0.0% |
 
 ## Agent governance

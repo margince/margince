@@ -39,7 +39,7 @@ func (r *routeCalls) DecideMail(ctx context.Context, site string, q decision.Req
 func (c *ownerMailCase) RunRoute(ctx context.Context, client aitasks.MailClient) (aitasks.RouteRun, error) {
 	calls := &routeCalls{client: client}
 	now := c.snapshot.Evidence.At.Add(time.Hour)
-	pass, rank, err := rankOwnerMail(ctx, calls, c.snapshot, ids.UUID{}, now, func() error { return nil })
+	pass, rank, err := rankOwnerMail(ctx, calls, c.snapshot, ids.UUID{}, now, func() error { return nil }, nil)
 	run := aitasks.RouteRun{DecisionCalls: calls.decisions, ReviewCalls: calls.reviews, Reviewed: calls.reviews > 0}
 	switch {
 	case errors.Is(err, ai.ErrMailUndecided), errors.Is(err, errMailAnswer):

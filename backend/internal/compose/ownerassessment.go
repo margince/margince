@@ -12,6 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/maileval"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
@@ -67,11 +68,16 @@ func (p *ownerPass) run(dispatch func(maileval.OwnerStage, maileval.OwnerStage) 
 }
 
 func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error) (mailResult, error) {
+	return runOwnerAssessmentFor(ctx, brain, s, id, now, check, nil)
+}
+
+// runOwnerAssessmentFor judges one mail under the reader's own guidance, nil for core alone.
+func runOwnerAssessmentFor(ctx context.Context, brain completer, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error, guidance *ai.Guidance) (mailResult, error) {
 	client, ok := brain.(ownerModel)
 	if !ok {
 		return uncertainMail(mailBlocked), errors.New("mail decision client unavailable")
 	}
-	pass, rank, err := rankOwnerMail(ctx, client, s, id, now, check)
+	pass, rank, err := rankOwnerMail(ctx, client, s, id, now, check, guidance)
 	if errors.Is(err, errUnsafeMail) {
 		return uncertainMail(mailAccepted), nil
 	}
@@ -83,8 +89,9 @@ func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailS
 
 // rankOwnerMail runs the stage chain: decisions first, the review model only
 // where the decisions leave the mail open. Certification grades the same chain.
-func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error) (*ownerPass, maileval.Ranking, error) {
+func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error, guidance *ai.Guidance) (*ownerPass, maileval.Ranking, error) {
 	pass := &ownerPass{input: ownerEvidence(s.Evidence), authored: s.Evidence.Authored}
+	pass.input.guidance = guidance
 	pass.input.Local.LocalWork = s.LocalAssessment(now).Work == ownerWorkLabel
 	subjects := &model.Subjects{Activities: []ids.UUID{id}}
 	rank, err := pass.run(func(stage, purpose maileval.OwnerStage) (maileval.OwnerVote, error) {

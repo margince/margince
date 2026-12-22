@@ -41682,6 +41682,66 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /me/ai-task-instructions/{task}:
+    parameters:
+      - name: task
+        in: path
+        required: true
+        description: The AI task the instructions are for. Only `mail_assessment` takes them.
+        schema: { type: string, maxLength: 80 }
+    get:
+      tags: [AI]
+      operationId: getMyAiTaskInstruction
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # an agent would write the standing rules that judge its user's mail
+      summary: Your own decision instructions for a task.
+      description: |
+        Always the CALLER's own, never anybody else's: no id names another member, and no
+        seat, admin included, reads a colleague's instructions through this API.
+
+        A member who has saved none gets empty text and no kinds, which is not an error.
+        `configuration` names what the task runs under for this member now. It is `core`
+        when nothing is added, and otherwise changes with every change of text or kinds.
+      responses:
+        '200':
+          description: The caller's instructions and the configuration they make.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAiTaskInstruction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    put:
+      tags: [AI]
+      operationId: saveMyAiTaskInstruction
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # an agent would write the standing rules that judge its user's mail
+      summary: Write or clear your own decision instructions for a task.
+      description: |
+        Applies to the caller's own mailbox only. It never changes how a colleague's copy of
+        the same mail is judged and never widens what anyone may read. The core rules, the
+        answer format and the safety rules stay fixed: the text is read as data about this
+        reader's preferences.
+
+        Empty text and no kinds clear the instructions. Each change is recorded with who
+        and when. A save that changes nothing writes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveMyAiTaskInstructionRequest' }
+      responses:
+        '200':
+          description: The instructions as stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAiTaskInstruction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /me/notification-preferences:
     get:
       tags: [Identity]
@@ -63703,6 +63763,43 @@ components:
           properties:
             expected_version: { type: integer, format: int64, minimum: 1, maximum: 9007199254740991 }
 
+    SaveMyAiTaskInstructionRequest:
+      type: object
+      additionalProperties: false
+      required: [instruction]
+      properties:
+        instruction: { type: string, maxLength: 600, description: "Short free text, at most 600 characters. Empty clears it." }
+        count_as_business:
+          type: array
+          maxItems: 14
+          items: { type: string, maxLength: 40 }
+          description: Kinds of mail this member counts as business. Omitted means none.
+        count_as_not_business:
+          type: array
+          maxItems: 14
+          items: { type: string, maxLength: 40 }
+          description: Kinds of mail this member counts as not business. A kind is on one side only.
+    MyAiTaskInstruction:
+      type: object
+      additionalProperties: false
+      required: [task, instruction, count_as_business, count_as_not_business, configuration, layers]
+      properties:
+        task: { type: string, maxLength: 80 }
+        instruction: { type: string, maxLength: 600 }
+        count_as_business: { type: array, items: { type: string, maxLength: 40 } }
+        count_as_not_business: { type: array, items: { type: string, maxLength: 40 } }
+        configuration:
+          type: string
+          maxLength: 64
+          description: |
+            The configuration the task runs under for this member. `core` with nothing added,
+            otherwise a fingerprint that changes with any change of text or kinds. A reviewed
+            re-run names it and folds it into its review version.
+        layers:
+          type: array
+          items: { type: string, maxLength: 20 }
+          description: The layers that apply, core first. A decision can show them as the reason it went this way.
+        updated_at: { type: [string, 'null'], format: date-time, description: When the member last changed it. }
     EmailSignature:
       type: object
       required: [body, html, title, phone, template_active]

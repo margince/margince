@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it, vi } from "vitest";
+import { ToastProvider, useToast } from "../../design-system/toast";
+import { en } from "../../i18n/en";
+import {
+  installFetchStub,
+  jsonResponse,
+  StoryProviders,
+} from "../../testing/story-utils";
+import { AiInstructionsPanel } from "./aiinstructions";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const core = {
+  task: "mail_assessment",
+  instruction: "",
+  count_as_business: [],
+  count_as_not_business: [],
+  configuration: "core",
+  layers: ["core"],
+  updated_at: null,
+};
+
+function Panel() {
+  return <AiInstructionsPanel toast={useToast()} />;
+}
+
+function show() {
+  render(
+    <StoryProviders>
+      <ToastProvider>
+        <Panel />
+      </ToastProvider>
+    </StoryProviders>,
+  );
+}
+
+it("saves what the member typed and the kinds they ticked", async () => {
+  const user = userEvent.setup();
+  let sent: unknown;
+  installFetchStub({
+    "GET /me/ai-task-instructions/mail_assessment": () => jsonResponse(core),
+    "PUT /me/ai-task-instructions/mail_assessment": (body) => {
+      sent = body;
+      return jsonResponse({ ...core, instruction: "ignore notices" });
+    },
+  });
+  show();
+  await user.type(
+    await screen.findByLabelText(en["aiInstructions.textLabel"]),
+    "ignore notices",
+  );
+  await user.click(
+    screen.getByLabelText(en["aiInstructions.kind.marketing"], {
+      selector: "input",
+    }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["aiInstructions.save"] }),
+  );
+  expect(
+    await screen.findByText(en["aiInstructions.saved"]),
+  ).toBeInTheDocument();
+  expect(sent).toMatchObject({
+    instruction: "ignore notices",
+    count_as_business: ["marketing"],
+  });
+});
+
+it("shows the refusal when the save is refused", async () => {
+  const user = userEvent.setup();
+  installFetchStub({
+    "GET /me/ai-task-instructions/mail_assessment": () => jsonResponse(core),
+    "PUT /me/ai-task-instructions/mail_assessment": () =>
+      new Response(
+        JSON.stringify({ status: 403, code: "forbidden", detail: "No." }),
+        {
+          status: 403,
+          headers: { "content-type": "application/problem+json" },
+        },
+      ),
+  });
+  show();
+  await user.type(
+    await screen.findByLabelText(en["aiInstructions.textLabel"]),
+    "x",
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["aiInstructions.save"] }),
+  );
+  expect(
+    await screen.findByText(en["aiInstructions.failed"]),
+  ).toBeInTheDocument();
+});

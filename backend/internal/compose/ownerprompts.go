@@ -27,7 +27,8 @@ type ownerPayload struct {
 	Subject, Direction, Role, Origin                                                 string
 	MachineSender, CalendarPart, Attachments, QuotedHistory, Excerpt, SigningRequest bool
 	Current                                                                          string
-	EarlierQuotedText                                                                string `json:",omitempty"`
+	EarlierQuotedText                                                                string       `json:",omitempty"`
+	ReaderGuidance                                                                   *ai.Guidance `json:",omitempty"`
 }
 type ownerHypothesis struct {
 	Work, Protection, Action, Topic, Kind, Clause string
@@ -109,12 +110,16 @@ type ownerInput struct {
 	Disputed bool
 	Short    ownerPayload
 	Full     ownerRichPayload
+	// guidance is the reader's own layers above core, nil for core alone.
+	guidance *ai.Guidance
 }
 
 func (x ownerInput) state(ctx context.Context, purpose maileval.OwnerStage) (json.RawMessage, error) {
-	b, report, err := ai.SendablePayload(ctx, x.Short, ai.NewSecretStripper())
+	short, full := x.Short, x.Full
+	short.ReaderGuidance, full.ReaderGuidance = x.guidance, x.guidance
+	b, report, err := ai.SendablePayload(ctx, short, ai.NewSecretStripper())
 	if purpose == maileval.ContextStage {
-		b, report, err = ai.SendablePayload(ctx, x.Full, ai.NewSecretStripper())
+		b, report, err = ai.SendablePayload(ctx, full, ai.NewSecretStripper())
 	}
 	if err != nil || report.Findings != 0 || len(b) > 13800 || unsafeOwnerState(b) {
 		return nil, errUnsafeMail
@@ -162,6 +167,9 @@ func ownerReview(ctx context.Context, x ownerInput, stage maileval.OwnerStage) (
 		h.ThinkingLevel = mailLowThinking
 	}
 
+	if x.guidance != nil && stage != maileval.PrivacyStage {
+		h.System += ai.GuidanceReviewRule
+	}
 	if stage == maileval.PrivacyStage {
 		pack := struct {
 			Subject, Current, Earlier string
@@ -224,7 +232,24 @@ func ownerShortlist(x ownerInput) []string {
 	return likely[:min(8, len(likely))]
 }
 
+// questions builds the stage's decision request and, for a reader with their own
+// guidance, marks it as data on the one question it may influence.
 func (x ownerInput) questions(ctx context.Context, stage, purpose maileval.OwnerStage) (decision.Request, []string, error) {
+	q, parts, err := x.coreQuestions(ctx, stage, purpose)
+	if err != nil || x.guidance == nil {
+		return q, parts, err
+	}
+	for key, question := range q.Questions {
+		question.Instructions += ai.GuidanceIgnoreRule
+		if key == ownerWorkLabel {
+			question.Instructions = strings.TrimSuffix(question.Instructions, ai.GuidanceIgnoreRule) + ai.GuidanceWorkRule
+		}
+		q.Questions[key] = question
+	}
+	return q, parts, nil
+}
+
+func (x ownerInput) coreQuestions(ctx context.Context, stage, purpose maileval.OwnerStage) (decision.Request, []string, error) {
 	b, err := x.state(ctx, purpose)
 	if err != nil {
 		return decision.Request{}, nil, err
