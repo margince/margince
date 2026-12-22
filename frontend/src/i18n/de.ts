@@ -8500,7 +8500,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "vcardImport.photoRefused.tooLarge":
     "Das Foto ist zu groß zum Lesen. Sende ein kleineres Foto.",
   "vcardImport.photoRefused.notReadable":
-    "Das Foto konnte nicht gelesen werden. Versuche ein schärferes Foto der Karten. Lässt sich kein Foto lesen, wende dich an einen Admin, um ein Modell einrichten zu lassen, das Bilder liest.",
+    "Das Foto konnte nicht gelesen werden. Versuche ein schärferes Foto der Karten.",
+  "vcardImport.photoRefused.formatNotCarried":
+    "Das KI-Modell kann das Format dieses Fotos nicht lesen. Speichere das Foto als JPEG und lade es dann hoch.",
   "vcardImport.photoRefused.tooManyCards":
     "Das Foto zeigt mehr als {max} Karten. Fotografiere weniger Karten auf einmal.",
   "vcardImport.photoRefused.noCards":
