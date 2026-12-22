@@ -198,6 +198,7 @@ function BusinessRow({
   const changeReaders = connected && connection.readerTeamId && onVisibility;
   const plan = connected && onPlan;
   const handling = useHandlingLine(connection.id, Boolean(plan));
+  const gap = handlingGap(connection.status, handling);
   const toggle = connected ? capture : undefined;
   const capturing = connection.captureEnabled !== false;
   const menuLabel = t("table.rowActions", { name: connection.ownerLabel });
@@ -233,8 +234,11 @@ function BusinessRow({
         facts={withHandling(readBy, handling.fact)}
         reason={progressReason([
           ...businessAccountProgressLines(connection, t, date, health),
-          ...handlingGap(connection.status, handling),
+          ...gap,
         ])}
+        notice={retryOutcome}
+        // Chats nobody handles and failed work keep the badge green.
+        attention={gap.length > 0 || onRetry !== undefined}
         action={action}
         menu={
           <MessagingRowMenu
@@ -258,9 +262,7 @@ function BusinessRow({
             onDisconnect={onDisconnect}
           />
         }
-      >
-        {retryOutcome}
-      </ProviderRow>
+      />
     </div>
   );
 }

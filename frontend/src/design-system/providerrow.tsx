@@ -57,6 +57,8 @@ export function ProviderRow({
   account,
   facts,
   reason,
+  notice,
+  attention,
   action,
   menu,
   children,
@@ -76,6 +78,16 @@ export function ProviderRow({
    * place an unreachable account explains itself; its verb is `action`.
    */
   reason?: ReactNode;
+  /**
+   * A short line that stays on the row even while it is folded, such as the
+   * result of a verb just pressed in its menu.
+   */
+  notice?: ReactNode;
+  /**
+   * Something under the row needs someone though its status reads fine, such
+   * as files that could not be filed. In ProviderRowFolds the row starts open.
+   */
+  attention?: boolean;
   /** The one visible verb: Connect, Reconnect, Set up. */
   action?: ReactNode;
   /** An OverflowMenu holding every other verb, in words. */
@@ -90,6 +102,7 @@ export function ProviderRow({
   const fold = useRowFold(
     folds,
     status?.tone,
+    attention === true,
     present(menu) && [facts, reason, children].some(present),
   );
   const head = (
@@ -113,6 +126,7 @@ export function ProviderRow({
         {account !== undefined && (
           <span className="provider-row-account">{account}</span>
         )}
+        {notice}
         {fold === undefined && <RowFacts facts={facts} reason={reason} />}
       </div>
     </>
@@ -215,7 +229,8 @@ const FoldContext = createContext<Folds | undefined>(undefined);
 /**
  * Makes each account under it one line until the reader opens it. Mark, name,
  * status, account and verbs stay on the line. The facts and whatever hangs
- * under the row fold behind a chevron. A row whose status needs someone starts open.
+ * under the row fold behind a chevron, except its notice. A row that needs
+ * someone, by its status or its `attention`, starts open.
  * `open` with a new `round` opens or closes them all (an Expand all link).
  */
 export function ProviderRowFolds({
@@ -239,6 +254,7 @@ export function ProviderRowFolds({
 function useRowFold(
   folds: Folds | undefined,
   tone: ProviderRowTone | undefined,
+  attention: boolean,
   hasFold: boolean,
 ) {
   const id = useId();
@@ -248,10 +264,10 @@ function useRowFold(
     open: false,
   });
   if (folds === undefined || tone === undefined || !hasFold) return undefined;
-  // Before any Expand all, a row whose status needs someone stands open, also
-  // when it turns that way later. After one, a row follows it until pressed.
-  const unpressed =
-    folds.round === 0 ? tone === "warning" || tone === "danger" : folds.open;
+  // Before any Expand all, a row that needs someone stands open, also when it
+  // turns that way later. After one, a row follows it until pressed.
+  const needsSomeone = attention || tone === "warning" || tone === "danger";
+  const unpressed = folds.round === 0 ? needsSomeone : folds.open;
   const open = own.round === folds.round ? own.open : unpressed;
   return {
     id,

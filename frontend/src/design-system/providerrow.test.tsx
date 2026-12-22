@@ -338,4 +338,39 @@ describe("ProviderRowFolds", () => {
       screen.getByRole("button", { name: "Hide details for Company bot" }),
     ).toBeTruthy();
   });
+
+  it("opens a green row that needs someone, and keeps its notice on the line", () => {
+    render(
+      <ProviderRowFolds round={0} open={false} label={label}>
+        <ProviderList>
+          <ProviderRow
+            mark={<ProviderMark providerKey="zalo" />}
+            name="Zalo"
+            status={{ tone: "success", label: "Receiving" }}
+            reason="2 files could not be filed."
+            attention
+            menu={<Button>More for Zalo</Button>}
+          />
+          <ProviderRow
+            mark={<ProviderMark providerKey="whatsapp" />}
+            name="Sales line"
+            status={{ tone: "success", label: "Receiving" }}
+            facts={<span>Read by Sales</span>}
+            notice={<p role="status">3 events sent again.</p>}
+            menu={<Button>More for the sales line</Button>}
+          />
+        </ProviderList>
+      </ProviderRowFolds>,
+    );
+
+    expect(screen.getByText("2 files could not be filed.")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Show details for Sales line" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Read by Sales")).not.toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "3 events sent again.",
+    );
+    expect(screen.getByRole("status")).toBeVisible();
+  });
 });
