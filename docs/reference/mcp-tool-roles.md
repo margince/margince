@@ -39,7 +39,7 @@ Each cell counts the calls in the group that ran for the role, and those a gate 
 
 | Group | Calls | admin | management | manager | ops | read_only | rep |
 |---|---:|---|---|---|---|---|---|
-| [Business operations](#business-operations) | 405 | 403✓ 2✗ | 387✓ 18✗ | 389✓ 16✗ | 375✓ 30✗ | 187✓ 218✗ | 358✓ 47✗ |
+| [Business operations](#business-operations) | 406 | 404✓ 2✗ | 388✓ 18✗ | 390✓ 16✗ | 376✓ 30✗ | 188✓ 218✗ | 359✓ 47✗ |
 | [Compliance and privacy](#compliance-and-privacy) | 49 | 49✓ 0✗ | 29✓ 20✗ | 29✓ 20✗ | 34✓ 15✗ | 11✓ 38✗ | 28✓ 21✗ |
 | [Capture and connectors](#capture-and-connectors) | 44 | 44✓ 0✗ | 38✓ 6✗ | 38✓ 6✗ | 44✓ 0✗ | 28✓ 16✗ | 37✓ 7✗ |
 | [Workspace settings a non-admin can reach](#workspace-settings-a-non-admin-can-reach) | 40 | 40✓ 0✗ | 40✓ 0✗ | 40✓ 0✗ | 40✓ 0✗ | 35✓ 5✗ | 40✓ 0✗ |
@@ -453,6 +453,7 @@ Each cell counts the calls in the group that ran for the role, and those a gate 
 | `change_attention.set_weekly_plan` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_attention.snooze_brief_item` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `change_attention.start_weekly_plan` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
+| `change_attention.undo_mark_all_notices_read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `change_attention.unpin_row` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `change_attention.unsnooze_brief_item` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `read_context.brief` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -1417,6 +1418,7 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Brief, worklist, weekly plan and notices | `change_attention.set_weekly_plan` | `set_weekly_plan_contract` | `weekly_plan.update` |
 | Brief, worklist, weekly plan and notices | `change_attention.snooze_brief_item` | `snooze_brief_item` | `activity.read` `deal.read` |
 | Brief, worklist, weekly plan and notices | `change_attention.start_weekly_plan` | `start_weekly_plan` | `weekly_plan.create` |
+| Brief, worklist, weekly plan and notices | `change_attention.undo_mark_all_notices_read` | `undo_mark_all_notices_read` |  |
 | Brief, worklist, weekly plan and notices | `change_attention.unpin_row` | `unpin_worklist_row` | `activity.read` |
 | Brief, worklist, weekly plan and notices | `change_attention.unsnooze_brief_item` | `unsnooze_brief_item` | `activity.read` `deal.read` |
 | Brief, worklist, weekly plan and notices | `read_context.brief` | `read_brief` | `activity.read` `deal.read` |

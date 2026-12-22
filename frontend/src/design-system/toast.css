@@ -61,6 +61,11 @@
   pointer-events: auto;
 }
 
+/* Without this a long sentence squeezes the mark to nothing. */
+.toast > .dot {
+  flex: none;
+}
+
 /*
  * The sentence, held apart from the verbs beside it. It wraps — a toast is
  * allowed to be two lines, and truncating a confirmation would hide the half
@@ -79,16 +84,21 @@
  * `.toast-dismiss` beside it is: this sits on the dark ink field, where
  * every one of `Button`'s fills reads as a second surface stacked on the
  * message. It keeps the underline so it is legible as a control without one.
+ * Both wear `.iconbtn` (base.css) for their box and its touch floor.
  */
 .toast-action {
   flex: none;
   margin-left: var(--space-1);
-  border: 0;
-  padding: 0;
-  background: transparent;
   color: var(--textOnAccent);
   text-decoration: underline;
-  cursor: pointer;
+}
+/* The plate stays dark under a press, so neither takes `.iconbtn`'s hover
+   or press ground. */
+.toast
+  > .toast-action:is(:hover, :active):not(:disabled, [aria-disabled="true"]),
+.toast
+  > .toast-dismiss:is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
+  background: transparent;
 }
 .toast-action:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: none;
@@ -103,34 +113,36 @@
    point, and this is only the reader's answer to having read it. It sits on the
    dark ink field like the rest of the toast, so it takes the on-accent text
    colour rather than the page's. */
-.toast-dismiss {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  /* The one control height, around a 14px mark that stays 14px: this is the
-     only way out of a sticky toast, so it has to be hittable — and it is a
-     control, which in this product is one size — while a cross drawn to the
-     size of the target would out-shout the sentence. */
-  min-inline-size: var(--controlHeight);
-  min-block-size: var(--controlHeight);
+.toast > .toast-dismiss {
   flex: none;
   margin-left: var(--space-1);
-  border: 0;
-  padding: 0;
-  background: transparent;
   color: var(--textOnAccent);
   opacity: 0.7;
-  cursor: pointer;
   transition: opacity var(--dur-state) var(--ease-out);
 }
-.toast-dismiss:hover:where(:not(:disabled, [aria-disabled="true"])) {
+/* A cross drawn to the size of the target would out-shout the sentence. */
+.toast > .toast-dismiss > svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.toast > .toast-dismiss:hover:where(:not(:disabled, [aria-disabled="true"])) {
   opacity: 1;
 }
-.toast-dismiss:focus-visible {
+.toast > .toast-dismiss:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
   border-radius: var(--r-sm);
   opacity: 1;
+}
+
+/* On a phone a verb keeps one line up to this share of the screen. A longer one
+   wraps, so it cannot squeeze the sentence away. */
+@media (max-width: 700px) {
+  .toast-action {
+    max-inline-size: 31vw;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
 }
 
 /*
