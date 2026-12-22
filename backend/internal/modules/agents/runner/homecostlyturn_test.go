@@ -5,6 +5,7 @@ package runner
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -101,5 +102,46 @@ func TestACostlyReviewerRefusedOnValidationKeepsAFinalAnswersRoom(t *testing.T) 
 	}
 	if retry := b.requests[1].MaxTokens; retry < HomeOutputFloor {
 		t.Errorf("the validation retry may write %d tokens, under the %d a final answer is reserved", retry, HomeOutputFloor)
+	}
+}
+
+func TestHomeKeepsACorrectionAfterReadingARecord(t *testing.T) {
+	t.Parallel()
+	const read = `{"tool":"read_record","args":{"record_type":"activity","id":"r1"}}`
+	const missed = `{"final":{"first":"","decisions":[]}}`
+	for _, draft := range []model.Response{
+		{Text: missed, OutputTokens: 200},
+		{Text: read, OutputTokens: 50},
+		{Text: `{"final":`, FinishReason: model.FinishReasonLength},
+	} {
+		b := &costlyBrain{replies: []model.Response{{Text: read, OutputTokens: 100}, draft, {Text: costlyFinal, OutputTokens: 200}}}
+		spec := HomeReviewSpec()
+		surface := &fakeSurface{results: map[string]json.RawMessage{"read_record": json.RawMessage(`{}`)}}
+		res, err := New(surface, b).Run(t.Context(), Job{Goal: spec.Goal, Tools: []string{"read_record"}, Home: costlyReview(t), Budget: spec.Budget})
+		if err != nil || res.Outcome != OutcomeCompleted || len(b.requests) != 3 || len(surface.calls) != 1 {
+			t.Fatalf("after %q: %v, %v, %d requests, %d reads", draft.Text, res.Outcome, err, len(b.requests), len(surface.calls))
+		}
+		for _, req := range b.requests[1:] {
+			if strings.Contains(string(req.ResponseSchema), "read_record") || req.MaxTokens < HomeOutputFloor {
+				t.Fatalf("expected final only with room for the whole review, got %d tokens and %s", req.MaxTokens, req.ResponseSchema)
+			}
+		}
+	}
+}
+
+func TestHomeReportsAnInvalidLastAnswerWithoutDisclosingIt(t *testing.T) {
+	t.Parallel()
+	for reply, cause := range map[string]string{
+		`{"customer":"private"}`:                "JSON format",
+		`{"final":{"first":"","decisions":[]}}`: "keep every personal obligation",
+	} {
+		b := &costlyBrain{replies: []model.Response{{Text: reply, OutputTokens: 30}}}
+		res := runCostly(t, b)
+		if res.Outcome != OutcomeDegraded || res.DegradeReason != reasonInvalidHomeReview || len(b.requests) != 2 {
+			t.Fatalf("unexpected result: %s %q after %d requests", res.Outcome, res.DegradeReason, len(b.requests))
+		}
+		if !strings.Contains(res.DegradeCause, cause) || strings.Contains(res.DegradeCause, "customer") || strings.Contains(string(res.Final), cause) {
+			t.Fatalf("operator cause %q, public answer %s", res.DegradeCause, res.Final)
+		}
 	}
 }
