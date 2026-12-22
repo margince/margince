@@ -27318,8 +27318,11 @@ export interface paths {
          * @description One tap for a reader who has fallen behind: every unread notice they hold is marked
          *     read, and their center comes back clear.
          *
-         *     Always the CALLER's own: there is no id by which one contact clears another's, and an
-         *     agent carrying its grantor's authority does not answer its grantor's notices for them.
+         *     Always the CALLER's own: there is no id by which one contact clears another's. An agent
+         *     clears the center of the user it acts for.
+         *
+         *     A press that settled something answers with its `id`. Send that to
+         *     `POST /notices/read-all/{id}/undo` to make the same notices unread again.
          *
          *     Idempotent, like settling one notice twice: a second tap on a center already clear moves
          *     no row and records no ledger entry for a change nobody made.
@@ -27330,6 +27333,36 @@ export interface paths {
          *     after this rather than hearing about each line.
          */
         post: operations["markAllNoticesRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notices/read-all/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `id` that `POST /notices/read-all` answered with. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make unread again the notices that one mark-all-read settled.
+         * @description Makes unread exactly what that press settled, including notices the badge does not
+         *     count. A notice read before the press, or settled again after an earlier undo, stays read.
+         *
+         *     An undone notice whose email was sent is not emailed again on its own. Like any unread
+         *     notice, it can be listed in the next daily digest.
+         *
+         *     A second undo of the same press is the same success. It moves no row and records no
+         *     ledger entry. As with the press, no event is sent for each notice.
+         */
+        post: operations["undoMarkAllNoticesRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38774,6 +38807,20 @@ export interface components {
             origin?: components["schemas"]["NoticeOrigin"];
             /** @description On an approval notice, its subject taken apart into the sentence and the field values, so a client can show the values as a list. Absent on any other notice, and on one written before the parts were kept. */
             summary_parts?: components["schemas"]["ApprovalSummaryParts"];
+        };
+        /** @description One mark-all-read that settled something. */
+        NoticesMarkedRead: {
+            /**
+             * Format: uuid
+             * @description This press. Send it to `POST /notices/read-all/{id}/undo` to undo it.
+             */
+            id: string;
+            /**
+             * @description How many of the settled notices `unread_count` was counting. The press also settles
+             *     notices the badge does not count, and the undo brings those back too, so this can be
+             *     smaller than what moved. It is 0 when only such notices were settled.
+             */
+            marked_read_count: number;
         };
         /** @description One window of the calling contact's notification center. */
         NotificationPage: {
@@ -66360,7 +66407,8 @@ export interface components {
             proposals_rejected?: number;
             /**
              * @description Changes an agent, a connector or the system made that a member of the team undid
-             *     inside the week.
+             *     inside the week. Taking back an agent's mark-all-read of a member's own notices is not
+             *     counted.
              */
             auto_change_reversals?: number;
         };
@@ -115196,7 +115244,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Settled. Clearing an already-clear center is the same success: the goal state holds. */
+            /** @description Settled. The body names this press, so it can be undone. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticesMarkedRead"];
+                };
+            };
+            /** @description The center was already clear, so nothing was settled and there is nothing to undo. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -115205,6 +115262,39 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    undoMarkAllNoticesRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `id` that `POST /notices/read-all` answered with. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Undone, or already undone. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description No such press by the acting contact (another contact's press reads as not-found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
         };
     };
     markBriefItemDismissed: {

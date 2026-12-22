@@ -285,3 +285,32 @@ func TestMailAssessmentRetainsOpenTasksWhenHistoryOverflows(t *testing.T) {
 	e.exec(t, `UPDATE capture_import SET verdict_status='held_by_owner' WHERE activity_id=@id`, pgx.NamedArgs{"id": requests[0]})
 	read(false)
 }
+
+func TestMailSnapshotUnreadImages(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	store := storeKnowing(e)
+	owner := e.chatSeat(e.rep, true, principal.SeatFull)
+	id := e.waitingFrom(t, "Call the supplier", "buyer@customer.test", e.buyer(t))
+	e.exec(t, `INSERT INTO capture_import(activity_id,user_id,posture_at_import) VALUES (@id,@user,'classified')`, pgx.NamedArgs{"id": id, "user": e.rep})
+	check := func(want bool) {
+		t.Helper()
+		s, err := store.MailSnapshot(owner, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s.Evidence.imagesOnly != want || want && !s.Evidence.PartialMail() {
+			t.Fatalf("images only %t, state %s, want images only %t", s.Evidence.imagesOnly, s.Evidence.DocumentState, want)
+		}
+	}
+	add := func(name, mime string) {
+		t.Helper()
+		e.exec(t, `INSERT INTO attachment(entity_type,entity_id,owner_activity_id,filename,content_type,storage_key,source,captured_by)
+ VALUES ('activity',@id,@id,@name,@mime,@key,'manual','human:test')`, pgx.NamedArgs{"id": id, "name": name, "mime": mime, "key": ids.NewV7().String()})
+	}
+	check(false)
+	add("logo.png", "image/png")
+	check(true)
+	add("draft.pdf", "application/pdf")
+	check(false)
+}
