@@ -1,4 +1,4 @@
-import { AuthProbeError, readSession } from "./session.read";
+import { AuthProbeError, readSession, sessionRefused } from "./session.read";
 
 export {
   AuthProbeError,
@@ -118,9 +118,7 @@ export function holdSeat(client: QueryClient): () => Promise<void> {
   const holder = client.getQueryData(sessionOptions.queryKey)?.user.id;
   return async () => {
     const reader = await readSession().catch((error: unknown) => {
-      if (error instanceof AuthProbeError && error.kind === "unauthorized") {
-        return null;
-      }
+      if (sessionRefused(error)) return null;
       throw error;
     });
     if (reader === null || reader.user.id !== holder) {
