@@ -136,7 +136,7 @@ func rankLeads(leads []contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLea
 		dropDecisions(day.review, "lead:", stale)
 	}
 
-	sortFoldedLeads(folded)
+	slices.SortStableFunc(folded, compareFoldedLeads)
 	return presentLeads(day, shown, folded, waiting, dormant), folded
 }
 
@@ -166,7 +166,7 @@ func presentLeads(day homeLeadDay, shown, folded []homeLeadEntry, waiting []cont
 	out := crmcontracts.HomeLeads{
 		Rows: make([]crmcontracts.HomeLeadRow, 0, len(shown)), Folded: homeLeadFold(folded, day.loc), Waiting: homeLeadWaiting(waiting),
 	}
-	if len(shown) == 0 && len(waiting) == 0 {
+	if len(shown) == 0 {
 		out.Prospects = reviewedProspects(folded, day.loc)
 	}
 	if dormant > 0 {
@@ -259,18 +259,29 @@ func homeLeadWaiting(waiting []contacts.HomeLead) *[]crmcontracts.HomeLeadWaitin
 	return &out
 }
 
-// ReviewLeadOrder keeps the most urgent first replies even if only part
-// of the portfolio fits. Ties go to the newest conversation.
-func ReviewLeadOrder(leads []contacts.HomeLead) []contacts.HomeLead {
+// ReviewLeadOrder gives the review's limited space to first replies and then
+// the same leads Home would show before their assessments arrive.
+func ReviewLeadOrder(leads []contacts.HomeLead, now time.Time) []contacts.HomeLead {
 	latest := func(l contacts.HomeLead) *time.Time {
 		if newestFirst(l.LastInboundAt, l.LastOutboundAt) < 0 {
 			return l.LastInboundAt
 		}
 		return l.LastOutboundAt
 	}
+	pending := func(l contacts.HomeLead) homeLeadEntry {
+		return homeLeadEntry{lead: l, preview: quietLeadPriority(l, crmcontracts.HomeDecision{}, now)}
+	}
 	out := slices.Clone(leads)
 	slices.SortStableFunc(out, func(a, b contacts.HomeLead) int {
-		return cmp.Or(firstReplyOrder(replyOrder{a.OwesReply, a.Deadline}, replyOrder{b.OwesReply, b.Deadline}), newestFirst(latest(a), latest(b)))
+		_, activeA := ReviewLead(a, now)
+		_, activeB := ReviewLead(b, now)
+		if activeA != activeB {
+			return leadRank(activeA) - leadRank(activeB)
+		}
+		if activeA {
+			return cmp.Or(firstReplyOrder(replyOrder{a.OwesReply, a.Deadline}, replyOrder{b.OwesReply, b.Deadline}), newestFirst(latest(a), latest(b)))
+		}
+		return compareFoldedLeads(pending(a), pending(b))
 	})
 	return out
 }
@@ -360,26 +371,24 @@ func quietLeadPriority(lead contacts.HomeLead, d crmcontracts.HomeDecision, now 
 	return 0
 }
 
-func sortFoldedLeads(folded []homeLeadEntry) {
-	slices.SortStableFunc(folded, func(a, b homeLeadEntry) int {
-		if a.preview != b.preview {
-			return cmp.Compare(b.preview, a.preview)
+func compareFoldedLeads(a, b homeLeadEntry) int {
+	if a.preview != b.preview {
+		return cmp.Compare(b.preview, a.preview)
+	}
+	if a.lead.SharedEmailAt != nil && b.lead.SharedEmailAt != nil && a.preview == sharedThreadPriority {
+		if c := b.lead.SharedEmailAt.Compare(*a.lead.SharedEmailAt); c != 0 {
+			return c
 		}
-		if a.lead.SharedEmailAt != nil && b.lead.SharedEmailAt != nil && a.preview == sharedThreadPriority {
-			if c := b.lead.SharedEmailAt.Compare(*a.lead.SharedEmailAt); c != 0 {
-				return c
-			}
+	}
+	if a.preview > 0 {
+		if c := cmp.Or(compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt), newestFirst(a.lead.LastInboundAt, b.lead.LastInboundAt)); c != 0 {
+			return c
 		}
-		if a.preview > 0 {
-			if c := cmp.Or(compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt), newestFirst(a.lead.LastInboundAt, b.lead.LastInboundAt)); c != 0 {
-				return c
-			}
-		}
-		return cmp.Or(leadRank(reviewedProspect(a))-leadRank(reviewedProspect(b)),
-			quietEngagement(a.decision)-quietEngagement(b.decision),
-			newestFirst(a.lead.LastActivityAt, b.lead.LastActivityAt), cmp.Compare(b.lead.Score, a.lead.Score),
-			b.lead.CreatedAt.Compare(a.lead.CreatedAt), slices.Compare(a.lead.ID[:], b.lead.ID[:]))
-	})
+	}
+	return cmp.Or(quietPriority(a)-quietPriority(b), cmp.Compare(b.lead.Score, a.lead.Score),
+		colleagueLeadRank(a.decision)-colleagueLeadRank(b.decision),
+		newestFirst(a.lead.LastActivityAt, b.lead.LastActivityAt),
+		b.lead.CreatedAt.Compare(a.lead.CreatedAt), slices.Compare(a.lead.ID[:], b.lead.ID[:]))
 }
 
 func homeLeadFold(folded []homeLeadEntry, loc *time.Location) *crmcontracts.HomeLeadsFolded {

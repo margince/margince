@@ -192,8 +192,25 @@ func (e MailEvidence) CanCiteRequest() bool {
 		!e.Delivery.List && !e.Delivery.Sent && e.Wrapper == mailAutomation && e.Authored != "" && !e.HasContext
 }
 
+// CanVerifyAct allows a standalone request when unread images may be signature logos.
+func (e MailEvidence) CanVerifyAct() bool {
+	if !e.PartialMail() {
+		return e.CanCiteRequest()
+	}
+	return e.imagesOnly && !e.businessFile && e.DocumentState == mailUnread && e.BodyState == mailComplete &&
+		!e.Excerpt && !e.Forwarded && e.Origin == OriginHuman && e.Role.Role == mailDirect &&
+		e.Delivery.originalDirectMail() &&
+		!fileReference.MatchString(e.Subject) && !fileReference.MatchString(e.Authored)
+}
+
+func (d MailDelivery) originalDirectMail() bool {
+	return d.Original && d.Authenticated && !d.Sent && !d.Calendar && !d.List && !d.Document && d.Direction == "inbound"
+}
+
+var fileReference = regexp.MustCompile(`(?i)\b(attach(?:ed|ment|ments)?|enclosed|screenshots?|images?|photos?|pictures?|anhang|anhängen?|anlagen?|anbei|bild(?:ern?)?|fotos?|(?:beigefügt|angehängt)(?:e[nmrs]?)?)\b|đính kèm|hình ảnh`)
+
 func (w MailWorkWindow) canReview(e MailEvidence) bool {
 	return w.OwnerVisible && w.LifecycleKnown && e.Digest != "" && e.Digest == w.Digest &&
 		w.Admission.OccurredAt.Equal(e.At) && w.Admission.ContextAssessed && AdmitAutomaticCommitment(w.Admission, w.AsOf, time.UTC, nil) == CommitmentCurrent &&
-		e.BodyState == mailComplete && !e.PartialMail() && !e.Forwarded && e.CanCiteRequest()
+		e.BodyState == mailComplete && !e.Forwarded && e.CanVerifyAct()
 }

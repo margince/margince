@@ -52,7 +52,7 @@ export const NameFallbacks: Story = {
 };
 
 // The score alone in its cell; its dimension and main reason are the tip on
-// hover. A score no signal stands behind is a dash; a 0 its factors net to stays.
+// hover. The reason distinguishes a zero without signals from a net zero.
 export const ScoreWithItsReason: Story = {
   render: () => {
     const score = leadColumns(

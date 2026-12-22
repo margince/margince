@@ -8,10 +8,16 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UTC_ZONE } from "../format/timezone";
+import { en } from "../i18n/en";
 import { ProblemError } from "../lib/problem";
+import { PHONE_MAX_WIDTH, widthMedia } from "../lib/viewport";
+import { Button } from "./atoms";
 import { RecordView } from "./recordview";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const record = {
   name: "Brandt Automotive GmbH",
@@ -20,6 +26,7 @@ const record = {
   pulse: <span>Customer</span>,
   aside: <p>Details</p>,
   tabs: <span>Tabs</span>,
+  overviewOpen: true,
   children: <p>Feed</p>,
 } as const;
 
@@ -70,6 +77,7 @@ describe("the record's feed", () => {
         name="Fleet retrofit"
         zone={UTC_ZONE}
         tabs={<span>Overview</span>}
+        overviewOpen
         band={<p>Kick-off pending</p>}
       >
         <p>Body</p>
@@ -89,6 +97,7 @@ describe("the record's feed", () => {
         name="Fleet retrofit"
         zone={UTC_ZONE}
         tabs={<span>Overview</span>}
+        overviewOpen
       >
         <p>Body</p>
       </RecordView>,
@@ -97,6 +106,165 @@ describe("the record's feed", () => {
     expect(
       follows(screen.getByTestId("record-tabs"), screen.getByText("Body")),
     ).toBe(true);
+  });
+});
+
+describe("the head on a phone", () => {
+  const onPhone = () =>
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === widthMedia(PHONE_MAX_WIDTH),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  const chevron = () =>
+    screen.queryByRole("button", { name: en["record.head.details"] });
+  const phoneRecord = {
+    ...record,
+    nameBadge: <span>Automotive</span>,
+    meta: <span>Best route</span>,
+    badges: <span>Facts</span>,
+    latest: <button type="button">New email</button>,
+    actions: <Button onClick={() => undefined}>Write email</Button>,
+  } as const;
+  const folding = ["Customer", "Best route", "Facts", "Details"];
+  const staying = ["Automotive", "New email", "Write email", "Tabs", "Feed"];
+
+  it("folds past Overview to the name, its line, the verbs and the newest mail", () => {
+    onPhone();
+    render(<RecordView {...phoneRecord} overviewOpen={false} />);
+    for (const text of folding) {
+      expect(screen.getByText(text), text).not.toBeVisible();
+    }
+    for (const text of staying) {
+      expect(screen.getByText(text), text).toBeVisible();
+    }
+    expect(
+      screen.getByRole("heading", { level: 1, name: record.name }),
+    ).toBeVisible();
+    expect(chevron()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("reads the newest mail after the verbs while folded, before them once open, as one element", async () => {
+    onPhone();
+    const user = userEvent.setup();
+    render(<RecordView {...phoneRecord} overviewOpen={false} />);
+    const mail = screen.getByRole("button", { name: "New email" });
+    const verb = screen.getByRole("button", { name: "Write email" });
+    expect(verb.compareDocumentPosition(mail)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    await user.click(
+      screen.getByRole("button", { name: en["record.head.details"] }),
+    );
+    expect(mail).toBeInTheDocument();
+    expect(verb.compareDocumentPosition(mail)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
+  });
+
+  it("opens and closes on the chevron, which keeps focus and names what it opens", async () => {
+    onPhone();
+    const user = userEvent.setup();
+    const { container } = render(
+      <RecordView {...phoneRecord} overviewOpen={false} />,
+    );
+    const opener = screen.getByRole("button", {
+      name: en["record.head.details"],
+    });
+    const controlled = opener.getAttribute("aria-controls")?.split(" ") ?? [];
+    expect(
+      controlled.map((id) => container.ownerDocument.getElementById(id)),
+    ).toEqual(
+      folding.map((text) =>
+        screen.getByText(text).closest("aside, header > div"),
+      ),
+    );
+    await user.click(opener);
+    expect(opener).toHaveAttribute("aria-expanded", "true");
+    expect(opener).toHaveFocus();
+    for (const text of folding) {
+      expect(screen.getByText(text), text).toBeVisible();
+    }
+    await user.click(opener);
+    expect(opener).toHaveFocus();
+    expect(screen.getByText("Details")).not.toBeVisible();
+  });
+
+  it("stays whole on Overview, with no chevron", () => {
+    onPhone();
+    render(<RecordView {...phoneRecord} />);
+    for (const text of folding) {
+      expect(screen.getByText(text), text).toBeVisible();
+    }
+    expect(chevron()).toBeNull();
+  });
+
+  it("stays whole on a page with no tabs", () => {
+    onPhone();
+    render(
+      <RecordView {...phoneRecord} tabs={undefined} overviewOpen={undefined} />,
+    );
+    expect(screen.getByText("Details")).toBeVisible();
+    expect(chevron()).toBeNull();
+  });
+
+  it("stays whole on every tab where the window is wider than a phone", () => {
+    render(<RecordView {...phoneRecord} overviewOpen={false} />);
+    for (const text of folding) {
+      expect(screen.getByText(text), text).toBeVisible();
+    }
+    expect(chevron()).toBeNull();
+  });
+
+  it("keeps an opened head open across tabs, and folds the next record's", async () => {
+    onPhone();
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <RecordView {...phoneRecord} overviewOpen={false} />,
+    );
+    await user.click(
+      screen.getByRole("button", { name: en["record.head.details"] }),
+    );
+    rerender(<RecordView {...phoneRecord} />);
+    rerender(<RecordView {...phoneRecord} overviewOpen={false} />);
+    expect(screen.getByText("Details")).toBeVisible();
+
+    rerender(
+      <RecordView {...phoneRecord} overviewOpen={false} identity="o-2" />,
+    );
+    expect(screen.getByText("Details")).not.toBeVisible();
+    // Back on the first record: leaving it ended what the reader opened there.
+    rerender(<RecordView {...phoneRecord} overviewOpen={false} />);
+    expect(screen.getByText("Details")).not.toBeVisible();
+  });
+
+  it("keeps a refused verb's reason while the pill that states it is folded", () => {
+    onPhone();
+    render(
+      <RecordView
+        {...phoneRecord}
+        overviewOpen={false}
+        pulse={<span id="why">Only the owner can change this.</span>}
+        actions={<Button reasonId="why">Archive</Button>}
+      />,
+    );
+    expect(
+      screen.getByText("Only the owner can change this."),
+    ).not.toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Archive" }),
+    ).toHaveAccessibleDescription("Only the owner can change this.");
+  });
+
+  it("hands focus to the chevron when a tab change folds what held it", () => {
+    onPhone();
+    const aside = <button type="button">Edit reach</button>;
+    const { rerender } = render(<RecordView {...phoneRecord} aside={aside} />);
+    screen.getByRole("button", { name: "Edit reach" }).focus();
+    rerender(
+      <RecordView {...phoneRecord} aside={aside} overviewOpen={false} />,
+    );
+    expect(chevron()).toHaveFocus();
   });
 });
 

@@ -67,9 +67,9 @@
   margin-inline-start: auto;
 }
 /* A phone sheet is too narrow for one line, so the filters start under the
-   title, with the gear at the end. */
+   title. The gap clears the sheet's Close, which hangs below the title's line. */
 .drawer-head.notifbell-head {
-  gap: var(--space-3);
+  gap: var(--space-8);
 }
 .drawer-head > .notifbell-tools {
   justify-content: space-between;

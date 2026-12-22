@@ -31,9 +31,9 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54774,
+    "tokens": 54811,
     "median_tool_tokens": 808,
-    "mean_tool_tokens": 1140
+    "mean_tool_tokens": 1141
   },
   "agents": [
     {
@@ -120,7 +120,7 @@
     },
     {
       "name": "change_attention",
-      "tokens": 1825
+      "tokens": 1861
     },
     {
       "name": "send_outbound",

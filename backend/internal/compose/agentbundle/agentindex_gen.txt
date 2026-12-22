@@ -1022,6 +1022,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /notices` | raiseNotice | Raise a coaching notice for a colleague. It lands in their Worklist's notices lane. | Change records | at once |
 | `POST /notices/{id}/read` | markNoticeRead | Settle a notice: its recipient has seen it, and it leaves the Worklist's notices lane. | Change records | at once |
 | `POST /notices/read-all` | markAllNoticesRead | Settle the acting contact's whole notification center in one act. | Change records | at once |
+| `POST /notices/read-all/{id}/undo` | undoMarkAllNoticesRead | Make unread again the notices that one mark-all-read settled. | Change records | at once |
 
 ## Offers
 
