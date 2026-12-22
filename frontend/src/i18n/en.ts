@@ -26954,6 +26954,10 @@ export const en = {
   "messenger.customerGroup": "Customer messaging",
   "messenger.customerGroupAnswer":
     "Accounts customers write to. Messages arrive as customer conversations.",
+  "messenger.expandAll": "Expand all",
+  "messenger.collapseAll": "Collapse all",
+  "messenger.rowShow": "Show details for {name}",
+  "messenger.rowHide": "Hide details for {name}",
   "messenger.serviceLabel": "Service",
   "messenger.serviceLabelHelp":
     "Slack asks one more question when you choose it.",

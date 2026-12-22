@@ -26736,6 +26736,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.customerGroup": "Nhắn tin với khách hàng",
   "messenger.customerGroupAnswer":
     "Các tài khoản khách nhắn đến. Tin nhắn xuất hiện như cuộc trò chuyện với khách.",
+  "messenger.expandAll": "Mở rộng tất cả",
+  "messenger.collapseAll": "Thu gọn tất cả",
+  "messenger.rowShow": "Xem chi tiết của {name}",
+  "messenger.rowHide": "Ẩn chi tiết của {name}",
   "messenger.serviceLabel": "Dịch vụ",
   "messenger.serviceLabelHelp":
     "Khi chọn Slack, bạn sẽ trả lời thêm một câu hỏi.",
