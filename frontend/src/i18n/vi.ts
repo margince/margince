@@ -13371,7 +13371,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.field.sales_motion": "Cách bán hàng",
   "ob.field.legal_name": "Tên pháp lý đã đăng ký",
   "ob.field.registered_address": "Địa chỉ đăng ký",
-  "ob.field.register_vat": "Số đăng ký và mã số VAT",
+  "ob.field.register_vat": "Mã số VAT",
   "ob.field.legal_form": "Loại hình pháp lý",
   "ob.field.register_court": "Tòa án đăng ký",
   "ob.field.register_number": "Số đăng ký kinh doanh",
@@ -13403,7 +13403,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.fieldHint.registered_address":
     "Địa chỉ trên trang thông tin pháp lý, không phải địa chỉ nhận thư hay phòng trưng bày.",
   "ob.fieldHint.register_vat":
-    "Cả hai mã số đúng như khi được cấp. Hai mã này xuất hiện trên hóa đơn và hợp đồng.",
+    "Đúng như khi được cấp. Mã này xuất hiện trên hóa đơn và hợp đồng.",
   "ob.fieldHint.legal_form": "Loại hình như ghi trong sổ đăng ký.",
   "ob.fieldHint.register_court":
     "Tòa án nêu trên trang thông tin pháp lý, nơi giữ hồ sơ đăng ký.",

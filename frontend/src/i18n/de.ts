@@ -10641,7 +10641,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.submit": "Antwort speichern",
   "forecast.question": "Prognose für den Zeitraum",
   "forecast.nothingDue":
-    "In diesem Zeitraum soll kein offener Deal abschließen. Ein offener Deal ohne erwartetes Abschlussdatum zählt in keiner Prognose mit. Trage eins am Deal ein, damit er zählt.",
+    "Für keinen offenen Deal liegt das erwartete Abschlussdatum in diesem Zeitraum. Ein offener Deal ohne erwartetes Abschlussdatum zählt in keiner Prognose mit. Trage eins am Deal ein, damit er zählt.",
   "forecast.answerWithCall":
     "Einschätzung: {call}. Gewonnene plus wahrscheinliche Deals: {evidence}.",
   "forecast.answerNoCall":
@@ -13766,7 +13766,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.field.sales_motion": "Vertriebsprozess",
   "ob.field.legal_name": "Eingetragener Name",
   "ob.field.registered_address": "Eingetragene Anschrift",
-  "ob.field.register_vat": "Registernummer und USt-ID",
+  "ob.field.register_vat": "USt-ID",
   "ob.field.legal_form": "Rechtsform",
   "ob.field.register_court": "Registergericht",
   "ob.field.register_number": "Registernummer",
@@ -13799,7 +13799,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.fieldHint.registered_address":
     "Die Anschrift aus dem Impressum, keine Postanschrift oder Showroom-Adresse.",
   "ob.fieldHint.register_vat":
-    "Beide Kennungen genau wie vergeben. Beide erscheinen auf Rechnungen und Verträgen.",
+    "Genau wie vergeben. Sie erscheint auf Rechnungen und Verträgen.",
   "ob.fieldHint.legal_form": "Die Rechtsform, wie sie im Register steht.",
   "ob.fieldHint.register_court":
     "Das im Impressum genannte Gericht, das den Registereintrag führt.",

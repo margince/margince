@@ -31,9 +31,17 @@ const state: ConversationState = {
   phase: "co.review",
 };
 
-function Shell({ session }: Readonly<{ session: RouteMap[string] }>) {
+function Shell({
+  session,
+  modelReady = true,
+}: Readonly<{ session: RouteMap[string]; modelReady?: boolean }>) {
   installFetchStub({
     "GET /me": session,
+    "GET /installation/setup": () =>
+      jsonResponse({
+        complete: modelReady,
+        steps: [{ step: "ai_models", configured: modelReady, blocking: true }],
+      }),
     "GET /ai/profile": () => jsonResponse(configuredAiProfile),
   });
   return (
@@ -110,5 +118,13 @@ export const NameFromAddress: Story = {
 export const IdentityUnresolved: Story = {
   render: () => (
     <Shell session={() => new Promise<Response>(() => undefined)} />
+  ),
+};
+
+// The model step was skipped, so the band carries no research status and no
+// runtime chip: neither can be true yet.
+export const NoModelBound: Story = {
+  render: () => (
+    <Shell session={meRoute({ automation: ["update"] })} modelReady={false} />
   ),
 };

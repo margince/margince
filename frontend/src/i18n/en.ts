@@ -13610,7 +13610,7 @@ export const en = {
   "ob.field.sales_motion": "Sales motion",
   "ob.field.legal_name": "Registered legal name",
   "ob.field.registered_address": "Registered address",
-  "ob.field.register_vat": "Register and VAT ID",
+  "ob.field.register_vat": "VAT ID",
   "ob.field.legal_form": "Legal form",
   "ob.field.register_court": "Register court",
   "ob.field.register_number": "Register number",
@@ -13645,7 +13645,7 @@ export const en = {
   "ob.fieldHint.registered_address":
     "The address in the legal notice, not a mailing or showroom address.",
   "ob.fieldHint.register_vat":
-    "Both identifiers exactly as issued. They appear on invoices and contracts.",
+    "Exactly as issued. It appears on invoices and contracts.",
   "ob.fieldHint.legal_form": "The form as the register states it.",
   "ob.fieldHint.register_court":
     "The court named in the legal notice that holds the register entry.",

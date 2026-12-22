@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { cleanup, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
@@ -56,8 +56,7 @@ const board = (
   />
 );
 
-async function openNewDeal() {
-  const user = userEvent.setup();
+async function openNewDeal(user: UserEvent) {
   await user.click(
     await screen.findByRole("radio", { name: en["lead.qualify.newDeal"] }),
   );
@@ -67,30 +66,33 @@ async function openNewDeal() {
 }
 
 it("opens the new deal, named after the company alone, from the lead's page", async () => {
+  const user = userEvent.setup();
   const sent = qualifying(<LeadScreen id={lead.id} />);
-  await userEvent.click(
+  await user.click(
     await screen.findByRole("button", { name: en["lead.qualify.confirm"] }),
   );
-  await openNewDeal();
+  await openNewDeal(user);
   await waitFor(() => expect(window.location.hash).toBe("#/deals/deal-new"));
   expect(sent()).toMatchObject({ deal: { name: lead.company_name } });
 });
 
 it("opens the new deal from a card dropped on Qualified", async () => {
+  const user = userEvent.setup();
   qualifying(board);
   carryCard(lead.id, "promoted");
-  await openNewDeal();
+  await openNewDeal(user);
   await waitFor(() => expect(window.location.hash).toBe("#/deals/deal-new"));
 });
 
 it("stays on the board when the lead qualifies without a deal", async () => {
+  const user = userEvent.setup();
   const sent = qualifying(board);
   carryCard(lead.id, "promoted");
   await screen.findByText(en["lead.previewCreate"]);
-  await userEvent.click(
+  await user.click(
     screen.getByRole("radio", { name: en["lead.qualify.withoutDeal"] }),
   );
-  await userEvent.click(
+  await user.click(
     screen.getByRole("button", { name: en["lead.qualify.confirm"] }),
   );
   await waitFor(() => expect(sent()).toBeTruthy());
@@ -99,6 +101,7 @@ it("stays on the board when the lead qualifies without a deal", async () => {
 });
 
 it("leaves the reader where they went when they moved on while the save ran", async () => {
+  const user = userEvent.setup();
   let finish: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {
     finish = resolve;
@@ -122,7 +125,7 @@ it("leaves the reader where they went when they moved on while the save ran", as
   });
   render(board);
   carryCard(lead.id, "promoted");
-  await openNewDeal();
+  await openNewDeal(user);
   await waitFor(() => expect(asked).toBe(true));
   window.location.hash = "#/contacts";
   finish();
