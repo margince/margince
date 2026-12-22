@@ -18,6 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
 )
 
 // UnlabeledMessage is one classify-backlog row as the prompt consumes it: a
@@ -36,7 +37,8 @@ type UnlabeledMessage struct {
 	// label itself does not care — attention routes on mail in both directions —
 	// but the same call also judges whether a REPLY was positive, and that
 	// question is only meaningful about a message somebody sent us.
-	Inbound bool
+	Inbound      bool
+	CalendarCopy bool // Only an intact provider copy can bypass the shared model.
 	// Version is the row's version when it was read. SetCaptureLabel applies
 	// the verdict only to that version. Text that changed during the model
 	// call is classified again, not labelled from its previous text.
@@ -83,7 +85,10 @@ func (s *Store) UnlabeledCaptureMessages(ctx context.Context, ruleset string, li
 			       -- which is the safe way round — the message is still labelled,
 			       -- and it is asked no reply question rather than having its
 			       -- direction guessed.
-			       coalesce(direction = 'inbound', false), version
+			       coalesce(direction = 'inbound', false), version, body_completeness,
+			       CASE WHEN kind='email' AND direction='outbound' AND has_calendar_part
+			         AND original_mail_context AND char_length(body) <= $1
+			         THEN coalesce(calendar_event->>'notice_digest','') ELSE '' END
 			FROM activity
 			WHERE `+ClassifyBacklogPredicate("$3")+`
 			ORDER BY occurred_at
@@ -94,9 +99,11 @@ func (s *Store) UnlabeledCaptureMessages(ctx context.Context, ruleset string, li
 		defer rows.Close()
 		for rows.Next() {
 			var m UnlabeledMessage
-			if err := rows.Scan(&m.ID, &m.Kind, &m.ChannelProvider, &m.Subject, &m.Body, &m.Inbound, &m.Version); err != nil {
+			var digest, state string
+			if err := rows.Scan(&m.ID, &m.Kind, &m.ChannelProvider, &m.Subject, &m.Body, &m.Inbound, &m.Version, &state, &digest); err != nil {
 				return err
 			}
+			m.CalendarCopy = digest != "" && calendarCopy(digest, m.Subject, m.Body, state, mailsubject.IsForward(m.Subject))
 			m.Body = ClassifyBody(m.Kind, m.Body, bodyLimit)
 			out = append(out, m)
 		}

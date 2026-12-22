@@ -568,6 +568,155 @@ export const AddressSectionDark: Story = {
   globals: { theme: "dark" },
 };
 
+const untagged: components["schemas"]["Contact"] = {
+  ...fixture,
+  tags: [],
+  employer: { company_id: "co-1", company_name: "Brandt Logistics GmbH" },
+};
+const heldTag = { tag_id: "t-1", name: "Trade fair", color: "teal" };
+
+function stubTags(contactTags?: () => Response) {
+  let tagged = false;
+  installFetchStub({
+    "GET /me": meRoute(
+      {
+        contact: ["read", "update"],
+        company: ["read", "update"],
+        tag: ["read"],
+      },
+      { seat: "full" },
+    ),
+    "GET /users": () => jsonResponse({ data: [] }),
+    "GET /installation/settings": callMessengersRoute(),
+    "GET /tags": () =>
+      jsonResponse({
+        data: [
+          { id: heldTag.tag_id, name: heldTag.name, color: heldTag.color },
+        ],
+        page: { has_more: false, next_cursor: null },
+      }),
+    "GET /records/contact/c1/tags": () =>
+      contactTags?.() ??
+      jsonResponse({
+        data: tagged
+          ? [
+              {
+                ...heldTag,
+                archived: false,
+                assigned_at: "2026-01-02T00:00:00Z",
+              },
+            ]
+          : [],
+        withheld: false,
+      }),
+    "GET /records/company/co-1/tags": () =>
+      jsonResponse({ data: [], withheld: false }),
+    "GET /companies/co-1": () =>
+      jsonResponse({
+        id: "co-1",
+        name: "Brandt Logistics GmbH",
+        writable: true,
+      }),
+    "POST /tags/t-1/apply": () => {
+      tagged = true;
+      return new Response(null, { status: 204 });
+    },
+  });
+}
+
+async function openTagsRow(
+  user: ReturnType<typeof userEvent.setup>,
+  canvasElement: HTMLElement,
+) {
+  await user.click(
+    await within(canvasElement).findByRole("button", {
+      name: translate("en", "record.details.editSection", {
+        section: en["record.details.more"],
+      }),
+    }),
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: en["record.details.more"],
+  });
+  await waitFor(() => expect(dialog).toBeVisible());
+  return within(dialog).findByRole("button", {
+    name: translate("en", "inlineChoice.change", {
+      field: en["tags.panelTitle"],
+    }),
+  });
+}
+
+async function openTagsDrawer(
+  user: ReturnType<typeof userEvent.setup>,
+  canvasElement: HTMLElement,
+) {
+  await user.click(await openTagsRow(user, canvasElement));
+  return screen.findByRole("dialog", { name: en["tags.panelTitle"] });
+}
+
+// An untagged contact draws no Tags row, so the dialog holds its Change Tags.
+export const UntaggedDialog: Story = {
+  args: { contact: untagged },
+  beforeEach: () => stubTags(),
+  render: (args) => <LeftColumn contact={args.contact} />,
+  play: async ({ canvasElement }) => {
+    // state: the dialog opens from the More details Edit button, which no prop presses
+    const change = await openTagsRow(userEvent.setup(), canvasElement);
+    change.scrollIntoView({ block: "center" });
+  },
+};
+export const UntaggedDialogPhone: Story = {
+  ...UntaggedDialog,
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+// The first tag goes on in the drawer, which then offers it to the company.
+export const FirstTag: Story = {
+  args: { contact: untagged },
+  beforeEach: () => stubTags(),
+  render: (args) => <LeftColumn contact={args.contact} />,
+  play: async ({ canvasElement }) => {
+    // state: the drawer opens and the tag lands on presses
+    const user = userEvent.setup();
+    const drawer = await openTagsDrawer(user, canvasElement);
+    await user.click(
+      await within(drawer).findByRole("button", { name: en["tags.add"] }),
+    );
+    await user.click(await screen.findByRole("option", { name: heldTag.name }));
+    await within(drawer).findByRole("link", { name: heldTag.name });
+    await within(drawer).findByText(
+      translate("en", "tags.offerCompanyTitle", {
+        company: "Brandt Logistics GmbH",
+        tag: heldTag.name,
+      }),
+    );
+  },
+};
+export const FirstTagPhone: Story = {
+  ...FirstTag,
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+export const FirstTagDark: Story = {
+  ...FirstTag,
+  globals: { theme: "dark" },
+};
+
+export const TagsNotRead: Story = {
+  args: { contact: untagged },
+  beforeEach: () =>
+    stubTags(() => jsonResponse({ title: "Unavailable", status: 503 }, 503)),
+  render: (args) => <LeftColumn contact={args.contact} />,
+  play: async ({ canvasElement }) => {
+    // state: the read fails only once a press opens the drawer
+    const drawer = await openTagsDrawer(userEvent.setup(), canvasElement);
+    await within(drawer).findByRole("button", { name: en["state.retry"] });
+  },
+};
+
 export const BusinessMessagingIdentities: Story = {
   args: {
     contact: {

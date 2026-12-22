@@ -18,6 +18,7 @@ import { type EntityKind, isEntityKind } from "../../lib/entity";
 import { useHistoryChange } from "../../lib/historyentry";
 import { historyFieldLabel } from "../../lib/historyfieldlabels";
 import type { HistoryValueCtx } from "../../lib/historyvalues";
+import { type OpenEmail, withEmailOpeners } from "../../lib/openemail";
 import { useViewerId } from "../../lib/session";
 import {
   TIMELINE_FILTERS,
@@ -162,7 +163,7 @@ export function useRecordChronology({
    * Absent leaves the email rows readable and not openable, which is what a
    * surface with nowhere to open them should draw.
    */
-  onOpenEmail?: (activityId: string) => void;
+  onOpenEmail?: OpenEmail;
   activities: Activity[];
   activitiesHaveMore: boolean;
   // The paged read behind `activities`, for the footer's Load more. Absent on
@@ -234,10 +235,7 @@ export function useRecordChronology({
         : named;
     // Only an email has a drawer to open, and only when the caller has one to
     // open it in.
-    const opened =
-      onOpenEmail && entry.emailSummary
-        ? { ...entry, onOpenEmail: () => onOpenEmail(entry.id) }
-        : entry;
+    const opened = onOpenEmail ? withEmailOpeners(entry, onOpenEmail) : entry;
     // A done task's past due day beside Completed would read as missed.
     return entry.kind === "task" && activity && !activity.is_done
       ? {

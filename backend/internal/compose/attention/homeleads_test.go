@@ -305,7 +305,7 @@ func TestQuietLeadPreviewShowsCurrentBuyerEvidenceAndCommitments(t *testing.T) {
 	}
 }
 
-func TestHomeProspectsRankTheWholePortfolioWithoutAddingWork(t *testing.T) {
+func TestHomeProspectsRequireReviewedCommercialEvidence(t *testing.T) {
 	owner := ids.NewV7()
 	var leads []contacts.HomeLead
 	for i := range 1000 {
@@ -314,21 +314,27 @@ func TestHomeProspectsRankTheWholePortfolioWithoutAddingWork(t *testing.T) {
 	leads[0].Score = 30
 	leads[1].Score = 15
 	out := homeLeadSection(leads, leadDay())
-	if out.Prospects == nil || len(*out.Prospects) != 3 || (*out.Prospects)[0].Id.String() != leads[0].ID.String() || (*out.Prospects)[2].Id.String() != leads[999].ID.String() || *out.DormantCount != 1000 || len(out.Rows) != 0 || out.Folded != nil {
-		t.Fatalf("dormant portfolio = %+v", out)
+	if out.Prospects != nil || *out.DormantCount != 1000 || len(out.Rows) != 0 || out.Folded != nil {
+		t.Fatal("dormant imports became sales recommendations")
 	}
 	old := leadNow.AddDate(-1, 0, 0)
 	recent := contacts.HomeLead{ID: ids.NewV7(), Name: "Known", Title: new("Director"), OwnerID: &owner, HasPhone: true, Score: 15, LastActivityAt: &old, AssessmentStatus: "review"}
 	leads = append(leads, recent)
-	leads[2].Score = 90
-	leads[3].Score = 80
-	leads[3].AssessmentStatus = "automatic_reply"
 	day := leadDay()
-	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + leads[2].ID.String(), LeadIntent: new(crmcontracts.LeadIntentVendor)}}}
+	if homeLeadSection(leads, day).Prospects != nil {
+		t.Fatal("title recommended without a review")
+	}
+	decision := crmcontracts.HomeDecision{Obligation: "lead:" + recent.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadEngagement: new(crmcontracts.LeadEngagementNetworking), Why: "They exchanged introductions."}
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{decision}}
+	if homeLeadSection(leads, day).Prospects != nil {
+		t.Fatal("networking became buying intent")
+	}
+	decision.LeadEngagement = new(crmcontracts.LeadEngagementCommercial)
+	decision.Why = "They discussed a pilot. Check whether the project resumed."
+	day.review.Decisions[0] = decision
 	out = homeLeadSection(leads, day)
-	cards := *out.Prospects
-	if len(cards) != 3 || cards[1].Name != "Known" || *cards[1].Title != "Director" || *cards[1].ActivityYear != old.Year() || cards[2].Score != 15 || out.Folded.Count != 2 {
-		t.Fatalf("prospects = %+v", cards)
+	if out.Prospects == nil || len(*out.Prospects) != 1 || (*out.Prospects)[0].AssessmentReason == nil || *(*out.Prospects)[0].AssessmentReason != decision.Why || out.Folded.Count != 1 {
+		t.Fatalf("missing commercial context: %+v", out)
 	}
 	leads = append(leads, waitingLead("Enquiry", 10, 1))
 	if dayOut := homeLeadSection(leads, day); dayOut.Prospects != nil || len(dayOut.Rows) != 1 {

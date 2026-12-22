@@ -91,7 +91,7 @@ func TestARealInquiryOutranksFitWithoutChangingAcquisition(t *testing.T) {
 				e.enableFirstResponseSLA(t)
 			}
 			cold := newLead(t, e, CreateLeadInput{Source: "import", Title: new("CEO"), Origin: new("linkedin")})
-			unknown := newLead(t, e, CreateLeadInput{Source: "manual"})
+			unknown := newLead(t, e, CreateLeadInput{Source: "import"})
 			buyer := newLead(t, e, CreateLeadInput{Source: "manual"})
 			e.seedLeadTouch(t, ids.From[ids.LeadKind](ids.UUID(buyer.Id)), "email", "inbound", "human:x", "manual", buyer.CreatedAt)
 			ctx := e.assessmentReader(t, buyer.CreatedAt)
