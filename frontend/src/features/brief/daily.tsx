@@ -43,6 +43,7 @@ import { DailyWordmark } from "./daily.wordmark";
 import { useSectionView } from "./home.currency";
 import { HomeMeetings } from "./home.meetings";
 import { buildQueue } from "./home.queue";
+import { HomeSections } from "./home.sections";
 import "./daily.css";
 
 const PAGES = ["front", "deals", "leads", "meetings"] as const;
@@ -188,24 +189,30 @@ function FrontPage({
   if (data && isClearDay(data, front, queue.length, read.refreshFailed))
     return <DailyClearDay checkedAt={data.as_of} aside={aside} />;
   return (
-    <>
-      <DailyWeek
-        meetings={data?.meetings}
-        section={data?.sections.meetings}
-        read={read}
-        onOpenMeeting={onOpenMeeting}
-      />
-      <DailyWin data={data} />
-      <DailyPriority
-        data={data}
-        front={front}
-        pending={read.pending}
-        stale={read.refreshFailed}
-      />
-      <DailyDeals data={data} read={read} aside={aside} />
-      <DailyLeads data={data} read={read} />
-      <DailyOther data={data} read={read} />
-    </>
+    <HomeSections
+      parts={{
+        meetings: (
+          <DailyWeek
+            meetings={data?.meetings}
+            section={data?.sections.meetings}
+            read={read}
+            onOpenMeeting={onOpenMeeting}
+          />
+        ),
+        win: <DailyWin data={data} />,
+        work_queue: (
+          <DailyPriority
+            data={data}
+            front={front}
+            pending={read.pending}
+            stale={read.refreshFailed}
+          />
+        ),
+        pipeline: <DailyDeals data={data} read={read} aside={aside} />,
+        leads: <DailyLeads data={data} read={read} />,
+        other_work: <DailyOther data={data} read={read} />,
+      }}
+    />
   );
 }
 

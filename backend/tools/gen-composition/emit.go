@@ -169,6 +169,29 @@ export type ExtensionAppDescriptor = {
   readonly export: string;
 };
 
+/**
+ * One change a unit declares to the core's Home layout. The strings are plain
+ * here; lib/extensionhome.ts narrows them to the sections the core draws.
+ */
+export type ExtensionHomeChangeDescriptor = {
+  readonly action: "hide" | "move" | "add";
+  readonly section?: string;
+  readonly after?: string;
+  readonly export?: string;
+  readonly object?: string;
+  readonly reason: string;
+};
+
+/** A unit's tailoring of Home: layout changes, or one whole replacement. */
+export type ExtensionHomeDescriptor = {
+  readonly changes?: readonly ExtensionHomeChangeDescriptor[];
+  readonly replace?: {
+    readonly export: string;
+    readonly object: string;
+    readonly reason: string;
+  };
+};
+
 /** One enabled extension unit, as the composed installation publishes it. */
 export type ExtensionDescriptor = {
   readonly name: string;
@@ -187,6 +210,8 @@ export type ExtensionDescriptor = {
   readonly panels: readonly ExtensionPanelDescriptor[];
   /** The unit's drawer destination, absent when it declares none. */
   readonly app?: ExtensionAppDescriptor;
+  /** The unit's tailoring of Home, absent when it declares none. */
+  readonly home?: ExtensionHomeDescriptor;
   /**
    * The scope the unit's declared secrets ask for, or "" when it declares
    * none. A unit spanning both scopes is refused at generation time, so this
@@ -293,6 +318,9 @@ func composedFiles(root string) (composition, error) {
 	if err := checkAppLabels(manifests, mergedCopy); err != nil {
 		return composition{}, err
 	}
+	if err := checkHomes(manifests); err != nil {
+		return composition{}, err
+	}
 	if err := checkInstrumentFrontends(manifests); err != nil {
 		return composition{}, err
 	}
@@ -310,7 +338,7 @@ func composedFiles(root string) (composition, error) {
 		"backend/go.mod":                 composedGoMod(goVersion),
 		"backend/extensions_gen.go":      wiring,
 		"frontend/extensions.gen.ts":     frontendGen(manifests, verbs, mergedCopy),
-		"frontend/extscreens.gen.ts":     extScreensGen(units, manifestPanels(manifests), manifestApps(manifests)),
+		"frontend/extscreens.gen.ts":     extScreensGen(units, manifestPanels(manifests), manifestApps(manifests), manifestHomes(manifests)),
 		"frontend/extlocales.gen.ts":     extLocalesGen(mergedCopy, mergedOverrides),
 		"frontend/extinstruments.gen.ts": extInstrumentsGen(units, manifestBrowserInstruments(manifests)),
 	}

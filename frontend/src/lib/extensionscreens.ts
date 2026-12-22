@@ -3,11 +3,13 @@
 
 import {
   extensionApps,
+  extensionHomes,
   extensionPanels,
   extensionScreens,
 } from "@composition/screens";
 import type {
   ExtensionAppRegistry,
+  ExtensionHomeRegistry,
   ExtensionPanelRegistry,
   ExtensionScreenRegistry,
 } from "./extensions";
@@ -23,3 +25,5 @@ export const composedScreens: ExtensionScreenRegistry = extensionScreens;
 export const composedPanels: ExtensionPanelRegistry = extensionPanels;
 
 export const composedApps: ExtensionAppRegistry = extensionApps;
+
+export const composedHomes: ExtensionHomeRegistry = extensionHomes;
