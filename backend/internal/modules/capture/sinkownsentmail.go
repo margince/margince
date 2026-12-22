@@ -38,7 +38,7 @@ func (s *Sink) WithOwnSentMailClaim(claim OwnSentMailClaim) *Sink {
 // seat's outbound mail all along; when it is already this seat's outbound mail
 // to the same recipient but unattested, the filing attests it. Gmail and Graph
 // only, as in asSentFromOwnAddressTx.
-func (s *Sink) claimOwnSentMailTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord) error {
+func (s *Sink) claimOwnSentMailTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, fields ActivityFields) error {
 	cp := rec.Counterparty
 	if s.claimOwnSentMail == nil || !providerFiledTransport(rec.CapturedBy) ||
 		cp.Direction != connector.DirectionOutbound || !cp.SentByOwner() || cp.Email == "" {
@@ -65,12 +65,70 @@ func (s *Sink) claimOwnSentMailTx(ctx context.Context, tx pgx.Tx, id ids.Activit
 	if err != nil || !ours {
 		return err
 	}
-	// Archived between the read above and the claim's lock, by an erasure
-	// racing this capture: nothing to correct, and the capture goes on.
-	if _, err := s.claimOwnSentMail(ctx, tx, id, stored, cp.Email); err != nil && !errors.Is(err, apperrors.ErrNotFound) {
+	return s.applySentClaimTx(ctx, tx, id, rec, fields, stored)
+}
+
+func (s *Sink) applySentClaimTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, fields ActivityFields, stored string) error {
+	// Permission to claim a delivery does not prove that both copies have
+	// identical contents. Keep the row locked through the direction change.
+	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.LiveOnly); err != nil {
+		if errors.Is(err, apperrors.ErrNotFound) {
+			return nil
+		}
 		return err
 	}
+	matched, err := originalSentCopyTx(ctx, tx, id, rec, fields)
+	if err != nil {
+		return err
+	}
+	if matched {
+		if err := markSentCopyTx(ctx, tx, id.UUID.String()); err != nil {
+			return err
+		}
+	}
+	changed, err := s.claimOwnSentMail(ctx, tx, id, stored, rec.Counterparty.Email)
+	if err != nil {
+		return err
+	}
+	if matched {
+		if err := markSentCopyTx(ctx, tx, ""); err != nil {
+			return err
+		}
+	}
+	if changed {
+		return RefreshRepairedMailTx(ctx, tx, id.UUID)
+	}
 	return nil
+}
+
+// The trigger can retain existing proof for this row only while the claim runs.
+func markSentCopyTx(ctx context.Context, tx pgx.Tx, id string) error {
+	_, err := tx.Exec(ctx, `SELECT set_config('margince.verified_sent_copy',@id,true)`, pgx.StrictNamedArgs{"id": id})
+	return err
+}
+
+func originalSentCopyTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, fields ActivityFields) (bool, error) {
+	if fields.forwardedFrom != nil || fields.BodyCompleteness.stored() != BodyComplete || strings.TrimSpace(fields.Body) == "" {
+		return false, nil
+	}
+	masked, err := eitherSideMaskedTx(ctx, tx, id, fields)
+	if err != nil || masked {
+		return false, err
+	}
+	// Lock the files before comparing them. A writer finishing while we wait
+	// must be visible to the comparison's snapshot.
+	const files = ` FROM attachment f WHERE f.activity_id=@id OR (f.entity_type='activity' AND f.entity_id=@id)`
+	if _, err := tx.Exec(ctx, `SELECT f.id`+files+` ORDER BY f.id FOR SHARE`, pgx.StrictNamedArgs{"id": id}); err != nil {
+		return false, err
+	}
+	var matched bool
+	err = tx.QueryRow(ctx, `SELECT EXISTS (
+ SELECT 1 FROM activity a WHERE a.id=@id AND a.original_mail_context AND a.body_completeness='complete'
+ AND a.subject IS NOT DISTINCT FROM nullif(@subject,'') AND a.body=@body
+ AND ARRAY(SELECT CASE WHEN NOT f.bytes_withheld AND f.archived_at IS NULL THEN f.checksum::text END`+files+` ORDER BY 1)
+ = ARRAY(SELECT unnest(@checksums::text[]) ORDER BY 1))`,
+		pgx.StrictNamedArgs{"id": id, "subject": fields.Subject, "body": fields.Body, "checksums": carriedChecksums(rec.Parts)}).Scan(&matched)
+	return matched, err
 }
 
 // storedAsThisSeatsTx is the standing to rewrite a row another mailbox stored.

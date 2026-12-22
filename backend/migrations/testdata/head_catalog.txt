@@ -8273,15 +8273,23 @@ public.invalidate_original_mail_context() secdef=false cfg=- acl=- BEGIN
         ))
         OR OLD.captured_by IS DISTINCT FROM NEW.captured_by
         OR OLD.thread_key IS DISTINCT FROM NEW.thread_key
-        OR OLD.counterparty_email IS DISTINCT FROM NEW.counterparty_email
-        OR OLD.direction IS DISTINCT FROM NEW.direction
+        -- A provider's Sent copy can correct a colleague's view of the same
+        -- original. Only the matching capture transaction proves its content.
+        OR ((OLD.counterparty_email IS DISTINCT FROM NEW.counterparty_email
+             OR OLD.direction IS DISTINCT FROM NEW.direction
+             OR OLD.counterparty_outbound_attested IS DISTINCT FROM NEW.counterparty_outbound_attested)
+            AND (OLD.original_mail_context IS TRUE AND OLD.kind = 'email'
+                 AND OLD.direction IN ('inbound', 'outbound') AND NEW.direction = 'outbound'
+                 AND OLD.counterparty_outbound_attested IS FALSE AND NEW.counterparty_outbound_attested IS TRUE
+                 AND NEW.counterparty_email <> '' AND NEW.body_completeness = 'complete'
+                 AND OLD.raw_capture_id IS NOT DISTINCT FROM NEW.raw_capture_id
+                 AND current_setting('margince.verified_sent_copy', true) = OLD.id::text) IS NOT TRUE)
         OR OLD.occurred_at IS DISTINCT FROM NEW.occurred_at
         OR OLD.occurred_precision IS DISTINCT FROM NEW.occurred_precision
         OR OLD.subject IS DISTINCT FROM NEW.subject
         OR OLD.body IS DISTINCT FROM NEW.body
         OR OLD.body_completeness IS DISTINCT FROM NEW.body_completeness
         OR OLD.inbound_sender_authenticated IS DISTINCT FROM NEW.inbound_sender_authenticated
-        OR OLD.counterparty_outbound_attested IS DISTINCT FROM NEW.counterparty_outbound_attested
         OR OLD.sent_by_colleague IS DISTINCT FROM NEW.sent_by_colleague
         OR OLD.internal_mail_authorization IS DISTINCT FROM NEW.internal_mail_authorization
         OR OLD.forwarded_to_self IS DISTINCT FROM NEW.forwarded_to_self THEN
