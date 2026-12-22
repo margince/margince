@@ -92,14 +92,13 @@
   color: var(--textOnAccent);
   text-decoration: underline;
 }
-/* The plate stays dark under a press, so neither takes `.iconbtn`'s light
-   ground and ink. */
+/* The plate stays dark under a press, so neither takes `.iconbtn`'s hover
+   or press ground. */
 .toast
   > .toast-action:is(:hover, :active):not(:disabled, [aria-disabled="true"]),
 .toast
   > .toast-dismiss:is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
   background: transparent;
-  color: var(--textOnAccent);
 }
 .toast-action:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: none;
@@ -141,6 +140,7 @@
 @media (max-width: 700px) {
   .toast-action {
     max-inline-size: 31vw;
+    overflow-wrap: anywhere;
     text-align: start;
   }
 }
