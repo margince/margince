@@ -516,6 +516,7 @@ func selectedActivity(t *testing.T, re *runnerEnv, now time.Time, kind string) i
 }
 
 func TestHomeReviewHidesAdviceWhenMembershipSourcesCannotBeChecked(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ kind, remove string }{
 		{"call", `DELETE FROM activity_audience_member WHERE activity_id=@id`},
 		{"note", `DELETE FROM activity WHERE id=@id`},

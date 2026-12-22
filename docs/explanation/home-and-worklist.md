@@ -53,7 +53,7 @@ The audit keeps the order of actions and why an action left the last review. It 
 The Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
 Account owners can reuse routine briefs that day if the same cited evidence is over a week old. A new task on a different deal leaves that brief in place. A task on the same thread brings the deal back into the review. New deal activity replaces old advice even without a summary. Home keeps the last review time.
 
-When mail is removed or a reader leaves the audience of a note or mail, Home keeps advice only if its saved sources rule out that mail and the records made from it. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It can show an old review with its own time once the
+A reader can lose access to mail or a note. Home keeps advice only if its saved sources rule out that item and the records made from it. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It can show an old review with its own time once the
 worker checks the same facts and every record it read. If that fails, a reader or the worker can use the next available
 hour to replace missing advice. Both use the same [daily slots](../../backend/internal/compose/sellerday/slots.go).
 

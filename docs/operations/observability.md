@@ -68,13 +68,13 @@ State any source you could not read. Keep missing evidence visible so the next o
 
 ## Check personal reviews on Home
 
-During working hours, check whether the count of grants without usable advice has stayed above zero for an hour.
+In working hours, check whether the count of hidden or missing reviews has stayed above zero for an hour.
 Use one API replica per installation. Each replica counts the same grants.
 
 ```promql
 min_over_time((sum(margince_home_reviews{state=~"hidden|missing"}))[1h:1m]) > 0
 ```
 
-The readers can change during that hour. Check when the grants began and whether the worker
+The readers can change in that hour. Check the start time of the grants and whether the worker
 ran the review. Compare with the count across all four states. Watch for a missing series too.
 A failed read leaves out the whole gauge. Check the API log before treating a gap as a recovery.
