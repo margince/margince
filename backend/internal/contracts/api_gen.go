@@ -76852,7 +76852,8 @@ type TeamWeeklyPatternKind string
 // snapshot frozen before it was measured, which is not zero.
 type TeamWeeklyQuality struct {
 	// AutoChangeReversals Changes an agent, a connector or the system made that a member of the team undid
-	// inside the week.
+	// inside the week. Taking back an agent's mark-all-read of a member's own notices is not
+	// counted.
 	AutoChangeReversals *int `json:"auto_change_reversals,omitempty" minimum:"0"`
 	ProposalsAccepted   *int `json:"proposals_accepted,omitempty" minimum:"0"`
 	ProposalsRejected   *int `json:"proposals_rejected,omitempty" minimum:"0"`

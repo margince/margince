@@ -465,7 +465,7 @@ func TestTheTeamCountsTheAutomaticChangesItUndid(t *testing.T) {
 	}
 }
 
-// Taking back an agent's mark-all-read is the member's own inbox, no rejected
+// Taking back an agent's mark-all-read is the member's own inbox, not a CRM
 // change. Another change of the agent's to the same seat still counts.
 func TestTheTeamDoesNotCountAnUndoneMarkAllReadAsAnUndoneChange(t *testing.T) {
 	t.Parallel()

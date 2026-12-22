@@ -12,7 +12,7 @@ import type { components } from "../../api/schema";
 import { undoAction, useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { unwrap } from "../../lib/problem";
+import { refusedForGood, unwrap } from "../../lib/problem";
 import { worklistKey } from "../../lib/workkeys";
 
 // The notification query-hook family: the centre's own reads and writes, in one
@@ -135,11 +135,13 @@ function useUndoMarkAllNoticesRead() {
   });
   const send = (pressId: string): void => {
     // Sticky: the centre may be closed by now, so it has no other place to land.
-    mutateAsync(pressId).catch(() =>
+    mutateAsync(pressId).catch((error: unknown) =>
       toast.show(t("notifications.undoMarkAllFailed"), {
         tone: "danger",
         sticky: true,
-        action: undoAction(t("common.retry"), () => send(pressId)),
+        action: refusedForGood(error)
+          ? undefined
+          : undoAction(t("common.retry"), () => send(pressId)),
       }),
     );
   };

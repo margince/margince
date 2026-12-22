@@ -90266,7 +90266,8 @@ components:
           minimum: 0
           description: |
             Changes an agent, a connector or the system made that a member of the team undid
-            inside the week.
+            inside the week. Taking back an agent's mark-all-read of a member's own notices is not
+            counted.
     TeamWeeklyCoverage:
       type: object
       additionalProperties: false

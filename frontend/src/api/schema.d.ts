@@ -66253,7 +66253,8 @@ export interface components {
             proposals_rejected?: number;
             /**
              * @description Changes an agent, a connector or the system made that a member of the team undid
-             *     inside the week.
+             *     inside the week. Taking back an agent's mark-all-read of a member's own notices is not
+             *     counted.
              */
             auto_change_reversals?: number;
         };

@@ -2,11 +2,13 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
-import { EvidenceMark } from "./evidencemark";
+import { AiRuntimeChip, type AiRuntimeLabels } from "./airuntimechip";
 import { Button } from "./atoms";
+import { EvidenceMark } from "./evidencemark";
+import { useCloseOnOutsideClick } from "./listmenu";
 import { OverflowMenu } from "./overflowmenu";
 import { Popover } from "./popover";
 import { ToastProvider, ToastRegion, useToast } from "./toast";
@@ -25,6 +27,35 @@ function TwoToasts() {
   }, [toast]);
   return null;
 }
+
+// The filter line's menus, through the hook that closes them.
+function FilterMenu() {
+  const [open, setOpen] = useState(false);
+  useCloseOnOutsideClick(() => setOpen(false));
+  return (
+    <div className="lt-menu-wrap">
+      <Button aria-expanded={open} onClick={() => setOpen(true)}>
+        Stage
+      </Button>
+    </div>
+  );
+}
+
+const CHIP_LABELS: AiRuntimeLabels = {
+  configured: "Configured",
+  used: "Answered by",
+  route: "Route",
+  calls: "Calls",
+  tokens: "Tokens",
+  latency: "Latency",
+  estimatedCost: "Estimated cost",
+  partial: "Partial",
+  awaiting: "Shown after the first model call",
+  unavailable: "Not available yet",
+  chip: "Active model and cost",
+  answering: "Answering right now",
+  scope: "This run only",
+};
 
 const LAYERS: readonly (readonly [string, ReactNode, string | RegExp])[] = [
   [
@@ -52,6 +83,17 @@ const LAYERS: readonly (readonly [string, ReactNode, string | RegExp])[] = [
     </OverflowMenu>,
     /Globex/,
   ],
+  ["filter menu", <FilterMenu key="filter" />, "Stage"],
+  [
+    "AiRuntimeChip",
+    <AiRuntimeChip
+      key="chip"
+      configured="ollama/gemma3"
+      labels={CHIP_LABELS}
+      locale="en"
+    />,
+    /Active model/,
+  ],
 ];
 
 describe.each(LAYERS)("an open %s", (_, layer, trigger) => {
@@ -67,19 +109,18 @@ describe.each(LAYERS)("an open %s", (_, layer, trigger) => {
         </ToastProvider>
       </LocaleProvider>,
     );
-    await user.click(screen.getByRole("button", { name: trigger }));
-    expect(await screen.findByText("Full history")).toBeVisible();
+    const opener = screen.getByRole("button", { name: trigger });
+    await user.click(opener);
+    expect(opener).toHaveAttribute("aria-expanded", "true");
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
-    expect(await screen.findByText("Next in line")).toBeTruthy();
-    expect(screen.getByText("Full history")).toBeVisible();
+    // Pressed again on a message that stays, so its target is still on the page.
+    await user.click(await screen.findByText("Next in line"));
+    expect(opener).toHaveAttribute("aria-expanded", "true");
 
     await user.click(screen.getByText("The page behind"));
     await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: "Full history" }) ??
-          screen.queryByRole("menuitem", { name: "Full history" }),
-      ).toBeNull(),
+      expect(opener).toHaveAttribute("aria-expanded", "false"),
     );
   });
 });

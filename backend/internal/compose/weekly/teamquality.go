@@ -23,8 +23,8 @@ import (
 // when an agent, a connector or the system wrote it. Members match on the
 // principal id an audit row stores for a seat: "human:" and the user id.
 //
-// Taking back an agent's mark-all-read does not count: it is the member's own
-// inbox, and rejects nothing the agent changed.
+// Taking back an agent's mark-all-read does not count, since it is the member's
+// own inbox and not a CRM change.
 func countAutoChangeReversals(
 	ctx context.Context, tx pgx.Tx, members []FrozenMember, start, end time.Time,
 ) (int, error) {

@@ -102,7 +102,7 @@ function keepTabInside(event: KeyboardEvent, dialog: HTMLElement) {
   const toast = toastStops();
   const ring = [...own, ...toast];
   const active = document.activeElement;
-  const at = ring.findIndex((stop) => stop === active);
+  const at = active instanceof HTMLElement ? ring.indexOf(active) : -1;
   // Focus already outside the dialog is the case both directions have to
   // catch, not just Shift+Tab: it happens whenever something on the page
   // behind took focus while the dialog was open, and from there a plain Tab
@@ -180,6 +180,14 @@ function openPanelIn(
   return panel && (!needsTabStops || focusableWithin(panel).length > 0)
     ? panel
     : null;
+}
+
+// The box Tab moves in: from a toast, the one the reader left for it.
+function tabBox(dialog: HTMLElement, before: HTMLElement | null): HTMLElement {
+  const onToast = toastStops().some((stop) => stop === document.activeElement);
+  return onToast && before?.isConnected
+    ? before
+    : (openPanelIn(dialog) ?? dialog);
 }
 
 /**
@@ -425,14 +433,7 @@ export function useDialogFocus({
         return;
       }
       if (event.key === "Tab") {
-        const before = tabbedIn.current;
-        const onToast = toastStops().some(
-          (stop) => stop === document.activeElement,
-        );
-        tabbedIn.current =
-          onToast && before?.isConnected
-            ? before
-            : (openPanelIn(container.current) ?? container.current);
+        tabbedIn.current = tabBox(container.current, tabbedIn.current);
         keepTabInside(event, tabbedIn.current);
       }
     };

@@ -4,9 +4,7 @@
 import { X } from "lucide-react";
 import {
   createContext,
-  type MouseEvent as ReactMouseEvent,
   type ReactNode,
-  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -17,6 +15,14 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "../i18n";
+import {
+  focusedControl,
+  pointerPressed,
+  refocusTarget,
+  type ToastControl,
+  useHandBack,
+  useLeftFrom,
+} from "./toastfocus";
 import { raiseInTopLayer } from "./toplayer";
 import "./toast.css";
 
@@ -102,8 +108,8 @@ type ToastMessage = Readonly<{
 
 export type ToastOptions = Readonly<{
   /**
-   * Keep it until something dismisses it. With `tone: "danger"` and no action
-   * it is a REFUSAL, which holds the region until the reader puts it down.
+   * Keep it until something dismisses it. With `tone: "danger"` it is a
+   * REFUSAL, which holds the region until the reader puts it down or acts on it.
    */
   sticky?: boolean;
   /**
@@ -148,11 +154,11 @@ const ToastQueueContext = createContext<readonly ToastMessage[]>([]);
 const NO_REGION: Toast = { show: () => 0, dismiss: () => {} };
 
 /**
- * A verb or a refusal (`danger` and sticky) on screen holds the region. An
- * undo is the only way back, and a refusal says a write failed. Anything
- * arriving queues behind it, but a refusal goes ahead of all except waiting
- * refusals. A newer undo replaces the older one wherever it waits. Otherwise
- * the newest message wins.
+ * A verb or a refusal (`danger` and sticky, with a verb such as Retry or not)
+ * on screen holds the region. An undo is the only way back, and a refusal says a
+ * write failed. Anything arriving queues behind it, but a refusal goes ahead of
+ * all except waiting refusals. A newer undo replaces the older one wherever it
+ * waits, and never a refusal. Otherwise the newest message wins.
  */
 export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [queue, setQueue] = useState<readonly ToastMessage[]>([]);
@@ -195,9 +201,10 @@ function enqueue(
   waiting: readonly ToastMessage[],
   arriving: ToastMessage,
 ): readonly ToastMessage[] {
-  const isUndo = (message: ToastMessage) => message.action?.kind === "undo";
   const isRefusal = (message: ToastMessage) =>
-    message.tone === "danger" && message.sticky && message.action === null;
+    message.tone === "danger" && message.sticky;
+  const isUndo = (message: ToastMessage) =>
+    message.action?.kind === "undo" && !isRefusal(message);
   const replacing = { ...arriving, replacedShown: waiting.length > 0 };
   if (isUndo(arriving) && waiting.some(isUndo)) {
     return waiting.map((message, at) =>
@@ -218,89 +225,6 @@ function enqueue(
     return [...waiting.slice(0, from), placed, ...back];
   }
   return [...waiting, arriving];
-}
-
-/** Where focus sat in a message: one of its two controls, or its own body. */
-type ToastControl = "act" | "close" | "body";
-
-function focusedControl(output: HTMLElement): ToastControl | null {
-  const active = document.activeElement;
-  if (!(active instanceof HTMLElement) || !output.contains(active)) {
-    return null;
-  }
-  const control = active.dataset.toastControl;
-  return control === "act" || control === "close" ? control : "body";
-}
-
-/** The control matching `control` in the region, else its first focusable. */
-function refocusTarget(region: HTMLElement, control: ToastControl) {
-  const same =
-    control === "body"
-      ? null
-      : region.querySelector<HTMLElement>(`[data-toast-control="${control}"]`);
-  return same ?? region.querySelector<HTMLElement>("a[href], button");
-}
-
-// The last place focus sat outside every toast. Read at the press, not at
-// `show`: a write's own row may hand focus on after the message is shown.
-function useLeftFrom(): RefObject<HTMLElement | null> {
-  const leftFrom = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    const outside = (node: EventTarget | null) =>
-      node instanceof HTMLElement && node.closest(".toast-region") === null;
-    const entered = (event: FocusEvent) => {
-      if (outside(event.target) && event.target instanceof HTMLElement) {
-        leftFrom.current = event.target;
-      }
-    };
-    const dropped = (event: FocusEvent) => {
-      if (outside(event.target) && event.relatedTarget === null) {
-        leftFrom.current = null;
-      }
-    };
-    document.addEventListener("focusin", entered);
-    document.addEventListener("focusout", dropped);
-    return () => {
-      document.removeEventListener("focusin", entered);
-      document.removeEventListener("focusout", dropped);
-    };
-  }, []);
-  return leftFrom;
-}
-
-// After the action's own effects commit, and only if nothing else took focus:
-// an action that navigates or focuses its result keeps what it did.
-function useHandBack(): (back: HTMLElement, options: FocusOptions) => void {
-  const frame = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (frame.current !== null) {
-        cancelAnimationFrame(frame.current);
-      }
-    },
-    [],
-  );
-  return useCallback((back: HTMLElement, options: FocusOptions) => {
-    if (frame.current !== null) {
-      cancelAnimationFrame(frame.current);
-    }
-    frame.current = requestAnimationFrame(() => {
-      frame.current = null;
-      const at = document.activeElement;
-      const unclaimed =
-        at === null ||
-        at === document.body ||
-        at.closest(".toast-region") !== null;
-      if (unclaimed && back.isConnected) {
-        back.focus(options);
-      }
-    });
-  }, []);
-}
-
-// A click made by Enter or Space counts no presses.
-function pointerPressed(event: ReactMouseEvent): boolean {
-  return event.detail > 0;
 }
 
 /** What a screen calls to say something landed. */

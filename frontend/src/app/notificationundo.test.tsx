@@ -243,6 +243,28 @@ describe("undoing Mark all read", () => {
     ).toBeNull();
   });
 
+  it("offers no Retry when the server will never take the undo", async () => {
+    renderBell({
+      ...settlingRoutes(TWO_WAITING),
+      "POST /notices/read-all/press-1/undo": () =>
+        jsonResponse(
+          { title: "Not Found", status: 404, code: "not_found" },
+          404,
+        ),
+    });
+    const user = userEvent.setup();
+    await user.click(await waitingBell(2));
+    await markAllRead(user);
+    await user.click(await button("common.undo"));
+
+    expect(
+      await screen.findByText(englishCopy["notifications.undoMarkAllFailed"]),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: englishCopy["common.retry"] }),
+    ).toBeNull();
+  });
+
   it("writes the count the way the reader's language does", async () => {
     await loadLocale("de");
     renderBell(

@@ -492,31 +492,28 @@ describe("a refusal", () => {
     );
   });
 
-  it("is not a refusal when it leads somewhere, so a refusal takes its place", () => {
+  it("shows before a verb that leads somewhere, whatever verb it carries", () => {
     steppedClock();
     const toast = controlled();
     act(() => {
-      toast().show("Moved to Jana.", { ...open(), tone: "danger" });
-      toast().show("Not sent.", refused);
+      toast().show("Moved to Jana.", open());
+      toast().show("Undo did not work.", { ...refused, ...undo() });
     });
-    expect(screen.getByRole("status")).toHaveTextContent("Not sent.");
+    expect(screen.getByRole("status")).toHaveTextContent("Undo did not work.");
   });
 
-  it("is not a refusal when it carries an undo", async () => {
-    const first = vi.fn();
-    const second = vi.fn();
+  it("neither replaces a live undo nor is replaced by one, though it carries a retry", async () => {
     const acting = steppedClock();
     const toast = controlled();
     act(() => {
-      toast().show("Not hidden.", { ...refused, ...undo(first) });
-      toast().show("Hidden from this deal", undo(second));
+      toast().show("First done", undo());
+      toast().show("Undo did not work.", { ...refused, ...undo() });
+      toast().show("Second done", undo());
     });
-    expect(screen.getByRole("status")).toHaveTextContent(
-      en["dealfiles.hidden"],
-    );
-    await acting.click(press("Undo"));
-    expect(second).toHaveBeenCalledOnce();
-    expect(first).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent("Undo did not work.");
+    await acting.click(press("Close"));
+    expect(screen.getByRole("status")).toHaveTextContent("Second done");
+    await acting.click(press("Close"));
     expect(screen.queryByRole("status")).toBeNull();
   });
 

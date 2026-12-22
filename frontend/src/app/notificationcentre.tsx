@@ -132,9 +132,7 @@ export function NotificationCentre({
   );
   // Offered only while something waits: with nothing unread it writes nothing.
   const foot =
-    unread > 0 ? (
-      <MarkAllRead settleAll={settleAll} heading={heading} />
-    ) : null;
+    unread > 0 ? <MarkAllRead settleAll={settleAll} heading={heading} /> : null;
   const sheet = frame === "sheet";
   const Head = sheet ? DrawerHead : "div";
   const Body = sheet ? DrawerBody : "div";

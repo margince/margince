@@ -133,29 +133,36 @@ export function usePortalPanelFocus({
         trigger.current?.focus();
         return;
       }
-      if (active !== stops[stops.length - 1]) {
-        return;
+      if (active === stops[stops.length - 1]) {
+        tabOutOfPanel(event, trigger, panel);
       }
-      const [firstOnToast] = toastStops();
-      if (firstOnToast) {
-        event.preventDefault();
-        firstOnToast.focus();
-        routeTabFromToast(trigger, panel);
-        return;
-      }
-      // With no stop after the trigger, the browser's own Tab runs from it.
-      const next = besideTheTrigger(trigger.current, panel.current);
-      if (!next) {
-        trigger.current?.focus();
-        return;
-      }
-      event.preventDefault();
-      next.focus();
     },
     [panel, trigger, landing],
   );
 
   return { onFocus, onKeyDown };
+}
+
+function tabOutOfPanel(
+  event: ReactKeyboardEvent<HTMLElement>,
+  trigger: RefObject<HTMLElement | null>,
+  panel: RefObject<HTMLElement | null>,
+): void {
+  const [firstOnToast] = toastStops();
+  if (firstOnToast) {
+    event.preventDefault();
+    firstOnToast.focus();
+    routeTabFromToast(trigger, panel);
+    return;
+  }
+  // With no stop after the trigger, the browser's own Tab runs from it.
+  const next = besideTheTrigger(trigger.current, panel.current);
+  if (!next) {
+    trigger.current?.focus();
+    return;
+  }
+  event.preventDefault();
+  next.focus();
 }
 
 // Tab off the toast's ends. It holds until focus leaves the toast, not for the

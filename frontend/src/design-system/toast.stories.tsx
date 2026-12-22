@@ -292,7 +292,11 @@ export const LongVerbPhone: Story = {
       message="A company with this name already exists."
       options={{
         tone: "warning",
-        action: { kind: "open", label: "View existing record", onAct: () => {} },
+        action: {
+          kind: "open",
+          label: "View existing record",
+          onAct: () => {},
+        },
       }}
     />
   ),
