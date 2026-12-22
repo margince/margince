@@ -225,8 +225,13 @@ ifneq ($(filter-out $(GENERATOR_GATES),$(CHECK_GENERATOR_GATES)),)
 $(error CHECK_GENERATOR_GATES names $(filter-out $(GENERATOR_GATES),$(CHECK_GENERATOR_GATES)); it takes only $(GENERATOR_GATES))
 endif
 # How many legs run at once. Each leg already uses every core, so a machine that
-# runs them all, as cache-warm.yml's warm job does, runs fewer at once.
+# runs them all, as cache-warm.yml's warm job does, runs fewer at once. A local
+# run takes the width memory allows, as the root `make check` does for lanes.
+ifeq ($(CI),)
+CHECK_LEG_JOBS ?= $(shell bash ../scripts/check-width.sh 4)
+else
 CHECK_LEG_JOBS ?= 4
+endif
 
 check: ## The merge gate: everything a PR must pass
 	@[ -n "$$PHASE_TIMER_OWNED" ] || bash ../scripts/phase-timer.sh reset
