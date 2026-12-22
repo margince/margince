@@ -54,7 +54,24 @@ func TestReusedLeadAdviceStaysHiddenOnceTheMailItReadIsNarrowed(t *testing.T) {
 		Reader: "rep", Day: first.Day, Revision: "2", Facts: []Fact{leadFact},
 		Subjects: &model.Subjects{Leads: []ids.UUID{lead}}, Prior: &written,
 	}
-	run2, err := Prepare(second, start.Add(time.Hour))
+	for _, proofs := range [][]ReadProof{nil, {run1.Reads[0], run1.Reads[0]}} {
+		prior := written
+		prior.Reads = proofs
+		next := second
+		next.Prior = &prior
+		fresh, err := Prepare(next, start.Add(time.Hour))
+		if err != nil || !fresh.NeedsModel() {
+			t.Fatalf("carried forward a lead without room to prove every read: %v", err)
+		}
+	}
+	unverified, err := Prepare(second, start.Add(time.Hour))
+	if err != nil || !unverified.NeedsModel() {
+		t.Fatalf("reused advice without verifying its mail: %v", err)
+	}
+	verified := second.VerifyLeadReads(t.Context(), start.Add(time.Hour), func(context.Context, time.Time, Input) func([]ReadProof) bool {
+		return func(reads []ReadProof) bool { return len(reads) == 1 && reads[0] == run1.Reads[0] }
+	})
+	run2, err := Prepare(verified, start.Add(time.Hour))
 	if err != nil || run2.NeedsModel() {
 		t.Fatalf("the unchanged lead was not reused: %v", err)
 	}

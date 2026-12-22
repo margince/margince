@@ -21,6 +21,7 @@ import (
 
 type reviewDay struct {
 	latest        string
+	retry         string
 	recovery      []string
 	lastSucceeded bool
 	local         time.Time
@@ -48,29 +49,33 @@ func reviewDayTx(ctx context.Context, tx pgx.Tx, user ids.UserID, now time.Time)
 }
 
 func (d *reviewDay) keys(key string) {
+	d.retry = key + retrySuffix
 	d.triggers = dayTriggers(key)
 	d.manualHours = dayTriggers(key + "/manual")
 	d.extras = []string{key + "/refresh/1", key + "/refresh/2", key + "/refresh/3"}
 	d.recovery = []string{key + "/recover/1", key + "/recover/2"}
 }
 
+const reviewBusySQL = `status='queued' OR (status='running' AND (due_at>@cutoff OR EXISTS (SELECT FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref AND ar.status='running' AND ar.created_at>@cutoff)))`
+
 func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error {
 	d.keys(key)
 	extra := slices.Concat(d.extras, d.recovery)
 	return tx.QueryRow(ctx, `SELECT coalesce(max(coalesce(array_position(@regular::text[],trigger_ref),array_position(@manual::text[],trigger_ref))),0),
- max(due_at) FILTER (WHERE NOT trigger_ref=ANY(@extra::text[])),
+ max(due_at) FILTER (WHERE trigger_ref=ANY(@regular::text[]) OR trigger_ref=ANY(@manual::text[])),
  count(*) FILTER (WHERE trigger_ref=ANY(@extra::text[])),
  coalesce((array_agg(trigger_ref ORDER BY due_at DESC,trigger_ref))[1],''),
- max(due_at) FILTER (WHERE trigger_ref=ANY(@extra::text[])),
+ max(due_at) FILTER (WHERE trigger_ref=ANY(@extra::text[]) OR trigger_ref=@retry),
  coalesce((array_agg(status='done' AND EXISTS (SELECT FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref AND ar.status='completed') ORDER BY due_at DESC,trigger_ref))[1],false),
- coalesce(bool_or(status='queued' OR (status='running' AND (due_at>@cutoff OR EXISTS (SELECT FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref AND ar.status='running' AND ar.created_at>@cutoff)))),false)
+ coalesce(bool_or(`+reviewBusySQL+`),false)
  FROM runner_job WHERE agent_spec=@agentSpec AND trigger_ref=ANY(@refs::text[])`, pgx.NamedArgs{
-		"regular": d.triggers, "manual": d.manualHours, "extra": extra, "refs": slices.Concat(d.triggers, d.manualHours, extra),
+		"regular": d.triggers, "manual": d.manualHours, "extra": extra, "retry": d.retry, "refs": append(slices.Concat(d.triggers, d.manualHours, extra), d.retry),
 		"agentSpec": runner.HomeReviewSpec().Name, "cutoff": d.local.Add(-15 * time.Minute),
 	}).Scan(&d.used, &d.last, &d.requested, &d.latest, &d.lastRequest, &d.lastSucceeded, &d.busy)
 }
 
 const refreshCooldown = 10 * time.Minute
+const retrySuffix = "/superseded"
 
 // RefreshLimit uses the reader's next local midnight, including a short or long day.
 type RefreshLimit struct {
@@ -109,21 +114,44 @@ func (d reviewDay) canRecover(stamp reviewStamp) bool {
 
 // Only an available slot can bypass the evidence memo. The locked reservation
 // checks the ledger again because a click may spend that slot during verification.
-func (d reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp reviewStamp, ref func(time.Time) string) (string, error) {
+func (d *reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp reviewStamp, ref func(time.Time) string) (string, error) {
 	trigger := d.automatic(stamp)
+	if d.busy || (trigger == "" && stamp.readable()) {
+		return "", nil
+	}
+	window, err := d.window(ctx, tx, ref, stamp)
+	if err != nil {
+		return "", err
+	}
+	if window.busy {
+		d.busy = true
+		return "", nil
+	}
+	trigger = d.eligible(trigger, stamp, window)
 	if trigger == "" {
 		return "", nil
 	}
-	wait, err := d.rollingWait(ctx, tx, ref)
-	if err != nil || wait > 0 {
-		return "", err
-	}
-	if !stamp.authorized() && d.last != nil {
+	if !stamp.authorized() && (d.last != nil || trigger == d.retry) {
 		if clearing, err := reviewCleanupActive(ctx, tx, d.local); err != nil || clearing {
 			return "", err
 		}
 	}
 	return trigger, nil
+}
+
+func (d reviewDay) eligible(trigger string, stamp reviewStamp, window reviewWindow) string {
+	if window.wait > 0 {
+		trigger = ""
+	}
+	if !stamp.readable() && window.retryAt != nil {
+		if d.local.Before(*window.retryAt) {
+			return ""
+		}
+		if trigger == "" {
+			trigger = d.retry
+		}
+	}
+	return trigger
 }
 
 func (d reviewDay) automatic(stamp reviewStamp) string {
@@ -227,28 +255,41 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 			if err != nil {
 				return err
 			}
-		} else if stamp.valid || stamp.passport != actor.PassportID || trigger != day.automatic(stamp) {
-			return nil
-		}
-		wait, err := day.rollingWait(ctx, tx, ref)
-		if err != nil {
-			return err
-		}
-		if wait > 0 {
-			if automatic != "" {
+			window, err := day.window(ctx, tx, ref, stamp)
+			if err != nil {
+				return err
+			}
+			if window.busy {
 				return nil
 			}
-			return &RefreshLimit{RetryAfter: wait}
+			if window.wait > 0 {
+				return &RefreshLimit{RetryAfter: window.wait}
+			}
+		} else {
+			if stamp.valid || stamp.passport != actor.PassportID {
+				return nil
+			}
+			available, err := day.availableTrigger(ctx, tx, stamp, ref)
+			if err != nil || trigger != available {
+				return err
+			}
 		}
 		passport := ids.From[ids.PassportKind](stamp.passport)
 		return runner.EnqueueJobTx(ctx, tx, spec.Name, trigger, &passport, now)
 	})
 }
 
-// A change of zone must not refill the budget. Include all calendar dates seen in
-// the last 24 hours, including moves between UTC-12 and UTC+14.
-func (d reviewDay) rollingWait(ctx context.Context, tx pgx.Tx, ref func(time.Time) string) (time.Duration, error) {
-	var keys []string
+type reviewWindow struct {
+	latestRetry string
+	wait        time.Duration
+	retryAt     *time.Time
+	busy        bool
+}
+
+// A zone change must not refill either allowance. The retry belongs to the
+// latest failed publication, across every local date in the rolling window.
+func (d reviewDay) window(ctx context.Context, tx pgx.Tx, ref func(time.Time) string, stamp reviewStamp) (reviewWindow, error) {
+	var keys, retries []string
 	for delta := -3; delta <= 2; delta++ {
 		var day reviewDay
 		day.keys(ref(calendarDate(d.local).AddDate(0, 0, delta)))
@@ -256,18 +297,65 @@ func (d reviewDay) rollingWait(ctx context.Context, tx pgx.Tx, ref func(time.Tim
 		keys = append(keys, day.manualHours...)
 		keys = append(keys, day.extras...)
 		keys = append(keys, day.recovery...)
+		retries = append(retries, day.retry)
 	}
-	var oldest *time.Time
-	err := tx.QueryRow(ctx, `SELECT CASE WHEN count(*)=@budget THEN min(due_at) END FROM (
-		SELECT due_at FROM runner_job WHERE agent_spec=@reviewSpec AND trigger_ref=ANY(@keys)
-		AND due_at>@since ORDER BY due_at DESC LIMIT @budget
-	) latest`, pgx.NamedArgs{
-		"reviewSpec": runner.HomeReviewSpec().Name, "keys": keys, "since": d.local.Add(-24 * time.Hour), "budget": len(d.triggers) + len(d.extras),
-	}).Scan(&oldest)
-	if err != nil || oldest == nil {
-		return 0, err
+	var window reviewWindow
+	var oldest, conflict *time.Time
+	err := tx.QueryRow(ctx, `WITH recent AS (
+ SELECT trigger_ref,due_at,status,passport_id,`+reviewBusySQL+` AS busy,trigger_ref=ANY(@retries::text[]) AS retry
+ FROM runner_job WHERE agent_spec=@agentSpec AND trigger_ref=ANY(@keys::text[]) AND due_at>@since
+), latest AS (SELECT * FROM recent ORDER BY due_at DESC,trigger_ref LIMIT 1)
+SELECT coalesce((SELECT trigger_ref FROM latest WHERE retry AND passport_id=@passport),''), EXISTS(SELECT FROM recent WHERE busy), (SELECT due_at FROM recent WHERE NOT retry ORDER BY due_at DESC OFFSET @offset LIMIT 1),
+ (SELECT l.due_at FROM latest l JOIN agent_run a USING(trigger_ref)
+  WHERE l.status='done' AND l.passport_id=@passport AND a.status='degraded'
+  AND a.degrade_reason=@superseded AND NOT EXISTS (SELECT FROM recent WHERE retry)
+  AND NOT EXISTS (SELECT FROM runner_job WHERE agent_spec=@agentSpec AND trigger_ref=@todayRetry))`,
+		pgx.NamedArgs{
+			"keys": append(keys, retries...), "retries": retries, "agentSpec": runner.HomeReviewSpec().Name,
+			"cutoff": d.local.Add(-15 * time.Minute), "since": d.local.Add(-24 * time.Hour), "offset": len(d.triggers) + len(d.extras) - 1,
+			"passport": stamp.passport, "todayRetry": d.retry, "superseded": runner.ReasonReviewSuperseded,
+		}).Scan(&window.latestRetry, &window.busy, &oldest, &conflict)
+	if err != nil {
+		return reviewWindow{}, err
 	}
-	return oldest.Add(24 * time.Hour).Sub(d.local), nil
+	if oldest != nil {
+		window.wait = oldest.Add(24 * time.Hour).Sub(d.local)
+	}
+	if conflict != nil {
+		at := conflict.Add(refreshCooldown)
+		window.retryAt = &at
+	}
+	return window, nil
+}
+
+// NextCheck reports the earliest automatic retry allowed by the rolling limits.
+// A check may still wait for a worker or a quiet period after cleanup.
+func (r Read) NextCheck(ctx context.Context, tx pgx.Tx, now time.Time) (time.Time, error) {
+	if !r.Granted() || r.stamp.readable() {
+		return time.Time{}, nil
+	}
+	user := ids.From[ids.UserKind](r.stamp.reader)
+	day, err := reviewDayTx(ctx, tx, user, now)
+	if err != nil {
+		return time.Time{}, err
+	}
+	spec := runner.HomeReviewSpec()
+	ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), user) }
+	day.keys(ref(day.local))
+	window, err := day.window(ctx, tx, ref, r.stamp)
+	if err != nil || window.busy {
+		return time.Time{}, err
+	}
+	if window.retryAt != nil {
+		if window.retryAt.After(now) {
+			return *window.retryAt, nil
+		}
+		return time.Time{}, nil
+	}
+	if window.wait > 0 {
+		return now.Add(window.wait), nil
+	}
+	return time.Time{}, nil
 }
 
 // TriggerRef normalizes to UTC. Keep the seller's calendar date.
@@ -320,6 +408,9 @@ func cleanupActive(now time.Time, first, latest *time.Time) bool {
 func (d reviewDay) admits(trigger string, stamp reviewStamp) bool {
 	if stamp.valid || d.latest != trigger {
 		return false
+	}
+	if trigger == d.retry && trigger != "" {
+		return !stamp.readable()
 	}
 	if slices.Contains(d.recovery, trigger) {
 		return d.canRecover(stamp)

@@ -352,7 +352,7 @@ func (v leadAssessment) apply(l *crmcontracts.Lead, merged bool, now time.Time) 
 }
 
 const leadScoreReasonSQL = `(array_agg(factor.value->>'factor'
-          ORDER BY abs((factor.value->>'points')::numeric) DESC, factor.position))[1]`
+          ORDER BY (factor.value->>'factor' = 'readiness_limit'), abs((factor.value->>'points')::numeric) DESC, factor.position))[1]`
 
 const leadScoreFactorsSQL = `
 	   FROM LATERAL (

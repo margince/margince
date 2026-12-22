@@ -57,7 +57,10 @@ export function unconfirmedReplyScore(
     isLeadNotice(lead) &&
     !lead.qualification_evidence &&
     (lead.score_reason === "reply" ||
-      factors?.some((f) => f.factor === "reply"))
+      lead.score_reason === "inbound_message" ||
+      factors?.some(
+        (f) => f.factor === "reply" || f.factor === "inbound_message",
+      ))
   );
 }
 

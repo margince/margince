@@ -15,6 +15,7 @@ import (
 
 func TestTheCatalogFactorsAreTheContractFactors(t *testing.T) {
 	want := []string{
+		string(crmcontracts.LeadManualSignalFactorBuyerEvidence),
 		string(crmcontracts.LeadManualSignalFactorWebTraffic),
 		string(crmcontracts.LeadManualSignalFactorEmployees),
 		string(crmcontracts.LeadManualSignalFactorBudgetHint),

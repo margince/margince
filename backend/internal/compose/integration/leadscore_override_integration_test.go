@@ -67,7 +67,7 @@ func TestLeadScoreOverrideIsSticky(t *testing.T) {
 	}
 
 	// A subsequent activity-driven recompute must NOT move the sticky score;
-	// it updates the retained machine value only (fit 35 + fresh reply 25 = 60).
+	// it updates the retained machine value only (a single inbound message is capped at 39).
 	dispatchActivityCaptured(t, engine, e.WS, ids.NewV7(), logInboundReply(t, ctx, activityStore, leadID))
 	afterEvent, err := store.GetLead(ctx, leadIDOf(leadID), storekit.LiveOnly)
 	if err != nil {
@@ -76,8 +76,8 @@ func TestLeadScoreOverrideIsSticky(t *testing.T) {
 	if afterEvent.Score != 90 {
 		t.Fatalf("recompute overwrote the sticky score: %d, want 90", afterEvent.Score)
 	}
-	if afterEvent.ScoreComputed == nil || *afterEvent.ScoreComputed != 60 {
-		t.Fatalf("machine value not tracked in score_computed: %v, want 60", afterEvent.ScoreComputed)
+	if afterEvent.ScoreComputed == nil || *afterEvent.ScoreComputed != 39 {
+		t.Fatalf("machine value not tracked in score_computed: %v, want 39", afterEvent.ScoreComputed)
 	}
 
 	// (3) Clearing the override (an explicit null on the wire) resumes
@@ -93,8 +93,8 @@ func TestLeadScoreOverrideIsSticky(t *testing.T) {
 	if cleared.ScoreComputed != nil {
 		t.Fatalf("score_computed not cleared on resume: %v", cleared.ScoreComputed)
 	}
-	if cleared.Score != 60 {
-		t.Fatalf("score did not track the machine value on resume: %d, want 60", cleared.Score)
+	if cleared.Score != 39 {
+		t.Fatalf("score did not track the machine value on resume: %d, want 39", cleared.Score)
 	}
 }
 

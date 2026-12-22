@@ -3,19 +3,11 @@
 
 package contacts
 
-// Behavioral lead-score recompute (formulas-and-rules §3): every
-// captured or updated activity that is LINKED TO A LEAD re-runs the §3
-// weighted-signal formula for that lead — replies read the real
-// activity.direction column, meetings the real meeting_status column;
-// opens/clicks stay 0 until the deferred engagement_event substrate
-// exists (the spec's own column-readiness note). Registered as a SYSTEM
-// workflow: a formula invariant, always on, never a pausable user
-// automation.
-
 import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -70,10 +62,12 @@ func writeLeadScoreTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now tim
 	var currentComputed *int
 	var status string
 	var colleagueTest bool
+	var previous []ScoreFactor
 	err := tx.QueryRow(ctx,
-		`SELECT title, origin, score, score_override_reason, score_computed, status, `+auth.LeadIsColleagueTestSQL("lead")+`
+		`SELECT title, origin, score, score_override_reason, score_computed, status, `+auth.LeadIsColleagueTestSQL("lead")+`,
+        (SELECT factors FROM lead_score_history WHERE lead_id=lead.id ORDER BY computed_at DESC,id DESC LIMIT 1)
 		   FROM lead WHERE id = $1 AND archived_at IS NULL`,
-		leadID).Scan(&title, &origin, &currentScore, &overrideReason, &currentComputed, &status, &colleagueTest)
+		leadID).Scan(&title, &origin, &currentScore, &overrideReason, &currentComputed, &status, &colleagueTest, &previous)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // archived or gone: nothing to score
 	}
@@ -89,6 +83,10 @@ func writeLeadScoreTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now tim
 		return err
 	}
 	machine := scored.Score
+	// Equal totals can cite different evidence, especially at a band ceiling.
+	if len(previous) > 0 || len(scored.Factors) > 0 {
+		replaceEvidence = replaceEvidence || !reflect.DeepEqual(previous, scored.Factors)
+	}
 
 	// Sticky override: the machine value moves score_computed, never score.
 	if overrideReason != nil {
@@ -101,9 +99,6 @@ func writeLeadScoreTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now tim
 		})
 	}
 
-	// Unchanged score, no entry: history records the number MOVING, which is
-	// what a trend plots and what a rep asks about. Appending on every decay
-	// tick would bury that under drift nobody reads (ADR-0105 §5).
 	if !replaceEvidence && machine == currentScore {
 		return nil
 	}
@@ -151,7 +146,7 @@ func scoreLeadFor(
 	if err != nil {
 		return LeadScoring{}, err
 	}
-	return ScoreLeadDetail(deref(title), intents.Of(origin), signals, now).withManual(manual), nil
+	return scoreReadiness(deref(title), intents.Of(origin), signals, manual, now), nil
 }
 
 // fieldKeyScoreComputed names the machine score on the audit trail and
@@ -201,17 +196,15 @@ func recomputeUnderOverrideTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID,
 	})
 }
 
-// leadBehavioralSignals derives the §3.1 signal rows from the lead's
-// linked activities: an inbound reply is a reply, a meeting counts by
-// what meetingProof says it proves. Signals decay by age, so they take no
-// waiting horizon.
 func leadBehavioralSignals(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) ([]BehavioralSignal, error) {
+	sent := `(` + relstrength.WrittenByHumanSQL("a") + ` AND NOT ` + relstrength.AutomaticReplySQL("a") + ` AND NOT ` + relstrength.DeliveryFailureSQL("a") + ` AND ` + leadAddressedSQL("l.lead_id") + `)`
 	rows, err := tx.Query(ctx, `
-		SELECT a.id, a.kind, coalesce(`+relstrength.InboundReplySQL("a")+`,false), coalesce(a.meeting_status, ''), a.occurred_at, `+leadDeclinedSQL("$1", "a")+`
+        SELECT a.id, a.kind, coalesce(`+relstrength.WeWroteSQL("a")+`,false) AND a.kind='email', coalesce(`+relstrength.InboundReplySQL("a")+`,false), coalesce(a.meeting_status, ''), a.occurred_at, `+leadDeclinedSQL("$1", "a")+`
 		FROM activity a
 		JOIN activity_link l ON l.activity_id = a.id
 		WHERE l.lead_id = $1 AND a.archived_at IS NULL AND `+auth.ActivityExternalEvidenceClause("a")+`
-		  AND `+meetingCountsSQL("a")+` AND `+leadTookPartSQL("l.lead_id", "a")+`
+		  AND `+meetingCountsSQL("a")+` AND CASE WHEN a.kind='email' AND `+relstrength.WeWroteSQL("a")+`
+             THEN `+sent+` ELSE `+leadTookPartSQL("l.lead_id", "a")+` END
 		ORDER BY a.occurred_at, a.id`, leadID)
 	if err != nil {
 		return nil, err
@@ -221,16 +214,18 @@ func leadBehavioralSignals(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) ([
 	for rows.Next() {
 		var id ids.ActivityID
 		var kind, meetingStatus string
-		var reply bool
+		var reply, outbound bool
 		var occurredAt time.Time
 		var declined bool
-		if err := rows.Scan(&id, &kind, &reply, &meetingStatus, &occurredAt, &declined); err != nil {
+		if err := rows.Scan(&id, &kind, &outbound, &reply, &meetingStatus, &occurredAt, &declined); err != nil {
 			return nil, err
 		}
 		var signalKind string
 		switch proof, proves := meetingProof(meetingStatus, declined); {
+		case outbound:
+			signalKind = "outbound"
 		case reply:
-			signalKind = "reply"
+			signalKind = leadReply
 		case kind == "meeting" && proves:
 			signalKind = string(proof)
 		default:

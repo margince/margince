@@ -6372,7 +6372,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tags.shortlistInstead": "Thay vào đó, thêm vào danh sách chọn tay",
   "tags.manage": "Quản lý thẻ",
   "tags.createdNotApplied":
-    "Đã tạo {name} nhưng chưa thêm vào bản ghi này: {reason} Chọn thẻ trong danh sách để thêm lại.",
+    "Đã tạo {name} nhưng chưa thêm vào bản ghi: {reason} Chọn thẻ trong “Thêm thẻ” để thêm lại.",
   "tags.whoAdds":
     "Cần thêm thẻ? Quản trị viên hoặc thành viên Vận hành có thể thêm trong Cài đặt → Bản ghi và trường, phần Thẻ.",
   "tags.noMatch":
@@ -6710,7 +6710,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.overrideReason": "Lý do",
   "lead.shortfall.lead": "Dữ liệu tính điểm:",
   "lead.shortfall.engagementMoves":
-    "Thư trả lời hoặc cuộc họp làm tăng điểm nhiều nhất.",
+    "Trao đổi hoặc họp cho thấy có tương tác. Hãy ghi lại điều bên mua đã xác nhận.",
   "lead.shortfall.noSource": "Chưa ghi nhận nguồn.",
   "lead.shortfall.noOrigin": "Chưa ghi nhận nguồn gốc.",
   "lead.shortfall.originPenalised": "Nguồn gốc “{origin}” làm giảm điểm.",
@@ -6719,8 +6719,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.factor.high_intent_source": "Nguồn gốc có ý định cao",
   "lead.factor.low_intent_source": "Nguồn gốc có ý định thấp",
   "lead.shortfall.noTitle": "Chưa ghi nhận chức danh.",
-  "lead.shortfall.titleNotSenior":
-    "“{title}” không phải chức danh cấp cao mà mô hình nhận ra.",
   "lead.scoreReplyUnconfirmed":
     "Điểm đã lưu tính cả một phản hồi chưa được xác nhận.",
   "lead.scoreNotStoredYet":
@@ -6735,6 +6733,20 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.factor.department_lead_title": "Trưởng bộ phận",
   "lead.factor.manager_title": "Quản lý",
   "lead.factor.decision_maker_title": "Chức danh có quyền quyết định",
+  "lead.signal.buyer_evidence": "Bằng chứng từ bên mua",
+  "lead.signal.ask.buyer_evidence": "Bên mua đã xác nhận điều gì?",
+  "lead.signal.buyer_evidence.interest":
+    "Quan tâm đến việc mua hàng khi trao đổi",
+  "lead.signal.buyer_evidence.need":
+    "Nhu cầu cụ thể phù hợp với sản phẩm hoặc dịch vụ",
+  "lead.signal.buyer_evidence.purchase":
+    "Ý định mua và bước tiếp theo đã thống nhất",
+  "lead.factor.inbound_message": "Tin nhắn đến",
+  "lead.factor.readiness_limit": "Điều chỉnh theo mức có bằng chứng",
+  "lead.buyerVerification":
+    "Chọn bằng chứng đã xác minh và mô tả điều bên mua xác nhận.",
+  "lead.scoreReadiness":
+    "Chỉ tính mốc cao nhất. Độ phù hợp điều chỉnh điểm trong từng mức. Từ 60 điểm cần bằng chứng đã xác minh từ bên mua.",
   "lead.factor.reply": "Lead đã trả lời",
   "lead.factor.meeting_held": "Đã họp",
   "lead.factor.meeting_booked": "Đã đặt cuộc họp",
@@ -8261,7 +8273,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "vcardImport.photoRefused.tooLarge":
     "Ảnh quá lớn để đọc. Hãy gửi ảnh nhỏ hơn.",
   "vcardImport.photoRefused.notReadable":
-    "Không thể đọc ảnh. Hãy thử chụp danh thiếp rõ nét hơn. Nếu không thể đọc ảnh nào, hãy liên hệ quản trị viên để thiết lập mô hình có thể đọc hình ảnh.",
+    "Không thể đọc ảnh. Hãy thử chụp danh thiếp rõ nét hơn.",
+  "vcardImport.photoRefused.formatNotCarried":
+    "Mô hình AI không thể đọc định dạng của ảnh này. Hãy lưu ảnh thành JPEG rồi tải ảnh đó lên.",
   "vcardImport.photoRefused.tooManyCards":
     "Ảnh có hơn {max} danh thiếp. Hãy chụp ít danh thiếp hơn mỗi lần.",
   "vcardImport.photoRefused.noCards":
@@ -24507,8 +24521,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.card.askedQuote": "“{text}”",
   "lead.signal.notAsked": "Chưa hỏi",
   "lead.signal.setBy": "Người nhập:",
-  "lead.scoreHalves":
-    "Điểm cuộc họp giảm một nửa sau mỗi 60 ngày. Các hoạt động khác giảm một nửa sau mỗi 14 ngày.",
   "lead.dims.fit": "Mức phù hợp",
   "lead.dims.engagement": "Mức tương tác",
   "lead.dims.notRead": "Chưa đọc được",
@@ -27426,6 +27438,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.refresh.grant": "Mở Xem quyền truy cập trong phần Tài khoản ở Cài đặt.",
   "home.refresh.failed":
     "Chưa thể xác nhận yêu cầu. Hãy kiểm tra Trang chủ sau vài phút.",
+  "home.meta.retry": "Đang chờ AI đánh giá · Lượt tiếp theo từ {time}",
   "home.meta.prepared": "Chuẩn bị lúc {time}",
   "daily.priority.undelivered": "Một email về {name} chưa được chuyển đến.",
   "daily.deals.emptyNote":

@@ -3,13 +3,7 @@
 
 package contacts
 
-// The retained score series behind "Explain This Score" (ADR-0105/A156).
-//
-// The breakdown is written WITH the score, in the same transaction, and
-// read back verbatim — never recomputed at read time. Behavioral factors
-// decay continuously, so a decomposition rebuilt when somebody opens the
-// page explains a number the record no longer carries, which is the one
-// way an explanation can be worse than no explanation at all.
+// Keep the evidence that supported each score, even after a later edit.
 
 import (
 	"context"
@@ -83,19 +77,7 @@ func appendLeadScoreHistory(
 	return nil
 }
 
-// appendOverrideScoreHistory records a Commercial Judgement override as its
-// own point in the series.
-//
-// Setting an override moves the DISPLAYED score and leaves the machine
-// value alone, so no recompute fires and nothing else would write this
-// down. The model's own numbers are carried forward unchanged from the
-// previous entry — the human overruled the score, not the arithmetic, and
-// re-deriving factors here would attribute today's decay to a computation
-// that never ran.
-//
-// A lead with no previous entry (scored before the series existed) simply
-// gets none now: fabricating a breakdown to sit under an override would
-// invent the very explanation this feature exists to make honest.
+// An override keeps the last calculation. Rebuilding it would attribute later evidence to an older score.
 func appendOverrideScoreHistory(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) error {
 	var displayed int
 	var overrideReason *string
