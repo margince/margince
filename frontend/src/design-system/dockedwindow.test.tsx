@@ -251,6 +251,7 @@ function Undoable() {
   const toast = useToast();
   useEffect(() => {
     toast.show("Hidden", {
+      sticky: true,
       action: { kind: "undo", label: "Undo", onAct: () => undefined },
     });
   }, [toast]);

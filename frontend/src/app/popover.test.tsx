@@ -20,9 +20,10 @@ function Chrome() {
   const toast = useToast();
   useEffect(() => {
     toast.show("Saved", {
+      sticky: true,
       action: { kind: "undo", label: "Undo", onAct: () => undefined },
     });
-    toast.show("Next in line");
+    toast.show("Next in line", { sticky: true });
   }, [toast]);
   return (
     <>

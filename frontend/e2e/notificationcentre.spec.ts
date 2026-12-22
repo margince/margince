@@ -6,6 +6,11 @@ import { expectShellRendered } from "./screens";
 import { mockApi } from "./seed";
 import { pageOverflow } from "./waits";
 
+test.skip(
+  Boolean(process.env.BASE_URL),
+  "The notices and their answers come from this file's mocks.",
+);
+
 test.beforeAll(async () => {
   await loadLocale("de");
 });

@@ -10,13 +10,22 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { UserEvent } from "@testing-library/user-event";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { ToastProvider, ToastRegion } from "../design-system/toast";
 import { type Locale, LocaleProvider } from "../i18n";
 import { loadLocale } from "../i18n/catalogs";
 import { en as englishCopy } from "../i18n/en";
 import { worklistKey } from "../lib/workkeys";
+import { steppedClock } from "../testing/steppedclock";
 import {
   installFetchStub,
   jsonResponse,
@@ -31,6 +40,10 @@ const TWO_WAITING = [
   notice("n2", "An automation could not run"),
 ];
 
+// A stopped clock lets a wait run out before a real import answers.
+beforeAll(async () => {
+  await Promise.all([loadLocale("en"), import("./notificationrow")]);
+});
 beforeEach(() => vi.stubGlobal("fetch", globalThis.fetch));
 afterEach(() => {
   cleanup();
@@ -47,6 +60,7 @@ function WorklistProbe() {
 }
 
 function renderBell(routes: RouteMap, locale: Locale = "en") {
+  const user = steppedClock();
   const sent: string[] = [];
   const all: RouteMap = {
     "GET /me": meRoute({}),
@@ -79,7 +93,7 @@ function renderBell(routes: RouteMap, locale: Locale = "en") {
     </QueryClientProvider>,
   );
   const times = (key: string) => sent.filter((one) => one === key).length;
-  return { times };
+  return { times, user };
 }
 
 const button = (key: keyof typeof englishCopy) =>
@@ -96,14 +110,13 @@ const heading = () =>
     name: englishCopy["notifications.centre"],
   });
 
-async function markAllRead(user: ReturnType<typeof userEvent.setup>) {
+async function markAllRead(user: UserEvent) {
   await user.click(await button("notifications.markAllRead"));
 }
 
 describe("undoing Mark all read", () => {
   it("says how many were marked, and Undo makes them unread again", async () => {
-    const { times } = renderBell(settlingRoutes(TWO_WAITING));
-    const user = userEvent.setup();
+    const { times, user } = renderBell(settlingRoutes(TWO_WAITING));
     await user.click(await waitingBell(2));
     await markAllRead(user);
 
@@ -121,8 +134,7 @@ describe("undoing Mark all read", () => {
   });
 
   it("undoes the press its own toast reports", async () => {
-    const { times } = renderBell(settlingRoutes(TWO_WAITING));
-    const user = userEvent.setup();
+    const { times, user } = renderBell(settlingRoutes(TWO_WAITING));
     await user.click(await waitingBell(2));
     await markAllRead(user);
     await user.click(await button("common.undo"));
@@ -137,10 +149,9 @@ describe("undoing Mark all read", () => {
   });
 
   it("offers the second press's Undo while the first toast is still up", async () => {
-    const { times } = renderBell(
+    const { times, user } = renderBell(
       settlingRoutes(TWO_WAITING, [notice("n3", "Arrived since")]),
     );
-    const user = userEvent.setup();
     await user.click(await waitingBell(2));
     await markAllRead(user);
     expect(await screen.findByText("2 marked read")).toBeTruthy();
@@ -157,13 +168,12 @@ describe("undoing Mark all read", () => {
   });
 
   it("counts and restores a notice of a muted class as the server does", async () => {
-    renderBell(
+    const { user } = renderBell(
       settlingRoutes([
         ...TWO_WAITING,
         notice("n3", "Muted", { counted: false }),
       ]),
     );
-    const user = userEvent.setup();
     await user.click(await waitingBell(2));
     await markAllRead(user);
     expect(await screen.findByText("2 marked read")).toBeTruthy();
@@ -174,8 +184,7 @@ describe("undoing Mark all read", () => {
   });
 
   it("still undoes after the reader closed the centre", async () => {
-    renderBell(settlingRoutes(TWO_WAITING));
-    const user = userEvent.setup();
+    const { user } = renderBell(settlingRoutes(TWO_WAITING));
     await user.click(await waitingBell(2));
     await markAllRead(user);
     await nothingWaits();
@@ -196,11 +205,10 @@ describe("undoing Mark all read", () => {
       () => jsonResponse({ id: "press-1", marked_read_count: 0 }),
     ],
   ])("shows no toast when %s", async (_, answer) => {
-    const { times } = renderBell({
+    const { times, user } = renderBell({
       ...settlingRoutes(TWO_WAITING),
       "POST /notices/read-all": answer,
     });
-    const user = userEvent.setup();
     await user.click(await waitingBell(2));
     const reads = times("GET /notices");
     await markAllRead(user);
@@ -216,14 +224,13 @@ describe("undoing Mark all read", () => {
     const undoPath = "POST /notices/read-all/press-1/undo";
     const undone = routes[undoPath] ?? refusal;
     let failures = 1;
-    const { times } = renderBell({
+    const { times, user } = renderBell({
       ...routes,
       [undoPath]: (body, url) => {
         failures -= 1;
         return failures === 0 ? refusal() : undone(body, url);
       },
     });
-    const user = userEvent.setup();
     await user.click(await waitingBell(2));
     await markAllRead(user);
     await nothingWaits();
@@ -244,7 +251,7 @@ describe("undoing Mark all read", () => {
   });
 
   it("offers no Retry when the server will never take the undo", async () => {
-    renderBell({
+    const { user } = renderBell({
       ...settlingRoutes(TWO_WAITING),
       "POST /notices/read-all/press-1/undo": () =>
         jsonResponse(
@@ -252,7 +259,6 @@ describe("undoing Mark all read", () => {
           404,
         ),
     });
-    const user = userEvent.setup();
     await user.click(await waitingBell(2));
     await markAllRead(user);
     await user.click(await button("common.undo"));
@@ -267,7 +273,7 @@ describe("undoing Mark all read", () => {
 
   it("writes the count the way the reader's language does", async () => {
     await loadLocale("de");
-    renderBell(
+    const { user } = renderBell(
       {
         ...settlingRoutes(TWO_WAITING),
         "POST /notices/read-all": () =>
@@ -275,7 +281,6 @@ describe("undoing Mark all read", () => {
       },
       "de",
     );
-    const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /, 2 offen/ }));
     await user.click(
       await screen.findByRole("button", { name: "Alle gelesen" }),
@@ -291,13 +296,12 @@ describe("the line under the unread notices", () => {
   const older = () => screen.queryByRole("button", { name: "Show 1 older" });
 
   it("says the reader is up to date only while nothing is unread", async () => {
-    renderBell(
+    const { user } = renderBell(
       settlingRoutes([
         ...TWO_WAITING,
         notice("n3", "Read before", { read_at: "2026-09-14T10:00:00Z" }),
       ]),
     );
-    const user = userEvent.setup();
     await user.click(await waitingBell(2));
     await screen.findByText("A lead is past its deadline");
     expect(upToDate()).toBeNull();
@@ -315,8 +319,7 @@ describe("the line under the unread notices", () => {
   });
 
   it("draws no empty line when every notice is unread", async () => {
-    renderBell(settlingRoutes(TWO_WAITING));
-    const user = userEvent.setup();
+    const { user } = renderBell(settlingRoutes(TWO_WAITING));
     await user.click(await waitingBell(2));
     await screen.findByText("A lead is past its deadline");
 
@@ -326,8 +329,7 @@ describe("the line under the unread notices", () => {
 
 describe("focus once Mark all read is gone", () => {
   it("goes to the centre's heading", async () => {
-    renderBell(settlingRoutes(TWO_WAITING));
-    const user = userEvent.setup();
+    const { user } = renderBell(settlingRoutes(TWO_WAITING));
     await user.click(await waitingBell(2));
     await markAllRead(user);
     await nothingWaits();
@@ -339,14 +341,13 @@ describe("focus once Mark all read is gone", () => {
     const answers: (() => void)[] = [];
     const routes = settlingRoutes(TWO_WAITING);
     const settle = routes["POST /notices/read-all"] ?? refusal;
-    renderBell({
+    const { user } = renderBell({
       ...routes,
       "POST /notices/read-all": (body, url) =>
         new Promise<Response>((resolve) => {
           answers.push(async () => resolve(await settle(body, url)));
         }),
     });
-    const user = userEvent.setup();
     await user.click(await waitingBell(2));
     await markAllRead(user);
     const all = await button("notifications.filter.all");

@@ -15,7 +15,12 @@ import { Button, Modal } from "./atoms";
 import { ConfirmModal } from "./confirmmodal";
 import { Heading } from "./heading";
 import { holdExits } from "./presence-testing";
-import { ToastProvider, ToastRegion, useToast } from "./toast";
+import {
+  type ToastOptions,
+  ToastProvider,
+  ToastRegion,
+  useToast,
+} from "./toast";
 
 // A confirmation raised over a drawer stays painted while its exit plays. The
 // keyboard is the drawer's from the moment the reader dismisses it, not from
@@ -156,23 +161,27 @@ describe("Tab from the dialog box itself", () => {
 });
 
 describe("Tab between a dialog and the toast above it", () => {
-  function Undoable() {
+  const UNDO: ToastOptions = {
+    sticky: true,
+    action: { kind: "undo", label: "Undo", onAct: () => undefined },
+  };
+  const REFUSAL: ToastOptions = { tone: "danger", sticky: true };
+
+  function Shown({ options }: Readonly<{ options: ToastOptions }>) {
     const toast = useToast();
     useEffect(() => {
-      toast.show("Hidden", {
-        action: { kind: "undo", label: "Undo", onAct: () => undefined },
-      });
-    }, [toast]);
+      toast.show("Hidden", options);
+    }, [toast, options]);
     return null;
   }
 
-  function withToast(dialogs: ReactNode) {
+  function withToast(dialogs: ReactNode, options = UNDO) {
     render(
       <LocaleProvider initial="en">
         <ToastProvider>
           <button type="button">Behind</button>
           {dialogs}
-          <Undoable />
+          <Shown options={options} />
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>,
@@ -180,7 +189,7 @@ describe("Tab between a dialog and the toast above it", () => {
     const toast = within(screen.getByRole("status"));
     return {
       user: userEvent.setup(),
-      undo: toast.getByRole("button", { name: "Undo" }),
+      undo: toast.queryByRole("button", { name: "Undo" }),
       putDown: toast.getByRole("button", { name: "Close" }),
     };
   }
@@ -217,6 +226,19 @@ describe("Tab between a dialog and the toast above it", () => {
     expect(document.activeElement).toBe(putDown);
     await user.tab({ shift: true });
     expect(document.activeElement).toBe(undo);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(inTask("Close"));
+  });
+
+  it("stops on a toast's one control in both directions", async () => {
+    const { user, putDown } = withToast(task(), REFUSAL);
+    inTask("Close").focus();
+    await user.tab();
+    expect(document.activeElement).toBe(putDown);
+    await user.tab();
+    expect(document.activeElement).toBe(inTask("Done"));
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(putDown);
     await user.tab({ shift: true });
     expect(document.activeElement).toBe(inTask("Close"));
   });

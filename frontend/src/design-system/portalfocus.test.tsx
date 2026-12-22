@@ -71,6 +71,7 @@ function HoldToast() {
 function showUndo() {
   act(() => {
     toast?.show("Hidden", {
+      sticky: true,
       action: { kind: "undo", label: "Undo", onAct: () => undefined },
     });
   });
@@ -79,6 +80,15 @@ function showUndo() {
     undo: shown.getByRole("button", { name: "Undo" }),
     putDown: shown.getByRole("button", { name: "Close" }),
   };
+}
+
+function showRefusal() {
+  act(() => {
+    toast?.show("Not sent.", { tone: "danger", sticky: true });
+  });
+  return within(screen.getByRole("status")).getByRole("button", {
+    name: "Close",
+  });
 }
 
 // Longer than any window the hover hook measures — its settle ceiling, its
@@ -171,6 +181,26 @@ describe.each(PANELS)(
       await user.tab();
       expect(document.activeElement?.textContent).toBe("after");
       expect(inPanel.isConnected).toBe(true);
+    });
+
+    it("stops on a toast's one control, both on the way out and on the way back", async () => {
+      const user = userEvent.setup();
+      mount();
+      await user.click(screen.getByRole("button", { name: triggerName }));
+      const inPanel = screen.getByRole("button", {
+        name: en["record.fullHistory"],
+      });
+      await waitFor(() => expect(document.activeElement).toBe(inPanel));
+      const putDown = showRefusal();
+
+      await user.tab();
+      expect(document.activeElement).toBe(putDown);
+      await user.tab({ shift: true });
+      expect(document.activeElement).toBe(inPanel);
+
+      await user.tab();
+      await user.tab();
+      expect(document.activeElement?.textContent).toBe("after");
     });
 
     // And backward off the first stop returns to the trigger, so a reader who

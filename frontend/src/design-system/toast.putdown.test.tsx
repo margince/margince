@@ -14,6 +14,7 @@ function Hide() {
     <Button
       onClick={() => {
         toast.show("Hidden", {
+          sticky: true,
           action: { kind: "undo", label: "Undo", onAct: () => undefined },
         });
         toast.show("Not sent.", { tone: "danger", sticky: true });

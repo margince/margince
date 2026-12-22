@@ -174,9 +174,8 @@ function routeTabFromToast(
       return;
     }
     const onToast = toastStops();
-    const active = document.activeElement;
     const from = event.shiftKey ? onToast[0] : onToast.at(-1);
-    if (from === undefined || active !== from) {
+    if (from === undefined || event.target !== from) {
       return;
     }
     const next = event.shiftKey

@@ -21,6 +21,7 @@ function TwoToasts() {
   const toast = useToast();
   useEffect(() => {
     toast.show("Hidden", {
+      sticky: true,
       action: { kind: "undo", label: "Undo", onAct: () => undefined },
     });
     toast.show("Next in line", { sticky: true });
