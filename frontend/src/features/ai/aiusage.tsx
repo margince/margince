@@ -211,9 +211,10 @@ function AiUsageBody({
     [lines],
   );
 
-  const decisions = decisionsBound && (
+  const decisions = (
     <DecisionSummary
-      decisions={data.decisions ?? []}
+      decisions={decisionsBound ? (data.decisions ?? []) : undefined}
+      usage={lines}
       taskName={(task) => aiTaskLabel(task, t, taskNames.get(task))}
       taskSummary={(task) => taskSummaries.get(task)}
     />
@@ -305,7 +306,9 @@ export function AiUsageCard() {
   // cannot be told whether one is bound, so the rates stay hidden for them too.
   const canRoute = useCan("ai_routing", "read");
   const routing = useRouting(canSee && canRoute);
-  const decisionsBound = routing.data?.routing.decisions !== undefined;
+  const decisionsBound =
+    routing.data?.routing.decisions !== undefined ||
+    routing.data?.routing.premium_decisions !== undefined;
 
   if (!canSee) {
     // Withheld, not absent. An absent spend card on the AI page is a claim about
