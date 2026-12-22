@@ -18,6 +18,12 @@ function storyLocale(parameters: Record<string, unknown>): Locale | undefined {
   return typeof asked === "string" && isLocale(asked) ? asked : undefined;
 }
 
+const routes = {
+  "GET /me": meRoute({ contact: ["read", "update"] }, { seat: "full" }),
+  "GET /users": () => jsonResponse({ data: [] }),
+  "GET /installation/settings": callMessengersRoute(),
+};
+
 const meta: Meta<typeof ContactDetails> = {
   title: "Records/Contact 360/Details",
   component: ContactDetails,
@@ -30,12 +36,7 @@ const meta: Meta<typeof ContactDetails> = {
       );
     },
   ],
-  beforeEach: () =>
-    installFetchStub({
-      "GET /me": meRoute({ contact: ["read", "update"] }, { seat: "full" }),
-      "GET /users": () => jsonResponse({ data: [] }),
-      "GET /installation/settings": callMessengersRoute(),
-    }),
+  beforeEach: () => installFetchStub(routes),
 };
 export default meta;
 type Story = StoryObj<typeof ContactDetails>;
@@ -416,6 +417,19 @@ const twoNumbers: components["schemas"]["Contact"] = {
   ],
 };
 
+async function expectHandlesStacked(canvasElement: HTMLElement) {
+  const [first, second] =
+    canvasElement.querySelectorAll<HTMLElement>(".fieldgrid-handle");
+  if (!first?.parentElement || !second) {
+    throw new Error("the card lost one of its two handles");
+  }
+  const gap = Number.parseFloat(getComputedStyle(first.parentElement).rowGap);
+  await expect(gap).toBeGreaterThan(0);
+  await expect(
+    second.getBoundingClientRect().top - first.getBoundingClientRect().bottom,
+  ).toBeCloseTo(gap, 0);
+}
+
 // Each number keeps one line, its kind beside it or (with no room) under it,
 // and its chat marks after both.
 async function expectNumbersOnOneLine(
@@ -430,6 +444,7 @@ async function expectNumbersOnOneLine(
     ...canvasElement.querySelectorAll<HTMLElement>(".fieldgrid-handle"),
   ].filter((handle) => handle.querySelector(".callaction-chats"));
   await expect(handles).toHaveLength(2);
+  await expectHandlesStacked(canvasElement);
   for (const handle of handles) {
     const number = handle.querySelector<HTMLElement>("a[href^='tel:']");
     const kind = handle.querySelector<HTMLElement>(":scope > .t-caption");
@@ -469,6 +484,40 @@ export const TwoNumbersPhoneGerman: Story = {
 export const TwoNumbersPhoneVietnamese: Story = {
   ...TwoNumbersPhone,
   parameters: { layout: "fullscreen", locale: "vi" },
+};
+
+// The edit button goes while another field saves; the handles must not move.
+export const BoughtValuesWhileSavingPhone: Story = {
+  args: { contact: boughtFixture, profiles: boughtProfiles },
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  beforeEach: () =>
+    installFetchStub({
+      ...routes,
+      "PATCH /contacts/c1": () => new Promise<Response>(() => undefined),
+    }),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the emails keep their rows while the job title saves
+    const user = userEvent.setup();
+    const canvas = within(canvasElement);
+    const editEmails = await canvas.findByRole("button", {
+      name: translate("en", "field.editEmails"),
+    });
+    const row = editEmails.closest(".fieldgrid-value");
+    const heightAtRest = row?.getBoundingClientRect().height;
+    await user.click(
+      canvas.getByRole("button", {
+        name: new RegExp(
+          `^${translate("en", "inlineChoice.change", { field: translate("en", "create.contactTitle") })}`,
+        ),
+      }),
+    );
+    await user.type(await screen.findByRole("textbox"), "{End} East{Enter}");
+    await waitFor(() => expect(editEmails).not.toBeInTheDocument());
+    await expectHandlesStacked(canvasElement);
+    await expect(row?.getBoundingClientRect().height).toBe(heightAtRest);
+  },
 };
 
 function LeftColumn({
