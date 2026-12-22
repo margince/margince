@@ -68,3 +68,22 @@ export const FallbacksPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };
+
+const mail = { task: "mail_assessment", tokens_in: 12, tokens_out: 2 };
+export const PrivateMail: Story = {
+  args: {
+    decisions: [
+      ...DECISIONS,
+      { task: mail.task, asked: 7, decided: 7, fallbacks: {} },
+    ],
+    taskName: (task) => (task === mail.task ? "Private mail assessment" : task),
+    usage: [
+      { ...mail, tier: "decide_premium", calls: 7 },
+      { ...mail, tier: "frontier", calls: 3, cached_hits: 1 },
+    ],
+  },
+};
+export const PrivateMailDark: Story = {
+  ...PrivateMail,
+  globals: { theme: "dark" },
+};

@@ -19,6 +19,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -183,6 +184,10 @@ func (e *ConfidentialityVerdictEngine) judgeClaimed(
 		}
 		reached++
 		err := e.judgeOne(ctx, row, documents)
+		if errors.Is(err, capture.ErrReleasedHidden) {
+			reached--
+			continue
+		}
 		if err != nil {
 			deferred := confidentialityDeferred(err)
 			backoff, cause := deferralBackoff(err), ""
@@ -232,7 +237,7 @@ func (e *ConfidentialityVerdictEngine) judgeOne(
 		return e.apply(ctx, read, capture.VerdictHeld, confidentialityExplicitlyMar, 1)
 	}
 	if e.threads.ReleaseIfHidden(ctx, row) {
-		return nil
+		return capture.ErrReleasedHidden
 	}
 	results, err := e.ask(ctx, read)
 	if err != nil {

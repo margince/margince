@@ -79,8 +79,8 @@ func TestClearingArchivedMailIsScopedToWhatTheSeatMayRestore(t *testing.T) {
 	}
 }
 
-// Every placeholder numbered for a hide or a restore is used in the text, and
-// every placeholder in the text has an argument: Postgres refuses an unused one.
+// Every placeholder numbered for a hide or a restore is used in the text.
+// Every placeholder in the text has an argument. Postgres refuses an unused one.
 func TestEveryPlaceholderOfTheMailUpdatesIsUsedOnce(t *testing.T) {
 	for _, restore := range []bool{false, true} {
 		for _, protect := range []mailProtect{protectNone, protectSkip} {

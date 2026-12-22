@@ -5,6 +5,7 @@ package capture
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -26,6 +27,10 @@ func (s *ThreadVerdictStore) firstMailHidden(ctx context.Context, t PendingThrea
 	}
 	return hidden, nil
 }
+
+// ErrReleasedHidden says a claimed thread was released before any model call,
+// because its first mail was hidden. It is a skip, not an attempt.
+var ErrReleasedHidden = errors.New("capture: the thread's first mail is hidden")
 
 // hiddenMailWait is how long a released question waits before it is claimed
 // again. The claim itself skips hidden mail until the mail returns.

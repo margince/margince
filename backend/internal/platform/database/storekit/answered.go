@@ -45,7 +45,7 @@ func answerLater(row, inbound, until string) string {
 func offThreadAnswerArms(inbound, until string) []answerArm {
 	later := func(row string) string { return answerLater(row, inbound, until) }
 	everyoneReads := func(row string) string {
-		return row + `.restricted_at IS NULL` + auth.AudienceWorkspaceOnly(row)
+		return row + `.restricted_at IS NULL AND ` + row + `.hidden_at IS NULL` + auth.AudienceWorkspaceOnly(row)
 	}
 	sameSubject := NormalisedSubjectSQL(inbound+".subject") + ` <> ''
 	    AND ` + NormalisedSubjectSQL("answer_mail.subject") + ` = ` + NormalisedSubjectSQL(inbound+".subject")
