@@ -2,10 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useId, useState } from "react";
+import type { components } from "../api/schema";
 import { DrawerBody, DrawerHead } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
 import { Modal } from "../design-system/modal";
 import type { DetailRow } from "../design-system/recorddetails";
+import { SurfaceState } from "../design-system/surfacestate";
 import { useT } from "../i18n";
 import { useCanWriteRecord, type WritableRecord } from "../lib/capability";
 import { type TaggableType, useRecordTags } from "../lib/tags.queries";
@@ -13,6 +15,11 @@ import type { SectionFlow } from "./sectionedit";
 import { TagsPanel } from "./tagspanel";
 
 type TaggedRecord = WritableRecord & Readonly<{ id: string }>;
+
+type ContactOnPage = Pick<
+  components["schemas"]["Contact"],
+  "tags" | "employer"
+>;
 
 /**
  * A record's Tags row in its details, read only: its tags change through
@@ -55,35 +62,47 @@ export function useTagsRow(
 /**
  * The Tags row of a section's dialog, which opens the tags' own editor. No
  * flow for a reader who may not change the record, or one held read-only.
+ * With `contact`, the row reads its tags and only the editor asks for them.
  */
 export function useTagsFlow(
   entityType: TaggableType,
   record: TaggedRecord,
   readOnly = false,
+  contact?: ContactOnPage,
 ): Readonly<{ flow: SectionFlow | undefined; element: ReactNode }> {
   const t = useT();
   const [open, setOpen] = useState(false);
+  // Not `open`: a tag still saving when the drawer closes would then never be read.
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
   const archived = Boolean(record.archived_at);
-  const tags = useRecordTags(entityType, record.id, !archived);
+  const asks = !contact || openedFor === record.id;
+  const tags = useRecordTags(entityType, record.id, !archived && asks);
   const mayTag = useCanWriteRecord(entityType, record) && !archived;
   if (!mayTag || readOnly) {
     return { flow: undefined, element: null };
   }
-  const names = tags.data?.withheld
-    ? undefined
-    : (tags.data?.data ?? []).map((tag) => tag.name).join(", ");
+  const reading = tags.data?.withheld
+    ? t("tags.withheld")
+    : (tags.data?.data ?? contact?.tags ?? [])
+        .map((tag) => tag.name)
+        .join(", ");
   return {
     flow: {
       label: t("tags.panelTitle"),
-      reading: names || undefined,
-      open: () => setOpen(true),
+      reading: reading || undefined,
+      open: () => {
+        setOpen(true);
+        setOpenedFor(record.id);
+      },
     },
     element: (
       <TagsDrawer
         entityType={entityType}
         entityID={record.id}
+        employer={contact?.employer}
         open={open}
         onClose={() => setOpen(false)}
+        onRetry={tags.isLoadingError ? () => void tags.refetch() : undefined}
       />
     ),
   };
@@ -93,13 +112,18 @@ export function useTagsFlow(
 function TagsDrawer({
   entityType,
   entityID,
+  employer,
   open,
   onClose,
+  onRetry,
 }: Readonly<{
   entityType: TaggableType;
   entityID: string;
+  employer?: ContactOnPage["employer"];
   open: boolean;
   onClose: () => void;
+  /** Given once the tags' first read failed; the panel draws nothing then. */
+  onRetry?: () => void;
 }>) {
   const t = useT();
   const titleId = useId();
@@ -111,7 +135,20 @@ function TagsDrawer({
         </Heading>
       </DrawerHead>
       <DrawerBody>
-        <TagsPanel entityType={entityType} entityID={entityID} bare canEdit />
+        <SurfaceState
+          state={onRetry ? "failed" : "ready"}
+          emptyLabel={t("tags.emptyTitle")}
+          loadingLabel={t("tags.loading")}
+          detail={{ onRetry }}
+        >
+          <TagsPanel
+            entityType={entityType}
+            entityID={entityID}
+            employer={employer}
+            bare
+            canEdit
+          />
+        </SurfaceState>
       </DrawerBody>
     </Modal>
   );
