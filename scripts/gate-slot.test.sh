@@ -52,7 +52,7 @@ WAITER=$!
 PIDS+=("$WAITER")
 within 60 says "all 2 gate slots are taken" "$TMP/third.out" || fail "a waiting run does not say the slots are taken: $(cat "$TMP/third.out")"
 kill -0 "$WAITER" 2>/dev/null || fail "the third run did not wait for a slot"
-grep -q "target first" "$TMP/third.out" || fail "a waiting run does not name a holder's target: $(cat "$TMP/third.out")"
+within 60 says "target first" "$TMP/third.out" || fail "a waiting run does not name a holder's target: $(cat "$TMP/third.out")"
 
 kill "$HOLD1"
 wait "$HOLD1" 2>/dev/null || true
