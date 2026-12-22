@@ -227,7 +227,7 @@ Every seat can read all of them. All but one are for Admin and Ops to change, so
 
 ## AI usage, AI models and AI call log
 
-The AI group in Settings has the pages **AI models**, **AI tool access**, **AI usage** and **AI call log**. **AI models** has the tabs **Providers**, **Model tiers**, **AI tasks**, **Prices** and **Rules**. **AI usage** has **Allowance**, **Agent limits** and **Spend**.
+The AI group in Settings has the pages **AI models**, **AI tool access**, **AI usage** and **AI call log**. **AI models** has the tabs **Providers**, **Model tiers**, **AI tasks**, **Prices** and **Rules**. **AI usage** has **Allowance**, **Agent limits** and **Spend**. Under **Spend**, **Private mail assessment** counts decision calls and review calls for each month. **Review calls** includes **Cached reviews**. One email can need several calls, and the counts do not show how often the model was right.
 
 **Model routing**, on **AI models**, shows which model does each kind of work, listed by activity. What you see is the current setting; **AI call log** shows what ran. Settings that several kinds of work share sit under **Advanced**, and changing one can move several kinds of work at once. Prices show the cost of the text sent in and the text that comes back, per million tokens. To know where data goes and what it costs, check the model and provider shown on each row, not the tier name.
 
@@ -256,8 +256,6 @@ The allowance starts again at the start of each calendar month, UTC. At **80%**,
 When someone sets a higher allowance, three kinds of waiting work run on the next pass, if the provider answers. They are reads of a company's site, company checks and voice builds. The waiting counts cover only those three kinds of work. Work asked for by someone who lost their access waits until that access comes back.
 
 Look at a preview of an allowance or model change before you save it. Margince refuses a save if the stored setting has changed after your preview, so you never save against an answer you did not see.
-
-Under **AI usage**, open **Spend** to see how often **Private mail assessment** asks a decision model or calls for a review. One email can prompt several calls. A review can run on its own, even when every decision call succeeded. **Review calls** includes **Cached reviews**, which reuse an answer. These counts cannot tell you how many emails were classified correctly.
 
 **AI usage** and **AI call log** show "AI spend this month against the allowance", and "each model request and its response". **AI usage** also holds the agent passport allowances, and how much each user's agents used. [How much an agent may do](agent-allowances.md) says how they work. Anything that failed for good stays in view in **Background jobs**, on **System health**, instead.
 

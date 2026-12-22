@@ -18400,7 +18400,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiusage.mail.reviews": "Lượt gọi để kiểm tra lại",
   "aiusage.mail.cached": "Lượt dùng kết quả đã lưu",
   "aiusage.mail.note":
-    "Một email có thể cần nhiều lần kiểm tra. Số lượt kiểm tra lại bao gồm cả những lần dùng kết quả đã lưu. Các số liệu này cho biết mức sử dụng, không phản ánh độ chính xác.",
+    "Một email có thể cần nhiều lượt gọi mô hình. Số lượt kiểm tra lại bao gồm cả những lần dùng kết quả đã lưu. Các số liệu này cho biết mức sử dụng, không phản ánh độ chính xác.",
   "aiusage.decisions.note":
     "Mỗi con số tính một yêu cầu, dù yêu cầu đó đến bao nhiêu mô hình. Đạt nghĩa là câu trả lời của mô hình quyết định được giữ nguyên; chuyển tiếp nghĩa là yêu cầu đã chuyển sang một mô hình ngôn ngữ.",
   "aiusage.decisions.empty": "Tháng này chưa có yêu cầu quyết định nào",

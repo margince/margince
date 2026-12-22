@@ -18936,7 +18936,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiusage.mail.reviews": "Prüfaufrufe",
   "aiusage.mail.cached": "Prüfungen aus dem Zwischenspeicher",
   "aiusage.mail.note":
-    "Eine E-Mail kann mehrere Prüfungen auslösen. Die Prüfaufrufe enthalten auch Ergebnisse aus dem Zwischenspeicher. Die Zahlen zeigen die Nutzung. Sie sagen nichts über die Genauigkeit aus.",
+    "Eine E-Mail kann mehrere Aufrufe auslösen. Die Prüfaufrufe enthalten auch Ergebnisse aus dem Zwischenspeicher. Die Zahlen zeigen die Nutzung. Sie sagen nichts über die Genauigkeit aus.",
   "aiusage.decisions.note":
     "Jede Zahl zählt eine Anfrage, gleich wie viele Modelle sie erreicht hat. Bestanden heißt, die Antwort des Entscheidungsmodells galt. Bei einem Fallback hat ein Sprachmodell übernommen.",
   "aiusage.decisions.empty": "Diesen Monat keine Entscheidungsanfragen",
