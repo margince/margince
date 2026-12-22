@@ -37,8 +37,8 @@ import "time"
 //     a live contact holds the address in a live row with from_correspondence
 //     set, the sender is a counterparty and a stale disposition has no authority
 //     over their mail. Linkage alone is not enough: mail captured before the
-//     contact is linked only after the contact's own event, and not if it is
-//     already linked to another. A contact filed under only because they were
+//     contact is linked by a separate cohort pass, and not if it is already
+//     linked to another contact. A contact filed under only because they were
 //     COPIED does not count either: capture files a message under every participant it resolves
 //     (sinkmaillinks.go), so a newsletter naming one contact in Cc would carry a
 //     contact link forever, and a sender judged noise afterwards could never be
