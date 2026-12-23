@@ -69,6 +69,7 @@ func TestLeadRoleCountsOnceAndBelongsToTheLead(t *testing.T) {
 		{"Budget Owner", 0, ""},
 		{"Process Owner & Data Owner", 0, ""},
 		{"Product Owner & Process Owner", 5, "manager_title"},
+		{"Data Owner & Risk Owner & Cost Owner & Tool Owner & Data Owner", 0, ""},
 		{"Technical Owner", 0, ""},
 		{"Geschäftsführer, Trainer & Referent", 15, "decision_maker_title"},
 		{"Referent der Geschäftsführung", 0, ""},

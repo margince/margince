@@ -9,6 +9,8 @@ import (
 	"unicode"
 
 	"golang.org/x/text/unicode/norm"
+
+	"github.com/margince/margince/backend/internal/platform/database/textbounds"
 )
 
 // titleWords matches whole words of a normalized title. `\b` knows only ASCII
@@ -68,12 +70,11 @@ func normalizeTitle(title string) string {
 	return strings.Join(strings.Fields(b.String()), " ")
 }
 
-// without repeats the removal because two matches side by side share one space.
+// without removes every match in two passes. Two matches side by side share one
+// space, so the first pass takes every other one and leaves room for the rest.
 func without(words *regexp.Regexp, title string) string {
-	for words.MatchString(title) {
-		title = words.ReplaceAllString(title, " ")
-	}
-	return title
+	rest := words.ReplaceAllString(words.ReplaceAllString(title, "  "), " ")
+	return strings.Join(strings.Fields(rest), " ")
 }
 
 // An assistant's title may name the executive they support.
@@ -82,7 +83,7 @@ func supportsAnExecutive(title string) bool {
 }
 
 func titleFactor(raw string) ScoreFactor {
-	title := pastRole.ReplaceAllString(normalizeTitle(raw), " ")
+	title := pastRole.ReplaceAllString(normalizeTitle(textbounds.Fit("public.lead.title", raw)), " ")
 	top := without(lowerDirector, without(functionalOwner, title))
 	switch {
 	case supportsAnExecutive(title):
