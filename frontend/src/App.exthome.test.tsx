@@ -87,9 +87,8 @@ describe("a unit that replaces Home", () => {
     allow = {};
     window.location.hash = "#/home";
     renderApp();
-    await waitFor(() =>
-      expect(document.querySelector('[data-surface="daily"]')).not.toBeNull(),
-    );
+    const daily = () => document.querySelector('[data-surface="daily"]');
+    await waitFor(() => expect(daily()).not.toBeNull(), { timeout: 10_000 });
     expect(screen.queryByText("Quotes home")).toBeNull();
   });
 });

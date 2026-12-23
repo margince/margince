@@ -83,9 +83,7 @@ describe("Home's front page", () => {
       "unit quotes",
       "core pipeline",
     ]);
-    expect(
-      container.querySelector("[data-home-unit='quotes']"),
-    ).not.toBeNull();
+    expect(container.querySelector("[data-home-unit='quotes']")).not.toBeNull();
   });
 
   it("draws the core's own order for a reader who may not read the unit's object", () => {

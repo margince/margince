@@ -4,6 +4,7 @@
 import {
   EXTENSION_HOME_SECTIONS,
   type ExtensionDescriptor,
+  type ExtensionHomeChangeDescriptor,
   type ExtensionHomeSection,
   extensions,
 } from "@composition/extensions";
@@ -56,6 +57,57 @@ const mayRead = (snapshot: AccessSnapshot, object: string | undefined) =>
   isExtensionRbacObject(object) &&
   grants(snapshot, object, "read");
 
+type Layout = {
+  order: HomeSlot[];
+  hidden: Set<ExtensionHomeSection>;
+};
+
+const indexOf = (order: readonly HomeSlot[], anchor: string | undefined) =>
+  order.findIndex((slot) => slot.kind === "core" && slot.section === anchor);
+
+function placeAfter(
+  layout: Layout,
+  anchor: string | undefined,
+  slot: HomeSlot,
+) {
+  let at = isCoreSection(anchor) ? indexOf(layout.order, anchor) + 1 : 0;
+  while (layout.order[at]?.kind === "unit") at += 1;
+  layout.order.splice(at, 0, slot);
+}
+
+/** A section a unit adds, when the reader may read it and the unit ships it. */
+function addSection(
+  layout: Layout,
+  unit: ExtensionDescriptor,
+  change: ExtensionHomeChangeDescriptor,
+  components: ExtensionHomeRegistry,
+  snapshot: AccessSnapshot,
+) {
+  const Component = exportOf(components, unit.name, change.export);
+  if (!Component || !mayRead(snapshot, change.object)) return;
+  placeAfter(layout, change.after, {
+    kind: "unit",
+    key: `${unit.name}:${change.export}`,
+    unit: unit.name,
+    Component,
+  });
+}
+
+/** A hide or a move of one core section. */
+function changeCoreSection(
+  layout: Layout,
+  change: ExtensionHomeChangeDescriptor,
+) {
+  const section = change.section;
+  if (!isCoreSection(section)) return;
+  if (change.action === "hide") {
+    layout.hidden.add(section);
+    return;
+  }
+  layout.order.splice(indexOf(layout.order, section), 1);
+  placeAfter(layout, change.after, { kind: "core", section });
+}
+
 /**
  * Home's sections, in order, for this reader. The core's own order is changed
  * by each unit's moves, in registry order. An added section follows its anchor
@@ -68,41 +120,23 @@ export function homeLayout(
   components: ExtensionHomeRegistry,
   registry: readonly ExtensionDescriptor[] = extensions,
 ): readonly HomeSlot[] {
-  const order = EXTENSION_HOME_SECTIONS.map(
-    (section): HomeSlot => ({ kind: "core", section }),
-  );
-  const hidden = new Set<ExtensionHomeSection>();
-  const indexOf = (anchor: string | undefined) =>
-    order.findIndex((slot) => slot.kind === "core" && slot.section === anchor);
-  const placeAfter = (anchor: string | undefined, slot: HomeSlot) => {
-    let at = isCoreSection(anchor) ? indexOf(anchor) + 1 : 0;
-    while (order[at]?.kind === "unit") at += 1;
-    order.splice(at, 0, slot);
+  const layout: Layout = {
+    order: EXTENSION_HOME_SECTIONS.map(
+      (section): HomeSlot => ({ kind: "core", section }),
+    ),
+    hidden: new Set(),
   };
   for (const unit of registry) {
     for (const change of unit.home?.changes ?? []) {
       if (change.action === "add") {
-        const Component = exportOf(components, unit.name, change.export);
-        if (Component && mayRead(snapshot, change.object)) {
-          placeAfter(change.after, {
-            kind: "unit",
-            key: `${unit.name}:${change.export}`,
-            unit: unit.name,
-            Component,
-          });
-        }
-      } else if (isCoreSection(change.section)) {
-        if (change.action === "hide") {
-          hidden.add(change.section);
-        } else {
-          order.splice(indexOf(change.section), 1);
-          placeAfter(change.after, { kind: "core", section: change.section });
-        }
+        addSection(layout, unit, change, components, snapshot);
+      } else {
+        changeCoreSection(layout, change);
       }
     }
   }
-  return order.filter(
-    (slot) => slot.kind === "unit" || !hidden.has(slot.section),
+  return layout.order.filter(
+    (slot) => slot.kind === "unit" || !layout.hidden.has(slot.section),
   );
 }
 
