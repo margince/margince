@@ -19,7 +19,7 @@ Home is now an ordered list of named sections. The core draws each section and r
 | A refused reader keeps the core's Home | A reader without the object gets no added section and no swap, with no error that names the unit. The hide and move changes still apply |
 | One owner for each part | One unit replaces Home at a time, and one unit changes a given core section. A second claim fails `make gen` and the server start |
 | An added section is a guest | It sits in the core's loading state and failure card, so a unit that fails stays in its own section |
-| Turning the unit off is enough | A unit that is off leaves the registry and Home is the core layout again. No data changes either way |
+| Turning the unit off is enough | A unit that is off leaves the registry, and only its own changes go. Home is the core layout again once no other unit changes it. No data changes either way |
 
 ## Why a replacement is gated by an object
 

@@ -73,7 +73,7 @@ The core refuses anything outside this table at `make gen` and again when the se
 
 ## Who sees what
 
-A change moves and hides what the core already draws, so it cannot show a reader more than their role may read. A core section the reader may not see still answers for itself, wherever it sits. An added section or a replacement shows only to a reader with `read` on its object. Everyone else gets no added section and no swap, and still sees the hide and move changes, with no error. A unit that is turned off leaves the registry, so Home returns to the core layout with no change to any data.
+A change moves and hides what the core already draws, so it cannot show a reader more than their role may read. A core section the reader may not see still answers for itself, wherever it sits. An added section or a replacement shows only to a reader with `read` on its object. Everyone else gets no added section and no swap, and still sees the hide and move changes, with no error. A unit that is turned off leaves the registry, and only its own changes go. Home returns to the core layout once no other unit changes it, with no change to any data.
 
 The Extensions and access screen lists each change on the unit's card, under "Changes Home", with its reason. The reasons are also in the unit's `manifest.generated.json`, which an installation reviews with the rest of the unit's declaration.
 
