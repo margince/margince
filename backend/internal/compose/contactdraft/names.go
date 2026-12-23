@@ -19,15 +19,21 @@ import (
 func NamesForGreeting(full string) (titles, first, last string) {
 	titles, name := partTitles(full)
 	first, last, ok := contacts.SplitStoredName(name)
+	surnameAlone := ok && last == "" || contacts.IsSurnameParticle(firstWord(name))
 	switch {
+	case titles != "" && surnameAlone:
+		// "Dr. Weiss" and "Dr. van der Meer" give a surname and no first name.
+		return titles, "", name
 	case !ok:
 		return titles, name, ""
-	case titles != "" && (last == "" || contacts.IsSurnameParticle(first)):
-		// "Dr. Weiss" and "Dr. van Dijk" give a surname and no first name.
-		return titles, "", name
 	default:
 		return titles, first, last
 	}
+}
+
+func firstWord(name string) string {
+	word, _, _ := strings.Cut(name, " ")
+	return word
 }
 
 // recipientNames is NamesForGreeting for a contact. A stored first or last name

@@ -47,6 +47,8 @@ func TestAContactDraftNeverGreetsATitleAsAFirstName(t *testing.T) {
 		{"Dr. Anne Weiss", "Hallo Anne,", "Guten Tag Dr. Anne Weiss,"},
 		{"Prof. Dr. Weiss", "Guten Tag,", "Guten Tag Prof. Dr. Weiss,"},
 		{"Dr. van Dijk", "Guten Tag,", "Guten Tag Dr. van Dijk,"},
+		{"Dr. van der Meer", "Guten Tag,", "Guten Tag Dr. van der Meer,"},
+		{"Dr. von und zu Weiss", "Guten Tag,", "Guten Tag Dr. von und zu Weiss,"},
 		{"Dr. Anne van Dijk", "Hallo Anne,", "Guten Tag Dr. Anne van Dijk,"},
 		{"Mag Olsen", "Hallo Mag,", "Guten Tag Mag Olsen,"},
 		{"Mag. Olsen", "Guten Tag,", "Guten Tag Mag. Olsen,"},
