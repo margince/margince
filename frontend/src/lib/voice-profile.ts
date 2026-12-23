@@ -31,9 +31,8 @@ export function useVoiceProfile(enabled = true) {
 // The owner's one profile id, or null while they have none.
 async function readProfileId(): Promise<string | null> {
   const { data, error, response } = await api.GET("/voice-profiles");
-  // A bodiless non-2xx (a gateway 502/503/504) reaches openapi-fetch as a
-  // falsy `error` with no `data`; reading "no profile yet" out of that would
-  // mint a second profile for an owner who already has one.
+  // Reading "no profile yet" out of a failure would mint a second profile for
+  // an owner who already has one.
   if (!response.ok || !data) {
     throwProblem(error);
   }
