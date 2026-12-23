@@ -5,6 +5,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 // Transformed while the file is collected, so a case waits on the sign-in screen, not on its first compile.
 import "./features/sign-in/auth";
 
+// Boot preloads the addressed screen, and no case here waits for it. A worker
+// that closes mid-import fails the shard.
+vi.mock("./App.screencode", async (original) => ({
+  ...(await original<typeof import("./App.screencode")>()),
+  addressedScreenCode: () => undefined,
+}));
+
 const roots = vi.hoisted((): Root[] => []);
 vi.mock("react-dom/client", async (original) => {
   const actual = await original<typeof import("react-dom/client")>();
