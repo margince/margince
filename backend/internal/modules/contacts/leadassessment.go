@@ -144,7 +144,7 @@ func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string
 	const inboundIDs = `(array_agg(id ORDER BY occurred_at DESC,occurred_precision DESC,id DESC) FILTER (WHERE mark='inbound'))[1:2]`
 	citations := "NULL::uuid[]," + inboundIDs + ",NULL::uuid,NULL::timestamptz,NULL::text"
 	shared := "NULL"
-	meeting, ahead, upcoming, met := "FALSE", "FALSE", "FALSE", "NULL::timestamptz"
+	meeting, ahead, upcoming, met := scopeNoRows, scopeNoRows, scopeNoRows, "NULL::timestamptz"
 	if home {
 		// A human message addressed to the lead may put a thread in view, never start a reply clock.
 		shared = `CASE WHEN a.kind='email' AND ` + relstrength.WrittenByHumanSQL("a") + ` AND NOT ` + relstrength.AutomaticReplySQL("a") + ` AND ` + leadAddressedSQL("lead.id") + ` THEN 'shared' END`
