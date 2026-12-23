@@ -14,6 +14,8 @@ import {
 } from "./scheduledsends.moves";
 import type { Move } from "./scheduledsends.reschedule";
 
+const ZONE = "the zone sent";
+const OTHER_ZONE = "another zone";
 const AT = "2026-09-01T06:00:00.000Z";
 const MOVE: Move = { id: "send-1", version: 3, at: AT };
 
@@ -21,7 +23,7 @@ const row = (overrides: Partial<ScheduledSend> = {}): ScheduledSend => ({
   id: "send-1",
   status: "scheduled",
   scheduled_at: "2026-09-02T07:00:00Z",
-  scheduled_tz: "UTC",
+  scheduled_tz: ZONE,
   subject: "The renewal quote",
   to: ["ceo@acme.example"],
   version: 3,
@@ -45,7 +47,7 @@ describe("sendMove", () => {
   it("takes an answered move at its word", async () => {
     const send = row({ version: 4 });
     answering(async () => Response.json(send));
-    expect(await sendMove(MOVE, "UTC", t)).toEqual({ kind: "moved", send });
+    expect(await sendMove(MOVE, ZONE, t)).toEqual({ kind: "moved", send });
   });
 
   it("reads a refusal and a write rolled back as refused", async () => {
@@ -54,7 +56,7 @@ describe("sendMove", () => {
       [503, "write_contention"],
     ] as const) {
       answering(async () => Response.json({ status, code }, { status }));
-      expect(await sendMove(MOVE, "UTC", t)).toMatchObject({ kind: "refused" });
+      expect(await sendMove(MOVE, ZONE, t)).toMatchObject({ kind: "refused" });
     }
   });
 
@@ -62,10 +64,10 @@ describe("sendMove", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const error = new TypeError("Failed to fetch");
     answering(() => Promise.reject(error));
-    expect(await sendMove(MOVE, "Asia/Tokyo", t)).toEqual({
+    expect(await sendMove(MOVE, OTHER_ZONE, t)).toEqual({
       kind: "lost",
       move: MOVE,
-      zone: "Asia/Tokyo",
+      zone: OTHER_ZONE,
       error,
     });
     expect(logged).toHaveBeenCalledWith(error);
@@ -74,7 +76,7 @@ describe("sendMove", () => {
 
 describe("outcomeOf", () => {
   const error = new TypeError("Failed to fetch");
-  const lost: MoveAnswer = { kind: "lost", move: MOVE, zone: "UTC", error };
+  const lost: MoveAnswer = { kind: "lost", move: MOVE, zone: ZONE, error };
   // The server's own spelling of AT.
   const atMoment = { scheduled_at: "2026-09-01T06:00:00Z" };
   const notMoved = { kind: "notMoved", version: 3, error };
@@ -111,7 +113,7 @@ describe("outcomeOf", () => {
   });
 
   it("does not take the right instant in another zone for the move", () => {
-    const elsewhere = { ...atMoment, scheduled_tz: "Asia/Tokyo" };
+    const elsewhere = { ...atMoment, scheduled_tz: OTHER_ZONE };
     expect(outcomeOf(lost, [row(elsewhere)])).toEqual(notMoved);
     expect(outcomeOf(lost, [row({ ...elsewhere, version: 4 })])).toEqual({
       kind: "unconfirmed",

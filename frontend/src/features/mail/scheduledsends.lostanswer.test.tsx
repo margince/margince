@@ -268,12 +268,8 @@ describe("a row's move whose answer was lost", () => {
       }),
     );
     await moveRow(user, before);
-    expect(await screen.findByText("Change not confirmed")).toBeTruthy();
-    expect(
-      screen.getByText(
-        "Find the message in the list and check its time before you try again.",
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText(en["sched.writeUnconfirmed"])).toBeTruthy();
+    expect(screen.getByText(en["sched.writeUnconfirmedHow"])).toBeTruthy();
     expect(screen.queryByText(NOT_CONFIRMED)).toBeNull();
     expect(screen.queryByText(en["sched.writeFailed"])).toBeNull();
   });
