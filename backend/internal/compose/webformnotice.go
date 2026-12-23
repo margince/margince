@@ -5,111 +5,35 @@ package compose
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/notices"
+	"github.com/margince/margince/backend/internal/compose/webformlead"
 	"github.com/margince/margince/backend/internal/modules/webforms"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/platform/mailcopy"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
-	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// tellWebsiteLeadOwner uses the record's final owner, never the form's fallback
-// or the coordinator who only holds a task about an unassigned inquiry.
-func tellWebsiteLeadOwner(ctx context.Context, db *database.DB, formID, source ids.UUID, target notices.Target) error {
-	form, err := webforms.NewStore(db, slog.Default()).GetForm(ctx, formID)
-	if err != nil {
-		return err
+// websiteAnnouncer binds the website post's notices to each colleague's own
+// authority and to the mail queue.
+func websiteAnnouncer(db *database.DB) *webformlead.Announcer {
+	seat := func(ctx context.Context, user ids.UUID) (context.Context, bool, error) {
+		return seatContext(ctx, IdentityService(db.Pool()), user)
 	}
-	if !form.NotifyOwner {
-		return nil
-	}
-	return database.WithWriteTx(ctx, db.Pool(), func(bound context.Context) error {
-		owner, err := websiteNoticeOwner(bound, db, target)
-		if err != nil || owner == nil {
-			return err
-		}
-		seat, live, err := seatContext(bound, IdentityService(db.Pool()), *owner)
-		if err != nil || !live {
-			return err
-		}
-		current, err := websiteNoticeOwner(seat, db, target)
-		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
-			return nil
-		}
-		if err != nil || current == nil || *current != *owner {
-			return err
-		}
-		note, err := activities.NewStore(db).GetActivity(seat, ids.From[ids.ActivityKind](source), storekit.LiveOnly)
-		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if note.WebForm == nil {
-			return nil
-		}
-		contactName, company := "", ""
-		if note.WebForm.FullName != nil {
-			contactName = *note.WebForm.FullName
-		}
-		if note.WebForm.Company != nil {
-			company = *note.WebForm.Company
-		}
-		subject := fmt.Sprintf(systemtext.Copy("form.owner_subject", textlang.English), mailcopy.OneLine(form.Name))
-		body := fmt.Sprintf(systemtext.Copy("form.owner_body", textlang.English), mailcopy.OneLine(contactName), mailcopy.OneLine(company), mailcopy.OneLine(note.WebForm.Email))
-		message := &systemtext.Message{Subject: systemtext.Sentence("form.owner_subject", systemtext.Label(form.Name)), Body: systemtext.Sentence("form.owner_body", systemtext.Label(contactName), systemtext.Label(company), systemtext.Label(note.WebForm.Email))}
-		return db.Tx(bound, func(tx pgx.Tx) error {
-			noticeID, fresh, err := notices.NewStore(db).CreateTxNew(bound, tx, notices.NewNotice{Recipient: ids.From[ids.UserKind](*owner), Kind: notices.KindWebsiteLead, Subject: subject, Body: body, SystemText: message, Target: target, DedupeKey: "website_lead:" + source.String()})
-			if err != nil || !fresh {
-				return err
-			}
-			delivery, err := notices.DeliveryFor(bound, tx, ids.From[ids.UserKind](*owner), notices.ClassWebsiteLead)
-			if err != nil || delivery != notices.DeliveryEmail {
-				return err
-			}
-			return stageNoticeMailTx(bound, tx, noticeID)
-		})
-	})
+	return webformlead.NewAnnouncer(db, webforms.NewStore(db, slog.Default()).WithClaimRule(mayClaimLeadsTx), seat, stageNoticeMailTx)
 }
 
-// websiteNoticeOwner reads ownership through the same scoped record readers
-// used by the API. A notice cannot give a seat facts their record hides.
-func websiteNoticeOwner(ctx context.Context, db *database.DB, target notices.Target) (*ids.UUID, error) {
-	store := newContactsStore(db)
-	switch target.Type {
-	case "lead":
-		lead, err := store.GetLead(ctx, ids.From[ids.LeadKind](target.ID), storekit.LiveOnly)
-		if err != nil || lead.OwnerId == nil {
-			return nil, err
-		}
-		return new(ids.UUID(*lead.OwnerId)), nil
-	case "contact":
-		contact, err := store.GetContact(ctx, ids.From[ids.ContactKind](target.ID), storekit.LiveOnly)
-		if err != nil || contact.OwnerId == nil {
-			return nil, err
-		}
-		return new(ids.UUID(*contact.OwnerId)), nil
-	default:
-		return nil, fmt.Errorf("website lead notice has unsupported target %q", target.Type)
+// mayClaimLeadsTx asks a colleague's own role what the claim itself will ask,
+// and whether they may read the post that the notice is about.
+func mayClaimLeadsTx(ctx context.Context, tx pgx.Tx, user ids.UUID) (bool, error) {
+	member, live, err := memberPrincipalTx(ctx, tx, user)
+	if err != nil || !live {
+		return false, err
 	}
-}
-
-// websiteNoticeStillOwned prevents a queued email reaching a former owner.
-func websiteNoticeStillOwned(ctx context.Context, db *database.DB, target notices.Target, recipient ids.UUID) (bool, error) {
-	owner, err := websiteNoticeOwner(ctx, db, target)
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
-		return false, nil
-	}
-	return err == nil && owner != nil && *owner == recipient, err
+	seat := principal.WithActor(ctx, member)
+	return auth.Require(seat, "lead", principal.ActionUpdate) == nil &&
+		auth.Require(seat, "activity", principal.ActionRead) == nil, nil
 }

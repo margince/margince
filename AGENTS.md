@@ -120,7 +120,7 @@ without labels tells the next reader something false. All the labels:
 
 ## Build and test
 
-`make check` is the merge gate (`craft-static` + `check-backend` + `check-fe`).
+CI is the merge gate. `make check` is its local copy, scoped to your change; `CHECK_FULL=1` runs all.
 `make test-integration` is the lane with a real Postgres and needs `make db-up`. Without a database
 it fails with an error instead of skipping, because a skipped security gate looks the same as a
 passing one.

@@ -8102,6 +8102,7 @@ public.idx_team_weekly_review_rep_review CREATE INDEX idx_team_weekly_review_rep
 public.idx_transcript_read_latest CREATE INDEX idx_transcript_read_latest ON public.transcript_read USING btree (activity_id, created_at DESC)
 public.idx_user_record_view_entity_company CREATE INDEX idx_user_record_view_entity_company ON public.user_record_view USING btree (entity_company_id) WHERE (entity_company_id IS NOT NULL)
 public.idx_user_record_view_entity_contact CREATE INDEX idx_user_record_view_entity_contact ON public.user_record_view USING btree (entity_contact_id) WHERE (entity_contact_id IS NOT NULL)
+public.idx_web_form_claim_team CREATE INDEX idx_web_form_claim_team ON public.web_form USING btree (claim_team_id) WHERE (claim_team_id IS NOT NULL)
 public.idx_web_form_lead_origin CREATE INDEX idx_web_form_lead_origin ON public.web_form USING btree (lead_origin) WHERE (lead_origin IS NOT NULL)
 public.idx_web_form_owner CREATE INDEX idx_web_form_owner ON public.web_form USING btree (owner_id) WHERE (owner_id IS NOT NULL)
 public.idx_webhook_delivery_body_kept CREATE INDEX idx_webhook_delivery_body_kept ON public.webhook_delivery USING btree (id) WHERE ((payload_pruned_at IS NULL) AND (payload <> ''::text) AND (status = ANY (ARRAY['delivered'::text, 'dead_lettered'::text, 'visibility_revoked'::text])))
@@ -13573,6 +13574,7 @@ public.web_form acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/marg
 public.web_form.allowed_origins text[] NOT NULL gen=- def='{}'::text[]
 public.web_form.archived_at timestamp with time zone gen=- def=-
 public.web_form.captured_by text NOT NULL gen=- def=-
+public.web_form.claim_team_id uuid gen=- def=-
 public.web_form.consent_policy_version text gen=- def=-
 public.web_form.consent_required boolean NOT NULL gen=- def=false
 public.web_form.consent_wording text gen=- def=-
@@ -13600,6 +13602,7 @@ public.web_form.trg_web_form_updated CREATE TRIGGER trg_web_form_updated BEFORE 
 public.web_form.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.web_form.version bigint NOT NULL gen=- def=1
 public.web_form.web_form_admission CHECK ((((sender = 'browser'::text) AND (secret_ref IS NULL) AND (cardinality(allowed_origins) > 0)) OR ((sender <> 'browser'::text) AND ((secret_ref IS NOT NULL) OR (sender = 'webflow'::text)) AND (cardinality(allowed_origins) = 0))))
+public.web_form.web_form_claim_team_id_fkey FOREIGN KEY (claim_team_id) REFERENCES team(id) ON DELETE RESTRICT
 public.web_form.web_form_consent_wording_bounded CHECK (((consent_wording IS NULL) OR (length(consent_wording) <= 2000)))
 public.web_form.web_form_field_map_object CHECK ((jsonb_typeof(field_map) = 'object'::text))
 public.web_form.web_form_form_key_key UNIQUE (form_key)
@@ -13607,6 +13610,7 @@ public.web_form.web_form_handling_automation_id_fkey FOREIGN KEY (handling_autom
 public.web_form.web_form_key_shape CHECK ((form_key ~ '^[A-Za-z0-9_-]{16,64}$'::text))
 public.web_form.web_form_lead_origin_fkey FOREIGN KEY (lead_origin) REFERENCES lead_origin(key) ON UPDATE RESTRICT ON DELETE SET NULL
 public.web_form.web_form_name_present CHECK ((length(btrim(name)) > 0))
+public.web_form.web_form_one_destination CHECK ((num_nonnulls(owner_id, claim_team_id) <= 1))
 public.web_form.web_form_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES app_user(id) ON DELETE SET NULL
 public.web_form.web_form_owner_id_retirement_guard CREATE TRIGGER web_form_owner_id_retirement_guard BEFORE INSERT OR UPDATE ON public.web_form FOR EACH ROW WHEN (((new.owner_id IS NOT NULL) AND ((new.archived_at IS NULL) AND (new.state = 'active'::text)))) EXECUTE FUNCTION refuse_retired_member_work('owner_id')
 public.web_form.web_form_pkey PRIMARY KEY (id)
