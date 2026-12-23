@@ -209,7 +209,7 @@ func stillFiled(ctx context.Context, tx pgx.Tx, consumerMail *freemail.Matcher, 
 		if !pair.phoneCollision {
 			return true, pair.confidence, nil
 		}
-		_, found, err := sharedContactPhone(ctx, tx, pair.left, pair.right)
+		_, found, err := sharedContactPhone(ctx, tx, consumerMail, pair.left, pair.right)
 		if err != nil {
 			return false, 0, err
 		}

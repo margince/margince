@@ -228,7 +228,7 @@ func TestATransliteratedUmlautIsTheSameName(t *testing.T) {
 			ctx := e.as()
 			e.plainContact(ctx, t, tc.incumbent, "one@first.test")
 			got := e.dedupeInTx(ctx, t, ContactCandidate{
-				FullName: tc.candidate, Emails: []string{"two@second.test"}, QueueNameCollisions: true,
+				FullName: tc.candidate, Emails: []string{"two@first.test"}, QueueNameCollisions: true,
 			})
 			if got.Decision != tc.want {
 				t.Fatalf("got %s, want %s", got.Decision, tc.want)
@@ -290,7 +290,7 @@ func TestTheDigraphArmIsInTheCandidateQuery(t *testing.T) {
 				}
 				var err error
 				got, err = fuzzyContact(ctx, tx, ContactCandidate{
-					FullName: tc.second, Emails: []string{"two@second.test"}, QueueNameCollisions: true,
+					FullName: tc.second, Emails: []string{"two@first.test"}, QueueNameCollisions: true,
 				})
 				return err
 			}); err != nil {

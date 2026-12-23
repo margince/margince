@@ -216,13 +216,20 @@ func TestEmployerDomainsHaveAStableOrderAtTheCandidateCut(t *testing.T) {
 		confidence float64
 	}{
 		{"cut-b.test", cut.UUID, 0.91},
-		{"cut-z.test", contacts[0], 0.55},
+		// A name alone across two mail domains is no review pair.
+		{"cut-z.test", ids.Nil, 0},
 	} {
 		candidate := ContactCandidate{FullName: "Mara Example", Emails: []string{"new@" + test.domain}, QueueNameCollisions: true}
 		if err := e.store.tx(ctx, func(tx pgx.Tx) error {
 			got, err := DedupeContact(ctx, tx, candidate)
 			if err != nil {
 				return err
+			}
+			if test.first == ids.Nil {
+				if len(got.Reviews) != 0 {
+					t.Fatalf("domain %s reviews=%+v want none", test.domain, got.Reviews)
+				}
+				return nil
 			}
 			if len(got.Reviews) != dedupeRivalLimit || got.Reviews[0].ContactID.UUID != test.first || math.Abs(got.Reviews[0].Confidence-test.confidence) > 1e-9 {
 				t.Fatalf("domain %s reviews=%+v want first=%s confidence=%f", test.domain, got.Reviews, test.first, test.confidence)

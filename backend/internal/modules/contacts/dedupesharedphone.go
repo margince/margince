@@ -6,30 +6,57 @@ package contacts
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/freemail"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func sharedContactPhone(ctx context.Context, tx pgx.Tx, left, right ids.UUID) (string, bool, error) {
-	var shared string
-	err := tx.QueryRow(ctx, `SELECT l.phone FROM contact_phone l
+// sharedContactPhones are the live numbers both contacts hold, in order.
+func sharedContactPhones(ctx context.Context, tx pgx.Tx, left, right ids.UUID) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT DISTINCT l.phone FROM contact_phone l
 		JOIN contact_phone r ON r.phone = l.phone
 		WHERE l.contact_id = @left AND r.contact_id = @right
 		  AND l.archived_at IS NULL AND r.archived_at IS NULL
-		ORDER BY l.phone LIMIT 1`, pgx.StrictNamedArgs{"left": left, "right": right}).Scan(&shared)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", false, nil
-	}
+		ORDER BY l.phone`, pgx.StrictNamedArgs{"left": left, "right": right})
 	if err != nil {
-		return "", false, fmt.Errorf("contacts: reading the shared phone number: %w", err)
+		return nil, fmt.Errorf("contacts: reading the shared phone numbers: %w", err)
 	}
-	return shared, true, nil
+	shared, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("contacts: reading the shared phone numbers: %w", err)
+	}
+	return shared, nil
+}
+
+// sharedContactPhone answers the first number both contacts hold that is not a
+// company line. found is false when they share none, or only company lines.
+func sharedContactPhone(ctx context.Context, tx pgx.Tx, consumerMail *freemail.Matcher, left, right ids.UUID) (string, bool, error) {
+	shared, _, found, err := sharedPhoneVerdict(ctx, tx, consumerMail, left, right)
+	return shared, found, err
+}
+
+// sharedPhoneVerdict is sharedContactPhone that also says whether the pair
+// shared any number at all, so a caller can tell a company line from no match.
+func sharedPhoneVerdict(ctx context.Context, tx pgx.Tx, consumerMail *freemail.Matcher, left, right ids.UUID) (string, bool, bool, error) {
+	numbers, err := sharedContactPhones(ctx, tx, left, right)
+	if err != nil {
+		return "", false, false, err
+	}
+	for _, number := range numbers {
+		holders, err := phoneHolders(ctx, tx, number)
+		if err != nil {
+			return "", true, false, err
+		}
+		if !isCompanyLine(holders, left, right, consumerMail) {
+			return number, true, true, nil
+		}
+	}
+	return "", len(numbers) > 0, false, nil
 }
 
 func refreshContactPhoneEvidence(ctx context.Context, tx pgx.Tx, pair openPair, left, right contactSide, score float64) error {
@@ -72,22 +99,53 @@ func collideEvidenceSQL(fields ...string) string {
 	ELSE false END`
 }
 
-// isCompanyLine reports whether phone is a company's main line for the pair.
-// Three or more live contacts hold it on one mail domain, both of the pair among them.
-// That is a switchboard, not a sign the colleagues are one contact.
-func isCompanyLine(ctx context.Context, tx pgx.Tx, phone string, left, right ids.UUID) (bool, error) {
-	var line bool
-	err := tx.QueryRow(ctx, `SELECT EXISTS (
-		SELECT 1 FROM contact_phone p
-		JOIN contact c ON c.id = p.contact_id AND c.archived_at IS NULL
+// phoneHolder is one live address of a contact that holds a number.
+type phoneHolder struct {
+	id    ids.UUID
+	email string
+}
+
+// phoneHolders reads the live addresses of every contact holding phone.
+func phoneHolders(ctx context.Context, tx pgx.Tx, phone string) ([]phoneHolder, error) {
+	rows, err := tx.Query(ctx, `SELECT p.contact_id, e.email FROM contact_phone p
 		JOIN contact_email e ON e.contact_id = p.contact_id AND e.archived_at IS NULL
-		WHERE p.phone = @number AND p.archived_at IS NULL
-		GROUP BY lower(split_part(e.email, '@', 2))
-		HAVING count(DISTINCT p.contact_id) >= @holders
-		   AND bool_or(p.contact_id = @left) AND bool_or(p.contact_id = @right))`,
-		pgx.StrictNamedArgs{"number": phone, "holders": companyLinePhoneHolders, "left": left, "right": right}).Scan(&line)
+		WHERE p.phone = @number AND p.archived_at IS NULL`, pgx.StrictNamedArgs{"number": phone})
 	if err != nil {
-		return false, fmt.Errorf("contacts: checking whether the shared number is a company line: %w", err)
+		return nil, fmt.Errorf("contacts: reading who holds the shared number: %w", err)
 	}
-	return line, nil
+	holders, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (phoneHolder, error) {
+		var h phoneHolder
+		return h, row.Scan(&h.id, &h.email)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("contacts: reading who holds the shared number: %w", err)
+	}
+	return holders, nil
+}
+
+// isCompanyLine reports whether a number is a company's main line for the pair.
+// Three or more contacts hold it on one company mail domain, both of the pair among them.
+// Consumer mail domains group strangers, so they never make a company. A nil
+// matcher is the shipped consumer-mail list.
+func isCompanyLine(holders []phoneHolder, left, right ids.UUID, consumerMail *freemail.Matcher) bool {
+	if consumerMail == nil {
+		consumerMail = consumerMailBaseline
+	}
+	byDomain := map[string]map[ids.UUID]bool{}
+	for _, h := range holders {
+		domain := emailDomain(h.email)
+		if domain == "" || consumerMail.IsConsumer(domain) {
+			continue
+		}
+		if byDomain[domain] == nil {
+			byDomain[domain] = map[ids.UUID]bool{}
+		}
+		byDomain[domain][h.id] = true
+	}
+	for _, held := range byDomain {
+		if len(held) >= companyLinePhoneHolders && held[left] && held[right] {
+			return true
+		}
+	}
+	return false
 }

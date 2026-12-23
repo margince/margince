@@ -7,24 +7,18 @@ package contacts
 // contact. Neither is a name between two different mail domains.
 // A score of 0 with only a name has nothing left to say.
 
-import "slices"
+import (
+	"slices"
 
-// roleNameKeys are folded names of shared role mailboxes. Two contacts named
-// "Operations" at two companies are two mailboxes, not one contact.
-var roleNameKeys = []string{
-	"accounts", "admin", "administration", "billing", "contact", "finance", "hello", "help", "hr",
-	"info", "inquiries", "office", "operations", "orders", "procurement", "purchasing", "reception", "sales",
-	"service", "support", "team",
-}
+	"github.com/margince/margince/backend/internal/platform/mailrole"
+)
 
 // companyLinePhoneHolders is how many contacts at one mail domain make a
 // number the company's line.
 const companyLinePhoneHolders = 3
 
 // isRoleName reports whether name is a role label.
-func isRoleName(name string) bool {
-	return slices.Contains(roleNameKeys, NormalizeContactName(name))
-}
+func isRoleName(name string) bool { return mailrole.DisplayName(name) }
 
 // mailDomainsDiffer reports whether both sides have addresses and no domain is
 // shared. A side with no address says nothing, so it never differs.
@@ -40,13 +34,17 @@ func nameCollisionIsNoise(name string, candidateDomains, heldDomains []string) b
 	return isRoleName(name) || mailDomainsDiffer(candidateDomains, heldDomains)
 }
 
-// nameOnlyEvidence reports whether the evidence has a name line and no other
+// roleNameOnlyEvidence reports whether the evidence is a role label and no other
 // field that matched. A one-sided line is a fact about one record only.
-func nameOnlyEvidence(evidence []map[string]any) bool {
+func roleNameOnlyEvidence(evidence []map[string]any) bool {
 	named := false
 	for _, line := range evidence {
 		switch {
 		case line[evidenceFieldKey] == fieldFullName:
+			value, _ := line[evidenceLeftKey].(string)
+			if !isRoleName(value) {
+				return false
+			}
 			named = true
 		case line[evidenceSignalKey] != evidenceSignalOneSided:
 			return false

@@ -86,6 +86,7 @@ var roleTokens = map[string]struct{}{
 
 	// Operations
 	"bestellung": {}, "reservations": {}, "bookings": {}, "versand": {},
+	"operations": {}, "procurement": {}, "purchasing": {}, "accounts": {},
 }
 
 // wholeRoleTokens name a function only when they are the ENTIRE local part.

@@ -287,16 +287,15 @@ func (m ContactResolution) recordSharedPhone(ctx context.Context, tx pgx.Tx, cre
 		// merge rule gets bypassed unnoticed.
 		return false, fmt.Errorf("contacts: manual contact create routed on the %q exact lane, which has no create-path policy", m.MatchedLane)
 	}
-	shared, found, err := sharedContactPhone(ctx, tx, createdID.UUID, m.ContactID.UUID)
+	shared, held, found, err := sharedPhoneVerdict(ctx, tx, nil, createdID.UUID, m.ContactID.UUID)
 	if err != nil {
 		return false, err
 	}
-	if !found {
+	if !held {
 		return false, fmt.Errorf("reading the phone number both records hold: %w", pgx.ErrNoRows)
 	}
-	companyLine, err := isCompanyLine(ctx, tx, shared, createdID.UUID, m.ContactID.UUID)
-	if err != nil || companyLine {
-		return false, err
+	if !found {
+		return m.recordLineNameCollision(ctx, tx, createdID, source, by)
 	}
 	// "collide" at its limit: the fuzzy tier uses it for two values that
 	// resemble each other, and an exact key hit is the same statement with
@@ -386,4 +385,20 @@ func recordNearMatch(ctx context.Context, tx pgx.Tx, entityType string, createdI
 		return false, fmt.Errorf("record %s near-match: %w", entityType, err)
 	}
 	return true, nil
+}
+
+// recordLineNameCollision runs the name-collision lane for a pair whose only
+// shared numbers are company lines. The exact phone tier routed past that
+// lane, and two colleagues of one name still deserve a look.
+func (m ContactResolution) recordLineNameCollision(ctx context.Context, tx pgx.Tx, createdID ids.ContactID, source, by string) (bool, error) {
+	var created, incumbent string
+	if err := tx.QueryRow(ctx, `SELECT (SELECT full_name FROM contact WHERE id = $1), (SELECT full_name FROM contact WHERE id = $2)`,
+		createdID, m.ContactID).Scan(&created, &incumbent); err != nil {
+		return false, fmt.Errorf("reading the names of two contacts on a company line: %w", err)
+	}
+	if !contactNamesCollide(created, incumbent) {
+		return false, nil
+	}
+	return recordDedupeCandidate(ctx, tx, entityContact, createdID.UUID, m.ContactID.UUID, 0,
+		nameCollisionEvidence(created, incumbent, 0), source, by)
 }
