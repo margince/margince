@@ -19,19 +19,23 @@ import (
 // contact nobody owns. Without that, a colleague had to take the contact first
 // to hand it on, and kept it whenever the second write was refused.
 func ensureContactUpdateAuthority(ctx context.Context, tx pgx.Tx, id ids.ContactID, in UpdateContactInput) error {
-	if in.OwnerID == nil || !ownershipOnlyContactUpdate(in) {
+	if in.OwnerID == nil {
 		return auth.EnsureChangeable(ctx, tx, "contact", id.UUID)
 	}
 	if err := auth.Require(ctx, "contact", principal.ActionUpdate); err != nil {
 		return err
 	}
-	// Locked before the question, so the slower of two colleagues sees the
-	// owner the faster one named.
-	if _, err := storekit.LockRow(ctx, tx, "contact", id.UUID, storekit.LiveOnly); err != nil {
+	unowned, err := holdForHandOut(ctx, tx, entityContact, id.UUID)
+	if err != nil {
 		return err
 	}
-	current, err := ownerNow(ctx, tx, entityContact, id.UUID)
-	if err != nil {
+	if !unowned || !ownershipOnlyContactUpdate(in) {
+		return auth.EnsureChangeable(ctx, tx, "contact", id.UUID)
+	}
+	// Locked before the question, so the slower of two colleagues sees the
+	// owner the faster one named.
+	var current *ids.UUID
+	if _, err := storekit.LockRowReading(ctx, tx, "contact", id.UUID, storekit.LiveOnly, "owner_id", &current); err != nil {
 		return err
 	}
 	if current != nil {
@@ -52,10 +56,15 @@ func ensureContactHandOn(ctx context.Context, tx pgx.Tx, current *ids.UUID, next
 	return auth.EnsureAssigneeWorks(ctx, tx, "contact", next.UUID)
 }
 
-// ownerNow reads the owner of a row the caller has locked.
-func ownerNow(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (owner *ids.UUID, err error) {
-	err = tx.QueryRow(ctx, storekit.SQLf(`SELECT owner_id FROM %s WHERE id = $1`, table), id).Scan(&owner)
-	return owner, err
+// holdForHandOut says whether nobody owns a row, and then holds colleagues'
+// roles for the question who may get it. It locks no record, because the roles
+// come first. So the caller asks for the owner again under the record's lock.
+func holdForHandOut(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (unowned bool, err error) {
+	err = tx.QueryRow(ctx, storekit.SQLf(`SELECT EXISTS (SELECT 1 FROM %s WHERE id = $1 AND owner_id IS NULL)`, table), id).Scan(&unowned)
+	if err != nil || !unowned {
+		return false, err
+	}
+	return true, auth.HoldAssigneeRoles(ctx, tx)
 }
 
 // ownershipOnlyContactUpdate answers whether a patch changes the owner and

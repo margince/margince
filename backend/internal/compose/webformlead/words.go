@@ -17,7 +17,7 @@ import (
 
 // noticeMessageCharacters bounds the visitor's words in a notice. The record
 // keeps the whole message.
-const noticeMessageCharacters = 600
+const noticeMessageCharacters = 500
 
 // websitePost is one accepted post and the record it landed on.
 type websitePost struct {

@@ -170,7 +170,7 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
         ) evidence`
 	counts := "0, 0"
 	prefix := ""
-	from := source + evidence + " WHERE " + where + " AND " + pool.where(arg)
+	from := source + evidence + " WHERE " + where + " AND " + pool.where(ctx, arg)
 	if page != nil {
 		masked, err := auth.MasksAnyFieldOf(ctx, leadEntity, []string{maskScore, "score_reason", leadScoreOverrideReasonField})
 		if err != nil {
@@ -273,21 +273,22 @@ const OpenHomeLeadSQL = `archived_at IS NULL AND merged_into_id IS NULL AND stat
 
 // where is the open lead the reader owns. For a reader who may take one, it is
 // also the unassigned lead that owes a reply. A member of a website form's team
-// gets the ones it hands out, and a reader on the SDR team any overdue one. That
-// arm keeps the oldest homeLeadRows among the leads the reader may see.
-func (p homeLeadPool) where(arg func(any) int) string {
+// gets the ones it hands out, also when one we answered writes in again. A reader
+// on the SDR team gets any overdue one. That arm keeps the oldest homeLeadRows
+// among the leads the reader may see.
+func (p homeLeadPool) where(ctx context.Context, arg func(any) int) string {
 	const open = OpenHomeLeadSQL
 	if !p.mayTake {
 		return `(` + open + ` AND owner_id = $1)`
 	}
 	const start = "COALESCE(routed_at, created_at)"
-	offered := auth.OfferedWebsiteLeadSQL(leadEntity, "$1")
+	offered := `(` + leadOwesAReplySQL + ` OR ` + leadWroteAgainSQL(ctx, arg) + `) AND ` + auth.OfferedWebsiteLeadSQL(leadEntity, "$1")
 	if p.policy.enabled {
-		offered += fmt.Sprintf(` OR (`+start+` + $%d * interval '1 minute' < $%d AND `+p.onTeam+`)`,
+		offered += fmt.Sprintf(` OR (`+leadOwesAReplySQL+` AND `+start+` + $%d * interval '1 minute' < $%d AND `+p.onTeam+`)`,
 			arg(p.policy.targetMinutes()), arg(p.policy.asOf))
 	}
 	return `(` + open + ` AND (owner_id = $1 OR (owner_id IS NULL AND id IN (SELECT id FROM lead WHERE ` + open +
-		` AND owner_id IS NULL AND ` + leadOwesAReplySQL + ` AND ` + p.scope + ` AND (` + offered + `) ORDER BY ` + start +
+		` AND owner_id IS NULL AND ` + p.scope + ` AND (` + offered + `) ORDER BY ` + start +
 		fmt.Sprintf(`, id LIMIT %d))))`, homeLeadRows)
 }
 

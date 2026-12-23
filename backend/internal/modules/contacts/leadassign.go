@@ -165,6 +165,9 @@ func ensureLeadUpdateAuthority(ctx context.Context, tx pgx.Tx, id ids.LeadID, in
 	if in.OwnerID == nil {
 		return auth.EnsureWritable(auth.ContentEdit(ctx, false, in.Clear), tx, "lead", id.UUID)
 	}
+	if _, err := holdForHandOut(ctx, tx, entityLead, id.UUID); err != nil {
+		return err
+	}
 	// The LOCK comes before the decision, the same order ClaimOwnership takes
 	// and for the same reason. Whether this lead is ownerless is the fact the
 	// whole gate turns on, and reading it unlocked leaves an interval in which
@@ -172,7 +175,8 @@ func ensureLeadUpdateAuthority(ctx context.Context, tx pgx.Tx, id ids.LeadID, in
 	// write, and the second silently takes a lead off the first — a record
 	// neither rep could otherwise have touched. Holding the row makes the
 	// loser's gate see the winner's name.
-	if _, err := storekit.LockRow(ctx, tx, "lead", id.UUID, storekit.LiveOnly); err != nil {
+	var current *ids.UUID
+	if _, err := storekit.LockRowReading(ctx, tx, "lead", id.UUID, storekit.LiveOnly, "owner_id", &current); err != nil {
 		return err
 	}
 	// Giving a lead an owner is a claim, single, bulk or by assignment.
@@ -190,9 +194,8 @@ func ensureLeadUpdateAuthority(ctx context.Context, tx pgx.Tx, id ids.LeadID, in
 	if err := auth.EnsureAssignable(ctx, tx, "lead", id.UUID, in.OwnerID.UUID); err != nil {
 		return err
 	}
-	current, err := ownerNow(ctx, tx, entityLead, id.UUID)
-	if err != nil || current != nil {
-		return err
+	if current != nil {
+		return nil
 	}
 	return auth.EnsureAssigneeWorks(ctx, tx, entityLead, in.OwnerID.UUID)
 }

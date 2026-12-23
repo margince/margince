@@ -302,7 +302,9 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 			return nil, err
 		}
 		escalation := leadTasksSQL(work + " AND a.source_system='" + provenance.LeadSLATaskSource + "'")
-		where = append(where, openUnansweredLead, auth.UnplannedWebsiteInquiryClause("lead"), "NOT EXISTS (SELECT 1 FROM "+escalation+" WHERE readable)")
+		// A lead nobody has waits for somebody again when it writes after our reply.
+		waits := "(" + openUnansweredLead + " OR (lead.owner_id IS NULL AND " + leadWroteAgainSQL(ctx, arg) + "))"
+		where = append(where, waits, auth.UnplannedWebsiteInquiryClause("lead"), "NOT EXISTS (SELECT 1 FROM "+escalation+" WHERE readable)")
 	} else if in.OwedAReply != nil && *in.OwedAReply {
 		where = append(where, "("+leadOwesAReplySQL+" OR "+leadWroteAgainSQL(ctx, arg)+")")
 	}

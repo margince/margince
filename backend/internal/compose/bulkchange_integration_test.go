@@ -547,9 +547,9 @@ func TestAChangeThatDoesNotCommitGivesItsReservationBack(t *testing.T) {
 // Each record also reads the trigger-source journal before its audit is written.
 // A deal's new owner is also asked for the open system tasks the deal carries.
 // A contact or lead reads its owner first, since handing on one that nobody has
-// asks more of the new owner. The contact is locked for that read.
+// asks more of the new owner.
 var bulkReassignStatementsPerRecord = map[crmcontracts.BulkRecordType]int64{
-	crmcontracts.BulkRecordTypeContact: 24,
+	crmcontracts.BulkRecordTypeContact: 23,
 	crmcontracts.BulkRecordTypeCompany: 16,
 	crmcontracts.BulkRecordTypeDeal:    13,
 	crmcontracts.BulkRecordTypeLead:    18,
