@@ -3,9 +3,9 @@
 
 package contacts
 
-// The open leads Home lists for one reader. They are the leads the reader owns,
-// the new leads a website form leaves to a team they are on, and the unassigned
-// leads whose first reply is overdue. One statement over the lead table, plus the
+// The open leads Home lists for one reader. They are the leads the reader owns
+// and the unassigned leads whose first reply is overdue. New leads that a website
+// form leaves to a team they are on come with them. One statement over the lead table, plus the
 // one that snapshots the mail seats the open-task rule reads.
 
 import (
