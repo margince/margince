@@ -8,65 +8,88 @@ import {
 } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
-import { ifMatch } from "../../api/version";
 import { undoAction, useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
-import { isVersionSkewOf, problemMessageOf, unwrap } from "../../lib/problem";
+import {
+  isVersionSkewOf,
+  problemMessageOf,
+  problemReferenceOf,
+  unwrap,
+  writeMayHaveLanded,
+} from "../../lib/problem";
 import { writtenId } from "../../lib/writtenid";
 import { readerMoment } from "./scheduledmoment";
 import { type ScheduledSend, undoable } from "./scheduledqueue";
+import {
+  type MoveOutcome,
+  outcomeOf,
+  rereadQueue,
+  sendMove,
+} from "./scheduledsends.moves";
 import type { Move } from "./scheduledsends.reschedule";
 
 type Removal = Readonly<{ id: string }>;
-type FailedMove = Readonly<{ id: string; error: Error }>;
+type Failure = Exclude<MoveOutcome, { kind: "moved" }>;
+type FailedMove = Readonly<{ id: string; failure: Failure }>;
 // `from` is the row as it stood, for the toast and its Undo; an undo has none.
 type RowMove = Move & Readonly<{ from?: ScheduledSend; fallbackZone: string }>;
 
 const ROW_MOVE = ["scheduled-sends", "row-move"] as const;
 
-/**
- * A message to a new moment, pinned to the version the row was drawn from.
- * `fallbackZone` is stored when the move names no zone.
- */
-export async function patchMove(
-  { id, version, at, tz, intent }: Move,
-  fallbackZone: string,
-  t: Translator,
-): Promise<ScheduledSend> {
-  return unwrap(
-    await api.PATCH("/scheduled-sends/{id}", {
-      // Through `ifMatch`, not a hand-written header: it is the one spelling of
-      // the precondition. `census/rules/if-match-coverage.census.ts` reads the AST for
-      // that call, so a second spelling reads to the gate as no precondition.
-      params: { path: { id }, ...ifMatch(version) },
-      // The zone travels as a name beside the instant. So a message scheduled
-      // across a DST boundary arrives at the wall time the rep meant, not an
-      // hour either side.
-      body: {
-        scheduled_at: at,
-        scheduled_tz: tz ?? fallbackZone,
-        scheduled_intent: intent,
-      },
-    }),
-    t,
+/** What the page says of a failed move, under its row and at the page's top. */
+function failureWords({ id, failure }: FailedMove, t: Translator) {
+  if (failure.kind === "refused") {
+    const line = problemMessageOf(failure.error, t);
+    return { id, unconfirmed: false, line, banner: line };
+  }
+  const reference = problemReferenceOf(failure.error, t);
+  const referred = (words: string) =>
+    reference ? `${words} ${reference}` : words;
+  if (failure.kind === "notMoved") {
+    const line = referred(t("sched.moveNotMoved"));
+    return { id, unconfirmed: false, line, banner: line };
+  }
+  return {
+    id,
+    unconfirmed: true,
+    line: referred(t("sched.moveNotConfirmed")),
+    // Away from its row the message has no time beside it to check.
+    banner: referred(t("sched.writeUnconfirmedHow")),
+  };
+}
+
+/** The row changed after the read that said "not moved", so that is out of date. */
+function movedSince(
+  { id, failure }: FailedMove,
+  sends: readonly ScheduledSend[],
+): boolean {
+  const row = sends.find((send) => send.id === id);
+  return (
+    failure.kind === "notMoved" &&
+    row !== undefined &&
+    row.version !== failure.version
   );
 }
 
-/** The queue's two writes, and the one sentence a refusal of either becomes. */
-export function useQueueWrites(readerZone: string, onDeleted: () => void) {
+/** The queue's two writes, and what the page says of `sends` when one fails. */
+export function useQueueWrites(
+  sends: readonly ScheduledSend[],
+  readerZone: string,
+  onDeleted: () => void,
+) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [arrivedId, setArrivedId] = useState<string | undefined>();
-  // The refused move the page still names. Kept apart from the mutation so
+  // The failed move the page still names. Kept apart from the mutation so
   // dropping it never detaches a move in flight from its toast and Undo.
   const [failed, setFailed] = useState<FailedMove | undefined>();
 
   // A move is confirmed by a toast with an undo, not by a dialog.
-  // The undo is a second write, so it carries the version the move returned.
+  // The undo is a second write, so it carries the version the move wrote.
   // That keeps it from overwriting a move another surface made in between.
   const undo = (moved: ScheduledSend, from: ScheduledSend) => {
     if (!undoable(from)) {
@@ -101,13 +124,23 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
 
   const move = useMutation({
     mutationKey: ROW_MOVE,
-    mutationFn: (input: RowMove) => patchMove(input, input.fallbackZone, t),
+    mutationFn: async (input: RowMove) => {
+      const answer = await sendMove(input, input.fallbackZone, t);
+      // Thrown, so the app's own handler of failed writes sees a refusal too.
+      if (answer.kind === "refused") throw answer.error;
+      // Read again before the move ends, so the arrival plays at the row's new
+      // place and focus follows it there.
+      return outcomeOf(answer, await rereadQueue(queryClient));
+    },
     onMutate: () => setFailed(undefined),
-    onError: (error, { id }) => setFailed({ id, error }),
-    // The list is read again first, so the arrival plays at the row's new place.
-    onSuccess: async (moved, { from }) => {
-      await queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
-      if (from) said(moved, from);
+    onError: (error, { id }) =>
+      setFailed({ id, failure: { kind: "refused", error } }),
+    onSuccess: (outcome, { id, from }) => {
+      if (outcome.kind !== "moved") {
+        setFailed({ id, failure: outcome });
+      } else if (from) {
+        said(outcome.send, from);
+      }
     },
   });
   // From the cache, so a page opened again still marks the row that moves.
@@ -127,9 +160,14 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
     },
     onSuccess: () => {
       onDeleted();
-      // The refused move may be the row just deleted; its banner would name nothing on screen.
+      // The failed move may be the row just deleted; its banner would name nothing on screen.
       setFailed(undefined);
       queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
+    },
+    onError: (error) => {
+      if (writeMayHaveLanded(error)) {
+        queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
+      }
     },
   });
 
@@ -140,15 +178,19 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
   // It already fired, was deleted, or another surface moved it first.
   // All three want a re-read, not a retry against a version that is gone.
   // It is told apart because "reload" is useless advice for a 500.
+  const refusal =
+    failed?.failure.kind === "refused" ? failed.failure.error : null;
   const skew =
-    isVersionSkewOf(failed?.error) || isVersionSkewOf(remove.error)
+    isVersionSkewOf(refusal) || isVersionSkewOf(remove.error)
       ? t("sched.skew")
       : null;
-  // A refused move is said under its own row; the dialog says a refused delete.
-  const failedMove = skew === null ? failed : undefined;
-  const writeError = failedMove ? problemMessageOf(failedMove.error, t) : null;
+  // A failed move is said under its own row; the dialog says a refused delete.
+  const failedMove =
+    failed && skew === null && !movedSince(failed, sends)
+      ? failureWords(failed, t)
+      : undefined;
 
-  /** Drops what was said about one row: a refused move and the arrival mark. */
+  /** Drops what was said about one row: a failed move and the arrival mark. */
   const forget = () => {
     setFailed(undefined);
     setArrivedId(undefined);
@@ -160,7 +202,6 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
     moveWithUndo,
     skew,
     failedMove,
-    writeError,
     arrivedId,
     forget,
   };
