@@ -37,7 +37,7 @@ import {
   type WebFormSender,
 } from "./webformkinds";
 import "./webforms.css";
-import { OwnerField } from "./webformowner";
+import { DestinationFields } from "./webformowner";
 import { PrivacyNoticeFields } from "./webformprivacy";
 import { ProductField } from "./webformproduct";
 import { SenderField } from "./webformsender";
@@ -232,12 +232,6 @@ function useDrawerErrors(
   return { fieldErrors, generalError };
 }
 
-// A handling plan decides who gets the work, so the owner field goes. A team
-// still named stays on show, because its archive waits for this form.
-function namesDestination(form: WebForm | undefined): boolean {
-  return !form?.handling_automation_id || Boolean(form.claim_team_id);
-}
-
 export function WebFormDrawer({
   form,
   secretsAvailable = true,
@@ -366,31 +360,12 @@ export function WebFormDrawer({
             </Field>
           )}
         </div>
-        {namesDestination(form) && (
-          <OwnerField
-            ownerId={draft.ownerId}
-            claimTeamId={draft.claimTeamId}
-            error={
-              fieldErrors.get("owner_id") ?? fieldErrors.get("claim_team_id")
-            }
-            onChange={set}
-          />
-        )}
-        {(draft.claimTeamId === "" || form?.handling_automation_id) && (
-          <Field
-            label={t("webForms.field.notifyOwner")}
-            hint={t("webForms.field.notifyOwnerHint")}
-          >
-            {(field) => (
-              <Checkbox
-                {...field}
-                checked={draft.notifyOwner}
-                label={null}
-                onChange={(event) => set({ notifyOwner: event.target.checked })}
-              />
-            )}
-          </Field>
-        )}
+        <DestinationFields
+          form={form}
+          draft={draft}
+          errors={fieldErrors}
+          onChange={set}
+        />
         <ProductField
           productId={draft.productId}
           error={fieldErrors.get("product_id")}

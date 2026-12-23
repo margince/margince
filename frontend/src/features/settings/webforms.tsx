@@ -317,13 +317,7 @@ function formColumns({
     {
       key: "owner",
       header: t("webForms.col.owner"),
-      render: (form) => (
-        <FormOwnerCell
-          ownerId={form.owner_id}
-          claimTeamId={form.claim_team_id}
-          handled={!!form.handling_automation_id}
-        />
-      ),
+      render: (form) => <FormOwnerCell form={form} />,
     },
     {
       key: "lastPost",

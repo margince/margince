@@ -7,7 +7,7 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
-import { FormOwnerCell, OwnerField } from "./webformowner";
+import { DestinationFields, FormOwnerCell } from "./webformowner";
 
 // Who a web form's new leads go to: the owner column of the forms table, and
 // the owner picker of the form drawer.
@@ -60,7 +60,7 @@ type Story = StoryObj;
 export const NamedOwner: Story = {
   render: () => (
     <Frame>
-      <FormOwnerCell ownerId="u-anna" handled={false} />
+      <FormOwnerCell form={{ owner_id: "u-anna" }} />
     </Frame>
   ),
 };
@@ -68,7 +68,7 @@ export const NamedOwner: Story = {
 export const Unowned: Story = {
   render: () => (
     <Frame>
-      <FormOwnerCell ownerId={null} handled={false} />
+      <FormOwnerCell form={{ owner_id: null }} />
     </Frame>
   ),
 };
@@ -76,7 +76,7 @@ export const Unowned: Story = {
 export const TeamClaimsRow: Story = {
   render: () => (
     <Frame>
-      <FormOwnerCell ownerId={null} claimTeamId="t-sales" handled={false} />
+      <FormOwnerCell form={{ claim_team_id: "t-sales" }} />
     </Frame>
   ),
 };
@@ -84,7 +84,9 @@ export const TeamClaimsRow: Story = {
 export const InquiryHandling: Story = {
   render: () => (
     <Frame>
-      <FormOwnerCell ownerId="u-anna" handled />
+      <FormOwnerCell
+        form={{ owner_id: "u-anna", handling_automation_id: "a-plan" }}
+      />
     </Frame>
   ),
 };
@@ -92,7 +94,7 @@ export const InquiryHandling: Story = {
 export const OwnerLeft: Story = {
   render: () => (
     <Frame>
-      <FormOwnerCell ownerId="u-lena" handled={false} />
+      <FormOwnerCell form={{ owner_id: "u-lena" }} />
     </Frame>
   ),
 };
@@ -100,7 +102,11 @@ export const OwnerLeft: Story = {
 export const OwnerPicker: Story = {
   render: () => (
     <Frame>
-      <OwnerField ownerId="u-anna" claimTeamId="" onChange={() => undefined} />
+      <DestinationFields
+        draft={{ ownerId: "u-anna", claimTeamId: "", notifyOwner: true }}
+        errors={new Map()}
+        onChange={() => undefined}
+      />
     </Frame>
   ),
 };
@@ -108,7 +114,11 @@ export const OwnerPicker: Story = {
 export const TeamClaims: Story = {
   render: () => (
     <Frame>
-      <OwnerField ownerId="" claimTeamId="t-sales" onChange={() => undefined} />
+      <DestinationFields
+        draft={{ ownerId: "", claimTeamId: "t-sales", notifyOwner: true }}
+        errors={new Map()}
+        onChange={() => undefined}
+      />
     </Frame>
   ),
 };
