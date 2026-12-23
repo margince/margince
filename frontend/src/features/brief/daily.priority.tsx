@@ -246,6 +246,25 @@ function QuietLead({
   const plural = usePlural();
   const { locale } = useLocale();
   const countId = useId();
+  if (pending && !data)
+    return (
+      <section className="daily-strip" aria-labelledby="brief-today">
+        <div className="daily-strip-words">
+          <Heading
+            as="h2"
+            size="large"
+            id="brief-today"
+            className="t-editorial"
+          >
+            {t("common.loading")}
+          </Heading>
+          <p className="daily-strip-note">{t("homeReview.steps")}</p>
+        </div>
+        <AppLink href={routeHash({ screen: "worklist" })}>
+          {t("home.workThrough")}
+        </AppLink>
+      </section>
+    );
   const next = front.advice.state === "pending" ? front.advice.next : undefined;
   const note =
     next && !stale && data?.plan?.mode !== "working"
@@ -254,11 +273,7 @@ function QuietLead({
   return (
     <DailyStrip
       titleId="brief-today"
-      title={
-        pending
-          ? t("common.loading")
-          : quietWords(t, plural, locale, data, front, stale)
-      }
+      title={quietWords(t, plural, locale, data, front, stale)}
       note={
         data?.plan?.mode === "quiet" ? undefined : note || t("homeReview.steps")
       }
@@ -280,9 +295,13 @@ function QuietLead({
               })}
             </span>
           </>
+        ) : !data ? (
+          <AppLink href={routeHash({ screen: "worklist" })}>
+            {t("home.workThrough")}
+          </AppLink>
         ) : (
           <Button variant="link" onClick={() => openQueue()}>
-            {t("homeReview.openList")}
+            {t("home.workThrough")}
           </Button>
         )
       }

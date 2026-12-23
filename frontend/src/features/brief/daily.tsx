@@ -460,13 +460,15 @@ function DailyColophon({
         >
           {t("daily.end.top")}
         </button>
-        <button
-          type="button"
-          className="link-button"
-          onClick={() => openQueue(undefined, "focus")}
-        >
-          {t("daily.end.worklist")}
-        </button>
+        {data && (
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => openQueue(undefined, "focus")}
+          >
+            {t("daily.end.worklist")}
+          </button>
+        )}
         {data && (
           <button
             type="button"

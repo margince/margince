@@ -13619,7 +13619,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeReview.unavailable": "Chưa có bản đánh giá mới.",
   "homeReview.steps":
     "Kiểm tra các cam kết đến hạn hôm nay rồi xem các yêu cầu đang chờ trả lời. Nếu đã xong, hãy xem khách hàng tiềm năng có điểm cao nhất.",
-  "homeReview.openList": "Mở danh sách công việc",
   "homeReview.prepared": "AI đã đánh giá lúc {when}",
   "homeReview.previous":
     "AI đánh giá lúc {when}. Các công việc trong Danh sách công việc được cập nhật riêng.",

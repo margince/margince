@@ -13869,7 +13869,6 @@ export const en = {
   "homeReview.unavailable": "No current priority review.",
   "homeReview.steps":
     "Check promises due today, then customer replies. If both are clear, review your highest-ranked open lead.",
-  "homeReview.openList": "Open Worklist",
   "homeReview.prepared": "AI review from {when}",
   "homeReview.previous":
     "AI review from {when}. Worklist tasks update separately.",

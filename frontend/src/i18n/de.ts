@@ -14019,7 +14019,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
   "homeReview.steps":
     "Prüfe zuerst die Zusagen für heute und dann offene Kundenanfragen. Wenn beides erledigt ist, sieh dir den offenen Lead mit der höchsten Bewertung an.",
-  "homeReview.openList": "Worklist öffnen",
   "homeReview.prepared": "KI-Einschätzung vom {when}",
   "homeReview.previous":
     "KI-Prüfung vom {when}. Aufgaben in der Worklist werden separat aktualisiert.",

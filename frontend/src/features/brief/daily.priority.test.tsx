@@ -129,8 +129,13 @@ it("keeps a working plan during the first read without inventing a review", () =
   );
   expect(screen.getByText(en["homeReview.steps"])).toBeTruthy();
   expect(
-    screen.getByRole("button", { name: en["homeReview.openList"] }),
-  ).toBeTruthy();
+    screen
+      .getByRole("link", { name: en["home.workThrough"] })
+      .getAttribute("href"),
+  ).toContain("#/worklist");
+  expect(
+    screen.queryByRole("button", { name: en["home.workThrough"] }),
+  ).toBeNull();
   expect(screen.queryByText(en["daily.priority.suggestedByAi"])).toBeNull();
 });
 
