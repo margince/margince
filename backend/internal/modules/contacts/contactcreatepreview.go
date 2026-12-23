@@ -54,7 +54,7 @@ func (s *Store) PreviewContactCreationForActor(ctx context.Context, in CreateCon
 			return err
 		}
 		in.OwnerID = owner
-		match, _, err := admitAndDedupeContactCreate(ctx, tx, in)
+		match, _, err := s.admitAndDedupeContactCreate(ctx, tx, in)
 		if err != nil {
 			return err
 		}
@@ -100,7 +100,7 @@ func refuseAgentContactExtras(ctx context.Context, in CreateContactInput) error 
 //
 // The lead check takes the identity locks before the ladder's subject locks.
 // So a LinkedIn lock is never taken after a subject lock.
-func admitAndDedupeContactCreate(ctx context.Context, tx pgx.Tx, in CreateContactInput) (ContactResolution, []ids.LeadID, error) {
+func (s *Store) admitAndDedupeContactCreate(ctx context.Context, tx pgx.Tx, in CreateContactInput) (ContactResolution, []ids.LeadID, error) {
 	if err := refuseAgentContactExtras(ctx, in); err != nil {
 		return ContactResolution{}, nil, err
 	}
@@ -111,7 +111,11 @@ func admitAndDedupeContactCreate(ctx context.Context, tx pgx.Tx, in CreateContac
 	if err != nil {
 		return ContactResolution{}, nil, err
 	}
-	match, err := manualDedupeContact(ctx, tx, in)
+	consumerMail, err := s.consumerMailMatcher(ctx, tx)
+	if err != nil {
+		return ContactResolution{}, nil, err
+	}
+	match, err := manualDedupeContact(ctx, tx, in, consumerMail)
 	return match, converting, err
 }
 

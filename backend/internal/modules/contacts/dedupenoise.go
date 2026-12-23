@@ -42,10 +42,33 @@ func namesItsOwnMailbox(name string, emails []string) bool {
 }
 
 // nameCollisionIsNoise reports whether a name-only collision proves nothing:
-// a role label, or a mailbox name held on two different mail domains.
-func nameCollisionIsNoise(name string, candidateEmails, heldDomains []string) bool {
-	return isRoleName(name) ||
-		mailDomainsDiffer(mailDomainsOf(candidateEmails), heldDomains) && namesItsOwnMailbox(name, candidateEmails)
+// a role label, or a mailbox name held on two different mail domains. It reads
+// both contacts alike, so the order they were created in cannot change it.
+func nameCollisionIsNoise(nameA string, emailsA []string, nameB string, emailsB []string) bool {
+	return isRoleName(nameA) || isRoleName(nameB) ||
+		mailDomainsDiffer(mailDomainsOf(emailsA), mailDomainsOf(emailsB)) &&
+			(namesItsOwnMailbox(nameA, emailsA) || namesItsOwnMailbox(nameB, emailsB))
+}
+
+// namesCollideAsPair is the name-collision lane's pair test: the names collide
+// and the collision is not noise. Detection and the re-check both ask it.
+func namesCollideAsPair(nameA string, emailsA []string, nameB string, emailsB []string) bool {
+	return contactNamesCollide(nameA, nameB) && !nameCollisionIsNoise(nameA, emailsA, nameB, emailsB)
+}
+
+// lineNameEvidence is the evidence for two contacts on one company line whose
+// names collide, and false when they do not or the name is a role label.
+func lineNameEvidence(created, incumbent string) ([]map[string]any, bool) {
+	if !contactNamesCollide(created, incumbent) || isRoleName(created) {
+		return nil, false
+	}
+	return nameCollisionEvidence(created, incumbent, 0), true
+}
+
+// refusesNameOnlyPair reports whether a pair must not be filed: a contact pair
+// with no score whose only evidence is a role label.
+func refusesNameOnlyPair(entityType string, confidence float64, evidence []map[string]any) bool {
+	return entityType == entityContact && confidence == 0 && roleNameOnlyEvidence(evidence)
 }
 
 // roleNameOnlyEvidence reports whether the evidence is a role label and no other

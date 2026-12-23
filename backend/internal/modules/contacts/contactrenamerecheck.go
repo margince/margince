@@ -160,7 +160,7 @@ func (s contactSubject) fileDuplicates(ctx context.Context, tx pgx.Tx, consumerM
 		return filed, err
 	}
 	for _, holder := range sharing {
-		shared := ContactResolution{Decision: DecisionExactCollision, ContactID: holder, MatchedLane: lanePhone}
+		shared := ContactResolution{Decision: DecisionExactCollision, ContactID: holder, MatchedLane: lanePhone, consumerMail: consumerMail}
 		count, err := shared.recordIfReview(ctx, tx, s.id, s.name, source, by)
 		if err != nil {
 			return filed, err

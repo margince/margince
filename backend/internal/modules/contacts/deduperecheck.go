@@ -273,7 +273,7 @@ func contactPairStillFiled(ctx context.Context, tx pgx.Tx, consumerMail *freemai
 	// The review lanes' own pair tests. A pair stays while the evidence it was
 	// filed on still holds, and retires once an edit removes it.
 	_, _, variant := addressVariantPair(left.emails, right.emails)
-	filed := score >= dedupeReviewThreshold || contactNamesCollide(left.name, right.name) || variant ||
+	filed := score >= dedupeReviewThreshold || namesCollideAsPair(left.name, left.emails, right.name, right.emails) || variant ||
 		linkedInProfilesMatch(left.linkedIn, right.linkedIn)
 	if filed && pair.phoneCollision {
 		return true, score, refreshContactPhoneEvidence(ctx, tx, pair, left, right, score)

@@ -47,22 +47,30 @@ func sharedPhoneVerdict(ctx context.Context, tx pgx.Tx, consumerMail *freemail.M
 	if err != nil {
 		return "", false, false, err
 	}
+	number, found, err := firstKeptNumber(numbers, func(number string) ([]phoneHolder, error) {
+		return phoneHolders(ctx, tx, number)
+	}, left, right, consumerMail)
+	return number, len(numbers) > 0, found, err
+}
+
+// firstKeptNumber answers the first number that is not a company line for the pair.
+func firstKeptNumber(numbers []string, holdersOf func(string) ([]phoneHolder, error), left, right ids.UUID, consumerMail *freemail.Matcher) (string, bool, error) {
 	for _, number := range numbers {
-		holders, err := phoneHolders(ctx, tx, number)
+		holders, err := holdersOf(number)
 		if err != nil {
-			return "", true, false, err
+			return "", false, err
 		}
 		if !isCompanyLine(holders, left, right, consumerMail) {
-			return number, true, true, nil
+			return number, true, nil
 		}
 	}
-	return "", len(numbers) > 0, false, nil
+	return "", false, nil
 }
 
 func refreshContactPhoneEvidence(ctx context.Context, tx pgx.Tx, pair openPair, left, right contactSide, score float64) error {
 	evidence := nearMatchEvidence(fieldFullName, left.name, right.name, score)
 	if score < dedupeReviewThreshold {
-		if contactNamesCollide(left.name, right.name) {
+		if namesCollideAsPair(left.name, left.emails, right.name, right.emails) {
 			evidence = nameCollisionEvidence(left.name, right.name, score)
 		} else if candidate, incumbent, variant := addressVariantPair(left.emails, right.emails); variant {
 			evidence = addressVariantEvidence(candidate, incumbent)

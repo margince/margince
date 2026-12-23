@@ -41,6 +41,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/freemail"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -51,7 +52,7 @@ import (
 // each counts rather than just the primary: the addresses, whose lane is
 // already silent because the claimed case was refused above, and the
 // numbers, whose lane is the one exact signal this path can act on.
-func manualDedupeContact(ctx context.Context, tx pgx.Tx, in CreateContactInput) (ContactResolution, error) {
+func manualDedupeContact(ctx context.Context, tx pgx.Tx, in CreateContactInput, consumerMail *freemail.Matcher) (ContactResolution, error) {
 	emails := make([]string, 0, len(in.Emails))
 	for _, e := range in.Emails {
 		emails = append(emails, e.Email)
@@ -76,7 +77,7 @@ func manualDedupeContact(ctx context.Context, tx pgx.Tx, in CreateContactInput) 
 	// delivered on the strength of it, so the worst case is a row a human
 	// dismisses. See ContactCandidate for why the routing callers must not ask.
 	return DedupeContact(ctx, tx, ContactCandidate{
-		FullName: in.FullName, Emails: emails, Phones: phones, QueueNameCollisions: true,
+		FullName: in.FullName, Emails: emails, Phones: phones, QueueNameCollisions: true, ConsumerMail: consumerMail,
 	})
 }
 
@@ -287,7 +288,7 @@ func (m ContactResolution) recordSharedPhone(ctx context.Context, tx pgx.Tx, cre
 		// merge rule gets bypassed unnoticed.
 		return false, fmt.Errorf("contacts: manual contact create routed on the %q exact lane, which has no create-path policy", m.MatchedLane)
 	}
-	shared, held, found, err := sharedPhoneVerdict(ctx, tx, nil, createdID.UUID, m.ContactID.UUID)
+	shared, held, found, err := sharedPhoneVerdict(ctx, tx, m.consumerMail, createdID.UUID, m.ContactID.UUID)
 	if err != nil {
 		return false, err
 	}
@@ -396,9 +397,9 @@ func (m ContactResolution) recordLineNameCollision(ctx context.Context, tx pgx.T
 		createdID, m.ContactID).Scan(&created, &incumbent); err != nil {
 		return false, fmt.Errorf("reading the names of two contacts on a company line: %w", err)
 	}
-	if !contactNamesCollide(created, incumbent) {
+	evidence, collide := lineNameEvidence(created, incumbent)
+	if !collide {
 		return false, nil
 	}
-	return recordDedupeCandidate(ctx, tx, entityContact, createdID.UUID, m.ContactID.UUID, 0,
-		nameCollisionEvidence(created, incumbent, 0), source, by)
+	return recordDedupeCandidate(ctx, tx, entityContact, createdID.UUID, m.ContactID.UUID, 0, evidence, source, by)
 }
