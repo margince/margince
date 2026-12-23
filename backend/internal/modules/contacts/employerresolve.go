@@ -37,6 +37,12 @@ func (s *Store) attachCreatedEmployer(ctx context.Context, tx pgx.Tx, id ids.Con
 		if err != nil {
 			return err
 		}
+		if len(domains) == 0 && choice.Source == vcardSource && spec.newContact {
+			domains, err = s.cardEmployerDomains(ctx, tx, id, deref(choice.CompanyName), nil)
+			if err != nil {
+				return err
+			}
+		}
 		choice.Domains = domains
 	}
 	attached, err := s.attachEmployerTx(ctx, tx, id, choice)

@@ -45,11 +45,15 @@ type domainOwnerFacts struct {
 }
 
 func (s *Store) employerDomainFactsTx(ctx context.Context, tx pgx.Tx, email string) (employerDomainFacts, error) {
+	return s.employerHostFactsTx(ctx, tx, owndomain.OfAddress(email))
+}
+
+func (s *Store) employerHostFactsTx(ctx context.Context, tx pgx.Tx, host string) (employerDomainFacts, error) {
 	matcher, err := s.consumerMailMatcher(ctx, tx)
 	if err != nil {
 		return employerDomainFacts{}, err
 	}
-	facts := employerDomainFacts{Host: owndomain.OfAddress(email)}
+	facts := employerDomainFacts{Host: host}
 	domain, ok := freemail.Hostname(facts.Host)
 	if !ok {
 		return facts, nil
