@@ -157,8 +157,8 @@ const (
 	// Raised by 1 for the narrowed classification review cases.
 	// Raised by 1 for the upgrade that copies the Default decision model to Premium.
 	// Raised by 2 for the reply re-classification of reviewed mail. Raised by 1 for the mail route case tests. Raised by 1 for the check that the deal topic answer schema stored for overrides matches the one sent.
-	// Check the private gauge writer. Raised by 1 for the guidance tests of the mail chain. Raised by 2 for the attention label re-run. Raised by 1 for the reader filter and estimate case of the classification review.
-	composeRootTestFiles = 1_963
+	// Check the private gauge writer. Raised by 1 for the guidance tests of the mail chain. Raised by 2 for the attention label re-run. Raised by 1 for the reader filter and estimate case of the classification review. Raised by 1 for the mail of each website lead assignment, which needs the private mail worker.
+	composeRootTestFiles = 1_964
 	// Earlier raises below give production and test lines for private compose code.
 	// Shared figure floor (+107) and attention zone lookup import (+1).
 	// Two capture certification paths (+249, +62), health footer (+58 tests).
@@ -557,8 +557,8 @@ const (
 	// Raised by 123 for the narrowed classification review cases. Raised by 13 for the signature phone link test.
 	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher. It also carries the Default to Premium model upgrade.
 	// Raised by 357 for the reply re-classification of reviewed mail. Raised by 94 for the mail route tests. Raised by 53 for the checks on the stored deal topic answer schema and on the digest following an override. Raised by 31 for repair visibility, queue and citation tests. Raised by 14 for the route test of a failed decision call. Raised by 13 to verify a review request survives a second question.
-	// 28 lines check all four states, including zero. Raised by 30 to replay Home reads after lead reuse and proof overflow. Raised by 67 for the imported meeting notes, the hidden mail queue and the wording of the meeting-notes question. Raised by 51 for the local route answer and the new mail fixture fields. Raised by 146 for two readers judged differently on the same mail and the review prompt check. Raised by 239 for the attention label re-run. Raised by 121 for the reader filter and estimate cases of the classification review.
-	composeRootTestLines = 375_667
+	// 28 lines check all four states, including zero. Raised by 30 to replay Home reads after lead reuse and proof overflow. Raised by 67 for the imported meeting notes, the hidden mail queue and the wording of the meeting-notes question. Raised by 51 for the local route answer and the new mail fixture fields. Raised by 146 for two readers judged differently on the same mail and the review prompt check. Raised by 239 for the attention label re-run. Raised by 121 for the reader filter and estimate cases of the classification review. Raised by 105 for the mail of each website lead assignment, delivered in order and again.
+	composeRootTestLines = 375_772
 )
 
 // A read under these floors stopped early or read the wrong place, and would

@@ -158,9 +158,11 @@ Where the check is, and what it leaves in place, is in
 
 A row with **no owner** (`owner_id IS NULL`) is nobody's to change until someone claims it
 (`EnsureClaimable`, `POST /v1/records/{record_type}/{id}/claim`). Claiming makes the claimer the
-owner. Everyone can read the row the whole time. A user who may change that kind of record can also
-give an unowned lead or contact straight to a colleague, with a patch of `owner_id` alone. The
-colleague's own role must let them open and change it.
+owner. Everyone can read the row the whole time.
+
+There is a second way for a lead or a contact.
+A user who may change that kind of record can give it to a colleague. The patch must name `owner_id`
+and nothing else. The colleague's own role must let them open and change the record.
 
 A contact, company, lead, deal or project carries `writable`, which reports this caller's row update authority and is false for archived records.
 Clients also check the seat and object grant before offering an edit.
