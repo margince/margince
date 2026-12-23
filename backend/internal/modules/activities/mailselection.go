@@ -4,8 +4,6 @@
 package activities
 
 import (
-	"regexp"
-	"strings"
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
@@ -22,7 +20,7 @@ func (s MailSnapshot) LocalAssessment(asOf time.Time) MailAssessment {
 		return MailAssessment{Work: mailWork, Origin: mailMachine, Reason: mailDecision, Fresh: true}
 	}
 	e := s.Evidence
-	if e.serviceEvent == serviceAssignment || e.serviceEvent == serviceCompletion || e.meetingSummary() {
+	if e.serviceEvent == serviceAssignment || e.serviceEvent == serviceCompletion {
 		return s.serviceAssessment(asOf)
 	}
 	if e.workCorrespondence() {
@@ -62,23 +60,8 @@ func (e MailEvidence) workCorrespondence() bool {
 		mailsubject.WithoutReplyPrefix(e.Subject) != e.Subject
 }
 
-var meetingBusiness = regexp.MustCompile(`(?i)\b(?:project status|client approval|client approved|sales team|sales pipeline|product launch|delivery plan|customer requirements|projektstatus|vertriebsteam|kundenanforderungen)\b`)
-
-// A summary records work, but generated next steps cannot assign it to the reader.
-func (e MailEvidence) meetingSummary() bool {
-	if e.serviceEvent != serviceMeetingNotes || e.BodyState != mailComplete || e.Forwarded {
-		return false
-	}
-	body := strings.ReplaceAll(e.Authored, "\r\n", "\n")
-	for _, heading := range [][2]string{{"Quick Notes", "Suggested next steps"}, {"Kurznotizen", "Vorgeschlagene nächste Schritte"}} {
-		_, notes, found := strings.Cut(body, "\n"+heading[0]+"\n")
-		if !found {
-			continue
-		}
-		summary, _, steps := strings.Cut(notes, "\n"+heading[1]+"\n")
-		if steps && meetingBusiness.MatchString(summary) && len(strings.Fields(summary)) >= 12 {
-			return true
-		}
-	}
-	return false
+// MeetingNotes reports verified notes that a service wrote about a meeting. The
+// notes can record work, but their next steps cannot assign it to the reader.
+func (e MailEvidence) MeetingNotes() bool {
+	return e.serviceEvent == serviceMeetingNotes && !e.Forwarded
 }
