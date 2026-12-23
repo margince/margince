@@ -178,5 +178,9 @@ func isBuyerFactor(factor string) bool {
 
 // VerifiedBuyer excludes overrides because a chosen score cannot verify intent.
 func (l HomeLead) VerifiedBuyer() bool {
-	return l.ScoreReason != nil && isBuyerFactor(*l.ScoreReason) && l.ScoreOverrideReason == nil
+	return l.confirmedBuyer() && l.ScoreOverrideReason == nil
+}
+
+func (l HomeLead) confirmedBuyer() bool {
+	return l.ScoreReason != nil && isBuyerFactor(*l.ScoreReason)
 }
