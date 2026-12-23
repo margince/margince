@@ -28,6 +28,7 @@ import { WorklistScreen } from "../features/worklist/worklist";
 import { type Locale, LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { WORKLIST_VIEWS } from "../lib/worklistviews";
+import "./composewindow.preload";
 
 export { row } from "../features/worklist/worklist.fixtures";
 
@@ -224,10 +225,6 @@ export function findPressableVerb(
     return verb;
   });
 }
-
-// The reply dialog loads the composer, then its window, on first use. Loading both while the file is
-// collected keeps their cold load out of the first test's waits.
-await (await import("../features/mail/compose")).loadComposeWindow();
 
 export function renderWorklist(
   locale: Locale = "en",
