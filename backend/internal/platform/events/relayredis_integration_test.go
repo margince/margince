@@ -28,22 +28,24 @@ func (p *relayProbe) DialHook(next redis.DialHook) redis.DialHook { return next 
 func (p *relayProbe) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.ProcessPipelineHook {
 	return next
 }
+
 func (p *relayProbe) ProcessHook(next redis.ProcessHook) redis.ProcessHook {
 	return func(ctx context.Context, cmd redis.Cmder) error {
-		if cmd.Name() == "eval" {
-			p.calls++
-			if p.calls == 1 && p.compete != nil {
-				if err := p.compete(ctx); err != nil {
-					return err
-				}
+		if cmd.Name() != "eval" {
+			return next(ctx, cmd)
+		}
+		p.calls++
+		if p.calls == 1 && p.compete != nil {
+			if err := p.compete(ctx); err != nil {
+				return err
 			}
-			if p.calls == p.stall {
-				if _, bounded := ctx.Deadline(); !bounded {
-					return errors.New("unbounded relay")
-				}
-				<-ctx.Done()
-				return ctx.Err()
+		}
+		if p.calls == p.stall {
+			if _, bounded := ctx.Deadline(); !bounded {
+				return errors.New("unbounded relay")
 			}
+			<-ctx.Done()
+			return ctx.Err()
 		}
 		return next(ctx, cmd)
 	}

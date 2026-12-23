@@ -52,11 +52,13 @@ func (s *Service) LiveTeammatesOfCaller(ctx context.Context) ([]TeamMember, bool
 	return result.Members, result.Cut, nil
 }
 
+// TeamRoster keeps the truncation flag with the visible seats.
 type TeamRoster struct {
 	Members []TeamMember
 	Cut     bool
 }
 
+// QueueLiveTeammates fills the roster when the caller closes the batch.
 func QueueLiveTeammates(ctx context.Context, batch *pgx.Batch, result *TeamRoster) error {
 	// Refuses automatic work with no passport and a Deal Room buyer; an agent
 	// reads its user's roster. The seated-identity check follows for the

@@ -104,7 +104,8 @@ func (m *homeMeter) read(t *testing.T) homeDealsCost {
 	if home.Leads.Folded != nil {
 		folded = home.Leads.Folded.Count
 	}
-	return homeDealsCost{folded: folded,
+	return homeDealsCost{
+		folded:     folded,
 		statements: cost.Statements, exchanges: cost.Exchanges, roundTrips: m.trips.Load() - before,
 		stages: log.Costs(), sql: sent, took: took, rows: len(home.Deals),
 	}

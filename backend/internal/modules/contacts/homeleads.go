@@ -316,8 +316,10 @@ type LeadCardWindow struct {
 	Folded, Dormant int
 }
 
+// QuietCardLimit bounds both the SQL ranking window and the final list.
 const QuietCardLimit = 50
 
+// ReadTx keeps actionable leads and counts quiet leads beyond the window.
 func (page *LeadCardWindow) ReadTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string) ([]HomeLead, error) {
 	page.Folded, page.Dormant = 0, 0
 	return readHomeLeads(ctx, tx, reader, now, onTeam, true, page)

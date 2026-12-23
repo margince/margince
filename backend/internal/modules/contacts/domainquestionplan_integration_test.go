@@ -75,7 +75,7 @@ INSERT INTO company_domain_disposition(domain,pending_reason)
 			}
 			var plans []struct {
 				Plan      mailboxPlanNode
-				Execution float64 `json:"Execution Time"`
+				Execution float64 `json:"Execution Time"` //nolint:tagliatelle // PostgreSQL sets the field name.
 			}
 			if err := json.Unmarshal(raw, &plans); err != nil {
 				return err

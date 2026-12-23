@@ -302,6 +302,7 @@ func (s *Store) WorklistMeetingRooms(ctx context.Context, meetingIDs []ids.UUID)
 	return out, nil
 }
 
+// Worklist carries the same attendee limit as the meeting card.
 func (room MeetingRoom) Worklist() crmcontracts.WorklistMeetingRoom {
 	return crmcontracts.WorklistMeetingRoom{
 		Participants: room.Attendees, OtherParticipants: room.OtherParticipants(), ParticipantsMore: room.MoreCount(),

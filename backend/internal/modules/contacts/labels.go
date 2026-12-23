@@ -126,6 +126,7 @@ func identityQuery(ctx context.Context, object string, want []ids.UUID, archived
 	return query, args, nil
 }
 
+// QueueContactLabels adds the same scoped lookup as ContactLabels to a page batch.
 func QueueContactLabels(ctx context.Context, batch *pgx.Batch, want []ids.UUID, labels map[ids.UUID]string) error {
 	query, args, err := identityQuery(ctx, contactEntity, want, storekit.LiveOnly, false)
 	if err != nil || len(want) == 0 {

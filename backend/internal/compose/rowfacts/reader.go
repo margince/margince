@@ -29,54 +29,58 @@ import (
 // come from the organizer query, so request the roster alongside it.
 func Reader(pool *pgxpool.Pool, now attention.Clock) attention.RowBatch {
 	return func(ctx context.Context, want attention.RowRequest) (attention.RowFacts, error) {
-		var batch pgx.Batch
-		out := attention.RowFacts{Labels: map[ids.UUID]string{}, Owners: map[ids.UUID]string{}, Rooms: map[ids.UUID]crmcontracts.WorklistMeetingRoom{}}
-		if len(want.Unnamed) > 0 {
-			if err := contacts.QueueContactLabels(ctx, &batch, want.Unnamed, out.Labels); err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) {
-				return out, err
-			}
-		}
-		var err error
-		out.Organizers, err = activities.QueueMeetingOrganizers(ctx, &batch, want.Meetings)
-		if err != nil {
-			return out, err
-		}
-		rooms := map[ids.UUID]activities.MeetingRoom{}
-		if len(want.Rooms) > 0 {
-			rooms, err = activities.QueueMeetingRooms(ctx, &batch, want.Rooms)
-			if err != nil {
-				return out, err
-			}
-		}
-		var roster identity.TeamRoster
-		if want.Owners || len(want.Meetings) > 0 {
-			if err := identity.QueueLiveTeammates(ctx, &batch, &roster); err != nil {
-				return out, err
-			}
-		}
-		finish, err := queueTouches(ctx, &batch, want, now(), &out)
-		if err != nil || batch.Len() == 0 {
-			return out, err
-		}
-		err = database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
-			return database.WithTx(ctx, pool, func(tx pgx.Tx) error {
-				if err := tx.SendBatch(ctx, &batch).Close(); err != nil {
-					return err
-				}
-				return finish(tx)
-			})
-		})
-		if err != nil {
-			return attention.RowFacts{}, err
-		}
-		for _, member := range roster.Members {
-			out.Owners[member.UserID] = member.DisplayName
-		}
-		for id, room := range rooms {
-			out.Rooms[id] = room.Worklist()
-		}
-		return out, nil
+		return readPage(ctx, pool, now(), want)
 	}
+}
+
+func readPage(ctx context.Context, pool *pgxpool.Pool, now time.Time, want attention.RowRequest) (attention.RowFacts, error) {
+	var batch pgx.Batch
+	out := attention.RowFacts{Labels: map[ids.UUID]string{}, Owners: map[ids.UUID]string{}, Rooms: map[ids.UUID]crmcontracts.WorklistMeetingRoom{}}
+	if len(want.Unnamed) > 0 {
+		if err := contacts.QueueContactLabels(ctx, &batch, want.Unnamed, out.Labels); err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) {
+			return out, err
+		}
+	}
+	var err error
+	out.Organizers, err = activities.QueueMeetingOrganizers(ctx, &batch, want.Meetings)
+	if err != nil {
+		return out, err
+	}
+	rooms := map[ids.UUID]activities.MeetingRoom{}
+	if len(want.Rooms) > 0 {
+		rooms, err = activities.QueueMeetingRooms(ctx, &batch, want.Rooms)
+		if err != nil {
+			return out, err
+		}
+	}
+	var roster identity.TeamRoster
+	if want.Owners || len(want.Meetings) > 0 {
+		if err := identity.QueueLiveTeammates(ctx, &batch, &roster); err != nil {
+			return out, err
+		}
+	}
+	finish, err := queueTouches(ctx, &batch, want, now, &out)
+	if err != nil || batch.Len() == 0 {
+		return out, err
+	}
+	err = database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
+		return database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+			if err := tx.SendBatch(ctx, &batch).Close(); err != nil {
+				return err
+			}
+			return finish(tx)
+		})
+	})
+	if err != nil {
+		return attention.RowFacts{}, err
+	}
+	for _, member := range roster.Members {
+		out.Owners[member.UserID] = member.DisplayName
+	}
+	for id, room := range rooms {
+		out.Rooms[id] = room.Worklist()
+	}
+	return out, nil
 }
 
 func queueTouches(ctx context.Context, batch *pgx.Batch, want attention.RowRequest, now time.Time, out *attention.RowFacts) (func(pgx.Tx) error, error) {

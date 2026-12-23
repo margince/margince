@@ -153,11 +153,13 @@ func (s *Service) nameRows(ctx context.Context, rows []crmcontracts.WorklistItem
 	return s.nameTheOwners(ctx, rows)
 }
 
+// RowRequest groups the IDs a page needs after ranking.
 type RowRequest struct {
 	Contacts, Unnamed, Companies, Meetings, Rooms []ids.UUID
 	Owners                                        bool
 }
 
+// RowFacts omits names and touch dates withheld from the reader.
 type RowFacts struct {
 	Contacts, Companies map[ids.UUID]TouchMoments
 	Labels, Owners      map[ids.UUID]string
@@ -165,8 +167,10 @@ type RowFacts struct {
 	Rooms               map[ids.UUID]crmcontracts.WorklistMeetingRoom
 }
 
+// RowBatch resolves a page under one reader’s grants.
 type RowBatch func(context.Context, RowRequest) (RowFacts, error)
 
+// WithRowBatch binds the reader for the whole page.
 func (s *Service) WithRowBatch(read RowBatch) *Service {
 	s.rowBatch = read
 	return s
