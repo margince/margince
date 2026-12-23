@@ -59,9 +59,20 @@ func (w *leadWorld) met(id ids.UUID, at time.Time) {
 	w.rescore(id)
 }
 
-func (w *leadWorld) quietNames() []string {
+func (w *leadWorld) booked(id ids.UUID, at time.Time) {
 	w.t.Helper()
-	section := w.home(w.seller(w.e.Rep1)).Leads
+	if _, _, err := w.e.Activities.LogActivity(w.seller(w.e.Rep1), activities.LogActivityInput{
+		Kind: "meeting", Subject: new("Kick-off"), OccurredAt: &at, MeetingStatus: new("booked"), CounterpartyEmail: w.emailOf(id), Source: "manual",
+		Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: id}},
+	}); err != nil {
+		w.t.Fatal(err)
+	}
+	w.rescore(id)
+}
+
+func (w *leadWorld) quietNames(ctx context.Context) []string {
+	w.t.Helper()
+	section := w.home(ctx).Leads
 	if section.Folded == nil || section.Folded.Entries == nil {
 		w.t.Fatalf("no quiet leads: %+v", section)
 	}
@@ -95,6 +106,10 @@ func TestOldEngagementStopsRaisingAQuietLeadOnHomeAndInMyLeads(t *testing.T) {
 	w.untouched("Referred chief", "CEO", "referral")
 	w.met(w.untouched("Old meeting", "CEO", "referral"), longAgo)
 	w.met(w.untouched("Recent meeting", "", "other"), lately)
+	w.booked(w.untouched("Booked far ahead", "", "other"), w.now.AddDate(0, 0, 75))
+	hidden := w.untouched("Reply the reader cannot see", "", "other")
+	w.wrote(hidden, lately)
+	w.e.WsExec(t, `UPDATE activity SET audience='participants' WHERE id IN (SELECT activity_id FROM activity_link WHERE lead_id=$1)`, hidden)
 	buyer := w.untouched("Confirmed buyer", "", "other")
 	if _, err := w.e.Contacts.SetLeadManualSignal(w.seller(w.e.Rep1), ids.From[ids.LeadKind](buyer), contacts.SetLeadManualSignalInput{
 		Factor: "buyer_evidence", Band: "interest", SignalKind: "fact", Reason: "Asked for a price.",
@@ -102,8 +117,8 @@ func TestOldEngagementStopsRaisingAQuietLeadOnHomeAndInMyLeads(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []string{"Confirmed buyer", "Recent meeting", "Old meeting", "Referred chief", "Old reply"}
-	if got := w.quietNames(); !slices.Equal(got, want) {
+	want := []string{"Confirmed buyer", "Recent meeting", "Booked far ahead", "Old meeting", "Referred chief", "Old reply", "Reply the reader cannot see"}
+	if got := w.quietNames(w.seller(w.e.Rep1)); !slices.Equal(got, want) {
 		t.Errorf("Home = %v, want %v", got, want)
 	}
 	if got := w.myLeadNames(); !slices.Equal(got, want) {
@@ -127,7 +142,12 @@ func TestHomeKeepsAConfirmedBuyerBehindMoreHigherScoresThanItShows(t *testing.T)
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if got := w.quietNames(); got[0] != "Overridden buyer" {
-		t.Fatalf("first quiet lead = %s, want the confirmed buyer", got[0])
+	for name, reader := range map[string]context.Context{
+		"every field":            w.seller(w.e.Rep1),
+		"no reason for override": w.maskedSeller(w.e.Rep1, "score_override_reason"),
+	} {
+		if got := w.quietNames(reader); got[0] != "Overridden buyer" {
+			t.Errorf("%s: first quiet lead = %s, want the confirmed buyer", name, got[0])
+		}
 	}
 }

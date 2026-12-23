@@ -526,7 +526,7 @@ func TestOldEngagementRanksBelowAReviewedReason(t *testing.T) {
 }
 
 func TestVerifiedBuyerCanLeadTheQueueBeforePersonalReview(t *testing.T) {
-	buyer := quietEntry(contacts.HomeLead{Score: 95, HasEngagement: true, ScoreReason: new("manual:buyer_evidence:purchase")}, crmcontracts.HomeDecision{}, leadNow)
+	buyer := quietEntry(contacts.HomeLead{Score: 95, HasEngagement: true, BuyerConfirmed: true, ScoreReason: new("manual:buyer_evidence:purchase")}, crmcontracts.HomeDecision{}, leadNow)
 	if quietPriority(buyer) != 0 {
 		t.Fatal("verified evidence was waiting for personal review")
 	}

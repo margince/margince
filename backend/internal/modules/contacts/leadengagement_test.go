@@ -20,7 +20,7 @@ func TestEngagementIsCurrentForSixtyDaysUnlessARepConfirmedTheBuyer(t *testing.T
 		"meeting on the last day": {HomeLead{HasEngagement: true, Score: 50, LastMeetingAt: edge}, true},
 		"meeting a day too old":   {HomeLead{HasEngagement: true, Score: 50, LastMeetingAt: past}, false},
 		"only our own mail":       {HomeLead{HasEngagement: true, Score: 40, LastInboundAt: past, LastOutboundAt: &now, LastActivityAt: &now}, false},
-		"confirmed buyer":         {HomeLead{HasEngagement: true, Score: 60, ScoreReason: new(buyerFactorPrefix + "interest"), LastInboundAt: past}, true},
+		"confirmed buyer":         {HomeLead{HasEngagement: true, Score: 60, BuyerConfirmed: true, LastInboundAt: past}, true},
 		"score set to zero":       {HomeLead{HasEngagement: true, LastInboundAt: edge}, false},
 		"evidence withheld":       {HomeLead{Score: 50, LastMeetingAt: edge}, false},
 	} {

@@ -144,13 +144,14 @@ func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string
 	const inboundIDs = `(array_agg(id ORDER BY occurred_at DESC,occurred_precision DESC,id DESC) FILTER (WHERE mark='inbound'))[1:2]`
 	citations := "NULL::uuid[]," + inboundIDs + ",NULL::uuid,NULL::timestamptz,NULL::text"
 	shared := "NULL"
-	meeting, upcoming, met := "FALSE", "FALSE", "NULL::timestamptz"
+	meeting, ahead, upcoming, met := "FALSE", "FALSE", "FALSE", "NULL::timestamptz"
 	if home {
 		// A human message addressed to the lead may put a thread in view, never start a reply clock.
 		shared = `CASE WHEN a.kind='email' AND ` + relstrength.WrittenByHumanSQL("a") + ` AND NOT ` + relstrength.AutomaticReplySQL("a") + ` AND ` + leadAddressedSQL("lead.id") + ` THEN 'shared' END`
 		meeting = "CASE WHEN a.kind='meeting' THEN " + leadTookPartSQL("lead.id", "a") + " AND " + meetingProofSQL("a", "lead.id") + " IS NOT NULL ELSE FALSE END"
-		upcoming = "a.kind='meeting' AND " + relstrength.MeetingAheadSQL("a", asOf) + " AND " + occurredday.BeforeSQL("a", "("+asOf+" + interval '60 days')")
-		met = "max(occurred_at) FILTER (WHERE elapsed AND proven_meeting)"
+		ahead = "a.kind='meeting' AND " + relstrength.MeetingAheadSQL("a", asOf)
+		upcoming = ahead + " AND " + occurredday.BeforeSQL("a", "("+asOf+" + interval '60 days')")
+		met = "max(occurred_at) FILTER (WHERE proven_meeting AND (elapsed OR ahead))"
 		citations = `(array_agg(id ORDER BY occurred_at DESC,id DESC) FILTER (WHERE elapsed AND kind IN ('note','email','meeting','call','message')))[1:3],
         ` + inboundIDs + `, (array_agg(id ORDER BY occurred_at,id) FILTER (WHERE upcoming AND proven_meeting))[1],
         max(occurred_at) FILTER (WHERE mark='shared'),` + occurredday.LatestPrecisionSQL("", "mark='shared'")
@@ -158,7 +159,7 @@ func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string
 	return `(SELECT ROW((` + cleanLead + `),` + importedLead + `,max(created_at),max(occurred_at) FILTER (WHERE elapsed),
         max(occurred_at) FILTER (WHERE mark='inbound'), max(occurred_at) FILTER (WHERE mark='outbound'),
         max(occurred_at) FILTER (WHERE mark='failed'),max(occurred_at) FILTER (WHERE mark='automatic'),` + citations + "," + occurredday.LatestPrecisionSQL("", "mark='inbound'") + `,` + met + `)
-        FROM (SELECT a.id,a.kind,a.created_at,a.occurred_at,a.occurred_precision,` + begun + ` AS elapsed,` + upcoming + ` AS upcoming,` + meeting + ` AS proven_meeting,` + leadTouchMark(begun, shared) + ` AS mark` + assessmentActivities + ` OFFSET 0) touches)`
+        FROM (SELECT a.id,a.kind,a.created_at,a.occurred_at,a.occurred_precision,` + begun + ` AS elapsed,` + ahead + ` AS ahead,` + upcoming + ` AS upcoming,` + meeting + ` AS proven_meeting,` + leadTouchMark(begun, shared) + ` AS mark` + assessmentActivities + ` OFFSET 0) touches)`
 }
 
 func leadTouchMark(begun, shared string) string {
