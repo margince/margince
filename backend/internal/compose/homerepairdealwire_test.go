@@ -39,8 +39,10 @@ func TestTheReviewWireCountsEveryActionAndCarriesTheConfigurationAndPlan(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	actions := []homeRepairAction{repairCorrectDeal, repairHumanReview, repairLeaveCurrent, repairReclassifyMessage, repairNormalizeTask,
-		repairArchiveReminder, repairWithdrawProposal, repairSupersedeSuggestion, repairRevalidateSettlement}
+	actions := []homeRepairAction{
+		repairCorrectDeal, repairHumanReview, repairLeaveCurrent, repairReclassifyMessage, repairNormalizeTask,
+		repairArchiveReminder, repairWithdrawProposal, repairSupersedeSuggestion, repairRevalidateSettlement,
+	}
 	scope := homeRepairScope{Configuration: &reviewConfiguration{Name: "core", Version: "v1"}}
 	for _, action := range actions {
 		scope.Tasks = append(scope.Tasks, homeRepairTaskRef{ID: ids.NewV7(), Version: 2, Action: action, Source: repairSourceDeal, Snapshot: "s", Plan: string(plan)})

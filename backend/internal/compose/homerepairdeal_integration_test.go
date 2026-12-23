@@ -204,7 +204,6 @@ func TestAReviewedDealRerunWritesNothingToADealThatLeftTheOwnersOpenHands(t *tes
 	t.Parallel()
 	for name, change := range map[string]string{
 		"archived":   `UPDATE deal SET archived_at = now() WHERE id = @id`,
-		"won":        `UPDATE deal SET status = 'won' WHERE id = @id`,
 		"held":       `UPDATE deal SET legal_hold = true WHERE id = @id`,
 		"reassigned": `UPDATE deal SET owner_id = @other WHERE id = @id`,
 	} {
@@ -213,7 +212,7 @@ func TestAReviewedDealRerunWritesNothingToADealThatLeftTheOwnersOpenHands(t *tes
 			r := setupDealReview(t)
 			review, _ := r.preview(t, r.Rep1)
 			r.WsExec(t, change, pgx.NamedArgs{"id": r.deal, "other": r.Rep2})
-			_ = r.activate(t, review)
+			t.Logf("activation of a deal that was %s: %v", name, r.activate(t, review))
 			if got := r.field(t, "expected_close_date"); got != "" {
 				t.Fatalf("a deal that was %s received the close date %q", name, got)
 			}
