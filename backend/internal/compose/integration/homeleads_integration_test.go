@@ -399,6 +399,7 @@ func TestHomeLeadHistoryRespectsTitleMask(t *testing.T) {
 }
 
 func TestHomeLeadsKeepEnquiriesAndRankQuietCardsBeforeTheCut(t *testing.T) {
+	t.Parallel()
 	w := newLeadWorld(t)
 	w.e.WsExec(t, `INSERT INTO lead(full_name,status,source,captured_by,owner_id,score,created_at)
  SELECT 'Quiet '||i,'new','manual','human:test',$1,i%100,$2 FROM generate_series(1,300)i`, w.e.Rep1, w.now)

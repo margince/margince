@@ -144,17 +144,11 @@ func (s *Service) nameRows(ctx context.Context, rows []crmcontracts.WorklistItem
 	if s.rowBatch != nil {
 		return s.nameBatch(ctx, rows)
 	}
-	if err := s.nameTheContacts(ctx, rows); err != nil {
-		return err
-	}
-	if err := s.nameTheCompanies(ctx, rows); err != nil {
-		return err
-	}
-	if err := s.nameTheOrganizers(ctx, rows); err != nil {
-		return err
-	}
-	if err := s.nameTheRooms(ctx, rows); err != nil {
-		return err
+	companiesOn(rows)
+	if len(contactsOn(rows)) > 0 {
+		if err := s.labelContacts(ctx, rows); err != nil {
+			return err
+		}
 	}
 	return s.nameTheOwners(ctx, rows)
 }

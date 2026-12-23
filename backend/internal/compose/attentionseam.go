@@ -28,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/magic"
 	"github.com/margince/margince/backend/internal/compose/managermove"
 	"github.com/margince/margince/backend/internal/compose/quietrelationships"
+	"github.com/margince/margince/backend/internal/compose/rowfacts"
 	"github.com/margince/margince/backend/internal/compose/suggestionlanes"
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
 	"github.com/margince/margince/backend/internal/compose/workmeetings"
@@ -267,7 +268,7 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		WithDealSuggestions(dealSuggestions).WithDealSuggestionBacklog(dealSuggestions).
 		WithTagSuggestions(tagSuggestions).WithTagSuggestionBacklog(tagSuggestions).
 		WithDealFacts(attentionDealFacts{store: deals.NewStore(db, DealsInstallation())}).
-		WithRowBatch(rowBatch(pool, now)).
+		WithRowBatch(rowfacts.Reader(pool, now)).
 		WithContactEmployers(leadStore).
 		// Cached cards keep queue reads from starting model work.
 		WithDealMoves(attentionDealMoves{cards: newDealMovesStatusService(pool, now)}).

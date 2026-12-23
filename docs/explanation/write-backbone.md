@@ -237,12 +237,12 @@ The full list of `<entity>.<verb>` types, each one mapped to its stream and payl
 `internal/platform/events/relay.go`. It never *starts* an event; it only moves what a transaction
 already committed:
 
-- One relay at a time holds a transaction lock in `database.WithInfraTx`. It takes the oldest
+- One relay at a time holds a transaction lock in `database.WithInfraTx`. It takes the first
   waiting rows in sequence order. A second relay waits for its next poll so it cannot pass a
   failed row.
 - Redis must allow `EVAL` and `XADD`. Each call sends up to 64 events in order and stops at
   the first refusal. The relay marks only the rows Redis confirmed. All calls share a time
-  limit below the database idle limit so the marks can still commit. The batch log gives the
+  limit below the time the database allows between calls so the marks can still commit. The batch log gives the
   time in Redis, the number claimed and the number confirmed.
 - **Where it runs:** inside `cmd/api` by default (`--inline-relay=true`), so one process is a
   complete install. It can also run alone in `cmd/worker` when a team splits the setup. Domain code

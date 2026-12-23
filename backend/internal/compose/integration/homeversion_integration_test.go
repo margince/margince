@@ -446,6 +446,7 @@ func TestAnIdleHomeAnswers304FromOneStatementAndACapturedMailChangesTheTag(t *te
 }
 
 func TestHomeLeadBatchInvalidatesEachSellerOnce(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	d := dayVersions{e: e, seats: map[string]ids.UUID{"admin": e.AdminUser, "one": e.Rep1, "two": e.Rep2}}
 	e.WsExec(t, `INSERT INTO lead(full_name, status, source, captured_by, owner_id)

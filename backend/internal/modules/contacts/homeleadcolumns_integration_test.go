@@ -13,6 +13,7 @@ import (
 )
 
 func TestHomeLeadChangesCoverTheCardProjection(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	var body string

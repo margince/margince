@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package compose
-
-// The seams between the ranked queue and the contact and company pages'
-// last-touch readers: a row and the record it opens answer "who wrote last"
-// from one statement.
+// Package rowfacts reads the names and activity on a Worklist page in one batch.
+package rowfacts
 
 import (
 	"context"
@@ -28,14 +25,14 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// Keep the page's independent reads in one exchange. The host may
+// Reader keeps the page's independent reads in one exchange. The host may
 // come from the organizer query, so request the roster alongside it.
-func rowBatch(pool *pgxpool.Pool, now attention.Clock) attention.RowBatch {
+func Reader(pool *pgxpool.Pool, now attention.Clock) attention.RowBatch {
 	return func(ctx context.Context, want attention.RowRequest) (attention.RowFacts, error) {
 		var batch pgx.Batch
 		out := attention.RowFacts{Labels: map[ids.UUID]string{}, Owners: map[ids.UUID]string{}, Rooms: map[ids.UUID]crmcontracts.WorklistMeetingRoom{}}
 		if len(want.Unnamed) > 0 {
-			if _, err := labelsOrRefusal(out.Labels, contacts.QueueContactLabels(ctx, &batch, want.Unnamed, out.Labels)); err != nil {
+			if err := contacts.QueueContactLabels(ctx, &batch, want.Unnamed, out.Labels); err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) {
 				return out, err
 			}
 		}
@@ -83,12 +80,12 @@ func rowBatch(pool *pgxpool.Pool, now attention.Clock) attention.RowBatch {
 }
 
 func queueTouches(ctx context.Context, batch *pgx.Batch, want attention.RowRequest, now time.Time, out *attention.RowFacts) (func(pgx.Tx) error, error) {
-	people := map[ids.ContactID]contact360.LastTouch{}
+	contactTimes := map[ids.ContactID]contact360.LastTouch{}
 	accounts := map[ids.CompanyID]company360.LastTouch{}
 	var older func(pgx.Tx) error
 	if len(want.Contacts) > 0 {
 		var err error
-		older, err = contact360.QueueLastTouches(ctx, batch, typedIDs[ids.ContactKind](want.Contacts), people)
+		older, err = contact360.QueueLastTouches(ctx, batch, typedIDs[ids.ContactKind](want.Contacts), contactTimes)
 		if err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) {
 			return nil, err
 		}
@@ -105,9 +102,9 @@ func queueTouches(ctx context.Context, batch *pgx.Batch, want attention.RowReque
 				return err
 			}
 		}
-		out.Contacts = make(map[ids.UUID]attention.TouchMoments, len(people))
+		out.Contacts = make(map[ids.UUID]attention.TouchMoments, len(contactTimes))
 		out.Companies = make(map[ids.UUID]attention.TouchMoments, len(accounts))
-		for id, t := range people {
+		for id, t := range contactTimes {
 			out.Contacts[id.UUID] = attention.TouchMoments{LastInbound: t.InboundAt, LastOutbound: t.OutboundAt, LastInboundPrecision: activitywhen.Stated(t.InboundPrecision), LastOutboundPrecision: activitywhen.Stated(t.OutboundPrecision)}
 		}
 		for id, t := range accounts {

@@ -50,6 +50,7 @@ func (p *relayProbe) ProcessHook(next redis.ProcessHook) redis.ProcessHook {
 }
 
 func TestRelayBoundsRedisAndCommitsOnlyConfirmedChunks(t *testing.T) {
+	t.Parallel()
 	for name, stall := range map[string]int{"healthy": 0, "slow": 2} {
 		t.Run(name, func(t *testing.T) {
 			e := setup(t)
@@ -87,6 +88,7 @@ func TestRelayBoundsRedisAndCommitsOnlyConfirmedChunks(t *testing.T) {
 }
 
 func TestRelayDoesNotAppendPastARefusedStream(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ctx := t.Context()
 	entity := ids.NewV7()
@@ -113,6 +115,7 @@ func TestRelayDoesNotAppendPastARefusedStream(t *testing.T) {
 }
 
 func TestRelayReplicaCannotOvertakeUnconfirmedRows(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	first, second := e.relay(t), e.relay(t)
 	first.batchSize = 1

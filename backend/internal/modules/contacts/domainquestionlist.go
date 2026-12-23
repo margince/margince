@@ -81,7 +81,12 @@ func (s *Store) listReaderDomainQuestions(ctx context.Context, cursor string, li
 			return err
 		}
 		cutoff := arg(asOf) + "::timestamptz - make_interval(days => " + storekit.WaitingHorizonSQL(asOf, bind) + ")"
-		candidates := readerQuestionDomainsSQL(storekit.RecentDirectMailSQL(identities, ownerArg, cutoff))
+		candidates := readerQuestionDomainsSQL(storekit.RecentDirectMailSQL(identities, ownerArg, cutoff)) + `, questions AS MATERIALIZED (
+ SELECT q.id,q.domain,q.pending_reason,q.created_at,q.evidence,q.candidate_company_id,q.site_unreadable FROM company_domain_disposition q
+ WHERE q.pending_reason IS NOT NULL AND q.domain IN (
+  SELECT array_to_string(labels[i:], '.') FROM hosts CROSS JOIN LATERAL generate_subscripts(labels, 1) i
+ )
+) `
 		latest := newestVendorMailSQL(asOf, bind)
 		deferred := `EXISTS (SELECT 1 FROM worklist_done wd WHERE wd.reader_id = ` + ownerArg + ` AND wd.source = 'domain_question' AND wd.row_id = d.domain AND newest.at <= wd.done_at)`
 		// A literal: the reserved reason never varies, so it takes no bind.
@@ -175,10 +180,5 @@ func readerQuestionDomainsSQL(recipientMail string) string {
  FROM direct_mail
  JOIN activity_participant sender ON sender.activity_id = direct_mail.activity_id
  WHERE sender.role = 'from' AND sender.address_domain_folded IS NOT NULL
-), questions AS MATERIALIZED (
- SELECT q.id,q.domain,q.pending_reason,q.created_at,q.evidence,q.candidate_company_id,q.site_unreadable FROM company_domain_disposition q
- WHERE q.pending_reason IS NOT NULL AND q.domain IN (
-  SELECT array_to_string(labels[i:], '.') FROM hosts CROSS JOIN LATERAL generate_subscripts(labels, 1) i
- )
 ) `
 }

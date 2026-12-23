@@ -54,32 +54,11 @@ func NewClient(ctx context.Context, addr, password string) (*redis.Client, error
 	return rdb, nil
 }
 
-// ClientOptions turns a bus address into Redis options, accepting an optional
-// `/N` logical-database suffix and the credential the instance requires.
-//
-// Spelled once and exported because the api builds a client of its own beside
-// the relay's: two parsers would let one of them keep landing on db 0 while
-// the other honoured the suffix, which is the same event-stealing bug wearing
-// a different hat.
-//
-// The password is a PARAMETER rather than a field a caller may forget to set.
-// The bus carries job payloads and therefore CRM data, so a client that
-// connected without the credential would not fail — it would connect
-// unauthenticated wherever the instance allows it, and read the stream. Making
-// it part of the signature turns "a site nobody wired" into a build failure.
-//
-// Empty is the ordinary case and not a fallback: an instance with no
-// `requirepass` takes no credential, which is every deployment that reaches its
-// bus over a network only the deployment controls. go-redis sends no AUTH for
-// an empty password, so this is the same connection those deployments already
-// make.
+// ClientOptions keeps the API and relay on the same logical Redis database.
+// An empty password is valid when the bus accepts connections without one.
 func ClientOptions(addr, password string) (*redis.Options, error) {
 	opts := &redis.Options{Addr: addr, Password: password, ContextTimeoutEnabled: true}
-	// A UNIX SOCKET is an address, not a suffixed host: go-redis reads a
-	// leading slash as one, and every path has slashes in it. Splitting those
-	// would turn /var/run/redis.sock into host "" and database
-	// "var/run/redis.sock" and refuse a deployment that worked before this
-	// parameter existed.
+	// Slashes in a socket path never select a logical database.
 	if strings.HasPrefix(addr, "/") {
 		opts.Network = "unix"
 		return opts, nil
@@ -234,7 +213,7 @@ type outboxRow struct {
 // instead of aborting it) — rolling back would re-publish the shipped
 // prefix on every retry for as long as the bus stays down.
 func (r *Relay) relayBatch(ctx context.Context) (int, error) {
-	var published int
+	var shipped []ids.UUID
 	var xaddErr error
 	err := database.WithInfraTx(ctx, r.pool, func(tx pgx.Tx) error {
 		// seq, not created_at: created_at is transaction-start time, so
@@ -264,7 +243,6 @@ func (r *Relay) relayBatch(ctx context.Context) (int, error) {
 		if len(batch) == 0 {
 			return nil
 		}
-		var shipped []ids.UUID
 		shipped, xaddErr = r.sendBatch(ctx, batch)
 		if len(shipped) == 0 {
 			return xaddErr
@@ -274,12 +252,11 @@ func (r *Relay) relayBatch(ctx context.Context) (int, error) {
 			`UPDATE event_outbox SET published_at = now() WHERE id = ANY($1)`, shipped); err != nil {
 			return errors.Join(err, xaddErr)
 		}
-		published = len(shipped)
 		return nil
 	})
 	if err != nil {
 		return 0, err
 	}
-	publishedTotal.Add(uint64(published))
-	return published, xaddErr
+	publishedTotal.Add(uint64(len(shipped)))
+	return len(shipped), xaddErr
 }

@@ -3,7 +3,7 @@
 
 //go:build integration
 
-package compose
+package rowfacts
 
 import (
 	"context"
@@ -19,15 +19,16 @@ import (
 )
 
 func TestWorklistRowFactsTravelTogetherUnderTheReadersGrants(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
-	person := e.SeedContact(t, "Alex", &e.Rep1)
+	contactID := e.SeedContact(t, "Alex", &e.Rep1)
 	account := e.SeedCompany(t, "Example", &e.Rep1)
 	meeting := ids.NewV7()
 	now := clocktest.Now(t)
 	e.WsExec(t, `INSERT INTO activity(id,kind,occurred_at,source,captured_by,audience) VALUES($1,'meeting',$2,'manual','human:test','workspace')`, meeting, now)
 	e.WsExec(t, `INSERT INTO activity_participant(activity_id,role,address,user_id) SELECT $1,'organizer',email,id FROM app_user WHERE id=$2`, meeting, e.Rep1)
-	read := rowBatch(e.Pool, func() time.Time { return now })
-	request := attention.RowRequest{Contacts: []ids.UUID{person}, Unnamed: []ids.UUID{person}, Companies: []ids.UUID{account}, Meetings: []ids.UUID{meeting}, Rooms: []ids.UUID{meeting}}
+	read := Reader(e.Pool, func() time.Time { return now })
+	request := attention.RowRequest{Contacts: []ids.UUID{contactID}, Unnamed: []ids.UUID{contactID}, Companies: []ids.UUID{account}, Meetings: []ids.UUID{meeting}, Rooms: []ids.UUID{meeting}}
 	err := database.WithSnapshot(e.Admin(), e.Pool, func(ctx context.Context) error {
 		ctx, meter := database.WithStatementMeter(ctx)
 		facts, err := read(ctx, request)
@@ -39,7 +40,7 @@ func TestWorklistRowFactsTravelTogetherUnderTheReadersGrants(t *testing.T) {
 			t.Errorf("row labels, touches, meeting and roster cost %+v", cost)
 		}
 		_, room := facts.Rooms[meeting]
-		if !room || facts.Labels[person] != "Alex" || facts.Organizers[meeting] != e.Rep1 || facts.Owners[e.AdminUser] == "" {
+		if !room || facts.Labels[contactID] != "Alex" || facts.Organizers[meeting] != e.Rep1 || facts.Owners[e.AdminUser] == "" {
 			t.Errorf("missing row facts: %+v", facts)
 		}
 		return nil
@@ -55,7 +56,7 @@ func TestWorklistRowFactsTravelTogetherUnderTheReadersGrants(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(facts.Contacts)+len(facts.Companies)+len(facts.Organizers) != 0 || facts.Labels[person] != "Alex" {
+	if len(facts.Contacts)+len(facts.Companies)+len(facts.Organizers) != 0 || facts.Labels[contactID] != "Alex" {
 		t.Errorf("withheld activity changed the contact label or leaked facts: %+v", facts)
 	}
 }

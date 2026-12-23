@@ -141,16 +141,48 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 	if !includeDormant {
 		where += " AND NOT (" + dormantLeadSQL(ctx, arg) + ")"
 	}
-	query, err := homeCardSQL(ctx, work, where+" AND "+pool.where(arg), page, arg)
-	if err != nil {
-		return nil, err
+	const source = `(SELECT version, ` + homeLeadColumns + ` FROM lead) lead`
+	const evidence = `
+        CROSS JOIN LATERAL (
+            SELECT ` + leadScoreReasonSQL + ` AS reason,
+                COALESCE(bool_or((factor.value->>'factor' IN ('meeting_booked','meeting_held','reply','inbound_message')
+                    OR starts_with(factor.value->>'factor','` + buyerFactorPrefix + `'))
+                    AND (factor.value->>'points')::numeric >= 1), false) AS engaged
+            ` + leadScoreFactorsSQL + `
+        ) evidence`
+	counts := "0, 0"
+	prefix := ""
+	from := source + evidence + " WHERE " + where + " AND " + pool.where(arg)
+	if page != nil {
+		masked, err := auth.MasksAnyFieldOf(ctx, leadEntity, []string{maskScore, "score_reason", leadScoreOverrideReasonField})
+		if err != nil {
+			return nil, err
+		}
+		if !masked {
+			prefix = page.rankedSQL(ctx, from, arg)
+			from = source + " JOIN selected evidence USING (id)"
+			counts = "evidence.folded, evidence.dormant"
+		}
 	}
-
+	cards := `SELECT id, version,
+			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
+			NULLIF(btrim(title), ''), status, score, evidence.reason, evidence.engaged, score_override_reason, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
+			COALESCE(email, '') <> '', COALESCE(phone, '') <> '', COALESCE(phone, ''),
+			` + leadOwesAReplySQL + `, routed_at, first_response_at,
+			` + leadAssessmentSQL(ctx, true, arg) + `,
+			` + leadTaskSummarySQL(work) + `,
+			ARRAY(SELECT ce.contact_id FROM contact_email ce
+			       WHERE ce.email = lead.email AND ce.archived_at IS NULL), ` + counts
+	query := prefix + cards + " FROM " + from + " ORDER BY id"
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the leads Home lists: %w", err)
 	}
 	defer rows.Close()
+	return collectHomeLeads(ctx, tx, rows, policy, now, page)
+}
+
+func collectHomeLeads(ctx context.Context, tx pgx.Tx, rows pgx.Rows, policy leadSLAPolicy, now time.Time, page *LeadCardWindow) ([]HomeLead, error) {
 	var out []HomeLead
 	for rows.Next() {
 		l, err := scanHomeLead(rows, policy, now, systemtext.Locale(ctx), page)
@@ -289,42 +321,6 @@ const QuietCardLimit = 50
 func (page *LeadCardWindow) ReadTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string) ([]HomeLead, error) {
 	page.Folded, page.Dormant = 0, 0
 	return readHomeLeads(ctx, tx, reader, now, onTeam, true, page)
-}
-
-func homeCardSQL(ctx context.Context, work, where string, page *LeadCardWindow, arg func(any) int) (string, error) {
-	const source = `(SELECT version, ` + homeLeadColumns + ` FROM lead) lead`
-	const evidence = `
-        CROSS JOIN LATERAL (
-            SELECT ` + leadScoreReasonSQL + ` AS reason,
-                COALESCE(bool_or((factor.value->>'factor' IN ('meeting_booked','meeting_held','reply','inbound_message')
-                    OR starts_with(factor.value->>'factor','` + buyerFactorPrefix + `'))
-                    AND (factor.value->>'points')::numeric >= 1), false) AS engaged
-            ` + leadScoreFactorsSQL + `
-        ) evidence`
-	counts := "0, 0"
-	prefix := ""
-	from := source + evidence + " WHERE " + where
-	if page != nil {
-		masked, err := auth.MasksAnyFieldOf(ctx, leadEntity, []string{maskScore, "score_reason", leadScoreOverrideReasonField})
-		if err != nil {
-			return "", err
-		}
-		if !masked {
-			prefix = page.rankedSQL(ctx, from, arg)
-			from = source + " JOIN selected evidence USING (id)"
-			counts = "evidence.folded, evidence.dormant"
-		}
-	}
-	cards := `SELECT id, version,
-			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
-			NULLIF(btrim(title), ''), status, score, evidence.reason, evidence.engaged, score_override_reason, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
-			COALESCE(email, '') <> '', COALESCE(phone, '') <> '', COALESCE(phone, ''),
-			` + leadOwesAReplySQL + `, routed_at, first_response_at,
-			` + leadAssessmentSQL(ctx, true, arg) + `,
-			` + leadTaskSummarySQL(work) + `,
-			ARRAY(SELECT ce.contact_id FROM contact_email ce
-			       WHERE ce.email = lead.email AND ce.archived_at IS NULL), ` + counts
-	return prefix + cards + " FROM " + from + " ORDER BY id", nil
 }
 
 // Each unreviewed lead without links has no reply, task, meeting or last

@@ -5,6 +5,7 @@ package events
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -67,7 +68,7 @@ func (r *Relay) appendChunk(ctx context.Context, chunk []outboxRow) (int, error)
 	}
 	count, ok := reply[0].(int64)
 	if !ok || count < 0 || count > int64(len(chunk)) {
-		return 0, fmt.Errorf("bus: invalid append count")
+		return 0, errors.New("bus: invalid append count")
 	}
 	if count < int64(len(chunk)) {
 		return int(count), fmt.Errorf("bus: XADD %s: %v", chunk[count].stream, reply[1])

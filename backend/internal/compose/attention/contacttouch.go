@@ -20,29 +20,14 @@ package attention
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
-
-// ContactTouch answers when each of a set of contacts last wrote to us and
-// when we last wrote to them, under the caller's own grants.
-//
-// One call for every contact on the page, like Names, rather than one per
-// row. A contact the caller may not read is simply absent from the answer,
-// and the row then names the contact and no moments; a caller who may not
-// read activity at all is refused with apperrors.ErrPermissionDenied, and
-// every row on the page keeps its contact and no moments — a withheld answer
-// is not a contact nobody ever wrote to.
-type ContactTouch interface {
-	LastTouch(ctx context.Context, contactIDs []ids.UUID) (map[ids.UUID]TouchMoments, error)
-}
 
 // TouchMoments is one contact's or account's two directions. Nil means it
 // never happened.
@@ -83,33 +68,6 @@ func waitingContact(waiting WaitingCustomer) *crmcontracts.WorklistContactFacts 
 		return nil
 	}
 	return &crmcontracts.WorklistContactFacts{Id: openapi_types.UUID(waiting.ContactID)}
-}
-
-// nameTheContacts fills the label and the two moments on every row that names
-// a contact: one Names read for the contacts the projection left unnamed, one
-// ContactTouch read for them all.
-func (s *Service) nameTheContacts(ctx context.Context, rows []crmcontracts.WorklistItem) error {
-	named := contactsOn(rows)
-	if len(named) == 0 {
-		return nil
-	}
-	if err := s.labelContacts(ctx, rows); err != nil {
-		return err
-	}
-	if s.contactTouch == nil {
-		return nil
-	}
-	moments, err := s.contactTouch.LastTouch(ctx, named)
-	// Refused is withheld, not failed: the reader may not read activity, and
-	// the page still stands with every contact named and no moments on any.
-	if errors.Is(err, apperrors.ErrPermissionDenied) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("attention: reading when the contacts on the queue last wrote: %w", err)
-	}
-	applyContactTouches(rows, moments)
-	return nil
 }
 
 func applyContactTouches(rows []crmcontracts.WorklistItem, moments map[ids.UUID]TouchMoments) {

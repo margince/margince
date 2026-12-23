@@ -262,12 +262,13 @@ func TestHomeDealsCostTheSameForOneFiveAndThirtyOwners(t *testing.T) {
 }
 
 func TestAdministratorHomeCost(t *testing.T) {
+	t.Parallel()
 	h := buildHomeFixture(t, "en", smallMail)
 	newStoredEnv(t, h.e, homeNow).recompute(t, slices.Collect(maps.Values(h.deal)))
 	m := h.homeMeter(t)
 	m.ctx = h.e.As(h.e.Rep1, []ids.UUID{h.e.Team1}, integration.AdminPerms)
 	h.e.WsExec(t, `INSERT INTO lead(full_name,company_name,email,title,status,source,captured_by,owner_id,score,created_at)
- SELECT 'Reader '||i, 'Account '||i, 'person'||i||'@example.test','Manager','new','manual','human:x',$1,i%100,$2 FROM generate_series(1,3000) i`, h.e.Rep1, homeNow)
+ SELECT 'Reader '||i, 'Account '||i, 'reader'||i||'@example.test','Manager','new','manual','human:x',$1,i%100,$2 FROM generate_series(1,3000) i`, h.e.Rep1, homeNow)
 	m.read(t)
 	cost := m.read(t)
 	cost.logStages(t, "administrator")

@@ -266,3 +266,18 @@ func carryReviewMoves(deals []crmcontracts.HomeDealRow, queue []crmcontracts.Wor
 func MayCarryConversation(row crmcontracts.HomeDealRow) bool {
 	return row.Action != nil && row.Action.TaskId != nil && (row.PrivateCheck == nil || !*row.PrivateCheck) && row.PauseEndsAt == nil && row.Source.DeliveryIssue == nil
 }
+
+func addHiddenLeadCounts(leads *crmcontracts.HomeLeads, page contacts.LeadCardWindow) {
+	if page.Folded > 0 {
+		if leads.Folded == nil {
+			leads.Folded = &crmcontracts.HomeLeadsFolded{}
+		}
+		leads.Folded.Count += page.Folded
+	}
+	if page.Dormant > 0 {
+		if leads.DormantCount == nil {
+			leads.DormantCount = new(int)
+		}
+		*leads.DormantCount += page.Dormant
+	}
+}

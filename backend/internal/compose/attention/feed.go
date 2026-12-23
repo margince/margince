@@ -159,20 +159,10 @@ type Service struct {
 	// dealFacts is OPTIONAL in the same way: nil means a row whose producer
 	// carried only a deal id travels without the deal's figures.
 	dealFacts DealFacts
-	// contactTouch is OPTIONAL in the same way: nil means a row names its
-	// contact and not when either side last wrote.
-	contactTouch ContactTouch
-	rowBatch     RowBatch
-	// companyTouch is OPTIONAL in the same way, for a row about an account.
-	companyTouch CompanyTouch
+	rowBatch  RowBatch
 	// employers is OPTIONAL in the same way: nil means a meeting row names who
 	// it was with and not which account they work for.
 	employers ContactEmployers
-	// organizers is OPTIONAL in the same way: nil means a meeting row names
-	// whose calendar it came off as its host.
-	organizers MeetingOrganizers
-	// rooms is OPTIONAL in the same way: nil means a meeting row names no room.
-	rooms MeetingRooms
 	// dealMoves is OPTIONAL in the same way: nil means a deal row names its
 	// problem and no step, which is what every deal row did before this seam.
 	dealMoves DealMoves
