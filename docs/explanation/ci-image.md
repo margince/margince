@@ -114,8 +114,8 @@ it calls, which would come in with nobody reading them.
 Go keys a build on the folder it read, and golangci keys its cache on the path of the checkout. In
 the image both differ from a bare runner, so an entry from one misses in the other. The image sets
 `MARGINCE_CI_IMAGE`, and `go-build-cache` and `golangci-cache-key` add `in-image-` to their keys when
-it is set. `cache-warm.yml` warms both: its `plain` job runs on the runner and, when the image can be
-pulled, again in it. `lint-cache.yml` lints in the image when it can, so its golangci entry is the one
+it is set. `cache-warm.yml` warms the image's entry. Its `plain` job runs on the runner only when the image
+cannot be pulled, because the gating jobs then fall back to the runner. `lint-cache.yml` lints in the image when it can, so its golangci entry is the one
 `backend-lint` reads.
 
 `.github/actions/go-module-cache` adds `in-image-` to its key the same way.

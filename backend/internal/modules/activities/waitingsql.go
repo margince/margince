@@ -254,12 +254,16 @@ var waitingSelectSQL = `
 // message, so a caller's cap or count runs over what it admits.
 var waitingEligibleSQL = `SELECT a.id ` + waitingEligibleFromSQL
 
+const waitingInboundSQL = `a.kind IN ('email', 'message')
+	   AND a.direction = 'inbound'
+	   AND a.archived_at IS NULL`
+
+const incomingReplySQL = `back.direction = 'inbound'`
+
 // waitingEligibleFromSQL is waitingEligibleSQL past its select list, so a
 // caller can draw other columns of the same messages.
 var waitingEligibleFromSQL = `FROM activity a
-	 WHERE a.kind IN ('email', 'message')
-	   AND a.direction = 'inbound'
-	   AND a.archived_at IS NULL
+	 WHERE ` + waitingInboundSQL + `
 	   AND ` + occurredday.BegunSQL("a", "$%[1]d::timestamptz") + `
 	   AND %[2]s
 	   -- Entity narrowing goes HERE, before WaitingScanCap's LIMIT below: a
@@ -475,7 +479,7 @@ func messageSnoozeLiftedSQL(asOf, backContent string) string {
 			SELECT 1 FROM activity back
 			WHERE %[6]s
 			  AND %[3]s
-			  AND back.direction = 'inbound'
+			  AND `+incomingReplySQL+`
 			  AND back.occurred_at > mine.set_at -- occurred_at raw: since the item was set down, a window's lower edge
 			  AND %[5]s)
 		-- The rule the brief's queue applies (storekit.MeetingIsOverSQL), and

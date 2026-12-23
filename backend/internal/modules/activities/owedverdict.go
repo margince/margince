@@ -245,7 +245,7 @@ func (s *Store) OwedBacklog(ctx context.Context, ruleset string, asOf time.Time,
 		if err != nil {
 			return err
 		}
-		waiting, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, own, nil, horizon,
+		waiting, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, own, activitySet{}, horizon,
 			// The floor bounds the walk before the cap, so a large mailbox is
 			// read newest first and the rest waits for a later hour.
 			fmt.Sprintf("a.occurred_at >= $%d AND ", arg(owedBacklogFloor(asOf)))+

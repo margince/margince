@@ -129,8 +129,7 @@ func rankLeads(leads []contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLea
 			waiting = append(waiting, lead)
 			continue
 		}
-		priority := quietLeadPriority(lead, d, day.asOf)
-		folded = append(folded, homeLeadEntry{lead: lead, decision: d, preview: priority})
+		folded = append(folded, quietEntry(lead, d, day.asOf))
 	}
 	if len(stale) > 0 {
 		dropDecisions(day.review, "lead:", stale)
@@ -195,7 +194,13 @@ type homeLeadEntry struct {
 	state    crmcontracts.HomeLeadRowState
 	decision crmcontracts.HomeDecision
 	preview  int
-	fresh    *time.Time
+	// engaged says a message, a meeting or confirmed evidence still raises the lead.
+	engaged bool
+	fresh   *time.Time
+}
+
+func quietEntry(lead contacts.HomeLead, d crmcontracts.HomeDecision, now time.Time) homeLeadEntry {
+	return homeLeadEntry{lead: lead, decision: d, preview: quietLeadPriority(lead, d, now), engaged: lead.CurrentEngagement(now)}
 }
 
 // ReviewLead keeps today's replies for context even when no action is due.
@@ -268,9 +273,7 @@ func ReviewLeadOrder(leads []contacts.HomeLead, now time.Time) []contacts.HomeLe
 		}
 		return l.LastOutboundAt
 	}
-	pending := func(l contacts.HomeLead) homeLeadEntry {
-		return homeLeadEntry{lead: l, preview: quietLeadPriority(l, crmcontracts.HomeDecision{}, now)}
-	}
+	pending := func(l contacts.HomeLead) homeLeadEntry { return quietEntry(l, crmcontracts.HomeDecision{}, now) }
 	out := slices.Clone(leads)
 	slices.SortStableFunc(out, func(a, b contacts.HomeLead) int {
 		_, activeA := ReviewLead(a, now)

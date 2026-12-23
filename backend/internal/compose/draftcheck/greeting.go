@@ -25,7 +25,7 @@ func EnsureGreeting(body string, envelope draftfloor.Envelope, to Grounds) strin
 	if missingGreeting(trimmed, to.FirstName, to.LastName) {
 		return floor + "\n\n" + trimmed
 	}
-	opening, ok := salutation.Opening(trimmed)
+	opening, ok := OpeningPastTitles(trimmed, to)
 	end := -1
 	if envelope.LearnedGreeting != "" && len(to.CoRecipients) == 0 {
 		if ok && opening.Closed {
@@ -53,7 +53,7 @@ func EnsureGreeting(body string, envelope draftfloor.Envelope, to Grounds) strin
 // rides outside the fence and the phrase reaches the log, so a name the model
 // copied out of the input must reach neither.
 func greetingFindings(body string, lang textlang.Lang, on Grounds) []Finding {
-	opening, ok := salutation.Opening(norm.NFC.String(strings.TrimSpace(body)))
+	opening, ok := OpeningPastTitles(norm.NFC.String(strings.TrimSpace(body)), on)
 	if !ok || !opening.Closed {
 		return nil
 	}
@@ -98,6 +98,32 @@ func misaddressed(g salutation.Greeting, to Grounds) bool {
 		}
 	}
 	return false
+}
+
+// OpeningPastTitles is salutation.Opening, reading on where a dotted title closed the greeting ("Guten Tag Mag. Huber,").
+// Only a reading that names a recipient after the title counts: "Hi Ing. Thanks." may greet somebody called Ing.
+func OpeningPastTitles(trimmed string, to Grounds) (salutation.Greeting, bool) {
+	greeting, ok := salutation.Opening(trimmed)
+	if !ok || !greeting.Closed {
+		return greeting, ok
+	}
+	line, _, _ := strings.Cut(trimmed, "\n")
+	start := strings.LastIndexAny(line[:greeting.End], " \t") + 1
+	titles, _ := draftfloor.SplitTitles(strings.FieldsFunc(line[start:], func(r rune) bool { return r == ' ' || r == '\t' }))
+	if len(titles) == 0 || titles[0] != line[start:greeting.End] || !strings.HasSuffix(titles[0], ".") {
+		return greeting, ok
+	}
+	rest := line[start:]
+	for _, title := range titles {
+		rest = strings.TrimLeft(strings.TrimPrefix(rest, title), " \t")
+	}
+	whole, _ := salutation.Opening(line[:start] + rest)
+	if !whole.Closed || whole.End <= start || len(whole.Names) < len(greeting.Names) || misaddressed(whole, to) {
+		return greeting, ok
+	}
+	whole.End += len(line) - start - len(rest)
+	whole.Titles = slices.Insert(whole.Titles, len(greeting.Titles), titles...)
+	return whole, ok
 }
 
 // foreign reports a greeting in another language than the draft. A language

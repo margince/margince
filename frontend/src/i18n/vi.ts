@@ -529,6 +529,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Cần quyền chuyển hoạt động vào kho lưu trữ để chuyển các công việc đã xem xét vào kho lưu trữ.",
   "homeRepair.classificationPermission":
     "Cần quyền chỉnh sửa hoạt động để đổi kết quả tin nhắn.",
+  "homeRepair.reason.dealCorrectionsReady":
+    "Giao dịch có thay đổi mà lần xem xét có thể ghi.",
+  "homeRepair.reason.dealCurrent":
+    "Kết luận về giao dịch đã khớp với giao dịch.",
+  "homeRepair.reason.dealSwitchedOff":
+    "Chủ sở hữu đã tắt mọi thay đổi tự động cho giao dịch này.",
+  "homeRepair.reason.dealNoEvidence": "Giao dịch không có thư để đánh giá.",
+  "homeRepair.reason.dealOwnerOnly":
+    "Lần xem xét chỉ hiển thị thay đổi số tiền hoặc giai đoạn và để chủ sở hữu quyết định.",
   "homeRepair.reason.classificationNotAttempted":
     "Chưa có lần kiểm tra hoàn tất. Xem trước lại khi có thể phân loại.",
   "homeRepair.reclassify": "Phân loại lại",
@@ -615,6 +624,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeRepair.apply_one": "Áp dụng {count} thay đổi đã xem xét",
   "homeRepair.apply_other": "Áp dụng {count} thay đổi đã xem xét",
   "homeRepair.settlements": "Yêu cầu đã trả lời",
+  "homeRepair.correctDeal": "Sửa giao dịch",
   "homeRepair.revalidate": "Đánh giá lại yêu cầu",
   "homeRepair.revalidateSummary_one": "{count} yêu cầu được đánh giá lại.",
   "homeRepair.revalidateSummary_other": "{count} yêu cầu được đánh giá lại.",
@@ -3015,6 +3025,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.provider_claims_received": "Thông tin đã nhận từ nhà cung cấp",
   "history.field.reachability": "Liên lạc được",
   "history.field.readiness": "Sẵn sàng cho cuộc họp",
+  "history.field.capture_label": "Nhãn chú ý",
   "history.field.reply_verdict": "Kết quả thư trả lời",
   "history.field.reply_verdict_by": "Nguồn kết quả thư trả lời",
   "history.field.research_claims_accepted": "Thông tin tìm hiểu đã chấp nhận",
@@ -10565,7 +10576,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Hiển thị với các thành viên khác trên hồ sơ bạn chỉnh sửa, danh sách chọn và nhật ký hoạt động.",
   "settings.greetingName": "Tên gọi",
   "settings.greetingNameHelp":
-    "Tên dùng để xưng hô với bạn trong các bản nháp và lời chào. Nếu để trống, hệ thống sẽ lấy từ đầu tiên của tên hiển thị.",
+    "Tên dùng để xưng hô với bạn trong các bản nháp và lời chào. Nếu để trống, tên gọi sẽ là tên của bạn, hoặc từ cuối cùng nếu tên hiển thị bắt đầu bằng họ tiếng Việt.",
   "settings.installApp": "Ứng dụng Margince",
   "settings.installAppHelp":
     "Thêm Margince vào thiết bị này thành ứng dụng có cửa sổ và biểu tượng riêng.",
@@ -19402,6 +19413,37 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.chatConfirm": "Xác nhận bằng mã",
   "account.chatRemove": "Gỡ",
   "account.chatRemoved": "Đã gỡ tài khoản",
+  "aiInstructions.title": "Hướng dẫn của bạn cho quyết định về thư",
+  "aiInstructions.help":
+    "Thêm lời của bạn lên trên quyết định thư tiêu chuẩn. Chúng chỉ áp dụng cho hộp thư của bạn. Chúng không bao giờ đổi định dạng trả lời, quy tắc an toàn hay ai được đọc thư.",
+  "aiInstructions.textLabel": "Hướng dẫn của bạn",
+  "aiInstructions.textHint":
+    "Tối đa 600 ký tự. Các loại thư bên dưới vẫn áp dụng khi để trống.",
+  "aiInstructions.businessLegend": "Tính các loại thư này là công việc",
+  "aiInstructions.notBusinessLegend":
+    "Tính các loại thư này không phải công việc",
+  "aiInstructions.configuration": "Cấu hình đang dùng: {configuration}",
+  "aiInstructions.changed": "Thay đổi lần cuối {when}",
+  "aiInstructions.neverChanged": "Chưa thay đổi",
+  "aiInstructions.save": "Lưu",
+  "aiInstructions.clear": "Xóa hướng dẫn của tôi",
+  "aiInstructions.saved": "Đã lưu hướng dẫn",
+  "aiInstructions.cleared": "Đã xóa hướng dẫn",
+  "aiInstructions.failed": "Không thể lưu hướng dẫn của bạn",
+  "aiInstructions.kind.business": "Công việc",
+  "aiInstructions.kind.schedule": "Lịch hẹn",
+  "aiInstructions.kind.delivered": "Giao hàng",
+  "aiInstructions.kind.assignment": "Phân công",
+  "aiInstructions.kind.legal": "Pháp lý",
+  "aiInstructions.kind.finance": "Tài chính",
+  "aiInstructions.kind.personnel": "Nhân sự",
+  "aiInstructions.kind.personal": "Cá nhân",
+  "aiInstructions.kind.security": "Bảo mật",
+  "aiInstructions.kind.notification": "Thông báo",
+  "aiInstructions.kind.marketing": "Tiếp thị",
+  "aiInstructions.kind.cold": "Chào hàng lạnh",
+  "aiInstructions.kind.social": "Mạng xã hội",
+  "aiInstructions.kind.other": "Khác",
   "account.chatFailed": "Không thành công. Hãy thử lại.",
   "account.pictureWrongType":
     "Không thể tải ảnh lên. Hãy dùng tệp PNG, JPEG hoặc WebP.",
@@ -22773,6 +22815,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.skew":
     "Tin nh\u1eafn \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi, x\u00f3a ho\u1eb7c \u0111\u1ed5i gi\u1edd. T\u1ea3i l\u1ea1i danh s\u00e1ch.",
   "sched.writeFailed": "Không thể lưu thay đổi",
+  "sched.writeUnconfirmed": "Không thể xác nhận thay đổi",
+  "sched.writeUnconfirmedHow":
+    "Tìm tin nhắn trong danh sách và kiểm tra giờ gửi trước khi thử lại.",
   "sched.reload": "Tải lại",
   "sched.view": "Hiển thị",
   "sched.view.upcoming": "S\u1eafp g\u1eedi",
@@ -22802,6 +22847,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.week.last": "Tuần trước",
   "sched.week.of": "Tuần từ {date}",
   "sched.moved": "Đã đổi tin nhắn sang {when}",
+  "sched.moveNotMoved": "Không thể đổi giờ tin nhắn. Thử lại.",
+  "sched.moveNotConfirmed":
+    "Không thể xác nhận giờ mới. Kiểm tra giờ hiển thị ở đây trước khi thử lại.",
   "sched.undo": "Hoàn tác",
   "sched.moveFor": "Đổi giờ gửi: {subject}",
   "sched.bulkMoveFor_one": "Đổi giờ gửi {count} tin nhắn",
@@ -22812,6 +22860,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.bulkMoved_other": "Đã đổi {count} tin nhắn sang {when}",
   "sched.bulkNotMoved_one": "Không thể đổi giờ {count} tin nhắn",
   "sched.bulkNotMoved_other": "Không thể đổi giờ {count} tin nhắn",
+  "sched.bulkNotConfirmed_one": "Không thể xác nhận {count} tin nhắn",
+  "sched.bulkNotConfirmed_other": "Không thể xác nhận {count} tin nhắn",
   "sched.bulkMovedBack_one": "Đã đổi lại giờ cũ cho {count} tin nhắn",
   "sched.bulkMovedBack_other": "Đã đổi lại giờ cũ cho {count} tin nhắn",
   "sched.bulkNotMovedBack_one": "Không thể đổi lại giờ cũ cho {count} tin nhắn",

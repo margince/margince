@@ -73,7 +73,7 @@ func (s *Store) CaptureEmailRequests(ctx context.Context, asOf time.Time) error 
 		}
 		assigneeSQL := fmt.Sprintf(emailRequestAssigneeSQL(identities), auth.AssigneeEligibleSQL("u"))
 		wake := messageSnoozeLiftedSQL(fmt.Sprintf("$%d", arg(asOf)), "TRUE")
-		eligible, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, domains, nil, automaticRequestHorizonDays,
+		eligible, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, domains, activitySet{}, automaticRequestHorizonDays,
 			outstandingRequestSQL+`
      AND `+storekit.AutomaticRequestIntentClause("a")+`
      AND a.occurred_at >= $`+fmt.Sprint(arg(asOf.AddDate(0, 0, -automaticRequestHorizonDays)))+`

@@ -14,6 +14,11 @@ import {
   useThreadAudiences,
 } from "../../lib/audienceservice";
 import { refusedForGood } from "../../lib/problem";
+import {
+  nextDecision,
+  notSharedSince,
+  whenAllSharedSince,
+} from "../../lib/threaddecisions";
 import type { HeldThread } from "./held-threads";
 
 /** What the held list and its review hand a decision to. */
@@ -35,6 +40,10 @@ type Target = Readonly<{ thread_key: string; on_behalf_of?: string }>;
 // Holds the region until the reader answers it, so no newer undo replaces it
 // and it replaces none.
 const REFUSAL: ToastOptions = { tone: "danger", sticky: true };
+
+type Offer = ToastOptions & Readonly<{ label: "common.undo" | "common.retry" }>;
+const UNDO: Offer = { label: "common.undo" };
+const RETRY: Offer = { label: "common.retry", ...REFUSAL };
 
 /**
  * One way to share or keep held threads, for one row or a page of them. A
@@ -60,81 +69,106 @@ export function useHeldDecision(): HeldDecide {
     threads: readonly Target[],
     share: boolean,
   ): Promise<ReadonlySet<string>> => {
+    if (threads.length === 0) return new Set<string>();
     let outcome: ThreadAudienceBatchOutcome;
+    const order = nextDecision();
     const side = share ? "share" : "keep";
     // Counted per answer, because the mutation reports only its latest call.
     setPending((now) => ({ ...now, [side]: now[side] + 1 }));
     try {
-      outcome = await batch.mutateAsync({ threads: [...threads], share });
+      outcome = await batch.mutateAsync({
+        threads: [...threads],
+        share,
+        order,
+      });
     } catch (caught) {
       setPending((now) => ({ ...now, [side]: now[side] - 1 }));
-      setRefused(caught);
-      // A refused keep from Undo leaves threads shared and off the list, so
-      // the reader gets the same press again, unless it can never succeed.
-      if (!share) {
-        toast.show(
-          t("heldThreads.notSaved"),
-          refusedForGood(caught) ? REFUSAL : retryKeep(threads),
-        );
+      // Once the reader shared the threads again, an older keep is no loss.
+      if (!share && notSharedSince(order, threads).length === 0) {
+        return new Set<string>();
       }
+      setRefused(caught);
+      if (!share) reportNotKept(caught, threads, order);
       return new Set<string>();
     }
     setPending((now) => ({ ...now, [side]: now[side] - 1 }));
     setRefused(null);
     const keys = new Set(outcome.decided.map((thread) => thread.thread_key));
     setDecided((before) => new Set([...before, ...keys]));
-    toast.show(report(outcome, share), followUp(threads, outcome, share));
+    offerKeep(
+      report(outcome, share),
+      unsettled(threads, outcome, share),
+      order,
+      share ? UNDO : RETRY,
+    );
     return keys;
   };
-  const retryKeep = (threads: readonly Target[]): ToastOptions => ({
-    ...REFUSAL,
-    action: undoAction(t("common.retry"), () => void send(threads, false)),
-  });
-  // A share offers Undo for the threads it opened. A keep that stopped part
-  // way offers Retry: an undo's unfinished threads stay shared and off the list.
-  const followUp = (
+  // A refused keep from Undo leaves threads shared and off the list, so the
+  // reader gets the same press again, unless it can never succeed.
+  const reportNotKept = (
+    caught: unknown,
     threads: readonly Target[],
-    outcome: ThreadAudienceBatchOutcome,
-    share: boolean,
-  ): ToastOptions => {
-    const pick = (keep: (key: string) => boolean) =>
-      threads.filter((target) => keep(target.thread_key));
-    if (share) {
-      const opened = pick((key) =>
-        outcome.decided.some(
-          (thread) => thread.thread_key === key && thread.outcome.shared,
-        ),
-      );
-      return opened.length > 0
-        ? {
-            action: undoAction(
-              t("common.undo"),
-              () => void send(opened, false),
-            ),
-          }
-        : {};
+    order: number,
+  ) => {
+    const notSaved = t("heldThreads.notSaved");
+    if (refusedForGood(caught)) {
+      toast.show(notSaved, REFUSAL);
+    } else {
+      offerKeep(notSaved, threads, order, RETRY);
     }
-    const unfinished = pick((key) => outcome.unfinished.includes(key));
-    return unfinished.length > 0 ? retryKeep(unfinished) : {};
   };
-  const run = async (rows: readonly HeldThread[], share: boolean) => {
-    if (rows.length === 0) {
-      return new Set<string>();
+  // Shows a message that offers to keep `threads` private, until the reader has
+  // shared each of them again. The report stands without its verb.
+  const offerKeep = (
+    message: string,
+    threads: readonly Target[],
+    order: number,
+    { label, ...options }: Offer,
+  ) => {
+    if (notSharedSince(order, threads).length === 0) {
+      toast.show(message);
+      return;
     }
-    return send(
+    toast.show(message, {
+      ...options,
+      action: undoAction(
+        t(label),
+        () => void send(notSharedSince(order, threads), false),
+      ),
+      until: (withdraw) => whenAllSharedSince(order, threads, withdraw),
+    });
+  };
+  const run = (rows: readonly HeldThread[], share: boolean) =>
+    send(
       rows.map((row) => ({
         thread_key: row.thread_key,
         ...(row.on_behalf_of && { on_behalf_of: row.on_behalf_of.user_id }),
       })),
       share,
     );
-  };
   return {
     run,
     running: pending.share > 0 ? true : pending.keep > 0 ? false : null,
     error: refused,
     decided,
   };
+}
+
+// The threads a message can still offer to keep private: those a share opened,
+// or those a keep did not reach. After an Undo, these stay shared and off the list.
+function unsettled(
+  threads: readonly Target[],
+  outcome: ThreadAudienceBatchOutcome,
+  share: boolean,
+): readonly Target[] {
+  const keys = new Set(
+    share
+      ? outcome.decided
+          .filter((thread) => thread.outcome.shared)
+          .map((thread) => thread.thread_key)
+      : outcome.unfinished,
+  );
+  return threads.filter((target) => keys.has(target.thread_key));
 }
 
 // What the batch did, in one sentence. It counts the threads changed, those a

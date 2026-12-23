@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -222,6 +223,20 @@ func TestHomeReviewRechecksUnknownMailSourcesWithoutDiscardingAdvice(t *testing.
 
 func TestHomeReviewChecksNarrowerMailAtCommitAfterPublication(t *testing.T) {
 	t.Parallel()
+	for _, change := range []struct{ name, query string }{
+		{"audience", `UPDATE activity SET audience='participants' WHERE id=@id`},
+		{"archive", `UPDATE activity SET archived_at=now() WHERE id=@id`},
+		{"unlink", `DELETE FROM activity_link WHERE activity_id=@id`},
+	} {
+		t.Run(change.name, func(t *testing.T) {
+			t.Parallel()
+			checkConcurrentPublication(t, change.query)
+		})
+	}
+}
+
+func checkConcurrentPublication(t *testing.T, query string) {
+	t.Helper()
 	re, now, deal := reviewFixture(t)
 	mail, unrelated := createPrivateMail(t, re, false), createPrivateMail(t, re, false)
 	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='workspace',created_at=$2,occurred_at=$2 WHERE id IN ($1,$3)`, mail, now.Add(-time.Hour), unrelated); err != nil {
@@ -244,7 +259,7 @@ func TestHomeReviewChecksNarrowerMailAtCommitAfterPublication(t *testing.T) {
 	// written its verdict but has yet to commit.
 	if err := database.WithTx(re.wsCtx, re.pool, func(writer pgx.Tx) error {
 		for _, id := range []ids.UUID{unrelated, mail} {
-			if _, err := writer.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, id); err != nil {
+			if _, err := writer.Exec(re.wsCtx, query, pgx.NamedArgs{"id": id}); err != nil {
 				return err
 			}
 		}
@@ -533,4 +548,127 @@ func TestHomeReviewHidesAdviceWhenMembershipSourcesCannotBeChecked(t *testing.T)
 			checkAdvice(t, re, now, hiddenAdvice, 1)
 		})
 	}
+}
+
+func reviewedMail(t *testing.T) (*runnerEnv, time.Time, ids.UUID, ids.UUID, string) {
+	t.Helper()
+	re, now, deal := reviewFixture(t)
+	unrelated, used := createPrivateMail(t, re, false), createPrivateMail(t, re, false)
+	write := reviewWriter(t, re)
+	write(`UPDATE activity SET audience='workspace',created_at=@at,occurred_at=@at WHERE id=@id`, pgx.NamedArgs{"at": now.Add(-time.Hour), "id": used})
+	write(`INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES (@id,'deal',@deal)`, pgx.NamedArgs{"id": used, "deal": deal})
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
+	return re, now, unrelated, used, deal
+}
+
+func TestHomeReviewKeepsAdviceWhenUnrelatedMailIsArchived(t *testing.T) {
+	t.Parallel()
+	re, now, unrelated, used, deal := reviewedMail(t)
+	archive := func(messages ...ids.UUID) {
+		t.Helper()
+		if err := database.WithTx(re.wsCtx, re.pool, func(tx pgx.Tx) error {
+			hidden, err := activities.NewStore(re.DB()).HideCapturedNoiseTx(re.wsCtx, tx, messages)
+			if hidden != len(messages) {
+				t.Errorf("archived %d messages, want %d", hidden, len(messages))
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A portfolio change prevents the worker from replaying the original input.
+	reviewWriter(t, re)(`UPDATE deal SET name=name || ' revised' WHERE id=@deal`, pgx.NamedArgs{"deal": deal})
+	archive(unrelated)
+	checkAdvice(t, re, now, lastAdvice, 1)
+	if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now.Add(time.Minute), lastAdvice, 1)
+	var home crmcontracts.HomeDeals
+	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &home); status != http.StatusOK || home.Review == nil || home.Review.AsOf == nil || !home.Review.AsOf.Equal(now) || len(home.Review.Decisions) != 1 {
+		t.Fatalf("Home lost the original review: status=%d review=%+v", status, home.Review)
+	}
+	archive(createPrivateMail(t, re, false), used)
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+	if err := re.svc.Tick(re.wsCtx, now.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now.Add(2*time.Minute), hiddenAdvice, 1)
+}
+
+func TestHomeReviewChecksTheMessageWhoseReachChanged(t *testing.T) {
+	t.Parallel()
+	for _, change := range []struct {
+		name, query string
+		afterTick   adviceState
+	}{
+		{"hidden", `UPDATE activity SET hidden_at=now() WHERE id=@id`, hiddenAdvice},
+		{"unlinked", `DELETE FROM activity_link WHERE activity_id=@id`, hiddenAdvice},
+		{"participant removed", `DELETE FROM activity_participant WHERE activity_id=@id`, currentAdvice},
+		{"participant changed", `UPDATE activity_participant SET user_id=NULL WHERE activity_id=@id`, currentAdvice},
+	} {
+		t.Run(change.name, func(t *testing.T) {
+			t.Parallel()
+			re, now, unrelated, used, deal := reviewedMail(t)
+			write := reviewWriter(t, re)
+			write(`INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES (@id,'deal',@deal)`, pgx.NamedArgs{"id": unrelated, "deal": deal})
+			checkAdvice(t, re, now, lastAdvice, 1)
+			for _, id := range []ids.UUID{unrelated, used} {
+				write(`INSERT INTO activity_participant(activity_id,user_id,role,address) VALUES(@id,@reader,'to','rep@example.test')`, pgx.NamedArgs{"id": id, "reader": re.sessionUser(t)})
+			}
+			write(change.query, pgx.NamedArgs{"id": unrelated})
+			checkAdvice(t, re, now, lastAdvice, 1)
+			write(change.query, pgx.NamedArgs{"id": used})
+			checkAdvice(t, re, now, hiddenAdvice, 1)
+			if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+			checkAdvice(t, re, now.Add(time.Minute), change.afterTick, 1)
+		})
+	}
+}
+
+func TestHomeReviewChecksTheMessageUnderRetention(t *testing.T) {
+	t.Parallel()
+	re, now, unrelated, used, _ := reviewedMail(t)
+	integration.HoldActivity(re.wsCtx, t, re.pool, unrelated)
+	checkAdvice(t, re, now, lastAdvice, 1)
+	integration.HoldActivity(re.wsCtx, t, re.pool, used)
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+	if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now.Add(time.Minute), hiddenAdvice, 1)
+}
+
+func TestHomeReviewProtectsBothEndsOfMovedLinks(t *testing.T) {
+	t.Parallel()
+	re, now, unrelated, used, _ := reviewedMail(t)
+	another := createPrivateMail(t, re, false)
+	write := reviewWriter(t, re)
+	write(`INSERT INTO activity_link(activity_id,entity_type,deal_id) SELECT @id,'deal',deal_id FROM activity_link WHERE activity_id=@used`, pgx.NamedArgs{"id": unrelated, "used": used})
+	const move = `UPDATE activity_link SET activity_id=@destination WHERE activity_id=@source`
+	write(move, pgx.NamedArgs{"source": unrelated, "destination": another})
+	checkAdvice(t, re, now, lastAdvice, 1)
+	write(move, pgx.NamedArgs{"source": used, "destination": unrelated})
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+}
+
+func TestHomeReviewArchiveCannotMaskAChangeOfAuthority(t *testing.T) {
+	t.Parallel()
+	re, now, unrelated, _, _ := reviewedMail(t)
+	reviewWriter(t, re)(`UPDATE activity SET archived_at=now(),captured_by='connector:other' WHERE id=@id`, pgx.NamedArgs{"id": unrelated})
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+}
+
+func TestHomeReviewChecksArchiveWithUnknownSources(t *testing.T) {
+	t.Parallel()
+	re, now, unrelated, _, _ := reviewedMail(t)
+	write := reviewWriter(t, re)
+	write(`UPDATE home_review SET result=result-'activity_sources'`)
+	write(`UPDATE activity SET archived_at=now() WHERE id=@id`, pgx.NamedArgs{"id": unrelated})
+	checkAdvice(t, re, now, hiddenAdvice, 1)
 }

@@ -7,6 +7,7 @@ import {
   type BulkChangeRequest,
 } from "../../components/bulkchange";
 import { Button, Checkbox } from "../../design-system/atoms";
+import { useClearOnEscape } from "../../design-system/listselection";
 import { SelectionBar, SelectionCount } from "../../design-system/selectionbar";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
@@ -229,6 +230,8 @@ export function WorklistBulkBar({
   const [request, setRequest] = useState<BulkChangeRequest | null>(null);
   const { eligible, rows, selecting, selectAll, untick, stop } = selection;
   const putDown = usePutDownRows();
+  const bar = useRef<HTMLDivElement>(null);
+  useClearOnEscape(bar, stop, '[role="dialog"]');
   if (!selecting && request === null) {
     return null;
   }
@@ -236,7 +239,7 @@ export function WorklistBulkBar({
   const leaving = rows.filter((item) => !completesInBulk(item));
   const count = (n: number) => ({ count: formatNumber(n, locale) });
   return (
-    <SelectionBar>
+    <SelectionBar barRef={bar}>
       {rows.length > 0 && <SelectionCount count={rows.length} />}
       {rows.length < eligible.length && (
         <Button onClick={selectAll}>
@@ -291,12 +294,13 @@ export function WorklistBulkBar({
 }
 
 // Selection mode removes the button that was pressed to close it, so focus
-// returns to Select once the mode ends.
+// returns to Select once the mode ends. The list keeps its scroll position.
 function useFocusBackToSelect(selecting: boolean) {
   const trigger = useRef<HTMLButtonElement>(null);
   const wasSelecting = useRef(selecting);
   useEffect(() => {
-    if (wasSelecting.current && !selecting) trigger.current?.focus();
+    if (wasSelecting.current && !selecting)
+      trigger.current?.focus({ preventScroll: true });
     wasSelecting.current = selecting;
   }, [selecting]);
   return trigger;

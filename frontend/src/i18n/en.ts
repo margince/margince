@@ -505,6 +505,15 @@ export const en = {
     "Activity archive permission is required to archive reviewed tasks.",
   "homeRepair.classificationPermission":
     "Activity editing permission is required to change message results.",
+  "homeRepair.reason.dealCorrectionsReady":
+    "The deal has changes the review can write.",
+  "homeRepair.reason.dealCurrent":
+    "The deal already matches what its mail says.",
+  "homeRepair.reason.dealSwitchedOff":
+    "The owner switched off every automatic change for this deal.",
+  "homeRepair.reason.dealNoEvidence": "The deal has no mail to judge.",
+  "homeRepair.reason.dealOwnerOnly":
+    "The review shows an amount or stage change and leaves it to the owner.",
   "homeRepair.reason.classificationNotAttempted":
     "No completed check is available. Preview again when classification is available.",
   "homeRepair.reclassify": "Reclassify message",
@@ -596,6 +605,7 @@ export const en = {
   "homeRepair.apply_one": "Apply {count} reviewed change",
   "homeRepair.apply_other": "Apply {count} reviewed changes",
   "homeRepair.settlements": "Answered requests",
+  "homeRepair.correctDeal": "Correct the deal",
   "homeRepair.revalidate": "Judge the request again",
   "homeRepair.revalidateSummary_one": "{count} request is judged again.",
   "homeRepair.revalidateSummary_other": "{count} requests are judged again.",
@@ -2990,6 +3000,7 @@ export const en = {
   "history.field.provider_claims_received": "Provider claims received",
   "history.field.reachability": "Reachable",
   "history.field.readiness": "Ready for the meeting",
+  "history.field.capture_label": "Attention label",
   "history.field.reply_verdict": "Reply result",
   "history.field.reply_verdict_by": "Reply result by",
   "history.field.research_claims_accepted": "Research claims accepted",
@@ -19686,6 +19697,37 @@ export const en = {
   "account.chatConfirm": "Confirm with a code",
   "account.chatRemove": "Remove",
   "account.chatRemoved": "Account removed",
+  "aiInstructions.title": "Your notes for mail decisions",
+  "aiInstructions.help":
+    "Add your own notes on top of the standard mail decision. They apply to your mailbox only. They never change the answer format, a safety rule or who may read a mail.",
+  "aiInstructions.textLabel": "Your notes",
+  "aiInstructions.textHint":
+    "Up to 600 characters. The kinds below still apply when this is empty.",
+  "aiInstructions.businessLegend": "Count these kinds of mail as business",
+  "aiInstructions.notBusinessLegend":
+    "Count these kinds of mail as not business",
+  "aiInstructions.configuration": "Configuration in use: {configuration}",
+  "aiInstructions.changed": "Last changed {when}",
+  "aiInstructions.neverChanged": "Not changed yet",
+  "aiInstructions.save": "Save",
+  "aiInstructions.clear": "Clear my notes",
+  "aiInstructions.saved": "Notes saved",
+  "aiInstructions.cleared": "Notes cleared",
+  "aiInstructions.failed": "Your notes could not be saved",
+  "aiInstructions.kind.business": "Business",
+  "aiInstructions.kind.schedule": "Schedule",
+  "aiInstructions.kind.delivered": "Delivery or shipping",
+  "aiInstructions.kind.assignment": "Assignment",
+  "aiInstructions.kind.legal": "Legal",
+  "aiInstructions.kind.finance": "Finance",
+  "aiInstructions.kind.personnel": "Personnel",
+  "aiInstructions.kind.personal": "Personal",
+  "aiInstructions.kind.security": "Security",
+  "aiInstructions.kind.notification": "Notification",
+  "aiInstructions.kind.marketing": "Marketing",
+  "aiInstructions.kind.cold": "Cold outreach",
+  "aiInstructions.kind.social": "Social",
+  "aiInstructions.kind.other": "Other",
   "account.chatFailed": "That did not work. Try again.",
   "account.pictureWrongType":
     "Picture not uploaded. Use a PNG, JPEG or WebP file.",
@@ -23056,6 +23098,9 @@ export const en = {
   "sched.skew":
     "The message was already sent, deleted or moved. Reload the list.",
   "sched.writeFailed": "Change not saved",
+  "sched.writeUnconfirmed": "Change not confirmed",
+  "sched.writeUnconfirmedHow":
+    "Find the message in the list and check its time before you try again.",
   "sched.reload": "Reload",
   "sched.view": "Show",
   "sched.view.upcoming": "Upcoming",
@@ -23084,6 +23129,9 @@ export const en = {
   "sched.week.last": "Last week",
   "sched.week.of": "Week of {date}",
   "sched.moved": "Message moved to {when}",
+  "sched.moveNotMoved": "Message not moved. Try again.",
+  "sched.moveNotConfirmed":
+    "New time not confirmed. Check the time shown here before you try again.",
   "sched.undo": "Undo",
   "sched.moveFor": "Reschedule: {subject}",
   "sched.bulkMoveFor_one": "Reschedule {count} message",
@@ -23094,6 +23142,8 @@ export const en = {
   "sched.bulkMoved_other": "{count} messages moved to {when}",
   "sched.bulkNotMoved_one": "{count} message not moved",
   "sched.bulkNotMoved_other": "{count} messages not moved",
+  "sched.bulkNotConfirmed_one": "{count} message not confirmed",
+  "sched.bulkNotConfirmed_other": "{count} messages not confirmed",
   "sched.bulkMovedBack_one": "{count} message moved back",
   "sched.bulkMovedBack_other": "{count} messages moved back",
   "sched.bulkNotMovedBack_one": "{count} message not moved back",
