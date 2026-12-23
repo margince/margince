@@ -14,7 +14,6 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -24,9 +23,9 @@ type stubContactTouch struct {
 	err     error
 }
 
-func (s *stubContactTouch) LastTouch(_ context.Context, contactIDs []ids.UUID) (map[ids.UUID]TouchMoments, error) {
-	s.asked = append(s.asked, append([]ids.UUID(nil), contactIDs...))
-	return s.moments, s.err
+func (s *stubContactTouch) read(_ context.Context, want RowRequest) (RowFacts, error) {
+	s.asked = append(s.asked, want.Contacts)
+	return RowFacts{Contacts: s.moments}, s.err
 }
 
 func contactRow(contact ids.UUID, label *string) crmcontracts.WorklistItem {
@@ -91,13 +90,13 @@ func TestTheRowsSayWhenEachSideLastWrote(t *testing.T) {
 	touch := &stubContactTouch{moments: map[ids.UUID]TouchMoments{
 		sonya: {LastInbound: &theyWrote},
 	}}
-	svc := (&Service{}).WithContactTouch(touch)
+	svc := (&Service{}).WithRowBatch(touch.read)
 	rows := []crmcontracts.WorklistItem{
 		contactRow(sonya, nil), contactRow(sonya, nil), contactRow(hidden, nil),
 		{Id: "deal", Source: "deal_at_risk"},
 	}
 
-	if err := svc.nameTheContacts(context.Background(), rows); err != nil {
+	if err := svc.nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("naming the contacts: %v", err)
 	}
 
@@ -117,18 +116,18 @@ func TestTheRowsSayWhenEachSideLastWrote(t *testing.T) {
 
 // A reader who may not read activity is refused the moments, not the page:
 // every row keeps its contact and none claims a date.
-func TestARefusedActivityReadWithholdsTheMomentsNotTheRows(t *testing.T) {
-	svc := (&Service{}).WithContactTouch(&stubContactTouch{err: apperrors.ErrPermissionDenied})
+func TestWithheldActivityLeavesTheMomentsNotTheRows(t *testing.T) {
+	svc := (&Service{}).WithRowBatch((&stubContactTouch{}).read)
 	rows := []crmcontracts.WorklistItem{contactRow(ids.NewV7(), nil)}
-	if err := svc.nameTheContacts(context.Background(), rows); err != nil {
+	if err := svc.nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("a refusal failed the page: %v", err)
 	}
 	if rows[0].Contact == nil || rows[0].Contact.Touch != nil {
 		t.Fatalf("the row carries %+v, wanted its contact and no moments", rows[0].Contact)
 	}
 	// Any other failure is the reader's to see, never rendered as silence.
-	broken := (&Service{}).WithContactTouch(&stubContactTouch{err: errors.New("connection reset")})
-	if err := broken.nameTheContacts(context.Background(), rows); err == nil {
+	broken := (&Service{}).WithRowBatch((&stubContactTouch{err: errors.New("connection reset")}).read)
+	if err := broken.nameRows(context.Background(), rows, nil); err == nil {
 		t.Fatal("a database failure was rendered as a contact nobody wrote to")
 	}
 }
@@ -140,12 +139,12 @@ func TestUnnamedContactsAreNamedOnceUnderTheReadersGrants(t *testing.T) {
 	sonya, hidden, named := ids.NewV7(), ids.NewV7(), ids.NewV7()
 	already := "Named By The Lane"
 	names := &stubNames{labels: map[ids.UUID]string{sonya: "Sonya Beck"}}
-	svc := (&Service{names: names}).WithContactTouch(&stubContactTouch{})
+	svc := &Service{names: names}
 	rows := []crmcontracts.WorklistItem{
 		contactRow(sonya, nil), contactRow(sonya, nil), contactRow(hidden, nil), contactRow(named, &already),
 	}
 
-	if err := svc.nameTheContacts(context.Background(), rows); err != nil {
+	if err := svc.nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("naming the contacts: %v", err)
 	}
 
@@ -167,7 +166,7 @@ func TestUnnamedContactsAreNamedOnceUnderTheReadersGrants(t *testing.T) {
 // which is the shape every row had before the seam.
 func TestAnUnboundReaderLeavesTheContactsAsTheLaneNamedThem(t *testing.T) {
 	rows := []crmcontracts.WorklistItem{contactRow(ids.NewV7(), nil)}
-	if err := (&Service{}).nameTheContacts(context.Background(), rows); err != nil {
+	if err := (&Service{}).nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("an unbound pass failed: %v", err)
 	}
 	if rows[0].Contact.Touch != nil || rows[0].Contact.Label != nil {

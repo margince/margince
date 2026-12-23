@@ -282,7 +282,7 @@ func readContactProjection(
 	// The id binds first, so the gate's own parameters count from there.
 	args := []any{id}
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	columns, err := contactColumns(ctx, arg)
+	columns, err := contactColumns(ctx, tx, id, arg)
 	if err != nil {
 		return crmcontracts.Contact{}, err
 	}

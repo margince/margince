@@ -338,10 +338,8 @@ func TestDropResetCustomFieldColumns(t *testing.T) {
 // settlementEvidenceShare is the reason for the settlement evidence triggers.
 const settlementEvidenceShare = "the settlement evidence generation, not a guard: it takes a shared advisory lock on the deleted row's conversation keys and refuses no delete. A reset waits only while a settlement verdict holds the same conversation, for that verdict's short transaction"
 
-// replySettledClear is the reason for the triggers that clear the stamp the owed check reads first.
 const replySettledClear = "clears the reply-settled stamps on the deleted rows' threads so the stamping job reads them again, and refuses no delete. Its UPDATE skips restricted rows, so the restricted-row guard never fires; the sweep deletes every stamped message too, so no stale stamp survives a reset"
 
-// strengthDatesRecompute is why the strength-date triggers refold on a delete.
 const strengthDatesRecompute = "recomputes the stored strength dates of the contacts the deleted rows reached, and refuses no delete; `contact` is not preserved, so the sweep deletes those rows too and the recompute is discarded with them"
 
 const homeDayVersionRaise = "raises the Home day version counters in the deleting transaction and refuses no delete; each writer touches only the rows of its own backend, so a reset waits for no one, and a reset must end every cached Home answer"
@@ -367,7 +365,9 @@ var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"deal_stage_history home_day_version_stage_history":                      homeDayVersionRaise,
 	"field_mask home_day_version_field_mask":                                 homeDayVersionRaise,
 	"fx_rate home_day_version_fx_rate":                                       homeDayVersionRaise,
-	"lead home_day_version_lead":                                             homeDayVersionRaise,
+	"lead home_day_version_lead_delete":                                      homeDayVersionRaise,
+	"lead_score_history home_day_version_lead_score_delete":                  homeDayVersionRaise,
+	"lead_manual_signal home_day_version_lead_signal_delete":                 homeDayVersionRaise,
 	"record_grant home_day_version_fence_record_grant":                       homeDayVersionRaise,
 	"stage home_day_version_stage":                                           homeDayVersionRaise,
 	"workspace_email_domain home_day_version_fence_workspace_domain_removed": homeDayVersionRaise,

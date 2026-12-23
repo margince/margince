@@ -42,6 +42,20 @@ const meetingOrganizerQuery = `
 // can differ from host_user_id, which names whose calendar synced the meeting
 // first, unless ClaimOrganizerHostTx moved it to the organizer.
 func (s *Store) MeetingOrganizers(ctx context.Context, meetingIDs []ids.UUID) (map[ids.UUID]ids.UUID, error) {
+	var batch pgx.Batch
+	result, err := QueueMeetingOrganizers(ctx, &batch, meetingIDs)
+	if err != nil || batch.Len() == 0 {
+		return result, err
+	}
+	err = s.tx(ctx, func(tx pgx.Tx) error { return tx.SendBatch(ctx, &batch).Close() })
+	if err != nil {
+		return nil, fmt.Errorf("activities: reading meeting details: %w", err)
+	}
+	return result, nil
+}
+
+// QueueMeetingOrganizers fills its result when the caller closes the batch.
+func QueueMeetingOrganizers(ctx context.Context, batch *pgx.Batch, meetingIDs []ids.UUID) (map[ids.UUID]ids.UUID, error) {
 	out := make(map[ids.UUID]ids.UUID, len(meetingIDs))
 	if len(meetingIDs) == 0 {
 		return out, nil
@@ -60,11 +74,7 @@ func (s *Store) MeetingOrganizers(ctx context.Context, meetingIDs []ids.UUID) (m
 	}
 	meetings := arg(meetingIDs)
 	query := storekit.SQLf(meetingOrganizerQuery, meetings, orUnbounded(activityScope))
-	err = s.tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, query, args...)
-		if err != nil {
-			return fmt.Errorf("activities: reading who organized the meetings: %w", err)
-		}
+	batch.Queue(query, args...).Query(func(rows pgx.Rows) error {
 		defer rows.Close()
 		for rows.Next() {
 			var meeting, organizer ids.UUID
@@ -75,9 +85,6 @@ func (s *Store) MeetingOrganizers(ctx context.Context, meetingIDs []ids.UUID) (m
 		}
 		return rows.Err()
 	})
-	if err != nil {
-		return nil, err
-	}
 	return out, nil
 }
 

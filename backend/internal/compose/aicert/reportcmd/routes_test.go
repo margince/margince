@@ -19,7 +19,7 @@ func TestTheRouteReportNamesBothModelsAndWhereRunsEnded(t *testing.T) {
 	rec := aicert.Record{
 		Task: "mail_assessment", Kind: aicert.KindRoute, Site: "classification", Provider: "decider", Model: "decide-1",
 		EnvClass: "cloud_frontier", Verdict: aicert.VerdictCertified, Runs: 4, Passed: 4,
-		Route: &aicert.RouteStats{ReviewProvider: "reviewer", ReviewModel: "review-1", Settled: 3, Reviewed: 1, FallbackRate: 0.25},
+		Route: &aicert.RouteStats{ReviewProvider: "reviewer", ReviewModel: "review-1", Local: 1, Settled: 2, Reviewed: 1, FallbackRate: 0.25},
 	}
 	out := renderRoutes([]aicert.RouteRow{
 		{Site: "mail_assessment/classification", Record: rec, Standing: aicert.Standing{Measured: 1, Total: 1}},
@@ -30,7 +30,7 @@ func TestTheRouteReportNamesBothModelsAndWhereRunsEnded(t *testing.T) {
 	fields := strings.Fields(strings.Split(out, "\n")[4])
 	want := []string{
 		"mail_assessment/classification", aicert.StatusCurrent, aicert.VerdictCertified, "decider", "·", "decide-1",
-		"reviewer", "·", "review-1", "cloud_frontier", "4", "4", "3", "0", "1", "0", "0", "0.25",
+		"reviewer", "·", "review-1", "cloud_frontier", "4", "4", "1", "0", "2", "0", "1", "0", "0", "0.25",
 	}
 	if strings.Join(fields, " ") != strings.Join(want, " ") {
 		t.Errorf("route row = %q, want %q", fields, want)

@@ -98,15 +98,19 @@ func (l HomeLead) RecentEnquiry(now time.Time) bool {
 // onTeam is a SQL predicate on the reader, bound as $1, that holds for a seat on
 // the SDR team. Only such a seat is offered the unassigned leads.
 func HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string) ([]HomeLead, error) {
-	return readHomeLeads(ctx, tx, reader, now, onTeam, true)
+	return readHomeLeads(ctx, tx, reader, now, onTeam, true, nil)
 }
 
 // PersonalLeadsTx leaves dormant imports to the list's ordinary keyset.
 func PersonalLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) ([]HomeLead, error) {
-	return readHomeLeads(ctx, tx, reader, now, "FALSE", false)
+	return readHomeLeads(ctx, tx, reader, now, "FALSE", false, nil)
 }
 
-func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string, includeDormant bool) ([]HomeLead, error) {
+// The projection bounds the columns that can change a lead card. The
+// trigger comparison must cover both sides of this projection.
+const homeLeadColumns = `id, full_name, company_name, title, email, phone, owner_id, status, score, score_override_reason, source, origin, created_at, routed_at, first_response_at, archived_at, merged_into_id, colleague_test_at, status_set_by, partner_company_id, from_contact_id, qualified_deal_id, source_system`
+
+func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string, includeDormant bool, page *LeadCardWindow) ([]HomeLead, error) {
 	if err := auth.Require(ctx, leadEntity, principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -137,7 +141,30 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 	if !includeDormant {
 		where += " AND NOT (" + dormantLeadSQL(ctx, arg) + ")"
 	}
-	query := `SELECT id, version,
+	const source = `(SELECT version, ` + homeLeadColumns + ` FROM lead) lead`
+	const evidence = `
+        CROSS JOIN LATERAL (
+            SELECT ` + leadScoreReasonSQL + ` AS reason,
+                COALESCE(bool_or((factor.value->>'factor' IN ('meeting_booked','meeting_held','reply','inbound_message')
+                    OR starts_with(factor.value->>'factor','` + buyerFactorPrefix + `'))
+                    AND (factor.value->>'points')::numeric >= 1), false) AS engaged
+            ` + leadScoreFactorsSQL + `
+        ) evidence`
+	counts := "0, 0"
+	prefix := ""
+	from := source + evidence + " WHERE " + where + " AND " + pool.where(arg)
+	if page != nil {
+		masked, err := auth.MasksAnyFieldOf(ctx, leadEntity, []string{maskScore, "score_reason", leadScoreOverrideReasonField})
+		if err != nil {
+			return nil, err
+		}
+		if !masked {
+			prefix = page.rankedSQL(ctx, from, arg)
+			from = source + " JOIN selected evidence USING (id)"
+			counts = "evidence.folded, evidence.dormant"
+		}
+	}
+	cards := `SELECT id, version,
 			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
 			NULLIF(btrim(title), ''), status, score, evidence.reason, evidence.engaged, score_override_reason, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
 			COALESCE(email, '') <> '', COALESCE(phone, '') <> '', COALESCE(phone, ''),
@@ -145,25 +172,20 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 			` + leadAssessmentSQL(ctx, true, arg) + `,
 			` + leadTaskSummarySQL(work) + `,
 			ARRAY(SELECT ce.contact_id FROM contact_email ce
-			       WHERE ce.email = lead.email AND ce.archived_at IS NULL)
-		FROM lead
-        CROSS JOIN LATERAL (
-            SELECT ` + leadScoreReasonSQL + ` AS reason,
-                COALESCE(bool_or((factor.value->>'factor' IN ('meeting_booked','meeting_held','reply','inbound_message')
-                    OR starts_with(factor.value->>'factor','` + buyerFactorPrefix + `'))
-                    AND (factor.value->>'points')::numeric >= 1), false) AS engaged
-            ` + leadScoreFactorsSQL + `
-        ) evidence
-        WHERE ` + where + ` AND ` + pool.where(arg) + `
-		ORDER BY id`
+			       WHERE ce.email = lead.email AND ce.archived_at IS NULL), ` + counts
+	query := prefix + cards + " FROM " + from + " ORDER BY id"
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the leads Home lists: %w", err)
 	}
 	defer rows.Close()
+	return collectHomeLeads(ctx, tx, rows, policy, now, page)
+}
+
+func collectHomeLeads(ctx context.Context, tx pgx.Tx, rows pgx.Rows, policy leadSLAPolicy, now time.Time, page *LeadCardWindow) ([]HomeLead, error) {
 	var out []HomeLead
 	for rows.Next() {
-		l, err := scanHomeLead(rows, policy, now, systemtext.Locale(ctx))
+		l, err := scanHomeLead(rows, policy, now, systemtext.Locale(ctx), page)
 		if err != nil {
 			return nil, err
 		}
@@ -243,17 +265,21 @@ func (p homeLeadPool) where(arg func(any) int) string {
 	return `(` + open + ` AND (owner_id = $1 OR ` + pool + `))`
 }
 
-func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader textlang.Lang) (HomeLead, error) {
+func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader textlang.Lang, page *LeadCardWindow) (HomeLead, error) {
 	var l HomeLead
 	var assessment leadAssessment
 	var routedAt, firstResponseAt *time.Time
-	var openTasks int
+	var openTasks, folded, dormant int
 	var nextTask []byte
 	var dueAt *time.Time
 	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Title, &l.Status, &l.Score, &l.ScoreReason, &l.HasEngagement, &l.ScoreOverrideReason, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
 		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &routedAt, &firstResponseAt, assessment.scan(),
-		pgtype.CompositeFields{&openTasks, &nextTask, &dueAt}, &l.ContactIDs); err != nil {
+		pgtype.CompositeFields{&openTasks, &nextTask, &dueAt}, &l.ContactIDs, &folded, &dormant); err != nil {
 		return l, err
+	}
+	if page != nil {
+		page.Folded += folded
+		page.Dormant += dormant
 	}
 	l.AssessmentStatus = string(assessment.status(l.CreatedAt, now))
 	l.LastInboundAt, l.LastOutboundAt = assessment.inbound, assessment.outbound
@@ -280,4 +306,51 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 		l.NextTaskHasTime = task.DueHasTime && dueAt != nil
 	}
 	return l, nil
+}
+
+// LeadCardWindow keeps the counts of leads outside the visible cards.
+// The personal list and the reviewer still need their complete input.
+type LeadCardWindow struct {
+	Reviewed        []string
+	ShownContacts   []ids.UUID
+	Folded, Dormant int
+}
+
+// QuietCardLimit bounds both the SQL ranking window and the final list.
+const QuietCardLimit = 50
+
+// ReadTx keeps actionable leads and counts quiet leads beyond the window.
+func (page *LeadCardWindow) ReadTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string) ([]HomeLead, error) {
+	page.Folded, page.Dormant = 0, 0
+	return readHomeLeads(ctx, tx, reader, now, onTeam, true, page)
+}
+
+// Each unreviewed lead without links has no reply, task, meeting or last
+// activity. Within each quietPriority group only score, arrival and id break
+// ties. Keep a full window per group so merging with richer leads stays exact.
+func (page *LeadCardWindow) rankedSQL(ctx context.Context, from string, arg func(any) int) string {
+	reviewed := fmt.Sprintf("$%d::text[]", arg(page.Reviewed))
+	shown := fmt.Sprintf("$%d::uuid[]", arg(page.ShownContacts))
+	limit := fmt.Sprintf("$%d::int", arg(QuietCardLimit))
+	return `WITH candidates AS MATERIALIZED (
+ SELECT lead.id, score, created_at, evidence.reason, evidence.engaged,
+ CASE WHEN lead.id::text = ANY(` + reviewed + `) OR EXISTS (SELECT 1 FROM activity_link touched WHERE touched.lead_id = lead.id)
+      THEN 'all'
+      WHEN ` + dormantLeadSQL(ctx, arg) + ` THEN 'dormant'
+      WHEN evidence.engaged AND score>0 THEN CASE WHEN score_override_reason IS NULL AND starts_with(evidence.reason,'` + buyerFactorPrefix + `')
+          THEN 'buyer' ELSE 'engaged' END
+      ELSE 'quiet' END AS lane
+ FROM ` + from + `
+ AND NOT EXISTS (SELECT 1 FROM contact_email ce WHERE ce.contact_id = ANY(` + shown + `) AND ce.archived_at IS NULL AND ce.email = lead.email)
+), ranked AS (
+ SELECT id,reason,engaged,lane,
+ row_number() OVER (PARTITION BY lane ORDER BY score DESC,created_at DESC,id) AS position,
+ count(*) OVER (PARTITION BY lane) AS total
+ FROM candidates
+), selected AS MATERIALIZED (
+ SELECT id,reason,engaged,
+ CASE WHEN position=1 AND lane NOT IN ('all','dormant') THEN greatest(total-` + limit + `,0) ELSE 0 END AS folded,
+ CASE WHEN position=1 AND lane='dormant' THEN total-1 ELSE 0 END AS dormant
+ FROM ranked WHERE lane='all' OR position<=CASE WHEN lane='dormant' THEN 1 ELSE ` + limit + ` END
+) `
 }
