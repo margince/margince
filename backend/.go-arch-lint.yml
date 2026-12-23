@@ -81,7 +81,10 @@ components:
   # TestPublishedSurfaceIsPure.
   pkg:         { in: pkg/** }
   shared:      { in: internal/shared/** }
-  contracts:   { in: internal/contracts }
+  # The server package holds the router and ServerInterface, and only
+  # compose wires it; modules reach the per-tag model packages below it.
+  contractserver: { in: internal/contracts }
+  contracts:   { in: internal/contracts/* }
   platform:    { in: internal/platform/** }
   identity:    { in: [internal/modules/identity, internal/modules/identity/**] }
   ai:          { in: [internal/modules/ai, internal/modules/ai/**] }
@@ -141,6 +144,10 @@ deps:
   # The generated contract package carries its transport runtime; it
   # imports no project component.
   contracts:
+    mayDependOn: [contracts]
+    canUse: [chi, oapi]
+  contractserver:
+    mayDependOn: [contracts]
     canUse: [chi, oapi]
   platform:
     mayDependOn: [platform, contracts, migrations]
@@ -306,7 +313,7 @@ deps:
     mayDependOn: [contracts, platform]
     canUse: [pgx, oapi]
   compose:
-    mayDependOn: [compose, identity, contacts, privacy, continuity, deals, activities, aiactivity, approvals, agents, automation, ai, search, capture, consent, collections, recordlinks, initiatives, signals, customfields, migration, webhooks, webforms, comms, notices, introductions, weeklyplan, forecasting, reporting, assurance, finance, integrations, agreements, commissions, contracts, dealrooms, chatlinks, knowledge, assignments, platform, migrations, projects]
+    mayDependOn: [compose, identity, contacts, privacy, continuity, deals, activities, aiactivity, approvals, agents, automation, ai, search, capture, consent, collections, recordlinks, initiatives, signals, customfields, migration, webhooks, webforms, comms, notices, introductions, weeklyplan, forecasting, reporting, assurance, finance, integrations, agreements, commissions, contracts, contractserver, dealrooms, chatlinks, knowledge, assignments, platform, migrations, projects]
     # xtext: the evidence gate normalizes page text to NFC before matching
     # (evidencematch.go) — Unicode normal forms need golang.org/x/text.
     # yaml: aicert's corpus loader parses scenario files directly — the

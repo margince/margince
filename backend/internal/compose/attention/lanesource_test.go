@@ -44,7 +44,7 @@ func TestEveryWithheldLaneIsNamedByAQueueSource(t *testing.T) {
 // AttentionLanesOmitted.
 func declaredLanes(t *testing.T) []briefapi.AttentionLanesOmitted {
 	t.Helper()
-	file, err := parser.ParseFile(token.NewFileSet(), "../../contracts/api_gen.go", nil, parser.SkipObjectResolution)
+	file, err := parser.ParseFile(token.NewFileSet(), "../../contracts/brief/api_gen.go", nil, parser.SkipObjectResolution)
 	if err != nil {
 		t.Fatalf("parsing the generated contract: %v", err)
 	}

@@ -16,7 +16,7 @@ import (
 // contractsSourceFile is the generated vocabulary this map answers to. Read
 // rather than retyped: a list written here would be a second copy of the enum,
 // and the copy that goes stale is the one nothing fails on.
-const contractsSourceFile = "../../contracts/api_gen.go"
+const contractsSourceFile = "../../contracts/brief/api_gen.go"
 
 // everyReachSource reads the contract's reach vocabulary out of the generated
 // constants.

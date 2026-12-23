@@ -112,7 +112,7 @@ func TestEveryDestinationIsOneTheContractDeclares(t *testing.T) {
 func generatedWorklistSources(t *testing.T) []string {
 	t.Helper()
 	out := []string{}
-	for name, value := range constValuesIn(t, "internal/contracts/api_gen.go") {
+	for name, value := range constValuesIn(t, contractDir) {
 		// The constants oapi-codegen writes for this enum, and only those: the
 		// prefix is the generated type's own name, so a constant of a different
 		// type that happens to hold the same word is not one of these.

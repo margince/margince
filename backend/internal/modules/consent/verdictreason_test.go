@@ -66,7 +66,7 @@ func TestTheNoConnectionSentenceNamesOnlyEvidenceTheGuardReads(t *testing.T) {
 		"meeting":              {"met", "meeting"},
 		"requested_by_subject": {"asked"},
 	}
-	source, err := os.ReadFile("../../contracts/api_gen.go")
+	source, err := os.ReadFile("../../contracts/contacts/api_gen.go")
 	if err != nil {
 		t.Fatalf("reading the generated contract: %v", err)
 	}

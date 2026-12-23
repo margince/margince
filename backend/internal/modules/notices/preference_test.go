@@ -120,7 +120,7 @@ func TestEveryCoachKindTheContractPublishesIsClassified(t *testing.T) {
 // matching it, so reading the constants is reading the contract one hop away.
 func publishedCoachKinds(t *testing.T) []string {
 	t.Helper()
-	const generated = "../../contracts/api_gen.go"
+	const generated = "../../contracts/notices/api_gen.go"
 	file, err := parser.ParseFile(token.NewFileSet(), generated, nil, 0)
 	if err != nil {
 		t.Fatalf("reading the generated contract: %v", err)

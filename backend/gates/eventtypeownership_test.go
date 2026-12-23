@@ -58,8 +58,8 @@ import (
 func payloadEventTypes(t *testing.T) map[string]string {
 	t.Helper()
 	generated := []string{
-		"internal/contracts/publicevents_gen.go",
-		"internal/contracts/internalevents_gen.go",
+		"internal/contracts/events/publicevents_gen.go",
+		"internal/contracts/events/internalevents_gen.go",
 	}
 	out := map[string]string{}
 	for _, path := range generated {
@@ -508,20 +508,9 @@ func qualifiedName(sel *ast.SelectorExpr, qualifier string) (string, bool) {
 	return sel.Sel.Name, true
 }
 
-// contractsQualifier answers the name internal/contracts is reachable under in
-// one file, and whether the file imports it at all.
+// contractsQualifier answers the name the event payload package is reachable
+// under in one file, and whether the file imports it at all.
 func contractsQualifier(file *ast.File) (string, bool) {
-	const contractsPath = `"github.com/margince/margince/backend/internal/contracts"`
-	for _, imp := range file.Imports {
-		if imp.Path.Value != contractsPath {
-			continue
-		}
-		if imp.Name != nil {
-			return imp.Name.Name, true
-		}
-		// Unaliased: the package declares itself crmcontracts, which is also the
-		// alias the other 600-odd imports spell explicitly.
-		return "crmcontracts", true
-	}
-	return "", false
+	qualifier, _ := gatekit.ImportedAs(file, contractImportPath+"/events")
+	return qualifier, qualifier != ""
 }

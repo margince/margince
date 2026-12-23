@@ -408,11 +408,8 @@ func TestEveryValidationFieldLiteralNamesAContractField(t *testing.T) {
 // schema name because the tag is what the wire carries.
 func contractFieldNames(t *testing.T) map[string]bool {
 	t.Helper()
-	path := filepath.Join(internalTree, "contracts", "api_gen.go")
-	file, err := gatekit.ParseFile(path, 0)
-	if err != nil {
-		t.Fatalf("parsing %s: %v", path, err)
-	}
+	path := filepath.Join(internalTree, "contracts")
+	file := generatedContractFile(t, 0)
 	out := map[string]bool{}
 	ast.Inspect(file, func(n ast.Node) bool {
 		structType, ok := n.(*ast.StructType)

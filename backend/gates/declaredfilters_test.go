@@ -59,11 +59,7 @@ import (
 const (
 	// contractParamsSource holds the generated `*Params` structs — the census
 	// of what the contract declares a read may be narrowed by.
-	contractParamsSource = "internal/contracts/api_gen.go"
-
-	// contractsPackageAlias is how every handler spells the generated contract
-	// package, which is what makes a params type recognisable in a signature.
-	contractsPackageAlias = "crmcontracts"
+	contractParamsSource = contractDir
 
 	// wantMinimumNarrowedOperations guards the way this gate fails silently: a
 	// census that stops recognising the generated shape finds no parameters,
@@ -269,8 +265,9 @@ func paramsArgument(fn *ast.FuncDecl, declared map[string][]declaredFilter) (ide
 		if !ok {
 			continue
 		}
-		pkg, ok := selector.X.(*ast.Ident)
-		if !ok || pkg.Name != contractsPackageAlias || len(declared[selector.Sel.Name]) == 0 {
+		// The tag package a handler imports its params from is the one
+		// split-contract chose, so the generated type's name is what decides.
+		if _, isPkg := selector.X.(*ast.Ident); !isPkg || len(declared[selector.Sel.Name]) == 0 {
 			continue
 		}
 		for _, name := range field.Names {
@@ -345,7 +342,7 @@ func passesWhole(call *ast.CallExpr, ident string) bool {
 func narrowingParametersByType(t *testing.T) map[string][]declaredFilter {
 	t.Helper()
 	out := map[string][]declaredFilter{}
-	for _, decl := range parseGoFile(t, contractParamsSource).File.Decls {
+	for _, decl := range generatedContractFile(t, 0).Decls {
 		gen, ok := decl.(*ast.GenDecl)
 		if !ok || gen.Tok != token.TYPE {
 			continue
