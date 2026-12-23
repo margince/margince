@@ -99,6 +99,10 @@ func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnap
 			return refusedAnswer(pass.readDecision(stage, q, response, parts))
 		default:
 			req, err := ownerReview(ctx, pass.input, stage)
+			if stage == maileval.PrivacyStage && errors.Is(err, errUnsafeMail) {
+				// Text too sensitive to send is private without asking.
+				return maileval.OwnerVote{Work: ownerAbstain, Action: ownerAbstain, Protection: mailActionYes}, nil
+			}
 			if err != nil {
 				return maileval.OwnerVote{}, err
 			}
@@ -160,6 +164,9 @@ func (p *ownerPass) assessment(s activities.MailSnapshot, r maileval.Ranking, no
 	case r.Work == mailActionYes, p.input.Local.LocalWork:
 	case r.Work == mailActionNo && r.Protection == mailActionNo && r.ActionCandidate == mailActionNo && !s.Evidence.PartialMail() && s.Evidence.Wrapper == "":
 		v.Choice = mailNoise
+		if s.Evidence.MeetingNotes() {
+			v.Choice = mailAutomation
+		}
 	default:
 		return uncertainMail(mailAccepted)
 	}
