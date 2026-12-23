@@ -82,3 +82,13 @@ func CompanyActivityDiscoverClause(ctx context.Context, tx pgx.Tx, company ids.C
 	}
 	return activityMember("a", access.shown, arg), nil
 }
+
+// CompanyReadableActivities returns the account's live activities whose content
+// the caller may read. It returns nil when the gate must stay in SQL.
+func CompanyReadableActivities(ctx context.Context, tx pgx.Tx, company ids.CompanyID) ([]ids.UUID, error) {
+	access, err := companyActivityAccess(ctx, tx, company.UUID)
+	if err != nil || !access.bounded {
+		return nil, err
+	}
+	return append([]ids.UUID{}, access.readable...), nil
+}
