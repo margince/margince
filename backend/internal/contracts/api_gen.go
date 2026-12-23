@@ -16441,6 +16441,24 @@ func (e HomeQuietLeadPreviewBasis) Valid() bool {
 	}
 }
 
+// Defines values for HomeRepairEstimateEstimateQuality.
+const (
+	HomeRepairEstimateEstimateQualityHeuristic HomeRepairEstimateEstimateQuality = "heuristic"
+	HomeRepairEstimateEstimateQualityObserved  HomeRepairEstimateEstimateQuality = "observed"
+)
+
+// Valid indicates whether the value is a known member of the HomeRepairEstimateEstimateQuality enum.
+func (e HomeRepairEstimateEstimateQuality) Valid() bool {
+	switch e {
+	case HomeRepairEstimateEstimateQualityHeuristic:
+		return true
+	case HomeRepairEstimateEstimateQualityObserved:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeRepairTaskAction.
 const (
 	HomeRepairTaskActionArchiveAutomaticReminder HomeRepairTaskAction = "archive_automatic_reminder"
@@ -59461,12 +59479,36 @@ type HomeRepairCounts struct {
 	Withdraw   int  `json:"withdraw" minimum:"0"`
 }
 
+// HomeRepairEstimate What a classification review of the chosen scope would ask the model, before the admin confirms. An estimate; actual spend is metered per task.
+type HomeRepairEstimate struct {
+	// Activities The most mail the review would read. Mail a colleague edited or whose context is withheld is read but not sent to the model.
+	Activities int `json:"activities" minimum:"0"`
+
+	// Currency ISO-4217; "USD" in v1.
+	Currency *string `json:"currency,omitempty"`
+
+	// EstimateQuality observed = priced from your company's ai_call history; heuristic = cold-start work-shape floor.
+	EstimateQuality *HomeRepairEstimateEstimateQuality `json:"estimate_quality,omitempty"`
+
+	// EstimatedAiTokens The estimator's input-anchored token figure for the model calls; absent on estimator fault.
+	EstimatedAiTokens *int `json:"estimated_ai_tokens,omitempty"`
+
+	// EstimatedCostMinor USD minor units, priced like the history import estimate; absent when no rate applies.
+	EstimatedCostMinor *int `json:"estimated_cost_minor,omitempty"`
+}
+
+// HomeRepairEstimateEstimateQuality observed = priced from your company's ai_call history; heuristic = cold-start work-shape floor.
+type HomeRepairEstimateEstimateQuality string
+
 // HomeRepairReview defines model for HomeRepairReview.
 type HomeRepairReview struct {
 	AsOf   time.Time        `json:"as_of"`
 	Counts HomeRepairCounts `json:"counts"`
 	Digest string           `json:"digest"`
-	Limit  int              `json:"limit" maximum:"1000" minimum:"0"`
+
+	// Estimate What a classification review of the chosen scope would ask the model, before the admin confirms. An estimate; actual spend is metered per task.
+	Estimate *HomeRepairEstimate `json:"estimate,omitempty"`
+	Limit    int                 `json:"limit" maximum:"1000" minimum:"0"`
 
 	// PreviewToken Reader-bound classification review token; expires after fifteen minutes and is consumed on activation.
 	PreviewToken *string `json:"preview_token,omitempty"`
@@ -84455,14 +84497,20 @@ type PreviewHomeRepairJSONBody struct {
 	// ActivityIds Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
 	ActivityIds *[]openapi_types.UUID `json:"activity_ids,omitempty"`
 	After       *openapi_types.UUID   `json:"after,omitempty"`
-	Limit       int                   `json:"limit" maximum:"1000" minimum:"1"`
+
+	// EstimateOnly Count the mail the review would read and price the model calls
+	EstimateOnly *bool `json:"estimate_only,omitempty"`
+	Limit        int   `json:"limit" maximum:"1000" minimum:"1"`
 
 	// OccurredFrom Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.
 	OccurredFrom *time.Time `json:"occurred_from,omitempty"`
 
-	// OccurredTo Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.
-	OccurredTo *time.Time                       `json:"occurred_to,omitempty"`
-	Source     *PreviewHomeRepairJSONBodySource `json:"source,omitempty"`
+	// OccurredTo Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs at least one narrowing field.
+	OccurredTo *time.Time `json:"occurred_to,omitempty"`
+
+	// ReaderId Review only mail that this colleague's mailbox imported. Only for sources `verdict` and `reply`.
+	ReaderId *openapi_types.UUID              `json:"reader_id,omitempty"`
+	Source   *PreviewHomeRepairJSONBodySource `json:"source,omitempty"`
 }
 
 // PreviewHomeRepairJSONBodySource defines parameters for PreviewHomeRepair.

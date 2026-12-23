@@ -104,6 +104,7 @@ func WithBackfillEstimator(router *ai.Router) Option {
 			systemClock{},
 		)
 		s.estimator = estimator
+		s.owedEstimator = estimator
 		s.sharedEstimator = estimator.WithYields(costestimate.SharedYields{Registry: s.backfillHandlers.registry})
 	}
 }

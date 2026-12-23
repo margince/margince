@@ -19405,6 +19405,42 @@
                     "minLength": 64,
                     "type": "string"
                   },
+                  "estimate": {
+                    "additionalProperties": false,
+                    "description": "What a classification review of the chosen scope would ask the model, before the admin confirms. An estimate; actual spend is metered per task.",
+                    "properties": {
+                      "activities": {
+                        "description": "The most mail the review would read. Mail a colleague edited or whose context is withheld is read but not sent to the model.",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "currency": {
+                        "description": "ISO-4217; \"USD\" in v1.",
+                        "type": "string"
+                      },
+                      "estimate_quality": {
+                        "description": "observed = priced from your company's ai_call history; heuristic = cold-start work-shape floor.",
+                        "enum": [
+                          "observed",
+                          "heuristic"
+                        ],
+                        "type": "string",
+                        "x-extensible-enum": true
+                      },
+                      "estimated_ai_tokens": {
+                        "description": "The estimator's input-anchored token figure for the model calls; absent on estimator fault.",
+                        "type": "integer"
+                      },
+                      "estimated_cost_minor": {
+                        "description": "USD minor units, priced like the history import estimate; absent when no rate applies.",
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "activities"
+                    ],
+                    "type": "object"
+                  },
                   "limit": {
                     "maximum": 1000,
                     "minimum": 0,
@@ -29661,6 +29697,12 @@
                 "format": "uuid",
                 "type": "string"
               },
+              "estimate_only": {
+                "default": false,
+                "description": "Count the mail the review would read and price the model calls",
+                "then stop. No model is asked and no preview token is issued. Only for source `verdict`.": null,
+                "type": "boolean"
+              },
               "limit": {
                 "maximum": 1000,
                 "minimum": 1,
@@ -29672,9 +29714,15 @@
                 "type": "string"
               },
               "occurred_to": {
-                "description": "Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.",
+                "description": "Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs at least one narrowing field.",
                 "format": "date-time",
                 "type": "string"
+              },
+              "reader_id": {
+                "description": "Review only mail that this colleague's mailbox imported. Only for sources `verdict` and `reply`.",
+                "format": "uuid",
+                "type": "string",
+                "x-names-record": false
               },
               "source": {
                 "default": "task",
