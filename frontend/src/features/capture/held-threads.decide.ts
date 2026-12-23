@@ -69,6 +69,7 @@ export function useHeldDecision(): HeldDecide {
     threads: readonly Target[],
     share: boolean,
   ): Promise<ReadonlySet<string>> => {
+    if (threads.length === 0) return new Set<string>();
     let outcome: ThreadAudienceBatchOutcome;
     const order = nextDecision();
     const side = share ? "share" : "keep";
@@ -82,6 +83,10 @@ export function useHeldDecision(): HeldDecide {
       });
     } catch (caught) {
       setPending((now) => ({ ...now, [side]: now[side] - 1 }));
+      // Once the reader shared the threads again, an older keep is no loss.
+      if (!share && notSharedSince(order, threads).length === 0) {
+        return new Set<string>();
+      }
       setRefused(caught);
       if (!share) reportNotKept(caught, threads, order);
       return new Set<string>();
@@ -99,8 +104,7 @@ export function useHeldDecision(): HeldDecide {
     return keys;
   };
   // A refused keep from Undo leaves threads shared and off the list, so the
-  // reader gets the same press again, unless it can never succeed. Once they
-  // shared the threads again, the older keep is no loss to report.
+  // reader gets the same press again, unless it can never succeed.
   const reportNotKept = (
     caught: unknown,
     threads: readonly Target[],
@@ -109,7 +113,7 @@ export function useHeldDecision(): HeldDecide {
     const notSaved = t("heldThreads.notSaved");
     if (refusedForGood(caught)) {
       toast.show(notSaved, REFUSAL);
-    } else if (notSharedSince(order, threads).length > 0) {
+    } else {
       offerKeep(notSaved, threads, order, RETRY);
     }
   };
@@ -134,18 +138,14 @@ export function useHeldDecision(): HeldDecide {
       until: (withdraw) => whenAllSharedSince(order, threads, withdraw),
     });
   };
-  const run = async (rows: readonly HeldThread[], share: boolean) => {
-    if (rows.length === 0) {
-      return new Set<string>();
-    }
-    return send(
+  const run = (rows: readonly HeldThread[], share: boolean) =>
+    send(
       rows.map((row) => ({
         thread_key: row.thread_key,
         ...(row.on_behalf_of && { on_behalf_of: row.on_behalf_of.user_id }),
       })),
       share,
     );
-  };
   return {
     run,
     running: pending.share > 0 ? true : pending.keep > 0 ? false : null,

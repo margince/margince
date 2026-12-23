@@ -115,6 +115,7 @@ function renderDecision() {
     // The same decision, made on an email of the thread instead of in the list.
     decideOnEmail: (threadKey: string, share: boolean, onBehalfOf?: string) =>
       act(() => result.current.email.mutate({ threadKey, share, onBehalfOf })),
+    refused: () => result.current.list.error,
   };
 }
 
@@ -258,26 +259,27 @@ describe("an offer to keep a thread private, once it is shared again", () => {
     expect(retry).toBeInTheDocument();
   });
 
-  it("offers nothing when the older write fails last, and leaves another Undo", async () => {
-    const user = steppedClock();
-    const { decide, decideOnEmail } = renderDecision();
-    decide(["a"], true);
-    await answer(0, decided);
-    await user.click(await button(en["common.undo"]));
-    decide(["b"], true);
-    await answer(2, decided);
-    decideOnEmail("a", true);
-    await answer(3, decidedOne);
+  it.each([503, 403])(
+    "says nothing when the older write fails last with %i, and leaves another Undo",
+    async (status) => {
+      const user = steppedClock();
+      const { decide, decideOnEmail, refused } = renderDecision();
+      decide(["a"], true);
+      await answer(0, decided);
+      await user.click(await button(en["common.undo"]));
+      decide(["b"], true);
+      await answer(2, decided);
+      decideOnEmail("a", true);
+      await answer(3, decidedOne);
 
-    await answer(1, () => refusal(503));
-    expect(
-      screen.queryByRole("button", { name: en["common.retry"] }),
-    ).toBeNull();
-    await user.click(await button(en["common.undo"]));
-    await waitFor(() => expect(sent).toHaveLength(5));
-    expect(keptKeys(4)).toEqual(["b"]);
-    expect(screen.queryByText(en["heldThreads.notSaved"])).toBeNull();
-  });
+      await answer(1, () => refusal(status));
+      expect(refused()).toBeNull();
+      await user.click(await button(en["common.undo"]));
+      await waitFor(() => expect(sent).toHaveLength(5));
+      expect(keptKeys(4)).toEqual(["b"]);
+      expect(screen.queryByText(en["heldThreads.notSaved"])).toBeNull();
+    },
+  );
 
   // The two writes can land in either order, so the thread may be open now.
   it("offers Undo for a share that answers after a newer keep", async () => {
@@ -291,6 +293,21 @@ describe("an offer to keep a thread private, once it is shared again", () => {
     await user.click(await button(en["common.undo"]));
     await waitFor(() => expect(sent).toHaveLength(3));
     expect(keptKeys(2)).toEqual(["a"]);
+  });
+
+  it("offers Undo for a late share when a keep is newer than a second share", async () => {
+    const user = steppedClock();
+    const { decide, decideOnEmail } = renderDecision();
+    decide(["a"], true);
+    decideOnEmail("a", true);
+    await answer(1, decidedOne);
+    decideOnEmail("a", false);
+    await answer(2, decidedOne);
+
+    await answer(0, decided);
+    await user.click(await button(en["common.undo"]));
+    await waitFor(() => expect(sent).toHaveLength(4));
+    expect(keptKeys(3)).toEqual(["a"]);
   });
 
   it("still reports what an older share did not reach", async () => {
