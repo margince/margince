@@ -16,7 +16,7 @@ func TestNameCollisionIsNoise(t *testing.T) {
 		left, right []string
 		want        bool
 	}{
-		{"Operations", a, b, true},
+		{"Sales", a, b, true},
 		{" SALES ", a, a, true},
 		{"Lucy Vo", a, b, true},
 		{"Lucy Vo", a, a, false},
@@ -30,8 +30,8 @@ func TestNameCollisionIsNoise(t *testing.T) {
 }
 
 func TestRoleNameOnlyEvidence(t *testing.T) {
-	name := map[string]any{evidenceFieldKey: fieldFullName, evidenceLeftKey: "Operations", evidenceSignalKey: evidenceSignalCollide}
-	person := map[string]any{evidenceFieldKey: fieldFullName, evidenceLeftKey: "Lucy Vo", evidenceSignalKey: evidenceSignalCollide}
+	name := map[string]any{evidenceFieldKey: fieldFullName, evidenceLeftKey: "Sales", evidenceSignalKey: evidenceSignalCollide}
+	contact := map[string]any{evidenceFieldKey: fieldFullName, evidenceLeftKey: "Lucy Vo", evidenceSignalKey: evidenceSignalCollide}
 	oneSided := map[string]any{evidenceFieldKey: fieldChannelIdentity, evidenceSignalKey: evidenceSignalOneSided}
 	phone := map[string]any{evidenceFieldKey: fieldPhone, evidenceSignalKey: evidenceSignalCollide}
 	for _, tc := range []struct {
@@ -41,7 +41,7 @@ func TestRoleNameOnlyEvidence(t *testing.T) {
 		{[]map[string]any{name}, true},
 		{[]map[string]any{name, oneSided}, true},
 		{[]map[string]any{name, phone}, false},
-		{[]map[string]any{person}, false},
+		{[]map[string]any{contact}, false},
 		{[]map[string]any{oneSided}, false},
 		{nil, false},
 	} {
