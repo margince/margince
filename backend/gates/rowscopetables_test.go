@@ -374,7 +374,8 @@ const (
 	// still fails. It may only fall. Raised by 1 for spokenBuyerContactSQL, the buyer lookup of a call request.
 	// Raised by 5 for Home's reads: HomeSourcesTx, HomeWithheldSourcesTx and the three statements of queueQualifyingEvents.
 	// Raised by 5 for carryMissingLinksTx, which copies a calendar copy's record links onto its booking.
-	modulesTierUnscopedCeiling = 186
+	// Raised by 1 for phoneHolders, which lists who holds one number for the duplicate pass.
+	modulesTierUnscopedCeiling = 187
 )
 
 // modulesTierUnscopedReads names, per function, what bounds a module read that
@@ -490,6 +491,7 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 	"internal/modules/contacts:retractUnsupportedPhones":            "reads contact ids to lock and audit unsupported signature numbers; its caller requires the system actor and the repair returns a count",
 	"internal/modules/contacts:subdomainClaimants":                  "the dedupe ladder's subdomain rival, unscoped like nameDomainClaimant; the ladder scores every company and the id becomes a review row",
 	"internal/modules/contacts:switchboardNumbers":                  "counts the companies stating each number, to tell a switchboard from a shared line; it returns a flag per number, never a company id",
+	"internal/modules/contacts:phoneHolders":                        "the duplicate pass runs on the system principal and lists who holds one number, to tell a company line from a private one. Only ids and addresses go to isCompanyLine, which decides whether to file a pair, and no caller is shown them",
 	"internal/modules/contacts:takeBackSignatureFieldsTx":           "the misattribution repair's ordered locks on the contacts its rows name; the ids are locked, never served, under RetractSignatureFieldsByIDTx's terms",
 	"internal/modules/contacts:workedFromContact":                   "lead writers that keep one live lead per contact must see the link whether or not the caller may open the contact; every lead read withholds it through withholdUnreadableSourceContacts",
 
