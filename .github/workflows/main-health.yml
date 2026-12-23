@@ -272,8 +272,14 @@ jobs:
   # It needs the SPA lane for the same fail-fast reason ci.yml gives: there is no
   # point driving Playwright through a tree that does not typecheck or build.
   uat:
-    name: uat (main)
+    name: uat (main) (${{ matrix.shard }}/3)
     timeout-minutes: 20
+    # Split as ci.yml splits it: whole, the suite outruns this budget on a slow
+    # runner, and a cancelled lane says nothing about main.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     needs: [frontend]
     runs-on: ubuntu-latest
     permissions:
@@ -306,7 +312,7 @@ jobs:
       - name: Install the Playwright Chromium browser
         uses: ./.github/actions/install-playwright-chromium
       - name: Screen-acceptance UAT (build → preview → AC + axe)
-        run: make frontend-e2e
+        run: make frontend-e2e E2E_ARGS=--shard=${{ matrix.shard }}/3
 
   # main's SonarCloud analysis, published from here.
   #
