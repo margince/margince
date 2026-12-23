@@ -230,3 +230,16 @@ func employeeSQL(predicate string) string {
 // activity is linked to them, or they are on it.
 const employeeReachedSQL = `(EXISTS (SELECT 1 FROM activity_link el WHERE el.activity_id = a.id AND el.contact_id = emp.contact_id)
 		    OR EXISTS (SELECT 1 FROM activity_participant ep WHERE ep.activity_id = a.id AND ep.contact_id = emp.contact_id))`
+
+// QueueLastTouches fills out when the caller closes the page batch.
+func QueueLastTouches(ctx context.Context, batch *pgx.Batch, want []ids.CompanyID, now time.Time, out map[ids.CompanyID]LastTouch) error {
+	query, args, err := lastTouchQuery(ctx, want, now, AssembleOptions{})
+	if err != nil {
+		return err
+	}
+	batch.Queue(query, args...).Query(func(rows pgx.Rows) error {
+		_, err := scanLastTouches(rows, out)
+		return err
+	})
+	return nil
+}

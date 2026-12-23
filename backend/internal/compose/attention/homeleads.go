@@ -25,13 +25,13 @@ import (
 
 // HomeLeadSource reads the leads Home lists for the reader.
 type HomeLeadSource interface {
-	HomeLeads(ctx context.Context) ([]contacts.HomeLead, error)
+	HomeLeads(ctx context.Context, page *contacts.LeadCardWindow) ([]contacts.HomeLead, error)
 }
 
 var errHomeLeadsUnbound = errors.New("attention: the lead source of Home is not bound")
 
 // readHomeLeads asks the lead source, as a lane the page can lose.
-func (s *Service) readHomeLeads(ctx context.Context, shown []ids.UUID) ([]contacts.HomeLead, error) {
+func (s *Service) readHomeLeads(ctx context.Context, page *contacts.LeadCardWindow) ([]contacts.HomeLead, error) {
 	if s.homeLeads == nil {
 		return nil, errHomeLeadsUnbound
 	}
@@ -39,10 +39,10 @@ func (s *Service) readHomeLeads(ctx context.Context, shown []ids.UUID) ([]contac
 	var leads []contacts.HomeLead
 	err := s.degradable(ctx, "home_leads", laneBudget, func(ctx context.Context) error {
 		var err error
-		leads, err = s.homeLeads.HomeLeads(ctx)
+		leads, err = s.homeLeads.HomeLeads(ctx, page)
 		return err
 	})
-	return withoutShownContacts(leads, shown), err
+	return withoutShownContacts(leads, page.ShownContacts), err
 }
 
 // withoutShownContacts leaves out the leads whose address belongs to a contact
@@ -396,7 +396,7 @@ func homeLeadFold(folded []homeLeadEntry, loc *time.Location) *crmcontracts.Home
 		return nil
 	}
 	out := &crmcontracts.HomeLeadsFolded{Count: len(folded)}
-	const limit = 50
+	const limit = contacts.QuietCardLimit
 	entries := make([]crmcontracts.HomeQuietLead, 0, min(len(folded), limit))
 	for _, entry := range folded {
 		lead := entry.lead

@@ -661,12 +661,13 @@ The 48 tables owned by `compose`, as the migrations build them. [Back to the ent
 
 ## home_day_version
 
-4 columns · primary key `(seller_id, backend)` · referenced by 0 foreign keys
+5 columns · primary key `(seller_id, backend)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `backend` | `integer` | yes |  |
 | `bumped_at` | `timestamp with time zone`, default `now()` | yes |  |
+| `last_writer` | `xid8` |  |  |
 | `seller_id` | `uuid` | yes | Points at `app_user.id`. |
 | `version` | `bigint`, default `1` | yes | Optimistic-concurrency counter. Every write bumps it, so an update built on a stale read is refused instead of overwriting. |
 
