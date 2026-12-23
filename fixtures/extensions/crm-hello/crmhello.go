@@ -60,6 +60,14 @@ func New() extension.Extension {
 		Panels: []extension.Panel{
 			{Slot: extension.SlotDealPanel, Export: "DealHello", Object: "ext_crm_hello_ping"},
 		},
+		// One section on Home, gated like the panel, so the composed Home path has a declarer.
+		Home: &extension.Home{Changes: []extension.HomeChange{{
+			Action: extension.HomeAdd,
+			After:  extension.HomeSectionWorkQueue,
+			Export: "HomeHello",
+			Object: "ext_crm_hello_ping",
+			Reason: "Shows the smoke fixture's greeting on Home.",
+		}}},
 		Instrumentation: &extension.Instrumentation{Start: startInstrumentation, Browser: "instrument", Edge: instrumentationEdge()},
 		Migrations:      migrations,
 		Reach:           []reach.Table{note},
