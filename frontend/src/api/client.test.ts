@@ -3,6 +3,7 @@
 
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { RequestTimeoutError } from "../lib/connectivity";
 import { problemCode } from "../lib/problem";
 import {
   ABSENT_PREFERENCE,
@@ -10,7 +11,6 @@ import {
   CACHE_ANSWER_GRACE_MS,
   MODEL_ROUTE_TIMEOUT_MS,
   REQUEST_TIMEOUT_MS,
-  RequestTimeoutError,
 } from "./client";
 import { modelCallsInFlight } from "./model-inflight";
 

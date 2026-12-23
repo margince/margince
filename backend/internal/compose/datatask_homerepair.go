@@ -96,6 +96,9 @@ func applyHomeRepairItem(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, sto
 	if expected.Source == repairSourceDeal {
 		return applyHomeRepairDeal(ctx, tx, pool, expected, activation, runID)
 	}
+	if expected.Source == repairSourceLabel {
+		return applyHomeRepairLabel(ctx, tx, expected, activation, runID)
+	}
 	if expected.Source == repairSourceSuggestion {
 		return applyHomeRepairSuggestion(ctx, tx, expected, activation, runID)
 	}

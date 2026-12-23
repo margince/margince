@@ -3001,6 +3001,7 @@ export const en = {
   "history.field.provider_claims_received": "Provider claims received",
   "history.field.reachability": "Reachable",
   "history.field.readiness": "Ready for the meeting",
+  "history.field.capture_label": "Attention label",
   "history.field.reply_verdict": "Reply result",
   "history.field.reply_verdict_by": "Reply result by",
   "history.field.research_claims_accepted": "Research claims accepted",
@@ -23098,6 +23099,9 @@ export const en = {
   "sched.skew":
     "The message was already sent, deleted or moved. Reload the list.",
   "sched.writeFailed": "Change not saved",
+  "sched.writeUnconfirmed": "Change not confirmed",
+  "sched.writeUnconfirmedHow":
+    "Find the message in the list and check its time before you try again.",
   "sched.reload": "Reload",
   "sched.view": "Show",
   "sched.view.upcoming": "Upcoming",
@@ -23126,6 +23130,9 @@ export const en = {
   "sched.week.last": "Last week",
   "sched.week.of": "Week of {date}",
   "sched.moved": "Message moved to {when}",
+  "sched.moveNotMoved": "Message not moved. Try again.",
+  "sched.moveNotConfirmed":
+    "New time not confirmed. Check the time shown here before you try again.",
   "sched.undo": "Undo",
   "sched.moveFor": "Reschedule: {subject}",
   "sched.bulkMoveFor_one": "Reschedule {count} message",
@@ -23136,6 +23143,8 @@ export const en = {
   "sched.bulkMoved_other": "{count} messages moved to {when}",
   "sched.bulkNotMoved_one": "{count} message not moved",
   "sched.bulkNotMoved_other": "{count} messages not moved",
+  "sched.bulkNotConfirmed_one": "{count} message not confirmed",
+  "sched.bulkNotConfirmed_other": "{count} messages not confirmed",
   "sched.bulkMovedBack_one": "{count} message moved back",
   "sched.bulkMovedBack_other": "{count} messages moved back",
   "sched.bulkNotMovedBack_one": "{count} message not moved back",

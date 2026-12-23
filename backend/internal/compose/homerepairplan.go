@@ -35,6 +35,7 @@ const (
 	repairSourceVerdict    = "verdict"
 	repairSourceReply      = "reply"
 	repairSourceDeal       = "deal"
+	repairSourceLabel      = "label"
 	repairSourceSettlement = "settlement"
 	repairCurrentWork      = "current_work"
 	repairRecordID         = "record_id"
@@ -165,15 +166,17 @@ func validateHomeRepairTx(ctx context.Context, tx pgx.Tx, review datatask.Review
 }
 
 func validateHomeRepairItemTx(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef, review datatask.ReviewRequest) error {
-	if expected.Source == repairSourceVerdict || expected.Source == repairSourceReply || expected.Source == repairSourceDeal {
+	if expected.Source == repairSourceVerdict || expected.Source == repairSourceReply || expected.Source == repairSourceLabel || expected.Source == repairSourceDeal {
 		if !review.Trusted {
 			return apperrors.ErrPermissionDenied
 		}
-		if expected.Source == repairSourceDeal {
+		switch expected.Source {
+		case repairSourceDeal:
 			return validateHomeRepairDealTx(ctx, tx, expected)
-		}
-		if expected.Source == repairSourceReply {
+		case repairSourceReply:
 			return validateHomeRepairReplyTx(ctx, tx, expected)
+		case repairSourceLabel:
+			return validateHomeRepairLabelTx(ctx, tx, expected)
 		}
 		return validateHomeRepairVerdictTx(ctx, tx, expected)
 	}

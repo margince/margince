@@ -227,15 +227,15 @@ paths:
               properties:
                 limit: {type: integer, minimum: 1, maximum: 1000}
                 after: {type: string, format: uuid}
-                source: {type: string, enum: [task, approval, suggestion, verdict, reply, deal, settlement], default: task}
+                source: {type: string, enum: [task, approval, suggestion, verdict, reply, label, deal, settlement], default: task}
                 activity_ids:
                   type: array
                   minItems: 1
                   maxItems: 25
-                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply` and `deal`.
+                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply`, `label` and `deal`.
                   items: {type: string, format: uuid}
-                occurred_from: {type: string, format: date-time, description: "Review only mail that occurred at or after this time. Only for sources `verdict`, `reply` and `deal`."}
-                occurred_to: {type: string, format: date-time, description: "Review only mail that occurred before this time. Only for sources `verdict`, `reply` and `deal`. Sources `reply` and `deal` need one of the three bounds."}
+                occurred_from: {type: string, format: date-time, description: "Review only mail that occurred at or after this time. Only for sources `verdict`, `reply`, `label` and `deal`."}
+                occurred_to: {type: string, format: date-time, description: "Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds."}
       responses:
         '200':
           description: Exact reviewed identities, dispositions and rule version. Use the last identity to read the next page.
@@ -50454,7 +50454,7 @@ components:
           type: [string, 'null']
           maxLength: 120
           description: >-
-            The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name` (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
+            The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
         timezone:
           type: string
           description: >-
@@ -53204,11 +53204,13 @@ components:
       required: [id, version, action, reason]
       properties:
         id: {type: string, format: uuid}
-        source: {type: string, enum: [task, approval, suggestion, verdict, reply, deal, settlement]}
+        source: {type: string, enum: [task, approval, suggestion, verdict, reply, label, deal, settlement]}
         before_verdict: {type: string, enum: [asks_us, informs_us]}
         before_reply: {type: string, description: The reply result stored before review. Set only for source `reply`.}
         after_verdict: {type: string, enum: [asks_us, informs_us]}
         after_reply: {type: string, description: The reply result the review would store. Set only for source `reply`.}
+        before_label: {type: string, description: The attention label stored before review. Set only for source `label`.}
+        after_label: {type: string, description: The attention label the review would store. Set only for source `label`.}
         snapshot: {type: string, minLength: 64, maxLength: 64}
         plan: {type: string, maxLength: 16384, description: "The reviewed deal changes, kept by the review. Send it back unchanged on activation. Set only for source `deal`."}
         corrections:

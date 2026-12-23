@@ -275,6 +275,7 @@ export function HomeRepairControls({
     suggestion: mayRetireSuggestions,
     verdict: mayReclassify,
     reply: mayReclassify,
+    label: mayReclassify,
     settlement: mayReclassify,
     deal: mayReclassify,
   }[source];
@@ -428,6 +429,7 @@ function permissionLabel(source: string, normalizing = false): MessageKey {
   if (
     source === "verdict" ||
     source === "reply" ||
+    source === "label" ||
     source === "settlement" ||
     source === "deal"
   )

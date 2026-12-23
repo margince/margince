@@ -3026,6 +3026,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.provider_claims_received": "Thông tin đã nhận từ nhà cung cấp",
   "history.field.reachability": "Liên lạc được",
   "history.field.readiness": "Sẵn sàng cho cuộc họp",
+  "history.field.capture_label": "Nhãn chú ý",
   "history.field.reply_verdict": "Kết quả thư trả lời",
   "history.field.reply_verdict_by": "Nguồn kết quả thư trả lời",
   "history.field.research_claims_accepted": "Thông tin tìm hiểu đã chấp nhận",
@@ -10576,7 +10577,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Hiển thị với các thành viên khác trên hồ sơ bạn chỉnh sửa, danh sách chọn và nhật ký hoạt động.",
   "settings.greetingName": "Tên gọi",
   "settings.greetingNameHelp":
-    "Tên dùng để xưng hô với bạn trong các bản nháp và lời chào. Nếu để trống, hệ thống sẽ lấy từ đầu tiên của tên hiển thị.",
+    "Tên dùng để xưng hô với bạn trong các bản nháp và lời chào. Nếu để trống, tên gọi sẽ là tên của bạn, hoặc từ cuối cùng nếu tên hiển thị bắt đầu bằng họ tiếng Việt.",
   "settings.installApp": "Ứng dụng Margince",
   "settings.installAppHelp":
     "Thêm Margince vào thiết bị này thành ứng dụng có cửa sổ và biểu tượng riêng.",
@@ -22815,6 +22816,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.skew":
     "Tin nh\u1eafn \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi, x\u00f3a ho\u1eb7c \u0111\u1ed5i gi\u1edd. T\u1ea3i l\u1ea1i danh s\u00e1ch.",
   "sched.writeFailed": "Không thể lưu thay đổi",
+  "sched.writeUnconfirmed": "Không thể xác nhận thay đổi",
+  "sched.writeUnconfirmedHow":
+    "Tìm tin nhắn trong danh sách và kiểm tra giờ gửi trước khi thử lại.",
   "sched.reload": "Tải lại",
   "sched.view": "Hiển thị",
   "sched.view.upcoming": "S\u1eafp g\u1eedi",
@@ -22844,6 +22848,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.week.last": "Tuần trước",
   "sched.week.of": "Tuần từ {date}",
   "sched.moved": "Đã đổi tin nhắn sang {when}",
+  "sched.moveNotMoved": "Không thể đổi giờ tin nhắn. Thử lại.",
+  "sched.moveNotConfirmed":
+    "Không thể xác nhận giờ mới. Kiểm tra giờ hiển thị ở đây trước khi thử lại.",
   "sched.undo": "Hoàn tác",
   "sched.moveFor": "Đổi giờ gửi: {subject}",
   "sched.bulkMoveFor_one": "Đổi giờ gửi {count} tin nhắn",
@@ -22854,6 +22861,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.bulkMoved_other": "Đã đổi {count} tin nhắn sang {when}",
   "sched.bulkNotMoved_one": "Không thể đổi giờ {count} tin nhắn",
   "sched.bulkNotMoved_other": "Không thể đổi giờ {count} tin nhắn",
+  "sched.bulkNotConfirmed_one": "Không thể xác nhận {count} tin nhắn",
+  "sched.bulkNotConfirmed_other": "Không thể xác nhận {count} tin nhắn",
   "sched.bulkMovedBack_one": "Đã đổi lại giờ cũ cho {count} tin nhắn",
   "sched.bulkMovedBack_other": "Đã đổi lại giờ cũ cho {count} tin nhắn",
   "sched.bulkNotMovedBack_one": "Không thể đổi lại giờ cũ cho {count} tin nhắn",

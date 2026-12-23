@@ -28535,10 +28535,11 @@ export interface paths {
          * @description Always the CALLER's own, never anybody else's: there is no id to pass.
          *
          *     A greeting opens with one name, and the display name does not always say
-         *     which ("Dr. Sofia Meier"). This is the word a colleague's greeting uses
+         *     which ("Maria Sofia Meier"). This is the word a colleague's greeting uses
          *     instead. Empty or null clears it, and the greeting falls back to the
-         *     given name of the display name: the last word after a Vietnamese family
-         *     name ("Nguyễn Thị Lan" is greeted as "Lan"), else the first word.
+         *     given name of the display name, titles skipped: the last word after a
+         *     Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), else the
+         *     first word.
          *
          *     The first sign-in through a login provider fills it from the provider's
          *     given name, but only while it is empty, so a value saved here is never
@@ -56399,7 +56400,7 @@ export interface components {
             display_name: string;
             /** @description Where the client fetches this seat's profile picture, absent when the seat has none and the client draws initials. The URL changes whenever the picture does. */
             avatar_url?: string;
-            /** @description The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name` (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster. */
+            /** @description The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster. */
             greeting_name?: string | null;
             /** @description The IANA zone this user's own times are shown in. Absent when no zone is stored; UTC is a zone somebody can pick, so absent is not UTC. */
             timezone?: string;
@@ -58835,7 +58836,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "deal" | "settlement";
+            source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "label" | "deal" | "settlement";
             /** @enum {string} */
             before_verdict?: "asks_us" | "informs_us";
             /** @description The reply result stored before review. Set only for source `reply`. */
@@ -58844,6 +58845,10 @@ export interface components {
             after_verdict?: "asks_us" | "informs_us";
             /** @description The reply result the review would store. Set only for source `reply`. */
             after_reply?: string;
+            /** @description The attention label stored before review. Set only for source `label`. */
+            before_label?: string;
+            /** @description The attention label the review would store. Set only for source `label`. */
+            after_label?: string;
             snapshot?: string;
             /** @description The reviewed deal changes, kept by the review. Send it back unchanged on activation. Set only for source `deal`. */
             plan?: string;
@@ -72942,17 +72947,17 @@ export interface operations {
                      * @default task
                      * @enum {string}
                      */
-                    source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "deal" | "settlement";
-                    /** @description Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply` and `deal`. */
+                    source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "label" | "deal" | "settlement";
+                    /** @description Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply`, `label` and `deal`. */
                     activity_ids?: string[];
                     /**
                      * Format: date-time
-                     * @description Review only mail that occurred at or after this time. Only for sources `verdict`, `reply` and `deal`.
+                     * @description Review only mail that occurred at or after this time. Only for sources `verdict`, `reply`, `label` and `deal`.
                      */
                     occurred_from?: string;
                     /**
                      * Format: date-time
-                     * @description Review only mail that occurred before this time. Only for sources `verdict`, `reply` and `deal`. Sources `reply` and `deal` need one of the three bounds.
+                     * @description Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds.
                      */
                     occurred_to?: string;
                 };

@@ -3132,6 +3132,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.provider_claims_received": "Erhaltene Anbieterangaben",
   "history.field.reachability": "Erreichbar",
   "history.field.readiness": "Bereit für den Termin",
+  "history.field.capture_label": "Aufmerksamkeitslabel",
   "history.field.reply_verdict": "Ergebnis der Antwort",
   "history.field.reply_verdict_by": "Ergebnis der Antwort von",
   "history.field.research_claims_accepted": "Übernommene Rechercheangaben",
@@ -23450,6 +23451,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.skew":
     "Die Nachricht wurde bereits gesendet, gelöscht oder verschoben. Lade die Liste neu.",
   "sched.writeFailed": "Änderung nicht gespeichert",
+  "sched.writeUnconfirmed": "Änderung nicht bestätigt",
+  "sched.writeUnconfirmedHow":
+    "Suche die Nachricht in der Liste und prüfe ihre Zeit, bevor du es erneut versuchst.",
   "sched.reload": "Neu laden",
   "sched.view": "Ansicht",
   "sched.view.upcoming": "Anstehend",
@@ -23478,6 +23482,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.week.last": "Letzte Woche",
   "sched.week.of": "Woche vom {date}",
   "sched.moved": "Nachricht auf {when} verschoben",
+  "sched.moveNotMoved": "Nachricht nicht verschoben. Bitte versuche es erneut.",
+  "sched.moveNotConfirmed":
+    "Neue Zeit nicht bestätigt. Prüfe die hier angezeigte Zeit, bevor du es erneut versuchst.",
   "sched.undo": "Rückgängig",
   "sched.moveFor": "Neu planen: {subject}",
   "sched.bulkMoveFor_one": "{count} Nachricht neu planen",
@@ -23488,6 +23495,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.bulkMoved_other": "{count} Nachrichten auf {when} verschoben",
   "sched.bulkNotMoved_one": "{count} Nachricht nicht verschoben",
   "sched.bulkNotMoved_other": "{count} Nachrichten nicht verschoben",
+  "sched.bulkNotConfirmed_one": "{count} Nachricht nicht bestätigt",
+  "sched.bulkNotConfirmed_other": "{count} Nachrichten nicht bestätigt",
   "sched.bulkMovedBack_one": "{count} Nachricht zurückverschoben",
   "sched.bulkMovedBack_other": "{count} Nachrichten zurückverschoben",
   "sched.bulkNotMovedBack_one": "{count} Nachricht nicht zurückverschoben",

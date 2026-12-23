@@ -138,7 +138,7 @@ func (s *Service) sinceLastVisit(ctx context.Context, tx pgx.Tx, companyID ids.C
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos, sincePos := arg(companyID), arg(since)
-	activityScope, err := auth.ActivityDiscoverClause(ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityDiscoverClause(ctx, tx, companyID, arg)
 	if err != nil {
 		return out, err
 	}

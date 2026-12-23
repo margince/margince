@@ -25,6 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -137,7 +138,14 @@ func openCompanyClaims(
 	employed := func(arg func(any) int) (string, error) {
 		return employedAtAccount(ctx, fmt.Sprintf("$%d", arg(companyID)), arg)
 	}
-	out, admitted, err := rankedClaims(ctx, tx, employed, limit, asOf, side)
+	sources, err := companyClaimSources(ctx, tx, companyID)
+	if err != nil {
+		return nil, false, err
+	}
+	if sources != nil && len(sources) == 0 {
+		return nil, true, nil
+	}
+	out, admitted, err := rankedClaims(ctx, tx, employed, sources, limit, asOf, side)
 	if err != nil {
 		return nil, false, err
 	}
@@ -152,12 +160,51 @@ func openCompanyClaims(
 	return out, admitted >= total, nil
 }
 
+type companyClaimKey struct{ company ids.UUID }
+
+// The completeness count includes hidden claims. Only an empty unscoped
+// set lets both sides and the health count skip their reads.
+func companyClaimReach(companyArg string) string {
+	return ` FROM conversation_claim c
+		  JOIN activity a ON a.id = c.source_activity_id AND a.archived_at IS NULL
+		  JOIN contact pr ON pr.id = c.contact_id AND pr.archived_at IS NULL
+		 WHERE EXISTS (
+		         SELECT 1 FROM relationship r
+		          WHERE r.contact_id = pr.id AND r.kind = 'employment'
+		            AND r.company_id = ` + companyArg + `
+		            AND ` + employment.IsCurrentSQL("r.ended_at") + ` AND r.archived_at IS NULL)`
+}
+
+func companyClaimSources(ctx context.Context, tx pgx.Tx, company ids.UUID) ([]ids.UUID, error) {
+	if err := auth.EdgeReadAdmitted(ctx); err != nil {
+		return nil, err
+	}
+	if !snapshotreads.Active(ctx, tx) {
+		return nil, nil
+	}
+	return snapshotreads.Read(ctx, tx, companyClaimKey{company}, func() ([]ids.UUID, error) {
+		args := []any{company}
+		return auth.BoundedActivityIDs(ctx, tx, "SELECT a.id"+companyClaimReach(fmt.Sprintf("$%d", len(args))), args)
+	})
+}
+
+func claimSourceScope(ctx context.Context, tx pgx.Tx, sources []ids.UUID, arg func(any) int) (string, error) {
+	if sources == nil {
+		return claimContentClause(ctx, arg)
+	}
+	source, err := auth.ActivityContentForIDs(ctx, tx, "a", sources, arg)
+	if err != nil {
+		return "", err
+	}
+	return claimEvidence(ctx, source, arg)
+}
+
 // rankedClaims reads the open claims `belongs` admits, as the caller may see
 // them, and how many it admitted. `belongs` is a compile-time clause over the
 // claim `c` and its contact `pr`.
 func rankedClaims(
 	ctx context.Context, tx pgx.Tx, belongs func(arg func(any) int) (string, error),
-	limit int, asOf time.Time, side func(time.Time, func(any) int) string,
+	sources []ids.UUID, limit int, asOf time.Time, side func(time.Time, func(any) int) string,
 ) ([]CompanyCommitment, int, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return nil, 0, err
@@ -168,7 +215,7 @@ func rankedClaims(
 	if err != nil {
 		return nil, 0, err
 	}
-	activityScope, err := claimContentClause(ctx, arg)
+	activityScope, err := claimSourceScope(ctx, tx, sources, arg)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -255,19 +302,9 @@ func rankedClaims(
 // what the card has to admit to avoid claiming an account is clear.
 func countCompanyCommitments(ctx context.Context, tx pgx.Tx, companyID ids.UUID, asOf time.Time, side func(time.Time, func(any) int) string) (int, error) {
 	var total int
-	args := []any{companyID}
+	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	query := `
-		SELECT count(*)
-		  FROM conversation_claim c
-		  JOIN activity a ON a.id = c.source_activity_id AND a.archived_at IS NULL
-		  JOIN contact pr ON pr.id = c.contact_id AND pr.archived_at IS NULL
-		 WHERE ` + side(asOf, arg) + `
-		   AND EXISTS (
-		         SELECT 1 FROM relationship r
-		          WHERE r.contact_id = pr.id AND r.kind = 'employment'
-		            AND r.company_id = $1
-		            AND ` + employment.IsCurrentSQL("r.ended_at") + ` AND r.archived_at IS NULL)`
+	query := "SELECT count(*)" + companyClaimReach(fmt.Sprintf("$%d", arg(companyID))) + " AND (" + side(asOf, arg) + ")"
 	err := tx.QueryRow(ctx, query, args...).Scan(&total)
 	if err != nil {
 		return 0, fmt.Errorf("count the account's open commitments: %w", err)
@@ -388,7 +425,20 @@ func (s *Store) CountAccountCommitments(ctx context.Context, tx pgx.Tx, companyI
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(companyID)
-	activityScope, err := claimContentClause(ctx, arg)
+	// The employment edge decides which commitments are this account's, so it
+	// is read under relationship.read like the sibling reads above.
+	employed, err := employedAtAccount(ctx, fmt.Sprintf("$%d", companyPos), arg)
+	if err != nil {
+		return 0, false, err
+	}
+	sources, err := companyClaimSources(ctx, tx, companyID)
+	if err != nil {
+		return 0, false, err
+	}
+	if sources != nil && len(sources) == 0 {
+		return 0, true, nil
+	}
+	activityScope, err := claimSourceScope(ctx, tx, sources, arg)
 	if err != nil {
 		return 0, false, err
 	}
@@ -401,12 +451,6 @@ func (s *Store) CountAccountCommitments(ctx context.Context, tx pgx.Tx, companyI
 	}
 	if contactScope == "" {
 		contactScope = sqlAlwaysVisible
-	}
-	// The employment edge decides which commitments are this account's, so it
-	// is read under relationship.read like the sibling reads above.
-	employed, err := employedAtAccount(ctx, fmt.Sprintf("$%d", companyPos), arg)
-	if err != nil {
-		return 0, false, err
 	}
 	var total int
 	query := fmt.Sprintf(`
