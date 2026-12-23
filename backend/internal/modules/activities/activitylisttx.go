@@ -30,6 +30,15 @@ func ListActivitiesTx(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) ([
 	if in.WithOutsideParty || in.AwaitingOutcomeAsOf != nil {
 		in.outsideParty = outsidePartyClause(ctx, tx)
 	}
+	if in.waitingAccess, err = waitingAccess(ctx, tx, in); err != nil {
+		return nil, storekit.Page{}, err
+	}
+	if !in.IncludeArchived && in.CollapseSeatCopies && in.EntityType != nil && *in.EntityType == "company" && in.EntityID != nil && in.WithoutCopiesOf == nil {
+		in.companyAccess, err = companyActivityAccess(ctx, tx, *in.EntityID)
+		if err != nil {
+			return nil, storekit.Page{}, err
+		}
+	}
 	limit := storekit.ClampLimit(in.Limit)
 	scan := func(query timelinePage, sorted *storekit.ListSort, row pgx.CollectableRow) (pagedRow, error) {
 		var copies SeatCopies

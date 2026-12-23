@@ -37,7 +37,7 @@ func (s *Store) OpenTheirCommitmentsForDeal(
 	}
 	asOf := s.clock()
 	filed := func(arg func(any) int) (string, error) { return dealFiledSQL(arg(dealID)), nil }
-	out, admitted, err := rankedClaims(ctx, tx, filed, limit, asOf, theirPromiseOpen)
+	out, admitted, err := rankedClaims(ctx, tx, filed, nil, limit, asOf, theirPromiseOpen)
 	if err != nil {
 		return nil, false, err
 	}

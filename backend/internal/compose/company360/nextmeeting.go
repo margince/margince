@@ -33,7 +33,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/platform/auth"
+
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
@@ -60,7 +60,7 @@ func nextMeetingSection(
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(companyID)
 	nowPos := arg(now)
-	activityScope, err := auth.ActivityContentClause(ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityContentClause(ctx, tx, companyID, arg)
 	if err != nil {
 		return nil, err
 	}

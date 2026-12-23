@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -154,6 +155,11 @@ func (s *Service) assembleAdmitted(ctx context.Context, companyID ids.CompanyID,
 	// One repeatable-read snapshot, so every section reads the same state.
 	err = database.WithSnapshot(ctx, s.pool, func(ctx context.Context) error {
 		return database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
+			ctx, release, err := snapshotreads.OpenChecked(ctx, tx)
+			if err != nil {
+				return err
+			}
+			defer release()
 			company, err := s.contacts.GetCompanyTx(ctx, tx, companyID, storekit.LiveOnly, active)
 			if err != nil {
 				return err

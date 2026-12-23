@@ -109,7 +109,13 @@ func listActivitiesFilter(ctx context.Context, in ListActivitiesInput) (
 	// A waiting read lists only ids its waiting set content-gated already, so a
 	// gate here would be a second copy for Postgres to plan.
 	scope, impliedByWaiting := "", in.WaitingReplyAsOf != nil
-	if !impliedByWaiting && !in.gatedApart {
+	if in.companyAccess != nil {
+		set := in.companyAccess.shown
+		if contentGated {
+			set = in.companyAccess.readable
+		}
+		scope = activityMember("a", set, arg)
+	} else if !impliedByWaiting && !in.gatedApart {
 		if scope, err = gate(ctx, "a", arg); err != nil {
 			return nil, "", nil, nil, err
 		}
@@ -120,7 +126,9 @@ func listActivitiesFilter(ctx context.Context, in ListActivitiesInput) (
 	// The content gate holds the audience arm, so every row it lets through
 	// has its content available. A second copy would only cost planning.
 	content = sqlTrue
-	if !contentGated && !in.gatedApart {
+	if !contentGated && in.companyAccess != nil {
+		content = activityMember("a", in.companyAccess.readable, arg)
+	} else if !contentGated && !in.gatedApart {
 		if content, err = auth.ActivityAudienceArm(ctx, "a", arg); err != nil {
 			return nil, "", nil, nil, err
 		}

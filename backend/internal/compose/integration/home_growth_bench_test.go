@@ -195,7 +195,7 @@ func measureGrowthWarm(t *testing.T, e *apptest.AppEnv, reads []growthRead, dela
 			samples[i] = append(samples[i], timeGrowthRead(t, warm, read, meter))
 		}
 	}
-	held, largest, measured := growthConnectionMemory(t, e, warm)
+	held, largest, measured := growthConnectionMemory(t, e, warm, true)
 	if measured {
 		other.ConnectionMemory[years] = held
 	}
@@ -222,53 +222,6 @@ func timeGrowthRead(t *testing.T, env *apptest.AppEnv, read growthRead, meter *t
 		t.Fatalf("%s answered %d: %s", read.Name, status, clipBody(body))
 	}
 	return growthSample{Elapsed: elapsed, Server: meter.ServerTime() - server, Trips: meter.Trips.Load() - trips}
-}
-
-// The definer reads only its caller's backend in the throwaway bench database.
-// RssAnon includes memory the allocator retains after planning.
-const growthMemoryReader = `CREATE OR REPLACE FUNCTION public.bench_growth_backend_memory()
-      RETURNS TABLE (total bigint, private bigint, largest text)
-      LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog
-      AS $$ SELECT sum(total_bytes)::bigint,
-                   (substring(pg_read_file('/proc/self/status', true) FROM 'RssAnon:\s*(\d+) kB'))::bigint * 1024,
-                   (SELECT string_agg(name || '=' || (bytes >> 20) || 'MB', ' ' ORDER BY bytes DESC)
-                      FROM (SELECT name, sum(total_bytes)::bigint AS bytes FROM pg_backend_memory_contexts
-                             GROUP BY name ORDER BY bytes DESC LIMIT 3) top)
-              FROM pg_backend_memory_contexts $$`
-
-// Memory peaks are independent across connections; the largest context kinds
-// belong to the connection with the highest context total.
-func growthConnectionMemory(t *testing.T, e, env *apptest.AppEnv) (growthMemory, string, bool) {
-	t.Helper()
-	ctx := context.Background()
-	if _, err := e.Owner.Exec(ctx, growthMemoryReader); err != nil {
-		t.Fatalf("installing the bench's memory reader: %v", err)
-	}
-	idle := env.Pool.AcquireAllIdle(ctx)
-	defer func() {
-		for _, conn := range idle {
-			conn.Release()
-		}
-	}()
-	var most growthMemory
-	var largest string
-	for _, conn := range idle {
-		var held int64
-		var private *int64
-		var kinds string
-		if err := conn.QueryRow(ctx, `SELECT total, private, largest FROM public.bench_growth_backend_memory()`,
-			pgx.QueryExecModeSimpleProtocol).Scan(&held, &private, &kinds); err != nil {
-			t.Fatalf("reading backend memory (owner needs pg_read_server_files or superuser rights): %v", err)
-		}
-		if held > most.Contexts {
-			most.Contexts, largest = held, kinds
-		}
-		if private == nil || *private <= 0 {
-			t.Fatal("reading backend RssAnon requires Postgres on Linux and an owner with pg_read_server_files or superuser rights")
-		}
-		most.Private = max(most.Private, *private)
-	}
-	return most, largest, len(idle) > 0
 }
 
 func logGrowthStep(t *testing.T, name string, step growthStep) {
