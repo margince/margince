@@ -13,6 +13,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
@@ -56,9 +57,12 @@ func (in Input) roster() roster {
 	}
 	names = roster{map[string]bool{}, map[string]int{}}
 	add := func(name string) {
-		if name = fold(name); name != "" && !names.full[name] {
-			names.full[name] = true
-			first, _, _ := strings.Cut(name, " ")
+		full, first := foldedName(name)
+		if full == "" || names.full[full] {
+			return
+		}
+		names.full[full] = true
+		if first != "" {
 			names.first[first]++
 		}
 	}
@@ -74,6 +78,22 @@ func (in Input) roster() roster {
 }
 
 func fold(name string) string { return strings.ToLower(strings.Join(strings.Fields(name), " ")) }
+
+// foldedName is a colleague's name without its titles, and the first name in
+// it. A surname that is the whole name after a title keeps the title and gives
+// no first name: "winter" by itself may be the season. The titles go before
+// the fold, because "C." is an initial and "c." part of a degree.
+func foldedName(name string) (full, first string) {
+	_, first, last := draftfloor.SplitName(name)
+	switch {
+	case first != "":
+		return fold(first + " " + last), fold(first)
+	case last != "":
+		return fold(name), ""
+	default:
+		return "", ""
+	}
+}
 
 // RosterDigest identifies the complete roster a review was checked against, so
 // a renamed colleague makes the next review run again.
@@ -92,7 +112,7 @@ func (names roster) otherMemberNamed(why string, f Fact) bool {
 	if f.Kind != taskKind || len(names.full) == 0 {
 		return false
 	}
-	holder := fold(strings.TrimPrefix(f.Owner, "colleague "))
+	holder, _ := foldedName(strings.TrimPrefix(f.Owner, "colleague "))
 	grounded := evidenceText(f)
 	lower := strings.ToLower(why)
 	for name := range names.full {

@@ -38,3 +38,34 @@ func TestJoinedNamesDoNotEstablishAnotherOwner(t *testing.T) {
 		t.Fatal("name boundaries changed after a partial match")
 	}
 }
+
+func TestATitleIsNoPartOfAColleaguesName(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		owner, why string
+		members    []string
+		replaced   bool
+	}{
+		{"me", "Ask for it today; Sofia has the slot.", []string{"Dr. Sofia Meier"}, true},
+		{"me", "Sofia Meier owns this quote.", []string{"Dr. Sofia Meier"}, true},
+		{"me", "Dr. Sofia Meier owns this quote.", []string{"Dr. Sofia Meier"}, true},
+		{"me", "C. Weber owns this quote.", []string{"Dr. C. Weber"}, true},
+		{"me", "Send the quote that Mrs Weiss asked for.", []string{"Mrs Sofia Meier"}, false},
+		{"me", "Ask for it today; Sofia has the slot.", []string{"Dr. Sofia Meier", "Sofia Berg"}, false},
+		{"me", "Dr. Winter owns this quote.", []string{"Dr. Winter"}, true},
+		{"me", "Send the quote before the Winter break.", []string{"Dr. Winter"}, false},
+		{"me", "Send the quote that Dr. Weiss asked for.", []string{"Dr."}, false},
+		{"colleague Dr. Sofia Meier", "Ask for it today; Sofia has the slot.", []string{"Dr. Sofia Meier"}, false},
+		{"colleague Dr. Sofia Meier", "Sofia Meier has the slot.", []string{"Dr. Sofia Meier"}, false},
+	} {
+		task := Fact{ID: "task", Kind: "task", Owner: tc.owner, Obligation: true, Summary: "Send the confirmation"}
+		got, err := taskReview(t, Input{Members: tc.members, Facts: []Fact{task}}).Accept(taskAnswer(tc.why))
+		want := tc.why
+		if tc.replaced {
+			want = task.Summary
+		}
+		if err != nil || len(got.Decisions) != 1 || got.Decisions[0].Why != want {
+			t.Errorf("%q held by %q beside %q: want %q, got %+v, %v", tc.why, tc.owner, tc.members, want, got.Decisions, err)
+		}
+	}
+}

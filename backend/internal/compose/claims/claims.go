@@ -326,7 +326,7 @@ func KeepBrief(sentences []Sentence, known map[Evidence]string, bounds BriefBoun
 // writerSubjects is, per shipped language, every subject that makes a
 // recommendation the writer's or the reader's own promise. Vietnamese anh, chị,
 // em and mình are absent: each also addresses the reader as "you".
-// Apart from compose's writerSubjectWords and selfWords: these match an opening phrase, while those scan every word and selfWords holds objects.
+// Apart from promisenames.writerSubjectWords and selfWords: these match an opening phrase, while those scan every word and selfWords holds objects.
 var writerSubjects = map[textlang.Lang]languageSubjects{
 	textlang.English: {
 		singular: []string{"i", "i'll", "i'm", "i've", "i'd"},
