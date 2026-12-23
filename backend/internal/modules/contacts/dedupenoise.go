@@ -3,17 +3,16 @@
 
 package contacts
 
-// Pairs the review queue must not hold: a name that labels a shared role
-// mailbox, or a name between two different mail domains, is no evidence of one
-// contact, and a score of 0 with a name as the only line has nothing left to
-// say. A shared company line is no match between the colleagues who answer it.
+// Pairs the review queue must not hold. A role label is no evidence of one
+// contact. Neither is a name between two different mail domains.
+// A score of 0 with only a name has nothing left to say.
 
 import "slices"
 
 // roleNameKeys are folded names of shared role mailboxes. Two contacts named
 // "Operations" at two companies are two mailboxes, not one contact.
 var roleNameKeys = []string{
-	"accounting", "accounts", "admin", "administration", "billing", "contact", "finance", "hello", "help", "hr",
+	"accounts", "admin", "administration", "billing", "contact", "finance", "hello", "help", "hr",
 	"info", "inquiries", "office", "operations", "orders", "procurement", "purchasing", "reception", "sales",
 	"service", "support", "team",
 }

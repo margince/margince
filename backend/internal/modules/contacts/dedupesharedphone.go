@@ -72,20 +72,20 @@ func collideEvidenceSQL(fields ...string) string {
 	ELSE false END`
 }
 
-// isCompanyLine reports whether phone is a company's main line for the pair:
-// three or more live contacts hold it on one mail domain, and both of the pair
-// are among them. That is a switchboard, not a sign the colleagues are one contact.
+// isCompanyLine reports whether phone is a company's main line for the pair.
+// Three or more live contacts hold it on one mail domain, both of the pair among them.
+// That is a switchboard, not a sign the colleagues are one contact.
 func isCompanyLine(ctx context.Context, tx pgx.Tx, phone string, left, right ids.UUID) (bool, error) {
 	var line bool
 	err := tx.QueryRow(ctx, `SELECT EXISTS (
 		SELECT 1 FROM contact_phone p
 		JOIN contact c ON c.id = p.contact_id AND c.archived_at IS NULL
 		JOIN contact_email e ON e.contact_id = p.contact_id AND e.archived_at IS NULL
-		WHERE p.phone = @phone AND p.archived_at IS NULL
+		WHERE p.phone = @number AND p.archived_at IS NULL
 		GROUP BY lower(split_part(e.email, '@', 2))
 		HAVING count(DISTINCT p.contact_id) >= @holders
 		   AND bool_or(p.contact_id = @left) AND bool_or(p.contact_id = @right))`,
-		pgx.StrictNamedArgs{"phone": phone, "holders": companyLinePhoneHolders, "left": left, "right": right}).Scan(&line)
+		pgx.StrictNamedArgs{"number": phone, "holders": companyLinePhoneHolders, "left": left, "right": right}).Scan(&line)
 	if err != nil {
 		return false, fmt.Errorf("contacts: checking whether the shared number is a company line: %w", err)
 	}
