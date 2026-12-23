@@ -295,12 +295,7 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 		where = append(where, storekit.SQLf(leadStatusColumn+" = $%d", arg(*in.Status)))
 	}
 	if in.OrOfferedToOwner && in.OwnerID != nil {
-		reader := storekit.SQLf("$%d", arg(*in.OwnerID))
-		offered := auth.OfferedWebsiteLeadSQL(leadEntity, reader)
-		if policy.backup == in.OwnerID.String() {
-			offered += " OR " + auth.WaitingForBackupSQL(leadEntity)
-		}
-		where = append(where, "(lead.owner_id = "+reader+" OR "+offered+")")
+		where = append(where, ownedOrOfferedSQL(*in.OwnerID, policy, arg))
 	}
 	if in.UnplannedWebsiteReply {
 		work, err := leadTaskWorkSQL(ctx, arg)
@@ -354,6 +349,17 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 		where = append(where, readable+" IS NOT NULL")
 	}
 	return where, nil
+}
+
+// ownedOrOfferedSQL keeps the reader's own leads and the ones they may hand on.
+// Those are offered to their team, or wait for them as the backup.
+func ownedOrOfferedSQL(owner ids.UserID, policy leadSLAPolicy, arg func(any) int) string {
+	reader := storekit.SQLf("$%d", arg(owner))
+	offered := auth.OfferedWebsiteLeadSQL(leadEntity, reader)
+	if policy.backup == owner.String() {
+		offered += " OR " + auth.WaitingForBackupSQL(leadEntity)
+	}
+	return "(lead.owner_id = " + reader + " OR " + offered + ")"
 }
 
 // attachLeadRows is what a page of leads owes each row beyond its own columns:

@@ -6,6 +6,7 @@
 package webforms
 
 import (
+	"encoding/json"
 	"net/http"
 	"slices"
 	"strings"
@@ -16,12 +17,15 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/compose/webformlead"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
 const reminderZone = "Asia/Ho_Chi_Minh"
@@ -147,6 +151,23 @@ func (f reminderFixture) answer(t *testing.T, lead string) {
 	}
 }
 
+// merge folds one lead into another, as settling a duplicate does.
+func (f reminderFixture) merge(t *testing.T, from, into string) {
+	t.Helper()
+	source, err := ids.Parse(from)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, err := ids.Parse(into)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := contacts.NewStore(f.admin.DB()).MergeLead(principal.SystemActing(t.Context(), "system:test-merge"),
+		ids.From[ids.LeadKind](source), ids.From[ids.LeadKind](target)); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func (f reminderFixture) tasksOn(t *testing.T, lead string) int {
 	t.Helper()
 	var tasks int
@@ -268,8 +289,8 @@ func TestALeadGivenBackBeforeItsReminderRemindsTheTeam(t *testing.T) {
 	}
 }
 
-// A backup who takes the lead has nobody to hand it to, and one given back is
-// offered to the team again without a second reminder.
+// A backup who takes the lead has nobody to hand it to. A lead given back is
+// offered to the team again, without a second reminder.
 func TestAReminderFollowsALeadThatIsKeptAndGivenBack(t *testing.T) {
 	t.Parallel()
 	f := setupReminder(t)
@@ -307,6 +328,187 @@ func TestAReminderForgetsTheLeadWithItsReadersAccess(t *testing.T) {
 	}
 	if line := reminderOf(t, f.mia); line.Subject != "A lead you can no longer see" || line.Body != nil || line.Target != nil || assignable(line) {
 		t.Fatalf("a reader who lost access still reads %+v", line)
+	}
+}
+
+// Who has the lead now stays readable, since it is why the line changed. The
+// visitor's name goes, in the reminder as in the announcement.
+func TestATakenLeadForgetsTheVisitorWithItsReadersAccess(t *testing.T) {
+	t.Parallel()
+	f := setupReminder(t)
+	arrived := fridayAfternoon(t)
+	lead := f.arrivedAt(t, "taken@visitor.example", arrived)
+	if late := f.scan(t, arrived.AddDate(0, 0, 4)); late != 1 {
+		t.Fatalf("%d leads late, want one", late)
+	}
+	_, version, _ := f.lead(t, "taken@visitor.example")
+	if status := assign(t, f.mia, lead, version, f.ritaID); status != http.StatusOK {
+		t.Fatalf("assign: %d", status)
+	}
+	f.deliver(t, "lead.updated", lead)
+	lines := func() []crmcontracts.NotificationItem {
+		return append(bellOf(t, f.mia, notices.KindLeadSLA), bellOf(t, f.mia, notices.KindWebsiteLead)...)
+	}
+	for _, line := range lines() {
+		if line.Subject != "Rita has this lead now: Vera Visitor" {
+			t.Fatalf("while the lead is open to Mia she reads %q", line.Subject)
+		}
+	}
+	if _, err := f.admin.Owner.Exec(t.Context(), `UPDATE role SET permissions = jsonb_set(permissions, '{objects,lead,read}', 'false') WHERE key = 'rep'`); err != nil {
+		t.Fatal(err)
+	}
+	hidden := lines()
+	if len(hidden) != 2 {
+		t.Fatalf("%d lines after Mia lost access, want the reminder and the announcement", len(hidden))
+	}
+	for _, line := range hidden {
+		if said, err := json.Marshal(line); err != nil || line.Subject != "Rita has this lead now" || strings.Contains(string(said), "Vera") || strings.Contains(string(said), "visitor.example") {
+			t.Errorf("a reader who lost access still reads %s (%v)", said, err)
+		}
+	}
+}
+
+// The lead is merged away between the check and the reminder. Whoever answers
+// for the lead that is left hears of it, once.
+func TestALeadMergedBeforeItsReminderRemindsOfTheOneLeft(t *testing.T) {
+	t.Parallel()
+	f := setupReminder(t)
+	arrived := fridayAfternoon(t)
+	due := time.Date(2026, 1, 12, 12, 30, 0, 0, arrived.Location())
+	merged := f.arrivedAt(t, "merged@visitor.example", arrived)
+	left := f.arrivedAt(t, "left@visitor.example", due)
+	late := f.scanBefore(t, due.Add(time.Minute), func() { f.merge(t, merged, left) })
+	if late != 1 {
+		t.Fatalf("%d leads late, want one", late)
+	}
+	want := []string{
+		"Mia unread: Vera Visitor is waiting for a first reply | The first reply was due on 2026-01-12. Nobody has this lead yet.",
+		"Tom unread: Vera Visitor is waiting for a first reply | The first reply was due on 2026-01-12. Nobody has this lead yet, and you are the backup.",
+	}
+	f.wantReminders(t, want...)
+	if line := reminderOf(t, f.mia); line.Target == nil || line.Target.Id.String() != left {
+		t.Errorf("the reminder opens %+v, want the lead that is left", line.Target)
+	}
+	f.deliver(t, "lead.merged", merged)
+	if late := f.scan(t, due.AddDate(0, 1, 0)); late != 0 {
+		t.Fatalf("the lead that is left reminds %d more times", late)
+	}
+	f.wantReminders(t, want...)
+}
+
+// Both leads are late, and they become one before either reminder is out.
+func TestTwoLateLeadsMergedBeforeTheirRemindersRemindOnce(t *testing.T) {
+	t.Parallel()
+	f := setupReminder(t)
+	arrived := fridayAfternoon(t)
+	merged := f.arrivedAt(t, "first@visitor.example", arrived)
+	left := f.arrivedAt(t, "second@visitor.example", arrived.Add(time.Minute))
+	if late := f.scanBefore(t, arrived.AddDate(0, 0, 4), func() { f.merge(t, merged, left) }); late != 2 {
+		t.Fatalf("%d leads late, want both", late)
+	}
+	for _, seat := range []*apptest.AppEnv{f.mia, f.tom} {
+		reminderOf(t, seat)
+	}
+}
+
+// A reply after the deadline still beats the reminder. The mark that the reply
+// was late stays.
+func TestALateReplyBeforeTheReminderRemindsNobody(t *testing.T) {
+	t.Parallel()
+	for name, when := range map[string]string{"before the check": "scan", "before the reminder": "delivery"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			f := setupReminder(t)
+			arrived := fridayAfternoon(t)
+			lead := f.arrivedAt(t, "late@visitor.example", arrived)
+			replied, now := arrived.AddDate(0, 0, 3).Add(time.Hour), arrived.AddDate(0, 0, 4)
+			_, version, _ := f.lead(t, "late@visitor.example")
+			if status := assign(t, f.mia, lead, version, f.ritaID); status != http.StatusOK {
+				t.Fatalf("assign: %d", status)
+			}
+			if when == "scan" {
+				f.called(t, lead, replied)
+			}
+			mailed := f.mails(t)
+			late := f.scanBefore(t, now, func() {
+				if when == "delivery" {
+					f.called(t, lead, replied)
+				}
+			})
+			if late != 1 {
+				t.Fatalf("%d leads marked late, want the one answered after its deadline", late)
+			}
+			f.wantReminders(t)
+			if tasks, mails := f.tasksOn(t, lead), f.mails(t)-mailed; tasks != 0 || mails != 0 {
+				t.Errorf("%d tasks and %d mails about an answered lead", tasks, mails)
+			}
+		})
+	}
+}
+
+// The mail is written as the lead stands when it leaves.
+func TestTheBackupsMailStaysBackOnceTheLeadIsInHand(t *testing.T) {
+	t.Parallel()
+	f := setupReminder(t)
+	arrived := fridayAfternoon(t)
+	due := time.Date(2026, 1, 12, 12, 30, 0, 0, arrived.Location())
+	lead := f.arrivedAt(t, "backup@visitor.example", arrived)
+	_, version, _ := f.lead(t, "backup@visitor.example")
+	if status := assign(t, f.mia, lead, version, f.ritaID); status != http.StatusOK {
+		t.Fatalf("assign: %d", status)
+	}
+	standing := func(id, status string) {
+		if _, err := f.admin.Owner.Exec(t.Context(), `UPDATE app_user SET status = $2 WHERE id = $1`, id, status); err != nil {
+			t.Fatal(err)
+		}
+	}
+	standing(f.ritaID, "suspended")
+	if late := f.scan(t, due.Add(time.Minute)); late != 1 {
+		t.Fatalf("%d leads late, want one", late)
+	}
+	f.wantReminders(t, "Tom unread: Vera Visitor is waiting for a first reply | The first reply was due on 2026-01-12. Its owner can no longer answer it, and you are the backup.")
+	f.wantMail(t, "its owner has left", true)
+	standing(f.ritaID, "active")
+	f.wantMail(t, "its owner is back", false)
+	standing(f.ritaID, "suspended")
+	f.called(t, lead, due.Add(time.Hour))
+	f.wantMail(t, "it is answered", false)
+}
+
+// wantMail asks whether the one reminder's mail would leave now.
+func (f reminderFixture) wantMail(t *testing.T, when string, want bool) {
+	t.Helper()
+	var recipient, target ids.UUID
+	var text systemtext.Message
+	if err := f.admin.Owner.QueryRow(t.Context(), `SELECT recipient_user_id, target_id, system_text FROM notice WHERE kind = $1 AND retracted_at IS NULL`, notices.KindLeadSLA).Scan(&recipient, &target, &text); err != nil {
+		t.Fatal(err)
+	}
+	attempt := notices.EmailAttempt{Recipient: ids.From[ids.UserKind](recipient), Notice: notices.Notice{
+		Kind: notices.KindLeadSLA, Target: notices.Target{Type: "lead", ID: target}, SystemText: &text,
+	}}
+	_, stands, failure := webformlead.OverdueMail(principal.SystemActing(t.Context(), "system:test-mail"), f.admin.DB(), attempt, "https://crm.example", mailcopy.For("en"), func(at time.Time) time.Time { return at })
+	if failure != "" || stands != want {
+		t.Fatalf("when %s the mail leaves: %v (%s), want %v", when, stands, failure, want)
+	}
+}
+
+// Only colleagues who may claim the lead count, as only they are told of it.
+func TestBusinessHoursLeaveOutATeamMemberWhoMayNotClaim(t *testing.T) {
+	t.Parallel()
+	f := setupReminder(t)
+	_, early := f.joinAs(t, "early@claims.example", "Early", "read_only")
+	if _, err := f.admin.Owner.Exec(t.Context(), `UPDATE app_user SET seat_type = 'full', timezone = $2, work_start_minute = 300, work_end_minute = 1200, work_days = '{1,2,3,4,5,6,7}' WHERE id = $1`, early, reminderZone); err != nil {
+		t.Fatal(err)
+	}
+	arrived := fridayAfternoon(t)
+	due := time.Date(2026, 1, 12, 12, 30, 0, 0, arrived.Location())
+	lead := f.arrivedAt(t, "hours@visitor.example", arrived)
+	if late := f.scan(t, due.Add(-time.Minute)); late != 0 {
+		t.Fatalf("%d leads late by the hours of a colleague who may not claim them", late)
+	}
+	var row crmcontracts.Lead
+	if status := f.mia.Call(t, "GET", "/v1/leads/"+lead, nil, nil, &row); status != http.StatusOK || row.SlaDeadlineAt == nil || !row.SlaDeadlineAt.Equal(due) {
+		t.Fatalf("the lead is due %v (%d), want %s", row.SlaDeadlineAt, status, due)
 	}
 }
 

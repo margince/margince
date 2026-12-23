@@ -21,6 +21,7 @@ import (
 // record now, and a lead they may no longer see.
 const (
 	WebsiteLeadTakenWords   = "form.lead_taken"
+	websiteLeadTakenByWords = "form.lead_taken_by"
 	websiteLeadHiddenWords  = "form.lead_hidden"
 	leadReminderHiddenWords = "notice.lead_sla.hidden"
 )
@@ -126,25 +127,22 @@ func waitingFor(ctx context.Context, tx pgx.Tx, table string, records []ids.UUID
 }
 
 // withholdVisitor leaves a line that opens nothing and repeats nothing the
-// visitor sent. A line that says who has the record keeps its headline, which
-// is why its reader lost sight of the record.
+// visitor sent. A line that says who has the record still says that, since it is
+// why its reader lost sight of the record. It names the colleague alone.
 func (n *Notice) withholdVisitor(ctx context.Context) error {
-	n.Target, n.Body, n.withheld = Target{}, "", true
-	if n.SystemText != nil && n.SystemText.Subject != nil && n.SystemText.Subject.Code == WebsiteLeadTakenWords {
-		n.SystemText.Body = nil
-	} else {
-		words := websiteLeadHiddenWords
-		if n.Kind == KindLeadSLA {
-			words = leadReminderHiddenWords
-		}
-		hidden := systemtext.Sentence(words)
-		subject, err := hidden.Render(textlang.English)
-		if err != nil {
-			return fmt.Errorf("notices: wording a lead its reader may no longer see: %w", err)
-		}
-		n.Subject = subject
-		n.SystemText = systemtext.ForWrite(ctx, &systemtext.Message{Version: 1, Subject: hidden}, subject, "")
+	hidden := systemtext.Sentence(websiteLeadHiddenWords)
+	if n.Kind == KindLeadSLA {
+		hidden = systemtext.Sentence(leadReminderHiddenWords)
 	}
+	if n.SystemText != nil && n.SystemText.Subject != nil && n.SystemText.Subject.Code == WebsiteLeadTakenWords && len(n.SystemText.Subject.Args) > 0 {
+		hidden = systemtext.Sentence(websiteLeadTakenByWords, n.SystemText.Subject.Args[0])
+	}
+	subject, err := hidden.Render(textlang.English)
+	if err != nil {
+		return fmt.Errorf("notices: wording a lead its reader may no longer see: %w", err)
+	}
+	n.Target, n.Body, n.withheld, n.Subject = Target{}, "", true, subject
+	n.SystemText = systemtext.ForWrite(ctx, &systemtext.Message{Version: 1, Subject: hidden}, subject, "")
 	n.SystemDisplay = noticeSystemDisplay(ctx, n.SystemText, n.Subject, n.Body)
 	return nil
 }

@@ -115,22 +115,23 @@ func (w leadSLAEscalation) Apply(ctx context.Context, ev workflow.Event, eff wor
 		DueAt:        &due,
 		SourceSystem: &sourceSystem,
 		SourceID:     &sourceID,
-		Links:        []activities.ActivityLinkInput{{EntityType: entityLead, EntityID: ev.Entity.ID}},
 		Source:       provenance.RecordSourceAutomation,
 		// Work the product files about the lead, not a touch of it: a human
 		// origin would make the breach read as the lead's latest activity.
 		Origin: activities.OriginSystemRemediation,
 	}
-	late := webformlead.Overdue{Lead: ev.Entity.ID, Key: leadSLATaskSource + ":" + sourceID, Deadline: payload.Deadline, Now: due}
+	stem := leadSLATaskSource + ":" + ev.Entity.ID.String() + ":"
+	breach := webformlead.Overdue{Lead: ev.Entity.ID, Key: leadSLATaskSource + ":" + sourceID, Stem: stem, Deadline: payload.Deadline, Now: due}
 	// One transaction, because the task and the reminders are one escalation.
 	// The engine claims its run before Apply, so nothing redelivers a half that
 	// fails. A re-drive is safe: both halves carry the breach's natural key, so a
 	// second run over the same breach adds nothing.
 	if err := database.WithWriteTx(ctx, w.db.Pool(), func(bound context.Context) error {
-		owner, open, err := w.announce.Owner(bound, late)
-		if err != nil || !open {
+		late, owner, waits, err := w.announce.Waiting(bound, breach)
+		if err != nil || !waits {
 			return err
 		}
+		in.Links = []activities.ActivityLinkInput{{EntityType: entityLead, EntityID: late.Lead}}
 		return w.escalate(bound, late, payload, in, owner)
 	}); err != nil {
 		return workflow.RunResult{}, fmt.Errorf("lead sla escalation: %w", err)

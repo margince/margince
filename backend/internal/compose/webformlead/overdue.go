@@ -35,27 +35,40 @@ const (
 // Overdue is a lead whose first reply is late.
 type Overdue struct {
 	Lead ids.UUID
-	// Key names the reminder, so a second delivery adds nothing.
-	Key           string
+	// Key names the reminder, so a second delivery adds nothing. It begins with
+	// Stem, which every reminder of the lead that the scan found shares.
+	Key, Stem     string
 	Deadline, Now time.Time
 }
 
 func (o Overdue) target() notices.Target { return notices.Target{Type: leadType, ID: o.Lead} }
 
-// Owner is who has the lead now. False means the lead is closed. It takes the
-// lock under which a change of owner words the reminders, so one of the two
-// always sees what the other did.
-func (a *Announcer) Owner(ctx context.Context, late Overdue) (owner *ids.UUID, open bool, err error) {
-	if err := a.db.Tx(ctx, func(tx pgx.Tx) error {
-		return storekit.LockWriteIdentity(ctx, tx, notices.KindWebsiteLead, late.Lead.String())
-	}); err != nil {
-		return nil, false, err
+// Waiting is the lead as it stands now, and who has it. False means nobody has to
+// be reminded: the lead is closed or answered, or it was merged with one whose
+// reminder is out. It takes the lock under which a change of owner words the
+// reminders, so one of the two always sees what the other did.
+func (a *Announcer) Waiting(ctx context.Context, late Overdue) (now Overdue, owner *ids.UUID, waits bool, err error) {
+	err = a.db.Tx(ctx, func(tx pgx.Tx) error {
+		held, owes, err := contacts.HoldLateLead(ctx, tx, ids.From[ids.LeadKind](late.Lead), time.Now())
+		if err != nil || !owes {
+			return err
+		}
+		late.Lead = held.UUID
+		if err := storekit.LockWriteIdentity(ctx, tx, notices.KindWebsiteLead, held.String()); err != nil {
+			return err
+		}
+		lines, err := notices.NewStore(a.db).LeadReminders(ctx, tx, late.target())
+		waits = !slices.ContainsFunc(lines, func(line notices.WebsiteLeadLine) bool { return !strings.HasPrefix(line.Key, late.Stem) })
+		return err
+	})
+	if err != nil || !waits {
+		return late, nil, false, err
 	}
 	owner, err = recordOwner(ctx, a.db, late.target())
 	if recordGone(err) {
-		return nil, false, nil
+		return late, nil, false, nil
 	}
-	return owner, err == nil, err
+	return late, owner, err == nil, err
 }
 
 // RemindTeam tells the team that hands out a lead nobody has, and the backup at
@@ -287,7 +300,13 @@ func OverdueMail(ctx context.Context, db *database.DB, attempt notices.EmailAtte
 	if err != nil {
 		return body, false, "the overdue lead could not be read"
 	}
-	if lead.FirstResponseAt != nil || !reminderStands(attempt, lead) {
+	if err := db.Tx(ctx, func(tx pgx.Tx) error {
+		stands, err = reminderStands(ctx, tx, attempt, lead)
+		return err
+	}); err != nil {
+		return body, false, "who answers for the overdue lead could not be read"
+	}
+	if !stands {
 		return body, false, ""
 	}
 	body.Paragraph(mailcopy.Snippet(attempt.Notice.InLanguage(textlang.Lang(words.Language)).Body, noticeMessageCharacters))
@@ -306,18 +325,44 @@ func OverdueMail(ctx context.Context, db *database.DB, attempt notices.EmailAtte
 	return body, true, ""
 }
 
-// reminderStands says the lead's owner is still the one the reminder was
-// written for.
-func reminderStands(attempt notices.EmailAttempt, lead crmcontracts.Lead) bool {
+// reminderStands says the lead still waits for its first reply, and for the
+// colleague the reminder was written for.
+func reminderStands(ctx context.Context, tx pgx.Tx, attempt notices.EmailAttempt, lead crmcontracts.Lead) (bool, error) {
+	waits, err := contacts.OwesFirstReply(ctx, tx, ids.From[ids.LeadKind](ids.UUID(lead.Id)), time.Now())
+	if err != nil || !waits {
+		return false, err
+	}
+	same, backup := writtenFor(attempt, lead)
+	if !same || !backup {
+		return same, nil
+	}
+	return standsForBackup(ctx, tx, lead, attempt.Recipient.UUID)
+}
+
+// writtenFor says the lead has an owner, or none, as when the reminder was
+// written, and whether its reader got it as the backup.
+func writtenFor(attempt notices.EmailAttempt, lead crmcontracts.Lead) (same, backup bool) {
 	why := ""
 	if text := attempt.Notice.SystemText; text != nil && text.Body != nil && len(text.Body.Following) > 0 {
 		why = text.Body.Following[0].Code
 	}
 	switch why {
 	case nobodyHasIt, nobodyHasItBackup:
-		return lead.OwnerId == nil
+		return lead.OwnerId == nil, why == nobodyHasItBackup
 	case ownerLeftBackup:
-		return lead.OwnerId != nil
+		return lead.OwnerId != nil, true
 	}
-	return lead.OwnerId != nil && ids.UUID(*lead.OwnerId) == attempt.Recipient.UUID
+	return lead.OwnerId != nil && ids.UUID(*lead.OwnerId) == attempt.Recipient.UUID, false
+}
+
+// standsForBackup says recipient is still the backup, and still needed: nobody
+// has the lead, or its owner has left.
+func standsForBackup(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, recipient ids.UUID) (bool, error) {
+	if lead.OwnerId != nil {
+		if answers, err := contacts.SeatAnswersBreach(ctx, tx, ids.UUID(*lead.OwnerId)); err != nil || answers {
+			return false, err
+		}
+	}
+	backup, named, err := contacts.IntakeSeat(ctx, tx)
+	return named && backup == recipient, err
 }

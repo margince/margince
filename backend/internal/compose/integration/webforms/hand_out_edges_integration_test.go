@@ -70,6 +70,7 @@ func TestHandingOutALeadWaitsForRolesBeforeItLocksARow(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			//craft:ignore swallowed-errors error-path safety net only: the Rollback below is asserted, after which this one is a designed no-op
 			defer func() { _ = change.Rollback(context.Background()) }()
 			if _, err := change.Exec(t.Context(), `SELECT pg_advisory_xact_lock(hashtext('margince:authz')::bigint)`); err != nil {
 				t.Fatal(err)

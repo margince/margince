@@ -66,7 +66,7 @@ func TestAReminderMailStandsForTheOwnerItWasWrittenFor(t *testing.T) {
 			if test.owner != nil {
 				lead.OwnerId = new(openapi_types.UUID(*test.owner))
 			}
-			if got := reminderStands(attempt, lead); got != test.want {
+			if got, _ := writtenFor(attempt, lead); got != test.want {
 				t.Fatalf("stands = %v, want %v", got, test.want)
 			}
 		})

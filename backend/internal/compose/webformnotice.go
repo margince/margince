@@ -16,7 +16,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // websiteAnnouncer binds the website post's notices to each colleague's own
@@ -40,7 +39,5 @@ func mayClaimLeadsTx(ctx context.Context, tx pgx.Tx, user ids.UUID) (bool, error
 	if err != nil || !live {
 		return false, err
 	}
-	seat := principal.WithActor(ctx, member)
-	return auth.Require(seat, "lead", principal.ActionUpdate) == nil &&
-		auth.Require(seat, "activity", principal.ActionRead) == nil, nil
+	return auth.MayClaimLeads(ctx, member), nil
 }

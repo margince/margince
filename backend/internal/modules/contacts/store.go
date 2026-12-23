@@ -191,11 +191,9 @@ func (s *Store) WithGeocodeEnqueue(enqueue GeocodeEnqueue) *Store {
 // SeatWorksLeads answers whether ANOTHER seat's grants admit opening and
 // changing a lead.
 //
-// Injected because the answer lives in identity's role tables and a module
-// never imports a sibling: compose binds it. Nil means no installation wired
-// it, and a caller treats that as "cannot confirm" rather than "yes" —
-// nominating a desk to receive records it may not open is the mistake this
-// exists to refuse.
+// Compose binds it, because the answer lives in identity's role tables. A
+// caller treats nil as "cannot confirm": a seat that may not open the records
+// must not be named to receive them.
 type SeatWorksLeads func(ctx context.Context, tx pgx.Tx, seat ids.UUID) (bool, error)
 
 // WithSeatWorksLeads wires the grant read the escalation-seat check makes.

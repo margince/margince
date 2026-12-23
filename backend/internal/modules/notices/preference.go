@@ -489,15 +489,3 @@ func effective(chosen map[string]string) []Preference {
 func preferenceImage(class string, delivery *string) map[string]any {
 	return map[string]any{class: delivery}
 }
-
-// ApprovalNoticeKey names one announcement of a pending decision across every
-// seat told about it. The writer, the retraction and the centre's routing all
-// read this one spelling.
-func ApprovalNoticeKey(approvalID ids.UUID) string { return noticekeys.Approval(approvalID) }
-
-func approvalOfNoticeKey(kind, noticeKey string) (ids.UUID, bool) {
-	if kind != KindApprovalPending {
-		return ids.Nil, false
-	}
-	return noticekeys.ParseApproval(noticeKey)
-}

@@ -146,11 +146,9 @@ const (
 	breachRecordedInWeekSQL   = `l.sla_breached_at < $%[2]d AND l.sla_breached_at >= COALESCE(l.routed_at, l.created_at) AND ` + NonImportedLeadSQL
 )
 
-// countWeekLeads counts how the week's inbound leads were answered.
-//
-// Dated by when the lead reached its first owner, or by its creation when nobody
-// routed it. Keying on routed_at alone would drop every unrouted lead from the
-// week, the ones most likely to have been missed.
+// countWeekLeads counts how the week's inbound leads were answered. Each is dated
+// by when it reached its first owner, or by its creation when nobody routed it.
+// Keying on routed_at alone would drop the unrouted leads, the likeliest missed.
 //
 // Answered and breached are read from the two stamps the SLA writer maintains,
 // never recomputed from a policy that may have changed since: a week is judged

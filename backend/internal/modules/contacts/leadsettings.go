@@ -304,8 +304,8 @@ func (e *EscalationSeatError) FieldFault() (field, code, message string) {
 //
 // Two questions. auth.EnsureAssignee answers whether a seat can be handed work
 // at all: active, not an agent, not a read seat. It says nothing about leads. A
-// reminder names a lead and asks its reader to hand it on, so a colleague who
-// cannot open and change leads could do nothing with it.
+// reminder asks its reader to hand a lead on. A colleague who cannot open and
+// change leads could do nothing with it.
 func (s *Store) ensureEscalationSeatWorksLeads(ctx context.Context, tx pgx.Tx, seat ids.UUID) error {
 	if err := auth.EnsureAssignee(ctx, tx, seat); err != nil {
 		if errors.As(err, new(*auth.AssigneeNotAllowedError)) {
@@ -314,10 +314,8 @@ func (s *Store) ensureEscalationSeatWorksLeads(ctx context.Context, tx pgx.Tx, s
 		return err
 	}
 	if s.seatWorksLeads == nil {
-		// Unwired: refuse rather than admit. A composition that cannot answer
-		// "may they work leads" has not established the seat is safe to
-		// nominate, and admitting on a missing answer is how a check becomes
-		// decoration.
+		// Unwired: refuse rather than admit. Nobody has established that this
+		// seat may work leads.
 		return &EscalationSeatError{}
 	}
 	works, err := s.seatWorksLeads(ctx, tx, seat)

@@ -43,27 +43,42 @@ func (h Hours) walk(at time.Time, d time.Duration, step int) (time.Time, error) 
 	over := step < 0 && !h.working(at)
 	for range h.daysFor(d) {
 		if h.WorksOn(day) {
-			from, to := dayStart(day, h.StartMinute), dayStart(day, h.EndMinute)
-			if step > 0 && at.After(from) {
-				from = at
-			}
-			if step < 0 && at.Before(to) {
-				to = at
-			}
+			from, to := h.dayLeft(day, at, step)
 			left := to.Sub(from)
-			switch {
-			case step > 0 && left > 0 && d <= left:
-				return from.Add(d).In(h.Location()), nil
-			case over && left > 0 && d <= left:
-				return to.Add(tick - d).In(h.Location()), nil
-			case step < 0 && !over && d < left:
-				return to.Add(-d).In(h.Location()), nil
+			if end, ok := usedUp(from, to, d, step, over); ok {
+				return end.In(h.Location()), nil
 			}
 			d -= max(left, 0)
 		}
 		day = time.Date(day.Year(), day.Month(), day.Day()+step, 12, 0, 0, 0, day.Location())
 	}
 	return time.Time{}, ErrNoWorkingDay
+}
+
+// dayLeft is the working part of day that lies after at, or before it when the
+// walk goes backwards. It is empty or negative when at is past all of it.
+func (h Hours) dayLeft(day, at time.Time, step int) (from, to time.Time) {
+	from, to = dayStart(day, h.StartMinute), dayStart(day, h.EndMinute)
+	if step > 0 && at.After(from) {
+		from = at
+	}
+	if step < 0 && at.Before(to) {
+		to = at
+	}
+	return from, to
+}
+
+// usedUp is where in from to to the span d ends, when it ends there at all.
+func usedUp(from, to time.Time, d time.Duration, step int, over bool) (time.Time, bool) {
+	left := to.Sub(from)
+	switch {
+	case step > 0:
+		return from.Add(d), left > 0 && d <= left
+	case over:
+		return to.Add(tick - d), left > 0 && d <= left
+	default:
+		return to.Add(-d), d < left
+	}
 }
 
 // daysFor bounds the walk: the weeks d fills, and two more for a part of a week

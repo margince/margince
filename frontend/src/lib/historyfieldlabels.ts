@@ -149,6 +149,7 @@ const STORED_COLUMN_LABELS = new Map<string, MessageKey>([
 // `kind`.
 const SYNTHETIC_AUDIT_FIELD_LABELS = new Map<string, MessageKey>([
   ["colleague_test_at", "lead.colleagueTest"],
+  ["created_at", "list.created"],
   ["source_changed", "history.field.chat_source_changed"],
   ["source_deleted", "history.field.chat_source_deleted"],
   ["kind", "history.field.kind"],

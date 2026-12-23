@@ -217,6 +217,58 @@ func BreachFoundLate(ctx context.Context, tx pgx.Tx, lead ids.LeadID, deadline t
 	return late, nil
 }
 
+// HoldLateLead finds the lead that a breach is about and keeps it as it is until
+// commit. A lead merged away since the scan is the one it was merged into. False
+// means nobody owes it a first reply any more.
+func HoldLateLead(ctx context.Context, tx pgx.Tx, lead ids.LeadID, now time.Time) (ids.LeadID, bool, error) {
+	if err := auth.Require(ctx, leadEntity, principal.ActionUpdate); err != nil {
+		return lead, false, err
+	}
+	// A merge that commits while this waits for the lock retires the lead it
+	// found. The survivor is one hop away, so a second look finds it.
+	for range 2 {
+		var into ids.LeadID
+		err := tx.QueryRow(ctx, `SELECT COALESCE(merged_into_id, id) FROM lead WHERE id = $1`, lead).Scan(&into)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return lead, false, nil
+		}
+		if err != nil {
+			return lead, false, fmt.Errorf("find the lead a breach is about: %w", err)
+		}
+		_, err = storekit.LockRow(ctx, tx, leadEntity, into.UUID, storekit.LiveOnly)
+		if errors.Is(err, apperrors.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return lead, false, err
+		}
+		if err := auth.EnsureWritableLive(ctx, tx, leadEntity, into.UUID); err != nil {
+			return lead, false, err
+		}
+		waits, err := OwesFirstReply(ctx, tx, into, now)
+		return into, waits, err
+	}
+	return lead, false, nil
+}
+
+// OwesFirstReply says a lead still waits for its first reply at now. It reads the
+// lead's activities too, because the stamp follows a reply by a moment.
+func OwesFirstReply(ctx context.Context, tx pgx.Tx, lead ids.LeadID, now time.Time) (bool, error) {
+	if err := auth.Require(ctx, leadEntity, principal.ActionRead); err != nil {
+		return false, err
+	}
+	var open bool
+	err := tx.QueryRow(ctx, `SELECT `+openUnansweredLead+` FROM lead WHERE id = $1`, lead).Scan(&open)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !open) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("read whether a lead waits for its first reply: %w", err)
+	}
+	answered, err := answeredBy(ctx, tx, lead, now)
+	return answered == nil, err
+}
+
 func (b SLABreach) ownerAnswers(ctx context.Context, tx pgx.Tx) (bool, error) {
 	if b.OwnerID == nil {
 		return false, nil

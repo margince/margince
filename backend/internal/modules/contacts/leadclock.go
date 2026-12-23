@@ -9,6 +9,8 @@ package contacts
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -134,9 +136,9 @@ func loadLeadSLAPolicy(ctx context.Context, tx pgx.Tx, cfg *config.Config) (lead
 	return policy, err
 }
 
-// loadLeadWorkingHours reads the hours of every colleague who can be handed a
-// lead, so one lead list needs one read. A lead with nobody behind it, or only
-// colleagues who have left, goes by the backup's hours.
+// loadLeadWorkingHours reads the hours of every colleague who may claim a lead,
+// so one lead list needs one read. A lead with none of them behind it goes by
+// the backup's hours.
 func loadLeadWorkingHours(ctx context.Context, tx pgx.Tx, backup string) (*leadWorkingHours, error) {
 	var installation string
 	if err := tx.QueryRow(ctx, "SELECT "+occurredday.InstallationZoneSQL).Scan(&installation); err != nil {
@@ -176,5 +178,10 @@ func loadLeadWorkingHours(ctx context.Context, tx pgx.Tx, backup string) (*leadW
 			out.standard = hours
 		}
 	}
+	claimants, err := auth.LeadClaimants(ctx, tx, slices.Collect(maps.Keys(out.of)))
+	if err != nil {
+		return nil, err
+	}
+	maps.DeleteFunc(out.of, func(id ids.UUID, _ workweek.Hours) bool { return !slices.Contains(claimants, id) })
 	return out, nil
 }

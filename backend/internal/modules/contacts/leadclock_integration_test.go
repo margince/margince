@@ -35,7 +35,7 @@ func (e *promoteConsentEnv) worksFrom(t *testing.T, seat ids.UUID, zone string, 
 }
 
 // The row, the filter, the queue and the reminder each judge the deadline, one
-// in Go and three in SQL, so each instant asks all of them.
+// in Go and three in SQL. So each instant asks all of them.
 func (e *promoteConsentEnv) requireLeadStands(t *testing.T, lead ids.LeadID, now time.Time, want crmcontracts.LeadSlaState, due time.Time) {
 	t.Helper()
 	ctx := withPinnedSLANow(e.ctx, now)
@@ -177,5 +177,45 @@ func TestAMergedLeadIsNotRemindedOfTwice(t *testing.T) {
 	}
 	if e.breachStampOf(t, survivor) == nil {
 		t.Error("the survivor does not read as late")
+	}
+}
+
+// The lead that is left was made later, and the visitor first wrote to the other
+// one. Its arrival and its first reply come along.
+func TestAMergedLeadKeepsItsArrivalAndFirstReply(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	e.enableFirstResponseSLA(t)
+	nine := clocktest.Now(t).UTC().Truncate(time.Hour).AddDate(0, 0, -2)
+	ten := nine.Add(time.Hour)
+	for name, test := range map[string]struct {
+		source, survivor *time.Time
+		want             *time.Time
+	}{
+		"nobody replied":                  {},
+		"the merged lead was answered":    {source: &ten, want: &ten},
+		"the lead left was answered":      {survivor: new(nine.Add(5 * time.Hour)), want: new(nine.Add(5 * time.Hour))},
+		"both were, the merged one first": {source: &ten, survivor: new(nine.Add(5 * time.Hour)), want: &ten},
+	} {
+		merged := e.seedLeadCreatedAt(t, "merged-"+ids.NewV7().String()+"@example.test", nine)
+		left := e.seedLeadCreatedAt(t, "left-"+ids.NewV7().String()+"@example.test", nine.Add(3*time.Hour))
+		for lead, at := range map[ids.LeadID]*time.Time{merged: test.source, left: test.survivor} {
+			if at == nil {
+				continue
+			}
+			if set, err := e.store.RecordLeadFirstResponse(e.ctx, lead, *at); err != nil || !set {
+				t.Fatalf("%s: record the reply: %v (%v)", name, set, err)
+			}
+		}
+		if _, err := e.store.MergeLead(e.ctx, merged, left); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		row, err := e.store.GetLead(e.ctx, left, storekit.LiveOnly)
+		if err != nil || row.ArrivedAt == nil || !row.ArrivedAt.Equal(nine) {
+			t.Errorf("%s: the lead arrived at %v (%v), want %s", name, row.ArrivedAt, err, nine)
+		}
+		if (row.FirstResponseAt == nil) != (test.want == nil) || (test.want != nil && !row.FirstResponseAt.Equal(*test.want)) {
+			t.Errorf("%s: first replied at %v, want %v", name, row.FirstResponseAt, test.want)
+		}
 	}
 }

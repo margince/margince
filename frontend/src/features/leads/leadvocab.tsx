@@ -33,7 +33,7 @@ const TARGET_BOUNDS = {
 // installation's own. The switch writes when flipped; the target commits on
 // Enter or blur like a rename, only once the value is a whole number in range.
 //
-// One setting, one row — this card is the simple posture on the tab, and it
+// One setting, one row: this card is the simple posture on the tab, and it
 // holds no list, no form and no dialog. Each control ANSWERS its row's
 // question, so all sit in the right column and the reader audits them down it.
 export function LeadHandlingCard() {
