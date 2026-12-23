@@ -4,42 +4,33 @@ import { mockApi } from "./seed";
 import { itemsOf } from "./waits";
 
 /**
- * A record's tab strip stays inside the work column, whatever stands beside it.
+ * A record's tab strip stays inside the column it heads, whatever stands beside
+ * it.
  *
- * The strip's rules span the WORK column, so they read as the seam between a
- * record's identity and its content rather than as a box drawn around the
- * tabs. Anything that makes the strip measure itself against a wider box than
- * the column it sits in draws it under whatever occupies the difference.
- *
- * That used to be a rail INSIDE the container, to the left, and the symptom was
- * 138px of strip under it — on the contact page, the first three tabs. Every
- * record now files its context in the shell's own column instead, which is a
- * sibling of the work column rather than a track inside it, so the neighbour
- * moved to the right and the question is the same one: does the strip end where
- * its column ends.
+ * Anything that makes the strip measure itself against a wider box than that
+ * column draws it under whatever occupies the difference. On a record page that
+ * is the card `RecordView` draws to the left of the tabs' sheet: the record's
+ * head, with its details under it.
  *
  * A geometry test rather than a unit one, because the defect is layout: the
  * markup, the labels and the order were all correct while the page was wrong.
  * jsdom has no box model and would have passed throughout.
  *
- * EVERY record that carries a context column, not just the one a defect was
- * reported on: the invariant belongs to the strip, so the sweep reads the one
- * list of record pages in `./records`, whose census — `src/app/recordcensus.test.ts`
- * — fails when a screen the shell gives a record column to has no route in it.
+ * The invariant belongs to the strip, so the sweep reads the one list of record
+ * pages in `./records`. `src/app/recordcensus.test.ts` fails when a screen the
+ * shell treats as a record page has no route in it.
  */
 
-// Above the fold the context column is BESIDE the work column and can be run
-// under; below 1100px it stacks underneath and the question does not arise.
+// Wide enough that the details card stands beside the sheet and can be run
+// under. In a narrower row it stacks above, and the question does not arise.
 const RAILED_WIDTHS = [1280, 1440, 1600];
 
 async function openRecord(page: Page, route: string) {
   await mockApi(page);
   await page.goto(route);
   await expect(page.locator(".recordtabs-tab").first()).toBeVisible();
-  // The pane is what the strip must stand clear of, and it is open on
-  // arrival: a page measured without its neighbour would pass on every
-  // record. Asserted rather than assumed, so a record whose pane failed to
-  // open is caught here and not read as a strip with nothing to clear.
+  // The details are what the strip must stand clear of: a page measured
+  // without them would pass on every record.
   await expect(
     page.locator(".record-aside"),
     "the details pane is not open on arrival",
@@ -68,9 +59,7 @@ test.describe("the record tab strip", () => {
           if (!box) {
             throw new Error(`tab "${label}" has no box`);
           }
-          // Only a column on the same row can cover a tab. Under the fold the
-          // context stacks below, and a right-edge comparison alone would read
-          // that stacking as an overlap.
+          // Only a box on the same row can cover a tab.
           const sameRow =
             box.y < aside.y + aside.height && box.y + box.height > aside.y;
           if (sameRow) {
