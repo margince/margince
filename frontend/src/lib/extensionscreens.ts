@@ -31,8 +31,8 @@ export const composedApps: ExtensionAppRegistry = extensionApps;
 export const composedHomes: ExtensionHomeRegistry = extensionHomes;
 
 /**
- * The Home a unit offers this reader in the core's place, "pending" while the
- * grants load and only when a unit declares one, or null for the core's own.
+ * The Home a unit offers this reader in the core's place, or null for the
+ * core's own. It is "pending" while the grants load, when a unit declares one.
  */
 export function useHomeReplacement() {
   const me = useMe();

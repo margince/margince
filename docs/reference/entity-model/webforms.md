@@ -12,7 +12,7 @@ The 2 tables owned by `webforms`, as the migrations build them. [Back to the ent
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
 | `allowed_origins` | `text[]`, default `'{}'::text[]` | yes | The websites a `browser` form takes posts from, as origins (`https://example.com`). |
-| `claim_team_id` | `uuid` |  | The team that claims this form's new leads. |
+| `claim_team_id` | `uuid` |  | The team that hands out this form's new leads. |
 | `consent_policy_version` | `text` |  |  |
 | `consent_required` | `boolean`, default `false` | yes | A submission without `consent` ticked is refused with 422. |
 | `consent_wording` | `text` |  | The consent wording the form shows, written on each lead's timeline as evidence. |

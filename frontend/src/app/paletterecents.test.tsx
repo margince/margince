@@ -182,6 +182,15 @@ it.each([403, 404])("prunes a definitive %s refusal", async (status) => {
   await waitFor(() => expect(readRecents(me.user.id).entries).toEqual([query]));
   expect(screen.queryByText(record.label)).toBeNull();
 });
+it.each([403, 404])("keeps a record a proxy's empty %s hid", async (status) => {
+  writeRecents(me.user.id, [record, query]);
+  mount(() => new Response(null, { status }));
+  const checking = () => screen.queryByText("Loading…");
+  expect(checking()).not.toBeNull();
+  await waitFor(() => expect(checking()).toBeNull());
+  expect(screen.queryByText(record.label)).toBeNull();
+  expect(readRecents(me.user.id).entries).toEqual([record, query]);
+});
 it("prunes archived records while keeping a transiently failed read for another opening", async () => {
   writeRecents(me.user.id, [record]);
   const view = mount(() => json({ code: "internal", status: 500 }, 500));

@@ -52692,7 +52692,7 @@ type CreateWebFormRequest struct {
 	// AllowedOrigins Required, and only allowed, for a `browser` form.
 	AllowedOrigins *[]string `json:"allowed_origins,omitempty"`
 
-	// ClaimTeamId The team that claims this form's new leads. Refused beside an owner_id.
+	// ClaimTeamId The team that hands out this form's new leads. Refused beside an owner_id.
 	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
 	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
 	ConsentRequired      *bool               `json:"consent_required,omitempty"`
@@ -66529,6 +66529,12 @@ type NotificationDelivery string
 // NotificationItem One line of the notification center: a durable notice addressed to the caller, and
 // whether they have already answered it.
 type NotificationItem struct {
+	// Assignable True on a website lead the reader may still give to a colleague: nobody owns it, or
+	// it was given to them and this notice is still unread. Absent on every other notice.
+	// Reading the notice takes it off a lead the reader owns. It stays on a lead nobody
+	// owns, whatever `read_at` says.
+	Assignable *bool `json:"assignable,omitempty"`
+
 	// Body The notice's own words beneath the headline. Absent when it had none.
 	Body *string `json:"body,omitempty"`
 
@@ -79452,7 +79458,7 @@ type UpdateVoiceProfileRequest struct {
 type UpdateWebFormRequest struct {
 	AllowedOrigins *[]string `json:"allowed_origins,omitempty"`
 
-	// ClaimTeamId The team that claims this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
+	// ClaimTeamId The team that hands out this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
 	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
 	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
 	ConsentRequired      *bool               `json:"consent_required,omitempty"`
@@ -80181,9 +80187,9 @@ type WebForm struct {
 	AllowedOrigins []string   `json:"allowed_origins"`
 	ArchivedAt     *time.Time `json:"archived_at,omitempty"`
 
-	// ClaimTeamId The team that claims this form's new leads. Each one arrives unassigned. Every active member who
-	// may claim it is told through their notification preference, and the first to claim it owns it.
-	// Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+	// ClaimTeamId The team that hands out this form's new leads. Each one arrives unassigned. Every active member who
+	// may take it is told through their notification preference, and keeps it or assigns it to a colleague.
+	// Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
 	// is named. A handling plan decides instead of it.
 	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
 	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
@@ -80286,9 +80292,9 @@ type WebFormCreated struct {
 	AllowedOrigins []string   `json:"allowed_origins"`
 	ArchivedAt     *time.Time `json:"archived_at,omitempty"`
 
-	// ClaimTeamId The team that claims this form's new leads. Each one arrives unassigned. Every active member who
-	// may claim it is told through their notification preference, and the first to claim it owns it.
-	// Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+	// ClaimTeamId The team that hands out this form's new leads. Each one arrives unassigned. Every active member who
+	// may take it is told through their notification preference, and keeps it or assigns it to a colleague.
+	// Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
 	// is named. A handling plan decides instead of it.
 	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
 	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
@@ -84147,6 +84153,9 @@ type ListActivitiesParams struct {
 
 	// CollapseCopies Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`.
 	CollapseCopies *bool `form:"collapse_copies,omitempty" json:"collapse_copies,omitempty"`
+
+	// IncludeHidden Also list mail threads hidden as not relevant, when the caller may restore them: the one who hid the thread, the owner of the mailbox it came through, or an operator who may change data tasks. Other hidden mail stays out. Only a signed-in human is served this.
+	IncludeHidden *bool `form:"include_hidden,omitempty" json:"include_hidden,omitempty"`
 }
 
 // ListActivitiesParamsKind defines parameters for ListActivities.
@@ -122269,6 +122278,19 @@ func (siw *ServerInterfaceWrapper) ListActivities(w http.ResponseWriter, r *http
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "collapse_copies"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "collapse_copies", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "include_hidden" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_hidden", r.URL.Query(), &params.IncludeHidden, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_hidden"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_hidden", Err: err})
 		}
 		return
 	}

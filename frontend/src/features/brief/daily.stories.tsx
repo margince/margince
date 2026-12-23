@@ -10,7 +10,7 @@ import {
   dailyQuiet,
   dailyUnreviewed,
 } from "../../testing/daily.fixtures";
-import { leadRow } from "../../testing/home.fixtures";
+import { leadRow, withLeads } from "../../testing/home.fixtures";
 import { meeting } from "../../testing/meetingfixture";
 import {
   installFetchStub,
@@ -101,6 +101,35 @@ export const CachedLeadWithoutArrival: Story = {
       </div>
     );
   },
+};
+
+/** New website leads nobody has yet: each card offers its two choices. */
+export const UnassignedWebsiteLeads: Story = {
+  beforeEach: ({ args }) => {
+    installFetchStub({
+      "GET /me": meRoute({ lead: ["read", "update"] }),
+      "GET /home/deals": () => jsonResponse(args.day),
+    });
+  },
+  render: ({ day }) => (
+    <div className="daily">
+      <DailyLeads
+        data={withLeads(day, [
+          leadRow("lead-1", {
+            name: "Vera Lindqvist",
+            company: "Alpenrad GmbH",
+            unassigned: true,
+          }),
+          leadRow("lead-2", { name: "Jonas Keller", company: "Nordlicht AG" }),
+        ])}
+        read={read}
+      />
+    </div>
+  ),
+};
+export const UnassignedWebsiteLeadsPhone: Story = {
+  ...UnassignedWebsiteLeads,
+  globals: { viewport: { value: "phone" } },
 };
 
 export const FrontPageDark: Story = { globals: { theme: "dark" } };

@@ -9977,6 +9977,14 @@ paths:
             `copies`. Off by default, so an export or sync client still reads every row. With
             `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer
             whose meeting is on the same page set is folded onto that meeting's `invitation`.
+        - name: include_hidden
+          x-agent-hidden: true
+          in: query
+          schema: { type: boolean, default: false }
+          description: >-
+            Also list mail threads hidden as not relevant, when the caller may restore them: the
+            one who hid the thread, the owner of the mailbox it came through, or an operator who may
+            change data tasks. Other hidden mail stays out. Only a signed-in human is served this.
       responses:
         '200':
           description: A page of activities (newest first by default).
@@ -46745,9 +46753,9 @@ components:
           type: [string, 'null']
           format: uuid
           description: |
-            The team that claims this form's new leads. Each one arrives unassigned. Every active member who
-            may claim it is told through their notification preference, and the first to claim it owns it.
-            Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+            The team that hands out this form's new leads. Each one arrives unassigned. Every active member who
+            may take it is told through their notification preference, and keeps it or assigns it to a colleague.
+            Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
             is named. A handling plan decides instead of it.
         handling_automation_id: { type: [string, 'null'], format: uuid, description: 'Reviewed inquiry policy. Null retains legacy handling; a paused policy never reactivates legacy handling.' }
         handling_cutover_at: { type: [string, 'null'], format: date-time, description: 'When the handling reference last changed; completed submissions retain their original handling.' }
@@ -46822,7 +46830,7 @@ components:
           description: Required, and only allowed, for a `browser` form.
         lead_origin: { type: [string, 'null'] }
         owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
-        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that claims this form''s new leads. Refused beside an owner_id.' }
+        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that hands out this form''s new leads. Refused beside an owner_id.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.', x-names-record: archiveProduct }
         field_map:
           type: object
@@ -46853,7 +46861,7 @@ components:
           items: { type: string, maxLength: 300 }
         lead_origin: { type: [string, 'null'] }
         owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
-        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that claims this form''s new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.' }
+        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that hands out this form''s new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Send null to stop naming one.', x-names-record: archiveProduct }
         field_map:
           type: object
@@ -55640,6 +55648,13 @@ components:
             the marks a reader sees add up to the badge. An unread line of a class set to `off`,
             or a response-time alert on a lead with no live incoming message left, is listed with
             `counted: false`.
+        assignable:
+          type: boolean
+          description: |
+            True on a website lead the reader may still give to a colleague: nobody owns it, or
+            it was given to them and this notice is still unread. Absent on every other notice.
+            Reading the notice takes it off a lead the reader owns. It stays on a lead nobody
+            owns, whatever `read_at` says.
         target:
           type: object
           description: |

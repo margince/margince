@@ -158,7 +158,7 @@ const (
 	// Raised by 1 for the upgrade that copies the Default decision model to Premium.
 	// Raised by 2 for the reply re-classification of reviewed mail. Raised by 1 for the mail route case tests. Raised by 1 for the check that the deal topic answer schema stored for overrides matches the one sent.
 	// Raised by 1 for the cases of the Home boot check.
-	composeRootTestFiles = 1_969
+	composeRootTestFiles = 1_970
 	// Earlier raises below give production and test lines for private compose code.
 	// Shared figure floor (+107) and attention zone lookup import (+1).
 	// Two capture certification paths (+249, +62), health footer (+58 tests).
@@ -558,7 +558,7 @@ const (
 	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher. It also carries the Default to Premium model upgrade.
 	// Raised by 357 for the reply re-classification of reviewed mail. Raised by 94 for the mail route tests. Raised by 53 for the checks on the stored deal topic answer schema and on the digest following an override. Raised by 31 for repair visibility, queue and citation tests. Raised by 14 for the route test of a failed decision call. Raised by 13 to verify a review request survives a second question.
 	// Raised by 50 for the cases of the Home boot check.
-	composeRootTestLines = 376_406
+	composeRootTestLines = 376_514
 )
 
 // A read under these floors stopped early or read the wrong place, and would

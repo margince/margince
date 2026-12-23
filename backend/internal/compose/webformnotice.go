@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/network"
 	"github.com/margince/margince/backend/internal/compose/webformlead"
 	"github.com/margince/margince/backend/internal/modules/webforms"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -23,7 +24,11 @@ func websiteAnnouncer(db *database.DB) *webformlead.Announcer {
 	seat := func(ctx context.Context, user ids.UUID) (context.Context, bool, error) {
 		return seatContext(ctx, IdentityService(db.Pool()), user)
 	}
-	return webformlead.NewAnnouncer(db, webforms.NewStore(db, slog.Default()).WithClaimRule(mayClaimLeadsTx), seat, stageNoticeMailTx)
+	named := func(ctx context.Context, tx pgx.Tx, user ids.UUID) (string, error) {
+		names, err := network.UserNames(ctx, tx, []ids.UUID{user})
+		return names[user], err
+	}
+	return webformlead.NewAnnouncer(db, webforms.NewStore(db, slog.Default()).WithClaimRule(mayClaimLeadsTx), seat, named, stageNoticeMailTx)
 }
 
 // mayClaimLeadsTx asks a colleague's own role what the claim itself will ask,

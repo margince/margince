@@ -31147,9 +31147,9 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Each one arrives unassigned. Every active member who
-             *     may claim it is told through their notification preference, and the first to claim it owns it.
-             *     Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+             * @description The team that hands out this form's new leads. Each one arrives unassigned. Every active member who
+             *     may take it is told through their notification preference, and keeps it or assigns it to a colleague.
+             *     Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
              *     is named. A handling plan decides instead of it.
              */
             claim_team_id?: string | null;
@@ -31239,7 +31239,7 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Refused beside an owner_id.
+             * @description The team that hands out this form's new leads. Refused beside an owner_id.
              */
             claim_team_id?: string | null;
             /**
@@ -31276,7 +31276,7 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
+             * @description The team that hands out this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
              */
             claim_team_id?: string | null;
             /**
@@ -38841,6 +38841,13 @@ export interface components {
              *     `counted: false`.
              */
             counted: boolean;
+            /**
+             * @description True on a website lead the reader may still give to a colleague: nobody owns it, or
+             *     it was given to them and this notice is still unread. Absent on every other notice.
+             *     Reading the notice takes it off a lead the reader owns. It stays on a lead nobody
+             *     owns, whatever `read_at` says.
+             */
+            assignable?: boolean;
             /**
              * @description What the notice is about, when it is about one thing a reader can open. Both halves or
              *     neither: a type with no id names a KIND of thing and cannot be opened. Absent where
@@ -82954,6 +82961,8 @@ export interface operations {
                 reminder_due?: boolean;
                 /** @description Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`. */
                 collapse_copies?: boolean;
+                /** @description Also list mail threads hidden as not relevant, when the caller may restore them: the one who hid the thread, the owner of the mailbox it came through, or an operator who may change data tasks. Other hidden mail stays out. Only a signed-in human is served this. */
+                include_hidden?: boolean;
             };
             header?: never;
             path?: never;

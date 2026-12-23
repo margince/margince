@@ -13,13 +13,9 @@ import (
 
 // extScreensGen emits the SPA's composed screen registry: which unit package
 // renders which unit. The empty set reproduces the committed vanilla stub
-// byte-for-byte (held by stubMatchesVanilla).
-//
-// It is apart from frontendGen because it exists only for a unit that ships a
-// frontend package. A unit with none gets the published-operations card.
-//
-// Import order follows the sorted unit order, so the file is a function of the
-// enabled set. One import brings in each panel, app and Home section.
+// byte-for-byte (held by stubMatchesVanilla). It is apart from frontendGen
+// because only a unit that ships a frontend package has a screen. Imports
+// follow the sorted unit order, one per panel, app and Home section.
 func extScreensGen(units []extensionUnit, panels map[string][]declaredPanel, apps map[string]declaredApp, homes map[string]declaredHome) []byte {
 	var imports, entries, panelEntries, appEntries, homeEntries strings.Builder
 	for _, u := range units {
