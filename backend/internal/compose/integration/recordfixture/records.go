@@ -28,11 +28,18 @@ type Env struct {
 // so a deal merge through it is refused.
 func Setup(t *testing.T) *Env {
 	t.Helper()
+	return SetupWith(t, dealseam.Deals())
+}
+
+// SetupWith builds the deal store on inst. A suite that merges deals passes
+// installseam.Deals(), and so imports the modules a merge reaches.
+func SetupWith(t *testing.T, inst deals.Installation) *Env {
+	t.Helper()
 	records := contactenv.Setup(t)
 	db := records.DB()
 	return &Env{
 		Env:      *records,
-		Deals:    deals.NewStore(db, dealseam.Deals()),
+		Deals:    deals.NewStore(db, inst),
 		Projects: ProjectsStore(db),
 	}
 }
