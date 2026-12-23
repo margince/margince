@@ -73,6 +73,8 @@ export const en = {
   "history.field.served_industry": "Industries served",
   "systemJob.colleague_work": "Clearing test lead tasks",
   "systemJob.deal_requests": "Updating reminders when a deal closes or reopens",
+  "systemJob.website_lead_claimed":
+    "Taking the notice of a claimed website lead back from the rest of the team",
   "systemJob.website_lead_owner": "Telling the website lead owner",
   "history.field.close_date_provisional": "Provisional close date",
   "history.field.commercial_mode": "Commercial model",
@@ -20669,7 +20671,7 @@ export const en = {
   "webForms.field.notifyOwner": "Tell the owner about each new post",
   "notifications.class.website_lead.label": "New website leads",
   "notifications.class.website_lead.help":
-    "An accepted website form post on a lead or contact you own.",
+    "An accepted website form post on a lead or contact you own, or one your team can claim.",
   "notifications.class.customer_chat.label": "Customer chats handed to you",
   "notifications.class.customer_chat.help":
     "A conversation plan gave you a WhatsApp, Zalo or Telegram chat to answer.",
@@ -20843,6 +20845,11 @@ export const en = {
   "webForms.handlingBusy": "This form is busy. Try again.",
   "webForms.field.ownerHint":
     "Each new lead from this form goes to this colleague. Leave it unassigned for anyone on the team to pick up.",
+  "webForms.field.claimTeam": "{team}, first to claim",
+  "webForms.field.claimTeamKept": "Saved team (not listed)",
+  "webForms.field.claimTeamHint":
+    "Everyone on this team who may claim leads is told about each new one. The first to claim it owns it.",
+  "webForms.row.claimTeam": "first to claim",
   "webForms.field.ownerNone": "Unassigned",
   "webForms.field.ownerGone": "{name} (left, so new leads arrive unassigned)",
   "webForms.field.ownerKept": "Saved owner (not listed)",
@@ -25895,6 +25902,16 @@ export const en = {
   "deal.focus.driver.meetingInDays_one": "Meeting in {count} day",
   "deal.focus.driver.meetingInDays_other": "Meeting in {count} days",
   "deal.focus.driver.nextStepOpen": "Next step agreed",
+  "lead.claim.title": "Nobody owns this lead yet",
+  "lead.claim.action": "Claim lead",
+  "lead.claim.taken": "A colleague claimed this lead first",
+  "lead.claim.refused": "The lead was not claimed",
+  "contact.claim.title": "Nobody owns this contact yet",
+  "contact.claim.action": "Claim contact",
+  "contact.claim.taken": "A colleague claimed this contact first",
+  "contact.claim.refused": "The contact was not claimed",
+  "record.claim.sub": "Claim it to reply and work on it.",
+  "record.claim.takenBy": "{name} owns it now.",
   "lead.focus.noTouch": "No first touch",
   "lead.focus.addedToday": "Added today",
   "lead.focus.addedDaysAgo_one": "Added {count} day ago",
