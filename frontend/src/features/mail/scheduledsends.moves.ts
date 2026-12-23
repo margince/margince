@@ -7,6 +7,7 @@ import { ifMatch } from "../../api/version";
 import type { Translator } from "../../i18n";
 import {
   logUnexpectedError,
+  problemCodeOf,
   unwrap,
   writeMayHaveLanded,
 } from "../../lib/problem";
@@ -68,7 +69,11 @@ export async function sendMove(
   try {
     return { kind: "moved", send: await patchMove(move, fallbackZone, t) };
   } catch (error) {
-    if (!writeMayHaveLanded(error)) return { kind: "refused", error };
+    // This write is one transaction, so contention rolled all of it back.
+    const rolledBack = problemCodeOf(error) === "write_contention";
+    if (rolledBack || !writeMayHaveLanded(error)) {
+      return { kind: "refused", error };
+    }
     // It may be a bug of this client's, and the page words only the outcome.
     logUnexpectedError(error);
     return { kind: "lost", move, zone: move.tz ?? fallbackZone, error };
@@ -93,8 +98,8 @@ export function outcomeOf(
     row.scheduled_tz === zone &&
     Date.parse(row.scheduled_at) === Date.parse(move.at);
   const untouched = row.version === move.version;
-  // Untouched and as sent is a move to the moment and zone the message already
-  // had, for which the server writes nothing.
+  // Untouched and as sent, the message already had this moment and zone, so the
+  // move has nothing left to do.
   if (asSent && (untouched || row.version === move.version + 1)) {
     return { kind: "moved", send: row };
   }

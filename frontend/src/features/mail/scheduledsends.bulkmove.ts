@@ -9,6 +9,7 @@ import {
 import { undoAction, useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { logUnexpectedError } from "../../lib/problem";
 import type { ScheduleFields } from "./composeschedule";
 import { messageZone, readerMoment } from "./scheduledmoment";
 import { type ScheduledSend, undoable } from "./scheduledqueue";
@@ -168,6 +169,10 @@ export function useBulkMove(
       const answers = await settleEach(moves, (move) =>
         sendMove(move, fallbackZone, t),
       );
+      // This mutation resolves, so the app's own handler never sees these.
+      for (const answer of answers) {
+        if (answer.kind === "refused") logUnexpectedError(answer.error);
+      }
       // The list is read again first, so a toast never names a move over old times.
       const list = await rereadQueue(queryClient);
       return answers.map((answer) => outcomeOf(answer, list));

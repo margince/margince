@@ -183,8 +183,8 @@ export class EmptySuccessError extends Error {
 // absent body is the documented one rather than a broken one.
 const bodilessStatuses = new Set([202, 204, 205, 304]);
 
-// unwrap answers an API call's data, or throws its problem as throwProblem does.
-// A failure with no body, as some proxies answer one, throws too.
+// unwrap answers an API call's data, or throws its problem with the response's
+// status. A failure with no body, as some proxies answer one, throws too.
 //
 // A success with no data throws too, but only when a real response says a body
 // was due. A result assembled by hand carries no response, and those keep the
@@ -227,8 +227,6 @@ const NO_ANSWER_ERRORS = [
 // may have stopped waiting, or the connection may have dropped in flight.
 export function writeMayHaveLanded(error: unknown): boolean {
   if (error instanceof ConnectivityError) return !error.unsent;
-  // A 503 that says the server rolled the write back.
-  if (problemCodeOf(error) === "write_contention") return false;
   if (error instanceof ProblemError) {
     return (problemStatus(error) || (error.httpStatus ?? 0)) >= 500;
   }
@@ -291,12 +289,12 @@ export function problemReferenceOf(
   return reference ? `${t("common.errorReference")}: ${reference}` : null;
 }
 
-// Its counterpart: the one place a failure the reader is not shown reaches the
-// console. A ProblemError is already on screen, and an outage on its banner.
+// Its counterpart: writes a failure the reader is not shown to the console. A
+// ProblemError is the server's own answer, and an outage is on its banner.
 //
-// Wired once, as the client's mutation-cache sink (app/queryclient.ts). Never
-// per mutation, a render-time call, or an effect watching `isError`. The cache
-// observes every mutation, so no screen has to remember this or can lose it.
+// The client's mutation-cache sink (app/queryclient.ts) calls it for every
+// mutation that rejects, so a screen never does so for those, in a render or in
+// an effect watching `isError`. A mutation that resolves on failure calls it itself.
 // React-query runs a mutation to completion apart from the component that
 // started it. So the sink fires once per failure, even after the reader leaves
 // mid-flight and the component that would host an effect has unmounted.

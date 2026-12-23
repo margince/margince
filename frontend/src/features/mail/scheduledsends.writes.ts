@@ -16,6 +16,7 @@ import {
   problemMessageOf,
   problemReferenceOf,
   unwrap,
+  writeMayHaveLanded,
 } from "../../lib/problem";
 import { readerMoment } from "./scheduledmoment";
 import { type ScheduledSend, undoable } from "./scheduledqueue";
@@ -161,6 +162,11 @@ export function useQueueWrites(
       // The failed move may be the row just deleted; its banner would name nothing on screen.
       setFailed(undefined);
       queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
+    },
+    onError: (error) => {
+      if (writeMayHaveLanded(error)) {
+        queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
+      }
     },
   });
 

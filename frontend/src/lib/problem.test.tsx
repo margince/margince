@@ -287,7 +287,7 @@ describe("unwrap", () => {
     expect(unwrap({ data: { id: "c1" }, response })).toEqual({ id: "c1" });
   });
 
-  it("throws the same problem throwProblem does", () => {
+  it("throws the problem with the status the response came with", () => {
     const problem = { code: "not_found", detail: "contact c1 not found" };
     const thrown = (run: () => unknown): unknown => {
       try {
@@ -947,9 +947,9 @@ describe("writeMayHaveLanded", () => {
     expect(writeMayHaveLanded(thrownBy({ status: 409 }, 502))).toBe(false);
   });
 
-  it("counts a write the server rolled back for another as not saved", () => {
+  it("counts contention as maybe saved, since a write can commit in steps", () => {
     const contention = { status: 503, code: "write_contention" };
-    expect(writeMayHaveLanded(new ProblemError(contention))).toBe(false);
+    expect(writeMayHaveLanded(new ProblemError(contention))).toBe(true);
   });
 
   it("counts nothing when nothing failed", () => {

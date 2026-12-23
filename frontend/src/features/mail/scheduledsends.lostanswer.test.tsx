@@ -414,9 +414,9 @@ it("says a row's refusal at once, without reading the list again", async () => {
   expect(listReads(calls)).toHaveLength(1);
 });
 
-it("keeps the delete dialog open when a gateway answers with nothing", async () => {
+it("keeps the delete dialog open and reads the list again when a gateway answers with nothing", async () => {
   const user = userEvent.setup();
-  mountQueue([WAITING], undefined, [], {
+  const { calls } = mountQueue([WAITING], undefined, [], {
     [`POST /scheduled-sends/${WAITING.id}/cancel`]:
       LOST_ANSWERS["a gateway's empty 504"],
   });
@@ -438,6 +438,7 @@ it("keeps the delete dialog open when a gateway answers with nothing", async () 
       en["common.errorNoCause"],
     ),
   ).toBeTruthy();
+  await waitFor(() => expect(listReads(calls)).toHaveLength(2));
 });
 
 describe("a row's Undo", () => {
@@ -607,6 +608,26 @@ describe("a bulk move with lost answers", () => {
     await moveAll(user, 2);
     await screen.findByText(`2 messages moved to ${TOMORROW_8}`);
     expect(logged).toHaveBeenCalledWith(expect.any(TypeError));
+  });
+
+  it("reports a client's own error to the console, once", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const user = userEvent.setup();
+    const rows = [quote(0), quote(1)];
+    const bug = new Error("a bug of the client's");
+    mountQueue(
+      rows,
+      undefined,
+      [],
+      keepingMoves(rows, { [quote(1).id]: [() => Promise.reject(bug)] }),
+    );
+    await moveAll(user, 2);
+    await screen.findByText(
+      `1 message moved to ${TOMORROW_8} · 1 message not moved`,
+    );
+    expect(logged.mock.calls.filter(([error]) => error === bug)).toHaveLength(
+      1,
+    );
   });
 
   it("counts a lost Undo by what the list shows", async () => {
