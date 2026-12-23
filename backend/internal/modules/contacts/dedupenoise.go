@@ -56,8 +56,8 @@ func namesCollideAsPair(nameA string, emailsA []string, nameB string, emailsB []
 	return contactNamesCollide(nameA, nameB) && !nameCollisionIsNoise(nameA, emailsA, nameB, emailsB)
 }
 
-// lineNameEvidence is the evidence for two contacts on one company line whose
-// names collide, and false when they do not or the name is a role label.
+// lineNameEvidence is the evidence for two contacts on one company line.
+// It answers false when the names do not collide or the name is a role label.
 func lineNameEvidence(created, incumbent string) ([]map[string]any, bool) {
 	if !contactNamesCollide(created, incumbent) || isRoleName(created) {
 		return nil, false

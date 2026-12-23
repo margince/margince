@@ -24,7 +24,7 @@ func TestNameCollisionIsNoise(t *testing.T) {
 		{"own mailbox, held side", globex, []string{"Operations+crm@acme.test"}, "Operations", "Operations", true},
 		{"own mailbox on one domain", []string{"operations@acme.test"}, []string{"o2@acme.test"}, "Operations", "Operations", false},
 		{"no mailbox name", acme, globex, "Operations", "Operations", false},
-		{"person on two domains", []string{"lucy@acme.test"}, globex, "Lucy Vo", "Lucy Vo", false},
+		{"contact on two domains", []string{"lucy@acme.test"}, globex, "Lucy Vo", "Lucy Vo", false},
 		{"no held address", acme, nil, "Lucy Vo", "Lucy Vo", false},
 		{"empty name", acme, globex, "", "", false},
 	} {
@@ -39,7 +39,7 @@ func TestNameCollisionIsNoise(t *testing.T) {
 
 func TestNamesCollideAsPair(t *testing.T) {
 	if !namesCollideAsPair("Lucy Vo", []string{"a@acme.test"}, "LUCY VO", []string{"b@globex.test"}) {
-		t.Error("the same person's name on two domains must still collide")
+		t.Error("the same contact name on two domains must still collide")
 	}
 	if namesCollideAsPair("Sales", nil, "Sales", nil) {
 		t.Error("a role label must not collide")
