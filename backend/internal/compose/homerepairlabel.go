@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -109,6 +110,9 @@ func applyHomeRepairLabel(ctx context.Context, tx pgx.Tx, expected homeRepairTas
 	err = pgx.BeginFunc(ctx, tx, func(savepoint pgx.Tx) error {
 		var err error
 		wrote, err = activities.ApplyReviewedLabelTx(ctx, savepoint, candidate, expected.AfterVerdict, expected.Reason, runID, classifyBodyLimit)
+		if err == nil && wrote {
+			return capture.RefreshRepairedMailTx(ctx, savepoint, candidate.Message.ID)
+		}
 		return err
 	})
 	if replySkippable(err) {

@@ -107,7 +107,7 @@ func TestLabelReviewUsesItsOwnWireFields(t *testing.T) {
 
 func TestLabelRepairRefusesBeforeTouchingTheDatabase(t *testing.T) {
 	ctx := context.Background()
-	if _, err := previewHomeRepairLabels(ctx, nil, nil, ids.Nil, activities.OwedReviewScope{}, 0, time.Time{}, time.Now); !errors.Is(err, apperrors.ErrInvalidArgument) {
+	if _, err := previewHomeRepairLabels(ctx, nil, nil, ids.Nil, activities.OwedReviewScope{}, 0, time.Time{}, func() time.Time { return time.Time{} }); !errors.Is(err, apperrors.ErrInvalidArgument) {
 		t.Fatalf("a page of no size is refused, got %v", err)
 	}
 	expected := homeRepairClassifyRef(repairSourceLabel, labelCandidate().Message, "snap", "other", classifyEvidence{Pristine: true, Complete: true}, "meeting")
