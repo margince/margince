@@ -16,12 +16,14 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/net/idna"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -65,15 +67,18 @@ func NewHideRuleStore(db *database.DB) *HideRuleStore { return &HideRuleStore{db
 func foldHideRule(scope, raw string) (string, error) {
 	switch scope {
 	case HideRuleSender:
-		folded, ok := parseSingleAddress(raw)
+		folded, ok := parseSingleAddress(correspondence.Fold(raw))
 		if !ok {
 			return "", &InvalidHideRuleError{Field: fieldValue, Reason: "give one email address"}
 		}
 		return folded, nil
 	case HideRuleDomain:
 		domain := strings.TrimPrefix(strings.TrimSpace(raw), "@")
+		if _, err := idna.Lookup.ToASCII(domain); err != nil || strings.ContainsAny(domain, "@ \t") {
+			return "", &InvalidHideRuleError{Field: fieldValue, Reason: "give one mail domain such as example.com"}
+		}
 		stored := owndomain.StoredOfAddress("x@" + domain)
-		if stored == nil || strings.Contains(domain, "@") || !strings.Contains(*stored, ".") {
+		if stored == nil || !strings.Contains(*stored, ".") {
 			return "", &InvalidHideRuleError{Field: fieldValue, Reason: "give one mail domain such as example.com"}
 		}
 		return *stored, nil
@@ -124,6 +129,16 @@ func (s *HideRuleStore) Add(ctx context.Context, scope, value string) (HideRule,
 		}
 		// One writer per seat at a time, so the cap below holds.
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "capture_hide_rule:"+seat.String()); err != nil {
+			return err
+		}
+		// An unchanged retry answers the rule it made, even at the cap.
+		err = tx.QueryRow(ctx, `SELECT id, scope, value, created_at FROM capture_hide_rule
+		  WHERE user_id = $1 AND scope = $2 AND value = $3`, seat, scope, folded).
+			Scan(&out.ID, &out.Scope, &out.Value, &out.CreatedAt)
+		if err == nil {
+			return nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
 		var inserted bool

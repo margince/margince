@@ -28,6 +28,8 @@ func TestAHideRuleValueIsStoredFoldedOrRefusedNamingTheField(t *testing.T) {
 		{"a domain is not an address", HideRuleDomain, "a@example.com", "", "value"},
 		{"a domain needs a dot", HideRuleDomain, "localhost", "", "value"},
 		{"an empty domain is refused", HideRuleDomain, "  ", "", "value"},
+		{"a sender is folded like ingest folds it", HideRuleSender, "E\u0301@Example.com", "\u00e9@example.com", ""},
+		{"a domain with a space is refused", HideRuleDomain, "bad domain.example", "", "value"},
 		{"a scope is sender or domain", "thread", "a@example.com", "", "scope"},
 	} {
 		got, err := foldHideRule(tc.scope, tc.raw)

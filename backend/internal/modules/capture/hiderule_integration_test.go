@@ -130,3 +130,29 @@ func TestAStandingRuleHidesLaterMailOfTheSeatThatMadeIt(t *testing.T) {
 		t.Errorf("lifting a lifted rule = %v, want not found", err)
 	}
 }
+
+func TestAnUnchangedRetryAnswersItsRuleEvenWhenTheSeatIsFull(t *testing.T) {
+	t.Parallel()
+	ctx, db := bootstrapInternalMailWorkspace(t)
+	owner, _ := setupCaptureDB(t)
+	seat := ids.NewV7()
+	if _, err := owner.Exec(ctx, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Seat')`, seat, seat.String()+"@seat.test"); err != nil {
+		t.Fatal(err)
+	}
+	mine := hideRuleSeat(ctx, seat)
+	rules := capture.NewHideRuleStore(db)
+	first, err := rules.Add(mine, capture.HideRuleSender, "first@full.example")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := owner.Exec(ctx, `INSERT INTO capture_hide_rule (user_id, scope, value, captured_by)
+	  SELECT $1, 'sender', 'n' || g || '@full.example', 'test' FROM generate_series(1, $2 - 1) g`, seat, capture.HideRuleMax); err != nil {
+		t.Fatal(err)
+	}
+	if again, err := rules.Add(mine, capture.HideRuleSender, "first@full.example"); err != nil || again.ID != first.ID {
+		t.Fatalf("a retry at the cap = %v, %v; want rule %v", again.ID, err, first.ID)
+	}
+	if _, err := rules.Add(mine, capture.HideRuleSender, "new@full.example"); err == nil {
+		t.Error("a new rule was accepted past the cap")
+	}
+}
