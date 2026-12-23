@@ -73,7 +73,7 @@ export function QueueView({
       isNext={send.id === next?.id}
       movePending={writes.movePending || picks.bulk.pending}
       arrived={send.id === writes.arrivedId}
-      error={send.id === failedMove?.id ? failedMove.error : null}
+      error={send.id === failedMove?.id ? failedMove.line : null}
       onMove={(input) => writes.moveWithUndo(input, send)}
       onEdit={onEdit}
       onDelete={onDelete}

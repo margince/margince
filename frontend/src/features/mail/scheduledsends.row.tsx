@@ -309,8 +309,8 @@ type RowProps = Readonly<{
   movePending: boolean;
   /** The row just moved here, so it arrives with a short slide. */
   arrived?: boolean;
-  /** A write on this row the server refused. */
-  error?: unknown;
+  /** What a failed write on this row says, already in the reader's language. */
+  error?: string | null;
   onMove: (move: Move) => void;
   onEdit: (send: ScheduledSend) => void;
   onDelete: (send: ScheduledSend) => void;
@@ -406,7 +406,7 @@ export function SendRow({
           {send.status === "held" && <HeldReview send={send} />}
           <DeliveryLine send={send} />
           <SendCheck send={send} />
-          <ErrorLine error={error} />
+          <ErrorLine>{error}</ErrorLine>
         </div>
         <RowVerbs
           send={send}

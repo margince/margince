@@ -53,12 +53,22 @@ const ROWS = Array.from({ length: 10 }, (_, n) => ({
 
 const REFUSED = new Set([ROWS[3]?.id, ROWS[7]?.id]);
 
-function stubQueue(): void {
+/** `lost` is a message whose move gets no answer, and which another screen moves too. */
+function stubQueue(lost?: string): void {
+  let movedElsewhere = false;
+  const rowNow = (row: (typeof ROWS)[number]) =>
+    movedElsewhere && row.id === lost
+      ? { ...row, scheduled_at: inDays(4, 12), version: row.version + 2 }
+      : row;
   const writes = Object.fromEntries(
     ROWS.map((row) => [
       `PATCH /scheduled-sends/${row.id}`,
-      (body: unknown) =>
-        REFUSED.has(row.id)
+      (body: unknown) => {
+        if (row.id === lost) {
+          movedElsewhere = true;
+          return new Response(null, { status: 504 });
+        }
+        return REFUSED.has(row.id)
           ? jsonResponse(
               {
                 type: "about:blank",
@@ -72,11 +82,12 @@ function stubQueue(): void {
               ...row,
               ...(typeof body === "object" ? body : {}),
               version: row.version + 1,
-            }),
+            });
+      },
     ]),
   );
   installFetchStub({
-    "GET /scheduled-sends": () => jsonResponse(ROWS),
+    "GET /scheduled-sends": () => jsonResponse(ROWS.map(rowNow)),
     "GET /connectors": () =>
       jsonResponse({
         data: [{ id: "m1", provider: "gmail", status: "connected" }],
@@ -143,6 +154,22 @@ export const PickerOpen: Story = {
   },
 };
 
+async function moveAllTen(canvasElement: HTMLElement) {
+  await tick(canvasElement, 1);
+  const canvas = within(canvasElement);
+  await userEvent.click(
+    canvas.getByRole("button", { name: en["bulk.selectAll"] }),
+  );
+  await userEvent.click(
+    canvas.getByRole("button", { name: "Reschedule 10 messages" }),
+  );
+  await userEvent.click(
+    within(document.body).getByRole("button", {
+      name: new RegExp(en["compose.scheduleTomorrow"]),
+    }),
+  );
+}
+
 export const PartlyRefused: Story = {
   render: () => {
     stubQueue();
@@ -150,21 +177,30 @@ export const PartlyRefused: Story = {
   },
   play: async ({ canvasElement }) => {
     // state: the toast follows a move the server partly refuses, which no arg makes
-    await tick(canvasElement, 1);
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getByRole("button", { name: en["bulk.selectAll"] }),
-    );
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Reschedule 10 messages" }),
-    );
-    await userEvent.click(
-      within(document.body).getByRole("button", {
-        name: new RegExp(en["compose.scheduleTomorrow"]),
-      }),
-    );
+    await moveAllTen(canvasElement);
     await within(document.body).findByText(/· 2 messages not moved$/);
   },
+};
+
+// All three parts of the toast: moved, refused, and one whose answer was lost.
+export const PartlyUnconfirmed: Story = {
+  render: () => {
+    stubQueue(ROWS[5]?.id);
+    return <Screen />;
+  },
+  play: async ({ canvasElement }) => {
+    // state: the toast follows a move whose answer is lost, which no arg makes
+    await moveAllTen(canvasElement);
+    await within(document.body).findByText(
+      /· 2 messages not moved · 1 message not confirmed$/,
+    );
+  },
+};
+
+export const PartlyUnconfirmedPhone: Story = {
+  ...PartlyUnconfirmed,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
 };
 
 export const KeyWalk: Story = {

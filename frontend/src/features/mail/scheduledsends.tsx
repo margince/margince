@@ -280,7 +280,7 @@ export function ScheduledSendsScreen() {
   const queryClient = useQueryClient();
 
   const writes = useQueueWrites(readerZone, () => setDeleting(null));
-  const { remove, skew, failedMove, writeError, forget } = writes;
+  const { remove, skew, failedMove, forget } = writes;
   const tabsRef = useRef<HTMLDivElement>(null);
 
   const queue = readQueue(query.data ?? []);
@@ -294,8 +294,7 @@ export function ScheduledSendsScreen() {
     picks.picked.clear();
     setView(next);
   };
-  const failedInView =
-    failedMove !== undefined && shown.some((send) => send.id === failedMove.id);
+  const failedInView = shown.some((send) => send.id === failedMove?.id);
 
   return (
     // No h1 of its own: the shell's PageTitle names this page and prints its
@@ -304,8 +303,15 @@ export function ScheduledSendsScreen() {
       {skew && (
         <QueueSkewNotice message={skew} onReload={() => void query.refetch()} />
       )}
-      {!failedInView && (
-        <WriteRefused titleKey="sched.writeFailed" message={writeError} />
+      {failedMove && !failedInView && (
+        <WriteRefused
+          titleKey={
+            failedMove.unconfirmed
+              ? "sched.writeUnconfirmed"
+              : "sched.writeFailed"
+          }
+          message={failedMove.line}
+        />
       )}
       {query.isPending ? (
         <QueueLoading />

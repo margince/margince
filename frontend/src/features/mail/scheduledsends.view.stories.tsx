@@ -6,8 +6,8 @@ import { expect, userEvent, within } from "storybook/test";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { browserZone } from "../../format/timezone";
 import { weekStart } from "../../format/weekstart";
-import { useLocale } from "../../i18n";
-import { en } from "../../i18n/en";
+import { useLocale, useT } from "../../i18n";
+import { en, type MessageKey } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -56,15 +56,23 @@ const HELD: ScheduledSend[] = [
   { ...send(4, -1, 17), status: "held", held_reason: "consent_withdrawn" },
 ];
 
-function Tab({
-  sends,
-  view,
-}: Readonly<{ sends: readonly ScheduledSend[]; view: QueueTab }>) {
+type TabProps = Readonly<{
+  sends: readonly ScheduledSend[];
+  view: QueueTab;
+  /** What the first row says of a move that did not end in a new time. */
+  failed?: MessageKey;
+}>;
+
+function Tab({ sends, view, failed }: TabProps) {
+  const t = useT();
   const { locale } = useLocale();
   const queue = readQueue(sends);
   const shown = queue[view];
   const picks = useQueueSelection(shown, view, zone);
   const writes = useQueueWrites(zone, () => {});
+  const failedMove = failed
+    ? { id: sends[0]?.id ?? "", line: t(failed), unconfirmed: false }
+    : undefined;
   return (
     <QueueView
       view={view}
@@ -73,22 +81,19 @@ function Tab({
       now={now}
       readerZone={zone}
       picks={picks}
-      writes={writes}
+      writes={{ ...writes, failedMove }}
       onEdit={() => {}}
       onDelete={() => {}}
     />
   );
 }
 
-function Mounted({
-  sends,
-  view,
-}: Readonly<{ sends: readonly ScheduledSend[]; view: QueueTab }>) {
+function Mounted({ sends, view, failed }: TabProps) {
   installFetchStub({ "GET /scheduled-sends": () => jsonResponse(sends) });
   return (
     <StoryProviders>
       <ToastProvider>
-        <Tab sends={sends} view={view} />
+        <Tab sends={sends} view={view} failed={failed} />
         <ToastRegion />
       </ToastProvider>
     </StoryProviders>
@@ -125,6 +130,26 @@ export const NeedsYou: Story = {
     const cell = canvasElement.querySelector(".scheduledsends-pickcell");
     await expect(cell?.getBoundingClientRect().width).toBe(24);
   },
+};
+
+/** The move never reached the message, so a second try is safe. */
+export const MoveNotMoved: Story = {
+  render: () => (
+    <Mounted sends={WAITING} view="upcoming" failed="sched.moveNotMoved" />
+  ),
+};
+
+/** Nobody can say whether the move landed, so the row's own time decides. */
+export const MoveNotConfirmed: Story = {
+  render: () => (
+    <Mounted sends={WAITING} view="upcoming" failed="sched.moveNotConfirmed" />
+  ),
+};
+
+export const MoveNotConfirmedPhone: Story = {
+  ...MoveNotConfirmed,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
 };
 
 export const Empty: Story = {

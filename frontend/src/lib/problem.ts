@@ -1,7 +1,11 @@
 import type { Locale } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { effectiveDisplayLocale, isLocale } from "../i18n/locale";
-import { ConnectivityError, writeFailureKey } from "./connectivity";
+import {
+  ConnectivityError,
+  RequestTimeoutError,
+  writeFailureKey,
+} from "./connectivity";
 import {
   type FieldLabels,
   faultSentence,
@@ -128,10 +132,17 @@ export function problemMessage(
 // read details.existing_id for the dedupe "view existing" link.
 export class ProblemError extends Error {
   readonly problem: unknown;
-  constructor(problem: unknown, t?: (key: MessageKey) => string) {
+  /** The response's own status, for a proxy's page that states none in its body. */
+  readonly httpStatus: number | undefined;
+  constructor(
+    problem: unknown,
+    t?: (key: MessageKey) => string,
+    httpStatus?: number,
+  ) {
     super(problemMessage(problem, t));
     this.name = "ProblemError";
     this.problem = problem;
+    this.httpStatus = httpStatus;
   }
 }
 
@@ -184,8 +195,11 @@ export function unwrap(
   result: { data?: unknown; error?: unknown; response?: { status: number } },
   t?: (key: MessageKey) => string,
 ): unknown {
-  if (result.error) throwProblem(result.error, t);
   const status = result.response?.status;
+  if (result.error) {
+    const pageStatus = isRecord(result.error) ? undefined : status;
+    throw new ProblemError(result.error, t, pageStatus);
+  }
   if (
     result.data === undefined &&
     status !== undefined &&
@@ -198,12 +212,24 @@ export function unwrap(
   return result.data;
 }
 
+// `fetch` rejects a dropped connection with a TypeError, and an answer cut
+// short or replaced by a page fails to parse with a SyntaxError.
+const NO_ANSWER_ERRORS = [
+  EmptySuccessError,
+  RequestTimeoutError,
+  TypeError,
+  SyntaxError,
+] as const;
+
 // writeMayHaveLanded tells a failed write that may still have been saved from
 // one that was refused. The server may have failed after its commit, a proxy
 // may have stopped waiting, or the connection may have dropped in flight.
 export function writeMayHaveLanded(error: unknown): boolean {
   if (error instanceof ConnectivityError) return !error.unsent;
-  return error instanceof EmptySuccessError || problemStatus(error) >= 500;
+  if (error instanceof ProblemError) {
+    return (problemStatus(error) || (error.httpStatus ?? 0)) >= 500;
+  }
+  return NO_ANSWER_ERRORS.some((kind) => error instanceof kind);
 }
 
 // The same discriminator, read off a query/mutation failure rather than a raw

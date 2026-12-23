@@ -38,3 +38,15 @@ export const Refused: Story = {
     </StoryProviders>
   ),
 };
+
+/** A move nobody could confirm, on a message no longer in the tab. */
+export const Unconfirmed: Story = {
+  render: () => (
+    <StoryProviders>
+      <WriteRefused
+        titleKey="sched.writeUnconfirmed"
+        message={en["sched.moveNotConfirmed"]}
+      />
+    </StoryProviders>
+  ),
+};

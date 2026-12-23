@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { en as englishCopy } from "../i18n/en";
-import { ConnectivityError } from "./connectivity";
+import { ConnectivityError, RequestTimeoutError } from "./connectivity";
 import {
   EmptySuccessError,
   isConsentNotGranted,
@@ -912,6 +912,34 @@ describe("writeMayHaveLanded", () => {
     expect(writeMayHaveLanded(new ProblemError({ status: 504 }))).toBe(true);
     expect(writeMayHaveLanded(new EmptySuccessError(201))).toBe(true);
     expect(writeMayHaveLanded(cut(false))).toBe(true);
+  });
+
+  it("counts a write that got no usable answer as maybe saved", () => {
+    expect(writeMayHaveLanded(new RequestTimeoutError("PATCH", "/x", 1))).toBe(
+      true,
+    );
+    // What `fetch` rejects with while no surface watches the connection.
+    expect(writeMayHaveLanded(new TypeError("Failed to fetch"))).toBe(true);
+    // An answer cut short, or a page of a proxy's in its place.
+    expect(writeMayHaveLanded(new SyntaxError("Unexpected end"))).toBe(true);
+  });
+
+  it("reads a proxy's own page by the status it came with", () => {
+    const failed = (status: number): unknown => {
+      try {
+        unwrap({ error: "<html></html>", response: { status } });
+      } catch (error) {
+        return error;
+      }
+      return null;
+    };
+    expect(writeMayHaveLanded(failed(504))).toBe(true);
+    expect(writeMayHaveLanded(failed(413))).toBe(false);
+  });
+
+  it("counts nothing when nothing failed", () => {
+    expect(writeMayHaveLanded(null)).toBe(false);
+    expect(writeMayHaveLanded(undefined)).toBe(false);
   });
 
   it("counts a refusal and a write never sent as not saved", () => {
