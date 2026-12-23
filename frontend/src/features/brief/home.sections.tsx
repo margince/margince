@@ -14,10 +14,7 @@ import { CardBoundary } from "../../design-system/cardboundary";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { APPROVAL_PARAM } from "../../lib/approvalhref";
-import {
-  type ExtensionHomeSection,
-  homeLayout,
-} from "../../lib/extensionhome";
+import { type ExtensionHomeSection, homeLayout } from "../../lib/extensionhome";
 import type { ExtensionHomeRegistry } from "../../lib/extensions";
 import { composedHomes } from "../../lib/extensionscreens";
 import { useMe } from "../../lib/session";

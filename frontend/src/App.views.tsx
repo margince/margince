@@ -58,10 +58,7 @@ import {
 } from "./lib/corefeatures";
 import { paintsFromEssentialCopy } from "./lib/essentialscreens";
 import { EXTENSION_APP_SCREEN } from "./lib/extensionapps";
-import {
-  declaresHomeReplacement,
-  homeReplacement,
-} from "./lib/extensionhome";
+import { declaresHomeReplacement, homeReplacement } from "./lib/extensionhome";
 import { EXTENSION_SCREEN } from "./lib/extensionscreen";
 import { composedHomes } from "./lib/extensionscreens";
 import { traversalInFlight, traverseOr } from "./lib/historydepth";
