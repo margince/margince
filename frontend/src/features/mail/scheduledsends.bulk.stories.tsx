@@ -112,15 +112,14 @@ const bulkName = (count: number) =>
 const rowName = (index: number) =>
   translate("en", "sched.moveFor", { subject: ROWS[index]?.subject ?? "" });
 
+const boxName = (row?: { subject: string }) =>
+  translate("en", "bulk.selectRow", { name: row?.subject ?? "" });
+
 async function tick(canvasElement: HTMLElement, count: number) {
   const canvas = within(canvasElement);
   await canvas.findByText(ROWS[0]?.subject ?? "");
   for (const row of ROWS.slice(0, count)) {
-    await userEvent.click(
-      canvas.getByRole("checkbox", {
-        name: en["bulk.selectRow"].replace("{name}", row.subject),
-      }),
-    );
+    await userEvent.click(canvas.getByRole("checkbox", { name: boxName(row) }));
   }
 }
 
@@ -197,9 +196,7 @@ export const KeyWalk: Story = {
     await expect(rowOf(4)).toHaveFocus();
     await userEvent.keyboard("kx");
     await expect(
-      canvas.getByRole("checkbox", {
-        name: en["bulk.selectRow"].replace("{name}", ROWS[3]?.subject ?? ""),
-      }),
+      canvas.getByRole("checkbox", { name: boxName(ROWS[3]) }),
     ).toBeChecked();
     await userEvent.keyboard("{Enter}");
     const panel = await within(document.body).findByRole("dialog", {
@@ -320,7 +317,7 @@ export const BulkSavedAllMoved: Story = {
   },
 };
 
-// The last day, whose message leaves for a day the scrolled page no longer shows.
+// The first of the last day's two messages. It leaves for a day out of view.
 const LAST_DAY = 8;
 
 /** Room below the list, so any window can scroll the last day to its top. */
@@ -360,6 +357,38 @@ export const PointerSaveKeepsScroll: Story = {
     pointerWrites.release();
     const box = await landed(canvasElement, trigger);
     await expect(box.bottom).toBeLessThan(0);
+  },
+};
+
+const bulkPointerWrites = heldWrites();
+
+export const BulkPointerSaveKeepsScroll: Story = {
+  render: scrollable(bulkPointerWrites),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the bar leaves and the page stays where a pointer reader scrolled it
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("checkbox", { name: boxName(ROWS[LAST_DAY]) }),
+    );
+    const bulk = canvas.getByRole("button", { name: bulkName(1) });
+    await userEvent.click(bulk);
+    await userEvent.click(await tomorrow());
+    await waitFor(() => expect(bulk).toHaveAttribute("aria-busy", "true"));
+    await lastDayAtTheTop(canvasElement);
+    // Its neighbour stays in view. The browser takes the bar's height off scrollY.
+    const neighbour = canvas.getByRole("button", {
+      name: rowName(LAST_DAY + 1),
+    });
+    const { top } = neighbour.getBoundingClientRect();
+    bulkPointerWrites.release();
+    await waitFor(() => expect(bulk.isConnected).toBe(false));
+    const row = canvas
+      .getByRole("button", { name: rowName(LAST_DAY) })
+      .closest("li[data-send]");
+    await waitFor(() => expect(row).toHaveFocus());
+    // A row's seam line leaves with it, so one pixel is not a jump.
+    const moved = Math.abs(neighbour.getBoundingClientRect().top - top);
+    await expect(moved).toBeLessThan(2);
   },
 };
 

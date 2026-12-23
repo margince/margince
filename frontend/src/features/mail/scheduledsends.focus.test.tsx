@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
+import { focusManager } from "@tanstack/react-query";
 import {
   act,
   cleanup,
@@ -29,6 +30,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  focusManager.setFocused(undefined);
 });
 
 const LATER = "2026-09-04T07:00:00Z";
@@ -283,6 +285,33 @@ it("goes to the selected tab when a bulk move took its last message", async () =
   await user.click(await screen.findByRole("checkbox", { name: /Quote 1/ }));
   await saveByKey(user, "Reschedule 1 message");
   act(() => answers[0]?.());
+  await screen.findByText(en["sched.empty.attention"]);
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: /^Needs you/ })).toHaveFocus(),
+  );
+});
+
+it("goes to the selected tab when a later read takes the tab's last ticked message", async () => {
+  const user = userEvent.setup();
+  const held = waiting(1, { status: "held" });
+  let reads = 0;
+  mountQueue([held], undefined, [], {
+    "GET /scheduled-sends": () => {
+      reads += 1;
+      return Response.json([reads === 1 ? held : { ...held, status: "sent" }]);
+    },
+  });
+  await user.click(await screen.findByRole("button", { name: /^Needs you/ }));
+  await user.click(await screen.findByRole("checkbox", { name: /Quote 1/ }));
+  act(() =>
+    screen.getByRole("button", { name: "Reschedule 1 message" }).focus(),
+  );
+
+  vi.setSystemTime(new Date("2026-08-31T10:05:00Z"));
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
   await screen.findByText(en["sched.empty.attention"]);
   await waitFor(() =>
     expect(screen.getByRole("button", { name: /^Needs you/ })).toHaveFocus(),

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import { pointerPressed } from "../../design-system/toastfocus";
 
 export function rowOf(id: string): HTMLElement | null {
@@ -22,16 +22,30 @@ export function focusDropped(): boolean {
   return !active?.isConnected || active === document.body;
 }
 
-export function rowInTabOrder(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(
-    '.scheduledsends-view li[data-send][tabindex="0"]',
+/** The row in the tab order, or the selected tab when the tab has no row. */
+export function queueStop(): HTMLElement | null {
+  return (
+    document.querySelector<HTMLElement>(
+      '.scheduledsends-view li[data-send][tabindex="0"]',
+    ) ??
+    document.querySelector<HTMLElement>(
+      '.scheduledsends-tabs button[aria-pressed="true"]',
+    )
   );
 }
 
-function selectedTab(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(
-    '.scheduledsends-tabs button[aria-pressed="true"]',
-  );
+/** Whether the last click was a pointer's. Focus handed back after one leaves
+ *  the page where the reader scrolled it. */
+export function useClickedByPointer(): RefObject<boolean> {
+  const byPointer = useRef(false);
+  useEffect(() => {
+    const clicked = (event: MouseEvent) => {
+      byPointer.current = pointerPressed(event);
+    };
+    document.addEventListener("click", clicked, true);
+    return () => document.removeEventListener("click", clicked, true);
+  }, []);
+  return byPointer;
 }
 
 // A message's id, or null for a bulk move, which names no one message.
@@ -43,11 +57,10 @@ const isIn = (id: Run, target: EventTarget | null) =>
 function land(run: Run, options: FocusOptions): void {
   if (!focusDropped()) return;
   const trigger = run === null ? null : rescheduleTriggerOf(run);
-  (trigger ?? rowInTabOrder() ?? selectedTab())?.focus(options);
+  (trigger ?? queueStop())?.focus(options);
 }
 
-/** Puts dropped focus back as each move ends: under another day, a row is a new
- *  node. A move the pointer started leaves the page where the reader scrolled it. */
+/** Puts dropped focus back as each move ends: under another day, a row is a new node. */
 export function useFocusAfterMove(
   movingIds: readonly (string | undefined)[],
   bulkMoving: boolean,
@@ -55,7 +68,7 @@ export function useFocusAfterMove(
   // A move already running at mount began on an earlier visit: not followed.
   const seen = useRef<readonly Run[] | null>(null);
   const followed = useRef(new Map<Run, FocusOptions>());
-  const byPointer = useRef(false);
+  const byPointer = useClickedByPointer();
 
   useEffect(() => {
     const running: Run[] = movingIds.filter((id) => id !== undefined);
@@ -70,12 +83,9 @@ export function useFocusAfterMove(
       followed.current.delete(run);
       if (options) land(run, options);
     }
-  }, [movingIds, bulkMoving]);
+  }, [movingIds, bulkMoving, byPointer]);
 
   useEffect(() => {
-    const pressed = (event: MouseEvent) => {
-      byPointer.current = pointerPressed(event);
-    };
     // Not every browser focuses what a pointer presses, so a press elsewhere
     // also says the reader has moved on. A toast hands focus back itself.
     const moveOn = ({ target }: PointerEvent) => {
@@ -84,11 +94,7 @@ export function useFocusAfterMove(
         if (!isIn(run, target)) followed.current.delete(run);
       }
     };
-    document.addEventListener("click", pressed, true);
     document.addEventListener("pointerdown", moveOn);
-    return () => {
-      document.removeEventListener("click", pressed, true);
-      document.removeEventListener("pointerdown", moveOn);
-    };
+    return () => document.removeEventListener("pointerdown", moveOn);
   }, []);
 }
