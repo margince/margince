@@ -369,7 +369,7 @@ loads that first snapshot forever.
 
 - The entry holds the build cache the first job to miss had at its end. That can be a few MB,
   or a whole compile that this action then restores a second time.
-- So setup-go caches nothing, and
+- So setup-go caches nothing (`backend/gates/setupgocache_test.go` holds it), and
   [`.github/actions/go-module-cache`](../../.github/actions/go-module-cache/action.yml) loads the
   module cache beside this action's build cache.
 
