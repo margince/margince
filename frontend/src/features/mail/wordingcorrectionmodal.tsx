@@ -14,7 +14,7 @@ import {
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { RichText } from "../../design-system/richtext";
 import { useT } from "../../i18n";
-import { throwProblem } from "../../lib/problem";
+import { throwProblemOr } from "../../lib/problem";
 import { useRichTextLabels } from "../../lib/richtextlabels";
 
 type CorrectionContext = components["schemas"]["WordingCorrectionContext"];
@@ -29,9 +29,7 @@ async function saveCorrection(
     body: command.body,
   });
   if (!result.response.ok || !result.data) {
-    throwProblem(
-      result.error || { title: "The wording correction was not saved." },
-    );
+    throwProblemOr(result.error, "The wording correction was not saved.");
   }
   return result.data;
 }

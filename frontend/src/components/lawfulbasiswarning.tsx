@@ -11,7 +11,7 @@ import { ConfirmModal } from "../design-system/confirmmodal";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { addressKey } from "../lib/addresskey";
-import { problemMessageOf, throwProblem } from "../lib/problem";
+import { problemMessageOf, throwProblemOr } from "../lib/problem";
 
 // The warning before a send to a recipient whose country has no
 // legitimate-interest basis. It applies when the record holds neither their
@@ -139,9 +139,7 @@ function useAskForConsent(requests: readonly ConsentRequest[]) {
             },
           );
           if (!answered.response.ok) {
-            throwProblem(
-              answered.error ?? { title: t("lawfulBasis.askFailed") },
-            );
+            throwProblemOr(answered.error, t("lawfulBasis.askFailed"));
           }
           setAsked((before) => [...before, request]);
         } catch (error) {
@@ -211,7 +209,7 @@ export function useLawfulBasisGate(
         body: { subjects },
       });
       if (!answered.response.ok) {
-        throwProblem(answered.error ?? { title: t("lawfulBasis.failed") });
+        throwProblemOr(answered.error, t("lawfulBasis.failed"));
       }
       return answered.data;
     },

@@ -26,7 +26,7 @@ import { ConfirmModal } from "../../design-system/confirmmodal";
 import { Select } from "../../design-system/select";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { throwProblem } from "../../lib/problem";
+import { throwProblemOr } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { ScheduleFields } from "./composeschedule";
 import { DirectSendWhen, useSendAnywayWhen } from "./directsendwhen";
@@ -101,14 +101,12 @@ export async function directSend(
         body,
       }),
   );
-  // Success is a real 2xx WITH a body: openapi-fetch reports a falsy error and
-  // undefined data for a bodiless non-2xx, which would otherwise read as a
-  // message that went when nothing did.
+  // Success is a real 2xx WITH a body: anything less does not say it was sent.
   if (!response.ok || !data) {
     if (response.status === 409 && error?.code === "already_sent") {
       return "alreadySent";
     }
-    throwProblem(error || { title: "The message was not sent." });
+    throwProblemOr(error, "The message was not sent.");
   }
   return response.status === 202 ? "scheduled" : "sent";
 }

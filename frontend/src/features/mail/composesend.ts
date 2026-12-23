@@ -22,7 +22,7 @@ import {
   isVersionSkewOf,
   problemMessageOf,
   problemStatus,
-  throwProblem,
+  throwProblemOr,
 } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { invalidateHandledChange } from "../../lib/workkeys";
@@ -232,15 +232,9 @@ export function useComposeSend({
         sendKeys.current,
       );
       if (response.status === 501) return { sent: false as const };
-      // Only a real 2xx is a send. openapi-fetch reports a falsy `error` for a
-      // bodiless gateway 5xx, which must not close the modal as sent.
+      // Only a real 2xx is a send, and only a send may close the modal.
       if (!response.ok) {
-        throwProblem(
-          error || {
-            title: t("compose.actionFailed"),
-            status: response.status,
-          },
-        );
+        throwProblemOr(error, t("compose.actionFailed"));
       }
       return {
         sent: true as const,

@@ -18,7 +18,7 @@ import {
   problemCodeOf,
   problemFieldErrorsOf,
   problemMessageOf,
-  throwProblem,
+  throwProblemOr,
 } from "../../lib/problem";
 import type { RewriteVerb } from "../../lib/rewrites";
 import type { ComposeThread } from "./composeanchor";
@@ -264,10 +264,9 @@ export function useVoiceDraft({
           body: { draft_ref: rejected.draftRef },
         },
       );
-      // Only a real 2xx landed. A bodiless gateway 5xx has a falsy `error`,
-      // and the server's signal would still be open.
+      // Only a real 2xx landed. After anything else the server's signal is open.
       if (!response.ok) {
-        throwProblem(error || { title: t("compose.actionFailed") });
+        throwProblemOr(error, t("compose.actionFailed"));
       }
     },
     onMutate: () => {

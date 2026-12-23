@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { addressKey } from "./addresskey";
-import { throwProblem } from "./problem";
+import { throwProblem, throwProblemOr } from "./problem";
 
 // Asking the engine whether a message would be allowed, before anybody presses
 // Send.
@@ -139,15 +139,12 @@ export function useSendPermission(args: {
             signal,
             body: { ...body, links: [...links] },
           });
-      // Only a real 2xx is an answer. openapi-fetch reports a falsy `error` for
-      // a bodiless non-2xx — an empty 502 from a gateway — and taking that as
-      // success would resolve with no preview, which renders as ALLOWED: a
-      // permission check that failed, drawn as permission granted.
+      // Only a real 2xx is an answer. Any other would resolve with no preview,
+      // which renders as ALLOWED: a check that failed, drawn as permission granted.
       if (!answered.response.ok) {
-        throwProblem(
-          answered.error ?? {
-            title: `send permission: the preview answered ${answered.response.status}`,
-          },
+        throwProblemOr(
+          answered.error,
+          `send permission: the preview answered ${answered.response.status}`,
         );
       }
       // An answer this build cannot read is not an answer. A 200 with no

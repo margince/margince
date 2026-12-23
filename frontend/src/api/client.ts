@@ -168,7 +168,11 @@ async function fetchWithDeadline(
   }
   reportAnswer(response, request);
   refuseForeignReadAnswer(response, request);
-  const answer = await withStatedStatus(withGatewayProblem(response, request));
+  // Only a failure waits for its body, so no success arrives any later for it.
+  const answer =
+    response.status < 400
+      ? response
+      : await withStatedStatus(withGatewayProblem(response, request));
   return answer.status === 403 && again !== null
     ? sendOnceProved(answer, again)
     : withRequestReference(answer);
@@ -380,7 +384,7 @@ function withGatewayProblem(response: Response, request: Request): Response {
 // caller that checks only `error` takes it for a success. Such a failure gets a
 // body that states its status, and no title or code: the server said neither.
 async function withStatedStatus(response: Response): Promise<Response> {
-  if (response.status < 400 || !(await isEmpty(response))) return response;
+  if (!(await isEmpty(response))) return response;
   const headers = new Headers(response.headers);
   // A length of "0" would have openapi-fetch skip the new body as well.
   headers.delete("Content-Length");
