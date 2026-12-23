@@ -55,20 +55,26 @@ describe("EditableValue", () => {
     expect(document.body).toHaveFocus();
   });
 
-  it("renders a read-only value plain", () => {
+  it.each([
+    ["a plain value", false],
+    ["a link value", true],
+  ])("draws %s with no way to edit while paused", async (_, link) => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
     const { container } = render(
       <EditableValue
-        editLabel="Change Industry"
-        onEdit={() => undefined}
-        editable={false}
+        editLabel="Change Email"
+        onEdit={onEdit}
+        link={link}
+        paused
       >
-        Software
+        ana@example.com
       </EditableValue>,
     );
-    expect(screen.getByText("Software")).toBeInTheDocument();
+    await user.click(screen.getByText("ana@example.com"));
+    expect(onEdit).not.toHaveBeenCalled();
     expect(screen.queryByRole("button")).toBeNull();
-    expect(container.querySelector(".editable-value-bubble")).toBeNull();
-    expect(container.querySelector(".editable-value")).toBeNull();
+    expect(container.querySelector("svg")).toBeNull();
   });
 
   it("shows the placeholder in the pill while the value is empty", () => {

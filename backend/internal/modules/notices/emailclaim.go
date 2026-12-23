@@ -20,7 +20,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -51,7 +50,10 @@ const maxMailErrorRunes = 500
 type EmailAttempt struct {
 	// WebsiteActivityID is the accepted form note this notice describes.
 	WebsiteActivityID *ids.ActivityID
-	ApprovalID        *ids.ApprovalID
+	// WebsiteClaim says the notice offers an unowned record to a team, so it
+	// stands while nobody owns the record.
+	WebsiteClaim bool
+	ApprovalID   *ids.ApprovalID
 	// TeamRequestPage is the team link a team request names.
 	TeamRequestPage *ids.UUID
 	Notice          Notice
@@ -129,10 +131,8 @@ func scanClaimedNotice(row pgx.Row) (EmailAttempt, time.Time, error) {
 	if page, ok := pageOfTeamRequestKey(attempt.Notice.Kind, noticeKey); ok {
 		attempt.TeamRequestPage = &page
 	}
-	if attempt.Notice.Kind == KindWebsiteLead && strings.HasPrefix(noticeKey, "website_lead:") {
-		if source, err := ids.Parse(strings.TrimPrefix(noticeKey, "website_lead:")); err == nil {
-			attempt.WebsiteActivityID = new(ids.From[ids.ActivityKind](source))
-		}
+	if source, claim, ok := postOfWebsiteLeadKey(attempt.Notice.Kind, noticeKey); ok {
+		attempt.WebsiteActivityID, attempt.WebsiteClaim = new(ids.From[ids.ActivityKind](source)), claim
 	}
 	attempt.Notice.ID = id
 	attempt.Recipient = ids.From[ids.UserKind](recipient)
