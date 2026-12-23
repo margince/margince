@@ -117,23 +117,8 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 	if s.awaiting == nil || review == nil {
 		return false
 	}
-	wanted := map[string]bool{}
-	for key := range ReviewedRanks(review) {
-		if id, sent := strings.CutPrefix(key, "sent:"); sent {
-			wanted[id] = true
-		}
-	}
 	pending := review.Coverage == crmcontracts.HomeReviewCoveragePending && len(review.Decisions) == 0
-	seen := make(map[string]bool, len(day.Queue))
-	for _, row := range day.Queue {
-		seen[row.Id] = true
-		delete(wanted, row.Id)
-		if id := foldedOffer(row); id != "" {
-			seen[id] = true
-			delete(wanted, id)
-			carryOffer(review, id, row.Id)
-		}
-	}
+	wanted, seen := missingOffers(day, review)
 	if !pending && len(wanted) == 0 {
 		return false
 	}
@@ -142,17 +127,7 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 		day.SourcesUnavailable = append(day.SourcesUnavailable, *missing)
 	}
 	start := len(day.Queue)
-	for _, row := range rows {
-		id := row.ActivityID.String()
-		// A scrub can remove the whole review. Use only live, readable commitments
-		// until the next assessment, without manufacturing a rank or model advice.
-		eligible := wanted[id] || (pending && row.DirectCommitment && len(day.Queue)-start < ReviewFollowUpLimit)
-		if eligible && !seen[id] && row.EmailSummary != nil && row.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
-			seen[id] = true
-			day.Queue = append(day.Queue, classifyAwaiting(row, at, loc).item)
-			delete(wanted, id)
-		}
-	}
+	appendOffers(day, rows, wanted, seen, pending, at, loc)
 	// Offers added after the normal worklist pass still need the same scoped account labels.
 	if start < len(day.Queue) {
 		added := day.Queue[start:]
@@ -245,4 +220,39 @@ func leadDecisions(review *crmcontracts.HomeReview) map[string]crmcontracts.Home
 		}
 	}
 	return out
+}
+
+func missingOffers(day *crmcontracts.Worklist, review *crmcontracts.HomeReview) (map[string]bool, map[string]bool) {
+	wanted := map[string]bool{}
+	for key := range ReviewedRanks(review) {
+		if id, sent := strings.CutPrefix(key, "sent:"); sent {
+			wanted[id] = true
+		}
+	}
+	seen := make(map[string]bool, len(day.Queue))
+	for _, row := range day.Queue {
+		seen[row.Id] = true
+		delete(wanted, row.Id)
+		if id := foldedOffer(row); id != "" {
+			seen[id] = true
+			delete(wanted, id)
+			carryOffer(review, id, row.Id)
+		}
+	}
+	return wanted, seen
+}
+
+func appendOffers(day *crmcontracts.Worklist, rows []AwaitedReply, wanted, seen map[string]bool, pending bool, at time.Time, loc *time.Location) {
+	start := len(day.Queue)
+	for _, row := range rows {
+		id := row.ActivityID.String()
+		// A scrub can remove the whole review. Use only live, readable commitments
+		// until the next assessment, without manufacturing a rank or model advice.
+		eligible := wanted[id] || (pending && row.DirectCommitment && len(day.Queue)-start < ReviewFollowUpLimit)
+		if eligible && !seen[id] && row.EmailSummary != nil && row.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+			seen[id] = true
+			day.Queue = append(day.Queue, classifyAwaiting(row, at, loc).item)
+			delete(wanted, id)
+		}
+	}
 }

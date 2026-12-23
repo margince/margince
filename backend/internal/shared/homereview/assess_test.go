@@ -862,10 +862,14 @@ func TestOnlyCompleteEvidenceCanPublishAQuietDay(t *testing.T) {
 
 func TestPartialReviewProtectsOnlyOpenPriorities(t *testing.T) {
 	t.Parallel()
-	in := Input{Reader: "seller", Revision: "2", Day: "2026-06-17", Partial: true,
-		Facts: []Fact{{ID: "deal"}, {ID: "task"}}, Prior: &Result{Decisions: []Decision{{ID: "task", Action: checkFirst}}}}
-	result := Result{Reader: in.Reader, Revision: in.Revision, Day: in.Day, Partial: true,
-		Decisions: []Decision{{ID: "deal", Action: routineAction}}}
+	in := Input{
+		Reader: "seller", Revision: "2", Day: "2026-06-17", Partial: true,
+		Facts: []Fact{{ID: "deal"}, {ID: "task"}}, Prior: &Result{Decisions: []Decision{{ID: "task", Action: checkFirst}}},
+	}
+	result := Result{
+		Reader: in.Reader, Revision: in.Revision, Day: in.Day, Partial: true,
+		Decisions: []Decision{{ID: "deal", Action: routineAction}},
+	}
 	if in.CanPublish(result) {
 		t.Fatal("lost open task to an incomplete review")
 	}

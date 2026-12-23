@@ -97,14 +97,18 @@ func (h homeDealSource) checkedReview(ctx context.Context, tx pgx.Tx, p attentio
 		}
 	}
 	if dated {
-		for i, d := range p.Review.Decisions {
-			name := names[d.Obligation]
-			if name == "" && strings.HasPrefix(d.Obligation, "activity:") {
-				p.Review.Decisions[i] = crmcontracts.HomeDecision{Obligation: d.Obligation, Action: crmcontracts.HomeDecisionActionUnknown}
-			} else if name != "" && d.Why != "" {
-				p.Review.Decisions[i].Why = name + " — " + d.Why
-			}
-		}
+		nameDatedChoices(p.Review.Decisions, names)
 	}
 	return p.Review, nil
+}
+
+func nameDatedChoices(items []crmcontracts.HomeDecision, names map[string]string) {
+	for i, d := range items {
+		name := names[d.Obligation]
+		if name == "" && strings.HasPrefix(d.Obligation, "activity:") {
+			items[i] = crmcontracts.HomeDecision{Obligation: d.Obligation, Action: crmcontracts.HomeDecisionActionUnknown}
+		} else if name != "" && d.Why != "" {
+			items[i].Why = name + " — " + d.Why
+		}
+	}
 }

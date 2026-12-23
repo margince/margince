@@ -97,32 +97,8 @@ func (s *Service) homePlan(ctx context.Context, home *crmcontracts.HomeDeals, le
 	plan := s.selectPlan(ctx, home, leads)
 	if plan.Mode == crmcontracts.HomePlanModeDated {
 		names := make(map[string]string, len(leads))
-		for _, deal := range home.Deals {
-			names["deal:"+deal.Id.String()] = deal.Name
-			if action := deal.Action; action != nil && action.TaskId != nil {
-				title := deal.Name
-				if action.TaskSubject != nil && *action.TaskSubject != "" {
-					title = *action.TaskSubject
-				}
-				names["activity:"+action.TaskId.String()] = title
-			}
-		}
-		for _, row := range home.OtherWork {
-			switch row.Source {
-			case sourceTask:
-				if row.Title != nil {
-					names["activity:"+row.Id] = *row.Title
-				}
-			case sourceWaiting, sourceAwaitingReply:
-				if mail := row.EmailSummary; mail != nil && mail.Subject != nil && mail.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
-					key := "mail:"
-					if row.Source == sourceAwaitingReply {
-						key = "sent:"
-					}
-					names[key+row.Id] = *mail.Subject
-				}
-			}
-		}
+		nameDealActions(home.Deals, names)
+		nameWorkItems(home.OtherWork, names)
 		for _, lead := range leads {
 			names["lead:"+lead.ID.String()] = lead.Name
 		}
@@ -151,7 +127,7 @@ func (s *Service) fillMissingLeadNames(ctx context.Context, items []crmcontracts
 		return
 	}
 	err := s.degradable(ctx, "home_priority_labels", laneBudget, func(ctx context.Context) error {
-		labels, err := s.names.Labels(ctx, "lead", missing)
+		labels, err := s.names.Labels(ctx, string(subjectLead), missing)
 		if err != nil {
 			return err
 		}
@@ -235,30 +211,13 @@ func completePlan(p *crmcontracts.HomePlan, review *crmcontracts.HomeReview, ord
 	if p.AsOf == nil {
 		p.AsOf = order.AsOf
 	}
-	for _, d := range order.Decisions {
-		if _, present := live[d.Obligation]; present || !actionable(d) {
-			continue
-		}
-		kind, _, _ := strings.Cut(d.Obligation, ":")
-		switch kind {
-		case "activity", "lead", "deal":
-			live[d.Obligation] = true
-		}
-	}
+	includeDetachedChoices(order, live)
 	if same {
 		// Reconciliation may already have retired the entire publication.
 		// Its earlier order must never undo that decision.
 		p.Items = planItems(review, live)
 		if review.Coverage == crmcontracts.HomeReviewCoveragePending {
-			named := make(map[string]string, len(order.Decisions))
-			for _, choice := range order.Decisions {
-				named[choice.Obligation] = choice.Why
-			}
-			for i, item := range p.Items {
-				if why := named[item.Obligation]; strings.HasSuffix(why, " — "+item.Why) {
-					p.Items[i].Why = why
-				}
-			}
+			restoreChoiceNames(p.Items, order.Decisions)
 		}
 		if len(p.Items) > 0 {
 			p.Mode = crmcontracts.HomePlanModePersonal
@@ -277,53 +236,27 @@ func completePlan(p *crmcontracts.HomePlan, review *crmcontracts.HomeReview, ord
 
 // An accessible message alone cannot prove that a reply is still due.
 func (s *Service) checkMissingMail(ctx context.Context, home *crmcontracts.HomeDeals, order crmcontracts.HomeReview, live map[string]bool) error {
-	var incoming, sent, truncated bool
-	for _, d := range order.Decisions {
-		if !actionable(d) || live[d.Obligation] {
-			continue
-		}
-		incoming = incoming || strings.HasPrefix(d.Obligation, "mail:")
-		sent = sent || strings.HasPrefix(d.Obligation, "sent:")
-	}
+	incoming, sent := unresolvedMail(order.Decisions, live)
+	var truncated bool
 	if incoming && s.waiting != nil {
-		actor, ok := principal.Actor(ctx)
-		if !ok {
-			return nil
-		}
-		rows, cut, err := s.waiting.Unanswered(ctx, home.AsOf, WaitingFor{Owner: &actor.UserID})
+		cut, err := s.checkIncoming(ctx, home, order, live)
 		if err != nil {
 			return err
 		}
-		truncated = truncated || cut
-		for _, r := range rows {
-			if r.OwnerID == actor.UserID && !r.BccOnly && !r.AddressedElsewhere && !r.JudgeWithheld && !r.AsksNothing && r.MeetingBookedAt == nil && r.EmailSummary != nil && r.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
-				key := "mail:" + r.ActivityID.String()
-				live[key] = true
-				if subject := r.EmailSummary.Subject; subject != nil && *subject != "" {
-					nameChoice(order.Decisions, key, *subject)
-				}
-			}
-		}
+		truncated = cut
 	}
 	if sent && s.awaiting != nil {
-		rows, cut, err := s.awaiting.ReviewFollowUps(ctx, home.AsOf)
+		cut, err := s.checkSent(ctx, home, order, live)
 		if err != nil {
 			return err
 		}
 		truncated = truncated || cut
-		for _, r := range rows {
-			if r.EmailSummary != nil && r.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
-				key := "sent:" + r.ActivityID.String()
-				live[key] = true
-				if subject := r.EmailSummary.Subject; subject != nil && *subject != "" {
-					nameChoice(order.Decisions, key, *subject)
-				}
-			}
-		}
 	}
-	if truncated && slices.ContainsFunc(order.Decisions, func(d crmcontracts.HomeDecision) bool {
-		return actionable(d) && !live[d.Obligation] && (strings.HasPrefix(d.Obligation, "mail:") || strings.HasPrefix(d.Obligation, "sent:"))
-	}) {
+	if !truncated {
+		return nil
+	}
+	incoming, sent = unresolvedMail(order.Decisions, live)
+	if incoming || sent {
 		return errors.New("mail scan ended before the saved choices were verified")
 	}
 	return nil
@@ -332,4 +265,111 @@ func (s *Service) checkMissingMail(ctx context.Context, home *crmcontracts.HomeD
 func healthyPlanSources(home *crmcontracts.HomeDeals) bool {
 	const loaded = crmcontracts.HomeSectionStateStateLoaded
 	return home.Sections.Deals.State == loaded && home.Sections.Leads.State == loaded && home.Sections.OtherWork.State == loaded
+}
+
+func nameDealActions(deals []crmcontracts.HomeDealRow, names map[string]string) {
+	for _, deal := range deals {
+		names["deal:"+deal.Id.String()] = deal.Name
+		if action := deal.Action; action != nil && action.TaskId != nil {
+			title := deal.Name
+			if action.TaskSubject != nil && *action.TaskSubject != "" {
+				title = *action.TaskSubject
+			}
+			names["activity:"+action.TaskId.String()] = title
+		}
+	}
+}
+
+func nameWorkItems(rows []crmcontracts.WorklistItem, names map[string]string) {
+	for _, row := range rows {
+		switch row.Source {
+		case sourceTask:
+			if row.Title != nil {
+				names["activity:"+row.Id] = *row.Title
+			}
+		case sourceWaiting, sourceAwaitingReply:
+			if mail := row.EmailSummary; mail != nil && mail.Subject != nil && mail.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+				key := "mail:"
+				if row.Source == sourceAwaitingReply {
+					key = "sent:"
+				}
+				names[key+row.Id] = *mail.Subject
+			}
+		}
+	}
+}
+
+func includeDetachedChoices(order crmcontracts.HomeReview, live map[string]bool) {
+	for _, d := range order.Decisions {
+		if _, present := live[d.Obligation]; present || !actionable(d) {
+			continue
+		}
+		kind, _, _ := strings.Cut(d.Obligation, ":")
+		switch kind {
+		case activityScope, string(subjectLead), subjectDeal:
+			live[d.Obligation] = true
+		}
+	}
+}
+
+func restoreChoiceNames(items, decisions []crmcontracts.HomeDecision) {
+	named := make(map[string]string, len(decisions))
+	for _, choice := range decisions {
+		named[choice.Obligation] = choice.Why
+	}
+	for i, item := range items {
+		if why := named[item.Obligation]; strings.HasSuffix(why, " — "+item.Why) {
+			items[i].Why = why
+		}
+	}
+}
+
+func (s *Service) checkIncoming(ctx context.Context, home *crmcontracts.HomeDeals, order crmcontracts.HomeReview, live map[string]bool) (bool, error) {
+	actor, ok := principal.Actor(ctx)
+	if !ok {
+		return false, nil
+	}
+	rows, cut, err := s.waiting.Unanswered(ctx, home.AsOf, WaitingFor{Owner: &actor.UserID})
+	if err != nil {
+		return false, err
+	}
+
+	for _, r := range rows {
+		if r.OwnerID == actor.UserID && !r.BccOnly && !r.AddressedElsewhere && !r.JudgeWithheld && !r.AsksNothing && r.MeetingBookedAt == nil && r.EmailSummary != nil && r.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+			key := "mail:" + r.ActivityID.String()
+			live[key] = true
+			if subject := r.EmailSummary.Subject; subject != nil && *subject != "" {
+				nameChoice(order.Decisions, key, *subject)
+			}
+		}
+	}
+	return cut, nil
+}
+
+func unresolvedMail(items []crmcontracts.HomeDecision, live map[string]bool) (incoming, sent bool) {
+	for _, d := range items {
+		if !actionable(d) || live[d.Obligation] {
+			continue
+		}
+		incoming = incoming || strings.HasPrefix(d.Obligation, "mail:")
+		sent = sent || strings.HasPrefix(d.Obligation, "sent:")
+	}
+	return incoming, sent
+}
+
+func (s *Service) checkSent(ctx context.Context, home *crmcontracts.HomeDeals, order crmcontracts.HomeReview, live map[string]bool) (bool, error) {
+	rows, cut, err := s.awaiting.ReviewFollowUps(ctx, home.AsOf)
+	if err != nil {
+		return false, err
+	}
+	for _, r := range rows {
+		if r.EmailSummary != nil && r.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+			key := "sent:" + r.ActivityID.String()
+			live[key] = true
+			if subject := r.EmailSummary.Subject; subject != nil && *subject != "" {
+				nameChoice(order.Decisions, key, *subject)
+			}
+		}
+	}
+	return cut, nil
 }

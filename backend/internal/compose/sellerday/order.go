@@ -33,20 +33,10 @@ func PriorityOrderTx(ctx context.Context, tx pgx.Tx, now time.Time) (homereview.
 	err := tx.QueryRow(ctx, `SELECT o.revision,o.reviewed_at,o.choices FROM home_priority_order o
  JOIN agent_standing_grant g ON g.id=o.grant_id AND g.user_id=o.user_id
  JOIN passport p ON p.id=g.passport_id AND p.on_behalf_of=g.user_id
- WHERE o.user_id=@reader AND g.agent_spec='home_review' AND g.state='granted'
- AND p.revoked_at IS NULL AND 'read'=ANY(p.scopes)`, pgx.NamedArgs{"reader": actor.UserID}).Scan(&revision, &at, &choices)
+ WHERE o.user_id=@seller AND g.agent_spec='home_review' AND g.state='granted'
+ AND p.revoked_at IS NULL AND 'read'=ANY(p.scopes)`, pgx.NamedArgs{"seller": actor.UserID}).Scan(&revision, &at, &choices)
 	if errors.Is(err, pgx.ErrNoRows) {
-		// An existing publication may predate the separate order. Its proof
-		// is usable before the first worker confirmation writes that order.
-		read, readErr := HomeReviewTx(ctx, tx, now)
-		if readErr != nil || !read.Granted() || len(read.body) == 0 {
-			return out, readErr
-		}
-		result, found, readErr := read.dated(ctx, tx)
-		if !found {
-			return out, readErr
-		}
-		return result, readErr
+		return legacyOrder(ctx, tx, now)
 	}
 	if err != nil {
 		return out, err
@@ -76,4 +66,18 @@ func PriorityOrderTx(ctx context.Context, tx pgx.Tx, now time.Time) (homereview.
 		out.Decisions = append(out.Decisions, homereview.Decision{ID: refs[0], Action: "check", Why: why, Evidence: choice.Evidence})
 	}
 	return out, nil
+}
+
+func legacyOrder(ctx context.Context, tx pgx.Tx, now time.Time) (homereview.Result, error) {
+	// An existing publication may predate the separate order. Its proof
+	// is usable before the first worker confirmation writes that order.
+	read, readErr := HomeReviewTx(ctx, tx, now)
+	if readErr != nil || !read.Granted() || len(read.body) == 0 {
+		return homereview.Result{}, readErr
+	}
+	result, found, readErr := read.dated(ctx, tx)
+	if !found {
+		return homereview.Result{}, readErr
+	}
+	return result, readErr
 }

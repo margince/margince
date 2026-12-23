@@ -28363,7 +28363,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.other.waiting": "Wartet",
   "daily.end.title": "Ende dieser Ausgabe",
   "daily.end.top": "Nach oben",
-  "daily.end.worklist": "Worklist öffnen",
+  "daily.end.worklist": "Zur Worklist",
   "daily.press.open": "Zeitung als PDF",
   "daily.press.printing": "Deine Ausgabe wird gedruckt…",
   "daily.press.done": "Frisch aus der Druckerei",

@@ -170,8 +170,10 @@ func TestIncompleteOfferScanLeavesPrioritiesForIndependentVerification(t *testin
 			mail := ids.NewV7()
 			revision := ids.NewV7().String()
 			sent := "sent:" + mail.String()
-			review := crmcontracts.HomeReview{AsOf: &at, Revision: &revision, First: &sent, Coverage: crmcontracts.HomeReviewCoveragePending,
-				Decisions: []crmcontracts.HomeDecision{{Obligation: sent, Action: crmcontracts.HomeDecisionActionCheck, Why: "Check the offer."}}}
+			review := crmcontracts.HomeReview{
+				AsOf: &at, Revision: &revision, First: &sent, Coverage: crmcontracts.HomeReviewCoveragePending,
+				Decisions: []crmcontracts.HomeDecision{{Obligation: sent, Action: crmcontracts.HomeDecisionActionCheck, Why: "Check the offer."}},
+			}
 			home := &crmcontracts.HomeDeals{Review: &review, AsOf: at}
 			if withDeal {
 				id := openapi_types.UUID(ids.NewV7())

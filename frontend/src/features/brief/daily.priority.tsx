@@ -248,12 +248,12 @@ function QuietLead({
   const countId = useId();
   if (pending && !data)
     return (
-      <section className="daily-strip" aria-labelledby="brief-today">
+      <section className="daily-strip" aria-labelledby="brief-loading">
         <div className="daily-strip-words">
           <Heading
             as="h2"
             size="large"
-            id="brief-today"
+            id="brief-loading"
             className="t-editorial"
           >
             {t("common.loading")}
