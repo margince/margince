@@ -36,8 +36,10 @@ import (
 )
 
 const (
-	dealKind = "deal"
-	leadKind = "lead"
+	activityKind = "activity"
+	sentKind     = "sent"
+	dealKind     = "deal"
+	leadKind     = "lead"
 )
 
 const (
@@ -75,6 +77,7 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 			in.Subjects.Activities = append(in.Subjects.Activities, *task.SourceActivityID)
 		}
 		for _, link := range task.About {
+			depend(&in, "activity:"+task.ID.String(), link.EntityType, link.EntityID)
 			if err := in.IncludeSubject(link.EntityType, link.EntityID); err != nil {
 				return in, err
 			}
@@ -111,7 +114,12 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 			continue
 		}
 		in.Subjects.Leads = append(in.Subjects.Leads, lead.ID)
+		key := "lead:" + lead.ID.String()
+		for _, id := range lead.ContactIDs {
+			depend(in, key, "contact", id)
+		}
 		if lead.NextTaskID != nil {
+			depend(in, key, "activity", *lead.NextTaskID)
 			in.Subjects.Activities = append(in.Subjects.Activities, *lead.NextTaskID)
 		}
 		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
@@ -245,10 +253,11 @@ func derefString(s *string) string {
 
 // personalMail is the reader's direct and sent mail as facts.
 type personalMail struct {
-	facts      []homereview.Fact
-	activities []ids.UUID
-	contacts   []ids.UUID
-	partial    bool
+	counterparties map[string]ids.UUID
+	facts          []homereview.Fact
+	activities     []ids.UUID
+	contacts       []ids.UUID
+	partial        bool
 }
 
 // include adds the mail after tasks, leads and deals. A mail a task was made
@@ -270,15 +279,17 @@ func (m personalMail) include(in *homereview.Input) {
 		}
 	}
 	for _, f := range m.facts {
-		if f.Kind == "sent" && held[f.Record] {
+		if f.Kind == sentKind && held[f.Record] {
 			continue
 		}
 		if len(reminders[f.Record]) == 0 {
+			m.bindContact(in, f.ID, f.ID)
 			in.Facts = append(in.Facts, f)
 			continue
 		}
 		for _, index := range reminders[f.Record] {
 			task := &in.Facts[index]
+			m.bindContact(in, task.ID, f.ID)
 			task.Summary += "; " + f.Summary
 			task.Entries = append(task.Entries, f.Entries...)
 			if f.Thread != "" {
@@ -330,7 +341,7 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 		})
 		m.activities = append(m.activities, row.ActivityID)
 		if !row.ContactID.IsZero() {
-			m.contacts = append(m.contacts, row.ContactID)
+			m.contact("mail:"+row.ActivityID.String(), row.ContactID)
 		}
 	}
 	sent, cut, err := s.Sent(ctx, now)
@@ -399,6 +410,7 @@ func linkDelivery(in *homereview.Input, f *homereview.Fact, created time.Time, q
 	}
 	f.Entries = append(f.Entries, mailText(id, mail.Preview, homereview.Entry{Head: "SENT on promise thread to recipient " + q.Sent.At.In(loc).Format(time.DateOnly) + "; verify the exact item"})...)
 	in.Subjects.Activities = append(in.Subjects.Activities, id)
+	depend(in, f.ID, "contact", q.Contact)
 	in.Subjects.Contacts = append(in.Subjects.Contacts, q.Contact)
 }
 
@@ -422,15 +434,29 @@ func (m *personalMail) addSent(sent []attention.AwaitedReply, now time.Time) {
 		}
 		id := row.ActivityID.String()
 		m.facts = append(m.facts, homereview.Fact{
-			ID: "sent:" + id, Kind: "sent", Owner: "me", Record: id, Thread: row.ThreadKey,
+			ID: "sent:" + id, Kind: sentKind, Owner: "me", Record: id, Thread: row.ThreadKey,
 			Summary: fmt.Sprintf("%s sent by me to %s; no reply visible: %.180s", row.SentAt.In(now.Location()).Format(time.DateOnly),
 				derefString(mail.Counterparty), row.Subject),
 			Entries: mailText(row.ActivityID, mail.Preview, homereview.Entry{Head: entrySent}),
 		})
 		m.activities = append(m.activities, row.ActivityID)
 		if mail.CounterpartyContactId != nil {
-			m.contacts = append(m.contacts, ids.UUID(*mail.CounterpartyContactId))
+			m.contact("sent:"+id, ids.UUID(*mail.CounterpartyContactId))
 		}
+	}
+}
+
+func (m *personalMail) contact(key string, id ids.UUID) {
+	if m.counterparties == nil {
+		m.counterparties = map[string]ids.UUID{}
+	}
+	m.counterparties[key] = id
+	m.contacts = append(m.contacts, id)
+}
+
+func (m personalMail) bindContact(in *homereview.Input, key, mail string) {
+	if id, ok := m.counterparties[mail]; ok {
+		depend(in, key, "contact", id)
 	}
 }
 

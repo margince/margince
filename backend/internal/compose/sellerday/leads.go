@@ -156,7 +156,7 @@ func LeadOrderTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time)
 	if err != nil {
 		return nil, err
 	}
-	result, found, err := review.Result()
+	result, found, err := review.Display(ctx, tx)
 	if err != nil {
 		return nil, err
 	}

@@ -99,6 +99,8 @@ func addLaterMeeting(in *homereview.Input, f *homereview.Fact, touches []crmcont
 		}
 		when := occurredday.When(entry)
 		f.Summary += fmt.Sprintf("\nLater calendar entry with sender of %s on %s. Context only, attendance and deal link unconfirmed.", a.Id, when)
+		depend(in, f.ID, "activity", ids.UUID(m.Id))
+		depend(in, f.ID, "contact", contact)
 		in.Subjects.Contacts = append(in.Subjects.Contacts, contact)
 		in.Subjects.Activities = append(in.Subjects.Activities, ids.UUID(m.Id))
 		return
