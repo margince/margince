@@ -15,3 +15,15 @@ const DESK = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480">
 export function cardPhotoFile(name = "desk.jpg"): File {
   return new File([DESK], name, { type: "image/svg+xml" });
 }
+
+// The wire shape of a refusal on the upload's `file` part.
+export function photoFault(code: string) {
+  return {
+    status: 422,
+    code: "validation_error",
+    detail: "the server's own words",
+    details: {
+      errors: [{ field: "file", code, message: "the server's own words" }],
+    },
+  };
+}

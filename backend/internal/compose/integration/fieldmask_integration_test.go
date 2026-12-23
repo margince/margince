@@ -11,6 +11,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -71,7 +72,7 @@ func TestARepReadsEveryDealButNotAnotherTeamsMoney(t *testing.T) {
 			id, amount, arr)
 	}
 
-	perms := activityLifecyclePerms
+	perms := testworkspace.ActivityLifecyclePerms
 	perms.Objects = map[string]principal.ObjectGrant{"deal": {Read: true, Update: true}, "pipeline": {Read: true}}
 	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority}}
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
@@ -133,7 +134,7 @@ func TestARevokedUpdateVerbMasksTheRepsOwnMoney(t *testing.T) {
 	e.WsExec(t, `UPDATE deal SET amount_minor = $2, expected_arr_minor = $3, currency = 'EUR' WHERE id = $1`,
 		mine, int64(250000), int64(90000))
 
-	perms := activityLifecyclePerms
+	perms := testworkspace.ActivityLifecyclePerms
 	perms.Objects = map[string]principal.ObjectGrant{"deal": {Read: true}, "pipeline": {Read: true}}
 	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority}}
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)

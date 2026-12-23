@@ -33,9 +33,9 @@ type NoiseMessage struct {
 // whose undo window has passed and that still has content to destroy. A nil
 // after starts at the oldest message; otherwise the page starts past it.
 //
-// The window is measured from when this message was hidden, not from the
-// verdict. A sender keeps writing after a verdict, and a window keyed on the
-// verdict would give later mail no undo window at all.
+// The window runs from when this message was hidden, or from when its address
+// last left a contact if that is later. A window keyed on the verdict would
+// give mail that arrives after it no undo window at all.
 //
 // "Still has content" includes the provider original. A message whose activity
 // is already nulled while its raw_capture row survives is unfinished work. That
@@ -117,7 +117,7 @@ func noiseMailDestroyable(window time.Duration, floor StatutoryFloor, args []any
 		   AND ` + noiseMailScope + withinVerdictReach() + `
 		   AND (NOT p.machine OR (p.kind IS DISTINCT FROM '` + KindPersonal + `' AND p.resolved_at IS NOT NULL AND a.bulk_mail_attested))
 		   AND a.archived_at IS NOT NULL
-		   AND a.archived_at <= now() - ` + quoteInterval(window) + `
+		   AND greatest(a.archived_at, ` + addressReleasedSQL("p.email") + `) <= now() - ` + quoteInterval(window) + `
 		   AND ((a.subject IS NOT NULL AND NOT ` + storekit.ActivityErasedSQL("a") + `)
 		        OR a.body IS NOT NULL OR a.raw IS NOT NULL OR a.calendar_event IS NOT NULL
 		        OR EXISTS (

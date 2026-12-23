@@ -29,6 +29,7 @@ import {
   useRef,
 } from "react";
 import { toastStops } from "./dialogfocus";
+import { focusableStandIn, focusTrigger, inClosedPart } from "./fold";
 
 // What a reader can land on. A CSS selector rather than a rule, but it is read
 // by all three behaviours below and a panel whose first stop and last stop were
@@ -102,7 +103,7 @@ export function usePortalPanelFocus({
     held.current = false;
     const landed = trigger.current?.ownerDocument.activeElement;
     if (landed === null || landed === trigger.current?.ownerDocument.body) {
-      trigger.current?.focus();
+      focusTrigger(trigger);
     }
   }, [open, trigger]);
 
@@ -114,7 +115,7 @@ export function usePortalPanelFocus({
   //
   // Forward off the last stop goes to a toast's controls if one is up, then to
   // whatever follows the trigger on the page. Backward off the first stop goes to
-  // the trigger itself. Every stop between them is the browser's own.
+  // the trigger or its stand-in. Every stop between them is the browser's own.
   const onKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {
       if (event.key !== "Tab" || insideADialog(trigger.current)) {
@@ -127,7 +128,7 @@ export function usePortalPanelFocus({
           return;
         }
         event.preventDefault();
-        trigger.current?.focus();
+        focusTrigger(trigger);
         return;
       }
       if (active === stops[stops.length - 1]) {
@@ -155,7 +156,7 @@ function tabOutOfPanel(
   // With no stop after the trigger, the browser's own Tab runs from it.
   const next = besideTheTrigger(trigger.current, panel.current);
   if (!next) {
-    trigger.current?.focus();
+    focusTrigger(trigger);
     return;
   }
   event.preventDefault();
@@ -178,8 +179,9 @@ function routeTabFromToast(
     if (from === undefined || event.target !== from) {
       return;
     }
+    const opener = trigger.current && focusableStandIn(trigger.current);
     const next = event.shiftKey
-      ? (stopsIn(panel.current).at(-1) ?? trigger.current)
+      ? (stopsIn(panel.current).at(-1) ?? opener)
       : besideTheTrigger(trigger.current, panel.current);
     // With no stop left on the page, the browser's own Tab leaves it from here.
     if (!next || onToast.includes(next)) {
@@ -230,10 +232,11 @@ export function besideTheTrigger(
     '[role="dialog"][aria-modal="true"]',
   );
   const root = dialog ?? trigger.ownerDocument.body;
+  const from = focusableStandIn(trigger);
   const page = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (stop) => !panel?.contains(stop),
+    (stop) => !panel?.contains(stop) && (stop === from || !inClosedPart(stop)),
   );
-  const here = page.indexOf(trigger);
+  const here = page.indexOf(from);
   // A trigger the walk cannot find is one that is itself unfocusable — a
   // `disabled` attribute arriving with the panel still up. Nothing follows it
   // that this can name, so the browser's own answer stands.

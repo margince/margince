@@ -285,7 +285,7 @@ export function CompanyContactsList({
       {/* Not in the head's action slot: a narrow viewport moves that slot into
           a menu, which would remount the drawer and lose its report. */}
       <VCardImportDrawer
-        key={companyId}
+        key={`import-${companyId}`}
         open={importingFor === companyId}
         onClose={() => setImportingFor(undefined)}
         companyId={companyId}
