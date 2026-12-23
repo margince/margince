@@ -41,7 +41,7 @@ recording needs a secret a fork run never gets, and so it never checks out the p
 
 ## `cache-warm.yml`
 
-The writer of the `plain` and `integration` Go build caches and of the frontend cache. It is also one
+The writer of the `plain`, `unit-cover` and `integration` Go build caches and of the frontend cache. It is also one
 of the writers of the golangci analysis cache and of the gate binaries. A red or cancelled run makes
 the next lane slower, and costs nothing else. It is a separate workflow because a merge queue build
 cannot fill the cache. `actions/cache` scopes a write to the branch that writes, and a queue ref does
@@ -49,7 +49,7 @@ not last. See [The shared Go build cache](../explanation/ci-pipeline.md#the-shar
 for why it does not run on each push.
 
 It writes on `main` and on `develop`, so a pull request reads the entry of the branch it merges into.
-`integration` runs on `main` only, and gate binaries are saved on `main` only.
+`unit-cover` and `integration` run on `main` only, and gate binaries are saved on `main` only.
 Its `prune` job then deletes the older entries of its own ref (`REF=<ref> scripts/reap-build-caches.sh`). Its `plain` job runs all of `make check-backend` on one runner, so it runs two legs at a time (`CHECK_LEG_JOBS=2`).
 
 GitHub runs a cron only on the default branch, and drops some of those runs. So `pace.yml` starts it
