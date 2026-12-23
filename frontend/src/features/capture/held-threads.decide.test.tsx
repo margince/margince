@@ -12,13 +12,13 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { steppedClock } from "../../testing/steppedclock";
 import type { HeldThread } from "./held-threads";
 import { useHeldDecision } from "./held-threads.decide";
 
@@ -133,7 +133,7 @@ describe("an Undo that fails while a newer Undo is on offer", () => {
       retries: ["a-2"],
     },
   ])("keeps both messages when it $failure", async (failed) => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     const decide = renderDecision();
 
     decide(["a-1", "a-2"], true);
@@ -159,7 +159,7 @@ describe("an Undo that fails while a newer Undo is on offer", () => {
   });
 
   it("keeps the Retry when a newer share offers its own Undo", async () => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     const decide = renderDecision();
     decide(["a"], true);
     await answer(0, decided);
@@ -176,7 +176,8 @@ describe("an Undo that fails while a newer Undo is on offer", () => {
 });
 
 describe("what a decision's message offers", () => {
-  it("offers no Retry when the server refused for good", async () => {
+  it("keeps a refusal for good on screen, without a Retry", async () => {
+    steppedClock();
     const decide = renderDecision();
     decide(["a"], false);
     await answer(0, () => refusal(403));
@@ -187,9 +188,15 @@ describe("what a decision's message offers", () => {
     expect(
       screen.queryByRole("button", { name: en["common.retry"] }),
     ).toBeNull();
+
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      en["heldThreads.notSaved"],
+    );
   });
 
   it("confirms a finished keep without a verb", async () => {
+    steppedClock();
     const decide = renderDecision();
     decide(["a"], false);
     await answer(0, decided);
@@ -200,6 +207,7 @@ describe("what a decision's message offers", () => {
 
   // Its verb is an Undo, so a newer share's Undo still takes its place.
   it("keeps a share that stopped part way an ordinary Undo", async () => {
+    steppedClock();
     const decide = renderDecision();
     decide(["a-1", "a-2"], true);
     await answer(0, (asked) => decided(asked, 1));
