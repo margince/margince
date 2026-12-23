@@ -157,7 +157,7 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 	if start < len(day.Queue) {
 		added := day.Queue[start:]
 		const contactNames = "contact_names"
-		err := s.degradable(ctx, contactNames, laneBudget, func(ctx context.Context) error { return s.labelContacts(ctx, added, contactsOn(added)) })
+		err := s.degradable(ctx, contactNames, laneBudget, func(ctx context.Context) error { return s.labelContacts(ctx, added) })
 		if err != nil {
 			slog.WarnContext(ctx, "reading reviewed offer contacts", "error", err)
 			day.SourcesUnavailable = append(day.SourcesUnavailable, crmcontracts.WorklistSourceUnavailable{Source: contactNames, Reason: crmcontracts.WorklistSourceUnavailableReasonFailed, ContributesRows: new(false)})

@@ -81,6 +81,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.served_industry": "Ngành phục vụ",
   "systemJob.colleague_work": "Dọn việc của lead thử nghiệm",
   "systemJob.deal_requests": "Cập nhật lời nhắc khi đóng hoặc mở lại deal",
+  "systemJob.website_lead_claimed":
+    "Gỡ thông báo lead đã được nhận khỏi các thành viên còn lại",
   "systemJob.website_lead_owner": "Thông báo phụ trách lead từ trang web",
   "history.field.close_date_provisional": "Ngày chốt dự kiến tạm thời",
   "history.field.commercial_mode": "Mô hình thương mại",
@@ -20393,7 +20395,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thông báo cho người phụ trách mỗi lượt gửi mới",
   "notifications.class.website_lead.label": "Lead mới từ trang web",
   "notifications.class.website_lead.help":
-    "Lượt gửi biểu mẫu trên trang web cho lead hoặc liên hệ do bạn phụ trách.",
+    "Lượt gửi biểu mẫu trên trang web cho lead hoặc liên hệ do bạn phụ trách, hoặc nhóm của bạn có thể nhận.",
   "notifications.class.customer_chat.label":
     "Cuộc trò chuyện của khách giao cho bạn",
   "notifications.class.customer_chat.help":
@@ -20565,6 +20567,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webForms.handlingBusy": "Biểu mẫu đang được xử lý. Thử lại.",
   "webForms.field.ownerHint":
     "Mỗi lead mới từ biểu mẫu này được giao cho thành viên này. Để trống thì bất kỳ ai trong nhóm cũng có thể nhận.",
+  "webForms.field.claimTeam": "{team}, ai nhận trước",
+  "webForms.field.claimTeamKept": "Nhóm đã lưu (không có trong danh sách)",
+  "webForms.field.claimTeamHint":
+    "Mọi thành viên được phép nhận lead trong nhóm này đều được báo về mỗi lead mới. Ai nhận trước sẽ phụ trách lead đó.",
+  "webForms.row.claimTeam": "ai nhận trước",
   "webForms.field.ownerNone": "Chưa giao",
   "webForms.field.ownerGone": "{name} (đã nghỉ, lead mới sẽ chưa được giao)",
   "webForms.field.ownerKept": "Thành viên đã lưu (không có trong danh sách)",
@@ -25669,6 +25676,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.focus.driver.meetingInDays_one": "Cuộc họp sau {count} ngày nữa",
   "deal.focus.driver.meetingInDays_other": "Cuộc họp sau {count} ngày nữa",
   "deal.focus.driver.nextStepOpen": "Đã thống nhất bước tiếp theo",
+  "lead.claim.title": "Chưa có ai phụ trách lead này",
+  "lead.claim.action": "Nhận lead",
+  "lead.claim.taken": "Một đồng nghiệp đã nhận lead này trước",
+  "lead.claim.refused": "Chưa nhận được lead",
+  "contact.claim.title": "Chưa có ai phụ trách liên hệ này",
+  "contact.claim.action": "Nhận liên hệ",
+  "contact.claim.taken": "Một đồng nghiệp đã nhận liên hệ này trước",
+  "contact.claim.refused": "Chưa nhận được liên hệ",
+  "record.claim.sub": "Nhận để trả lời và xử lý.",
+  "record.claim.takenBy": "{name} hiện đang phụ trách.",
   "lead.focus.noTouch": "Chưa liên hệ lần đầu",
   "lead.focus.addedToday": "Thêm hôm nay",
   "lead.focus.addedDaysAgo_one": "Thêm {count} ngày trước",

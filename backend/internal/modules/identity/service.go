@@ -37,6 +37,7 @@ type Service struct {
 	// compose. Nil queues nothing.
 	workingHoursChanged func(ctx context.Context, tx pgx.Tx, member ids.UUID) error
 	mailCapture         MailCapture
+	leadForms           LeadFormsClaimedBy
 	// db binds the installation's workspace, resolved through this service's
 	// own InstallationWorkspace — which reads no tenant table, so a service
 	// holding a handle that resolves through it is not circular at runtime

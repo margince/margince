@@ -264,6 +264,37 @@ func TestMailQueueRecovery(t *testing.T) {
 	assertQueue(true)
 	exec(`UPDATE activity SET archived_at=NULL WHERE id=@id`)
 	assertQueue(false)
+	exec(`UPDATE activity SET hidden_at=now() WHERE id=@id`)
+	assertQueue(true)
+	exec(`UPDATE activity SET archived_at=now() WHERE id=@id`)
+	exec(`UPDATE activity SET hidden_at=NULL WHERE id=@id`)
+	assertQueue(true)
+	exec(`UPDATE activity SET archived_at=NULL WHERE id=@id`)
+	assertQueue(false)
+	exec(`UPDATE capture_import SET mail_due_at=NULL WHERE activity_id=@id`)
+	exec(`UPDATE activity SET hidden_at=now() WHERE id=@id`)
+	exec(`UPDATE activity SET hidden_at=NULL WHERE id=@id`)
+	if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND NOT mail_waiting AND mail_due_at IS NULL`, args) != 1 {
+		t.Fatal("hiding assessed mail queued it again")
+	}
+}
+
+func TestMailHiddenBeforeItsTurnLeavesTheQueue(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
+	e.GrantRole(t, e.AdminUser, "admin")
+	id := seedHeldThreadMail(t, e, "hidden", "robot@example.test", "Notice")
+	args := pgx.StrictNamedArgs{"id": id}
+	e.WsExec(t, `UPDATE activity SET hidden_at=now() WHERE id=@id`, args)
+	e.WsExec(t, `UPDATE capture_import SET mail_waiting=false,mail_due_at=now()-interval '1 second' WHERE activity_id=@id`, args)
+	leases, err := capture.DueOwnerMail(ctx, InstallationDB(e.Pool), idleMailPool)
+	if err != nil || len(leases) != 0 {
+		t.Fatalf("hidden mail leased %d times, err %v", len(leases), err)
+	}
+	if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND mail_waiting AND mail_due_at IS NULL`, args) != 1 {
+		t.Fatal("hidden mail stayed due")
+	}
 }
 
 func TestMailRevisionLateAttachment(t *testing.T) {

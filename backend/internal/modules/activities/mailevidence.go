@@ -141,7 +141,7 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		Subject: credentialmask.MaskText(textcut.Runes(s.Subject, 256)), BodyState: s.BodyState, DocumentState: s.DocumentState,
 		Forwarded: mailsubject.IsForward(s.Subject),
 	}
-	e.ProviderNotice = s.serviceEvent == serviceMeetingNotes || calendarCopy(s.NoticeDigest, s.Subject, s.Body, s.BodyState, e.Forwarded)
+	e.ProviderNotice = calendarCopy(s.NoticeDigest, s.Subject, s.Body, s.BodyState, e.Forwarded)
 	for i, turn := range s.Prior {
 		if i >= maxEarlierTurns || textcut.Runes(turn.Body, 20000) != turn.Body {
 			e.ContextCut = true

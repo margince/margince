@@ -221,6 +221,10 @@ func TestPartialCalendarPreservesProtectionWithoutReview(t *testing.T) {
 	}
 }
 
+func privateNotWork(OwnerStage, OwnerStage) (OwnerVote, error) {
+	return OwnerVote{Work: "no", Protection: labelYes, Action: "no"}, nil
+}
+
 func TestPrivateRepliesOnSharedMail(t *testing.T) {
 	for _, tc := range []struct {
 		subject, body string
@@ -233,8 +237,8 @@ func TestPrivateRepliesOnSharedMail(t *testing.T) {
 		{"Re: Launch", "Looks good.", false},
 	} {
 		e := OwnerEvidence{Readable: true, Direction: labelInbound, Partial: true, Role: "list", Flags: Signals{"bulk": true, "marketing": true, "thread": true, "authenticated": true, "reply": true}}
-		r, err := SelectOwnerMail(e.WithCurrentText(tc.subject, tc.body), false, nil)
-		if err != nil || (r.Work == labelYes) != tc.private || (r.Protection == labelYes) != tc.private || r.ActionCandidate != "no" {
+		r, err := SelectOwnerMail(e.WithCurrentText(tc.subject, tc.body), false, privateNotWork)
+		if err != nil || r.Work == labelYes || (r.Protection == labelYes) != tc.private || r.ActionCandidate != "no" {
 			t.Errorf("%s: %+v %v", tc.subject, r, err)
 		}
 	}
@@ -401,8 +405,8 @@ func TestPrivateListInvoiceNeedsVerifiedMailAndADocument(t *testing.T) {
 			f["document"] = true
 		}
 		e := OwnerEvidence{Readable: true, Partial: true, Role: "list", Direction: labelInbound, Flags: f}
-		got, err := SelectOwnerMail(e.WithCurrentText("Billing", tc.body), false, nil)
-		if err != nil || (got.Work == labelYes) != tc.private || (got.Protection == labelYes) != tc.private || got.ActionCandidate != "no" {
+		got, err := SelectOwnerMail(e.WithCurrentText("Billing", tc.body), false, privateNotWork)
+		if err != nil || got.Work == labelYes || (got.Protection == labelYes) != tc.private || got.ActionCandidate != "no" {
 			t.Errorf("%+v: %+v %v", tc, got, err)
 		}
 	}
@@ -423,13 +427,17 @@ func TestProjectNoticesNeedSpecificEvidence(t *testing.T) {
 	} {
 		e := OwnerEvidence{Readable: true, Role: roleDirect, Direction: labelInbound, Flags: Signals{"authenticated": true, "auto": true}}
 		current := e.WithCurrentText(tc.subject, tc.body)
-		if got := current.rank(); (got.Work == labelYes) != tc.want || got.ActionCandidate == labelYes {
-			t.Errorf("%s: %+v", tc.body, got)
+		if got := current.Flags.has("recordedChange", "operationalRequest"); got != tc.want {
+			t.Errorf("%s: %+v", tc.body, current.Flags)
 		}
-		current.Review = &OwnerVote{Work: "no", Action: "no", Protection: "no", Topic: "notification"}
-		if current.rank().Work == labelYes {
-			t.Error("notice overrode review")
+		for _, work := range []string{labelYes, "no", labelAbstain} {
+			current.Decision = &OwnerVote{Work: labelYes, Action: "no", Protection: "no", Topic: "notification"}
+			current.Review = &OwnerVote{Work: work, Action: "no", Protection: "no", Topic: "notification"}
+			if got := current.rank(); tc.want && got.Work != work || got.ActionCandidate == labelYes {
+				t.Errorf("%s: review said %s: %+v", tc.body, work, got)
+			}
 		}
+		current.Decision = nil
 		current.Review = nil
 		if later := current.WithCurrentText("Update", "No changes today.").rank(); later.Work == labelYes {
 			t.Errorf("retained a previous notice: %+v", later)
@@ -505,18 +513,23 @@ func TestAccessChangesNeedAnAuthenticatedDirectNotice(t *testing.T) {
 		if !tc.access {
 			continue
 		}
-		r, err := SelectOwnerMail(x, false, func(stage, purpose OwnerStage) (OwnerVote, error) {
-			vote := OwnerVote{Work: "no", Protection: "no", Action: "no"}
-			if stage == ReviewStage {
-				vote.Work = labelYes
-				if tc.assigned {
-					vote.Action = labelYes
+		for _, private := range []string{labelYes, "no"} {
+			r, err := SelectOwnerMail(x, false, func(stage, purpose OwnerStage) (OwnerVote, error) {
+				vote := OwnerVote{Work: "no", Protection: "no", Action: "no"}
+				switch stage {
+				case ReviewStage:
+					vote.Work = labelYes
+					if tc.assigned {
+						vote.Action = labelYes
+					}
+				case PrivacyStage:
+					vote = OwnerVote{Work: labelAbstain, Protection: private, Action: labelAbstain}
 				}
+				return vote, nil
+			})
+			if err != nil || r.Work != labelYes || r.Protection != private || (r.ActionCandidate == labelYes) != tc.assigned {
+				t.Errorf("%s: %+v %v", tc.body, r, err)
 			}
-			return vote, nil
-		})
-		if err != nil || r.Work != labelYes || r.Protection != labelYes || (r.ActionCandidate == labelYes) != tc.assigned {
-			t.Errorf("%s: %+v %v", tc.body, r, err)
 		}
 		if x.WithCurrentText("Hello", "Thanks").accessNotice() {
 			t.Fatal("stale access notice")

@@ -20,6 +20,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/bookingnotice"
+	"github.com/margince/margince/backend/internal/compose/webformlead"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -293,7 +294,7 @@ func (w *notificationMailWorker) singleNoticeStands(ctx, seatCtx context.Context
 		}
 		return readable
 	}
-	current, err := websiteNoticeStillOwned(seatCtx, w.db, attempt.Notice.Target, attempt.Recipient.UUID)
+	current, err := webformlead.NoticeStands(seatCtx, w.db, *attempt)
 	if err != nil {
 		w.recordMailFailure(ctx, attempt.Notice.ID, "website lead could not be read")
 		return false
