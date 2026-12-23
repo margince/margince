@@ -36,10 +36,8 @@ func Reader(pool *pgxpool.Pool, now attention.Clock) attention.RowBatch {
 func readPage(ctx context.Context, pool *pgxpool.Pool, now time.Time, want attention.RowRequest) (attention.RowFacts, error) {
 	var batch pgx.Batch
 	out := attention.RowFacts{Labels: map[ids.UUID]string{}, Owners: map[ids.UUID]string{}, Rooms: map[ids.UUID]crmcontracts.WorklistMeetingRoom{}}
-	if len(want.Unnamed) > 0 {
-		if err := contacts.QueueContactLabels(ctx, &batch, want.Unnamed, out.Labels); err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) {
-			return out, err
-		}
+	if err := contacts.QueueContactLabels(ctx, &batch, want.Unnamed, out.Labels); err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) {
+		return out, err
 	}
 	var err error
 	out.Organizers, err = activities.QueueMeetingOrganizers(ctx, &batch, want.Meetings)

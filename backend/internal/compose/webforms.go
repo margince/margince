@@ -45,7 +45,7 @@ const publicFormsPrefix = "/v1/public/forms/"
 // writers. The secret store arrives later, through WithKeyvault.
 func newWebFormHandlers(pool *pgxpool.Pool, log *slog.Logger) webforms.Handlers {
 	db := InstallationDB(pool)
-	store := webforms.NewStore(db, log).WithHandlingFence(newWebFormFence(db))
+	store := webforms.NewStore(db, log).WithHandlingFence(newWebFormFence(db)).WithClaimRule(mayClaimLeadsTx)
 	store = store.WithInquirySettings(newInquirySettings(db, store))
 	forms := webforms.NewHandlers(store, webforms.NewIntake(store, newWebFormLander(db, pool, log)), time.Now)
 	return forms.WithThrottle(webforms.NewThrottle(webforms.DefaultThrottleLimits(), time.Now, log, forms.ListLiveForms, forms.LookupForm))
@@ -58,7 +58,7 @@ func newWebFormLander(db *database.DB, pool *pgxpool.Pool, log *slog.Logger) web
 	return webformlead.New(leads, activities.NewStore(db), catalog, automation.NewAutomationStore(db), webFormFieldValue, capture.IsColleagueAddressTx).WithTransaction(func(ctx context.Context, run func(context.Context) error) error {
 		return database.WithWriteTx(ctx, db.Pool(), run)
 	}).WithArrival(func(ctx context.Context, form, source ids.UUID, target activities.ActivityLinkInput) error {
-		return tellWebsiteLeadOwner(ctx, db, form, source, notices.Target{Type: target.EntityType, ID: target.EntityID})
+		return websiteAnnouncer(db).Tell(ctx, form, source, notices.Target{Type: target.EntityType, ID: target.EntityID})
 	})
 }
 
@@ -135,7 +135,7 @@ type inquiryWork = inquiries.Work
 
 func newInquiryRouting(db *database.DB) inquiries.Routing {
 	return inquiries.NewRouting(db, newWebFormFence(db), NewProviderFor(db), identityServiceFor(db)).WithArrival(func(ctx context.Context, form, source ids.UUID, target datasource.EntityRef) error {
-		return tellWebsiteLeadOwner(ctx, db, form, source, notices.Target{Type: string(target.Type), ID: target.ID})
+		return websiteAnnouncer(db).Tell(ctx, form, source, notices.Target{Type: string(target.Type), ID: target.ID})
 	})
 }
 

@@ -90,9 +90,9 @@ function useRailWrite(edit: RailEdit) {
     [editing, edit.record],
   );
   // A save elsewhere on the record pauses this field, never its own open editor.
-  const canEdit = !pending || editing;
+  const paused = pending && !editing;
   const shown = editing ? opened : edit.record;
-  return { opened, shown, mutation, canEdit, setDirty, onEditingChange };
+  return { opened, shown, mutation, paused, setDirty, onEditingChange };
 }
 
 /**
@@ -104,7 +104,7 @@ export function useRailText(edit: RailEdit, field: CreateField) {
   const write = useRailWrite(edit);
   return {
     stored: prefillFromRecord([field], write.shown)[field.key] ?? "",
-    canEdit: write.canEdit,
+    paused: write.paused,
     onEditingChange: write.onEditingChange,
     onDirtyChange: write.setDirty,
     onSave: async (next: string) => {
@@ -127,14 +127,14 @@ export function useRailRename(
 ): RecordRename {
   // An edit that does not offer the field leaves the name as text.
   const offered = edit.fields.find((field) => field.key === key);
-  const { stored, canEdit, ...write } = useRailText(
+  const { stored, ...write } = useRailText(
     edit,
     offered ?? { key, label: "field.unset" },
   );
   return {
     label,
     value: stored,
-    canEdit: Boolean(offered) && edit.canEdit && canEdit,
+    canEdit: Boolean(offered) && edit.canEdit,
     ...write,
   };
 }
@@ -153,6 +153,7 @@ function RailText({ edit, field, label, text, beside }: FieldProps) {
         multiline={field.type === "textarea"}
         type={inlineTextKind(field)}
         maxLength={field.maxLength}
+        canEdit
         {...write}
       />
       {beside}
@@ -179,7 +180,8 @@ function RailChoice({ edit, field, label, reading, beside }: FieldProps) {
             ? reading
             : (options.find((option) => option.value === value)?.label ?? value)
         }
-        canEdit={write.canEdit}
+        canEdit
+        paused={write.paused}
         onEditingChange={write.onEditingChange}
         onDirtyChange={write.setDirty}
         onSave={async (next) => {
@@ -214,7 +216,7 @@ function RailForm({
         placeholder={t("field.unset")}
         link={link}
         // A save elsewhere on the record pauses this row, never its own open form.
-        editable={dialog.open || !dialog.pending}
+        paused={dialog.pending && !dialog.open}
         onEdit={dialog.start}
       >
         {reading}

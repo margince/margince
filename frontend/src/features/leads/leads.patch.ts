@@ -72,6 +72,9 @@ export function useLeadPatch(lead: Lead, id: string, onChanged: () => void) {
     mutationKey: ["lead-claim", lead.id],
     mutationFn: useClaimRecord("lead", lead.id),
     onSuccess: onChanged,
+    // A claim is refused mostly because a colleague was first. So the page
+    // reads the lead again and shows who holds it.
+    onError: onChanged,
   });
 
   // Stamps a write with the version and closure of the lead it was made against.
@@ -98,5 +101,5 @@ export function useLeadPatch(lead: Lead, id: string, onChanged: () => void) {
   const unassign = (from: LeadAsOpened) =>
     reassign.mutateAsync(write({ owner_id: null }, from));
 
-  return { patch, readOnly, readOnlyReason, save, assign, unassign };
+  return { patch, claim, readOnly, readOnlyReason, save, assign, unassign };
 }

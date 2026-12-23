@@ -13,6 +13,7 @@ export function InlineChoice({
   value,
   options,
   canEdit,
+  paused = false,
   readOnlyReason,
   hint,
   render,
@@ -33,6 +34,8 @@ export function InlineChoice({
   value: string;
   options: readonly SelectOption[];
   canEdit: boolean;
+  // A save elsewhere on the record holds this field; see `EditableValue`.
+  paused?: boolean;
   readOnlyReason?: string;
   // What the dialog says about its options, such as a roster that failed. As a
   // function of the draft, it speaks about the option picked.
@@ -44,7 +47,7 @@ export function InlineChoice({
   testId?: string;
 }>) {
   const t = useT();
-  const { open, editing } = useFieldEditor(canEdit, onEditingChange);
+  const { open, editing } = useFieldEditor(canEdit && !paused, onEditingChange);
   // An unset choice still says so: a blank read as a value that failed to load.
   const shown = value ? render(value) : t("field.unset");
   return (
@@ -55,6 +58,7 @@ export function InlineChoice({
           editLabel={t("inlineChoice.change", { field: label })}
           placeholder={t("field.unset")}
           testId={testId}
+          paused={paused}
           onEdit={() => editing(true)}
         >
           {value ? shown : null}
