@@ -634,9 +634,9 @@ func TestHomeReviewChecksTheMessageWhoseReachChanged(t *testing.T) {
 func TestHomeReviewChecksTheMessageUnderRetention(t *testing.T) {
 	t.Parallel()
 	re, now, unrelated, used, _ := reviewedMail(t)
-	integration.HoldActivity(t, re.wsCtx, re.pool, unrelated)
+	integration.HoldActivity(re.wsCtx, t, re.pool, unrelated)
 	checkAdvice(t, re, now, lastAdvice, 1)
-	integration.HoldActivity(t, re.wsCtx, re.pool, used)
+	integration.HoldActivity(re.wsCtx, t, re.pool, used)
 	checkAdvice(t, re, now, hiddenAdvice, 1)
 	if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
 		t.Fatal(err)

@@ -20,11 +20,11 @@ import (
 // jurisdiction policy, so a reader test cannot change other tests' retention rules.
 func HoldUnderStatutoryFloor(t *testing.T, e *Env, activity ids.UUID) {
 	t.Helper()
-	HoldActivity(t, e.Admin(), e.Pool, activity)
+	HoldActivity(e.Admin(), t, e.Pool, activity)
 }
 
 // HoldActivity also works with an app session that has no record fixture.
-func HoldActivity(t *testing.T, ctx context.Context, pool *pgxpool.Pool, activity ids.UUID) {
+func HoldActivity(ctx context.Context, t *testing.T, pool *pgxpool.Pool, activity ids.UUID) {
 	t.Helper()
 	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `
