@@ -178,8 +178,7 @@ func classOf(kind string) (string, bool) {
 // for a first reply. So these leave the product, and everything else waits on
 // the screen the reader is already looking at.
 func DefaultDelivery(class string) string {
-	switch class {
-	case ClassApprovalPending, ClassMeetingBooking, ClassWebsiteLead:
+	if class == ClassApprovalPending || class == ClassMeetingBooking || class == ClassWebsiteLead {
 		return DeliveryEmail
 	}
 	return DeliveryInApp
