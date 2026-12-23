@@ -108,9 +108,9 @@ func (w notMineRearm) Match(_ context.Context, ev workflow.Event) (bool, error) 
 	return NamesTheOwner(ev.Payload), nil
 }
 
-// NamesTheOwner reads an update envelope for a changed owner, in BOTH shapes the
-// contract documents: the flat map a patch produces and the `{delta: {…}}` one
-// the routing writes. An envelope in neither shape answers true — see Match.
+// NamesTheOwner reads an update envelope for a changed owner. The contract
+// documents two shapes: the flat map a patch produces, and the `{delta: {…}}`
+// one the routing writes. An envelope in neither shape answers true — see Match.
 func NamesTheOwner(payload json.RawMessage) bool {
 	if len(payload) == 0 {
 		return true

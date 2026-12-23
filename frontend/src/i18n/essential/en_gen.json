@@ -14,6 +14,7 @@
   "history.field.served_industry": "Industries served",
   "systemJob.colleague_work": "Clearing test lead tasks",
   "systemJob.deal_requests": "Updating reminders when a deal closes or reopens",
+  "systemJob.website_lead_claimed": "Closing a claimed website lead for the rest of the team",
   "systemJob.website_lead_owner": "Telling the website lead owner",
   "history.field.close_date_provisional": "Provisional close date",
   "history.field.commercial_mode": "Commercial model",

@@ -72,8 +72,8 @@ export function useLeadPatch(lead: Lead, id: string, onChanged: () => void) {
     mutationKey: ["lead-claim", lead.id],
     mutationFn: useClaimRecord("lead", lead.id),
     onSuccess: onChanged,
-    // A refused claim is most often a colleague's, made while this page was
-    // open, so the page reads the lead again and shows who holds it.
+    // A claim is refused mostly because a colleague was first. So the page
+    // reads the lead again and shows who holds it.
     onError: onChanged,
   });
 
