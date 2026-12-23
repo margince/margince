@@ -3,10 +3,10 @@
 
 package capture
 
-// A hide rule is a seat's standing choice that later mail from one sender or
-// one domain, arriving in that seat's own mailbox, is hidden as not relevant.
-// It sets the same hidden state as hiding a thread by hand, so every reader
-// that skips hidden mail skips it. Lifting the rule deletes the row.
+// A hide rule is a seat's standing choice. Later mail from one sender or one
+// domain, arriving in that seat's own mailbox, is hidden as not relevant. It
+// sets the same hidden state as hiding a thread by hand. Every reader that
+// skips hidden mail skips it. Lifting the rule deletes the row.
 
 import (
 	"context"
@@ -67,18 +67,18 @@ func foldHideRule(scope, raw string) (string, error) {
 	case HideRuleSender:
 		folded, ok := parseSingleAddress(raw)
 		if !ok {
-			return "", &InvalidHideRuleError{Field: "value", Reason: "give one email address"}
+			return "", &InvalidHideRuleError{Field: fieldValue, Reason: "give one email address"}
 		}
 		return folded, nil
 	case HideRuleDomain:
 		domain := strings.TrimPrefix(strings.TrimSpace(raw), "@")
 		stored := owndomain.StoredOfAddress("x@" + domain)
 		if stored == nil || strings.Contains(domain, "@") || !strings.Contains(*stored, ".") {
-			return "", &InvalidHideRuleError{Field: "value", Reason: "give one mail domain such as example.com"}
+			return "", &InvalidHideRuleError{Field: fieldValue, Reason: "give one mail domain such as example.com"}
 		}
 		return *stored, nil
 	}
-	return "", &InvalidHideRuleError{Field: "scope", Reason: "scope is sender or domain"}
+	return "", &InvalidHideRuleError{Field: fieldScope, Reason: "scope is sender or domain"}
 }
 
 // hideRuleSeat admits a signed-in human whose seat may change mail. An agent
@@ -94,8 +94,17 @@ func hideRuleSeat(ctx context.Context, action principal.Action) (ids.UUID, error
 	if action != principal.ActionRead && !auth.SeatAdmitsWrites(ctx) {
 		return ids.Nil, apperrors.ErrPermissionDenied
 	}
-	return actor.UserID, auth.Require(ctx, "activity", action)
+	if action == principal.ActionRead {
+		return actor.UserID, auth.Require(ctx, "activity", principal.ActionRead)
+	}
+	return actor.UserID, auth.Require(ctx, "activity", principal.ActionUpdate)
 }
+
+const (
+	fieldScope    = "scope"
+	auditKeyScope = "scope"
+	auditKeySeat  = seatMissing
+)
 
 // Add records the caller's rule. Asking for a rule that exists answers it again.
 func (s *HideRuleStore) Add(ctx context.Context, scope, value string) (HideRule, error) {
@@ -124,7 +133,7 @@ func (s *HideRuleStore) Add(ctx context.Context, scope, value string) (HideRule,
 		  RETURNING id, scope, value, created_at, (xmax = 0)`,
 			seat, scope, folded, capturedBy, HideRuleMax).Scan(&out.ID, &out.Scope, &out.Value, &out.CreatedAt, &inserted)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return &InvalidHideRuleError{Field: "value", Reason: fmt.Sprintf("a seat keeps at most %d rules; lift one first", HideRuleMax)}
+			return &InvalidHideRuleError{Field: fieldValue, Reason: fmt.Sprintf("a seat keeps at most %d rules; lift one first", HideRuleMax)}
 		}
 		if err != nil || !inserted {
 			return err
@@ -188,7 +197,7 @@ func auditHideRule(ctx context.Context, tx pgx.Tx, change string, rule ids.UUID,
 		return err
 	}
 	_, err = storekit.AuditEventWithEvidence(ctx, tx, "update", "capture_settings", installation,
-		map[string]any{"kind": change}, map[string]any{"rule_id": rule.String(), "scope": scope})
+		map[string]any{auditKeyKind: change}, map[string]any{"rule_id": rule.String(), auditKeyScope: scope})
 	return err
 }
 
@@ -220,8 +229,7 @@ func foldedSenderDomain(address string) string {
 // ingest transaction, so a fault rolls the capture back instead of leaving the
 // mail visible. A shared mailbox has no owner and keeps no rules. It is called
 // only for a row this ingest created, so another seat's fetch of the same
-// message never applies this seat's rule. The hidden state sits on the row,
-// as it does when the mailbox owner hides the thread by hand.
+// message never applies this seat's rule.
 func applyHideRules(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
 	seat := actorUserID(ctx)
 	if _, shared := sharedMailboxOf(ctx); shared || seat == ids.Nil {
@@ -249,6 +257,6 @@ func applyHideRules(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
 		return err
 	}
 	_, err = storekit.AuditEventWithEvidence(ctx, tx, "update", "activity", id.UUID,
-		map[string]any{"hidden": true}, map[string]any{"rule_id": rule.String(), "scope": scope, "seat": seat.String()})
+		map[string]any{"hidden": true}, map[string]any{"rule_id": rule.String(), auditKeyScope: scope, auditKeySeat: seat.String()})
 	return err
 }

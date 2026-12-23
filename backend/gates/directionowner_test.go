@@ -39,6 +39,7 @@ var messageStateReaders = gatekit.Waive(map[string]string{
 	"internal/modules/activities/businesschatwork.go":        "Checks whether an individual message on a business account opens a reply task or answers it. The sender may have no linked contact.",
 	"internal/modules/activities/homesources.go":             "tells whether one cited message came in, to pick whether a Home row names its author or its contact; it never counts which side of a relationship wrote",
 	"internal/modules/activities/dealnextsteps.go":           "asks whether one cited message holds the buyer's own words, inbound mail or a buyer's transcript line, on a deal the reader may read; it never counts which side of a relationship wrote",
+	"internal/modules/capture/hiderule.go":                   "asks whether one newly captured message is inbound before a seat's standing rule hides it; it never counts which side of a relationship wrote",
 	"internal/modules/capture/recipientsuggestions.go":       "offers unbound recipients from one inbound captured mail owned by this mailbox seat; this is not evidence of who wrote in a relationship",
 	"internal/modules/activities/dealactions.go":             "lists the outgoing mails sent on a deal inside a window, as work done; it never counts which side of a relationship wrote",
 	"internal/modules/contacts/signaturedetails.go":          "asks whether one message is inbound mail its sender's domain vouched for, before a signature's further address or employer street lands; it never counts which side of a relationship wrote",
