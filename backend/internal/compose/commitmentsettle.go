@@ -155,6 +155,15 @@ func (t *CommitmentSettleTrigger) applyClaimSettlement(ctx context.Context, by e
 			return err
 		}
 	}
+	if settled.Kind == claimKindTheirs {
+		if err := t.completeChasingFollowUp(asThem, *settled); err != nil {
+			if refused(err) {
+				t.log.WarnContext(ctx, "follow-up completion refused", "claim", claimID, "err", err)
+				return nil
+			}
+			return err
+		}
+	}
 	return t.withdrawSettledOffers(asThem, settledCommitmentIdentity{sourceID: settled.SourceID, locator: settled.Locator, claimID: &claimID, status: settled.Status, settlementID: settlement})
 }
 

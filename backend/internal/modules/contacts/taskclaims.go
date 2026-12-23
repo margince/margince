@@ -7,12 +7,14 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // TaskClaim retains recipient identity independently of task completion.
@@ -22,20 +24,46 @@ type TaskClaim struct {
 	Locator     string
 	DisplayName string
 	Status      string
+	// Chased marks a customer's promise that the follow-up Task chases. It is
+	// not that task's claim: finishing the follow-up leaves the promise open.
+	Chased bool
 }
+
+// claimKey is how a read finds its claims: the column the ids match, the
+// task each claim answers to, and the join it needs.
+type claimKey struct {
+	match, task, join string
+	chased            bool
+}
+
+var (
+	claimsOnTask = claimKey{match: "c.task_activity_id", task: "c.task_activity_id"}
+	claimsByID   = claimKey{match: "c.id", task: "c.task_activity_id"}
+	// A follow-up task carries the promise's own locator and source.
+	claimsChased = claimKey{match: "f.id", task: "f.id", chased: true, join: `
+ JOIN activity f ON f.source_activity_id = c.source_activity_id AND f.source_id = c.evidence_fingerprint
+  AND f.source_system = '` + provenance.CommitmentTaskSource + `' AND f.kind = 'task' AND f.archived_at IS NULL
+  AND c.kind = 'commitment_theirs' AND c.task_activity_id IS NULL`}
+)
 
 // ClaimsOnTasks applies both task and contact visibility before returning recipients.
 func (s *Store) ClaimsOnTasks(ctx context.Context, tasks []ids.UUID) ([]TaskClaim, error) {
-	return s.readTaskClaims(ctx, tasks, "c.task_activity_id")
+	return s.readTaskClaims(ctx, tasks, claimsOnTask)
 }
 
 // ClaimsByIDs preserves the same visibility rules when a proposal names recipients.
 func (s *Store) ClaimsByIDs(ctx context.Context, claims []ids.UUID) ([]TaskClaim, error) {
-	return s.readTaskClaims(ctx, claims, "c.id")
+	return s.readTaskClaims(ctx, claims, claimsByID)
 }
 
-func (s *Store) readTaskClaims(ctx context.Context, named []ids.UUID, identity string) ([]TaskClaim, error) {
-	query, args, err := taskClaimsStatement(ctx, named, identity)
+// ClaimsOnOrChasedByTasks also reads, in the same statement, the customer
+// promises the named follow-up tasks chase, marked Chased.
+func (s *Store) ClaimsOnOrChasedByTasks(ctx context.Context, tasks []ids.UUID) ([]TaskClaim, error) {
+	return s.readTaskClaims(ctx, tasks, claimsOnTask, claimsChased)
+}
+
+func (s *Store) readTaskClaims(ctx context.Context, named []ids.UUID, keys ...claimKey) ([]TaskClaim, error) {
+	query, args, err := taskClaimsStatement(ctx, named, keys...)
 	if err != nil || len(named) == 0 {
 		return nil, err
 	}
@@ -47,7 +75,7 @@ func (s *Store) readTaskClaims(ctx context.Context, named []ids.UUID, identity s
 		}
 		out, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (TaskClaim, error) {
 			var claim TaskClaim
-			err := row.Scan(&claim.ID, &claim.Contact, &claim.Source, &claim.Task, &claim.DisplayName, &claim.Status, &claim.Locator)
+			err := row.Scan(&claim.ID, &claim.Contact, &claim.Source, &claim.Task, &claim.DisplayName, &claim.Status, &claim.Locator, &claim.Chased)
 			return claim, err
 		})
 		if err != nil {
@@ -78,10 +106,10 @@ func claimsWithReadableActivities(ctx context.Context, tx pgx.Tx, claims []TaskC
 	}), nil
 }
 
-// taskClaimsStatement reads the claims whose identity column holds one of the
-// named ids, inside the reader's contact scope. Whether the reader may open
-// their activities is claimsWithReadableActivities' to answer.
-func taskClaimsStatement(ctx context.Context, named []ids.UUID, identity string) (string, []any, error) {
+// taskClaimsStatement reads the claims whose key column holds one of the
+// named ids, inside the reader's contact scope, one branch per key. Whether
+// the reader may open their activities is claimsWithReadableActivities' to answer.
+func taskClaimsStatement(ctx context.Context, named []ids.UUID, keys ...claimKey) (string, []any, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return "", nil, err
 	}
@@ -105,11 +133,14 @@ func taskClaimsStatement(ctx context.Context, named []ids.UUID, identity string)
 	if err != nil {
 		return "", nil, err
 	}
-	return fmt.Sprintf(`
- SELECT c.id, c.contact_id, c.source_activity_id, c.task_activity_id, pr.full_name, c.status, c.evidence_fingerprint
+	branches := make([]string, len(keys))
+	for i, key := range keys {
+		branches[i] = fmt.Sprintf(`
+ SELECT c.id, c.contact_id, c.source_activity_id, %[1]s AS task_id, pr.full_name, c.status, c.evidence_fingerprint, %[2]t AS chased
  FROM conversation_claim c
  JOIN contact pr ON pr.id = c.contact_id AND pr.archived_at IS NULL
- JOIN activity a ON a.id = c.source_activity_id AND a.archived_at IS NULL
- WHERE %s = ANY($%d) AND (%s) AND (%s)
- ORDER BY c.task_activity_id, pr.full_name, c.id`, identity, taskPos, scope, renewal), args, nil
+ JOIN activity a ON a.id = c.source_activity_id AND a.archived_at IS NULL%[3]s
+ WHERE %[4]s = ANY($%[5]d) AND (%[6]s) AND (%[7]s)`, key.task, key.chased, key.join, key.match, taskPos, scope, renewal)
+	}
+	return strings.Join(branches, "\n UNION ALL") + "\n ORDER BY task_id, full_name, id", args, nil
 }
