@@ -20,9 +20,9 @@ func (s *Store) ForOwedReads() *Store {
 	return &reads
 }
 
-// owedBacklogWindowDays is how far back one pass looks for unjudged mail. The
-// walk's cost grows with the mail it considers, so an older message waits no
-// longer than this for a verdict and the pass spends its time on newer mail.
+// owedBacklogWindowDays is how far back one pass looks for unjudged mail.
+// The walk's cost grows with the mail it considers. An older message waits no
+// longer than this for a verdict, so the pass spends its time on newer mail.
 const owedBacklogWindowDays = 30
 
 // owedBacklogFloor is the oldest moment of mail the backlog read considers.
