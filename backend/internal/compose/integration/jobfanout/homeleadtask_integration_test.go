@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
@@ -76,6 +78,8 @@ func TestHomeReviewQuotingALeadsTaskGoesWithTheMessageTheTaskCameFrom(t *testing
 	if !dependsOnTask {
 		t.Errorf("the review quotes task %s but its sources omit the task", task.ID)
 	}
+	reviewWriter(t, re)(`UPDATE activity SET archived_at=now() WHERE id=@id`, pgx.NamedArgs{"id": message})
+	checkAdvice(t, re, now, hiddenAdvice, 1)
 	purgeActivity(t, re, ids.MustParse(message), privacy.PurgeMailboxDeletion)
 	assertReviewRemoved(t, re)
 }
