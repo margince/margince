@@ -31,7 +31,7 @@ export async function postMultipart(
   });
   const payload: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
-    throwProblem(payload);
+    throwProblem(payload ?? { status: response.status });
   }
   return payload;
 }
