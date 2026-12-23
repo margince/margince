@@ -56,6 +56,16 @@ it("gives the voice to the parts of a task a model wrote", () => {
   expect(voiceOf(why.text)).toBeNull();
 });
 
+it("gives the voice to the review's reason on a lead owed a reply", () => {
+  show({
+    ...taskRow("l1", "Weber GmbH"),
+    source: "lead_response",
+    category: "leads",
+    detail: "The buyer asked for a quote.",
+  });
+  expect(voiceOf("The buyer asked for a quote.")).not.toBeNull();
+});
+
 it("keeps the voice on an approval's reason, whose writer the server does not name", () => {
   show({
     ...taskRow("a1", "Move the deal"),

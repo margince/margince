@@ -1,10 +1,10 @@
-/* The company view's cards. The details column's own rhythm is the SHELL's:
-   `.record-aside` lives with `RecordView` in design-system/composed.css. What
-   is here is what the account's cards need on top of it. */
+/* The company view's cards. The details column's own rhythm is `.record-aside`
+   in design-system/composed.css. What is here is what the account's cards need
+   on top of it. */
 
 /* A pane in the margin pays the card's inset, not the work column's. The
-   panel's own --space-5 is sized for a body a reader reads across; in a
-   360px column it spends a tenth of the width on air and pushes every value
+   panel's own --space-5 is sized for a body a reader reads across; in the
+   details column it spends a tenth of the width on air and pushes every value
    further from the label naming it. The readings row beside it is on
    --space-4, and these read as the same kind of card. */
 .record-aside .panel-body {

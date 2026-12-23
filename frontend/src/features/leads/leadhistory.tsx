@@ -24,6 +24,7 @@ import { groupChronology } from "../../design-system/timelinegroups";
 import { useLocale, useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
 import { leadKey } from "../../lib/leadkeys";
+import type { OpenEmail } from "../../lib/openemail";
 import { invalidateRecord } from "../../lib/recordwritekeys";
 import { useViewerZone } from "../../lib/viewerzone";
 import { RecordHistoryTab, useFieldHistory } from "../records/history";
@@ -72,7 +73,7 @@ export function LeadHistoryTab({
   // Opens one message in the record's drawer, which the page owns — the
   // page-level drawer stays mounted whichever tab is open, so a message
   // opened from here reads the same as one opened from the Overview call.
-  onOpenEmail: (activityId: string) => void;
+  onOpenEmail: OpenEmail;
 }>) {
   const t = useT();
   const { locale } = useLocale();

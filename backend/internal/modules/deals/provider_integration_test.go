@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -35,6 +36,7 @@ func eurInstallation() Installation {
 		Name:                func(context.Context, pgx.Tx) (string, error) { return "Margince Test", nil },
 		IssuerLegalName:     func(context.Context, pgx.Tx) (string, error) { return "Margince Test GmbH", nil },
 		StampCorrespondence: func(context.Context, pgx.Tx, ids.DealID, string) error { return nil },
+		ReconcileRequests:   func(context.Context, pgx.Tx, ids.DealID, bool, time.Time) error { return nil },
 		ContractVisible:     func(context.Context, string, func(any) int) (string, error) { return "FALSE", nil },
 		AuthorEntity:        defaultEntityAuthor,
 		IssuerEntity:        defaultEntityIssuer,

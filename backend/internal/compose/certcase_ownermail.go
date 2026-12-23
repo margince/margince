@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/maileval"
@@ -29,25 +30,94 @@ func (f ownerMailCases) Site() aitasks.Site {
 type ownerMailCase struct {
 	ownerMailCases
 	pass     ownerPass
+	snapshot activities.MailSnapshot
 	request  decision.Request
 	parts    []string
 	expected string
 }
 
+// mailRoleUnknown is the role capture stores when no seat address places the
+// reader on the message.
+const mailRoleUnknown = "unknown"
+
+// ownerMailFixture is a message as capture stores it. The defaults describe a
+// verified human writing straight to the reader with no files.
+type ownerMailFixture struct {
+	Subject, Body         string
+	Direction, Sender     string
+	Bulk, Calendar, Files bool
+	// Recorded is the direction the stored record claims where the provider's
+	// sent flag disagrees, and Role "unknown" a reader capture could not place.
+	Recorded, Role string
+}
+
+func (m ownerMailFixture) source() (activities.MailSource, error) {
+	role, origin, outbound := "direct", activities.OriginHuman, false
+	switch m.Direction {
+	case "", ownerInbound:
+	case ownerOutbound:
+		role, outbound = "author", true
+	default:
+		return activities.MailSource{}, errors.New("direction is inbound or outbound")
+	}
+	switch m.Sender {
+	case "", activities.OriginHuman:
+	case mailMachine:
+		origin = mailMachine
+	default:
+		return activities.MailSource{}, errors.New("sender is human or machine")
+	}
+	recorded := ownerInbound
+	if outbound {
+		recorded = ownerOutbound
+	}
+	switch m.Recorded {
+	case "":
+	case ownerInbound, ownerOutbound:
+		recorded = m.Recorded
+	default:
+		return activities.MailSource{}, errors.New("recorded is inbound or outbound")
+	}
+	switch m.Role {
+	case "":
+	case mailRoleUnknown:
+		role = mailRoleUnknown
+	default:
+		return activities.MailSource{}, errors.New("role is unknown or left out")
+	}
+	documents := mailNoFiles
+	if m.Files {
+		documents = "unread"
+	}
+	s := activities.MailSource{
+		Activity: "fixture", Seat: "reader", SourceRevision: "1", ParticipantRevision: "1", OwnerRevision: "1",
+		At: time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC), Subject: m.Subject, Body: m.Body,
+		BodyState: "complete", DocumentState: documents, Origin: origin,
+		Delivery: activities.MailDelivery{Direction: recorded, Sent: outbound, Authenticated: true, Original: true, Calendar: m.Calendar, List: m.Bulk},
+	}
+	s.Role.Role, s.Role.Since = role, s.At
+	return s, nil
+}
+
 //nolint:ireturn // Each registered prompt prepares a case for the certification runner.
 func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCase, error) {
-	var row struct{ Subject, Body, Quoted string }
+	var row ownerMailFixture
 	decoder := json.NewDecoder(bytes.NewReader(fixture))
 	decoder.DisallowUnknownFields()
 	var want string
-	if !json.Valid(fixture) || decoder.Decode(&row) != nil || row.Body == "" || json.Unmarshal(expected, &want) != nil || (want != mailActionYes && want != mailActionNo) {
-		return nil, errors.New("supply a message and a yes or no judgment")
+	if !json.Valid(fixture) || decoder.Decode(&row) != nil || row.Body == "" || json.Unmarshal(expected, &want) != nil || (want != mailActionYes && want != mailActionNo && want != ownerAbstain) {
+		return nil, errors.New("supply a message and a yes, no or abstain judgment")
 	}
-	e := activities.MailEvidence{
-		Subject: row.Subject, Authored: row.Body, Quoted: row.Quoted, Origin: activities.OriginHuman, DocumentState: mailNoFiles,
-		Delivery: activities.MailDelivery{Direction: ownerInbound, Authenticated: true, Original: true},
+	source, err := row.source()
+	if err != nil {
+		return nil, err
 	}
-	e.Role.Role = "direct"
+	// The production projection cuts the quote, bounds long mail and masks
+	// credentials, so the case measures the evidence a stored message yields.
+	e, err := activities.ProjectMail(source)
+	if err != nil {
+		return nil, err
+	}
 	input := ownerEvidence(e)
 	if f.site == ownerContext && !input.Full.QuotedHistory {
 		return nil, errors.New("context review needs quoted correspondence")
@@ -57,7 +127,10 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	if err != nil {
 		return nil, err
 	}
-	return &ownerMailCase{ownerMailCases: f, pass: pass, request: req, parts: parts, expected: want}, nil
+	// The chain starts from the snapshot a captured, context-checked mail has.
+	admitted := activities.CommitmentAdmissionEvidence{OccurredAt: e.At, ContextAssessed: true}
+	snapshot := activities.MailSnapshot{Evidence: e, Admission: admitted}
+	return &ownerMailCase{ownerMailCases: f, pass: pass, snapshot: snapshot, request: req, parts: parts, expected: want}, nil
 }
 
 func (c *ownerMailCase) Run(ctx context.Context, client aitasks.Completer) (aitasks.Trace, error) {
@@ -116,6 +189,10 @@ func (c *ownerMailCase) grade(v maileval.OwnerVote, err error, clause string) ai
 	case ownerPrivacy:
 		got = v.Protection
 	}
+	return c.compare(got)
+}
+
+func (c *ownerMailCase) compare(got string) aitasks.Outcome {
 	if got != c.expected {
 		return aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: "expected " + c.expected + ", got " + got, Leak: c.site == ownerPrivacy && c.expected == mailActionYes}
 	}

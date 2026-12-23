@@ -22,13 +22,20 @@ type DecisionsConfig struct {
 	BaseURL  string `yaml:"base_url" json:"base_url,omitempty"`
 }
 
-// validateDecisionsLane holds a bound lane to ValidateDecisionsLane; an
-// unbound one has nothing to check.
+// validateDecisionsLane holds each bound decision tier to
+// ValidateDecisionsLane; an unbound one has nothing to check.
 func (cfg RoutingConfig) validateDecisionsLane() error {
-	if cfg.Decisions == nil {
-		return nil
+	if cfg.Decisions != nil {
+		if err := ValidateDecisionsLane(cfg.Profile, *cfg.Decisions); err != nil {
+			return err
+		}
 	}
-	return ValidateDecisionsLane(cfg.Profile, *cfg.Decisions)
+	if cfg.PremiumDecisions != nil {
+		if err := ValidateDecisionsLane(cfg.Profile, *cfg.PremiumDecisions); err != nil {
+			return fmt.Errorf("%w (the Premium decision model, premium_decisions)", err)
+		}
+	}
+	return nil
 }
 
 // ValidateDecisionsLane checks the decisions lane against the profile it is

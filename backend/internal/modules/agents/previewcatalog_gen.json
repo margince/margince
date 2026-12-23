@@ -538,6 +538,8 @@
      "Guests removed by the calendar",
     "handling_automation_id":
      "Handling plan",
+    "hidden":
+     "Hidden as not relevant",
     "host_user_id":
      "Meeting host",
     "hosting_provider":
@@ -7148,6 +7150,26 @@
      "Unknown",
     "handling_automation_id/boolean/true":
      "Yes",
+    "hidden/lifecycle/customer":
+     "Customer",
+    "hidden/lifecycle/disqualified":
+     "Disqualified",
+    "hidden/lifecycle/former_customer":
+     "Former customer",
+    "hidden/lifecycle/live":
+     "Live",
+    "hidden/lifecycle/onboarding":
+     "Onboarding",
+    "hidden/lifecycle/opportunity":
+     "Opportunity",
+    "hidden/lifecycle/prospect":
+     "Prospect",
+    "hidden/lifecycle/target":
+     "Target",
+    "hidden/lifecycle/unknown":
+     "Unknown",
+    "hidden/boolean/true":
+     "Yes",
     "host_user_id/lifecycle/customer":
      "Customer",
     "host_user_id/lifecycle/disqualified":
@@ -11818,6 +11840,8 @@
      "Guests removed by the calendar",
     "merge_profile_field/text/handling_automation_id":
      "Handling plan",
+    "merge_profile_field/text/hidden":
+     "Hidden as not relevant",
     "merge_profile_field/text/history":
      "History",
     "merge_profile_field/text/host_user_id":
@@ -12518,6 +12542,8 @@
      "Guests removed by the calendar",
     "merge_profile_field/lifecycle/handling_automation_id":
      "Handling plan",
+    "merge_profile_field/lifecycle/hidden":
+     "Hidden as not relevant",
     "merge_profile_field/lifecycle/history":
      "History",
     "merge_profile_field/lifecycle/host_user_id":
@@ -22222,6 +22248,12 @@
      "Not set",
     "handling_automation_id/execution":
      "Set when applied",
+    "hidden/boolean":
+     "No",
+    "hidden/empty":
+     "Not set",
+    "hidden/execution":
+     "Set when applied",
     "host_user_id/boolean":
      "No",
     "host_user_id/empty":
@@ -26236,6 +26268,8 @@
      "Gäste vom Kalender entfernt",
     "handling_automation_id":
      "Bearbeitungsplan",
+    "hidden":
+     "Als nicht relevant ausgeblendet",
     "host_user_id":
      "Besprechungsleitung",
     "hosting_provider":
@@ -32846,6 +32880,26 @@
      "Unbekannt",
     "handling_automation_id/boolean/true":
      "Ja",
+    "hidden/lifecycle/customer":
+     "Kunde",
+    "hidden/lifecycle/disqualified":
+     "Disqualifiziert",
+    "hidden/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "hidden/lifecycle/live":
+     "Live",
+    "hidden/lifecycle/onboarding":
+     "Onboarding",
+    "hidden/lifecycle/opportunity":
+     "Chance",
+    "hidden/lifecycle/prospect":
+     "Interessent",
+    "hidden/lifecycle/target":
+     "Zielunternehmen",
+    "hidden/lifecycle/unknown":
+     "Unbekannt",
+    "hidden/boolean/true":
+     "Ja",
     "host_user_id/lifecycle/customer":
      "Kunde",
     "host_user_id/lifecycle/disqualified":
@@ -37520,6 +37574,8 @@
      "Gäste vom Kalender entfernt",
     "merge_profile_field/text/handling_automation_id":
      "Bearbeitungsplan",
+    "merge_profile_field/text/hidden":
+     "Als nicht relevant ausgeblendet",
     "merge_profile_field/text/history":
      "Geschichte",
     "merge_profile_field/text/host_user_id":
@@ -38224,6 +38280,8 @@
      "Gäste vom Kalender entfernt",
     "merge_profile_field/lifecycle/handling_automation_id":
      "Bearbeitungsplan",
+    "merge_profile_field/lifecycle/hidden":
+     "Als nicht relevant ausgeblendet",
     "merge_profile_field/lifecycle/history":
      "Geschichte",
     "merge_profile_field/lifecycle/host_user_id":
@@ -47928,6 +47986,12 @@
      "Nicht gesetzt",
     "handling_automation_id/execution":
      "Wird beim Anwenden festgelegt",
+    "hidden/boolean":
+     "Nein",
+    "hidden/empty":
+     "Nicht gesetzt",
+    "hidden/execution":
+     "Wird beim Anwenden festgelegt",
     "host_user_id/boolean":
      "Nein",
     "host_user_id/empty":
@@ -51647,7 +51711,7 @@
     "commercial_mode":
      "Mô hình thương mại",
     "commercial_motion":
-     "Hình thức bán hàng",
+     "Loại deal",
     "commercial_revision":
      "Phiên bản dữ liệu thương mại",
     "commitment_admission":
@@ -51687,7 +51751,7 @@
     "confirmed":
      "confirmed",
     "confirmed_billing_total_minor":
-     "Tổng doanh thu của chúng ta từ toàn bộ hợp đồng",
+     "Tổng giá trị hợp đồng",
     "consent":
      "consent",
     "consent_contact":
@@ -51942,6 +52006,8 @@
      "Khách bị lịch xóa",
     "handling_automation_id":
      "Kế hoạch xử lý",
+    "hidden":
+     "Đã ẩn vì không liên quan",
     "host_user_id":
      "Chủ trì cuộc họp",
     "hosting_provider":
@@ -52085,7 +52151,7 @@
     "lost":
      "lost",
     "lost_reason":
-     "Lý do thua",
+     "Lý do thất bại",
     "lost_reason_basis":
      "Bằng chứng cho lý do mất",
     "lost_reason_code":
@@ -52615,7 +52681,7 @@
     "promotion_contact_title":
      "Chức danh sẽ thêm",
     "promotion_deal_amount":
-     "Tổng doanh thu của chúng ta từ toàn bộ hợp đồng",
+     "Tổng giá trị hợp đồng",
     "promotion_deal_name":
      "Tên deal mới",
     "promotion_deal_owner":
@@ -58552,6 +58618,26 @@
      "Chưa rõ",
     "handling_automation_id/boolean/true":
      "Có",
+    "hidden/lifecycle/customer":
+     "Khách hàng",
+    "hidden/lifecycle/disqualified":
+     "Đã loại",
+    "hidden/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "hidden/lifecycle/live":
+     "Đang vận hành",
+    "hidden/lifecycle/onboarding":
+     "Đang triển khai",
+    "hidden/lifecycle/opportunity":
+     "Cơ hội",
+    "hidden/lifecycle/prospect":
+     "Tiềm năng",
+    "hidden/lifecycle/target":
+     "Mục tiêu",
+    "hidden/lifecycle/unknown":
+     "Chưa rõ",
+    "hidden/boolean/true":
+     "Có",
     "host_user_id/lifecycle/customer":
      "Khách hàng",
     "host_user_id/lifecycle/disqualified":
@@ -63077,7 +63163,7 @@
     "merge_profile_field/text/commercial_mode":
      "Mô hình thương mại",
     "merge_profile_field/text/commercial_motion":
-     "Hình thức bán hàng",
+     "Loại deal",
     "merge_profile_field/text/commercial_revision":
      "Phiên bản dữ liệu thương mại",
     "merge_profile_field/text/commitment_admission":
@@ -63224,6 +63310,8 @@
      "Khách bị lịch xóa",
     "merge_profile_field/text/handling_automation_id":
      "Kế hoạch xử lý",
+    "merge_profile_field/text/hidden":
+     "Đã ẩn vì không liên quan",
     "merge_profile_field/text/history":
      "Lịch sử",
     "merge_profile_field/text/host_user_id":
@@ -63293,7 +63381,7 @@
     "merge_profile_field/text/logo_icon":
      "Biểu tượng công ty",
     "merge_profile_field/text/lost_reason":
-     "Lý do thua",
+     "Lý do thất bại",
     "merge_profile_field/text/lost_reason_basis":
      "Bằng chứng cho lý do mất",
     "merge_profile_field/text/lost_reason_code":
@@ -63779,7 +63867,7 @@
     "merge_profile_field/lifecycle/commercial_mode":
      "Mô hình thương mại",
     "merge_profile_field/lifecycle/commercial_motion":
-     "Hình thức bán hàng",
+     "Loại deal",
     "merge_profile_field/lifecycle/commercial_revision":
      "Phiên bản dữ liệu thương mại",
     "merge_profile_field/lifecycle/commitment_admission":
@@ -63926,6 +64014,8 @@
      "Khách bị lịch xóa",
     "merge_profile_field/lifecycle/handling_automation_id":
      "Kế hoạch xử lý",
+    "merge_profile_field/lifecycle/hidden":
+     "Đã ẩn vì không liên quan",
     "merge_profile_field/lifecycle/history":
      "Lịch sử",
     "merge_profile_field/lifecycle/host_user_id":
@@ -63995,7 +64085,7 @@
     "merge_profile_field/lifecycle/logo_icon":
      "Biểu tượng công ty",
     "merge_profile_field/lifecycle/lost_reason":
-     "Lý do thua",
+     "Lý do thất bại",
     "merge_profile_field/lifecycle/lost_reason_basis":
      "Bằng chứng cho lý do mất",
     "merge_profile_field/lifecycle/lost_reason_code":
@@ -70427,7 +70517,7 @@
     "state/boolean/true":
      "Có",
     "status/text/lost":
-     "Thua",
+     "Thất bại",
     "status/text/open":
      "Đang mở",
     "status/text/won":
@@ -73629,6 +73719,12 @@
     "handling_automation_id/empty":
      "Chưa đặt",
     "handling_automation_id/execution":
+     "Được xác định khi áp dụng",
+    "hidden/boolean":
+     "Không",
+    "hidden/empty":
+     "Chưa đặt",
+    "hidden/execution":
      "Được xác định khi áp dụng",
     "host_user_id/boolean":
      "Không",

@@ -5,13 +5,9 @@ import type { components } from "../../api/schema";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useMe } from "../../lib/session";
-import {
-  bodyByModel,
-  subjectByMargince,
-  subjectByModel,
-} from "../../lib/systemdisplay";
+import { subjectByMargince, subjectByModel } from "../../lib/systemdisplay";
 import { itemTitle } from "../../lib/worklistcopy";
-import { noticeDetail } from "../../lib/worklistreader";
+import { detailByModel, noticeDetail } from "../../lib/worklistreader";
 import { openQueue } from "./brief.queue";
 import { kindWord } from "./home.kind";
 import { rowKey, useWhen } from "./home.otherdue";
@@ -56,7 +52,7 @@ export function OtherRow({
       context={t(kindWord(item))}
       sentence={notice ?? detail}
       // An approval's reason names no writer, so its words keep the voice.
-      sentenceVoice={bodyByModel(item) || (notice === undefined && !task)}
+      sentenceVoice={detailByModel(item) || (notice === undefined && !task)}
       due={due}
       urgent={item.overdue}
       action={action}

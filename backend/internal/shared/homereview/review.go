@@ -5,6 +5,8 @@ package homereview
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"maps"
 	"slices"
 	"strings"
@@ -30,13 +32,15 @@ type Input struct {
 	// to somebody its record does not name.
 	Members []string `json:"-"`
 	// MembersPartial says the roster was cut at its cap, so the check skips it.
-	MembersPartial bool `json:"-"`
-	Partial        bool
-	Prior          *Result
+	MembersPartial    bool `json:"-"`
+	Partial           bool
+	Prior             *Result
+	verifiedLeadReads bool
 }
 
 // Fact keeps each obligation separate even when several share a deal.
 type Fact struct {
+	HistoryOnly    bool     `json:"history_only,omitempty"`
 	WorkVersion    string   `json:"work_version,omitempty"`
 	ID             string   `json:"id"`
 	Kind           string   `json:"kind"`
@@ -80,6 +84,9 @@ func (f Fact) Names(record string) bool {
 
 // Decision links advice to a source without granting authority to act.
 type Decision struct {
+	Engagement  string `json:"lead_engagement,omitempty"`
+	Happened    string `json:"what_happened,omitempty"`
+	NextStep    string `json:"next_step,omitempty"`
 	Evidence    string `json:"evidence,omitempty"`
 	ID          string `json:"id"`
 	Action      string `json:"action"`
@@ -87,6 +94,24 @@ type Decision struct {
 	Review      string `json:"review"`
 	LeadIntent  string `json:"lead_intent,omitempty"`
 	SuggestDeal bool   `json:"suggest_deal,omitempty"`
+}
+
+// MaxReadProofs leaves room for one inherited read and one new record.
+const MaxReadProofs = 2
+
+func (r Result) replayable() bool {
+	if r.UsedTools != (len(r.Reads) != 0) || len(r.Reads) > MaxReadProofs {
+		return false
+	}
+	for _, read := range r.Reads {
+		if read.Ref == "" || read.Kind == "" || len(read.Digest) != 2*sha256.Size {
+			return false
+		}
+		if _, err := hex.DecodeString(read.Digest); err != nil {
+			return false
+		}
+	}
+	return true
 }
 
 // ReadProof binds an offered alias to the resolved request and response without retaining the record.
@@ -140,10 +165,7 @@ func (r *Review) bindSources(out *Result) {
 	if len(r.reused) == 0 || p == nil || (!p.UsedTools && len(p.Reads) == 0) {
 		return
 	}
-	out.UsedTools, out.Reads = true, nil
-	if !p.UsedTools || len(p.Reads) == 0 {
-		return
-	}
+	out.UsedTools = true
 	out.Reads = slices.Clone(p.Reads)
 	for _, read := range r.Reads {
 		if !slices.Contains(out.Reads, read) {

@@ -621,10 +621,6 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The story hand-renders a member row and passes the formatter's required zone directly — a story has no installation read to take it from, and a zone read off the runner would draw a different date column on every machine the catalog builds on.",
   },
   {
-    file: "components/pageaside.stories.tsx",
-    why: "The story hand-renders a RecordView around the details pane and passes the view's required zone; nothing in it renders a date, so the zone is the shape being satisfied, not a rendering under review.",
-  },
-  {
     file: "features/records/recordconversations.stories.tsx",
     why: "The story passes the component's required zone prop directly — a story has no installation read to take it from, and a zone read off the runner would draw a different date column on every machine the catalog builds on.",
   },
@@ -876,6 +872,14 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "features/mail/scheduledorigin.sentanyway.test.tsx",
     why: "The member's stored zone is served by the provider, and a mail set in another named zone must name it; both must differ from the host's.",
+  },
+  {
+    file: "features/mail/scheduledsends.bulk.test.tsx",
+    why: "One choice is asserted in the zone every ticked message shares, and in the reader's zone when two named zones differ.",
+  },
+  {
+    file: "features/mail/scheduledsends.bulk.stories.tsx",
+    why: "The bulk picker's mixed-zone note needs a row in a zone NOT the host's, so it picks whichever of two named zones differs.",
   },
   {
     file: "features/mail/scheduledsends.reschedule.test.tsx",

@@ -130,9 +130,11 @@ public.activity.foreign_link boolean gen=- def=-
 public.activity.forwarded_to_self boolean NOT NULL gen=- def=false
 public.activity.guests_left_out integer NOT NULL gen=- def=0
 public.activity.has_calendar_part boolean NOT NULL gen=- def=false
+public.activity.hidden_at timestamp with time zone gen=- def=-
+public.activity.hidden_by uuid gen=- def=-
 public.activity.home_day_version_activity CREATE TRIGGER home_day_version_activity AFTER INSERT OR DELETE OR UPDATE ON public.activity FOR EACH ROW EXECUTE FUNCTION home_day_version_activity()
-public.activity.home_day_version_fence_activity_reach CREATE TRIGGER home_day_version_fence_activity_reach AFTER UPDATE ON public.activity FOR EACH ROW WHEN ((((old.audience IS DISTINCT FROM new.audience) AND (NOT ((old.kind = ANY (ARRAY['email'::text, 'note'::text])) AND (new.kind = old.kind) AND (old.audience = ANY (ARRAY['workspace'::text, 'participants'::text])) AND (new.audience = ANY (ARRAY['workspace'::text, 'participants'::text]))))) OR ((old.internal_mail_authorization IS NULL) AND (new.internal_mail_authorization IS NOT NULL)) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL) AND (((new.system_text #>> '{subject,code}'::text[]) IS DISTINCT FROM 'core.erased'::text) OR (NOT ((old.system_text #>> '{subject,code}'::text[]) IS DISTINCT FROM 'core.erased'::text)) OR (new.body IS NOT NULL) OR (new.raw IS NOT NULL))) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION home_day_version_everyone()
-public.activity.home_read_fence_activity_reach CREATE TRIGGER home_read_fence_activity_reach AFTER UPDATE ON public.activity FOR EACH ROW WHEN (((old.audience IS DISTINCT FROM new.audience) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION advance_home_read_fence()
+public.activity.home_day_version_fence_activity_reach CREATE TRIGGER home_day_version_fence_activity_reach AFTER UPDATE ON public.activity FOR EACH ROW WHEN ((((old.audience IS DISTINCT FROM new.audience) AND (NOT ((old.kind = ANY (ARRAY['email'::text, 'note'::text])) AND (new.kind = old.kind) AND (old.audience = ANY (ARRAY['workspace'::text, 'participants'::text])) AND (new.audience = ANY (ARRAY['workspace'::text, 'participants'::text]))))) OR ((old.internal_mail_authorization IS NULL) AND (new.internal_mail_authorization IS NOT NULL)) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.hidden_at IS NULL) AND (new.hidden_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL) AND (((new.system_text #>> '{subject,code}'::text[]) IS DISTINCT FROM 'core.erased'::text) OR (NOT ((old.system_text #>> '{subject,code}'::text[]) IS DISTINCT FROM 'core.erased'::text)) OR (new.body IS NOT NULL) OR (new.raw IS NOT NULL))) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION home_day_version_everyone()
+public.activity.home_read_fence_activity_reach CREATE TRIGGER home_read_fence_activity_reach AFTER UPDATE ON public.activity FOR EACH ROW WHEN (((old.audience IS DISTINCT FROM new.audience) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.hidden_at IS NULL) AND (new.hidden_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION advance_home_read_fence()
 public.activity.home_review_mail_audience CREATE TRIGGER home_review_mail_audience AFTER UPDATE ON public.activity FOR EACH ROW WHEN (((old.kind = ANY (ARRAY['email'::text, 'note'::text])) AND (new.kind = old.kind) AND (old.audience = 'workspace'::text) AND (new.audience = 'participants'::text))) EXECUTE FUNCTION queue_home_review_mail()
 public.activity.host_user_id uuid gen=- def=-
 public.activity.id uuid NOT NULL gen=- def=uuidv7()
@@ -209,8 +211,8 @@ public.activity_audience_member.activity_audience_member_subject_type_check CHEC
 public.activity_audience_member.activity_id uuid NOT NULL gen=- def=-
 public.activity_audience_member.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.activity_audience_member.created_by text NOT NULL gen=- def=-
-public.activity_audience_member.home_day_version_fence_audience_member CREATE TRIGGER home_day_version_fence_audience_member AFTER DELETE ON public.activity_audience_member REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
-public.activity_audience_member.home_day_version_fence_audience_member_update CREATE TRIGGER home_day_version_fence_audience_member_update AFTER UPDATE ON public.activity_audience_member REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
+public.activity_audience_member.home_day_version_fence_audience_member CREATE TRIGGER home_day_version_fence_audience_member AFTER DELETE ON public.activity_audience_member REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION queue_home_review_membership_loss()
+public.activity_audience_member.home_day_version_fence_audience_member_update CREATE TRIGGER home_day_version_fence_audience_member_update AFTER UPDATE ON public.activity_audience_member REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION queue_home_review_membership_loss()
 public.activity_audience_member.home_read_fence_audience_member CREATE TRIGGER home_read_fence_audience_member AFTER DELETE OR UPDATE ON public.activity_audience_member FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.activity_audience_member.subject_id uuid NOT NULL gen=- def=-
 public.activity_audience_member.subject_type text NOT NULL gen=- def=-
@@ -7661,6 +7663,7 @@ public.idx_activity_counterparty_email CREATE INDEX idx_activity_counterparty_em
 public.idx_activity_declined CREATE INDEX idx_activity_declined ON public.activity USING btree (capture_label_declined_at) WHERE (capture_label_declined_at IS NOT NULL)
 public.idx_activity_direction_page CREATE INDEX idx_activity_direction_page ON public.activity USING btree (direction, occurred_at DESC, id DESC) WHERE ((direction IS NOT NULL) AND (archived_at IS NULL))
 public.idx_activity_held_negative_duration CREATE INDEX idx_activity_held_negative_duration ON public.activity USING btree (id) WHERE ((duration_seconds < 0) AND (restricted_at IS NOT NULL))
+public.idx_activity_hidden_thread CREATE INDEX idx_activity_hidden_thread ON public.activity USING btree (thread_key) WHERE (hidden_at IS NOT NULL)
 public.idx_activity_kind CREATE INDEX idx_activity_kind ON public.activity USING btree (kind, occurred_at DESC) WHERE (archived_at IS NULL)
 public.idx_activity_labeled CREATE INDEX idx_activity_labeled ON public.activity USING btree (capture_labeled_at) WHERE (capture_labeled_at IS NOT NULL)
 public.idx_activity_link_suggestion_activity CREATE INDEX idx_activity_link_suggestion_activity ON public.activity_link_suggestion USING btree (activity_id)
@@ -8273,15 +8276,23 @@ public.invalidate_original_mail_context() secdef=false cfg=- acl=- BEGIN
         ))
         OR OLD.captured_by IS DISTINCT FROM NEW.captured_by
         OR OLD.thread_key IS DISTINCT FROM NEW.thread_key
-        OR OLD.counterparty_email IS DISTINCT FROM NEW.counterparty_email
-        OR OLD.direction IS DISTINCT FROM NEW.direction
+        -- A provider's Sent copy can correct a colleague's view of the same
+        -- original. Only the matching capture transaction proves its content.
+        OR ((OLD.counterparty_email IS DISTINCT FROM NEW.counterparty_email
+             OR OLD.direction IS DISTINCT FROM NEW.direction
+             OR OLD.counterparty_outbound_attested IS DISTINCT FROM NEW.counterparty_outbound_attested)
+            AND (OLD.original_mail_context IS TRUE AND OLD.kind = 'email'
+                 AND OLD.direction IN ('inbound', 'outbound') AND NEW.direction = 'outbound'
+                 AND OLD.counterparty_outbound_attested IS FALSE AND NEW.counterparty_outbound_attested IS TRUE
+                 AND NEW.counterparty_email <> '' AND NEW.body_completeness = 'complete'
+                 AND OLD.raw_capture_id IS NOT DISTINCT FROM NEW.raw_capture_id
+                 AND current_setting('margince.verified_sent_copy', true) = OLD.id::text) IS NOT TRUE)
         OR OLD.occurred_at IS DISTINCT FROM NEW.occurred_at
         OR OLD.occurred_precision IS DISTINCT FROM NEW.occurred_precision
         OR OLD.subject IS DISTINCT FROM NEW.subject
         OR OLD.body IS DISTINCT FROM NEW.body
         OR OLD.body_completeness IS DISTINCT FROM NEW.body_completeness
         OR OLD.inbound_sender_authenticated IS DISTINCT FROM NEW.inbound_sender_authenticated
-        OR OLD.counterparty_outbound_attested IS DISTINCT FROM NEW.counterparty_outbound_attested
         OR OLD.sent_by_colleague IS DISTINCT FROM NEW.sent_by_colleague
         OR OLD.internal_mail_authorization IS DISTINCT FROM NEW.internal_mail_authorization
         OR OLD.forwarded_to_self IS DISTINCT FROM NEW.forwarded_to_self THEN
@@ -8726,7 +8737,7 @@ public.lead_manual_signal.id uuid NOT NULL gen=- def=uuidv7()
 public.lead_manual_signal.lead_id uuid NOT NULL gen=- def=-
 public.lead_manual_signal.lead_manual_signal_band_check CHECK ((length(btrim(band)) > 0))
 public.lead_manual_signal.lead_manual_signal_confidence_check CHECK (((confidence IS NULL) OR ((confidence >= (0)::numeric) AND (confidence <= (1)::numeric))))
-public.lead_manual_signal.lead_manual_signal_factor_check CHECK ((factor = ANY (ARRAY['web_traffic'::text, 'employees'::text, 'budget_hint'::text])))
+public.lead_manual_signal.lead_manual_signal_factor_check CHECK ((factor = ANY (ARRAY['web_traffic'::text, 'employees'::text, 'budget_hint'::text, 'buyer_evidence'::text])))
 public.lead_manual_signal.lead_manual_signal_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES lead(id) ON DELETE CASCADE
 public.lead_manual_signal.lead_manual_signal_pkey PRIMARY KEY (id)
 public.lead_manual_signal.lead_manual_signal_reason_check CHECK ((length(btrim(reason)) > 0))
@@ -10350,6 +10361,21 @@ END;
 public.queue_home_review_mail() secdef=false cfg=- acl=- 
 BEGIN
     INSERT INTO home_review_pending_mail (message_id) VALUES (NEW.id) ON CONFLICT DO NOTHING;
+    RETURN NULL;
+END
+public.queue_home_review_membership_loss() secdef=false cfg=- acl=- 
+BEGIN
+    -- Only the old membership can lose access. Missing rows and other kinds
+    -- have no mail or note source guarantee.
+    IF EXISTS (
+        SELECT FROM changed_rows c LEFT JOIN activity a ON a.id = c.activity_id
+        WHERE a.id IS NULL OR a.kind NOT IN ('email','note')
+    ) THEN
+        PERFORM bump_home_access_version();
+    ELSE
+        INSERT INTO home_review_pending_mail(message_id)
+        SELECT DISTINCT activity_id FROM changed_rows ON CONFLICT DO NOTHING;
+    END IF;
     RETURN NULL;
 END
 public.raw_capture acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false

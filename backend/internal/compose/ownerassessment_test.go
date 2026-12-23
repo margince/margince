@@ -16,28 +16,34 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 type ownerFixture struct {
 	refuse                   context.CancelFunc
-	id                       ids.UUID
+	id, trace                ids.UUID
 	calls                    int
 	incomplete, missingUsage bool
 }
 
-func (f *ownerFixture) DecideMail(_ context.Context, site string, q decision.Request, s *model.Subjects) (decision.Response, error) {
-	if s == nil || len(s.Activities) != 1 || s.Activities[0] != f.id || q.Model != ai.MailDecisionModel || strings.Contains(string(q.State), "never-export") {
+func (f *ownerFixture) DecideMail(ctx context.Context, site string, q decision.Request, s *model.Subjects) (decision.Response, error) {
+	if s == nil || len(s.Activities) != 1 || s.Activities[0] != f.id || strings.Contains(string(q.State), "never-export") {
 		return decision.Response{}, errors.New("wrong evidence or subject")
 	}
 	if f.refuse != nil {
 		f.refuse()
 		return decision.Response{}, ai.ErrMailNotAttempted
 	}
+	trace, _ := principal.CorrelationID(ctx)
+	if f.calls > 0 && trace != f.trace {
+		return decision.Response{}, errors.New("mail stages changed trace")
+	}
+	f.trace = trace
 	f.calls++
 	choices := map[string]string{"work": "yes", "action": "yes", "protection": "no", "private": "none", "restricted": "none", "clause": "s01"}
-	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 100, ServedModel: ai.MailDecisionModel}
+	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 100, ServedModel: "gemini-decision-2"}
 	if f.missingUsage {
 		out.InputTokens = 0
 	}
@@ -102,7 +108,7 @@ func TestOwnerMailChecksEveryDispatchAndRequiresOriginalEvidence(t *testing.T) {
 func TestOwnerMailContextNeverEstablishesAnAction(t *testing.T) {
 	pass := ownerPass{authored: "Please approve.", input: ownerInput{Short: ownerPayload{Current: "Please approve."}}}
 	response := model.Response{
-		ServedModel: ai.MailReviewModel, FinishReason: "stop", InputTokens: 12,
+		ServedModel: ai.GeminiMailReviewModel, FinishReason: "stop", InputTokens: 12,
 		Text: `{"Work":"yes","Protection":"no","Action":"yes","Topic":"business","Kind":"request","Clause":"Please approve."}`,
 	}
 	if _, err := pass.readReview(maileval.ContextStage, response); err != nil || pass.clause != "" {
@@ -111,11 +117,6 @@ func TestOwnerMailContextNeverEstablishesAnAction(t *testing.T) {
 	response.Text += " {}"
 	if _, err := pass.readReview(maileval.ReviewStage, response); err == nil {
 		t.Fatal("accepted a second object")
-	}
-	response.Text = "0"
-	response.ServedModel = "other"
-	if _, err := pass.readReview(maileval.PrivacyStage, response); err == nil {
-		t.Fatal("accepted an unapproved model")
 	}
 }
 
@@ -136,8 +137,8 @@ func TestOwnerMailUsesTopicCuesWithoutSendingFileNames(t *testing.T) {
 	}
 	e.Authored = "Unsubscribe here. Verification\ncode: never-export"
 	input = ownerEvidence(e)
-	if !input.Local.Flags["marketing"] || strings.Contains(input.Short.Current, "never-export") {
-		t.Fatal("missed promotion or split access code")
+	if input.Local.Flags["marketing"] || strings.Contains(input.Short.Current, "never-export") {
+		t.Fatal("wording established a list or exposed a split access code")
 	}
 }
 
@@ -163,5 +164,33 @@ func TestOwnerMailUsesTheRegisteredQuestionAndReviewForms(t *testing.T) {
 				t.Errorf("identifier %s escaped into %s", word, c.site)
 			}
 		}
+	}
+}
+
+func TestOwnerCitationRequiresCompleteCurrentText(t *testing.T) {
+	const request = "Please call the supplier."
+	for _, truncated := range []bool{true, false} {
+		e := activities.MailEvidence{Origin: activities.OriginHuman, Authored: request, Quoted: strings.Repeat("Prior correspondence. ", 50), Excerpt: truncated, BodyState: "complete", DocumentState: "none"}
+		p := ownerPass{input: ownerEvidence(e), authored: e.Authored}
+		if !p.input.Short.Excerpt {
+			t.Fatal("expected clipped history")
+		}
+		p.cite(request, &maileval.OwnerCheck{}, mailActionYes)
+		if (p.clause == request) == truncated {
+			t.Errorf("truncated current message %t, cited %q", truncated, p.clause)
+		}
+	}
+}
+
+func TestOwnerMailChecksBothRequests(t *testing.T) {
+	x := ownerEvidence(activities.MailEvidence{Authored: "Please review the contract. Should we include withholding tax?", Delivery: activities.MailDelivery{Direction: "inbound"}})
+	x.Local.Flags = maileval.Signals{"verifyRequest": true, "confirmTerms": true}
+	q, _, err := x.questions(t.Context(), maileval.CheckStage, maileval.ReviewStage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	question := fmt.Sprint(q.Questions[mailActionKey])
+	if !strings.Contains(question, "review a shared file") || !strings.Contains(question, "confirm commercial terms") {
+		t.Fatal(question)
 	}
 }

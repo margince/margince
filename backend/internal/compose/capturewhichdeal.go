@@ -68,7 +68,7 @@ func (a whichDealAsker) Ask(ctx context.Context, tx pgx.Tx, q capture.WhichDeal)
 	args := []any{q.ActivityID}
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	query := `
-		SELECT EXISTS (SELECT 1 FROM activity a WHERE a.id = $1 AND a.restricted_at IS NULL AND a.archived_at IS NULL
+		SELECT EXISTS (SELECT 1 FROM activity a WHERE a.id = $1 AND a.restricted_at IS NULL AND a.hidden_at IS NULL AND a.archived_at IS NULL
 		   AND ` + storekit.CurrentSourceMailClause("a.id", a.now(), arg) + `)`
 	if err := tx.QueryRow(ctx, query, args...).Scan(&current); err != nil || !current {
 		return err
@@ -103,7 +103,7 @@ func (a whichDealAsker) respondent(ctx context.Context, tx pgx.Tx, mail ids.UUID
 		  FROM activity a
 		  JOIN activity_participant p ON p.activity_id = a.id AND p.user_id IS NOT NULL
 		  JOIN capture_import ci ON ci.activity_id = a.id AND ci.user_id = p.user_id
-		 WHERE a.id = $1 AND a.restricted_at IS NULL AND a.archived_at IS NULL
+		 WHERE a.id = $1 AND a.restricted_at IS NULL AND a.hidden_at IS NULL AND a.archived_at IS NULL
 		   AND CASE WHEN a.direction = 'outbound' THEN a.counterparty_outbound_attested AND p.role = 'from'
 		            ELSE p.role = 'to' AND p.address IS NOT NULL END
 		 ORDER BY p.user_id

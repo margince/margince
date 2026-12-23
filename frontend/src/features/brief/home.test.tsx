@@ -697,7 +697,10 @@ it("opens the sent message from Home by keyboard, and closes back to its trigger
   });
   expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
   expect(screen.queryByText("No reason to act.")).toBeNull();
-  expect(story.getAllByText(en["trust.agentUnnamed"])).toHaveLength(1);
+  expect(story.getAllByText(en["daily.priority.suggestedByAi"])).toHaveLength(
+    1,
+  );
+  expect(story.queryByText(en["trust.agentUnnamed"])).toBeNull();
   // The second recommendation waits under Up next.
   expect(
     within(screen.getByRole("region", { name: en["daily.upNext"] })).getByText(

@@ -199,13 +199,21 @@ describe("the lead table's columns", () => {
     renderCell("name");
     const cell = screen.getByTestId("cell");
     expect(cell.querySelector(".avatar")).toHaveTextContent("AE");
-    expect(cell).toHaveTextContent(/^AEAnna Example$/);
+    expect(cell.querySelector(".avatar-row")).toHaveTextContent(
+      /^AEAnna Example$/,
+    );
+    expect(screen.getByRole("time")).toHaveAttribute(
+      "datetime",
+      lead.created_at,
+    );
   });
 
   it("draw no letters for a lead with neither name nor address", () => {
     renderCell("name", { ...lead, full_name: null, email: null });
     const cell = screen.getByTestId("cell");
-    expect(cell).toHaveTextContent(/^Unnamed lead$/);
+    expect(cell.querySelector(".avatar-row")).toHaveTextContent(
+      /^Unnamed lead$/,
+    );
     expect(cell.querySelector(".avatar")).toBeEmptyDOMElement();
   });
 
@@ -328,27 +336,46 @@ describe("the lead score cell", () => {
     });
     const score = screen.getByText("72").closest(".readonly-value");
     if (!(score instanceof HTMLElement)) throw new Error("no score anchor");
-    expect(score).toHaveAccessibleDescription("Fit · Decision-maker title");
+    expect(score).toHaveAccessibleDescription(
+      "Potential 72/100 · Warm · Fit · Decision-maker title",
+    );
     expect(score).not.toHaveAttribute("tabindex");
-    expect(screen.getByText("Fit · Decision-maker title")).not.toBeVisible();
+    expect(
+      screen.getByText("Potential 72/100 · Warm · Fit · Decision-maker title"),
+    ).not.toBeVisible();
     expect(screen.getByTestId("cell").querySelector(".lt-gloss")).toBeNull();
   });
 
   it("raises the reason as a tip once the pointer settles on the score", async () => {
     const user = userEvent.setup();
     armHoverIntent();
-    renderCell("score", { ...lead, score: 12 });
+    renderCell("score", {
+      ...lead,
+      score: 12,
+      score_reason: "decision_maker_title",
+    });
     await user.hover(screen.getByText("12"));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("No signals");
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Potential 12/100 · Fit · Decision-maker title",
+    );
   });
 
-  // No factor on record and a 0 read alike as a number; only a factor makes it a score.
-  it("marks a score no signal stands behind as not set", () => {
-    const column = renderCell("score", { ...lead, score: 0 });
-    expect(column.cell({ ...lead, score: 0 })).toBeNull();
-    const cell = screen.getByTestId("cell");
-    expect(cell).toHaveTextContent(englishCopy["field.unset"]);
-    expect(cell.querySelector(".badge")).toBeNull();
+  it("shows zero and explains the absence of signals", () => {
+    renderCell("score", { ...lead, score: 0 });
+    expect(
+      screen.getByRole("img", { name: "Potential 0/100 · No signals" }),
+    ).toHaveTextContent("0");
+  });
+
+  it("marks an unconfirmed automatic reply score as unset", () => {
+    renderCell("score", {
+      ...lead,
+      assessment_status: "automatic_reply",
+      score_reason: "reply",
+    });
+    expect(screen.getByTestId("cell")).toHaveTextContent(
+      englishCopy["field.unset"],
+    );
   });
 
   it("keeps a computed 0 its factors net to, and a 0 set by hand", () => {
@@ -358,7 +385,7 @@ describe("the lead score cell", () => {
       score_reason: "low_intent_source",
     });
     expect(
-      screen.getByTestId("cell").querySelector(".badge"),
+      screen.getByTestId("cell").querySelector(".lead-score-mark"),
     ).toHaveTextContent(/^0$/);
     cleanup();
     renderCell("score", {
@@ -367,7 +394,7 @@ describe("the lead score cell", () => {
       score_override_reason: "Bought from a competitor last week.",
     });
     expect(
-      screen.getByTestId("cell").querySelector(".badge"),
+      screen.getByTestId("cell").querySelector(".lead-score-mark"),
     ).toHaveTextContent(/^0$/);
   });
 });
@@ -477,7 +504,7 @@ describe("a lead's row on a phone", () => {
     renderTable([{ ...lead, company_name: null }]);
     const row = await phoneRowOf("Anna Example");
     expect(row.caption).toEqual(["New"]);
-    expect(row.end).toEqual([]);
+    expect(row.end[0]).toMatch(/^0/);
     expect(row.row).not.toHaveTextContent(englishCopy["lead.noNextTask"]);
   });
 

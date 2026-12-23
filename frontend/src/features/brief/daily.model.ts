@@ -319,7 +319,15 @@ export function entryHeadline(
     const name = firstWord(lead.name);
     const kind = leadActionKind(lead);
     if (kind === "email")
-      return { text: t("home.action.email", { name }), voice: false };
+      return {
+        text: t(
+          lead.state === "reply_due"
+            ? "home.action.replyLead"
+            : "home.action.email",
+          { name },
+        ),
+        voice: false,
+      };
     if (kind === "call")
       return { text: t("home.action.call", { name }), voice: false };
     return { text: lead.name, voice: false };

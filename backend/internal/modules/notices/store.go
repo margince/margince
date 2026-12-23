@@ -45,13 +45,15 @@ func NewStore(db *database.DB) *Store {
 
 // Notice is one durable line addressed to one contact.
 type Notice struct {
-	SystemText    *systemtext.Message
-	SystemDisplay *crmcontracts.SystemDisplay
-	ApprovalID    *ids.ApprovalID
-	Origin        *crmcontracts.NoticeOrigin
-	ID            ids.UUID
-	Kind          string
-	Subject       string
+	booking        ids.UUID
+	canOpenBooking bool
+	SystemText     *systemtext.Message
+	SystemDisplay  *crmcontracts.SystemDisplay
+	ApprovalID     *ids.ApprovalID
+	Origin         *crmcontracts.NoticeOrigin
+	ID             ids.UUID
+	Kind           string
+	Subject        string
 	// SubjectParts is Subject taken apart, on an approval notice whose summary
 	// lists field values. Nil on any other notice, and on one written before.
 	SubjectParts *crmcontracts.ApprovalSummaryParts
@@ -352,11 +354,24 @@ func (s *Store) unreadPage(ctx context.Context, limit int, workOnly bool) ([]Not
 				typed := ids.From[ids.ApprovalKind](approval)
 				n.ApprovalID = &typed
 			}
-			n.Target = resolvedNoticeTarget(n.Target, n.Kind, n.SystemText)
+			n.resolveTarget(noticeKey)
 			n.SystemDisplay = noticeSystemDisplay(ctx, n.SystemText, n.Subject, n.Body)
 			unread = append(unread, n)
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		var links bookingLinks
+		for i := range unread {
+			links.add(&unread[i])
+		}
+		if err := links.bind(ctx, tx); err != nil {
+			return err
+		}
+		for i := range unread {
+			unread[i].Target = unread[i].ReaderTarget()
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("notices: listing unread notices: %w", err)
@@ -387,9 +402,8 @@ func (s *Store) MarkRead(ctx context.Context, id ids.UUID) error {
 			return fmt.Errorf("notices: marking the notice read: %w", err)
 		}
 		if tag.RowsAffected() == 0 {
-			// An unclaimed row means either the stranger's absent notice or
-			// a settle that already happened — and a row that exists here
-			// necessarily carries read_at, so its existence alone decides.
+			// An unclaimed row is the stranger's absent notice or one already read when
+			// the update ran. One reopened since then was read first, so it succeeds too.
 			var one int
 			if err := tx.QueryRow(ctx,
 				`SELECT 1 FROM notice WHERE id = $1 AND recipient_user_id = $2`,

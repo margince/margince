@@ -379,7 +379,7 @@ export const LongLabels: Story = {
         <Voice kind="summary">
           Der Pilot läuft ab September in zwei Depots.
         </Voice>
-        <Voice kind="insight">Tomas ist die Kontaktperson.</Voice>
+        <Voice kind="insight">Tomas leitet den Einkauf.</Voice>
       </LocaleProvider>
       <LocaleProvider initial="vi">
         <Voice kind="insight">Khách hàng đã mở đề xuất hai lần.</Voice>

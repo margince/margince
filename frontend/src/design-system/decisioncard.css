@@ -249,7 +249,7 @@
   min-height: 48px;
   background: var(--aiLight);
   /* The band is already the ai badge's own shade, so the badge stands lighter. */
-  --aiChipGround: var(--bgElevated);
+  --aiChipGround: var(--ground);
   border-bottom: 1px solid var(--aiMed);
 }
 

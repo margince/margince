@@ -104,7 +104,7 @@ func TestAnAccountWithHiddenContactsIsUnknownRatherThanSingleThreaded(t *testing
 	e := Setup(t)
 	company := e.SeedCompany(t, "Halden Werke", nil)
 	companyID := ids.From[ids.CompanyKind](company)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Halden renewal", PipelineID: pipeline, StageID: open,
 		CompanyID: &companyID, Source: "manual",
@@ -165,7 +165,7 @@ func TestAnAccountWithOneVisibleContactAndNothingHiddenIsSingleThreaded(t *testi
 	e := Setup(t)
 	company := e.SeedCompany(t, "Solo Contact GmbH", nil)
 	companyID := ids.From[ids.CompanyKind](company)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Solo renewal", PipelineID: pipeline, StageID: open,
 		CompanyID: &companyID, Source: "manual",
@@ -195,7 +195,7 @@ func TestAnAccountWithNoRecordedContactsSaysSo(t *testing.T) {
 	e := Setup(t)
 	company := e.SeedCompany(t, "Untouched AG", nil)
 	companyID := ids.From[ids.CompanyKind](company)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	if _, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Untouched deal", PipelineID: pipeline, StageID: open,
 		CompanyID: &companyID, Source: "manual",
@@ -221,7 +221,7 @@ func TestEnoughVisibleContactsIsMultiThreadedEvenWithSomethingHidden(t *testing.
 	e := Setup(t)
 	company := e.SeedCompany(t, "Broad Coverage SE", nil)
 	companyID := ids.From[ids.CompanyKind](company)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Broad renewal", PipelineID: pipeline, StageID: open,
 		CompanyID: &companyID, Source: "manual",
@@ -261,7 +261,7 @@ func TestOneContactOnThreeDealsIsOneRelationship(t *testing.T) {
 	e := Setup(t)
 	company := e.SeedCompany(t, "Repeated Seat Ltd", nil)
 	companyID := ids.From[ids.CompanyKind](company)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	only := ids.From[ids.ContactKind](e.SeedContact(t, "Everywhere Contact", nil))
 	for _, name := range []string{"Deal one", "Deal two", "Deal three"} {
 		deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
@@ -357,7 +357,7 @@ func TestAccountCoverageIsNamedRatherThanEmptyWithoutTheEdgeGrant(t *testing.T) 
 	e := Setup(t)
 	company := e.SeedCompany(t, "Edge Gated NV", nil)
 	companyID := ids.From[ids.CompanyKind](company)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Gated renewal", PipelineID: pipeline, StageID: open,
 		CompanyID: &companyID, Source: "manual",

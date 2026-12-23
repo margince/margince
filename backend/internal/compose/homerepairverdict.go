@@ -26,14 +26,19 @@ const (
 
 const repairReclassifyMessage homeRepairAction = "reclassify_message"
 
-func (c *OwedClassifier) previewHomeRepairVerdicts(ctx context.Context, after ids.UUID, limit int, asOf time.Time) (datatask.ReviewRequest, error) {
+const (
+	reasonClassificationUncertain = "classification_uncertain"
+	reasonClassificationDeclined  = "classification_declined"
+)
+
+func (c *OwedClassifier) previewHomeRepairVerdicts(ctx context.Context, after ids.UUID, scope activities.OwedReviewScope, limit int, asOf time.Time) (datatask.ReviewRequest, error) {
 	if limit < 1 || limit > 1000 {
 		return datatask.ReviewRequest{}, apperrors.ErrInvalidArgument
 	}
 	var candidates []activities.OwedReviewCandidate
 	err := InstallationDB(c.pool).Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		candidates, err = activities.OwedReviewPageTx(ctx, tx, after, min(limit, 25), owedBodyLimit, owedPriorBodyLimit)
+		candidates, err = activities.OwedReviewPageTx(ctx, tx, after, scope, min(limit, 25), owedBodyLimit, owedPriorBodyLimit)
 		return err
 	})
 	if err != nil {
@@ -43,12 +48,12 @@ func (c *OwedClassifier) previewHomeRepairVerdicts(ctx context.Context, after id
 	if err != nil {
 		return datatask.ReviewRequest{}, err
 	}
-	scope := homeRepairScope{Tasks: make([]homeRepairTaskRef, 0, len(candidates))}
+	reviewed := homeRepairScope{Tasks: make([]homeRepairTaskRef, 0, len(candidates))}
 	for _, candidate := range candidates {
-		scope.Tasks = append(scope.Tasks, homeRepairVerdictRef(candidate, predictions[candidate.Candidate.ID]))
+		reviewed.Tasks = append(reviewed.Tasks, homeRepairVerdictRef(candidate, predictions[candidate.Candidate.ID]))
 	}
-	review, err := homeRepairReview(scope, asOf)
-	if err != nil || len(scope.Tasks) == 0 {
+	review, err := homeRepairReview(reviewed, asOf)
+	if err != nil || len(reviewed.Tasks) == 0 {
 		return review, err
 	}
 	err = InstallationDB(c.pool).Tx(ctx, func(tx pgx.Tx) error {
@@ -101,7 +106,7 @@ func (c *OwedClassifier) reviewedVerdictPredictions(ctx context.Context, candida
 }
 
 func homeRepairVerdictRef(candidate activities.OwedReviewCandidate, predicted string) homeRepairTaskRef {
-	item := homeRepairTaskRef{Source: repairSourceVerdict, ID: candidate.Candidate.ID, Version: candidate.Version, Snapshot: candidate.Snapshot, BeforeVerdict: candidate.Verdict, Action: repairHumanReview, Reason: "classification_uncertain"}
+	item := homeRepairTaskRef{Source: repairSourceVerdict, ID: candidate.Candidate.ID, Version: candidate.Version, Snapshot: candidate.Snapshot, BeforeVerdict: candidate.Verdict, Action: repairHumanReview, Reason: reasonClassificationUncertain}
 	if !candidate.Pristine {
 		item.Reason = "human_changed_or_provenance_missing"
 		return item
@@ -119,7 +124,7 @@ func homeRepairVerdictRef(candidate activities.OwedReviewCandidate, predicted st
 		return item
 	}
 	if predicted == reviewPredictionDeclined {
-		item.Reason = "classification_declined"
+		item.Reason = reasonClassificationDeclined
 		return item
 	}
 	if predicted == reviewPredictionUncertain {
@@ -148,10 +153,10 @@ func validateHomeRepairVerdictTx(ctx context.Context, tx pgx.Tx, expected homeRe
 		return apperrors.ErrInvalidArgument
 	}
 	prediction := expected.AfterVerdict
-	if prediction == "" && expected.Reason == "classification_uncertain" {
+	if prediction == "" && expected.Reason == reasonClassificationUncertain {
 		prediction = reviewPredictionUncertain
 	}
-	if prediction == "" && expected.Reason == "classification_declined" {
+	if prediction == "" && expected.Reason == reasonClassificationDeclined {
 		prediction = reviewPredictionDeclined
 	}
 	if actual := homeRepairVerdictRef(candidate, prediction); actual != expected {

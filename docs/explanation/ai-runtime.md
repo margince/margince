@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/api/ai-tasks.yaml backend/internal/modules/ai/router.go backend/internal/modules/ai/decideroute.go backend/internal/modules/ai/budget.go backend/internal/modules/ai/routeplan.go backend/internal/modules/ai/interactivelimits.go backend/internal/modules/ai/usage.go backend/internal/modules/ai/providerregistry.go backend/internal/compose/jobs_aibudget.go -->
+<!-- describes: backend/api/ai-tasks.yaml backend/internal/modules/ai/router.go backend/internal/modules/ai/decideroute.go backend/internal/modules/ai/budget.go backend/internal/modules/ai/routeplan.go backend/internal/modules/ai/siteoverride.go backend/internal/modules/ai/interactivelimits.go backend/internal/modules/ai/usage.go backend/internal/modules/ai/providerregistry.go backend/internal/compose/jobs_aibudget.go -->
 # The AI runtime: tasks, tiers, routing, and the one gate
 
 How every AI call in Margince is *named*, *routed*, *metered*, *traced*, and *certified*. This is the
@@ -319,12 +319,13 @@ with generated text. A task whose contract says `decision: true` (`site_triage` 
 verdict tasks) has a second form of each site. That form is a question and one test per label, built from the
 same inputs as its prompt (see [ai-prompts.md](../reference/ai-prompts.md)).
 
-[The private mail check](mail-assessment.md#how-the-worker-asks-for-a-review) uses its own
-pair of models. The shared decision lane and chat tiers keep serving other tasks.
+The routing config may bind two decision lanes beside `embeddings:`, `decisions:` and
+`premium_decisions:`. Each has the same `provider` / `model` / `base_url` shape. A task asks the lane
+its contract names (`decision_tier` in `ai-tasks.yaml`), or the one `task_decisions` sets for it.
+Without a model on that lane, the task uses its own ladder. An empty `premium_decisions:` never takes
+the model of `decisions:`.
 
-The routing config may bind one shared `decisions:` lane beside `embeddings:`, with the same `provider` /
-`model` / `base_url` shape. Without it, other tasks use their own ladders. When it is bound,
-`Router.Decide` asks the lane first, inside the same call and rail entry. It falls back to the task's own
+When the lane is bound, `Router.Decide` asks it first, inside the same call and rail entry. It falls back to the task's own
 ladder and prompt unless every check passes, in this order:
 
 1. **The answer stands.** The state has its secrets stripped and is capped at 48,000 bytes. The call
@@ -340,7 +341,7 @@ warning at start and at each routing save. It names the model and the sites. A f
 attempt: `decision_state_too_large`, `decision_error`, `decision_off_enum` or
 `decision_below_floor`.
 
-A decision attempt is its own `ai_call` row (`kind = decision`, tier `decide`), priced on the `decisions`
+A decision attempt is its own `ai_call` row (`kind = decision`, tier `decide` or `decide_premium`), priced on the `decisions`
 rate lane. It keeps its answer (`decision_choice`, `decision_confidence`) whether or not the answer was used.
 That is because floors are set from real cases of falling back, `no_payload` tasks too. `GET /v1/ai/usage` counts
 `decisions` per call.
@@ -524,6 +525,23 @@ The full steps: [how-to/certify-an-ai-model.md](../how-to/certify-an-ai-model.md
 [how-to/add-an-ai-task.md](../how-to/add-an-ai-task.md); writing the case that certifies one:
 [how-to/write-a-certification-case.md](../how-to/write-a-certification-case.md).
 
+## Overrides from a unit
+
+A unit may change the system text of one site of a core task, and add optional answer fields. It states this as
+data in its file `ai-task-overrides.yaml`.
+
+`gen-composition` checks each entry when it builds. The site must say `overridable: true`, the entry needs a
+reason, and only one unit may change a site. A task with `decision: true` may not mark a site that way. Its decision
+model is asked first, and no override reaches it.
+
+The boot registers the entries. The router applies one to a request that names the same task and site. It does so
+before the cache key and the provider call.
+
+The user message, the parser, the floors and the routing stay core's. A call to a changed site logs the unit, the
+content hash and the reason. If an entry cannot be applied, the call keeps the core request.
+
+How to write one: [override-a-core-ai-site.md](../how-to/override-a-core-ai-site.md).
+
 ## Reference
 
 | What | Where |
@@ -532,8 +550,9 @@ The full steps: [how-to/certify-an-ai-model.md](../how-to/certify-an-ai-model.md
 | Site census (which sites this build ships, and the case that certifies each) | `internal/compose/aitaskregistry.go` (`NewTaskCensus`) · `internal/compose/aitasks` |
 | The runtime binding (tier → provider and model, profile) | the `ai.routing` setting, seeded from `seeds.ai_routing`, changed under Settings → AI. Shape declared under `$defs.aiRouting` in `config/margince.schema.json` |
 | BYOK keys | one stored secret setting per provider (`ai.provider_keys_<provider>`), sealed in the key vault and set under Settings → AI → AI models → Providers. The usual environment values (`GEMINI_API_KEY`, `GEMINI_VERTEX_SA_JSON`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENAI_COMPATIBLE_API_KEY`, `TYPESAFE_API_KEY`, `JEV_COMPATIBLE_API_KEY`) win over the vault and lock the key; they are never sealed |
+| Site overrides | `internal/modules/ai/siteoverride.go` · `siteoverrideschema.go` |
 | The gate | `internal/modules/ai`: `ai.Router` / `ai.NewLocalRouter`; `--ai-fake` flag |
-| Decision lane | `decisions:` in the routing setting · `Router.Decide` (`decideroute.go`) · certified rows in `decisioncert_gen.go` |
+| Decision lanes | `decisions:` and `premium_decisions:` in the routing setting · `Router.Decide` (`decideroute.go`) · certified rows in `decisioncert_gen.go` |
 | Certification shown per task | the AI admin screen reads each task's grade and each candidate's verdict from `taskgrades_gen.go` through `ai.CertificationFor`, the rule `make e2e-ai-report` prints. `make gen` writes the table from the committed records. A binding is never refused for its verdict |
 | Providers | `anthropic`, `openai`, `gemini`, `gemini_vertex` (built in; `gemini_vertex` is the `gemini` wire on Vertex AI, bound by `location`), `azure_openai` (the OpenAI wire on an Azure resource, bound by an Azure region) · `ollama`, `vllm`, `openai_compatible` · `fake` · decision lane only: `jev`, `jev_compatible`, `gemini_decision` (`providerregistry.go`) |
 | Tracing | `ai_call` / `ai_call_payload` / `ai_call_config` (migrations `0088`, `0089`, `0100`, `0102`) |

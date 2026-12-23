@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/margince/margince/backend/internal/platform/netguard"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -182,11 +183,17 @@ func (c *decisionClient) googleKeyCheck(ctx context.Context) error {
 	return err
 }
 
-// googleDecisionModels is the one model Google documents. Whether its
-// /v1beta/models names it is unconfirmed, and a list without it would hide the
-// model the lane binds.
+// googleDecisionModels offers what the starting price sheet prices on the
+// Gemini Decisions API. Whether its /v1beta/models names them is unconfirmed,
+// and a list without them would hide the models the lane binds.
 func googleDecisionModels() []model.Info {
-	return []model.Info{{ID: geminiDecisionModel, Lane: model.LaneDecisions}}
+	var models []model.Info
+	for _, rate := range SeedModelRates(time.Time{}) {
+		if rate.Provider == providerGeminiDecision && rate.Lane == LaneDecisions {
+			models = append(models, model.Info{ID: rate.ModelID, Lane: model.LaneDecisions})
+		}
+	}
+	return models
 }
 
 // wireProbe sends the decision POST an empty body. A 401/403 is a refused key;
@@ -251,13 +258,16 @@ func (c *decisionClient) probeKey(ctx context.Context, provider string) (count i
 }
 
 // boundDecisionLane is the decision binding a test or a list uses for
-// provider: the stored lane when it names this provider, at the provider's
-// endpoint — else the adapter's default, which `jev_compatible`, having none,
-// refuses.
+// provider, at the provider's endpoint. It is the stored lane that names this
+// provider, the Default one before the Premium one. With none it is the
+// adapter's default, which `jev_compatible`, having none, refuses.
 func boundDecisionLane(cfg RoutingConfig, provider string) DecisionsConfig {
 	lane := DecisionsConfig{Provider: provider}
-	if cfg.Decisions != nil && cfg.Decisions.Provider == provider {
-		lane = *cfg.Decisions
+	for _, tier := range DecisionTiers() {
+		if d := cfg.DecisionsOn(tier); d != nil && d.Provider == provider {
+			lane = *d
+			break
+		}
 	}
 	lane.BaseURL = cfg.canonical().Providers[provider].BaseURL
 	return lane

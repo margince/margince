@@ -6,11 +6,13 @@ import { type ReactNode, useId, useState } from "react";
 import { SaidLine } from "../../components/saidline";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
+import { GeneratedText } from "../../design-system/generatedtext";
 import { Heading } from "../../design-system/heading";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatDate, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { useActivity } from "../../lib/activityread";
 import { useCompanyZone } from "../../lib/companyzone";
 import { recordRoute } from "../../lib/entity";
 import {
@@ -30,6 +32,7 @@ import {
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
+import { subjectByModel } from "../../lib/systemdisplay";
 import { useViewerZone } from "../../lib/viewerzone";
 import { DealGo, DealName } from "./daily.dealactions";
 import { useShownDeals } from "./daily.deals.shown";
@@ -186,7 +189,15 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
         </p>
       </div>
       <div className="daily-deal-reason">
-        {said && <SaidLine said={said} className="daily-deal-say" inline />}
+        {said &&
+          ((!row.sentence.text ||
+            row.sentence.text === row.source.task_title) &&
+          row.action?.kind === "open_task" &&
+          row.action.task_id ? (
+            <TaskSentence id={row.action.task_id} title={said.text} />
+          ) : (
+            <SaidLine said={said} className="daily-deal-say" inline />
+          ))}
         <DealMeta
           row={row}
           kit={kit}
@@ -447,5 +458,21 @@ function EmptyDeals({ full }: Readonly<{ full: boolean }>) {
     />
   ) : (
     <DailyEmptyLine text={title} action={action} />
+  );
+}
+
+/** A task's title as the row's sentence, in the voice only where a model wrote it. */
+function TaskSentence({ id, title }: Readonly<{ id: string; title: string }>) {
+  const { data } = useActivity(id);
+  return (
+    <SaidLine
+      said={{ text: title, voice: !!data && subjectByModel(data) }}
+      className="daily-deal-say"
+      inline
+    >
+      <GeneratedText inline activityId={id} display={data?.system_display}>
+        {title}
+      </GeneratedText>
+    </SaidLine>
   );
 }

@@ -9,6 +9,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -23,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -31,25 +34,8 @@ import (
 
 func TestMailHistoryUsesOriginalDeliveryOrder(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	at := time.Date(2021, 1, 4, 9, 0, 0, 0, time.UTC)
-	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
-	ctx := principal.WithActor(reader, principal.Principal{Type: principal.PrincipalConnector, ID: "connector:gmail", UserID: e.Rep1, OnBehalfOf: e.Rep1, Permissions: integration.AdminPerms})
-	exec := func(query string, args pgx.StrictNamedArgs) {
-		t.Helper()
-		if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-			tag, err := tx.Exec(ctx, query, args)
-			if err == nil && tag.RowsAffected() != 1 {
-				return fmt.Errorf("fixture affected %d rows", tag.RowsAffected())
-			}
-			return err
-		}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	const address = "rep@ourco.test"
-	exec(`INSERT INTO capture_connection (user_id,provider,status,mail_posture,credential_ref,account_label,account_bound_at)
- VALUES (@seat,'gmail','connected','shared','vault:test',@address,@bound)`, pgx.StrictNamedArgs{"seat": e.Rep1, "address": address, "bound": at.Add(-time.Hour)})
+	e, reader, ctx, address, at := serviceMailbox(t)
+	exec := func(query string, args pgx.StrictNamedArgs) { t.Helper(); e.WsExec(t, query, args) }
 	ingest := func(name string, sent, received time.Time) ids.UUID {
 		t.Helper()
 		raw := []byte(fmt.Sprintf("Message-ID: <%s@customer.test>\r\nReferences: <root@customer.test>\r\nDate: %s\r\nFrom: buyer@customer.test\r\nTo: %s\r\nSubject: Review\r\n\r\n%s", name, sent.Format(time.RFC1123Z), address, name))
@@ -74,11 +60,7 @@ func TestMailHistoryUsesOriginalDeliveryOrder(t *testing.T) {
 	expected := "Proposal"
 	read := func(want int) {
 		t.Helper()
-		snap, err := e.Activities.MailSnapshot(reader, current)
-		if err != nil {
-			t.Fatal(err)
-		}
-		got := snap.Evidence
+		got := reviewSnapshot(reader, t, e, current).Evidence
 		if got.Role.Role != "direct" || len(got.Prior) != want || want > 0 && got.Prior[0].Text != expected {
 			t.Fatalf("role %s, prior %+v, want %d", got.Role.Role, got.Prior, want)
 		}
@@ -93,9 +75,7 @@ func TestMailHistoryUsesOriginalDeliveryOrder(t *testing.T) {
 	}
 	args := pgx.StrictNamedArgs{"id": earlier}
 	exec(`UPDATE activity SET audience='participants' WHERE id=@id`, args)
-	if _, err := e.Activities.MailSnapshot(reader, earlier); err != nil {
-		t.Fatalf("owner lost access to private mail: %v", err)
-	}
+	reviewSnapshot(reader, t, e, earlier)
 	read(0)
 	exec(`UPDATE activity SET audience='workspace' WHERE id=@id`, args)
 	read(1)
@@ -130,61 +110,36 @@ func serviceMailbox(t *testing.T) (*integration.Env, context.Context, context.Co
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
 	ctx := principal.WithActor(reader, principal.Principal{Type: principal.PrincipalConnector, ID: "connector:gmail", UserID: e.Rep1, OnBehalfOf: e.Rep1, Permissions: integration.AdminPerms})
 	const address = "rep@ourco.test"
-	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(e.Admin(), `INSERT INTO capture_connection (user_id,provider,status,mail_posture,credential_ref,account_label,account_bound_at)
+	e.WsExec(t, `INSERT INTO capture_connection (user_id,provider,status,mail_posture,credential_ref,account_label,account_bound_at)
  VALUES (@seat,'gmail','connected','shared','vault:test',@address,@bound)`, pgx.StrictNamedArgs{"seat": e.Rep1, "address": address, "bound": at.Add(-time.Hour)})
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
 	return e, reader, ctx, address, at
 }
 
 func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T) {
 	t.Parallel()
-	e, reader, ctx, address, at := serviceMailbox(t)
-	raw := []byte("Message-ID: <sign@example.test>\r\nFrom: noreply@docusign.net\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) + "\r\nSubject: Complete with Docusign: Order\r\n\r\nHello Reader,\r\nCustomer has sent you a new Docusign document to view and sign. Please review.\r\nReview Document\r\nhttps://na1.docusign.net/Signing/EmailStart.aspx?example")
-	msg, err := mailmap.Parse(raw, address)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rec := msg.ToRecord("gmail", raw)
-	rec.ProviderReceivedAt = at
-	rec.SenderAuthentication = connector.SenderAuthentication{Server: connector.GmailAuthServer, DMARCPassDomain: "docusign.net"}
-	ref, err := capture.NewSink(e.DB()).Upsert(ctx, rec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	read := func() activities.MailSnapshot {
-		t.Helper()
-		snap, err := e.Activities.MailSnapshot(reader, ref.ID)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return snap
-	}
-	if activityAudience(t, e, ref.ID) != "participants" {
+	e, reader, id, at := importedReview(t, "noreply@docusign.net", "Complete with Docusign: Order", "", "Hello Reader,\r\nCustomer has sent you a new Docusign document to view and sign. Please review.\r\nReview Document\r\nhttps://na1.docusign.net/Signing/EmailStart.aspx?example")
+	if activityAudience(t, e, id) != "participants" {
 		t.Fatal("shared a signing invitation")
 	}
 
-	snap := read()
+	snap := reviewSnapshot(reader, t, e, id)
 	result := localMail(snap, at)
 	if result.Stop != mailLocal || result.Assessment.Work != "work" || result.Assessment.Suggestions.Requests != 1 {
 		t.Fatalf("assignment: stop %s role %s origin %s suggestions %+v", result.Stop, snap.Evidence.Role.Role, snap.Evidence.Origin, result.Assessment.Suggestions)
 	}
 	key := activities.MailDecisionKey{Digest: snap.Evidence.Digest, Version: snap.Version}
-	if err := e.Activities.SaveMailPrediction(reader, ref.ID, key, result.Assessment); err != nil {
+	if err := e.Activities.SaveMailPrediction(reader, id, key, result.Assessment); err != nil {
 		t.Fatal(err)
 	}
-	saved := read()
+	saved := reviewSnapshot(reader, t, e, id)
 	if saved.Decision.Suggestions.Requests != 1 || saved.ExistingWork {
 		t.Fatal("lost the request or created a task")
 	}
 	key.Version = saved.Version
-	if err := e.Activities.CorrectMailWork(reader, ref.ID, key, new("automation")); err != nil {
+	if err := e.Activities.CorrectMailWork(reader, id, key, new("automation")); err != nil {
 		t.Fatal(err)
 	}
-	corrected := localMail(read(), at)
+	corrected := localMail(reviewSnapshot(reader, t, e, id), at)
 	if corrected.Assessment.Work != "automation" || corrected.Assessment.Suggestions.Requests != 0 {
 		t.Fatal("ignored reader correction")
 	}
@@ -192,97 +147,133 @@ func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T)
 
 func TestMailReceiptKeepsOriginalProofOnlyThroughInitialFileStorage(t *testing.T) {
 	t.Parallel()
-	e, reader, ctx, address, at := serviceMailbox(t)
-	raw := []byte("Message-ID: <receipt@example.test>\r\nFrom: noreply@docusign.net\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) +
-		"\r\nSubject: Completed: Order\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=files\r\n\r\n" +
-		"--files\r\nContent-Type: text/plain\r\n\r\nAll parties have completed the envelope.\r\n" +
-		"--files\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=order.pdf\r\n\r\n%PDF-1.4\r\n%%EOF\r\n--files--\r\n")
-	msg, err := mailmap.Parse(raw, address)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rec := msg.ToRecord("gmail", raw)
-	rec.ProviderReceivedAt = at
-	rec.SenderAuthentication = connector.SenderAuthentication{Server: connector.GmailAuthServer, DMARCPassDomain: "docusign.net"}
-	sink := capture.NewSink(e.DB()).WithFileKeeper(fileKeeper(e.DB(), blobstore.NewMemory()))
-	ref, err := sink.Upsert(ctx, rec)
-	if err != nil {
-		t.Fatal(err)
-	}
+	e, reader, id, at := importedReview(t, "noreply@docusign.net", "Completed: Order", "MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=files\r\n",
+		"--files\r\nContent-Type: text/plain\r\n\r\nAll parties have completed the envelope.\r\n"+
+			"--files\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=order.pdf\r\n\r\n%PDF-1.4\r\n%%EOF\r\n--files--\r\n")
 	check := func(want string) {
 		t.Helper()
-		snap, err := e.Activities.MailSnapshot(reader, ref.ID)
-		if err != nil {
-			t.Fatal(err)
-		}
+		snap := reviewSnapshot(reader, t, e, id)
 		got := snap.LocalAssessment(at)
 		if snap.Evidence.DocumentState != "unread" || got.Work != want || got.Suggestions != (activities.MailSuggestions{}) {
 			t.Fatalf("document %s, wanted %s, got %+v", snap.Evidence.DocumentState, want, got)
 		}
 	}
 	check("work")
-	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(e.Admin(), `UPDATE activity SET raw_capture_id=NULL WHERE id=@id AND raw_capture_id IS NOT NULL`, pgx.StrictNamedArgs{"id": ref.ID})
-		if err == nil && tag.RowsAffected() != 1 {
-			return errors.New("missing original link")
-		}
-		return err
-	}); err != nil {
+	e.WsExec(t, `UPDATE activity SET raw_capture_id=NULL WHERE id=@id`, pgx.StrictNamedArgs{"id": id})
+	check("unresolved")
+}
+
+func reviewSnapshot(reader context.Context, t *testing.T, e *integration.Env, id ids.UUID) activities.MailSnapshot {
+	t.Helper()
+	s, err := e.Activities.MailSnapshot(reader, id)
+	if err != nil {
 		t.Fatal(err)
 	}
-	check("unresolved")
+	return s
 }
 
 func queuedReview(t *testing.T) (*integration.Env, context.Context, ids.UUID, time.Time) {
 	t.Helper()
+	return importedReview(t, "editor@example.test", "Scheduling", "", "Please approve the revised schedule.")
+}
+
+func importedReview(t *testing.T, from, subject, headers, body string) (*integration.Env, context.Context, ids.UUID, time.Time) {
+	t.Helper()
 	e, reader, ctx, address, at := serviceMailbox(t)
 	e.GrantRole(t, e.Rep1, "rep")
-	raw := []byte("Message-ID: <review@example.test>\r\nFrom: editor@example.test\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) + "\r\nSubject: Scheduling\r\n\r\nPlease approve the revised schedule.")
+	_, domain, _ := strings.Cut(from, "@")
+	raw := []byte(fmt.Sprintf("Message-ID: <review@example.test>\r\nFrom: %s\r\nTo: %s\r\nDate: %s\r\n%sSubject: %s\r\n\r\n%s", from, address, at.Format(time.RFC1123Z), headers, subject, body))
 	msg, err := mailmap.Parse(raw, address)
 	if err != nil {
 		t.Fatal(err)
 	}
 	rec := msg.ToRecord("gmail", raw)
 	rec.ProviderReceivedAt = at
-	rec.SenderAuthentication = connector.SenderAuthentication{Server: connector.GmailAuthServer, DMARCPassDomain: "example.test"}
-	ref, err := capture.NewSink(e.DB()).Upsert(ctx, rec)
+	rec.SenderAuthentication = connector.SenderAuthentication{Server: connector.GmailAuthServer, DMARCPassDomain: domain}
+	sink := capture.NewSink(e.DB())
+	if headers != "" {
+		sink = sink.WithFileKeeper(fileKeeper(e.DB(), blobstore.NewMemory()))
+	}
+	ref, err := sink.Upsert(ctx, rec)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return e, reader, ref.ID, at
 }
 
-func idleMailPool(*database.DB) bool { return false }
-
-func TestOwnerMailMissingUsage(t *testing.T) {
+func TestMeetingNotesAreLocalEvenWithoutAMachineStamp(t *testing.T) {
 	t.Parallel()
-	e, _, id, _ := queuedReview(t)
-	ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
-	db := InstallationDB(e.Pool)
-	args := pgx.StrictNamedArgs{"id": id}
-	e.WsExec(t, `UPDATE capture_import SET mail_due_at=now() WHERE activity_id=@id`, args)
-	provider := &ownerFixture{id: id, missingUsage: true}
-	if err := drainOwnerMail(ctx, db, provider, idleMailPool); err != nil {
-		t.Fatal(err)
-	}
-	if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND mail_due_at>now() AND mail_review_digest IS NOT NULL AND NOT EXISTS (SELECT FROM activity_mail_assessment WHERE activity_id=@id)`, args) != 1 || provider.calls != 1 {
-		t.Fatalf("expected a deferred review, calls=%d", provider.calls)
+	e, reader, id, at := importedReview(t, "gemini-notes@google.com", "Notes: “Release”", "", "Please approve the release.")
+	s := reviewSnapshot(reader, t, e, id)
+	if got := localMail(s, at); got.Stop != mailLocal || got.Assessment.Work != mailAutomation || s.Evidence.Authored == "" {
+		t.Fatalf("notes: %+v, origin %s", got, s.Evidence.Origin)
 	}
 }
 
-func TestOwnerMailRequiresOriginal(t *testing.T) {
+func TestMailShareSeparatesTheNote(t *testing.T) {
 	t.Parallel()
-	e, _, id, _ := queuedReview(t)
-	args := pgx.StrictNamedArgs{"id": id}
-	e.WsExec(t, `UPDATE activity SET original_mail_context=false WHERE id=@id`, args)
-	e.WsExec(t, `UPDATE capture_import SET mail_due_at=now() WHERE activity_id=@id`, args)
-	ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
-	provider := &ownerFixture{id: id}
-	if err := drainOwnerMail(ctx, InstallationDB(e.Pool), provider, idleMailPool); err != nil {
-		t.Fatal(err)
+	const share = "J. Smith shared a document with you.\r\n\r\nhttps://docs.google.com/document/d/1aB2cd34EFghIJ5klMNopq6RS7TuVwxYZ_8aB9DE0123/edit?usp=sharing"
+	for _, note := range []string{"", "Can you check the amounts?"} {
+		e, reader, id, at := importedReview(t, "noreply@docs.google.com", "Shared document", "", share+"\r\n"+note)
+		s := reviewSnapshot(reader, t, e, id)
+		if s.Evidence.Authored != note {
+			t.Fatalf("note %q", s.Evidence.Authored)
+		}
+		r := localMail(s, at)
+		if note == "" {
+			if r.Stop != mailLocal || r.Assessment.Work != mailAutomation {
+				t.Fatalf("notice %+v, context=%t origin=%s wrapper=%s body=%s files=%s", r, s.Evidence.HasContext, s.Evidence.Origin, s.Evidence.Wrapper, s.Evidence.BodyState, s.Evidence.DocumentState)
+			}
+			continue
+		}
+		provider := &ownerFixture{id: id}
+		r, err := runOwnerAssessment(reader, provider, s, id, at, func() error { return nil })
+		if err != nil || r.Assessment.Suggestions.Requests != 1 || provider.calls != 2 {
+			t.Fatalf("note %+v calls=%d err=%v role=%s origin=%s eligible=%t", r, provider.calls, err, s.Evidence.Role.Role, s.Evidence.Origin, s.Evidence.CanCiteRequest())
+		}
 	}
-	if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND mail_due_at IS NULL AND mail_review_digest IS NULL`, args) != 1 || provider.calls != 0 {
-		t.Fatal("mail without original proof should finish without review")
+}
+
+func idleMailPool(*database.DB) bool { return false }
+
+func TestOwnerMailDispatch(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name                   string
+		original, missingUsage bool
+		calls                  int
+	}{
+		{"missing usage", true, true, 1}, {"missing original", false, false, 0}, {"reviewed", true, false, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e, _, id, _ := queuedReview(t)
+			args := pgx.StrictNamedArgs{"id": id}
+			if !tc.original {
+				e.WsExec(t, `UPDATE activity SET original_mail_context=false WHERE id=@id`, args)
+			}
+			e.WsExec(t, `UPDATE capture_import SET mail_due_at=now() WHERE activity_id=@id`, args)
+			ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
+			provider := &ownerFixture{id: id, missingUsage: tc.missingUsage}
+			if err := drainOwnerMail(ctx, InstallationDB(e.Pool), provider, idleMailPool); err != nil || provider.calls != tc.calls {
+				t.Fatalf("calls %d, err %v", provider.calls, err)
+			}
+			switch {
+			case tc.missingUsage:
+				if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND mail_due_at>now() AND mail_review_digest IS NOT NULL AND NOT EXISTS (SELECT FROM activity_mail_assessment WHERE activity_id=@id)`, args) != 1 {
+					t.Fatal("expected deferred review")
+				}
+			case !tc.original:
+				if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND mail_due_at IS NULL AND mail_review_digest IS NULL`, args) != 1 {
+					t.Fatal("expected no reservation")
+				}
+			default:
+				batch, _ := principal.CorrelationID(ctx)
+				args["trace"] = provider.trace.String()
+				if provider.trace.IsZero() || provider.trace == batch || e.WsCount(t, `SELECT count(*) FROM audit_log a JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}'=a.id::text JOIN capture_import i ON a.entity_id=i.id WHERE i.activity_id=@id AND a.entity_type='activity_mail_assessment' AND o.envelope #>> '{trace,correlation_id}'=@trace::text`, args) != 1 {
+					t.Fatal("expected one audit trace for this review")
+				}
+			}
+		})
 	}
 }
 
@@ -293,9 +284,9 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	fixture := &ownerFixture{id: id}
 	lease := capture.MailLease{Activity: id, Reader: e.Rep1, Until: time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC)}
 	e.WsExec(t, `UPDATE capture_import SET mail_due_at=@until WHERE activity_id=@id AND user_id=@reader`, pgx.StrictNamedArgs{"id": id, "until": lease.Until, "reader": lease.Reader})
-	before, err := e.Activities.MailSnapshot(reader, id)
-	if err != nil || localMail(before, at).Stop != mailDisabled {
-		t.Fatalf("expected mail needing review, err %v", err)
+	before := reviewSnapshot(reader, t, e, id)
+	if localMail(before, at).Stop != mailDisabled {
+		t.Fatal("expected mail needing review")
 	}
 	cancelled, cancel := context.WithCancel(reader)
 	defer cancel()
@@ -327,16 +318,19 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	}
 	ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
 	e.WsExec(t, `UPDATE capture_import SET mail_due_at=now(), mail_review_digest=NULL, mail_review_lease=NULL WHERE activity_id=@id`, pgx.StrictNamedArgs{"id": id})
-	if err := drainOwnerMail(ctx, InstallationDB(e.Pool), fixture, idleMailPool); err != nil {
+	shared, err := testdb.OwnPool(ctx, testdb.For(t).AppDSN)
+	if err != nil {
 		t.Fatal(err)
+	}
+	shared.Close()
+	worker := captureClassifyWorker{pool: e.Pool, classifier: NewCaptureClassifier(shared, &scriptedClassifyBrain{}, slog.Default()), assessment: fixture}
+	if err := worker.classifyWorkspace(ctx, ids.NewV7()); err == nil {
+		t.Fatal("lost the shared classifier error")
 	}
 	if e.WsCount(t, `SELECT count(*) FROM capture_import WHERE activity_id=@id AND mail_due_at IS NULL AND mail_review_digest IS NULL`, pgx.StrictNamedArgs{"id": id}) != 1 {
 		t.Fatal("expected reuse without a review reservation")
 	}
-	s, err := e.Activities.MailSnapshot(reader, id)
-	if err != nil {
-		t.Fatal(err)
-	}
+	s := reviewSnapshot(reader, t, e, id)
 	if fixture.calls != 2 || s.Decision.Work != "work" || !s.Decision.Fresh || s.ExistingWork || activityAudience(t, e, id) != audience {
 		t.Fatalf("calls %d, decision %+v, existing task %t", fixture.calls, s.Decision, s.ExistingWork)
 	}

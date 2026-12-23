@@ -38,7 +38,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/extraction"
 )
 
-// acceptExtractionFields is the evidence set these tests accept against: four
+// acceptExtractionFields is the evidence set these tests accept against: seven
 // deal-writable grounded fields, one grounded row reference the allowlist must
 // refuse, one omitted key.
 func acceptExtractionFields(closeDate string) []extraction.ExtractedField {
@@ -47,6 +47,9 @@ func acceptExtractionFields(closeDate string) []extraction.ExtractedField {
 		{Field: "amount_minor", Value: "150000", SourceQuote: "Total: EUR 1,500.00", PageOrSection: "p.2", Confidence: "high"},
 		{Field: "currency", Value: "EUR", SourceQuote: "all amounts in EUR", PageOrSection: "p.2", Confidence: "medium"},
 		{Field: "expected_close_date", Value: closeDate, SourceQuote: "offer valid until " + closeDate, PageOrSection: "p.3", Confidence: "medium"},
+		{Field: "work_starts_on", Value: closeDate[:7] + "-01", SourceQuote: "Start " + closeDate[:7], PageOrSection: "p.3", Confidence: "high"},
+		{Field: "billing_months", Value: "12", SourceQuote: "12 months", PageOrSection: "p.3", Confidence: "high"},
+		{Field: "billing_model", Value: "recurring", SourceQuote: "monthly invoices", PageOrSection: "p.3", Confidence: "high"},
 		{Field: "owner_id", Value: "3e0f5a9c-0000-0000-0000-000000000001", SourceQuote: "account executive", PageOrSection: "p.1", Confidence: "medium"},
 		{Field: "payment_terms", Omitted: true, OmittedReason: "not_stated_in_file"},
 	}
@@ -191,7 +194,7 @@ func TestAcceptAttachmentExtractionPersistsFieldsAndAuditNotes(t *testing.T) {
 
 	resp, err := a.engine.Accept(ctx, ids.UUID(a.att.Id), crmcontracts.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(a.reading),
-		FieldKeys:    []string{"name", "amount_minor", "currency", "expected_close_date"},
+		FieldKeys:    []string{"name", "amount_minor", "currency", "expected_close_date", "work_starts_on", "billing_months", "billing_model"},
 	})
 	if err != nil {
 		t.Fatalf("accept: %v", err)
@@ -199,8 +202,8 @@ func TestAcceptAttachmentExtractionPersistsFieldsAndAuditNotes(t *testing.T) {
 	if ids.UUID(resp.DealId) != a.deal {
 		t.Errorf("resp.DealId = %s, want the attachment's deal %s", resp.DealId, a.deal)
 	}
-	if len(resp.Accepted) != 4 {
-		t.Fatalf("accepted %d fields, want 4: %+v", len(resp.Accepted), resp.Accepted)
+	if len(resp.Accepted) != 7 {
+		t.Fatalf("accepted %d fields, want 7: %+v", len(resp.Accepted), resp.Accepted)
 	}
 	for _, f := range resp.Accepted {
 		if f.Provenance != crmcontracts.AcceptedExtractionFieldProvenanceAiExtracted {
@@ -214,13 +217,13 @@ func TestAcceptAttachmentExtractionPersistsFieldsAndAuditNotes(t *testing.T) {
 	if n := a.WsCount(t, `
 		SELECT count(*) FROM deal
 		WHERE id = $1 AND name = 'Acme Renewal Q3' AND amount_minor = 150000
-		  AND currency = 'EUR' AND expected_close_date = $2::date`, a.deal, a.closeDate); n != 1 {
+		  AND work_starts_on=date_trunc('month',$2::date)::date AND EXISTS (SELECT 1 FROM deal_line_item WHERE deal_id=$1 AND billing_model='recurring' AND interval_count=12) AND currency = 'EUR' AND expected_close_date = $2::date`, a.deal, a.closeDate); n != 1 {
 		t.Error("the accepted fields did not land on the deal row as their coerced column values")
 	}
 
 	// One audit note per field, body = the grounding quote, machine stamp.
 	for field, quote := range map[string]string{
-		"name":                "Subject: Acme Renewal Q3",
+		"work_starts_on": "Start " + a.closeDate[:7], "billing_months": "12 months", "billing_model": "monthly invoices", "name": "Subject: Acme Renewal Q3",
 		"amount_minor":        "Total: EUR 1,500.00",
 		"currency":            "all amounts in EUR",
 		"expected_close_date": "offer valid until " + a.closeDate,
@@ -229,12 +232,12 @@ func TestAcceptAttachmentExtractionPersistsFieldsAndAuditNotes(t *testing.T) {
 			t.Errorf("audit notes for %s = %d, want exactly 1 (subject/body/captured_by/deal link all pinned)", field, n)
 		}
 	}
-	if total := a.totalAcceptNotes(t); total != 4 {
-		t.Errorf("total accept notes = %d, want 4", total)
+	if total := a.totalAcceptNotes(t); total != 7 {
+		t.Errorf("total accept notes = %d, want 7", total)
 	}
 	if n := a.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'activity' AND action = 'create'
-		AND actor_type = 'system' AND actor_id = 'system:extraction_accept' AND on_behalf_of IS NOT NULL`); n != 4 {
-		t.Errorf("%d notes written by system:extraction_accept for the accepter, want 4", n)
+		AND actor_type = 'system' AND actor_id = 'system:extraction_accept' AND on_behalf_of IS NOT NULL`); n != 7 {
+		t.Errorf("%d notes written by system:extraction_accept for the accepter, want 7", n)
 	}
 }
 

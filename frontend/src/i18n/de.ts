@@ -68,6 +68,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.chat_source_changed": "Gesprächsquelle geändert",
   "history.field.chat_source_deleted": "Gesprächsquelle entfernt",
   "history.field.kind": "Art",
+  "history.field.hidden": "Als nicht relevant ausgeblendet",
   "history.field.thread_decision": "Entscheidung zum Gespräch",
   "history.field.email_security": "E-Mail-Sicherheit",
   "history.field.employee_range": "Spanne der Mitarbeiterzahl",
@@ -77,6 +78,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.named_customer": "Genannte Kunden",
   "history.field.quantified_outcome": "Beziffertes Ergebnis",
   "history.field.served_industry": "Bediente Branchen",
+  "systemJob.colleague_work": "Aufgaben für Test-Leads entfernen",
+  "systemJob.deal_requests":
+    "Erinnerungen beim Schließen oder Wiederöffnen eines Deals aktualisieren",
   "systemJob.website_lead_owner":
     "Website-Lead-Verantwortliche benachrichtigen",
   "history.field.close_date_provisional": "Vorläufiges Abschlussdatum",
@@ -2395,6 +2399,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiAdmin.model": "Von der Richtlinie gewähltes Modell",
   "aiAdmin.decisionSkip.unbound":
     "Entscheidungsmodell nicht genutzt: keines zugeordnet.",
+  "aiAdmin.decisionSkip.mailUnbound":
+    "Mail-Bewertung läuft erst, wenn auf ihrer Entscheidungsstufe ein Entscheidungsmodell liegt und eine ihrer Stufen beim Host dieses Modells antwortet. Alle anderen Aufgaben laufen auf ihren Stufen.",
+  "aiAdmin.decisionSkip.split_mail_hosts":
+    "Mail-Bewertung läuft nicht: Keine ihrer Stufen antwortet beim Host ihres Entscheidungsmodells.",
+  "aiAdmin.decisionSkip.mail_outside_eu":
+    "Mail-Bewertung läuft nicht: EU-Hosting ist aktiv, und das Entscheidungsmodell wird nicht in der EU gehostet.",
   "aiAdmin.certification.certified":
     "{model} ist für diese Aufgabe zertifiziert.",
   "aiAdmin.certification.degraded":
@@ -5243,6 +5253,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.closeThisMonth": "Ende dieses Monats",
   "deals.closeNextMonth": "Ende nächsten Monats",
   "deals.closeNextQuarter": "Ende nächsten Quartals",
+  "deals.proposedBilling":
+    "Prüfe die vorgeschlagenen Angaben aus {name} vor dem Speichern.",
   "deals.workStarts": "Arbeitsbeginn",
   "deals.winBillingMissingTotal":
     "Trage zuerst die Vertragssumme und Währung am Deal ein.",
@@ -6549,7 +6561,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tags.shortlistInstead": "Stattdessen zu einer Shortlist hinzufügen",
   "tags.manage": "Tags verwalten",
   "tags.createdNotApplied":
-    "{name} wurde erstellt, aber nicht zu diesem Datensatz hinzugefügt: {reason} Wähle es in der Liste, um es erneut hinzuzufügen.",
+    "{name} wurde erstellt, aber nicht zum Datensatz hinzugefügt: {reason} Wähle es unter „Tag hinzufügen“, um es erneut hinzuzufügen.",
   "tags.whoAdds":
     "Ein weiteres Tag nötig? Admins und Operations können es unter Einstellungen → Datensätze und Felder im Bereich Tags erstellen.",
   "tags.noMatch":
@@ -6599,6 +6611,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.flow.outbound": "Akquise",
   "lead.flow.unclassified": "Nicht zugeordnet",
   "lead.replyDue": "Antwort offen",
+  "lead.inquiryMessage": "Eingegangene Nachricht",
+  "lead.latestInquiry": "Letzte Anfrage · {when}",
+  "lead.addedAt": "Erstellt · {when}",
   "lead.replyDueWhy": "Die letzte Nachricht wartet auf eine Antwort.",
   "lead.potential": "Potenzial",
   "lead.filterOrigin": "Herkunft",
@@ -6719,7 +6734,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.filterStatusAll": "Alle Status",
   "lead.filterScore": "Score",
   "lead.filterScoreAll": "Beliebiger Score",
-  "lead.queueOrder": "dringendste zuerst",
+  "lead.queueOrder": "Antworten und Aufgaben zuerst",
   "lead.bulkReturn": "Zuweisung aufheben",
   "lead.reviewArchive": "Archivierung prüfen",
   "lead.confirmArchive": "Disqualifizieren und archivieren",
@@ -6849,6 +6864,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.intent.vendor": "Anbieterangebot",
   "lead.intent.recruitment": "Personalgewinnung",
   "lead.intent.spam": "Möglicher Spam",
+  "lead.engagement.commercial": "Geschäftliches Interesse",
+  "lead.engagement.networking": "Netzwerkkontakt",
+  "lead.engagement.colleague": "Kontakt eines Teammitglieds",
+  "lead.engagement.rejection": "Abgelehnt",
+  "lead.engagement.irrelevant": "Kein Vertriebsbezug",
   "lead.intent.unclear": "Anliegen unklar",
   "lead.intent.reviewDeal": "Deal prüfen",
   "lead.intent.withdrawn":
@@ -6859,12 +6879,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.assessment.dormantWhy":
     "Importierter Lead ohne erfasste Aktivität oder offene Aufgabe.",
   "lead.assessment.prospect": "Potenzieller Kunde",
-  "lead.assessment.prospectWhy": "Noch kein laufendes Gespräch.",
+  "lead.assessment.prospectWhy":
+    "Es gibt noch kein laufendes Gespräch. Prüfe vor einer Vorstellung, wie der Kontakt zustande kam.",
   "lead.assessment.review": "Prüfen",
-  "lead.assessment.reviewWhy":
-    "Prüfe vor der Kontaktaufnahme die letzte Aktivität.",
+  "lead.assessment.reviewWhy": "Noch keine Einschätzung.",
   "lead.assessment.waiting": "Antwort ausstehend",
-  "lead.assessment.waitingWhy": "Dein Team hat die letzte Nachricht gesendet.",
+  "lead.assessment.waitingWhy":
+    "Dein Team hat die letzte Nachricht gesendet. Prüfe die Vereinbarung, bevor du nachfasst.",
   "lead.assessment.failed": "Zustellung fehlgeschlagen",
   "lead.assessment.failedWhy":
     "Prüfe vor dem nächsten Versuch die E-Mail-Adresse.",
@@ -6885,7 +6906,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.overrideReason": "Grund",
   "lead.shortfall.lead": "Eingaben für den Score:",
   "lead.shortfall.engagementMoves":
-    "Eine Antwort oder ein Termin hebt den Score am stärksten.",
+    "Ein Austausch oder ein Termin zeigt, dass Kontakt besteht. Halte fest, was der Lead bestätigt hat.",
   "lead.shortfall.noSource": "Keine Quelle hinterlegt.",
   "lead.shortfall.noOrigin": "Keine Herkunft hinterlegt.",
   "lead.shortfall.originPenalised": "Die Herkunft „{origin}“ senkt den Score.",
@@ -6894,18 +6915,33 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.factor.high_intent_source": "Herkunft mit hohem Kaufinteresse",
   "lead.factor.low_intent_source": "Herkunft mit geringem Kaufinteresse",
   "lead.shortfall.noTitle": "Kein Jobtitel hinterlegt.",
-  "lead.shortfall.titleNotSenior":
-    "„{title}“ ist kein Jobtitel einer Führungskraft, den das Modell erkennt.",
   "lead.scoreReplyUnconfirmed":
     "Der gespeicherte Wert zählt eine Antwort, für die kein Nachweis mehr vorliegt.",
   "lead.scoreNotStoredYet":
     "Die Aufschlüsselung dieses Scores ist noch nicht gespeichert. Die nächste Aktualisierung zeigt sie.",
+  "lead.scoreUnavailable": "Score-Details nicht verfügbar",
+  "daily.leads.reconnect": "Kontakt wieder aufnehmen",
   "lead.scoreLoading": "Score-Faktoren werden geladen…",
   "lead.scoreNoFactors": "Bisher fließen keine Faktoren in diesen Score ein.",
   "lead.scoreSources": "Aktivitäten: {count}",
   "lead.scoreSourcesHead": "Aktivitäten hinter diesem Faktor",
   "lead.scoreSourceNoSubject": "Kein Betreff",
+  "lead.factor.department_lead_title": "Bereichsleitung",
+  "lead.factor.manager_title": "Managementposition",
   "lead.factor.decision_maker_title": "Titel des Entscheidungstragenden",
+  "lead.signal.buyer_evidence": "Angaben des Leads",
+  "lead.signal.ask.buyer_evidence": "Was hat der Lead bestätigt?",
+  "lead.signal.buyer_evidence.interest": "Geschäftliches Interesse im Gespräch",
+  "lead.signal.buyer_evidence.need":
+    "Einen konkreten Bedarf, zu dem das Angebot passt",
+  "lead.signal.buyer_evidence.purchase":
+    "Kaufabsicht und einen vereinbarten nächsten Schritt",
+  "lead.factor.inbound_message": "Eingehende Nachricht",
+  "lead.factor.readiness_limit": "Anpassung an die belegte Stufe",
+  "lead.buyerVerification":
+    "Wähle „Bestätigt“ und beschreibe, was der Lead bestätigt hat.",
+  "lead.scoreReadiness":
+    "Nur der höchste belegte Schritt zählt. Die Eignung wirkt innerhalb der Stufe. Ab 60 Punkten sind bestätigte Angaben des Leads nötig.",
   "lead.factor.reply": "Lead hat geantwortet",
   "lead.factor.meeting_held": "Termin stattgefunden",
   "lead.factor.meeting_booked": "Termin gebucht",
@@ -7014,6 +7050,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.qualify.confirm": "Qualifizieren",
   "lead.qualify.confirmWithDeal": "Qualifizieren und Deal erstellen",
   "lead.qualify.done": "{name} ist jetzt ein Kontakt:",
+  "lead.spam": "Spam",
+  "lead.spamDone": "Lead als Spam markiert.",
   "lead.disqualify.title": "{name} disqualifizieren?",
   "lead.disqualify.reason": "Grund",
   "lead.disqualify.pickReason": "Grund wählen",
@@ -8461,7 +8499,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "vcardImport.photoRefused.tooLarge":
     "Das Foto ist zu groß zum Lesen. Sende ein kleineres Foto.",
   "vcardImport.photoRefused.notReadable":
-    "Das Foto konnte nicht gelesen werden. Versuche ein schärferes Foto der Karten. Lässt sich kein Foto lesen, wende dich an einen Admin, um ein Modell einrichten zu lassen, das Bilder liest.",
+    "Das Foto konnte nicht gelesen werden. Versuche ein schärferes Foto der Karten.",
+  "vcardImport.photoRefused.formatNotCarried":
+    "Das KI-Modell kann das Format dieses Fotos nicht lesen. Speichere das Foto als JPEG und lade es dann hoch.",
   "vcardImport.photoRefused.tooManyCards":
     "Das Foto zeigt mehr als {max} Karten. Fotografiere weniger Karten auf einmal.",
   "vcardImport.photoRefused.noCards":
@@ -8858,6 +8898,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Das Panel für die abgelegte Dokumentenlesung (RD-AC-N-2/-3). Drei Zustände,
   // die auch in den Worten getrennt bleiben müssen: noch keine Antwort, gelesen
   // und keines der Felder genannt, gar nicht lesbar.
+  "extraction.confirmBilling":
+    "Bestätige Beginn und Abrechnung im Deal, sobald die Frage erscheint. Bei Monatsangaben gilt der erste Tag.",
   "extraction.neverRead":
     "Diese Datei wurde noch nicht nach Deal-Feldern ausgewertet.",
   "extraction.readIt": "Diese Datei lesen",
@@ -12932,6 +12974,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.action.review": "Anfrage prüfen",
   "notifications.action.systemHealth": "Systemzustand öffnen",
   "notifications.markAllFailed": "Es wurde nichts als gelesen markiert",
+  "notifications.markedRead_one": "{count} als gelesen markiert",
+  "notifications.markedRead_other": "{count} als gelesen markiert",
+  "notifications.undoMarkAllFailed":
+    "Die Aktion konnte nicht rückgängig gemacht werden.",
   "notifications.markReadFailed":
     "Diese Benachrichtigung wurde nicht als gelesen markiert",
   "notifications.unread": "Ungelesen",
@@ -14053,6 +14099,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "senders.browse": "Neueste E-Mail-Adressen ansehen",
   "heldThreads.title": "Nicht mit dem Team geteilte E-Mails",
   "heldThreads.sub": "Für dein Team nicht sichtbar",
+  "hiddenMail.title": "Ausgeblendete E-Mails",
+  "hiddenMail.sub": "Aus Listen, Suche und jedem KI-Schritt ausgenommen",
+  "hiddenMail.action": "Als nicht relevant ausblenden",
+  "hiddenMail.hidden": "Thread ausgeblendet.",
+  "hiddenMail.restore": "Wiederherstellen",
+  "hiddenMail.restoreNamed": "{subject} wiederherstellen",
+  "hiddenMail.restored": "Thread wiederhergestellt.",
+  "hiddenMail.notRestored": "Thread nicht wiederhergestellt",
+  "hiddenMail.notHidden": "Thread nicht ausgeblendet",
+  "hiddenMail.empty": "Keine ausgeblendeten E-Mails.",
+  "hiddenMail.messages_one": "{count} Nachricht",
+  "hiddenMail.messages_other": "{count} Nachrichten",
   "heldThreads.colThread": "Thread",
   "heldThreads.colWhy": "Grund",
   "heldThreads.colWhen": "Eingegangen",
@@ -17698,22 +17756,28 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "das Unternehmen hat auch ein laufendes Projekt, ein Mitglied wurde gefragt",
   "captureActivity.filing.basis.ambiguous":
     "mehrere Deals passen, ein Mitglied wurde gefragt",
-  "captureActivity.filing.ext.linked":
-    "{unit} hat sie einem Deal zugeordnet: {reason}",
+  "captureActivity.filing.ext.linked": "{unit} hat sie einem Deal zugeordnet",
   "captureActivity.filing.ext.none":
-    "{unit} hat sie von jedem Deal ferngehalten: {reason}",
+    "{unit} hat sie von jedem Deal ferngehalten",
   "captureActivity.filing.ext.ambiguous":
-    "{unit} hat die möglichen Deals eingegrenzt: {reason}",
+    "{unit} hat die möglichen Deals eingegrenzt",
   "captureActivity.filing.ext.parties_changed":
-    "{unit} hat Kontakte und Unternehmen geändert, nach denen sie gelesen wurde: {reason}",
+    "{unit} hat Kontakte und Unternehmen geändert, nach denen sie gelesen wurde",
   "captureActivity.filing.ext.failed":
     "{unit} ist ausgefallen, deshalb bleibt die Mail unzugeordnet und wird später erneut versucht",
+  "captureActivity.filing.ext.chat_failed": "{unit} hat nicht geantwortet",
   "captureActivity.filing.ext.ignored":
-    "Die Antwort von {unit} wurde ignoriert: {reason}",
+    "Die Antwort von {unit} wurde ignoriert",
   "captureActivity.filing.ext.moved":
-    "{unit} hat die Deal-Zuordnung verschoben: {reason}",
+    "{unit} hat die Deal-Zuordnung verschoben",
   "captureActivity.filing.ext.retracted":
-    "{unit} hat die Deal-Zuordnung zurückgenommen: {reason}",
+    "{unit} hat die Deal-Zuordnung zurückgenommen",
+  "captureActivity.filing.ext.renamed":
+    "{unit} hat einen neuen Namen für den Kontakt angefragt",
+  "captureActivity.filing.ext.link_only":
+    "{unit} hat darum gebeten, sie nur unter einem bestehenden Kontakt abzulegen",
+  "captureActivity.filing.ext.held":
+    "{unit} hat darum gebeten, sie zurückzuhalten",
   "captureActivity.outcome.deferred_capped": "Nicht geplant",
   "captureActivity.outcome.deferred_sent":
     "Zur Prüfung der Absendeadresse gesendet",
@@ -18888,12 +18952,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiusage.sub":
     "Schätzungen für den gewählten Monat, unabhängig vom Token-Kontingent und von der Rechnung deines Anbieters.",
   "aiusage.col.task": "Aufgabe",
-  "aiTier.decide": "Entscheidungsmodell",
+  "aiTier.decide": "Standard-Entscheidungsmodell",
   "aiTier.local_small": "Lokal, klein",
   "aiTier.cheap_cloud": "Alltags-Cloud",
   "aiTier.premium": "Premium",
   "aiTier.frontier": "Frontier",
   "aiTier.local_large": "Lokal, groß",
+  "aiTier.decidePremium": "Premium-Entscheidungsmodell",
   "aiTier.embeddings": "Embedding-Modell",
   "aiusage.col.calls": "Aufrufe",
   "aiusage.col.cached": "Aus dem Cache",
@@ -18916,6 +18981,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiusage.empty": "Keine KI-Aufrufe in diesem Monat.",
   "aiusage.prevMonth": "Vorheriger Monat",
   "aiusage.nextMonth": "Nächster Monat",
+  "aiusage.mail.decisions": "Entscheidungsaufrufe",
+  "aiusage.mail.reviews": "Prüfaufrufe",
+  "aiusage.mail.cached": "Prüfungen aus dem Zwischenspeicher",
+  "aiusage.mail.answered": "Entscheidungen ohne Fehler",
+  "aiusage.mail.note":
+    "Eine E-Mail kann mehrere Aufrufe auslösen, auch aus dem Zwischenspeicher. Entscheidungen ohne Fehler ist der Anteil fehlerfreier Entscheidungsaufrufe, nicht ihre Genauigkeit.",
   "aiusage.decisions.note":
     "Jede Zahl zählt eine Anfrage, gleich wie viele Modelle sie erreicht hat. Bestanden heißt, die Antwort des Entscheidungsmodells galt. Bei einem Fallback hat ein Sprachmodell übernommen.",
   "aiusage.decisions.empty": "Diesen Monat keine Entscheidungsanfragen",
@@ -20042,13 +20113,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiRouting.lane.embeddings": "Suche und Abruf über Datensätze hinweg",
   "aiRouting.lane.decisions":
     "Typisierte Fragen, die vor den Modellstufen gestellt werden",
+  "aiRouting.lane.premium_decisions":
+    "Typisierte Fragen für Aufgaben auf Premium",
+  "aiRouting.decisions.addPremium": "Premium-Entscheidungsmodell hinzufügen",
+  "aiRouting.decisions.absentPremium":
+    "Kein Premium-Entscheidungsmodell. Aufgaben auf Premium nutzen die Modellstufen, und die private Mail-Bewertung läuft nicht.",
   "aiRouting.decisions.add": "Entscheidungsmodell hinzufügen",
   "aiRouting.decisions.remove": "Entscheidungsmodell entfernen",
   "aiRouting.decisions.preset.openrouter": "Vorlage: OpenRouter",
   "aiRouting.decisions.preset.openrouterKey":
     "Trägt Host und Modell ein. Der Schlüssel gehört in JEV_COMPATIBLE_API_KEY.",
   "aiRouting.decisions.absent":
-    "Kein Entscheidungsmodell. Jede Aufgabe nutzt die Modellstufen.",
+    "Kein Standard-Entscheidungsmodell. Aufgaben auf Standard nutzen die Modellstufen.",
   "aiRouting.provider.label": "Anbieter",
   "aiProviderKeys.title": "Anbieter",
   "aiProviderKeys.keyless": "Kein Schlüssel nötig",
@@ -23364,6 +23440,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.moved": "Nachricht auf {when} verschoben",
   "sched.undo": "Rückgängig",
   "sched.moveFor": "Neu planen: {subject}",
+  "sched.bulkMoveFor_one": "{count} Nachricht neu planen",
+  "sched.bulkMoveFor_other": "{count} Nachrichten neu planen",
+  "sched.bulkZoneMixed":
+    "Die ausgewählten Nachrichten haben verschiedene Zeitzonen. Die Zeiten hier gelten in deiner Zeitzone.",
+  "sched.bulkMoved_one": "{count} Nachricht auf {when} verschoben",
+  "sched.bulkMoved_other": "{count} Nachrichten auf {when} verschoben",
+  "sched.bulkNotMoved_one": "{count} Nachricht nicht verschoben",
+  "sched.bulkNotMoved_other": "{count} Nachrichten nicht verschoben",
+  "sched.bulkMovedBack_one": "{count} Nachricht zurückverschoben",
+  "sched.bulkMovedBack_other": "{count} Nachrichten zurückverschoben",
+  "sched.bulkNotMovedBack_one": "{count} Nachricht nicht zurückverschoben",
+  "sched.bulkNotMovedBack_other": "{count} Nachrichten nicht zurückverschoben",
   "sched.edit": "Bearbeiten",
   "sched.channelReply": "Antwort im Chat",
   "sched.channelReplyTo": "An das Gespräch, auf das sie antwortet",
@@ -23978,6 +24066,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "task.followUp.sent": "Du hast am {when} eine E-Mail gesendet",
   "task.followUp.received": "Du hast am {when} eine E-Mail erhalten",
   "task.followUp.email": "E-Mail vom {when}",
+  "worklist.ask.task_partial":
+    "Die Zusammenfassung beruht nur auf dem Anfang der E-Mail. Margince konnte die Antwort nicht prüfen.",
   "worklist.ask.task_unchecked":
     "E-Mail nicht verfügbar. Prüfe, ob du schon geantwortet hast.",
   "worklist.ask.task_unchecked_reply": "Zuletzt gesendete Antwort: {date}",
@@ -25114,7 +25204,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.card.askedQuote": "„{text}“",
   "lead.signal.notAsked": "Noch nicht gefragt",
   "lead.signal.setBy": "Eingetragen von",
-  "lead.scoreHalves": "Aktivitätspunkte halbieren sich alle 14 Tage",
   "lead.dims.fit": "Passung",
   "lead.dims.engagement": "Engagement",
   "lead.dims.notRead": "Nicht gelesen",
@@ -25879,6 +25968,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiTaskSheet.unsaved": "Nicht gespeicherte Änderungen",
   "aiTaskSheet.applies":
     "Gilt innerhalb einer Minute für die ganze Installation.",
+  "aiTaskSheet.decisionTier": "Entscheidungsmodell",
+  "aiTaskSheet.decisionTier.default": "Standard",
+  "aiTaskSheet.decisionTier.premium": "Premium",
+  "aiTaskSheet.decisionTierHelp":
+    "Welches Entscheidungsmodell diese Aufgabe zuerst fragt. Hat diese Stufe kein Modell, nutzt die Aufgabe ihre Modellstufen. Die private Mail-Bewertung läuft dann nicht.",
   "aiTaskSheet.save": "Einstellungen speichern",
   "aiTaskSheet.viewCalls": "Diese Aufrufe ansehen →",
   "aiTaskSheet.hostsUnder":
@@ -26175,6 +26269,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.reach.label": "Erreichbarkeit",
   "record.details.editSection": "{section} bearbeiten",
   "record.verb.email": "E-Mail",
+  "record.head.details": "Alle Angaben",
   "record.details.title": "Details",
   "record.details.more": "Weitere Angaben",
   "record.details.team": "Personen",
@@ -27410,6 +27505,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.customerGroup": "Kundennachrichten",
   "messenger.customerGroupAnswer":
     "Konten, an die Kunden schreiben. Nachrichten kommen als Kundenunterhaltungen an.",
+  "messenger.expandAll": "Alle ausklappen",
+  "messenger.collapseAll": "Alle einklappen",
+  "messenger.rowShow": "Details zu {name} anzeigen",
+  "messenger.rowHide": "Details zu {name} ausblenden",
   "messenger.serviceLabel": "Dienst",
   "messenger.serviceLabelHelp":
     "Bei Slack folgt beim Auswählen noch eine Frage.",
@@ -27641,18 +27740,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.amount.masked": "Betrag verborgen",
   "home.row.new": "Neu",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.open_one": "{count} offener Lead auf der Startseite",
+  "home.leads.open_other": "{count} offene Leads auf der Startseite",
   "home.leads.dormant_one": "{count} ruhender Lead",
   "home.leads.dormant_other": "{count} ruhende Leads",
   "home.leads.title": "Leads",
-  "home.leads.later_one": "{count} weiterer Lead, nächster fällig {when}",
-  "home.leads.later_other": "{count} weitere Leads, nächster fällig {when}",
-  "home.leads.laterUndated_one": "{count} weiterer Lead, nichts fällig",
-  "home.leads.laterUndated_other": "{count} weitere Leads, nichts fällig",
+  "home.leads.later_one": "{count} Lead, nächster fällig {when}",
+  "home.leads.later_other": "{count} Leads, nächster fällig {when}",
+  "home.leads.laterUndated_one": "{count} Lead, nichts fällig",
+  "home.leads.laterUndated_other": "{count} Leads, nichts fällig",
   "home.lead.left": "noch {span}",
   "home.lead.overdue": "{span} überfällig",
   "home.lead.unassigned": "Nicht zugewiesen",
   "home.lead.sentence.reply_due": "Wartet auf die erste Antwort.",
-  "home.lead.sentence.answered": "Der Lead hat zurückgeschrieben.",
+  "home.lead.sentence.answered": "Neue Anfrage erhalten.",
   "home.lead.sentence.attempt_due": "Ein Versuch ist fällig.",
   "home.lead.source.api": "API",
   "home.lead.source.automation": "Automatisierung",
@@ -28045,6 +28146,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.edition": "Ausgabe für {name}",
   "daily.editionYours": "Deine Ausgabe",
   "daily.sections": "Rubriken",
+  "daily.page.back": "Zur Titelseite",
+  "home.action.replyLead": "{name} antworten",
   "daily.page.front": "Titelseite",
   "daily.page.deals": "Deals",
   "daily.page.leads": "Leads",
@@ -28092,6 +28195,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.check.failed": "Markiere den Text und kopiere ihn manuell.",
   "daily.priority.open": "Aufgabe öffnen",
   "daily.priority.nextAvailable": "Als Nächstes verfügbar",
+  "daily.priority.suggestedByAi": "Von der Margince-KI vorgeschlagen",
   "daily.priority.openTasks": "Dringende Aufgaben in deiner Worklist",
   "daily.priority.quiet": "Gerade keine Prioritäten.",
   "daily.priority.unassessed_one": "{count} Deal ist noch nicht bewertet.",
@@ -28108,6 +28212,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Öffne in den Einstellungen unter Konto „Zugriff prüfen“.",
   "home.refresh.failed":
     "Die Anfrage konnte nicht bestätigt werden. Schau in ein paar Minuten wieder nach.",
+  "home.meta.retry": "KI-Prüfung pausiert · Nächster Termin ab {time}",
   "home.meta.prepared": "Vorbereitet um {time}",
   "daily.priority.undelivered": "Eine Mail zu {name} wurde nicht zugestellt.",
   "daily.deals.emptyNote":
@@ -28163,14 +28268,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.leads.missingCount_other": "Ohne Einschätzung: {count}",
   "daily.leads.outsideCount_one": "Kein Vertrieb: {count}",
   "daily.leads.outsideCount_other": "Kein Vertrieb: {count}",
-  "daily.leads.revisit": "Erneut ansehen",
+  "daily.leads.meeting": "Ein Termin steht an. Prüfe vorab die Agenda.",
+  "daily.leads.task": "Eine offene Aufgabe gehört zu diesem Lead.",
+  "daily.leads.inquiry":
+    "Kürzliche Anfrage. Lies den Verlauf für mehr Kontext.",
+  "daily.leads.revisit": "Früheres geschäftliches Interesse",
   "daily.leads.lastActivity": "Letzte Aktivität {year}",
-  "daily.leads.dormantCheck": "Inaktiv · Kontaktdaten prüfen",
   "daily.leads.shared": "Gemeinsame E-Mail · {date}",
   "daily.leads.recipient":
     "Die E-Mail ging an diesen Lead. Eine spätere Antwort ist nicht erfasst.",
-  "daily.leads.unassessed": "Keine Einschätzung gespeichert",
-  "daily.leads.score": "Lead-Score",
   "daily.leads.seeAll": "Alle Leads",
   "daily.other.today": "Heutige Liste ansehen",
   "daily.other.title": "Weitere Arbeit",

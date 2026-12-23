@@ -161,7 +161,7 @@ var introTable = map[textlang.Lang]introPhrases{
 			"Vì hai bên %s, tôi muốn trao đổi trực tiếp với anh/chị.\n\n%s",
 		Disclosure: draftfloor.AIProvenanceNotice(textlang.Vietnamese),
 		Relationships: map[crmcontracts.SignalWarmContactRelationshipKind]string{
-			crmcontracts.SignalWarmContactRelationshipKindDealStakeholder: "đang cùng làm việc trong một cơ hội",
+			crmcontracts.SignalWarmContactRelationshipKindDealStakeholder: "đang cùng làm việc trong một deal",
 			crmcontracts.SignalWarmContactRelationshipKindEmployment:      "có liên hệ qua công ty của anh/chị",
 		},
 	},

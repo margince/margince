@@ -79,21 +79,6 @@ func TestMailLocalSelection(t *testing.T) {
 	}
 }
 
-func TestMailPromiseEscalation(t *testing.T) {
-	e := MailEvidence{Origin: OriginHuman, Role: storekit.MailRoleProof{Role: "author"}}
-	for text, want := range map[string]bool{"I'll send the draft.": true, "I will not send the draft.": false, "I'll be out.": false, "I will send nothing.": true, "Ich schicke das Angebot.": true} {
-		e.Authored = text
-		if e.NeedsActReview() != want {
-			t.Errorf("review %q", text)
-		}
-	}
-	e.Role.Role = "copy"
-	e.Authored = "I will deliver the report."
-	if e.NeedsActReview() {
-		t.Fatal("assigned a copied promise")
-	}
-}
-
 func TestMailActCannotDropAConditionOrQuotation(t *testing.T) {
 	const negated = "Do not send the draft."
 	if completeMailClause(negated, negated, mailRequest) {
@@ -139,24 +124,18 @@ func TestMailActCannotDropAConditionOrQuotation(t *testing.T) {
 	}
 }
 
-func TestMailDirectRequestEscalation(t *testing.T) {
-	e := MailEvidence{Origin: OriginHuman, Role: storekit.MailRoleProof{Role: "direct"}}
-	for _, request := range []string{"Please confirm the date.", "Could you please send the contract?", "Können Sie bitte den Entwurf prüfen?", "Bitte bestätigen Sie den Termin."} {
-		e.Authored = request
-		if !e.NeedsActReview() {
-			t.Errorf("missed request %q", request)
+func TestMailReviewDependsOnTheReaderAndNotTheLanguage(t *testing.T) {
+	for _, text := range []string{"Please review the terms.", "Bitte prüfen Sie den Vertrag.", "Vui lòng kiểm tra hợp đồng.", "Veuillez vérifier les montants.", "Revisa el contrato.", "Verifique os valores.", "Controlla gli importi.", "Proszę sprawdzić kwoty.", "金額を確認してください。", "กรุณาตรวจสอบยอดเงิน"} {
+		e := MailEvidence{Origin: OriginHuman, Authored: text, Subject: "Contract", BodyState: mailComplete, DocumentState: mailNoFiles, Digest: "one"}
+		for _, role := range []string{"direct", "author", "copy", "list", "shared", "unknown"} {
+			e.Role.Role = role
+			if e.NeedsActReview() != (role == mailDirect || role == mailAuthor) {
+				t.Errorf("review %s %q", role, text)
+			}
+			if got := (MailSnapshot{Evidence: e}).LocalAssessment(time.Time{}); got.Work != mailUnresolved || got.Suggestions != (MailSuggestions{}) {
+				t.Errorf("decided %q as %+v", text, got)
+			}
 		}
-	}
-	for _, role := range []string{"copy", "list", "shared", "unknown", "author"} {
-		e.Role.Role = role
-		if e.NeedsActReview() {
-			t.Errorf("treated %s as an assignment", role)
-		}
-	}
-	e.Role.Role = "direct"
-	e.Origin = mailUnknown
-	if e.NeedsActReview() {
-		t.Fatal("unverified sender caused escalation")
 	}
 }
 
@@ -175,6 +154,37 @@ func TestOriginalMailClausePreservesTheSource(t *testing.T) {
 	} {
 		if got := OriginalMailClause(source, "Please review the new terms.", "request"); got != "" {
 			t.Fatalf("unsafe passage %q", got)
+		}
+	}
+}
+
+func TestRequestWithUnreadImages(t *testing.T) {
+	at := time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC)
+	const clause = "Can you call the supplier?"
+	e := MailEvidence{At: at, Digest: "demo", Authored: clause, Origin: OriginHuman, BodyState: mailComplete, DocumentState: mailUnread, imagesOnly: true, Role: storekit.MailRoleProof{Role: mailDirect, Since: at}, Delivery: MailDelivery{Original: true, Direction: "inbound", Authenticated: true}}
+	w := MailWorkWindow{AsOf: at.Add(time.Hour), Digest: e.Digest, OwnerVisible: true, LifecycleKnown: true, Admission: CommitmentAdmissionEvidence{OccurredAt: at, ContextAssessed: true}}
+	ask := []MailAct{{Kind: "request", Actor: "counterparty", Target: "owner", Clause: clause, State: "open", Condition: "unconditional"}}
+	if got := CurrentMailSuggestions(e, ask, w); got != (MailSuggestions{Requests: 1}) {
+		t.Fatalf("standalone request: %+v", got)
+	}
+	for name, change := range map[string]func(*MailEvidence){
+		"plural":             func(m *MailEvidence) { m.Authored += " See screenshots." },
+		"German":             func(m *MailEvidence) { m.Subject = "Angehängte Bilder" },
+		"German attachments": func(m *MailEvidence) { m.Authored += " Siehe Details in den Anhängen." },
+		"German pictures":    func(m *MailEvidence) { m.Authored += " Wie auf den Bildern zu sehen." },
+		"missing file":       func(m *MailEvidence) { m.imagesOnly = false },
+		"document":           func(m *MailEvidence) { m.businessFile = true },
+		"reference":          func(m *MailEvidence) { m.Authored += " See attached image." },
+		"subject":            func(m *MailEvidence) { m.Subject = "Attached photo" },
+		"forward":            func(m *MailEvidence) { m.Forwarded = true },
+		"excerpt":            func(m *MailEvidence) { m.Excerpt = true },
+		"unverified":         func(m *MailEvidence) { m.Delivery.Authenticated = false },
+		"copy":               func(m *MailEvidence) { m.Role.Role = "copy" },
+	} {
+		m := e
+		change(&m)
+		if got := CurrentMailSuggestions(m, ask, w); got != (MailSuggestions{Unresolved: 1}) {
+			t.Errorf("%s: %+v", name, got)
 		}
 	}
 }

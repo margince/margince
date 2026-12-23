@@ -37,6 +37,7 @@ import { setEdgeLightShown } from "../src/app/agent-edge-preference";
 import { settleFirstScreen } from "../src/lib/journeymarks";
 import { startPointerTarget } from "../src/lib/pointertarget";
 import { setSingleKeyShortcutsOn } from "../src/lib/shortcuts";
+import { loadStoryFonts } from "../src/testing/storyfonts";
 
 // Theme decorator — sets data-theme on <html>, the same mechanism the shell
 // uses (src/app/shell.tsx), so a story previews in light and dark.
@@ -88,7 +89,7 @@ const preview: Preview = {
   },
   loaders: [
     async () => {
-      await Promise.all(LOCALES.map(loadLocale));
+      await Promise.all([...LOCALES.map(loadLocale), loadStoryFonts()]);
       return {};
     },
   ],

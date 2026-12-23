@@ -130,8 +130,8 @@ var overnightEvidenceSQL = `SELECT t.id,m.id,m.thread_key,m.kind,m.channel_provi
     THEN (p.proposed_change->>'evidence_activity_id')::uuid END)
  JOIN activity_link filing ON filing.activity_id=m.id AND filing.deal_id=d.id
  WHERE (t.source_activity_id IS NOT NULL OR (t.assignee_id=$%[4]d AND NOT t.is_done))
- AND t.archived_at IS NULL AND t.restricted_at IS NULL
- AND m.archived_at IS NULL AND m.restricted_at IS NULL
+ AND t.archived_at IS NULL AND t.restricted_at IS NULL AND t.hidden_at IS NULL
+ AND m.archived_at IS NULL AND m.restricted_at IS NULL AND m.hidden_at IS NULL
  AND (t.source_activity_id IS NULL OR t.source_activity_id=m.id)
  AND ((t.source_activity_id=m.id AND (t.is_done OR t.assignee_id IS DISTINCT FROM $%[4]d)) OR (t.captured_by='` + provenance.OvernightSweep + `' AND d.owner_id=t.assignee_id
        AND m.id=wanted.event AND t.source_id=` + provenance.FollowUpSourceSQL("d.id", "m.id") + `)

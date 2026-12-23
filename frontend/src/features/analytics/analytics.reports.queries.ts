@@ -38,6 +38,7 @@ export const SECTION_REPORTS = {
   targets: [],
   definitions: [],
   forecast: [],
+  "revenue-by-month": [],
   accounts: [],
   pipeline: [
     "pipeline-current",

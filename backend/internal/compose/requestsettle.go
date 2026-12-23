@@ -149,7 +149,7 @@ func (s *RequestSettler) candidates(ctx context.Context, limit int) ([]settleCan
 	// calls to now() would let a message land between them and reach the model
 	// as evidence over a trigger set that never saw it.
 	asOf := s.now()
-	requests, err := s.store.RepliedRequests(ctx, asOf, limit)
+	requests, err := s.store.ForOwedReads().RepliedRequests(ctx, asOf, limit)
 	if err != nil {
 		return nil, fmt.Errorf("request settle: reading answered requests: %w", err)
 	}

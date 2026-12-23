@@ -82,15 +82,15 @@ const EXPLANATION = {
   sentences: [
     sentence(
       "fact",
-      "The plan was promised for Monday.",
-      "a-1",
-      "Promise to send the plan",
-    ),
-    sentence(
-      "fact",
       "A revised plan went out on Friday.",
       "a-2",
       "Revised plan sent",
+    ),
+    sentence(
+      "fact",
+      "The plan was promised for Monday.",
+      "a-1",
+      "Promise to send the plan",
     ),
     sentence(
       "assessment",

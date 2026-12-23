@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -52,7 +53,7 @@ func ownerEvidence(e activities.MailEvidence) ownerInput {
 		p.Excerpt = p.Excerpt || p.EarlierQuotedText != earlier
 		rich.EarlierQuotedText = earlier
 	}
-	return ownerInput{Local: local, Disputed: disputed, Short: p, Full: rich}
+	return ownerInput{canCite: !rich.Excerpt && e.CanVerifyAct(), Local: local, Disputed: disputed, Short: p, Full: rich}
 }
 
 type ownerPass struct {
@@ -61,19 +62,27 @@ type ownerPass struct {
 	clause   string
 }
 
-func (p *ownerPass) run(dispatch func(maileval.OwnerStage, maileval.OwnerStage) (maileval.OwnerVote, error)) (maileval.Ranking, error) {
-	return maileval.SelectOwnerMail(p.input.Local, p.input.Disputed, dispatch)
-}
-
 func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error) (mailResult, error) {
 	client, ok := brain.(ownerModel)
 	if !ok {
 		return uncertainMail(mailBlocked), errors.New("mail decision client unavailable")
 	}
-	pass := ownerPass{input: ownerEvidence(s.Evidence), authored: s.Evidence.Authored}
+	pass, rank, err := rankOwnerMail(ctx, client, s, id, now, check)
+	if errors.Is(err, errUnsafeMail) {
+		return uncertainMail(mailAccepted), nil
+	}
+	if err != nil {
+		return uncertainMail(mailFailed), err
+	}
+	return pass.assessment(s, rank, now), nil
+}
+
+// Certification and the worker must ask the same questions.
+func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error) (*ownerPass, maileval.Ranking, error) {
+	pass := &ownerPass{input: ownerEvidence(s.Evidence), authored: s.Evidence.Authored}
 	pass.input.Local.LocalWork = s.LocalAssessment(now).Work == ownerWorkLabel
 	subjects := &model.Subjects{Activities: []ids.UUID{id}}
-	rank, err := pass.run(func(stage, purpose maileval.OwnerStage) (maileval.OwnerVote, error) {
+	rank, err := maileval.SelectOwnerMail(pass.input.Local, pass.input.Disputed, func(stage, purpose maileval.OwnerStage) (maileval.OwnerVote, error) {
 		if err := check(); err != nil {
 			return maileval.OwnerVote{}, err
 		}
@@ -87,7 +96,7 @@ func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailS
 			if err != nil {
 				return maileval.OwnerVote{}, err
 			}
-			return pass.readDecision(stage, q, response, parts)
+			return refusedAnswer(pass.readDecision(stage, q, response, parts))
 		default:
 			req, err := ownerReview(ctx, pass.input, stage)
 			if err != nil {
@@ -98,16 +107,21 @@ func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailS
 			if err != nil {
 				return maileval.OwnerVote{}, err
 			}
-			return pass.readReview(stage, response)
+			return refusedAnswer(pass.readReview(stage, response))
 		}
 	})
-	if errors.Is(err, errUnsafeMail) {
-		return uncertainMail(mailAccepted), nil
-	}
+	return pass, rank, err
+}
+
+// errMailAnswer marks an answer the chain could not read: the model failed,
+// not its transport, and the mail is stored unresolved either way.
+var errMailAnswer = errors.New("mail model answer refused")
+
+func refusedAnswer(v maileval.OwnerVote, err error) (maileval.OwnerVote, error) {
 	if err != nil {
-		return uncertainMail(mailFailed), err
+		return v, fmt.Errorf("%w: %w", errMailAnswer, err)
 	}
-	return pass.assessment(s, rank, now), nil
+	return v, nil
 }
 
 func (p *ownerPass) kind() string {
@@ -118,6 +132,13 @@ func (p *ownerPass) kind() string {
 }
 
 func (p *ownerPass) supportedActs() []activities.MailAct {
+	// A meeting change can need everyone's answer without proving an individual assignment.
+	if p.input.Local.Role == "multiple" {
+		return nil
+	}
+	if p.clause == "" && p.input.canCite && p.input.Local.Flags["directQuestion"] {
+		p.clause = maileval.OwnerQuestion(p.authored)
+	}
 	if p.clause == "" && p.input.Local.Flags["followup"] {
 		p.clause = activities.OriginalMailClause(p.authored, maileval.OwnerFollowup(p.authored), mailPromise)
 	}

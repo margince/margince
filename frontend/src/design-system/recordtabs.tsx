@@ -62,10 +62,8 @@ type RecordTabsCommon<Option extends string> = Readonly<{
   // What this strip chooses BETWEEN, for a reader who meets the tabs without
   // the record around them.
   label?: string;
-  // What sits at the row's far end, outside the strip: the control that opens
-  // the record's details column. It rides the tab row because it chooses what
-  // stands BESIDE the body the tabs choose, and a control for the page's
-  // columns belongs in the page, not among the record's verbs.
+  // A control at the row's far end, outside the strip. It applies to every body
+  // the tabs choose, such as whose work a list shows.
   trailing?: ReactNode;
   // Where the tabs stand in their row. A record's strip starts at the column
   // edge; a page that names its sections under a centred title centres them.

@@ -107,14 +107,6 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	return r, nil
 }
 
-// Reuse today's labels for this reader. Restart numbering daily to keep them short.
-func (in Input) keptLabels() Labels {
-	if p := in.Prior; p != nil && p.Reader == in.Reader && p.Day == in.Day {
-		return p.Labels
-	}
-	return Labels{}
-}
-
 // Retain ordering only. Prior prose can describe sources the reader lost.
 func (r *Review) previous() []string {
 	p := r.input.Prior
@@ -157,17 +149,14 @@ func (in Input) CanDisplay(now time.Time, verify func([]ReadProof) bool) bool {
 	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) {
 		return false
 	}
-	if !p.UsedTools {
-		return len(p.Reads) == 0
-	}
-	return len(p.Reads) > 0 && verify != nil && verify(p.Reads)
+	return p.replayable() && (!p.UsedTools || (verify != nil && verify(p.Reads)))
 }
 
 // CanPublish tolerates one missing deal brief, and any mail that asks for
 // nothing, alongside useful work.
 // Advice can draw on the whole portfolio, so never splice in stale prose.
 func (in Input) CanPublish(result Result) bool {
-	if result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
+	if !result.replayable() || result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
 		return false
 	}
 	if len(result.Decisions) == 0 {
@@ -331,7 +320,16 @@ func (r *Review) keepRoutine(d Decision, f Fact) bool {
 }
 
 func (r *Review) validateDecision(d Decision, f Fact) error {
-	if (strings.TrimSpace(d.Why) == "" && d.Action != skipAction) || r.redact(d.Why) != d.Why {
+	if strings.TrimSpace(d.Why) == "" && d.Action != skipAction {
+		return errors.New("give a reason")
+	}
+	if f.HistoryOnly && !d.explainsHistory() {
+		return errors.New("give the lead engagement, what happened, why and a next step or no action")
+	}
+	if err := d.combineLeadReason(); err != nil {
+		return err
+	}
+	if r.redact(d.Why) != d.Why {
 		return errors.New("give a reason without identifiers")
 	}
 	if r.records != nil {
@@ -404,6 +402,14 @@ func (r *Review) Check(ctx context.Context) error {
 		return errors.New("missing live access check")
 	}
 	return r.input.Check(ctx)
+}
+
+// RecordUnavailable prevents reuse of advice based on a missing observation.
+// Retry transient errors on the next slot. The same size limit would still apply.
+func (r *Review) RecordUnavailable(transient bool) {
+	r.input.Partial = r.input.Partial || transient
+	clear(r.leadEvidence)
+	clear(r.dealEvidence)
 }
 
 // Observation extends the alias set without sending raw identifiers.

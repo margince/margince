@@ -97,7 +97,7 @@ func localMail(s activities.MailSnapshot, now time.Time) mailResult {
 		return mailResult{Assessment: local, Stop: mailLocal}
 	}
 	// Only subject and body facts have a guaranteed wake-up on edit.
-	if e.Forwarded || e.BodyState != "complete" && !e.Excerpt {
+	if e.Forwarded || e.BodyState != "complete" && !e.Excerpt || e.Authored == "" && e.HasContext && e.DocumentState == mailNoFiles {
 		return uncertainMail(mailWaiting)
 	}
 	if e.Digest == "" || (e.DocumentState != mailNoFiles && e.DocumentState != "unread") || e.Authored == "" {
@@ -157,11 +157,11 @@ func (r *mailReplay) attempt(e activities.MailEvidence, name, retryStage string)
 		return mailVote{}, stop, false
 	}
 	vote, usage, reason := r.vote(name, e.PartialMail())
-	if reason == mailAccepted && (contradictsMail(e, vote) || name == mailDecisionStage && !e.PartialMail() && e.NeedsActReview()) {
+	if reason == mailAccepted && (contradictsMail(e, vote) || name == mailDecisionStage && vote.Choice == ownerWorkLabel && e.NeedsActReview()) {
 		reason = mailUncertain
 	}
 	known := hold.Finish(reason, usage)
-	if !known && reason == mailAccepted {
+	if !known && (reason == mailAccepted || reason == mailUncertain) {
 		reason = mailFailed
 	}
 	return vote, reason, known
@@ -170,7 +170,7 @@ func (r *mailReplay) attempt(e activities.MailEvidence, name, retryStage string)
 func (r *mailReplay) reserve(key ai.MailAttemptKey, retryStage string) (ai.MailReservation, string) {
 	stage, input, output := r.cheap, r.answer.InputTokens, 0
 	if key.Stage == mailStrongStage {
-		stage, input, output = mailStage{"gemini", ai.MailReviewModel}, 0, mailResponseLimit
+		stage, input, output = mailStage{"gemini", ai.GeminiMailReviewModel}, 0, mailResponseLimit
 		if len(r.reviews) > 0 {
 			input = r.reviews[0].InputTokens
 		}
@@ -203,7 +203,7 @@ func contradictsMail(e activities.MailEvidence, v mailVote) bool {
 	case mailPromise:
 		return e.Role.Role != "author" || len(v.Acts) == 0
 	case mailAutomation, mailNoise, mailSpam, ownerMarketingTopic, confidentialityPersonal:
-		return len(v.Acts) > 0 || e.Wrapper != "" && e.Authored != ""
+		return len(v.Acts) > 0 || e.Wrapper != "" && e.Authored != "" || v.Choice == mailNoise && e.Origin == activities.OriginHuman && len(e.Prior) != 0
 	}
 	return false
 }
@@ -215,13 +215,15 @@ func decideMailWork(s activities.MailSnapshot, v mailVote, now time.Time) mailRe
 	}
 	d := activities.MailAssessment{Work: work, Origin: mailMachine, Reason: mailDecisionStage, Confidence: int(math.Round(100 * v.Confidence))}
 	// Missing files cannot invalidate explicit business evidence, but can change
-	// what remains to do. Never dismiss mail or infer a task from a partial view.
+	// what remains to do. Only independently verifiable clauses can support a request.
 	if s.Evidence.PartialMail() {
 		if work != ownerWorkLabel {
 			return uncertainMail(mailIncomplete)
 		}
-		d.Suggestions.Unresolved = 1
-		return mailResult{Assessment: d, Stop: mailAccepted}
+		if len(v.Acts) == 0 || !s.Evidence.CanVerifyAct() {
+			d.Suggestions.Unresolved = 1
+			return mailResult{Assessment: d, Stop: mailAccepted}
+		}
 	}
 	if len(v.Acts) > 0 {
 		w := activities.MailWorkWindow{
@@ -271,7 +273,7 @@ func readStrongMail(resp model.Response, floor float64) (mailVote, ai.Usage, str
 	if resp.FinishReason == model.FinishReasonLength {
 		return mailVote{}, u, "length"
 	}
-	if resp.ServedModel != "" && resp.ServedModel != ai.MailReviewModel || resp.FinishReason != "" && !strings.EqualFold(resp.FinishReason, "stop") {
+	if resp.ServedModel != "" && !ai.SameServedModel(ai.GeminiMailReviewModel, resp.ServedModel) || resp.FinishReason != "" && !strings.EqualFold(resp.FinishReason, "stop") {
 		return mailVote{}, u, mailRefused
 	}
 	text := resp.Text

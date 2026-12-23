@@ -126,8 +126,8 @@ func TestNotificationCentreSettlesEverythingOnceAndOnlyForItsReader(t *testing.T
 	// The LINES THE READER SAW, and not every row the statement touched: a
 	// figure a reader is ever shown may not exceed what they saw, and "3
 	// notifications marked read" over two visible lines is a lie to them.
-	if settled != 2 {
-		t.Fatalf("MarkAllRead answered %d, want the 2 notices the reader was actually shown", settled)
+	if settled.Shown != 2 {
+		t.Fatalf("MarkAllRead answered %d, want the 2 notices the reader was actually shown", settled.Shown)
 	}
 	// And yet the hidden one IS settled. Leaving it unread would strand a row
 	// in the partial unread index that no act of the reader's could clear.
@@ -146,8 +146,8 @@ func TestNotificationCentreSettlesEverythingOnceAndOnlyForItsReader(t *testing.T
 	if err != nil {
 		t.Fatalf("second MarkAllRead: %v", err)
 	}
-	if again != 0 {
-		t.Errorf("a second MarkAllRead settled %d notices, want none", again)
+	if again != (BulkSettle{}) {
+		t.Errorf("a second MarkAllRead answered %+v, want nothing settled and nothing to undo", again)
 	}
 	page, err = e.store.ListFor(e.asUser(e.recipient), 10, "")
 	if err != nil {
@@ -325,12 +325,12 @@ func TestSettlingTheCentreClearsMutedLinesAndCountsOnlyTheBadge(t *testing.T) {
 	}
 	e.seedNotice(t, e.recipient, "A lead’s first response is overdue")
 
-	shown, err := e.store.MarkAllRead(e.asUser(e.recipient))
+	press, err := e.store.MarkAllRead(e.asUser(e.recipient))
 	if err != nil {
 		t.Fatalf("settling the centre: %v", err)
 	}
-	if shown != 1 {
-		t.Errorf("the settle reports %d notices, want the 1 the badge was carrying", shown)
+	if press.Shown != 1 {
+		t.Errorf("the settle reports %d notices, want the 1 the badge was carrying", press.Shown)
 	}
 
 	var stillUnread int
@@ -344,9 +344,8 @@ func TestSettlingTheCentreClearsMutedLinesAndCountsOnlyTheBadge(t *testing.T) {
 	}
 }
 
-// An agent carrying its grantor's id is not the grantor. Reading and settling a
-// seat's notices are that human's own acts, the same ruling their notification
-// settings make about the same inbox.
+// An agent on its user's passport is admitted (actingSeat). One that only
+// carries a user's id acts for nobody, and neither does the automation engine.
 func TestNotificationCentreRefusesAPrincipalThatIsNotTheSeat(t *testing.T) {
 	t.Parallel()
 	e := setupNotices(t)
@@ -356,7 +355,7 @@ func TestNotificationCentreRefusesAPrincipalThatIsNotTheSeat(t *testing.T) {
 		name string
 		ctx  context.Context
 	}{
-		{"an agent acting for the seat", e.asAgentFor(e.recipient)},
+		{"an agent that names nobody it acts for", e.asAgentFor(e.recipient)},
 		{"the automation engine", e.engineCtx()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -453,4 +452,70 @@ func itemIDs(page CentrePage) []ids.UUID {
 		out = append(out, item.ID)
 	}
 	return out
+}
+
+func TestBookingLinksUseTheInvitationWithoutReplacingTheGuest(t *testing.T) {
+	t.Parallel()
+	e := setupNotices(t)
+	reader := e.asUser(e.recipient)
+	actor, ok := principal.Actor(reader)
+	if !ok {
+		t.Fatal("missing reader")
+	}
+	actor.Permissions.RowScope = principal.RowScopeAll
+	actor.Permissions.Objects = map[string]principal.ObjectGrant{"activity": {Read: true}, "contact": {Read: true}}
+	allowed := principal.WithActor(reader, actor)
+	guest := Target{Type: "contact", ID: ids.NewV7()}
+	meeting := Target{Type: "activity", ID: ids.NewV7()}
+	if _, err := e.owner.Exec(reader, `INSERT INTO activity (id,kind,subject,meeting_status,occurred_at,source,captured_by) VALUES ($1,'meeting','Intro','canceled',$2,'gcal:seed','connector:gcal')`, meeting.ID, digestRecordedAt); err != nil {
+		t.Fatal(err)
+	}
+	for i, kind := range []string{KindBookingMade, KindBookingMoved, KindBookingCanceled} {
+		id, err := e.store.Create(e.engineCtx(), NewNotice{Recipient: e.recipient, Kind: kind, Subject: "Intro", Target: guest, DedupeKey: BookingKey(kind, meeting.ID, int64(i+1))})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.owner.Exec(reader, `UPDATE notice SET created_at=$2 WHERE id=$1`, id, digestRecordedAt); err != nil {
+			t.Fatal(err)
+		}
+		claimed, fresh, err := e.store.ClaimEmailAttempt(e.engineCtx(), id)
+		if bindErr := e.store.BindBookingLink(allowed, &claimed.Notice); bindErr != nil {
+			t.Fatal(bindErr)
+		}
+		if err != nil || !fresh || claimed.Notice.Target != guest || claimed.Notice.ReaderTarget() != meeting {
+			t.Fatalf("%s mail claim: %v, fresh %v, target %v", kind, err, fresh, claimed.Notice.Target)
+		}
+		if err := e.store.BindBookingLink(reader, &claimed.Notice); err != nil || claimed.Notice.ReaderTarget().Named() {
+			t.Fatalf("denied reader: %v, %v", claimed.Notice.ReaderTarget(), err)
+		}
+	}
+	if _, err := e.store.SaveNotificationPreference(reader, ClassMeetingBooking, DeliveryDigest); err != nil {
+		t.Fatal(err)
+	}
+	check := func(ctx context.Context, want Target) {
+		t.Helper()
+		page, err := e.store.ListFor(ctx, 10, "")
+		if err != nil || len(page.Items) != 3 {
+			t.Fatalf("centre: %v, %d rows", err, len(page.Items))
+		}
+		digest, err := e.store.DigestBody(ctx, e.recipient, digestWindow)
+		if err != nil || len(digest) != 3 {
+			t.Fatalf("digest: %v, %d rows", err, len(digest))
+		}
+		unread, err := e.store.UnreadFor(ctx, 10)
+		if err != nil || len(unread) != 3 {
+			t.Fatalf("unread: %v, %d rows", err, len(unread))
+		}
+		for i, item := range page.Items {
+			if item.Target != want || unread[i].Target != want || digest[i].Target != guest || digest[i].ReaderTarget() != want {
+				t.Errorf("%s centre %v, unread %v, digest %v, want %v", item.Kind, item.Target, unread[i].Target, digest[i].ReaderTarget(), want)
+			}
+		}
+	}
+	check(reader, Target{})
+	check(allowed, meeting)
+	if _, err := e.owner.Exec(reader, `UPDATE activity SET archived_at=$2 WHERE id=$1`, meeting.ID, digestRecordedAt); err != nil {
+		t.Fatal(err)
+	}
+	check(allowed, Target{})
 }

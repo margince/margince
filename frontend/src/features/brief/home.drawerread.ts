@@ -122,7 +122,9 @@ export function rowsOf(
     case "deals":
       return read.deals;
     case "leads":
-      return queue.filter((entry) => entry.kind === "lead");
+      return queue
+        .filter((entry) => entry.kind === "lead")
+        .sort((a, b) => a.lead.rank - b.lead.rank);
     case "decisions":
       return queue.filter(isDecision);
     case "waiting":

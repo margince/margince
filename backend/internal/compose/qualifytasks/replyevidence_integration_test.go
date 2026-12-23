@@ -29,7 +29,7 @@ import (
 func TestLeadReplyEvidenceCorrectsTheScoreAndItsSourcesTogether(t *testing.T) {
 	t.Parallel()
 	e := contactenv.Setup(t)
-	e.Contacts.WithLeadReview(sellerday.LeadReviewTx)
+	e.Contacts.WithLeadReview(sellerday.LeadReviewTx, sellerday.LeadOrderTx)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	now := clocktest.Now(t)
 	task := qualifytasks.LeadReplyEvidenceDataTask(func() time.Time { return now })
@@ -40,7 +40,8 @@ func TestLeadReplyEvidenceCorrectsTheScoreAndItsSourcesTogether(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The old reply still explains a score that has since rounded to zero.
-	legacyReply(ctx, t, e, now, "rounded", "Automatic reply: Pricing")
+	rounded := legacyReply(ctx, t, e, now, "rounded", "Automatic reply: Pricing")
+	e.WsExec(t, `UPDATE lead SET score=0 WHERE id=@id`, pgx.NamedArgs{"id": rounded.UUID})
 	legacyReply(ctx, t, e, now, "copied", "Scope")
 	rollback := errors.New("abort the correction")
 	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
@@ -123,7 +124,7 @@ func legacyReply(ctx context.Context, t *testing.T, e *contactenv.Env, now time.
 		t.Fatal(err)
 	}
 	before, err := e.Contacts.GetLead(e.Admin(), id, storekit.LiveOnly)
-	if err != nil || before.Score != map[string]int{"bounce": 1, "absence": 5, "rounded": 0, "copied": 5}[name] || before.ScoreReason == nil || *before.ScoreReason != "reply" {
+	if err != nil || before.Score != 20 || before.ScoreReason == nil || *before.ScoreReason != "inbound_message" {
 		t.Fatalf("ordinary reply earned no points: %d, %v", before.Score, err)
 	}
 	// Keep the writer's explanation and restore the original notice it once counted.

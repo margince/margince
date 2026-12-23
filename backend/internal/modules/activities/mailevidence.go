@@ -8,9 +8,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
@@ -22,7 +24,7 @@ import (
 )
 
 // MailProjectionVersion invalidates reuse when the evidence format changes.
-const MailProjectionVersion = "email-v4"
+const MailProjectionVersion = "email-v5"
 
 // MailDelivery carries observed facts for private classification. A guessed
 // direction never establishes authorship.
@@ -37,6 +39,7 @@ type MailDelivery struct {
 //nolint:tagliatelle // These keys participate in the persisted evidence digest.
 type MailSource struct {
 	Delivery                                                                    MailDelivery
+	ImagesOnly                                                                  bool `json:",omitempty"`
 	BusinessFile                                                                bool `json:",omitempty"`
 	serviceEvent                                                                mailServiceEvent
 	Tasks                                                                       []EarlierTask `json:",omitempty"`
@@ -91,6 +94,7 @@ type MailTaskFact struct {
 type MailEvidence struct {
 	Quoted                                         string
 	Delivery                                       MailDelivery
+	imagesOnly                                     bool
 	businessFile                                   bool
 	serviceEvent                                   mailServiceEvent
 	Tasks                                          []MailTaskFact
@@ -132,12 +136,12 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 	digest := sha256.Sum256(encoded)
 	e := MailEvidence{
 		Delivery:     s.Delivery,
-		serviceEvent: s.serviceEvent, businessFile: s.BusinessFile, Tasks: tasks, ContextCut: taskCut,
+		serviceEvent: s.serviceEvent, imagesOnly: s.ImagesOnly, businessFile: s.BusinessFile, Tasks: tasks, ContextCut: taskCut,
 		Digest: hex.EncodeToString(digest[:]), At: s.At, Role: s.Role, Origin: s.Origin,
 		Subject: credentialmask.MaskText(textcut.Runes(s.Subject, 256)), BodyState: s.BodyState, DocumentState: s.DocumentState,
 		Forwarded: mailsubject.IsForward(s.Subject),
 	}
-	e.ProviderNotice = s.NoticeDigest != "" && !e.Forwarded && s.BodyState == mailComplete && s.NoticeDigest == calendarevent.CopyDigest(s.Subject, s.Body)
+	e.ProviderNotice = s.serviceEvent == serviceMeetingNotes || calendarCopy(s.NoticeDigest, s.Subject, s.Body, s.BodyState, e.Forwarded)
 	for i, turn := range s.Prior {
 		if i >= maxEarlierTurns || textcut.Runes(turn.Body, 20000) != turn.Body {
 			e.ContextCut = true
@@ -165,12 +169,12 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		lines := strings.Split(plain, "\n")
 		if blocks := mailquote.ForwardedBlocks(lines, s.Subject); len(blocks) > 0 && blocks[0].Header > 0 {
 			body = strings.Join(lines[:blocks[0].Header], "\n")
-			e.Forwarded = false
+			e.Forwarded = strings.TrimSpace(body) == ""
 			e.Subject = ""
 		}
 	}
 	authored := authoredMail(body)
-	e.HasContext = e.Forwarded || strings.TrimSpace(plain) != authored
+	e.HasContext = e.Forwarded || !slices.Equal(strings.Fields(plain), strings.Fields(authored))
 	if s.Origin == mailMachine {
 		e.Wrapper, authored = splitMailWrapper(authored)
 	}
@@ -180,10 +184,27 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		e.BodyState = "incomplete"
 	}
 	e.Authored = bounded
-	if rest, ok := strings.CutPrefix(credentialmask.MaskText(body), authored); ok && authored != "" && !e.Excerpt {
-		e.Quoted = textcut.HeadTail(strings.TrimSpace(rest), 1850)
+	if authored != "" && !e.Excerpt {
+		e.Quoted = quotedHistory(body, s.Subject)
 	}
 	return e, nil
+}
+
+// quotedHistory is the text below the sender's own lines. Authored text drops
+// blank lines and the capture preamble, so the cut is found on the body itself.
+func quotedHistory(body, subject string) string {
+	_, own := mailquote.Preamble(body)
+	lines := strings.Split(strings.ReplaceAll(strings.ReplaceAll(own, "\r\n", "\n"), "\r", "\n"), "\n")
+	// authoredMail drops an indented quote marker too, so the cut must find it.
+	marked := make([]string, len(lines))
+	for i, line := range lines {
+		marked[i] = strings.TrimLeftFunc(line, unicode.IsSpace)
+	}
+	end := mailquote.OwnTextEnd(marked, subject)
+	if end >= len(lines) {
+		return ""
+	}
+	return textcut.HeadTail(strings.TrimSpace(credentialmask.MaskText(strings.Join(lines[end:], "\n"))), 1850)
 }
 
 // Remove marked quotes before checking for a sign-off so an inline answer survives.
@@ -191,19 +212,32 @@ func authoredMail(body string) string {
 	return credentialmask.MaskText(textlang.NewTextOnly(textlang.SenderText(body)))
 }
 
+// Share templates describe the entire service envelope. Keep the pattern
+// common to Go and PostgreSQL so an edit restores the waiting row immediately.
+const (
+	mailAutomation = "automation"
+	shareName      = `[^[:space:][:punct:][:digit:][:cntrl:]](?:[^[:space:][:punct:][:digit:][:cntrl:]]|[.\x27’-]){0,39}`
+	shareHeader    = `(?:a file was shared with you|eine datei wurde für sie freigegeben|` + shareName + `(?: ` + shareName + `){0,4} shared a (?:file|document) with you)[.]?`
+	shareURL       = `https://(?:docs|drive)[.]google[.]com/[a-z0-9_./?=&%+#~-]+`
+	shareNotice    = `(?i)^` + shareHeader + `(?:[[:space:]]+` + shareURL + `)?$`
+)
+
 var (
-	notices   = []string{"a file was shared with you.", "eine datei wurde für sie freigegeben.", "calendar invitation updated.", "this is an automatic reply."}
-	campaigns = []string{"you are subscribed to this newsletter.", "sie erhalten diesen newsletter."}
+	pureShare  = regexp.MustCompile(shareNotice)
+	shareStart = regexp.MustCompile(`(?i)^` + shareHeader + `(?:[[:space:]]+` + shareURL + `)?[[:space:]\p{Z}]+`)
+	shareEnd   = regexp.MustCompile(`(?i)[[:space:]]+` + shareURL + `$`)
 )
 
 func splitMailWrapper(text string) (string, string) {
-	first, rest, _ := strings.Cut(text, "\n")
-	line := strings.ToLower(strings.TrimSpace(first))
-	if slices.Contains(notices, line) {
-		return "automation", strings.TrimSpace(rest)
+	if pureShare.MatchString(text) {
+		return mailAutomation, ""
 	}
-	if slices.Contains(campaigns, line) {
-		return "marketing", strings.TrimSpace(rest)
+	if prefix := shareStart.FindString(text); prefix != "" {
+		note := text[len(prefix):]
+		if !strings.Contains(strings.ToLower(prefix), "https://") {
+			note = shareEnd.ReplaceAllString(note, "")
+		}
+		return mailAutomation, strings.TrimSpace(note)
 	}
 	return "", text
 }
@@ -211,7 +245,7 @@ func splitMailWrapper(text string) (string, string) {
 // A deterministic exit changes owner attention only. Privacy still sees the entire source.
 func (e MailEvidence) deterministicWork() string {
 	if e.ProviderNotice {
-		return "automation"
+		return mailAutomation
 	}
 	if e.BodyState != mailComplete || e.DocumentState != mailNoFiles || e.Forwarded || e.HasContext {
 		return ""
@@ -246,4 +280,8 @@ func (s MailSource) validate() error {
 		}
 	}
 	return nil
+}
+
+func calendarCopy(digest, subject, body, state string, forwarded bool) bool {
+	return digest != "" && !forwarded && state == mailComplete && digest == calendarevent.CopyDigest(subject, body)
 }

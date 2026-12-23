@@ -18,31 +18,44 @@ afterEach(() => {
 function header(
   coverage: "pending" | "unavailable" | "complete",
   as_of?: string,
+  next_review?: string,
 ) {
   return (
     <DailyHead
       page="front"
       firstName={null}
       dials={null}
-      data={homeDeals([], [], { review: { coverage, as_of, decisions: [] } })}
+      data={homeDeals([], [], {
+        review: { coverage, as_of, next_review, decisions: [] },
+      })}
     />
   );
 }
-it("requests one review and reopens the button when the new edition arrives", async () => {
+it("shows a future slot only while waiting for the first readable review", () => {
+  const slot = "2099-12-17T07:30:00Z";
+  const view = render(header("pending", undefined, slot));
+  expect(screen.getByText(/Next slot from/).textContent).toMatch(/17/);
+  view.rerender(header("pending", "2026-12-17T07:00:00Z", slot));
+  expect(screen.getByText(/Prepared at/)).toBeTruthy();
+  view.rerender(header("pending", undefined, "2001-01-01T00:00:00Z"));
+  expect(screen.queryByText(/Next slot from/)).toBeNull();
+  view.rerender(header("unavailable", undefined, slot));
+  expect(screen.queryByText(/Next slot from/)).toBeNull();
+});
+it("requests one review in the time's place and reopens the glyph when the new edition arrives", async () => {
   const user = userEvent.setup();
   const calls = stubApi({
     "POST /home/review/refresh": () => new Response(null, { status: 202 }),
   });
-  const view = render(header("pending"));
+  const view = render(header("complete", "2026-12-17T07:30:00Z"));
   const request = () =>
     screen.getByRole("button", { name: en["home.refresh.request"] });
   await user.click(request());
   expect((await screen.findByRole("status")).textContent).toBe(
     en["home.refresh.queued"],
   );
-  expect(
-    screen.queryByRole("button", { name: en["home.refresh.request"] }),
-  ).toBeNull();
+  expect(screen.queryByText(/Prepared at/)).toBeNull();
+  expect(request().hasAttribute("disabled")).toBe(true);
   expect(calls.filter((c) => c.path === "/home/review/refresh")).toHaveLength(
     1,
   );
@@ -51,7 +64,7 @@ it("requests one review and reopens the button when the new edition arrives", as
   view.rerender(header("unavailable"));
   expect(screen.queryByText(en["home.refresh.request"])).toBeNull();
 });
-it("draws a glyph beside the time on a desktop and keeps the words on a phone", () => {
+it("draws a glyph beside the time on a desktop and on a phone", () => {
   const view = render(header("complete", "2026-12-18T07:30:00Z"));
   const glyph = screen.getByRole("button", {
     name: en["home.refresh.request"],
@@ -61,10 +74,13 @@ it("draws a glyph beside the time on a desktop and keeps the words on a phone", 
   view.unmount();
   stubPhoneViewport();
   render(header("complete", "2026-12-18T07:30:00Z"));
-  expect(
-    screen.getByRole("button", { name: en["home.refresh.request"] })
-      .textContent,
-  ).toContain(en["home.refresh.request"]);
+  const phoneGlyph = screen.getByRole("button", {
+    name: en["home.refresh.request"],
+  });
+  expect(phoneGlyph.textContent).toBe("");
+  expect(phoneGlyph.closest(".daily-prepared")?.textContent).toMatch(
+    /Prepared at/,
+  );
 });
 it("keeps the last preparation time on a refused request", async () => {
   const user = userEvent.setup();

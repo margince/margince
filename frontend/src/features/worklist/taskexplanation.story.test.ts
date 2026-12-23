@@ -11,7 +11,7 @@ const said = (
 ): BriefSentence => ({ nature, text, evidence: [] });
 
 describe("storyParts", () => {
-  it("leads with the latest fact and the first next step, and folds the rest", () => {
+  it("leads with the source fact and the first next step, and folds the rest", () => {
     const first = said("fact", "The document was promised for Monday.");
     const latest = said("fact", "An updated version went out on Friday.");
     const stakes = said("assessment", "Acceptance is not confirmed yet.");
@@ -20,8 +20,8 @@ describe("storyParts", () => {
 
     const parts = storyParts([first, latest, stakes, step, later]);
 
-    expect(parts.story).toEqual([latest, step]);
-    expect(parts.rest).toEqual([first, stakes, later]);
+    expect(parts.story).toEqual([first, step]);
+    expect(parts.rest).toEqual([latest, stakes, later]);
   });
 
   it("leads an internal check with the fact alone, its step in the fold", () => {

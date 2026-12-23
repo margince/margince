@@ -71,7 +71,7 @@ var businessReplyFactsSQL = `
 	  SELECT coalesce(m.business_chat_link_id, (SELECT t.business_chat_link_id FROM activity t
 	           WHERE t.thread_key = m.thread_key AND t.business_chat_link_id IS NOT NULL AND t.kind = 'message'
 	           ORDER BY t.occurred_at DESC, t.id DESC LIMIT 1)) AS link_id, m.thread_key, m.channel_provider
-	    FROM activity m WHERE m.id = @anchor_id AND m.restricted_at IS NULL),
+	    FROM activity m WHERE m.id = @anchor_id AND m.restricted_at IS NULL AND m.hidden_at IS NULL),
 	anchor AS (
 	  SELECT coalesce((SELECT live.id FROM channel_connection named_link
 	           JOIN channel_connection live ON live.provider = named_link.provider
@@ -198,7 +198,7 @@ func AdoptBusinessReplyEchoTx(ctx context.Context, tx pgx.Tx, reply ids.Activity
 	var held string
 	err := tx.QueryRow(ctx, `SELECT coalesce(source_system || ':' || source_id, '') FROM activity
 		WHERE id = @reply_id AND kind = 'message' AND direction = 'outbound' AND business_chat_link_id IS NOT NULL
-		  AND archived_at IS NULL AND restricted_at IS NULL
+		  AND archived_at IS NULL AND restricted_at IS NULL AND hidden_at IS NULL
 		FOR UPDATE`, pgx.StrictNamedArgs{businessReplyArgument: reply}).Scan(&held)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
@@ -262,8 +262,8 @@ func businessReplyCopyOfTx(ctx context.Context, tx pgx.Tx, reply ids.ActivityID,
 		    ON copy.id <> reply.id AND copy.source_system = @echo_system AND copy.source_id = @echo_id
 		   AND copy.kind = 'message' AND copy.direction = 'outbound' AND copy.thread_key = reply.thread_key
 		   AND copy.business_chat_link_id IS NOT NULL AND copy.captured_by LIKE 'connector:%'
-		   AND copy.created_at >= reply.created_at AND copy.restricted_at IS NULL
-		WHERE reply.id = @reply_id AND reply.restricted_at IS NULL`,
+		   AND copy.created_at >= reply.created_at AND copy.restricted_at IS NULL AND copy.hidden_at IS NULL
+		WHERE reply.id = @reply_id AND reply.restricted_at IS NULL AND reply.hidden_at IS NULL`,
 		pgx.StrictNamedArgs{businessReplyArgument: reply, "echo_system": key.SourceSystem, "echo_id": key.SourceID}).Scan(&copied)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ids.ActivityID{}, false, nil

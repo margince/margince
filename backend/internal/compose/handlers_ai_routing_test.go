@@ -152,11 +152,13 @@ func TestEveryRoutingFieldSurvivesTheRoundTrip(t *testing.T) {
 		},
 	}
 	full := ai.RoutingConfig{
-		Profile:     ai.ProfileEUHosted,
-		Tiers:       map[ai.Tier]ai.ProviderConfig{ai.TierPremium: openRouter},
-		Embeddings:  ai.EmbeddingsConfig{ProviderConfig: openRouter, Dimensions: 768},
-		Decisions:   &ai.DecisionsConfig{Provider: "jev_compatible", Model: "typesafe/jev-1.13", BaseURL: "https://openrouter.ai/api/alpha/decisions"},
-		TaskLadders: map[ai.Task][]ai.Tier{ai.TaskAgentLoop: {ai.TierPremium, ai.TierCheapCloud}},
+		Profile:          ai.ProfileEUHosted,
+		Tiers:            map[ai.Tier]ai.ProviderConfig{ai.TierPremium: openRouter},
+		Embeddings:       ai.EmbeddingsConfig{ProviderConfig: openRouter, Dimensions: 768},
+		Decisions:        &ai.DecisionsConfig{Provider: "jev_compatible", Model: "typesafe/jev-1.13", BaseURL: "https://openrouter.ai/api/alpha/decisions"},
+		PremiumDecisions: &ai.DecisionsConfig{Provider: "jev_compatible", Model: "typesafe/jev-2", BaseURL: "https://openrouter.ai/api/alpha/decisions"},
+		TaskDecisions:    map[ai.Task]ai.DecisionTier{ai.TaskSiteTriage: ai.DecisionTierPremium},
+		TaskLadders:      map[ai.Task][]ai.Tier{ai.TaskAgentLoop: {ai.TierPremium, ai.TierCheapCloud}},
 		Providers: map[string]ai.ProviderSettings{
 			"openai_compatible": {
 				BaseURL: "https://openrouter.ai/api",

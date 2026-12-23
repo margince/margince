@@ -45,6 +45,12 @@ func TestMailEvidence(t *testing.T) {
 	if e := project(source); e.deterministicWork() != "" || e.Authored != "Bitte freigeben!" {
 		t.Fatalf("lost request: %+v", e)
 	}
+	for _, note := range []string{"Don't approve the amounts.", "Stop"} {
+		source.Body = "Alex shared a document with you. https://docs.google.com/document/d/demo" + "\u00a0" + note
+		if e := project(source); e.Authored != note || e.deterministicWork() != "" {
+			t.Fatalf("changed note: %q", e.Authored)
+		}
+	}
 	source.Body = "Approved.\n\n> A file was shared with you."
 	if e := project(source); !e.HasContext || e.Authored != "Approved." || e.deterministicWork() != "" {
 		t.Fatalf("lost decision: %+v", e)
@@ -72,9 +78,9 @@ func TestMailAttentionAndTaskLifecycleAreIndependent(t *testing.T) {
 func TestMailSelectionKeepsTheReasonForAttentionSeparateFromSharing(t *testing.T) {
 	for _, row := range []struct{ body, origin, wrapper, prior, owed, hold, want string }{
 		{"", "machine", "automation", "", "", "", "automation"},
-		{"Can you check the amounts?", "machine", "automation", "", "", "", "work"},
+		{"Can you check the amounts?", "machine", "automation", "", "", "", "unresolved"},
 		{"Please review my salary offer.", "human", "", "", OwedVerdictAsksUs, ReasonManual, "work"},
-		{"Approved.", "human", "", "Proposal", "", "", "work"},
+		{"Approved.", "human", "", "Proposal", "", "", "unresolved"},
 		{"Dentist at three.", "human", "", "", "", "", "unresolved"},
 		{"", "machine", "marketing", "", "", "", "marketing"},
 	} {
@@ -198,7 +204,7 @@ func TestAbsenceOfVisibleMailDoesNotProveNoise(t *testing.T) {
 	}
 }
 
-func TestMailApprovalNeedsUncutTaskContext(t *testing.T) {
+func TestMailApprovalKeepsTaskCutInEvidenceWithoutGuessingIntent(t *testing.T) {
 	at := time.Date(2026, 1, 4, 0, 0, 0, 0, time.UTC)
 	source := MailSource{
 		Activity: "message", Seat: "reader", At: at, SourceRevision: "one", OwnerRevision: "one", ParticipantRevision: "one", BodyState: mailComplete, DocumentState: mailNoFiles, Origin: OriginHuman, Body: "Approved",
@@ -215,7 +221,7 @@ func TestMailApprovalNeedsUncutTaskContext(t *testing.T) {
 			t.Fatalf("task projection: cut %t count %d error %v", e.ContextCut, len(e.Tasks), err)
 		}
 		d := (MailSnapshot{Evidence: e}).LocalAssessment(at)
-		if (d.Work == mailWork) == cut {
+		if d.Work != mailUnresolved {
 			t.Fatalf("cut %t classified as %s", cut, d.Work)
 		}
 		return e.Digest
@@ -251,7 +257,7 @@ func TestBusinessCorrespondenceDoesNotEstablishAnObligation(t *testing.T) {
 			t.Fatalf("wanted %s without an assignment, got %+v", want, got)
 		}
 	}
-	check(e, mailWork)
+	check(e, mailUnresolved)
 	for _, change := range []func(*MailEvidence){
 		func(m *MailEvidence) { m.Role.Role = "copy" },
 		func(m *MailEvidence) { m.Origin = mailUnknown },
@@ -269,5 +275,34 @@ func TestBusinessCorrespondenceDoesNotEstablishAnObligation(t *testing.T) {
 	e.Subject, e.Authored, e.DocumentState = "Báo giá", "Xin chào", "unread"
 	check(e, mailUnresolved)
 	e.businessFile = true
+	check(e, mailUnresolved)
+	e.Role.Role, e.Delivery.Original, e.Delivery.Sent = mailAuthor, true, true
+	e.Subject = "Re: " + e.Subject
 	check(e, mailWork)
+}
+
+// Captured mail keeps its From/To preamble and the sender's blank lines; the
+// owner models must still see the history quoted below the reply.
+func TestCapturedMailKeepsTheHistoryQuotedBelowTheReply(t *testing.T) {
+	history := "On Mon, 5 Jan 2026, Ada wrote:\n> Could you send the offer by Friday?"
+	two := "Thanks!\nSee you soon."
+	for name, c := range map[string]struct{ body, authored, quoted string }{
+		"bare reply":           {"Thanks!\n\n" + history, "Thanks!", history},
+		"capture preamble":     {"From: ada@acre.test\nTo: rep@ourco.test\n\nThanks!\n\n" + history, "Thanks!", history},
+		"two paragraphs":       {"Thanks!\n\nSee you soon.\n\n" + history, two, history},
+		"preamble, CRLF lines": {"From: ada@acre.test\nTo: rep@ourco.test\n\nThanks!\r\n\r\nSee you soon.\r\n\r\n" + strings.ReplaceAll(history, "\n", "\r\n"), two, history},
+		"lone CR lines":        {"Thanks!\r\r" + strings.ReplaceAll(history, "\n", "\r"), "Thanks!", history},
+		"indented quote":       {"Thanks!\n  > Could you send the offer by Friday?", "Thanks!", "> Could you send the offer by Friday?"},
+	} {
+		e, err := ProjectMail(MailSource{
+			Seat: "one", Activity: "a", At: time.Date(2026, 1, 6, 0, 0, 0, 0, time.UTC), SourceRevision: "1", ParticipantRevision: "1", OwnerRevision: "1",
+			BodyState: "complete", DocumentState: "none", Origin: "human", Subject: "Re: Offer", Body: c.body,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e.Authored != c.authored || e.Quoted != c.quoted {
+			t.Errorf("%s: authored %q, quoted %q", name, e.Authored, e.Quoted)
+		}
+	}
 }

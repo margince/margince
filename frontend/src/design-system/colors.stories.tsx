@@ -167,7 +167,7 @@ const AI_TOKENS: readonly Entry[] = [
   {
     token: "--ai",
     usage:
-      "The one hue that means a machine did this: the ✦ of the agent's verb, and its label and marks.",
+      "The one hue that means a machine did this: the mark on the agent's verb, and its label and marks.",
   },
   { token: "--aiLight", usage: "The agent's tinted row." },
   {

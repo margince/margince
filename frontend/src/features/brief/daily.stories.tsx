@@ -10,6 +10,7 @@ import {
   dailyQuiet,
   dailyUnreviewed,
 } from "../../testing/daily.fixtures";
+import { leadRow } from "../../testing/home.fixtures";
 import { meeting } from "../../testing/meetingfixture";
 import {
   installFetchStub,
@@ -78,6 +79,29 @@ export default meta;
 type Story = StoryObj<{ day: HomeDeals }>;
 
 export const FrontPage: Story = {};
+
+export const CachedLeadWithoutArrival: Story = {
+  render: () => {
+    const lead = leadRow("lead-1");
+    Reflect.deleteProperty(lead, "arrived_at");
+    return (
+      <div className="daily">
+        <Kicker
+          rec={{
+            obligation: lead.id,
+            kind: "lead",
+            id: lead.id,
+            action: "act",
+            title: lead.name,
+            more: "",
+            lead,
+            suggestDeal: false,
+          }}
+        />
+      </div>
+    );
+  },
+};
 
 export const FrontPageDark: Story = { globals: { theme: "dark" } };
 

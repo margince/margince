@@ -201,3 +201,10 @@
   text-align: left;
   cursor: pointer;
 }
+
+.lead-list-identity {
+  display: grid;
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+  white-space: normal;
+}

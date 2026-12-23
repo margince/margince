@@ -2,11 +2,14 @@
 // caption behind the name: a queue of hundreds of leads is worked company by
 // company, so the company has to be readable and sortable, and a long name in
 // front of it can no longer push it off the row.
+
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { ArchivedBadge } from "../../components/archivedbadge";
 import type { CreateFieldOption } from "../../components/create.fields";
 import { LeadDealReview } from "../../components/leaddealreview";
+import { LeadArrival } from "../../components/leadinquiry";
+import { hideLeadScore, LeadScoreMark } from "../../components/leadscoremark";
 import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import {
   createdColumn,
@@ -22,62 +25,21 @@ import {
   type ListColumn,
   ListName,
 } from "../../design-system/listtable";
-import { ReadOnlyValue } from "../../design-system/readonlyvalue";
 import { StatusBadge } from "../../design-system/statusbadge";
 import { leadStatusLabel } from "../../format/leadstatus";
 import type { useLocale, useT } from "../../i18n";
-import {
-  leadAssessment,
-  unconfirmedReplyScore,
-} from "../../lib/leadassessment";
+import { leadAssessment } from "../../lib/leadassessment";
 import { leadIdentityName } from "../../lib/leadname";
 import { type LeadOrigin, originLabelFor } from "../../lib/leadorigins";
 import { LeadCompanyName } from "./leadcompany";
 import { LeadPartnerName } from "./leadpartner";
-import { LeadScore, scoreFactorLabel } from "./leadpresentation";
+
 import { leadSignal } from "./leadsignal";
 import { archivedMark } from "./leadstanding";
-import { isEngagementFactor, isFitFactor } from "./leadstandingparts";
 
 type Lead = components["schemas"]["Lead"];
 type Translate = ReturnType<typeof useT>;
 type Locale = ReturnType<typeof useLocale>["locale"];
-
-function scoreDimension(lead: Lead, t: Translate) {
-  const factor = lead.score_reason;
-  if (!factor || lead.score_override_reason) return undefined;
-  if (isFitFactor(factor)) return t("lead.dims.fit");
-  if (isEngagementFactor(factor)) return t("lead.dims.engagement");
-  return undefined;
-}
-
-// A lead with no factor on record reads 0, as does one whose factors net to
-// nothing. Only the second names a main factor, so only its 0 is a score.
-function scoreUnfounded(lead: Lead): boolean {
-  if (lead.score_override_reason) return false;
-  return (
-    Boolean(unconfirmedReplyScore(lead)) ||
-    (lead.score === 0 && !lead.score_reason)
-  );
-}
-
-// The score alone on its line; what it rests on is the tip on hover.
-function leadScore(lead: Lead, t: Translate) {
-  const reason =
-    lead.score_override_reason ||
-    (lead.score_reason
-      ? scoreFactorLabel(lead.score_reason, t)
-      : t("lead.scoreNoSignals"));
-  const dimension = scoreDimension(lead, t);
-  return (
-    <ReadOnlyValue
-      reason={dimension ? `${dimension} · ${reason}` : reason}
-      tabStop={false}
-    >
-      <LeadScore score={lead.score} />
-    </ReadOnlyValue>
-  );
-}
 
 // A closed lead is no longer worked, so no assessment stands beside it.
 function assessmentOf(lead: Lead, t: Translate) {
@@ -119,14 +81,17 @@ export function leadColumns(
       cell: (lead: Lead) => {
         const mark = archivedMark(lead);
         return (
-          <ListName
-            kind="lead"
-            identity={lead.id}
-            name={leadIdentityName(lead)}
-            unnamed={t("lead.unnamed")}
-          >
-            {mark && <ArchivedBadge label={t(mark)} />}
-          </ListName>
+          <span className="lead-list-identity">
+            <ListName
+              kind="lead"
+              identity={lead.id}
+              name={leadIdentityName(lead)}
+              unnamed={t("lead.unnamed")}
+            >
+              {mark && <ArchivedBadge label={t(mark)} />}
+            </ListName>
+            <LeadArrival lead={lead} />
+          </span>
         );
       },
       // `full_name` is in the server's lead sort vocabulary, so the header is
@@ -164,9 +129,9 @@ export function leadColumns(
     {
       key: "score",
       header: t("lead.potential"),
-      cell: (lead: Lead) => (scoreUnfounded(lead) ? null : leadScore(lead, t)),
+      cell: (lead: Lead) =>
+        hideLeadScore(lead) ? null : <LeadScoreMark lead={lead} />,
       sort: "score",
-      // An unfounded score shows no figure, yet the server still orders by it.
       sortValue: (lead: Lead) => lead.score,
       numeric: true,
       holds: "score",

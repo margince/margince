@@ -4,7 +4,7 @@
 import { AppLink } from "../../design-system/applink";
 import { activityDay } from "../../format/activitywhen";
 import { formatDateAbbrev } from "../../format/format.dates";
-import { useLocale } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { recordRoute } from "../../lib/entity";
 import { dealHref } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
@@ -13,7 +13,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import type { Recommendation } from "./daily.model";
 import { conciseDealName } from "./daily.pipeline";
-import { type HomeLeadRow, leadHref } from "./homeleadrow";
+import { type HomeLeadRow, leadHref, leadSourceText } from "./homeleadrow";
 
 type WorklistItem = HomeDeals["other_work"][number];
 
@@ -83,7 +83,15 @@ function DealKicker({ deal }: Readonly<{ deal: HomeDealRow }>) {
   );
 }
 
+/** The lead, its company, where it came from and the day it arrived. */
 function LeadKicker({ lead }: Readonly<{ lead: HomeLeadRow }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const arrived =
+    lead.arrived_at && Number.isFinite(Date.parse(lead.arrived_at))
+      ? activityDay(lead.arrived_at, "instant", locale, zone, formatDateAbbrev)
+      : undefined;
   return (
     <p className="daily-kicker">
       <AppLink href={leadHref(lead)}>{lead.name}</AppLink>
@@ -93,6 +101,18 @@ function LeadKicker({ lead }: Readonly<{ lead: HomeLeadRow }>) {
             /
           </span>
           <span>{lead.company}</span>
+        </>
+      )}
+      <span className="daily-kicker-rule" aria-hidden="true">
+        /
+      </span>
+      <span>{leadSourceText(lead, t)}</span>
+      {arrived && (
+        <>
+          <span className="daily-kicker-rule" aria-hidden="true">
+            /
+          </span>
+          <span className="t-num">{arrived}</span>
         </>
       )}
     </p>

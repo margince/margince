@@ -3,6 +3,8 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { ifMatch, requireVersion } from "../../api/version";
 import { LeadDealReview } from "../../components/leaddealreview";
+import { LeadArrival } from "../../components/leadinquiry";
+import { LeadScoreMark } from "../../components/leadscoremark";
 import type { ListQuery } from "../../components/listquery";
 import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -16,11 +18,7 @@ import { StatusBadge } from "../../design-system/statusbadge";
 import { formatNumber } from "../../format/format";
 import { isOpenStatus } from "../../format/leadstatus";
 import { translatePlural, useLocale, useT } from "../../i18n";
-import {
-  allowsReplyClock,
-  leadAssessment,
-  unconfirmedReplyScore,
-} from "../../lib/leadassessment";
+import { allowsReplyClock, leadAssessment } from "../../lib/leadassessment";
 import { leadWriteKeys } from "../../lib/leadkeys";
 import { leadIdentityName } from "../../lib/leadname";
 import { originLabelFor, useLeadOrigins } from "../../lib/leadorigins";
@@ -37,17 +35,6 @@ import { openTaskCountLabel } from "./leadopentasks";
 import type { Lead } from "./leadpresentation";
 import { DisqualifyDialog } from "./leads.disqualify";
 import { QualifyDialog } from "./leads.qualify";
-
-/**
- * A lead's score as a neutral figure, the same in a row and on a card. A tone
- * by threshold read as a verdict the score does not give; amber stays for the
- * SLA, which asks the rep to act.
- */
-export function LeadScore({ score }: Readonly<{ score: number }>) {
-  const { locale } = useLocale();
-  return <Badge job="count">{formatNumber(score, locale)}</Badge>;
-}
-
 export function SlaBadge({ state }: Readonly<{ state: Lead["sla_state"] }>) {
   const t = useT();
   if (state === "breached") {
@@ -153,13 +140,9 @@ function LeadCard({
           </span>
         </span>
       )}
+      <LeadArrival lead={lead} />
       <span className="deal-flags">
-        {(!unconfirmedReplyScore(lead) || lead.score_override_reason) && (
-          <span>
-            <span className="sr-only">{t("lead.score")} </span>
-            <LeadScore score={lead.score} />
-          </span>
-        )}
+        <LeadScoreMark lead={lead} />
         {assessment && (
           <StatusBadge
             kind={assessment.tone === "danger" ? "failure" : "neutral"}

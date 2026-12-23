@@ -208,7 +208,7 @@ paths:
       description: |-
         Requires data_task:read and each record's content permissions. This operation changes no work.
         Classification review uses the ordinary model check and holds its proposed results for fifteen minutes.
-        Classification pages contain at most 25 records; suggestion and proposal pages contain at most 200.
+        Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ. Suggestion and proposal pages contain at most 200.
         Other pages accept up to 1000 records, but activation also limits the encoded selection to 256 KiB.
         The application reviews 25 records per page.
 
@@ -226,7 +226,15 @@ paths:
               properties:
                 limit: {type: integer, minimum: 1, maximum: 1000}
                 after: {type: string, format: uuid}
-                source: {type: string, enum: [task, approval, suggestion, verdict, settlement], default: task}
+                source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement], default: task}
+                activity_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 25
+                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
+                  items: {type: string, format: uuid}
+                occurred_from: {type: string, format: date-time, description: Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.}
+                occurred_to: {type: string, format: date-time, description: Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.}
       responses:
         '200':
           description: Exact reviewed identities, dispositions and rule version. Use the last identity to read the next page.
@@ -9178,7 +9186,13 @@ paths:
       summary: List leads (their OWN list, distinct from contacts; cursor-paginated).
       description: |-
         Leads are segregated by construction: they never appear in /contacts.
-        Without an explicit `sort`, unanswered inquiries lead even without an SLA.
+        Without an explicit `sort`, the inbound view orders by latest visible inquiry
+        descending, using creation time when there is no inquiry. For the current
+        owner's list, the personal Home and Worklist order applies before pagination.
+        If that order changes between pages, restart without a cursor on a
+        malformed_cursor field error to avoid missing or repeating leads.
+        Dormant imports follow open work and conversation history. Other views
+        put unanswered inquiries first even without an SLA.
         A response target puts breached inquiries first, then those at risk.
         Score descending and oldest first break ties within each band.
         Explicit sort values retain their documented field ordering.
@@ -25331,10 +25345,45 @@ paths:
 
         Runs at once.
       responses:
+        '200':
+          description: 'Settled. The body names this press, so it can be undone.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NoticesMarkedRead'}
         '204':
-          description: 'Settled. Clearing an already-clear center is the same success: the goal state holds.'
+          description: 'The center was already clear, so nothing was settled and there is nothing to undo.'
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+  /notices/read-all/{id}/undo:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+        description: The `id` that `POST /notices/read-all` answered with.
+    post:
+      tags: [Notices]
+      operationId: undoMarkAllNoticesRead
+      security: [{bearerAuth: []}]
+      summary: Make unread again the notices that one mark-all-read settled.
+      description: |-
+        Makes unread exactly what that press settled, including notices the badge does not
+        count. A notice read before the press, or settled again after an earlier undo, stays read.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
+      responses:
+        '204':
+          description: 'Undone, or already undone.'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404':
+          description: No such press by the acting contact (another contact's press reads as not-found).
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '422': {$ref: '#/components/responses/ValidationError'}
   /brief/items/{itemId}/dismiss:
     parameters:
       - name: itemId
@@ -29150,17 +29199,17 @@ components:
     CaptureTraceFiling:
       type: [object, 'null']
       description: >-
-        Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later.
+        Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. For a chat message the decision is how its sender is filed: `renamed`, `link_only` or `held`.
       required: [actor, result]
       properties:
         actor: {type: string}
         hook:
           type: [string, 'null']
-          enum: [parties, deal, null]
+          enum: [parties, deal, counterparty, null]
           description: 'Which hook point, for an extension actor. Absent for `core`.'
         result:
           type: string
-          enum: [linked, none, ambiguous, parties_changed, failed, ignored, moved, retracted]
+          enum: [linked, none, ambiguous, parties_changed, failed, ignored, moved, retracted, renamed, link_only, held]
         reason:
           type: [string, 'null']
           description: >-
@@ -29400,6 +29449,20 @@ components:
           $ref: '#/components/schemas/AiEmbeddingsBinding'
         decisions:
           $ref: '#/components/schemas/AiDecisionsBinding'
+        premium_decisions:
+          $ref: '#/components/schemas/AiDecisionsBinding'
+          description: |-
+            The Premium decision model, asked by the tasks `task_decisions` (or the task contract)
+            puts on the Premium tier. Absent, those tasks go to their ladders. Each decision model
+            answers only its own tasks, never in place of the other.
+        task_decisions:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [default, premium]
+          description: |-
+            A task name to the decision tier that answers it. Only a task that declares a decision
+            form may be named. A task left out keeps the tier its contract declares.
         task_ladders:
           type: object
           additionalProperties:
@@ -32107,8 +32170,12 @@ components:
         decision_first: {type: boolean, description: 'The configured decision lane answers this feature before its LLM ladder. A bound lane needs no certification record; each site validates the answer against its own floor.'}
         decision_skip_reason:
           type: string
-          enum: [unbound]
-          description: 'Why a feature that declares a decision form is not answered by the decision lane; absent when it is, and for a feature with no decision form.'
+          enum: [unbound, split_mail_hosts, mail_outside_eu]
+          description: 'Why a feature that declares a decision form is not answered by its decision model; absent when it is, and for a feature with no decision form. unbound: no model sits on its decision tier. split_mail_hosts and mail_outside_eu are mail assessment''s: no tier of its ladder answers at its decision model''s host, or eu_hosted meets a decision vendor with no EU region.'
+        decision_tier:
+          type: string
+          enum: [default, premium]
+          description: 'The decision tier that answers this feature; present on every feature that declares a decision form.'
         decision_candidate:
           $ref: '#/components/schemas/AiRouteCandidate'
         decides: {type: boolean, description: 'The task declares a decision form, so a decision model may answer it first and its decision timeout applies.'}
@@ -32224,7 +32291,7 @@ components:
       properties:
         lane:
           type: string
-          description: 'The lane the binding sits on, named as the router names it: a tier name, `embed` or `decide`.'
+          description: 'The lane the binding sits on, named as the router names it: a tier name, `embed`, `decide` or `decide_premium`.'
         provider: {type: string}
         model: {type: string}
         key_env:
@@ -33459,6 +33526,22 @@ components:
           allOf: [{$ref: '#/components/schemas/ApprovalSummaryParts'}]
           description: >-
             On an approval notice, its subject taken apart into the sentence and the field values, so a client can show the values as a list. Absent on any other notice, and on one written before the parts were kept.
+    NoticesMarkedRead:
+      type: object
+      description: One mark-all-read that settled something.
+      required: [id, marked_read_count]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: This press. Send it to `POST /notices/read-all/{id}/undo` to undo it.
+        marked_read_count:
+          type: integer
+          minimum: 0
+          description: |-
+            How many of the settled notices `unread_count` was counting. The press also settles
+            notices the badge does not count, and the undo brings those back too, so this can be
+            smaller than what moved. It is 0 when only such notices were settled.
     NotificationPage:
       type: object
       description: One window of the calling contact's notification center.
@@ -45994,6 +46077,10 @@ components:
             never uploaded here. Each is snapshotted at staging so
             archiving or superseding one later cannot rewrite what the timeline says a
             sent message carried.
+    LeadEngagement:
+      type: string
+      enum: [commercial, networking, rejection, colleague, irrelevant, uncertain]
+      description: The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
     LeadIntent:
       type: string
       enum: [buyer, vendor, recruitment, spam, prospect, non_sales, unclear]
@@ -46007,6 +46094,10 @@ components:
       description: A thin, segregated prospect. Mirrors the `lead` table.
       required: [id, status, score, source, captured_by, created_at, updated_at]
       properties:
+        last_inbound_precision: {$ref: '#/components/schemas/OccurredPrecision', readOnly: true}
+        last_inbound_id: {type: string, format: uuid, readOnly: true, description: Activity to open for the latest visible inquiry.}
+        last_inbound_at: {type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions.}
+        lead_engagement: {$ref: '#/components/schemas/LeadEngagement', readOnly: true}
         lead_intent: {$ref: '#/components/schemas/LeadIntent', readOnly: true}
         suggest_deal: {type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.'}
         assessment_status: {$ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true}
@@ -46095,6 +46186,7 @@ components:
         next_task_due_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'Due time of the earliest open task linked to this lead; undated tasks follow dated ones.'}
         next_task_due_has_time: {type: boolean, readOnly: true, description: 'True when next_task_due_at names a time of day; false when the next task is due on a date with no time.'}
         next_task_due_intent: {allOf: [{$ref: '#/components/schemas/IntentTime'}], readOnly: true, description: 'The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader.'}
+        score_hidden: {type: boolean, readOnly: true, description: 'When true, omit the score and its explanation from the screen.'}
         score_reason: {type: [string, 'null'], readOnly: true, description: 'The highest-impact factor in the retained current score explanation, for a compact queue reason.'}
         source: {type: string, description: 'The channel this lead arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older lead can show another value until the background correction reaches it. It never scores; use `origin` for where the lead came from.'}
         web_form_name: {type: [string, 'null'], readOnly: true, description: 'The current name of the website form this lead came through; null for every other lead, and for one whose form was deleted.'}
@@ -46103,7 +46195,7 @@ components:
           type: string
           enum: [inbound, outbound, unclassified]
           readOnly: true
-          description: How the lead started. Separate from whether it needs a reply today.
+          description: How the lead started. Import alone leaves the direction unclassified. Separate from whether it needs a reply today.
         reply_due:
           type: boolean
           readOnly: true
@@ -46942,11 +47034,12 @@ components:
         factor:
           type: string
           description: |-
-            The named factor: a fit term (`decision_maker_title`, `high_intent_source`,
+            The named factor: a fit term (`decision_maker_title`, `department_lead_title`,
+            `manager_title`, `high_intent_source`,
             `low_intent_source`), a behavioral kind (`reply`, `meeting_held`,
             `meeting_booked`), or a human-provided one (`manual:<factor>`).
         points: {type: number, description: 'Contribution after decay. May be negative (low_intent_source).'}
-        base_points: {type: [number, 'null'], description: 'The undecayed base for a behavioral factor, so a client can render `raw · 2^(−days/14)`. Null for a fit or manual factor, which do not decay.'}
+        base_points: {type: [number, 'null'], description: 'Original points for a historical time-weighted activity. Current readiness uses the strongest milestone once, regardless of age.'}
         source_activity_ids:
           type: array
           items: {type: string, format: uuid}
@@ -46990,14 +47083,14 @@ components:
         page: {$ref: '#/components/schemas/PageInfo'}
     LeadManualSignalFactor:
       type: string
-      enum: [web_traffic, employees, budget_hint]
-      description: The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+      enum: [web_traffic, employees, budget_hint, buyer_evidence]
+      description: The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
     LeadSignalBand:
       type: object
       required: [id, points, min, max, company_size_bands]
       properties:
         id: {type: string}
-        points: {type: integer, description: 'What the band adds to the score. May be negative.'}
+        points: {type: integer, description: 'Base points before readiness limits. May be negative.'}
         min: {type: [integer, 'null'], description: 'Inclusive lower bound, null when the band has no numeric range.'}
         max: {type: [integer, 'null'], description: 'Inclusive upper bound, null when open-ended or without a numeric range.'}
         company_size_bands:
@@ -53089,9 +53182,11 @@ components:
       required: [id, version, action, reason]
       properties:
         id: {type: string, format: uuid}
-        source: {type: string, enum: [task, approval, suggestion, verdict, settlement]}
+        source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement]}
         before_verdict: {type: string, enum: [asks_us, informs_us]}
+        before_reply: {type: string, description: The reply result stored before review. Set only for source `reply`.}
         after_verdict: {type: string, enum: [asks_us, informs_us]}
+        after_reply: {type: string, description: The reply result the review would store. Set only for source `reply`.}
         snapshot: {type: string, minLength: 64, maxLength: 64}
         version: {type: integer, format: int64}
         action:
@@ -59050,7 +59145,8 @@ components:
           minimum: 0
           description: |-
             Changes an agent, a connector or the system made that a member of the team undid
-            inside the week.
+            inside the week. Taking back an agent's mark-all-read of a member's own notices is not
+            counted.
     TeamWeeklyCoverage:
       type: object
       additionalProperties: false

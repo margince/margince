@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 253242,
+    "tool_catalog_bytes": 253389,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64715,
+    "approx_wire_tokens_total": 64751,
     "largest_tool_bytes": 16603,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52807,
-      "input_schema_bytes": 155203,
+      "input_schema_bytes": 155350,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 208010
+      "description_plus_input_schema_bytes": 208157
     }
   },
   "tools": {
@@ -713,7 +713,7 @@
         "inputSchema": {
           "properties": {
             "action": {
-              "description": "read_workspace topic actions lists each action's body\naccept_applied_change: Deprecated: Accept a recorded automatic deal change\naccept_deal_suggestion: Open the suggested deal or link the evidence to an existing deal\naccept_tag_suggestion: Apply the suggested tag, as the caller\nacknowledge_company_view: Record that the user has now seen this company (the baseline `since_last_visit` counts from)\nacknowledge_contact_view: Record that the user has now seen this contact (the baseline `since_last_visit` counts from)\nacknowledge_failed_approval: Say you have seen that an approved change did not run, so it leaves your Worklist\nadd_commitment: Write one thing onto this week's plan\nanswer_teammate: Answer a teammate's request for help\narchive_signal: Archive (soft-delete) a signal\nask_for_help: Say what you need from your lead on one commitment\nbrief_item_done: Mark a brief item acted: the deal drops from the next run until it materially changes\ncreate_signal: Record a signal (a derived observation, or a raw inbound/web item awaiting resolution)\ndismiss_brief_item: Dismiss a brief item: it does not reappear unless a new linked activity arrives after the mark\ndismiss_company_suggestion: Dismiss one next-step suggestion for the calling human\ndismiss_contact_moment: Hide this moment for me until its evidence changes\ndismiss_deal_move: Set the deal card's move aside for me until it changes\ndismiss_deal_suggestion: Record that the suggestion is not a deal, for the whole company\ndismiss_nudge: Set a lapsed contact aside, so the Worklist stops raising them for a while\ndismiss_nudges: Set several lapsed contacts aside at once (the Worklist's \"Dismiss all\")\ndismiss_tag_suggestion: Record that the evidence does not earn the tag, for the whole company\nedit_commitment: Correct what a commitment says, when it is due, or what it is about\nmark_all_notices_read: Settle the acting contact's whole notification center in one act\nmark_notice_read: Settle a notice: its recipient has seen it, and it leaves the Worklist's notices lane\nmark_rows_done: Take rows off your own Worklist, because there is nothing more to do there\npin_row: Put a row at the top of your own day, above what the ranking chose\nreopen_rows: Put rows back on your own Worklist (the undo behind Done)\nrequest_deal_manager: Ask the team's manager to look at this deal\nresolve_signal: Run the signal→company resolver over the signal's raw_ref (inspectable match, never silently confident)\nrestore_company_suggestion: Show a dismissed suggestion or moment again, the undo behind \"Not now\"\nrestore_contact_moment: Show a dismissed moment again, the undo behind \"Not now\"\nrestore_deal_move: Put a set-aside move back on the deal card, the undo behind \"Not now\"\nrestore_nudge: Put a set-aside contact back on the lane (the undo behind the dismiss verb)\nset_commitment_state: Mark one commitment done, reopen it, or drop it\nset_weekly_plan: Say what could go wrong this week, and what room there is for it\nsnooze_brief_item: Snooze a brief item: hidden until `snoozed_until` passes, then it re-surfaces as actionable\nstart_weekly_plan: Open a plan for this week\nunpin_row: Let the ranking have the row back (the undo behind the pin)\nunsnooze_brief_item: Take back a snooze: the item returns to the queue immediately\nupdate_signal: Triage a signal (acknowledge / resolve / dismiss, severity)\nvisit_list: Record that the signed-in user has opened this list (the mark `since_last_visit` counts from)",
+              "description": "read_workspace topic actions lists each action's body\naccept_applied_change: Deprecated: Accept a recorded automatic deal change\naccept_deal_suggestion: Open the suggested deal or link the evidence to an existing deal\naccept_tag_suggestion: Apply the suggested tag, as the caller\nacknowledge_company_view: Record that the user has now seen this company (the baseline `since_last_visit` counts from)\nacknowledge_contact_view: Record that the user has now seen this contact (the baseline `since_last_visit` counts from)\nacknowledge_failed_approval: Say you have seen that an approved change did not run, so it leaves your Worklist\nadd_commitment: Write one thing onto this week's plan\nanswer_teammate: Answer a teammate's request for help\narchive_signal: Archive (soft-delete) a signal\nask_for_help: Say what you need from your lead on one commitment\nbrief_item_done: Mark a brief item acted: the deal drops from the next run until it materially changes\ncreate_signal: Record a signal (a derived observation, or a raw inbound/web item awaiting resolution)\ndismiss_brief_item: Dismiss a brief item: it does not reappear unless a new linked activity arrives after the mark\ndismiss_company_suggestion: Dismiss one next-step suggestion for the calling human\ndismiss_contact_moment: Hide this moment for me until its evidence changes\ndismiss_deal_move: Set the deal card's move aside for me until it changes\ndismiss_deal_suggestion: Record that the suggestion is not a deal, for the whole company\ndismiss_nudge: Set a lapsed contact aside, so the Worklist stops raising them for a while\ndismiss_nudges: Set several lapsed contacts aside at once (the Worklist's \"Dismiss all\")\ndismiss_tag_suggestion: Record that the evidence does not earn the tag, for the whole company\nedit_commitment: Correct what a commitment says, when it is due, or what it is about\nmark_all_notices_read: Settle the acting contact's whole notification center in one act\nmark_notice_read: Settle a notice: its recipient has seen it, and it leaves the Worklist's notices lane\nmark_rows_done: Take rows off your own Worklist, because there is nothing more to do there\npin_row: Put a row at the top of your own day, above what the ranking chose\nreopen_rows: Put rows back on your own Worklist (the undo behind Done)\nrequest_deal_manager: Ask the team's manager to look at this deal\nresolve_signal: Run the signal→company resolver over the signal's raw_ref (inspectable match, never silently confident)\nrestore_company_suggestion: Show a dismissed suggestion or moment again, the undo behind \"Not now\"\nrestore_contact_moment: Show a dismissed moment again, the undo behind \"Not now\"\nrestore_deal_move: Put a set-aside move back on the deal card, the undo behind \"Not now\"\nrestore_nudge: Put a set-aside contact back on the lane (the undo behind the dismiss verb)\nset_commitment_state: Mark one commitment done, reopen it, or drop it\nset_weekly_plan: Say what could go wrong this week, and what room there is for it\nsnooze_brief_item: Snooze a brief item: hidden until `snoozed_until` passes, then it re-surfaces as actionable\nstart_weekly_plan: Open a plan for this week\nundo_mark_all_notices_read: Make unread again the notices that one mark-all-read settled\nunpin_row: Let the ranking have the row back (the undo behind the pin)\nunsnooze_brief_item: Take back a snooze: the item returns to the queue immediately\nupdate_signal: Triage a signal (acknowledge / resolve / dismiss, severity)\nvisit_list: Record that the signed-in user has opened this list (the mark `since_last_visit` counts from)",
               "enum": [
                 "accept_applied_change",
                 "accept_deal_suggestion",
@@ -751,6 +751,7 @@
                 "set_weekly_plan",
                 "snooze_brief_item",
                 "start_weekly_plan",
+                "undo_mark_all_notices_read",
                 "unpin_row",
                 "unsnooze_brief_item",
                 "update_signal",
@@ -759,7 +760,7 @@
               "type": "string"
             },
             "id": {
-              "description": "accept_applied_change, accept_deal_suggestion, accept_tag_suggestion, acknowledge_company_view, acknowledge_contact_view, acknowledge_failed_approval, answer_teammate, archive_signal, ask_for_help, dismiss_company_suggestion, dismiss_contact_moment, dismiss_deal_move, dismiss_deal_suggestion, dismiss_nudge, dismiss_tag_suggestion, edit_commitment, mark_notice_read, request_deal_manager, resolve_signal, restore_company_suggestion, restore_contact_moment, restore_deal_move, restore_nudge, set_commitment_state, update_signal, visit_list only",
+              "description": "accept_applied_change, accept_deal_suggestion, accept_tag_suggestion, acknowledge_company_view, acknowledge_contact_view, acknowledge_failed_approval, answer_teammate, archive_signal, ask_for_help, dismiss_company_suggestion, dismiss_contact_moment, dismiss_deal_move, dismiss_deal_suggestion, dismiss_nudge, dismiss_tag_suggestion, edit_commitment, mark_notice_read, request_deal_manager, resolve_signal, restore_company_suggestion, restore_contact_moment, restore_deal_move, restore_nudge, set_commitment_state, undo_mark_all_notices_read, update_signal, visit_list only",
               "type": "string"
             },
             "idempotency_key": {
@@ -13588,6 +13589,14 @@
           "route": "POST /v1/weekly-plans/current"
         },
         {
+          "action": "undo_mark_all_notices_read",
+          "does": "Make unread again the notices that one mark-all-read settled.",
+          "ids": [
+            "id"
+          ],
+          "route": "POST /v1/notices/read-all/{id}/undo"
+        },
+        {
           "action": "unpin_row",
           "does": "Let the ranking have the row back (the undo behind the pin).",
           "query": [
@@ -19432,6 +19441,10 @@
                           "type": "string",
                           "x-extensible-enum": true
                         },
+                        "after_reply": {
+                          "description": "The reply result the review would store. Set only for source `reply`.",
+                          "type": "string"
+                        },
                         "after_verdict": {
                           "enum": [
                             "asks_us",
@@ -19439,6 +19452,10 @@
                           ],
                           "type": "string",
                           "x-extensible-enum": true
+                        },
+                        "before_reply": {
+                          "description": "The reply result stored before review. Set only for source `reply`.",
+                          "type": "string"
                         },
                         "before_verdict": {
                           "enum": [
@@ -19467,6 +19484,7 @@
                             "approval",
                             "suggestion",
                             "verdict",
+                            "reply",
                             "settlement"
                           ],
                           "type": "string",
@@ -23125,11 +23143,12 @@
                 "type": "number"
               },
               "factor": {
-                "description": "The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.",
+                "description": "The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.",
                 "enum": [
                   "web_traffic",
                   "employees",
-                  "budget_hint"
+                  "budget_hint",
+                  "buyer_evidence"
                 ],
                 "type": "string",
                 "x-extensible-enum": true
@@ -24298,6 +24317,30 @@
                 },
                 "type": "array"
               },
+              "premium_decisions": {
+                "additionalProperties": false,
+                "description": "The Premium decision model, asked by the tasks `task_decisions` (or the task contract) puts on the Premium tier. Absent, those tasks go to their ladders. Each decision model answers only its own tasks, never in place of the other.",
+                "properties": {
+                  "base_url": {
+                    "deprecated": true,
+                    "description": "The decision provider's endpoint as resolved from `providers` (the FULL URL, posted to as written; jev defaults to https://api.typesafe.ai/v1/systemone). On write it is accepted only when empty or equal to the provider's; a different one is a 422 `moved_to_provider`.",
+                    "type": "string"
+                  },
+                  "model": {
+                    "description": "The decision model id, e.g. jev-1.13.0 on jev, typesafe/jev-1.13 on OpenRouter, or gemini-decision-1 on gemini_decision.",
+                    "type": "string"
+                  },
+                  "provider": {
+                    "description": "jev (TypeSafe's own API, keyed by TYPESAFE_API_KEY) | jev_compatible (any server on the Jev wire: a broker such as OpenRouter, or a self-hosted server; JEV_COMPATIBLE_API_KEY is sent when held and never required) | gemini_decision (Google's Decisions API on the Gemini Developer API, keyed by the gemini provider's GEMINI_API_KEY; no EU hosting).",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "provider",
+                  "model"
+                ],
+                "type": "object"
+              },
               "profile": {
                 "description": "The location ladder (§4). `sovereign` means zero egress by construction: a cloud provider on any tier is refused, and so is a local provider pointed at another host. `cloud_frontier` refuses no binding on residency grounds. `eu_hosted` refuses an `azure_openai` binding whose Azure region is outside the EU; the United Kingdom, Norway and Switzerland count as outside it. Elsewhere, where a lane is served is the connection's and the location's to say.",
                 "enum": [
@@ -24368,6 +24411,18 @@
                   "type": "object"
                 },
                 "description": "Provider name to what that provider is configured with, independent of any lane: its host and the broker's upstream pins. Every lane binding a provider reads them from here. A client that omits the field keeps the stored entries; one that sends it owns the map, so an entry it leaves out is removed.",
+                "type": "object"
+              },
+              "task_decisions": {
+                "additionalProperties": {
+                  "enum": [
+                    "default",
+                    "premium"
+                  ],
+                  "type": "string",
+                  "x-extensible-enum": true
+                },
+                "description": "A task name to the decision tier that answers it. Only a task that declares a decision form may be named. A task left out keeps the tier its contract declares.",
                 "type": "object"
               },
               "task_ladders": {
@@ -29579,6 +29634,17 @@
           "body": {
             "additionalProperties": false,
             "properties": {
+              "activity_ids": {
+                "description": "Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.",
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 25,
+                "minItems": 1,
+                "type": "array",
+                "x-names-record": false
+              },
               "after": {
                 "format": "uuid",
                 "type": "string"
@@ -29588,6 +29654,16 @@
                 "minimum": 1,
                 "type": "integer"
               },
+              "occurred_from": {
+                "description": "Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.",
+                "format": "date-time",
+                "type": "string"
+              },
+              "occurred_to": {
+                "description": "Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.",
+                "format": "date-time",
+                "type": "string"
+              },
               "source": {
                 "default": "task",
                 "enum": [
@@ -29595,6 +29671,7 @@
                   "approval",
                   "suggestion",
                   "verdict",
+                  "reply",
                   "settlement"
                 ],
                 "type": "string"

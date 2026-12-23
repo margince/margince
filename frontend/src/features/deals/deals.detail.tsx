@@ -42,6 +42,7 @@ import { useDealCoverage } from "../../lib/usedealcoverage";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
+import { BillingAsk } from "./deal360/billingask";
 import {
   type ClosedDeal,
   CloseReviewOffer,
@@ -155,7 +156,7 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
   // The Focus card reads the whole history, not what the History tab's own
   // filter has narrowed. A "no reply" read off a filtered view would be false.
   const threadQuery = useRecordTimeline("deal", id);
-  const [openEmail, setOpenEmail] = useOpenEmail();
+  const [openEmail, setOpenEmail, emailFocus] = useOpenEmail();
   const offersQuery = useQuery({
     queryKey: ["deal-offers", id],
     queryFn: async () => {
@@ -338,6 +339,7 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
                   refusedReasonId,
                 }),
               })}
+              overviewOpen={shownTab === "overview"}
               tabs={
                 <DealTabs
                   deal={deal}
@@ -420,9 +422,16 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
               <OpenEmailDrawer
                 activityId={openEmail}
                 zone={readerZone}
+                focus={emailFocus}
                 onClose={() => setOpenEmail(null)}
               />
               <ErrorLine error={pipelineQuery.error} />
+              <BillingAsk
+                disabled={[pending, readOnly, pipelineRetired].some(Boolean)}
+                reader={me.data?.user.id}
+                deal={deal}
+                stage={stages.find((s) => s.id === deal.stage_id)}
+              />
               <ErrorLine
                 error={advanceErrorBehind(advance.error, pending !== null)}
               />

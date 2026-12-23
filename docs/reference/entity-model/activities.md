@@ -6,7 +6,7 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## activity
 
-100 columns · primary key `(id)` · referenced by 55 foreign keys
+102 columns · primary key `(id)` · referenced by 55 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -51,6 +51,8 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 | `forwarded_to_self` | `boolean`, default `false` | yes |  |
 | `guests_left_out` | `integer`, default `0` | yes | Meeting only: how many outside guests of a meeting past the party cap are not listed, because a crowded meeting keeps at most 200 by address. |
 | `has_calendar_part` | `boolean`, default `false` | yes |  |
+| `hidden_at` | `timestamp with time zone` |  |  |
+| `hidden_by` | `uuid` |  |  |
 | `host_user_id` | `uuid` |  | Meeting only: the member of this company who held it. |
 | `inbound_sender_authenticated` | `boolean`, default `false` | yes |  |
 | `internal_mail_authorization` | `jsonb` |  |  |
@@ -197,6 +199,7 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 - `idx_activity_declined`: `btree (capture_label_declined_at) WHERE (capture_label_declined_at IS NOT NULL)`
 - `idx_activity_direction_page`: `btree (direction, occurred_at DESC, id DESC) WHERE ((direction IS NOT NULL) AND (archived_at IS NULL))`
 - `idx_activity_held_negative_duration`: `btree (id) WHERE ((duration_seconds < 0) AND (restricted_at IS NOT NULL))`
+- `idx_activity_hidden_thread`: `btree (thread_key) WHERE (hidden_at IS NOT NULL)`
 - `idx_activity_kind`: `btree (kind, occurred_at DESC) WHERE (archived_at IS NULL)`
 - `idx_activity_labeled`: `btree (capture_labeled_at) WHERE (capture_labeled_at IS NOT NULL)`
 - `idx_activity_meeting_host`: `btree (host_user_id, occurred_at) WHERE ((kind = 'meeting') AND (archived_at IS NULL))`
@@ -241,8 +244,8 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 - `copy_activity_domain_evidence`: `AFTER UPDATE FOR EACH ROW WHEN ((new.domain_evidence_version IS DISTINCT FROM old.domain_evidence_version)) EXECUTE FUNCTION copy_activity_domain_evidence()`
 - `deleted_mail_clears_reply_settled`: `AFTER DELETE REFERENCING OLD TABLE AS written_mail FOR EACH STATEMENT EXECUTE FUNCTION written_mail_clears_reply_settled()`
 - `home_day_version_activity`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION home_day_version_activity()`
-- `home_day_version_fence_activity_reach`: `AFTER UPDATE FOR EACH ROW WHEN ((((old.audience IS DISTINCT FROM new.audience) AND (NOT ((old.kind = ANY (ARRAY['email', 'note'])) AND (new.kind = old.kind) AND (old.audience = ANY (ARRAY['workspace', 'participants'])) AND (new.audience = ANY (ARRAY['workspace', 'participants']))))) OR ((old.internal_mail_authorization IS NULL) AND (new.internal_mail_authorization IS NOT NULL)) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL) AND (((new.system_text #>> '{subject,code}'[]) IS DISTINCT FROM 'core.erased') OR (NOT ((old.system_text #>> '{subject,code}'[]) IS DISTINCT FROM 'core.erased')) OR (new.body IS NOT NULL) OR (new.raw IS NOT NULL))) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION home_day_version_everyone()`
-- `home_read_fence_activity_reach`: `AFTER UPDATE FOR EACH ROW WHEN (((old.audience IS DISTINCT FROM new.audience) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION advance_home_read_fence()`
+- `home_day_version_fence_activity_reach`: `AFTER UPDATE FOR EACH ROW WHEN ((((old.audience IS DISTINCT FROM new.audience) AND (NOT ((old.kind = ANY (ARRAY['email', 'note'])) AND (new.kind = old.kind) AND (old.audience = ANY (ARRAY['workspace', 'participants'])) AND (new.audience = ANY (ARRAY['workspace', 'participants']))))) OR ((old.internal_mail_authorization IS NULL) AND (new.internal_mail_authorization IS NOT NULL)) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.hidden_at IS NULL) AND (new.hidden_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL) AND (((new.system_text #>> '{subject,code}'[]) IS DISTINCT FROM 'core.erased') OR (NOT ((old.system_text #>> '{subject,code}'[]) IS DISTINCT FROM 'core.erased')) OR (new.body IS NOT NULL) OR (new.raw IS NOT NULL))) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION home_day_version_everyone()`
+- `home_read_fence_activity_reach`: `AFTER UPDATE FOR EACH ROW WHEN (((old.audience IS DISTINCT FROM new.audience) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.hidden_at IS NULL) AND (new.hidden_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION advance_home_read_fence()`
 - `home_review_mail_audience`: `AFTER UPDATE FOR EACH ROW WHEN (((old.kind = ANY (ARRAY['email', 'note'])) AND (new.kind = old.kind) AND (old.audience = 'workspace') AND (new.audience = 'participants'))) EXECUTE FUNCTION queue_home_review_mail()`
 - `inserted_mail_clears_reply_settled`: `AFTER INSERT REFERENCING NEW TABLE AS written_mail FOR EACH STATEMENT EXECUTE FUNCTION written_mail_clears_reply_settled()`
 - `meeting_intent_insert`: `BEFORE INSERT FOR EACH ROW WHEN ((new.meeting_wall IS NOT NULL)) EXECUTE FUNCTION maintain_intent_times('meeting_wall', 'meeting_zone', 'occurred_at')`
@@ -285,8 +288,8 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 
 **Triggers**
 
-- `home_day_version_fence_audience_member`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()`
-- `home_day_version_fence_audience_member_update`: `AFTER UPDATE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()`
+- `home_day_version_fence_audience_member`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION queue_home_review_membership_loss()`
+- `home_day_version_fence_audience_member_update`: `AFTER UPDATE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION queue_home_review_membership_loss()`
 - `home_read_fence_audience_member`: `AFTER DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"created_by": 20000, "subject_type": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"created_by": 20000, "subject_type": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')`

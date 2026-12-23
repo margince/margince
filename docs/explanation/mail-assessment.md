@@ -14,6 +14,23 @@ keeps the opening and looks for a request, a promise or a question within the sa
 A gap separates passages that were apart in the email. A reminder can quote only a continuous
 passage. Neither a gap nor a link marker can appear in that quote.
 
+## Shared labels and private attention
+
+A first-time sender check decides whether to create records. A thread review decides who can
+read the mail. The shared classifier labels messages the workspace can read, including chat.
+The private assessment asks what one reader needs. A salary negotiation may require a reply
+while staying private. A private verdict can neither open a thread nor create a contact.
+
+The hourly worker tries shared labels first because the label is part of the private evidence
+revision. A failed shared pass still lets the private queue run while the worker has time. The
+job reports errors from both passes. Disabling the shared worker stops both.
+
+A provider can file its own invitation in Sent. Capture records a digest only for a recognized
+calendar copy. Both passes check it against the subject and complete body. On an original
+outbound calendar email eligible for shared labels, an exact match earns the meeting label
+without a model call. The private pass can recognize the notice without sharing a reader's
+decision. Edits, forwards and partial bodies do not qualify.
+
 ## Follow one message
 
 1. Capture records one import per mailbox. For classified mail the revision check keeps an
@@ -43,9 +60,17 @@ passage. Neither a gap nor a link marker can appear in that quote.
    Capture saves files before it links the original. A first link to the same source
    keeps the proof when both rows were created in the same transaction. Removing or
    changing that link invalidates the proof. Existing rows gain no new proof.
+   A colleague may import the message first. When the sender’s own mailbox later
+   confirms the Sent copy, capture keeps the original proof only if the complete
+   text and every attachment match. A shared address alone cannot prove who sent it.
    Subsequent mail can withdraw a suggestion and cannot explain an earlier choice.
-3. An exact file notice from a machine becomes automation. Add “Can you check the amounts?”
-   and the reader sees work. A service can also deliver a real assignment. The
+3. A machine message that matches a complete file share template becomes automation
+   without a model call. The waiting list checks the body again on read. Add “Can you
+   check the amounts?” and the row returns immediately. Only the separate note can support
+   a private suggestion. It needs an exact citation and verified delivery by Google Docs
+   or Drive to one direct recipient. Quoted text, changed originals and extra links fail
+   that check. Unrecognized machine mail with a positive work vote normally goes to review.
+   A service can also deliver a real assignment. The
    [service check](../../backend/internal/modules/activities/mailservicerequest.go)
    requires an authenticated sender, a verified direct recipient and an intact original.
    It matches an explicit assignment or signature request in the service's own wording.
@@ -58,12 +83,19 @@ passage. Neither a gap nor a link marker can appear in that quote.
    is trustworthy or the request is still open at the service. Existing work, settlement,
    later unread workspace mail in the thread or a reader correction takes precedence.
    A matching subject in another thread cannot prove completion. A suggestion creates
-   no task and grants no access.
+   no task and grants no access. An intact, authenticated Gemini notes message to one proven
+   reader normally counts as a notice when its subject names a meeting. The
+   [mail selection rules](../../backend/internal/modules/activities/mailselection.go)
+   count a structured summary with business evidence as work. The generated next steps
+   cannot assign a task. The text stays available for meeting and privacy review. A reader's correction still wins.
    Quoted history cannot create a promise. A direct request from a human sender needs an
    exact authored clause and supporting evidence. The same text in a copy or a conditional offer
    cannot produce a reminder. A forward needs a separate note above the original header.
    An excerpt or unread file can support a positive work decision. Neither can dismiss the
-   message or establish a task. A provider-filed calendar copy needs a matching body digest
+   message or establish a task. A verified direct request can stand on its own when
+   only images remain unread. The complete message must make sense without them.
+   A reference to an image in the subject or body keeps the request open for review.
+   A provider-filed calendar copy needs a matching body digest
    and an unannotated event. For a booking, the management link must match in the invitation
    and the calendar file. Text storage masks the guest token. Calendar review unfolds lines
    before masking them. An extra request in the schedule, guest list or reminder prevents
@@ -146,23 +178,32 @@ WHERE id IN (SELECT id FROM public.capture_import WHERE mail_waiting LIMIT 128);
 
 The [worker](../../backend/internal/compose/ownerassessment.go) checks the reader's access
 and the revision again before each question. The [request](../../backend/internal/compose/ownerprompts.go)
-contains a masked excerpt of the current message. A longer review can see quoted text from
-that same message. Earlier records and task text stay local. Both model calls declare the
+contains a masked excerpt of the current message and at most 640 characters of the masked
+history quoted below it, so the first decision can already see earlier mail. A longer review
+sees all the quoted history the evidence keeps. Earlier records and task text stay local. Both model calls declare the
 activity for the processing restriction check. The router records usage without the payload.
+Each queue attempt has its own correlation ID. It links the calls to the worker result and,
+when a prediction is saved, to the audit entry through the outbox event. A retry gets a new ID.
 
-The [mail route](../../backend/internal/modules/ai/mailbinding.go) uses Gemini Decision 2
-for questions and Gemini Hydrogen for reviews. It leaves the shared decisions lane and
-the models on other tasks alone. Use the `cloud_frontier` profile and a
-[Gemini key](../reference/model-binding.md). Keep the premium rung available to
-`mail_assessment`. A direct Gemini chat tier already selects the provider. To keep
-all shared tiers on other providers, name both `gemini` and `gemini_decision` in
-`providers` in the routing setting. An empty object for each uses the vendor endpoints.
-Set both hosts together if you use a gateway. Saving custom Gemini hosts for
-embeddings and decisions can also create both provider entries. Check the two
-hosts before turning mail on. A key alone cannot select a provider.
+The [mail route](../../backend/internal/modules/ai/mailbinding.go) asks the model on the
+Premium decision tier, or the tier set for `mail_assessment` under **AI tasks**. It writes
+its review on the first tier of the `mail_assessment` ladder that answers at the same
+host, so the private text reaches one vendor. Mail does not fall back to a second tier.
+The ladder is `frontier`, then `premium`, then `cheap_cloud`. So mail reviews on the
+strongest tier at that host, unless a `task_ladders` entry for `mail_assessment` sets
+another order.
+With no model on that decision tier, or no ladder tier at its host, mail assessment does
+not run. The Gemini preset puts `mail_assessment` on `premium` and holds Google's decision
+model as a commented `premium_decisions` line; take the `#` off it to turn mail on.
+
+An upgrade copies the Default decision model onto the Premium tier once, where a stored
+binding has a Default one and no Premium one. So mail then asks that model, and an admin
+may change it under **Model tiers**. A binding read from a config file gets no copy.
+Use a gateway for both models or for neither, and check the two hosts before turning
+mail on. A key alone cannot select a provider.
 
 Check the preview for **Private mail assessment** before enabling the switches.
-It should show the decision model first and Hydrogen as the only review model.
+It should show the decision model first and one review tier at its host.
 A blocked reviewer or a reduced budget stops the worker before the first paid call.
 If Gemini omits the model name on a decision, the [router](../../backend/internal/modules/ai/maildispatch.go)
 uses the configured model and still rejects a different name.
@@ -170,6 +211,13 @@ uses the configured model and still rejects a different name.
 The [selection rules](../../backend/internal/compose/maileval/route.go)
 check work, sensitivity and possible obligations separately. The worker can ask for a
 specific passage before requesting a full review. A missing answer or missing usage cannot support a decision. A disputed direction cannot support an assignment.
+A proposed meeting time change can need a response from each recipient.
+A reviewer can flag that choice for attention. The group question alone cannot
+establish a personal assignment. A request inside a shared file notice needs its
+own evidence. A sensitive payroll reply can still be work on a mailing list.
+An invitation to a project can change access without creating an obligation. The reviewer
+checks for a separate request. It also checks whether a sender who postponed work has
+committed to doing it later.
 No result grants access or writes a task. The budget for a recorded sample does not
 limit spending on future mail. Compare costs on the same messages at the same rates.
 Keep the other tasks and their models fixed. Add every paid `mail_assessment`
@@ -233,14 +281,14 @@ which provider understands a message better.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Independent gold | 3 | 1 | 1 | 0 | 1 | — | — |
 | Margince | 2/3 | 1/1 | 1/1 | 1 | 1/1 | — | Unknown |
-| Decision 2 at 0.75 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006521 |
-| Decision 2 at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006521 |
-| Decision 2 at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 8 | 0.008628 |
-| Jev at 0.75 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006405 |
-| Jev at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006405 |
-| Jev at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 8 | 0.008512 |
+| Decision 2 at 0.75 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 9 | 0.008678 |
+| Decision 2 at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 9 | 0.008678 |
+| Decision 2 at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 10 | 0.010785 |
+| Jev at 0.75 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 9 | 0.008533 |
+| Jev at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 9 | 0.008533 |
+| Jev at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 10 | 0.010640 |
 
-Four decision calls use 500 input tokens each. The remaining calls simulate Hydrogen with
+Five decision calls use 500 input tokens each. The remaining calls simulate Hydrogen with
 1,000 input tokens, 100 cached and 100 output including 30 reasoning tokens. For the incumbent, a commitment or a request counts as work. Other labels supply no
 owner category and count as abstentions. This proxy cannot measure actual inbox ranking.
 The reference
@@ -304,8 +352,10 @@ attempts in `Calls`, including failed requests and retries.
 The [router](../../backend/internal/compose/maileval/route.go) skips unreadable mail.
 Before archiving a readable message, call
 [`WithCurrentText`](../../backend/internal/compose/maileval/ownercues.go) on its local evidence
-with the parsed subject and body. Keep only the returned flags. They distinguish a shared
-file notice from a discussion and can flag a sensitive reply.
+with the parsed subject and body. Keep only the returned flags. They can flag a sensitive
+reply. Delivery evidence identifies lists and verified service notes. A phrase in the
+subject or body cannot prove either. Request and promise cues help select excerpts from
+long messages. The reader's role and a cited clause govern suggestions.
 
 If the first model recorded confidence, include the scores for work, protection and action
 together in the decision vote's `Confidence` field. Omit the field if the scores are missing.

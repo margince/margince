@@ -942,7 +942,7 @@
   transition: border-color var(--dur-state) var(--ease-out);
 }
 @media (hover: hover) {
-  .daily .daily-lead-shell:has(> :hover) {
+  .daily .daily-lead-shell:hover {
     border-color: var(--accent);
   }
   .daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) {
@@ -964,21 +964,11 @@
 .daily-lead-card-top {
   margin-block-end: var(--space-2);
 }
-.daily-lead-score {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
 .daily-lead-state {
   font-weight: var(--fontWeightMedium);
 }
 .daily-lead-card[data-tone="danger"] .daily-lead-state {
   color: var(--dangerText);
-}
-.daily-score {
-  padding: 0 var(--space-1);
-  border-radius: var(--r-xs);
-  background: var(--bgInset);
 }
 .daily-lead-due {
   color: var(--textSecondary);
@@ -1085,8 +1075,14 @@
     flex-wrap: wrap;
     justify-content: center;
   }
+  /* Its own line, so "Review requested" taking the time's place never pulls
+     it up beside the date. */
   .daily-prepared {
-    display: contents;
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  .daily-refresh-error {
+    text-align: center;
   }
   .daily-edition {
     display: none;
@@ -1347,6 +1343,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .daily-deal,
+  .daily .daily-lead-shell,
   .daily-lead-card {
     transition: none;
   }

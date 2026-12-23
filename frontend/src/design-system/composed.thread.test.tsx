@@ -368,6 +368,50 @@ it("shows commitment review counts on a thread without exposing private readings
   expect(screen.queryByText("Commitments to review: 9")).toBeNull();
 });
 
+it("opens the commitments a count names, from the thread and from its message", async () => {
+  const user = userEvent.setup();
+  const opened: string[] = [];
+  render(
+    <GroupedTimelineList
+      zone={browserZone()}
+      groups={[
+        thread([
+          entry({
+            id: "promised",
+            commitmentReviewCount: 1,
+            onOpenCommitments: () => opened.push("promised"),
+          }),
+          entry({ id: "plain" }),
+        ]),
+      ]}
+    />,
+  );
+  const counts = screen.getAllByRole("button", {
+    name: "Commitment to review: 1",
+  });
+  // The conversation's head and the message that holds it back.
+  expect(counts).toHaveLength(2);
+  for (const count of counts) {
+    await user.click(count);
+  }
+  expect(opened).toEqual(["promised", "promised"]);
+});
+
+it("keeps a count a reader cannot open as a label", () => {
+  render(
+    <GroupedTimelineList
+      zone={browserZone()}
+      groups={[thread([entry({ id: "m", commitmentReviewCount: 1 })])]}
+    />,
+  );
+  expect(screen.getAllByText("Commitment to review: 1").length).toBeGreaterThan(
+    0,
+  );
+  expect(
+    screen.queryByRole("button", { name: "Commitment to review: 1" }),
+  ).toBeNull();
+});
+
 describe("the files a thread carried", () => {
   const summary = (
     attachments: number,

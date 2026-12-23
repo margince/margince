@@ -127,6 +127,122 @@ test.describe("the contact's access panel, open", () => {
   }
 });
 
+// On a phone a record's head folds past Overview, so a link to a tab lands on
+// its content. A project has one body, so its head never folds.
+test.describe("a record tab opened from a link on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  const TABS = [
+    { name: "contact", route: "/#/contacts/p-anna/meetings" },
+    { name: "company", route: "/#/companies/o-brandt/contacts" },
+    { name: "deal", route: "/#/deals/d-fleet?tab=contacts" },
+    { name: "lead", route: "/#/leads/l-1/history" },
+  ];
+  for (const { name, route } of TABS) {
+    test(`AC-record-head-phone: a ${name}'s tab starts on the first screen, and the chevron opens the head`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(route);
+      await page.waitForLoadState("networkidle");
+      await expectShellRendered(page);
+      const chevron = page.getByRole("button", {
+        name: de["record.head.details"],
+      });
+      const details = page.locator(".record-aside");
+      await expect(chevron).toHaveAttribute("aria-expanded", "false");
+      await expect(details).toBeHidden();
+      const contentTop = async () =>
+        (await page.locator(".record-split-feed").boundingBox())?.y ??
+        Number.POSITIVE_INFINITY;
+      expect(await contentTop()).toBeLessThan(844 / 2);
+      expect(await pageOverflow(page)).toEqual([]);
+      await settleAnimations(page);
+      await expectNoAaViolations(page, `${route} (390px, head folded)`);
+
+      await chevron.tap();
+      await expect(chevron).toHaveAttribute("aria-expanded", "true");
+      await expect(chevron).toBeFocused();
+      await expect(details).toBeVisible();
+      expect(await pageOverflow(page)).toEqual([]);
+      await settleAnimations(page);
+      await expectNoAaViolations(page, `${route} (390px, head open)`);
+
+      await chevron.tap();
+      await expect(chevron).toHaveAttribute("aria-expanded", "false");
+      await expect(details).toBeHidden();
+    });
+
+    test(`AC-record-head-phone: Back returns a ${name}'s tab to its place under the head left open`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(route);
+      await page.waitForLoadState("networkidle");
+      const chevron = page.getByRole("button", {
+        name: de["record.head.details"],
+      });
+      await chevron.tap();
+      const contentTop = () =>
+        page
+          .locator(".record-split-feed")
+          .evaluate((feed) => feed.getBoundingClientRect().top);
+      const opened = await contentTop();
+      await page.mouse.move(195, 600);
+      await page.mouse.wheel(0, 200);
+      await expect.poll(contentTop).toBeLessThan(opened - 100);
+      const left = await contentTop();
+
+      await page.evaluate(() => {
+        globalThis.location.hash = "#/contacts";
+      });
+      await expect(chevron).toHaveCount(0);
+      await page.goBack();
+      await expect(chevron).toHaveAttribute("aria-expanded", "true");
+      await expect
+        .poll(async () => Math.abs((await contentTop()) - left))
+        .toBeLessThanOrEqual(1);
+    });
+  }
+
+  test("AC-record-head-phone: Escape hands focus to the chevron when Back folded the dialog's opener away", async ({
+    page,
+  }) => {
+    // Only a reader who may change the contact is offered its Edit controls.
+    await servePrincipal(
+      page,
+      meFixture({ allow: { contact: ["read", "update"] } }),
+    );
+    await page.goto("/#/contacts/p-anna/meetings");
+    const chevron = page.getByRole("button", {
+      name: de["record.head.details"],
+    });
+    await expect(chevron).toBeVisible();
+    await page.evaluate(() => {
+      globalThis.location.hash = "#/contacts/p-anna";
+    });
+    await expect(chevron).toHaveCount(0);
+    await page
+      .locator(".record-aside")
+      .getByRole("button", {
+        name: de["record.details.editSection"].replace(
+          "{section}",
+          de["record.reach.label"],
+        ),
+      })
+      .tap();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+
+    await page.goBack();
+    await expect(page.locator(".record-aside")).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(chevron).toBeFocused();
+  });
+});
+
 // J and K move a focus ring through the rows, and Enter opens one. On the
 // record they walk the list it came from, and Back still leads to that list.
 test.describe("a record list worked from the keyboard alone", () => {

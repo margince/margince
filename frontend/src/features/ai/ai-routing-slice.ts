@@ -7,7 +7,7 @@ import { stable } from "../../format/collate";
 // One binding inside the routing document, addressed on its own.
 //
 // The wire has ONE document and one ETag, so every edit is a whole-document
-// write. What an editor owns is a slice of it: the tier, the embedder, or the
+// write. What an editor owns is a slice of it: the tier, the embedder, a
 // decision model it opened on. Saving puts that slice back onto the LATEST
 // document, so an edit to one lane never carries a stale copy of another.
 
@@ -16,16 +16,30 @@ type TierBinding = components["schemas"]["AiTierBinding"];
 type EmbeddingsBinding = components["schemas"]["AiEmbeddingsBinding"];
 type DecisionsBinding = components["schemas"]["AiDecisionsBinding"];
 
+/** The two decision tiers; each binds its own decision model. */
+export type DecisionTier = "default" | "premium";
+
 export type RoutingSlice =
   | { kind: "tier"; tier: string }
   | { kind: "embeddings" }
-  | { kind: "decisions" };
+  | { kind: "decisions"; tier: DecisionTier };
 
-/** One slice and what it binds. Only the decision model may bind nothing. */
+/** One slice and what it binds. A decision model may bind nothing. */
 export type SliceValue =
   | { kind: "tier"; tier: string; binding: TierBinding }
   | { kind: "embeddings"; binding: EmbeddingsBinding }
-  | { kind: "decisions"; binding: DecisionsBinding | undefined };
+  | {
+      kind: "decisions";
+      tier: DecisionTier;
+      binding: DecisionsBinding | undefined;
+    };
+
+/** The document field a decision tier's model is stored under. */
+export function decisionField(
+  tier: DecisionTier,
+): "decisions" | "premium_decisions" {
+  return tier === "premium" ? "premium_decisions" : "decisions";
+}
 
 /**
  * The value one slice holds. A tier the document does not bind reads as an
@@ -44,14 +58,18 @@ export function sliceOf(routing: Routing, slice: RoutingSlice): SliceValue {
     case "embeddings":
       return { kind: "embeddings", binding: routing.embeddings };
     case "decisions":
-      return { kind: "decisions", binding: routing.decisions };
+      return {
+        kind: "decisions",
+        tier: slice.tier,
+        binding: routing[decisionField(slice.tier)],
+      };
   }
 }
 
 /**
- * The document with one slice replaced. An unbound decision model is deleted
- * rather than left holding undefined: absent is what the server reads as "no
- * decision model".
+ * The document with one slice replaced. An unbound decision model is
+ * deleted rather than left holding undefined: absent is what the server reads
+ * as "no model".
  */
 export function withSlice(routing: Routing, value: SliceValue): Routing {
   switch (value.kind) {
@@ -62,14 +80,21 @@ export function withSlice(routing: Routing, value: SliceValue): Routing {
       };
     case "embeddings":
       return { ...routing, embeddings: value.binding };
-    case "decisions": {
-      const next: Routing = { ...routing, decisions: value.binding };
-      if (value.binding === undefined) {
-        delete next.decisions;
-      }
-      return next;
-    }
+    case "decisions":
+      return withOptional(routing, decisionField(value.tier), value.binding);
   }
+}
+
+function withOptional<K extends "decisions" | "premium_decisions">(
+  routing: Routing,
+  field: K,
+  binding: Routing[K],
+): Routing {
+  const next: Routing = { ...routing, [field]: binding };
+  if (binding === undefined) {
+    delete next[field];
+  }
+  return next;
 }
 
 /**

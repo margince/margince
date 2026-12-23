@@ -215,6 +215,25 @@ expect:
   privacy: true                    # optional: a wrong answer leaks; every run must pass
 ```
 
+A site whose case runs a route, such as a `mail_assessment` site, can also say what the route stores.
+That matters when a rule of the route differs from the model's answer. Here every model says the mail is not work, yet a
+file no one has read keeps it open:
+
+```yaml
+task: mail_assessment
+site: classification
+fixture:
+  subject: 'Pallet lifter for your warehouse'
+  files: true
+  body: We supply electric pallet lifters. Who on your team buys equipment?
+expect:
+  outcome: accepted
+  answer: "no"                     # what the model should answer
+  route:                           # optional: what the route stores, and the rule that makes it differ
+    answer: abstain
+    reason: The file is unread, and unread evidence cannot dismiss a message.
+```
+
 For each field, and what each one is checked against, see
 [explanation/ai-runtime.md](../explanation/ai-runtime.md#every-field-in-a-scenario-file).
 These rules decide whether a scenario is worth having:

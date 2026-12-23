@@ -308,9 +308,11 @@ func (x *sourceIndex) checkDigest(t *testing.T, root reflect.Type) string {
 // runWalked are the cases whose grade turns on code only their Run reaches. A
 // full-path case records what the production pass stored, and Evaluate reads that
 // record. So the floors and the re-ask the pass applies decide the grade.
+// A mail case's served reads the answer its route stored, so it is walked too.
 var runWalked = map[string][]string{
 	"captureClassifyCase":     {"Run"},
 	"counterpartyVerdictCase": {"Run"},
+	"ownerMailCase":           {"served"},
 }
 
 // walkOf is everything the Evaluate of typeName in pkg reaches, and the Run of a

@@ -38,7 +38,7 @@ func TestFirstPassRoutesOnAvailableEvidence(t *testing.T) {
 		{"protected personnel signature", "direct", Signals{"signature": true, "personnel": true}, private, maybe, "", Ranking{"yes", "yes", "no"}},
 		{"protected document", "direct", Signals{"authenticated": true, "document": true, "financial": true, "reply": true}, private, maybe, "", Ranking{"yes", "yes", "no"}},
 		{"private forwarded file", "author", Signals{"sent": true, "document": true, "forward": true, "reply": true}, private, maybe, ContextStage, Ranking{"yes", "yes", "no"}},
-		{"share notice", "direct", share, work, maybe, "", Ranking{"no", "no", "no"}},
+		{"unverified share content", "direct", share, work, maybe, ReviewStage, Ranking{"yes", "yes", "yes"}},
 		{"uncertain share privacy", "direct", share, uncertain, maybe, ReviewStage, Ranking{"yes", "yes", "yes"}},
 		{"comment", "direct", Signals{"authenticated": true, "auto": true, "service": true, "discussion": true}, work, sure, "", Ranking{"yes", "no", "no"}},
 		{"mixed notice", "direct", Signals{"authenticated": true, "auto": true, "service": true, "shareNotice": true, "discussion": true}, work, sure, ReviewStage, Ranking{"yes", "yes", "yes"}},
@@ -108,9 +108,8 @@ func TestCurrentMailCuesStayLocalToTheReadableMessage(t *testing.T) {
 		t.Error("trusted an unverified service")
 	}
 	e.Flags["authenticated"] = true
-	got := e.WithCurrentText("Shared document", "Shared a comment").Flags
-	if !got["discussion"] || !got["shareNotice"] {
-		t.Error("lost the conflicting service cues")
+	if e.WithCurrentText("Shared document", "Shared a comment").Flags.has("discussion", "shareNotice") {
+		t.Fatal("service wording established a notice or a discussion")
 	}
 }
 
@@ -119,7 +118,8 @@ func TestReplayUsesOnlyTheFirstVotesOwnConfidence(t *testing.T) {
 		Readable: true, Role: "direct", Direction: labelInbound,
 		Flags: Signals{"auto": true, "service": true, "authenticated": true},
 	}
-	local = local.WithCurrentText("Shared folder", "A folder has been shared with you.")
+	delete(local.Flags, "service")
+	local = local.WithCurrentText("共有", "ファイルを共有しました。")
 	no := OwnerVote{Work: "no", Protection: "no", Action: "no"}
 	vote := OwnerVote{Work: "yes", Protection: "no", Action: "no", Confidence: &OwnerConfidence{.55, .9, .95}}
 	one := int64(1)
@@ -129,8 +129,8 @@ func TestReplayUsesOnlyTheFirstVotesOwnConfidence(t *testing.T) {
 	}
 	sample := RouteSample{RetainedMicros: 8, Rows: []RouteRecord{{Local: local, Calls: calls}}}
 	fast, err := ReplayOwnerRoutes(sample)
-	if err != nil || fast.Attempts != 1 || len(fast.Rankings) != 1 || fast.Rankings[0] != (Ranking{"no", "no", "no"}) {
-		t.Fatalf("share notice: %+v %v", fast, err)
+	if err != nil || fast.Attempts != 2 || len(fast.Rankings) != 1 || fast.Rankings[0] != (Ranking{"no", "no", "no"}) {
+		t.Fatalf("unrecognized machine mail: %+v %v", fast, err)
 	}
 	vote.Confidence = nil
 	full, err := ReplayOwnerRoutes(sample)

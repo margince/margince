@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { LeadArrival, LeadInquiry } from "../../components/leadinquiry";
+import { LeadSpam } from "../../components/leadspam";
 import { SaidLine } from "../../components/saidline";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
@@ -19,7 +21,7 @@ import {
   leadSourceText,
   replyOverdue,
 } from "./homeleadrow";
-import { LeadScoreMark } from "./leadscoremark";
+import { useHomeLeadScore } from "./homeleadscore";
 
 /** The lead in the panel: what it asked for, and its call or its next step. */
 export function LeadFocus({
@@ -34,6 +36,7 @@ export function LeadFocus({
   const zone = useViewerZone();
   const now = useNow(60_000);
   const { lead } = entry;
+  const score = useHomeLeadScore(lead, isLeadNotice(lead), "panel");
   const due = leadDueText(lead, { t, locale, zone, now });
   const assessment = leadAssessment(lead, t);
   const calls = lead.action.kind === "call";
@@ -58,13 +61,17 @@ export function LeadFocus({
           </span>
         )}
       </div>
-      <div className="home-focus-title">
+      <div className="home-focus-title" {...score.focusProps}>
         <Heading size="large" as="h2" tabIndex={-1}>
           {lead.name}
         </Heading>
-        {!isLeadNotice(lead) && <LeadScoreMark score={lead.score} />}
+        {score.mark}
       </div>
+      <LeadArrival lead={lead} />
       <SaidLine said={leadSaid(lead, t)} className="home-focus-say" />
+      {lead.last_inbound_id && (
+        <LeadInquiry key={lead.last_inbound_id} id={lead.last_inbound_id} />
+      )}
       <p className="home-focus-source t-caption">
         <AppLink href={leadHref(lead)}>{leadSourceText(lead, t)}</AppLink>
       </p>
@@ -78,6 +85,7 @@ export function LeadFocus({
           otherwise={
             <>
               <LeadAction row={lead} className="home-main" />
+              <LeadSpam id={lead.id} />
               {calls && <HomeNumber phone={lead.channels.phone} />}
             </>
           }

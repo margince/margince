@@ -9,11 +9,7 @@ import { dueToday } from "../../lib/homerows";
 import { viewOfCategory } from "../../lib/worklistviews";
 import { isFullRow } from "./home.model";
 import { rowKey } from "./home.otherdue";
-import {
-  type HomeLeadRow,
-  leadQueueTimes,
-  leadsInHomeOrder,
-} from "./homeleadrow";
+import { type HomeLeadRow, leadQueueAt, leadsInHomeOrder } from "./homeleadrow";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -132,12 +128,11 @@ export function buildQueue(
     if (!ranks.has(obligation)) ranks.set(obligation, ranks.size);
   }
   const deals = dealEntries(data.deals, active);
-  const leadTimes = leadQueueTimes(data.leads.rows);
   const leads: QueueEntry[] = leadsInHomeOrder(data.leads.rows).map((lead) => ({
     key: `lead:${lead.id}`,
     kind: "lead" as const,
     lead,
-    at: leadTimes.get(lead.id),
+    at: leadQueueAt(lead),
   }));
   const others: QueueEntry[] = currentRows(data.other_work)
     .filter((item) => dueToday(item))

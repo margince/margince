@@ -61,6 +61,7 @@ export const en = {
   "history.field.chat_source_changed": "Conversation source changed",
   "history.field.chat_source_deleted": "Conversation source removed",
   "history.field.kind": "Kind",
+  "history.field.hidden": "Hidden as not relevant",
   "history.field.thread_decision": "Decision about the conversation",
   "history.field.email_security": "Email security",
   "history.field.employee_range": "Employee count range",
@@ -70,6 +71,8 @@ export const en = {
   "history.field.named_customer": "Named customers",
   "history.field.quantified_outcome": "Measured outcome",
   "history.field.served_industry": "Industries served",
+  "systemJob.colleague_work": "Clearing test lead tasks",
+  "systemJob.deal_requests": "Updating reminders when a deal closes or reopens",
   "systemJob.website_lead_owner": "Telling the website lead owner",
   "history.field.close_date_provisional": "Provisional close date",
   "history.field.commercial_mode": "Commercial model",
@@ -2297,6 +2300,12 @@ export const en = {
   "aiAdmin.activity": "Activity",
   "aiAdmin.model": "Model selected by policy",
   "aiAdmin.decisionSkip.unbound": "Decision model not used: none is bound.",
+  "aiAdmin.decisionSkip.mailUnbound":
+    "Mail assessment does not run until a decision model sits on its decision tier, with one of its tiers at that model’s host. Every other task runs on its tiers.",
+  "aiAdmin.decisionSkip.split_mail_hosts":
+    "Mail assessment does not run: none of its tiers answers at its decision model’s host.",
+  "aiAdmin.decisionSkip.mail_outside_eu":
+    "Mail assessment does not run: EU hosting is on, and the decision model is not hosted in the EU.",
   "aiAdmin.certification.certified": "{model} is certified for this task.",
   "aiAdmin.certification.degraded":
     "{model} is supported for this task with reduced quality.",
@@ -5154,6 +5163,8 @@ export const en = {
   "deals.closeThisMonth": "End of this month",
   "deals.closeNextMonth": "End of next month",
   "deals.closeNextQuarter": "End of next quarter",
+  "deals.proposedBilling":
+    "Check the suggested terms from {name} before saving.",
   "deals.workStarts": "Work starts on",
   "deals.winBillingMissingTotal":
     "Enter the total and currency on the deal before choosing billing.",
@@ -6438,7 +6449,7 @@ export const en = {
   "tags.shortlistInstead": "Add to a Shortlist instead",
   "tags.manage": "Manage tags",
   "tags.createdNotApplied":
-    "{name} was created but not added to this record: {reason} Pick it in the list to add it again.",
+    "{name} was created but not added to the record: {reason} Pick it under Add tag to add it again.",
   "tags.whoAdds":
     "Need another tag? An administrator or operations user can add one in Settings → Records and fields, on the Tags tab.",
   "tags.noMatch":
@@ -6488,6 +6499,9 @@ export const en = {
   "lead.flow.outbound": "Outbound",
   "lead.flow.unclassified": "Unclassified",
   "lead.replyDue": "Reply due",
+  "lead.inquiryMessage": "Incoming message",
+  "lead.latestInquiry": "Latest inquiry · {when}",
+  "lead.addedAt": "Added · {when}",
   "lead.replyDueWhy": "Their latest message needs a reply.",
   "lead.potential": "Potential",
   "lead.filterOrigin": "Origin",
@@ -6605,7 +6619,7 @@ export const en = {
   "lead.filterStatusAll": "All statuses",
   "lead.filterScore": "Score",
   "lead.filterScoreAll": "Any score",
-  "lead.queueOrder": "most urgent first",
+  "lead.queueOrder": "replies and tasks first",
   "lead.bulkReturn": "Return to queue",
   "lead.reviewArchive": "Review archive",
   "lead.confirmArchive": "Disqualify and archive",
@@ -6732,6 +6746,11 @@ export const en = {
   "lead.intent.vendor": "Vendor pitch",
   "lead.intent.recruitment": "Recruitment",
   "lead.intent.spam": "Possible spam",
+  "lead.engagement.commercial": "Commercial interest",
+  "lead.engagement.networking": "Networking",
+  "lead.engagement.colleague": "Colleague’s relationship",
+  "lead.engagement.rejection": "Declined",
+  "lead.engagement.irrelevant": "Unrelated history",
   "lead.intent.unclear": "Intent unclear",
   "lead.intent.reviewDeal": "Review for a deal",
   "lead.intent.withdrawn":
@@ -6742,11 +6761,13 @@ export const en = {
   "lead.assessment.dormantWhy":
     "Imported lead with no recorded activity or open task.",
   "lead.assessment.prospect": "Prospect",
-  "lead.assessment.prospectWhy": "No active conversation yet.",
+  "lead.assessment.prospectWhy":
+    "There is no active conversation yet. Check how the lead came in before making an introduction.",
   "lead.assessment.review": "Review",
-  "lead.assessment.reviewWhy": "Check the latest activity before reaching out.",
+  "lead.assessment.reviewWhy": "No assessment yet.",
   "lead.assessment.waiting": "Awaiting reply",
-  "lead.assessment.waitingWhy": "Your team sent the last message.",
+  "lead.assessment.waitingWhy":
+    "Your team sent the last message. Check what you agreed before following up.",
   "lead.assessment.failed": "Delivery failed",
   "lead.assessment.failedWhy": "Check the email address before trying again.",
   "lead.assessment.automatic": "Automatic reply",
@@ -6766,7 +6787,7 @@ export const en = {
   "lead.overrideReason": "Reason",
   "lead.shortfall.lead": "Score inputs:",
   "lead.shortfall.engagementMoves":
-    "A reply or a meeting raises the score most.",
+    "An exchange or a meeting shows engagement. Record what the buyer confirmed to show purchase intent.",
   "lead.shortfall.noSource": "No source on record.",
   "lead.shortfall.noOrigin": "No origin on record.",
   "lead.shortfall.originPenalised": "Origin “{origin}” lowers the score.",
@@ -6775,18 +6796,33 @@ export const en = {
   "lead.factor.high_intent_source": "High-intent origin",
   "lead.factor.low_intent_source": "Low-intent origin",
   "lead.shortfall.noTitle": "No job title on record.",
-  "lead.shortfall.titleNotSenior":
-    "“{title}” is not a senior title the model recognizes.",
   "lead.scoreReplyUnconfirmed":
     "The saved score counts a reply that the latest evidence does not confirm.",
   "lead.scoreNotStoredYet":
     "The breakdown for this score is not stored yet. The next update shows it.",
+  "lead.scoreUnavailable": "Score details unavailable",
+  "daily.leads.reconnect": "Worth reconnecting",
   "lead.scoreLoading": "Loading score factors…",
   "lead.scoreNoFactors": "No factors counted toward this score yet.",
   "lead.scoreSources": "{count} activities",
   "lead.scoreSourcesHead": "Activities behind this factor",
   "lead.scoreSourceNoSubject": "No subject",
+  "lead.factor.department_lead_title": "Department leadership role",
+  "lead.factor.manager_title": "Manager role",
   "lead.factor.decision_maker_title": "Decision-maker title",
+  "lead.signal.buyer_evidence": "Buyer evidence",
+  "lead.signal.ask.buyer_evidence": "What did the buyer confirm?",
+  "lead.signal.buyer_evidence.interest":
+    "Commercial interest in a conversation",
+  "lead.signal.buyer_evidence.need": "A specific need the offer meets",
+  "lead.signal.buyer_evidence.purchase":
+    "Intent to buy and an agreed next step",
+  "lead.factor.inbound_message": "Inbound message",
+  "lead.factor.readiness_limit": "Adjustment to stay in the evidence range",
+  "lead.buyerVerification":
+    "Choose Verified under Evidence quality and describe what the buyer confirmed.",
+  "lead.scoreReadiness":
+    "Only the strongest milestone counts. Fit adjusts the score within its range. Scores of 60 or more require verified buyer evidence.",
   "lead.factor.reply": "Lead replied",
   "lead.factor.meeting_held": "Meeting held",
   "lead.factor.meeting_booked": "Meeting booked",
@@ -6895,6 +6931,8 @@ export const en = {
   "lead.qualify.confirm": "Qualify",
   "lead.qualify.confirmWithDeal": "Qualify and open deal",
   "lead.qualify.done": "{name} is now a contact:",
+  "lead.spam": "Spam",
+  "lead.spamDone": "Lead marked as spam.",
   "lead.disqualify.title": "Disqualify {name}?",
   "lead.disqualify.reason": "Reason",
   "lead.disqualify.pickReason": "Choose reason",
@@ -8421,7 +8459,9 @@ export const en = {
   "vcardImport.photoRefused.tooLarge":
     "The photo is too large to read. Send a smaller photo.",
   "vcardImport.photoRefused.notReadable":
-    "The photo could not be read. Try a sharper photo of the cards. If no photo can be read, ask an admin to set up a model that reads images.",
+    "The photo could not be read. Try a sharper photo of the cards.",
+  "vcardImport.photoRefused.formatNotCarried":
+    "The AI model cannot read this photo’s format. Save the photo as JPEG, then upload that.",
   "vcardImport.photoRefused.tooManyCards":
     "The photo shows more than {max} cards. Photograph fewer cards at a time.",
   "vcardImport.photoRefused.noCards":
@@ -8804,6 +8844,8 @@ export const en = {
   // The staged-document-reading panel (RD-AC-N-2/-3). Three states that must
   // stay apart in the words as well as in the data: not answered yet, answered
   // and states none of them, could not be read at all.
+  "extraction.confirmBilling":
+    "Confirm start and billing on the deal when prompted. A month without a day starts on the first.",
   "extraction.neverRead": "This file has not been read for deal fields yet.",
   "extraction.readIt": "Read this file",
   "extraction.readAgain": "Read again",
@@ -12808,6 +12850,9 @@ export const en = {
   "notifications.action.review": "Review request",
   "notifications.action.systemHealth": "Open System health",
   "notifications.markAllFailed": "Nothing was marked read",
+  "notifications.markedRead_one": "{count} marked read",
+  "notifications.markedRead_other": "{count} marked read",
+  "notifications.undoMarkAllFailed": "Undo did not work.",
   "notifications.markReadFailed": "That notice was not marked read",
   "notifications.unread": "Unread",
   "notifications.empty":
@@ -13905,6 +13950,18 @@ export const en = {
   "senders.browse": "Browse recent senders",
   "heldThreads.title": "Mail not shared with the team",
   "heldThreads.sub": "Hidden from your team",
+  "hiddenMail.title": "Hidden mail",
+  "hiddenMail.sub": "Left out of lists, search and every AI step",
+  "hiddenMail.action": "Hide as not relevant",
+  "hiddenMail.hidden": "Thread hidden.",
+  "hiddenMail.restore": "Restore",
+  "hiddenMail.restoreNamed": "Restore {subject}",
+  "hiddenMail.restored": "Thread restored.",
+  "hiddenMail.notRestored": "Thread not restored",
+  "hiddenMail.notHidden": "Thread not hidden",
+  "hiddenMail.empty": "No hidden mail.",
+  "hiddenMail.messages_one": "{count} message",
+  "hiddenMail.messages_other": "{count} messages",
   "heldThreads.colThread": "Thread",
   "heldThreads.colWhy": "Reason",
   "heldThreads.colWhen": "Arrived",
@@ -17505,18 +17562,23 @@ export const en = {
     "the company also has a project in delivery, a colleague was asked",
   "captureActivity.filing.basis.ambiguous":
     "several deals fit, a colleague was asked",
-  "captureActivity.filing.ext.linked": "{unit} filed it on a deal: {reason}",
-  "captureActivity.filing.ext.none": "{unit} kept it off every deal: {reason}",
+  "captureActivity.filing.ext.linked": "{unit} filed it on a deal",
+  "captureActivity.filing.ext.none": "{unit} kept it off every deal",
   "captureActivity.filing.ext.ambiguous":
-    "{unit} narrowed the deals it could belong to: {reason}",
+    "{unit} narrowed the deals it could belong to",
   "captureActivity.filing.ext.parties_changed":
-    "{unit} changed the contacts and companies it was read for: {reason}",
+    "{unit} changed the contacts and companies it was read for",
   "captureActivity.filing.ext.failed":
     "{unit} failed, so the mail is left unfiled and tried again later",
-  "captureActivity.filing.ext.ignored": "{unit}’s answer was ignored: {reason}",
-  "captureActivity.filing.ext.moved": "{unit} moved its deal link: {reason}",
-  "captureActivity.filing.ext.retracted":
-    "{unit} took its deal link back: {reason}",
+  "captureActivity.filing.ext.chat_failed": "{unit} failed to answer",
+  "captureActivity.filing.ext.ignored": "{unit}’s answer was ignored",
+  "captureActivity.filing.ext.moved": "{unit} moved its deal link",
+  "captureActivity.filing.ext.retracted": "{unit} took its deal link back",
+  "captureActivity.filing.ext.renamed":
+    "{unit} asked for a new name for its sender",
+  "captureActivity.filing.ext.link_only":
+    "{unit} asked to file it under an existing contact only",
+  "captureActivity.filing.ext.held": "{unit} asked to hold it",
   "captureActivity.outcome.deferred_capped": "Not queued",
   "captureActivity.outcome.deferred_sent": "Sent for a sender check",
   "captureActivity.resolution.pending": "Still waiting",
@@ -18651,12 +18713,13 @@ export const en = {
   "aiusage.sub":
     "Estimates for the chosen month, separate from the token allowance and from your provider bill.",
   "aiusage.col.task": "Task",
-  "aiTier.decide": "Decision model",
+  "aiTier.decide": "Default decision model",
   "aiTier.local_small": "Small local",
   "aiTier.cheap_cloud": "Everyday cloud",
   "aiTier.premium": "Premium",
   "aiTier.frontier": "Frontier",
   "aiTier.local_large": "Large local",
+  "aiTier.decidePremium": "Premium decision model",
   "aiTier.embeddings": "Embedding model",
   "aiusage.col.calls": "Calls",
   "aiusage.col.cached": "Cached",
@@ -18678,6 +18741,12 @@ export const en = {
   "aiusage.empty": "No AI calls this month.",
   "aiusage.prevMonth": "Previous month",
   "aiusage.nextMonth": "Next month",
+  "aiusage.mail.decisions": "Decision calls",
+  "aiusage.mail.reviews": "Review calls",
+  "aiusage.mail.cached": "Cached reviews",
+  "aiusage.mail.answered": "Decisions without error",
+  "aiusage.mail.note":
+    "One email can trigger several calls, and review calls include cached ones. Decisions without error is the share of decision calls with no error, and no figure measures accuracy.",
   "aiusage.decisions.note":
     "Each figure counts one request, however many models it reached. Pass means the decision model’s answer stood; a fallback went on to a language model.",
   "aiusage.decisions.empty": "No decision requests this month",
@@ -19764,12 +19833,18 @@ export const en = {
     "Higher local-tier route; inspect the configured endpoint",
   "aiRouting.lane.embeddings": "Search and retrieval across records",
   "aiRouting.lane.decisions": "Typed questions, asked before the tiers",
+  "aiRouting.lane.premium_decisions":
+    "Typed questions for tasks set to Premium",
+  "aiRouting.decisions.addPremium": "Add Premium decision model",
+  "aiRouting.decisions.absentPremium":
+    "No Premium decision model. Tasks set to Premium use the tiers, and private mail assessment does not run.",
   "aiRouting.decisions.add": "Add decision model",
   "aiRouting.decisions.remove": "Remove decision model",
   "aiRouting.decisions.preset.openrouter": "Preset: OpenRouter",
   "aiRouting.decisions.preset.openrouterKey":
     "Fills in host and model. The key goes in JEV_COMPATIBLE_API_KEY.",
-  "aiRouting.decisions.absent": "No decision model. Every task uses the tiers.",
+  "aiRouting.decisions.absent":
+    "No Default decision model. Tasks set to Default use the tiers.",
   "aiRouting.provider.label": "Provider",
   "aiProviderKeys.title": "Providers",
   "aiProviderKeys.keyless": "No key needed",
@@ -23014,6 +23089,18 @@ export const en = {
   "sched.moved": "Message moved to {when}",
   "sched.undo": "Undo",
   "sched.moveFor": "Reschedule: {subject}",
+  "sched.bulkMoveFor_one": "Reschedule {count} message",
+  "sched.bulkMoveFor_other": "Reschedule {count} messages",
+  "sched.bulkZoneMixed":
+    "The selected messages use different time zones, so these times are in yours.",
+  "sched.bulkMoved_one": "{count} message moved to {when}",
+  "sched.bulkMoved_other": "{count} messages moved to {when}",
+  "sched.bulkNotMoved_one": "{count} message not moved",
+  "sched.bulkNotMoved_other": "{count} messages not moved",
+  "sched.bulkMovedBack_one": "{count} message moved back",
+  "sched.bulkMovedBack_other": "{count} messages moved back",
+  "sched.bulkNotMovedBack_one": "{count} message not moved back",
+  "sched.bulkNotMovedBack_other": "{count} messages not moved back",
   "sched.edit": "Edit",
   "sched.channelReply": "Channel reply",
   "sched.channelReplyTo": "To the conversation it answers",
@@ -23544,6 +23631,8 @@ export const en = {
   "task.followUp.sent": "You emailed on {when}",
   "task.followUp.received": "You received an email on {when}",
   "task.followUp.email": "Email from {when}",
+  "worklist.ask.task_partial":
+    "This summary uses only the start of the email. Margince could not check the reply.",
   "worklist.ask.task_unchecked":
     "Email unavailable. Check whether you replied.",
   "worklist.ask.task_unchecked_reply": "Latest reply sent: {date}",
@@ -24670,7 +24759,6 @@ export const en = {
   "lead.card.askedQuote": "“{text}”",
   "lead.signal.notAsked": "Not asked yet",
   "lead.signal.setBy": "Set by",
-  "lead.scoreHalves": "activity points halve every 14 days",
   "lead.dims.fit": "Fit",
   "lead.dims.engagement": "Engagement",
   "lead.dims.notRead": "Not read",
@@ -25406,6 +25494,11 @@ export const en = {
   "aiTaskSheet.readFailed": "The saved settings could not be read",
   "aiTaskSheet.unsaved": "Unsaved changes",
   "aiTaskSheet.applies": "Applies installation-wide within a minute.",
+  "aiTaskSheet.decisionTier": "Decision model",
+  "aiTaskSheet.decisionTier.default": "Default",
+  "aiTaskSheet.decisionTier.premium": "Premium",
+  "aiTaskSheet.decisionTierHelp":
+    "Which decision model this task asks first. If that tier has no model, the task uses its tiers. Private mail assessment does not run then.",
   "aiTaskSheet.save": "Save settings",
   "aiTaskSheet.viewCalls": "View these calls →",
   "aiTaskSheet.hostsUnder": "· which host served each call is under Providers.",
@@ -25699,6 +25792,7 @@ export const en = {
   "record.reach.label": "Reach",
   "record.details.editSection": "Edit {section}",
   "record.verb.email": "Email",
+  "record.head.details": "All details",
   "record.details.title": "Details",
   "record.details.more": "More details",
   "record.details.team": "People",
@@ -26891,6 +26985,10 @@ export const en = {
   "messenger.customerGroup": "Customer messaging",
   "messenger.customerGroupAnswer":
     "Accounts customers write to. Messages arrive as customer conversations.",
+  "messenger.expandAll": "Expand all",
+  "messenger.collapseAll": "Collapse all",
+  "messenger.rowShow": "Show details for {name}",
+  "messenger.rowHide": "Hide details for {name}",
   "messenger.serviceLabel": "Service",
   "messenger.serviceLabelHelp":
     "Slack asks one more question when you choose it.",
@@ -27114,18 +27212,20 @@ export const en = {
   "home.amount.masked": "Amount hidden",
   "home.row.new": "New",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.open_one": "{count} open lead on Home",
+  "home.leads.open_other": "{count} open leads on Home",
   "home.leads.dormant_one": "{count} dormant lead",
   "home.leads.dormant_other": "{count} dormant leads",
   "home.leads.title": "Leads",
-  "home.leads.later_one": "{count} more lead, next due {when}",
-  "home.leads.later_other": "{count} more leads, next due {when}",
-  "home.leads.laterUndated_one": "{count} more lead, nothing due",
-  "home.leads.laterUndated_other": "{count} more leads, nothing due",
+  "home.leads.later_one": "{count} lead, next due {when}",
+  "home.leads.later_other": "{count} leads, next due {when}",
+  "home.leads.laterUndated_one": "{count} lead, nothing due",
+  "home.leads.laterUndated_other": "{count} leads, nothing due",
   "home.lead.left": "{span} left",
   "home.lead.overdue": "overdue by {span}",
   "home.lead.unassigned": "Unassigned",
   "home.lead.sentence.reply_due": "Waiting for a first reply.",
-  "home.lead.sentence.answered": "The lead wrote back.",
+  "home.lead.sentence.answered": "New inquiry received.",
   "home.lead.sentence.attempt_due": "An attempt is due.",
   "home.lead.source.api": "API",
   "home.lead.source.automation": "Automation",
@@ -27494,6 +27594,8 @@ export const en = {
   "daily.edition": "{name}'s edition",
   "daily.editionYours": "Your edition",
   "daily.sections": "Sections",
+  "daily.page.back": "Back to front page",
+  "home.action.replyLead": "Reply to {name}",
   "daily.page.front": "Front page",
   "daily.page.deals": "Deals",
   "daily.page.leads": "Leads",
@@ -27541,6 +27643,7 @@ export const en = {
   "daily.check.failed": "Select the text and copy it manually.",
   "daily.priority.open": "Open task",
   "daily.priority.nextAvailable": "Next available",
+  "daily.priority.suggestedByAi": "Suggested by Margince AI",
   "daily.priority.openTasks": "Urgent tasks in your Worklist",
   "daily.priority.quiet": "No priorities right now.",
   "daily.priority.unassessed_one": "{count} deal is not assessed yet.",
@@ -27555,6 +27658,7 @@ export const en = {
   "home.refresh.grant": "Check Review access under Account in Settings.",
   "home.refresh.failed":
     "Request unconfirmed. Check Home again in a few minutes.",
+  "home.meta.retry": "AI review on hold · Next slot from {time}",
   "home.meta.prepared": "Prepared at {time}",
   "daily.priority.undelivered": "A mail on {name} was not delivered.",
   "daily.deals.emptyNote": "Add a deal to track its value and next step.",
@@ -27609,14 +27713,14 @@ export const en = {
   "daily.leads.missingCount_other": "Without assessment: {count}",
   "daily.leads.outsideCount_one": "Outside sales: {count}",
   "daily.leads.outsideCount_other": "Outside sales: {count}",
-  "daily.leads.revisit": "Worth revisiting",
+  "daily.leads.meeting": "Upcoming meeting. Review the agenda before you meet.",
+  "daily.leads.task": "An open task is linked to this lead.",
+  "daily.leads.inquiry": "Recent inquiry. Read the conversation for context.",
+  "daily.leads.revisit": "Previous commercial interest",
   "daily.leads.lastActivity": "Last activity in {year}",
-  "daily.leads.dormantCheck": "Dormant · Check the contact details",
   "daily.leads.shared": "Shared email · {date}",
   "daily.leads.recipient":
     "This lead was a recipient. No later reply from them is on record.",
-  "daily.leads.unassessed": "No saved assessment",
-  "daily.leads.score": "Lead score",
   "daily.leads.seeAll": "See all leads",
   "daily.other.today": "View today’s list",
   "daily.other.title": "Other work",

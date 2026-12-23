@@ -3,14 +3,6 @@
 
 package contacts
 
-// Manual scoring input (S-E13.6, ADR-0105/A156): what a rep knows and
-// capture cannot fetch — a traffic band, an employee count, a budget hint.
-//
-// It feeds the same transparent weighted score as an auto-captured signal
-// and appears in the decomposition as its own human-provided factor, never
-// blended into a machine one. The written reason is mandatory: a scoring
-// input nobody can account for is the thing this feature exists to end.
-
 import (
 	"context"
 	"errors"
@@ -27,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 // The audit and problem-field keys this surface spells more than once.
@@ -60,6 +53,9 @@ func (s *Store) SetLeadManualSignal(ctx context.Context, leadID ids.LeadID, in S
 	}
 	if !valid {
 		return crmcontracts.LeadManualSignal{}, &InvalidLeadBandError{Factor: in.Factor, Band: in.Band}
+	}
+	if in.Factor == buyerEvidence && in.SignalKind != "fact" {
+		return crmcontracts.LeadManualSignal{}, &values.ParseError{Field: "signal_kind", Code: codeRequired, Message: "Verify what the buyer confirmed before recording buyer evidence."}
 	}
 	// The store owns the evidence rule so every caller, HTTP or not, meets it.
 	// The marker and the retired stock sentences are refused too, so a cached
@@ -270,7 +266,7 @@ func factorIsAutoSourced(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, fact
 // leadManualFactors reads the live human-provided factors for the score.
 func leadManualFactors(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) ([]ScoreFactor, error) {
 	rows, err := tx.Query(ctx,
-		`SELECT factor, points, set_by, signal_kind, reason FROM lead_manual_signal
+		`SELECT factor, band, points, set_by, signal_kind, reason FROM lead_manual_signal
 		  WHERE lead_id = $1 AND superseded_at IS NULL
 		  ORDER BY factor`, leadID)
 	if err != nil {
@@ -280,17 +276,15 @@ func leadManualFactors(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) ([]Sco
 	var out []ScoreFactor
 	for rows.Next() {
 		var f ScoreFactor
-		var factor string
+		var factor, band string
 		var points int
-		if err := rows.Scan(&factor, &points, &f.SetBy, &f.SignalKind, &f.Reason); err != nil {
+		if err := rows.Scan(&factor, &band, &points, &f.SetBy, &f.SignalKind, &f.Reason); err != nil {
 			return nil, fmt.Errorf("scan manual signal: %w", err)
 		}
-		// Prefixed so a reader never mistakes a human's input for something
-		// the system observed — the two are shown apart (AC-S7a). The prefix
-		// says a human said it; the three columns beside it say WHICH human
-		// and how certain they were, which the same criterion asks for and
-		// which a reader deciding whether to trust the number needs.
 		f.Factor = "manual:" + factor
+		if factor == buyerEvidence {
+			f.Factor = buyerFactorPrefix + band
+		}
 		f.Points = float64(points)
 		out = append(out, f)
 	}

@@ -9,7 +9,10 @@ import {
 } from "@tanstack/react-query";
 import { api, FIRST_PAGE } from "../../api/client";
 import type { components } from "../../api/schema";
-import { unwrap } from "../../lib/problem";
+import { undoAction, useToast } from "../../design-system/toast";
+import { formatNumber } from "../../format/format";
+import { useLocale, usePlural, useT } from "../../i18n";
+import { refusedForGood, unwrap } from "../../lib/problem";
 import { worklistKey } from "../../lib/workkeys";
 
 // The notification query-hook family: the centre's own reads and writes, in one
@@ -30,7 +33,13 @@ export type NotificationItem = components["schemas"]["NotificationItem"];
  * page and the badge reads the FIRST one, so a reader who has paged back
  * through their history still sees a count about their whole unread set.
  */
-export const NOTIFICATIONS_KEY = ["notifications"] as const;
+const NOTIFICATIONS_KEY = ["notifications"] as const;
+
+/**
+ * The reads a notice's read state shows in. The Worklist's notices lane counts
+ * the same rows as the centre, so refreshing one alone makes them disagree.
+ */
+export const NOTICE_READS = [NOTIFICATIONS_KEY, worklistKey] as const;
 
 /**
  * The cache key for this seat's whole preference set.
@@ -74,30 +83,69 @@ export function useNotifications({ enabled = true } = {}) {
   });
 }
 
-/**
- * Settle everything this reader could see.
- *
- * The answer is 204 with NO BODY, and that is the contract doing the screen a
- * favour: the server also clears notices the centre never shows — a reader's
- * own stage-move notices among them — so its internal count is larger than
- * anything the reader was looking at. No number reaches here to be quoted at
- * them, and the screen re-asks instead of keeping its own arithmetic.
- *
- * The Worklist's notices lane counts the same rows, so it is invalidated
- * beside the centre: settling here and leaving that lane carrying the old
- * figure is one product disagreeing with itself on two screens.
- */
-export function useMarkAllNoticesRead() {
+function useRefreshNotices(): () => void {
   const queryClient = useQueryClient();
+  return () => {
+    for (const queryKey of NOTICE_READS) {
+      queryClient.invalidateQueries({ queryKey });
+    }
+  };
+}
+
+// The server also settles notices the badge leaves out, so the toast quotes its
+// `marked_read_count`, never a sum of the rows on screen.
+export function useMarkAllNoticesRead() {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const toast = useToast();
+  const refresh = useRefreshNotices();
+  const undo = useUndoMarkAllNoticesRead();
   return useMutation({
-    mutationFn: async () => {
-      unwrap(await api.POST("/notices/read-all"));
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
-      queryClient.invalidateQueries({ queryKey: worklistKey });
+    mutationFn: async () => unwrap(await api.POST("/notices/read-all")),
+    onSuccess: (press) => {
+      refresh();
+      if (!press || press.marked_read_count < 1) {
+        return;
+      }
+      toast.show(
+        plural("notifications.markedRead", press.marked_read_count, {
+          count: formatNumber(press.marked_read_count, locale),
+        }),
+        { action: undoAction(t("common.undo"), () => undo(press.id)) },
+      );
     },
   });
+}
+
+function useUndoMarkAllNoticesRead() {
+  const t = useT();
+  const toast = useToast();
+  const refresh = useRefreshNotices();
+  const { mutateAsync } = useMutation({
+    mutationFn: async (pressId: string) => {
+      unwrap(
+        await api.POST("/notices/read-all/{id}/undo", {
+          params: { path: { id: pressId } },
+        }),
+      );
+    },
+    // On a failure too: the server may have undone it and the answer been lost.
+    onSettled: refresh,
+  });
+  const send = (pressId: string): void => {
+    // Sticky: the centre may be closed by now, so it has no other place to land.
+    mutateAsync(pressId).catch((error: unknown) =>
+      toast.show(t("notifications.undoMarkAllFailed"), {
+        tone: "danger",
+        sticky: true,
+        action: refusedForGood(error)
+          ? undefined
+          : undoAction(t("common.retry"), () => send(pressId)),
+      }),
+    );
+  };
+  return send;
 }
 
 export function useNotificationPreferences() {

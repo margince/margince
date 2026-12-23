@@ -49,7 +49,8 @@
 
 .task-home-story {
   max-inline-size: 54ch;
-  margin: var(--space-5) 0 var(--space-4);
+  margin: 0;
+  padding-block: var(--space-5) var(--space-4);
 }
 
 .task-detail-head.task-home > .ai-pending {
@@ -140,7 +141,8 @@
 @media (pointer: coarse) {
   .task-home-links .chip,
   .task-home-folds .disclosure-summary {
-    min-block-size: max(var(--controlHeight), 44px);
+    --controlHeight: 44px;
+    min-block-size: var(--controlHeight);
   }
 }
 

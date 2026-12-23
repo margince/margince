@@ -8,6 +8,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/correspondence"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -37,24 +38,26 @@ func homeReviewSpec() runner.AgentSpec {
 	return spec
 }
 
-// Only the runner's public reason can cross the scheduler boundary. Steps
-// and validation errors may contain private record text.
+// Keep private record text in steps and validation errors out of the scheduler.
 type incompleteHomeReview struct{ reason string }
 
 func (e *incompleteHomeReview) Error() string { return e.reason }
 
 func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input homereview.Input) (homereview.Result, error) {
+	// Replay against the full portfolio before reused leads leave the prompt.
+	if input.Check != nil && input.Unchanged(now, s.homeReadCheck(ctx, now, input)) {
+		if err := input.Check(ctx); err != nil {
+			return homereview.Result{}, err
+		}
+		return *input.Prior, nil
+	}
+	input = input.VerifyLeadReads(ctx, now, s.homeReadCheck)
 	review, err := homereview.Prepare(input, now)
 	if err != nil {
 		return homereview.Result{}, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 150*time.Second)
-	defer cancel()
 	if err := review.Check(ctx); err != nil {
 		return review.Empty(), err
-	}
-	if input.Unchanged(now, s.homeReadCheck(ctx, now, input)) {
-		return *input.Prior, nil
 	}
 	if !review.NeedsModel() {
 		return review.Accept([]byte(`{"first":"","decisions":[]}`))
@@ -89,14 +92,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if res.Outcome != runner.OutcomeCompleted {
 		return review.Empty(), errors.New("personal review could not finish")
 	}
-	// The publisher checks the final snapshot under lock, including tool reads
-	// if a concurrent change requires verification.
-	out, err := review.Accept(res.Final)
-	if len(review.Reads) != len(res.Steps) || len(out.Reads) >= job.Budget.MaxSteps {
-		out.UsedTools, out.Reads = true, nil
-		out.ActivitySources = nil
-	}
-	return out, err
+	return review.Accept(res.Final)
 }
 
 func (s *RunnerService) sellerDay() sellerday.Scheduler {
@@ -104,9 +100,9 @@ func (s *RunnerService) sellerDay() sellerday.Scheduler {
 	waiting := newAttentionWaiting(db)
 	return sellerday.Scheduler{
 		DB: db, Identity: s.identity, Seeded: &s.seeded,
-		Forecast: chances.WinChances, Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
-		ReadCheck: s.homeReadCheck, Review: s.reviewHome, Mail: waiting.unansweredMail,
-		Sent:     attentionAwaiting{store: waiting.store}.ReviewFollowUps,
+		Forecast: chances.WinChances, Deals: waiting.Deals, Activities: waiting.Activities, SDRTeam: sdrTeamSeatSQL,
+		ReadCheck: s.homeReadCheck, Review: s.reviewHome, Mail: waiting.UnansweredMail,
+		Sent:     correspondence.FollowUps{Activities: waiting.Activities}.ReviewFollowUps,
 		NotRight: homeNotRight(s.pool),
 	}
 }

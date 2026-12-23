@@ -19,6 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/assurancetools"
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/dealclosetasks"
 	"github.com/margince/margince/backend/internal/compose/loopfault"
 	"github.com/margince/margince/backend/internal/compose/partnersteps"
@@ -103,7 +104,7 @@ func registryWithGate(db *database.DB, gate *auth.Gate, drafter activities.Email
 	opts = append(opts, agents.WithCallAvailability(coreCallAvailability(features.coreFeatures)), withContractTierFloor(), agents.WithToolGate(clientCheckGate(pool, log)),
 		agents.WithIdempotency(toolIdempotency(pool)), agents.WithReplayReader(provider), agents.WithRouteRetryKeys(routeRetryKeyVerbs(agentPolicies)),
 		agents.WithBaseLanguage(installationLanguage(pool)),
-		agents.WithSeatNamer(seatNamer(identityServiceFor(db))), agents.WithActivityListCalendar(activityListCalendar(captureHealthRegistry(db))),
+		agents.WithSeatNamer(seatNamer(identityServiceFor(db))), agents.WithActivityListCalendar(activityListCalendar(capturehealth.Registry(db))),
 		agents.WithChangeWords(agentChangeWords(db)),
 		agents.WithContactCaseMerger(contactCaseMergerSeam(db)),
 		agents.WithDealTaskSettler(dealclosetasks.New(activities.NewStore(db), db)),

@@ -116,6 +116,13 @@ ifeq (,$(findstring -trimpath,$(GOFLAGS)))
 override GOFLAGS += -trimpath
 export GOFLAGS
 endif
+# -p caps how many packages build, link or run their tests at once. Go's default,
+# one per core, linked eight test binaries that import compose at once: 10.8 GiB.
+GO_P ?= 4
+ifeq (,$(filter -p=% --p=%,$(GOFLAGS)))
+override GOFLAGS += -p=$(GO_P)
+export GOFLAGS
+endif
 # -trimpath leaves runtime.GOROOT empty in a `go run` tool such as gen-composition,
 # so the root of the same go is passed in the environment, as in ../Makefile.
 ifeq ($(GOROOT),)
@@ -172,7 +179,7 @@ TEST_SHUFFLE_NOTE = $(if $(TEST_SHUFFLE_SEED),@echo "$@: test order -shuffle=$(T
 
 .DEFAULT_GOAL := help
 
-.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval test-db-up test-it test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln tools tools-go hooks
+.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-mail e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval test-db-up test-it test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln tools tools-go hooks
 
 help: ## List targets with their descriptions (the default goal)
 	@grep -hE '^[a-zA-Z][a-zA-Z0-9_-]*:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -225,8 +232,14 @@ ifneq ($(filter-out $(GENERATOR_GATES),$(CHECK_GENERATOR_GATES)),)
 $(error CHECK_GENERATOR_GATES names $(filter-out $(GENERATOR_GATES),$(CHECK_GENERATOR_GATES)); it takes only $(GENERATOR_GATES))
 endif
 # How many legs run at once. Each leg already uses every core, so a machine that
-# runs them all, as cache-warm.yml's warm job does, runs fewer at once.
+# runs them all, as cache-warm.yml's warm job does, runs fewer at once. A local
+# run takes the width memory allows, as the root `make check` does for lanes.
+ifeq ($(CI),)
+# The fallback keeps a failed script from leaving a bare -j, which has no limit.
+CHECK_LEG_JOBS ?= $(or $(shell bash ../scripts/check-width.sh 4),1)
+else
 CHECK_LEG_JOBS ?= 4
+endif
 
 check: ## The merge gate: everything a PR must pass
 	@[ -n "$$PHASE_TIMER_OWNED" ] || bash ../scripts/phase-timer.sh reset
@@ -571,6 +584,10 @@ e2e-ai: composition ## Certify AI tasks (paid: real model + network; opt-in). RO
 	  MARGINCE_AICERT_PARALLEL=$(PARALLEL) MARGINCE_AICERT_SITE='$(SITE)' MARGINCE_AICERT_SCENARIO='$(SCENARIO)' \
 	  MARGINCE_AICERT_THINKING=$(THINKING) MARGINCE_AICERT_RECORD_DIR=$(if $(THINKING),$(CURDIR)/../.tmp/aicert/thinking-$(THINKING)) \
 	  $(GOWORK_COMPOSED) $(GO) test -tags e2e_llm ./internal/compose/aicert/ -run TestE2ECertify -v -count=1 -timeout $(AICERT_TIMEOUT)
+
+e2e-ai-mail: ## Certify mail assessment as production runs it (paid, opt-in): the review model alone, each decision site, and each site's chain end to end. ROUTING= names a config that binds premium_decisions (no shipped preset does); every e2e-ai option passes through.
+	@test -n "$(ROUTING)" || { echo "e2e-ai-mail: set ROUTING= to a config that binds premium_decisions; see docs/how-to/certify-the-mail-route.md" >&2; exit 2; }
+	$(MAKE) e2e-ai TASK=mail_assessment ROUTING=$(ROUTING)
 
 e2e-ai-report: ## Print the certification readiness report — every shipped site, its band, and whether its record is current, stale or absent — from internal/compose/aicert/{corpus,records}/.
 	$(GO) run ./internal/compose/aicert/reportcmd

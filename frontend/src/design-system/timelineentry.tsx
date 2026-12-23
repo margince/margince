@@ -146,6 +146,11 @@ export type TimelineEntry = {
    */
   onOpenEmail?: () => void;
   /**
+   * The same drawer, opened on the commitments this message holds back for
+   * review, so the row's count leads to what it counts.
+   */
+  onOpenCommitments?: () => void;
+  /**
    * What kind of thing happened to the record, in the words a reader uses:
    * "field updated", "completed". It sits where an exchange's direction sits,
    * because it answers the same question. The badge says what sort of entry
@@ -456,20 +461,6 @@ export function AiAssistedFlag({
   entry,
 }: Readonly<{ entry: Pick<TimelineEntry, "aiAssisted" | "withheld"> }>) {
   return entry.aiAssisted && !entry.withheld ? <AiTag /> : null;
-}
-
-export function CommitmentReviewFlag({
-  count = 0,
-}: Readonly<{ count?: number }>) {
-  const plural = usePlural();
-  const { locale } = useLocale();
-  return count > 0 ? (
-    <Badge tone="ai">
-      {plural("commitment.review.count", count, {
-        count: formatNumber(count, locale),
-      })}
-    </Badge>
-  ) : null;
 }
 
 // CopiesFlag says the row stands for the same mail in other colleagues'

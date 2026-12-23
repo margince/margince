@@ -61,13 +61,16 @@ export function EditableValue({
       <Pencil />
     </span>
   );
+  const openEditor = () => {
+    // The dialog gives focus back to its opener, so the opener must hold it.
+    edit.current?.focus();
+    onEdit();
+  };
   const pressPadding = (event: MouseEvent<HTMLElement>) => {
     const hit =
       event.target instanceof Element ? event.target.closest(PRESSABLE) : null;
     if (hit && event.currentTarget.contains(hit)) return;
-    // The dialog gives focus back to its opener, so the opener must hold it.
-    edit.current?.focus();
-    onEdit();
+    openEditor();
   };
   // The button keeps its slot in both modes. A first value that makes a link
   // then keeps the element the dialog hands focus back to.
@@ -89,7 +92,7 @@ export function EditableValue({
         aria-label={link ? editLabel : undefined}
         aria-labelledby={link ? undefined : `${verbId} ${faceId}`}
         aria-haspopup="dialog"
-        onClick={onEdit}
+        onClick={openEditor}
       >
         {link ? null : (
           <span id={verbId} className="sr-only">

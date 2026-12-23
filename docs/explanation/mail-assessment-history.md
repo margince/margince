@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/compose/homerepairplan.go backend/internal/compose/homerepairverdict.go backend/internal/modules/activities/owedreview.go backend/internal/modules/ai/pricing.go scripts/mail-assessment-inventory.sql -->
+<!-- describes: backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/compose/homerepairplan.go backend/internal/compose/homerepairverdict.go backend/internal/compose/homerepairreply.go backend/internal/modules/activities/owedreview.go backend/internal/modules/activities/replyreview.go backend/internal/modules/ai/pricing.go scripts/mail-assessment-inventory.sql -->
 # Should a new mail classifier change old decisions?
 
 Leave existing decisions alone. A reviewed proposal for a narrow class of machine mistakes could
@@ -66,6 +66,41 @@ merge a contact, touch a task, widen access, notify anyone or replay a workflow.
 with downstream effects that cannot be isolated. Rollback requires a fresh grant and an exact
 machine after-image including provenance. Keep a subsequent human edit even if identical.
 No job or migration is registered for this investigation.
+
+## Re-run the owed verdict on chosen mail
+
+An admin who holds a known, narrow failure can review the owed verdict of specific mail. The
+verdict preview (`POST /v1/admin/home-repair/preview` with `source` set to `verdict`) takes an
+optional `activity_ids` list, an `occurred_from` bound and an `occurred_to` bound. It reads only
+stored content and never asks a provider for the mail again. A window larger than one page of 25
+is read in order with `after`, so a range can run as one block or in several smaller calls.
+Each preview predicts within its own budget, so a repeat of one range may differ; a message the
+current ruleset agrees with is left as it is. An empty `activity_ids` list is refused.
+
+Nothing runs until the admin activates the page the preview returned. The same repair as above
+holds the rest: a human edit, a thread another reader holds and any untraceable state stay
+protected and show a reason. Preview reads and model calls need `data_task:read`; activation
+needs `data_task:update`, the access the existing repair already requires. A rewrite is audited
+with the run, the old verdict and the new one. The count of the reviewed page is the estimate
+before confirming. Deal verdicts, the attention label, a reader or mailbox filter and a cost
+figure are not part of this slice.
+
+## Re-run the reply verdict on chosen mail
+
+The same preview takes `source` set to `reply` for the reply verdict the capture classifier
+judged on inbound mail. It re-asks that classifier about the stored text only, and a confident
+answer that differs from the stored one is offered as a rewrite. It must name chosen mail
+with `activity_ids`, `occurred_from` or `occurred_to`, so it is never a walk over every judged
+message. One lower bound alone is allowed and can select a long range; page it with `after`, 25
+messages at a time. The attention
+label is not re-run, because it keeps no author record to protect.
+
+A verdict is rewritten only while its history and audit show a machine as the last author. Any
+human correction or an earlier reviewed rewrite, and a mail with an incomplete body, stays
+protected and shows a reason. Archived mail and mail the reader may not read, the model may not
+read or a restriction covers is left out before the preview and does not appear on the page. A rewrite adds a history row and an audit entry naming the run, and a
+rewritten verdict is itself protected from a second rewrite. Access and activation are as for the
+owed verdict.
 
 ## Synthetic checks and stop conditions
 

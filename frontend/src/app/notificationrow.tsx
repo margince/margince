@@ -230,7 +230,8 @@ function NoticeDoor({
   const t = useT();
   const verbId = useId();
   const action =
-    noticeAction(notice.target, kindViews) ?? noticeKindAction(notice.kind);
+    noticeAction(notice.target, kindViews) ??
+    noticeKindAction(notice.kind, notice.target);
   const sourceOpener = useSourceOpener();
   const openActivity =
     notice.target?.type === "activity"

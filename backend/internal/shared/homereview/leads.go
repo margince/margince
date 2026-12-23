@@ -4,6 +4,7 @@
 package homereview
 
 import (
+	"context"
 	"crypto/sha256"
 	"fmt"
 	"slices"
@@ -19,13 +20,32 @@ import (
 // NeedsModel excludes leads whose current evidence has already been assessed.
 func (r *Review) NeedsModel() bool { return len(r.input.Facts) > len(r.reused) }
 
+// VerifyLeadReads checks aliases that may change even within one day.
+func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(context.Context, time.Time, Input) func([]ReadProof) bool) Input {
+	p := in.Prior
+	if check == nil || p == nil || p.Reader != in.Reader || !p.SourcesKnown() || p.At.After(now) ||
+		len(p.LeadEvidence) == 0 || !p.UsedTools || !p.replayable() || len(p.Reads) >= MaxReadProofs {
+		return in
+	}
+	// Verification needs all current facts, including leads that would
+	// disappear from the prompt if we treated the proof as valid already.
+	replay := in
+	replay.Prior = &Result{Reader: p.Reader, Day: in.Day, Labels: Labels{Records: p.Labels.Records}}
+	verify := check(ctx, now, replay)
+	in.verifiedLeadReads = verify != nil && verify(p.Reads)
+	return in
+}
+
 func (in Input) leadAdvice(now time.Time) map[string]Decision {
 	p := in.Prior
 	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.At.After(now) || len(p.LeadEvidence) == 0 {
 		return nil
 	}
-	// A record alias can point to a different subject after the day rolls over.
-	if p.Day != in.Day && (p.UsedTools || len(p.Reads) != 0) {
+	// Never carry unverifiable prose or crowd out the new review's record.
+	if !p.replayable() || len(p.Reads) >= MaxReadProofs {
+		return nil
+	}
+	if p.UsedTools && !in.verifiedLeadReads {
 		return nil
 	}
 	out := make(map[string]Decision, len(p.LeadEvidence))
@@ -52,6 +72,10 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 	}
 	if d.Action == waitAction && d.Review != "" && d.Review <= r.input.Day {
 		d.Action, d.Review = checkFirst, ""
+		d.NextStep = langcopy.For(r.input.Language).Say(handoffWords.FollowUp)
+		if utf8.RuneCountInString(d.LeadReason()) > longestReason {
+			d.NextStep = ""
+		}
 	}
 	r.reused = append(r.reused, d)
 	return true
@@ -69,6 +93,48 @@ func LeadIntents() []string {
 	return []string{buyerIntent, "vendor", "recruitment", "spam", "prospect", "non_sales", unclearIntent, optOutIntent, declinedIntent}
 }
 
+// LeadEngagements describe evidence, independently of the lead's potential.
+func LeadEngagements() []string {
+	return []string{"commercial", "networking", "rejection", "colleague", "irrelevant", "uncertain"}
+}
+
+// LeadReason also reads reviews saved before the separate context and next step.
+func (d Decision) LeadReason() string {
+	return strings.Join(strings.Fields(d.Happened+" "+d.Why+" "+d.NextStep), " ")
+}
+
+func (d Decision) explainsHistory() bool {
+	return d.Engagement != "" && strings.TrimSpace(d.Happened) != "" && strings.TrimSpace(d.Why) != "" && strings.TrimSpace(d.NextStep) != ""
+}
+
+func (d *Decision) combineLeadReason() error {
+	if d.Happened == "" && d.NextStep == "" {
+		return nil
+	}
+	d.Why = d.LeadReason()
+	if utf8.RuneCountInString(d.Why) > longestReason {
+		return fmt.Errorf("keep the whole lead explanation within %d characters", longestReason)
+	}
+	return nil
+}
+
+func (d *Decision) describeLead(f Fact) {
+	if f.Kind != leadKind {
+		d.Engagement, d.Happened, d.NextStep = "", "", ""
+		return
+	}
+	if !slices.Contains(LeadEngagements(), d.Engagement) {
+		d.Engagement = ""
+	}
+	if f.HistoryOnly {
+		// A past note cannot create an urgent obligation or a new deal.
+		d.SuggestDeal = false
+		if d.Action == actNow || d.Action == checkFirst || d.Action == waitAction {
+			d.Action, d.Review = routineAction, ""
+		}
+	}
+}
+
 // The quotation is needed only while validating the model response.
 type modelDecision struct {
 	Decision
@@ -77,11 +143,17 @@ type modelDecision struct {
 
 func (m modelDecision) grounded(f *Fact, language string) Decision {
 	d := m.Decision
+	d.describeLead(*f)
 	if f.Kind != leadKind {
 		d.LeadIntent, d.SuggestDeal = "", false
 		return d
 	}
+	if d.Engagement == "commercial" && !slices.ContainsFunc(f.BuyerEvidence, m.quotes) &&
+		!slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Keep && m.quotes(e.Text) }) {
+		d.Engagement = "uncertain"
+	}
 	if d.LeadIntent == optOutIntent || d.LeadIntent == declinedIntent {
+		m.Decision = d
 		return m.refusal(f, language)
 	}
 	if d.LeadIntent != "" && !slices.Contains(LeadIntents(), d.LeadIntent) {
@@ -113,10 +185,11 @@ func (m modelDecision) refusal(f *Fact, language string) Decision {
 		return d
 	}
 	if correspondence.RefusalOnly(f.BuyerEvidence[0]) {
-		f.Obligation, d.LeadIntent = false, "non_sales"
+		f.Obligation, d.LeadIntent, d.Engagement = false, "non_sales", "rejection"
 	} else if f.Obligation && slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record != "" }) {
 		// A partial quote cannot clear the reply. Keep the linked conversation
 		// open for review without repeating a possible misreading.
+		d.Happened, d.NextStep, d.Engagement = "", "", ""
 		d.Action, d.Why = routineAction, langcopy.For(language).Say(handoffWords.Refusal)
 	}
 	return d

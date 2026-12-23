@@ -14,12 +14,14 @@ import { useCan, useCanWrite } from "../lib/capability";
 import { problemMessageOf } from "../lib/problem";
 import type { RecordTag, TaggableType } from "../lib/tags.queries";
 import {
+  TagNotAppliedError,
   useApplyTag,
-  useCreateOrFindTag,
+  useCreateAndApplyTag,
   useTagVocabulary,
 } from "../lib/tags.queries";
 import { AddToShortlistDialog, useMayAddToShortlist } from "./addtoshortlist";
 import type { PickedTag } from "./bulktag";
+import { useLateRefusal } from "./laterefusal";
 import "./tagpicker.css";
 import { CreateTagWay, TagListFooter, useEmptyTagWords } from "./tagwayforward";
 
@@ -56,8 +58,16 @@ export function AddTagPicker({
   // Read on opening: the verb sits on every record a seat may write, and most
   // visits never open it.
   const vocabulary = useTagVocabulary(open);
-  const apply = useApplyTag(entityType, entityID);
-  const create = useCreateOrFindTag();
+  const refusalText = (error: Error) =>
+    error instanceof TagNotAppliedError
+      ? t("tags.createdNotApplied", {
+          name: error.tagName,
+          reason: problemMessageOf(error.cause, t),
+        })
+      : problemMessageOf(error, t);
+  const { anchor, refused } = useLateRefusal<SVGSVGElement>(refusalText);
+  const apply = useApplyTag(entityType, entityID, { onError: refused });
+  const create = useCreateAndApplyTag(entityType, entityID, refused);
   const canCreate = useCan("tag", "create");
   const emptyWords = useEmptyTagWords(vocabulary, canCreate);
   // This way out always creates the Shortlist, then adds the record to it.
@@ -66,19 +76,8 @@ export function AddTagPicker({
   const canShortlist = mayAdd && mayCreate;
   // The name a new Shortlist opens with, once the reader takes that way out.
   const [shortlistName, setShortlistName] = useState<string | null>(null);
-  // The word this picker created and then failed to put on the record. The
-  // two writes are separate, so the reader is told the tag exists now.
-  const [unapplied, setUnapplied] = useState<string | null>(null);
   const writing = apply.isPending || create.isPending;
   const failure = create.error ?? apply.error;
-  const failureText = failure
-    ? unapplied
-      ? t("tags.createdNotApplied", {
-          name: unapplied,
-          reason: problemMessageOf(failure, t),
-        })
-      : problemMessageOf(failure, t)
-    : undefined;
 
   const applied = useMemo(
     () => new Set(current.map((tag) => tag.tag_id)),
@@ -101,27 +100,24 @@ export function AddTagPicker({
     [vocabulary.data, applied, t],
   );
 
-  // Coin the word, or find it when a stale list offered Create for a word that
-  // exists, then put it on this record. A refused apply leaves the word in
-  // the vocabulary, where the list now offers it to pick again.
-  const createAndApply = (name: string, done: () => void) =>
+  // A refused apply leaves the word in the vocabulary, where the list now
+  // offers it to pick again.
+  const createAndApply = (name: string, done: () => void) => {
+    apply.reset();
     create.mutate(name, {
-      onSuccess: (tag) =>
-        apply.mutate(tag.id, {
-          onSuccess: () => {
-            done();
-            onApplied?.({ id: tag.id, name: tag.name });
-          },
-          onError: () => setUnapplied(tag.name),
-        }),
+      onSuccess: (tag) => {
+        done();
+        onApplied?.({ id: tag.id, name: tag.name });
+      },
     });
+  };
 
   return (
     <>
       <ListPopover
         label={
           <>
-            <Plus aria-hidden /> {t("tags.add")}
+            <Plus ref={anchor} aria-hidden /> {t("tags.add")}
           </>
         }
         title={t("tags.add")}
@@ -137,7 +133,6 @@ export function AddTagPicker({
           if (!writing) {
             apply.reset();
             create.reset();
-            setUnapplied(null);
           }
         }}
         options={vocabulary.isError ? [] : options}
@@ -169,9 +164,9 @@ export function AddTagPicker({
                 )
         }
         pending={writing}
-        error={failureText}
+        error={failure ? refusalText(failure) : undefined}
         onPick={(option, done) => {
-          setUnapplied(null);
+          create.reset();
           apply.mutate(option.id, {
             onSuccess: () => {
               done();

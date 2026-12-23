@@ -96,6 +96,7 @@ func nextMove(f facts) crmcontracts.DealStatusCardMove {
 	// another generic follow-up here duplicates the task the card just read.
 	if len(f.openTasks) > 0 && focusAllows(f, SourceTask) {
 		task := f.openTasks[0]
+		task.Subject = task.TitleIn(cmp.Or(f.say, f.lang))
 		activityID := openapi_types.UUID(task.ID)
 		return ruleMove(ruleOpenTask, fmt.Sprintf(said.Say(statusWords.Complete), task.Subject), map[string]any{argActivityID: activityID},
 			untimed(&activityID, task.Subject))

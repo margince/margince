@@ -153,7 +153,7 @@ func (w *waitingBacklog) mailOnDeal(t *testing.T, deal ids.UUID, subject string,
 	if err != nil {
 		t.Fatalf("logging %q: %v", subject, err)
 	}
-	confirmWaitingRequest(t, w.r.e, ids.UUID(row.Id), at)
+	integration.ConfirmWaitingRequest(t, w.r.e, ids.UUID(row.Id), at)
 	w.cards[w.r.e.Rep1][ids.UUID(row.Id).String()] = true
 }
 

@@ -5,11 +5,18 @@ source: hand_authored
 sanitized_by: hand_authored/codex
 fixture:
   subject: "Re: Thursday"
-  body: "That works for me."
-  quoted: "How about lunch at the park with our families this Thursday?"
+  body: |-
+    That works for me.
+
+    On Monday, Jordan Vale wrote:
+    > How about lunch at the park with our families this Thursday?
 expect:
   outcome: accepted
   answer: "no"
+  route:
+    answer: abstain
+    reason: >
+      The exchange is a private family plan, and the chain never dismisses private mail, so the route keeps it open.
   judge: none
   judge_none_reason: >
     The reader checks the closed decision against a known answer. A positive

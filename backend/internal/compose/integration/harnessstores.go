@@ -34,12 +34,12 @@ func (e *Env) bindStores(t testing.TB, db *database.DB, data extprivacy.Registry
 	// A no-op rename: the installation-name edge is compose's, which this package
 	// cannot import, and compose's installationname suites prove it.
 	// Merge readers use stored plan dates; no current-week calculation is needed.
-	e.Contacts = e.Contacts.WithLeadReview(sellerday.LeadReviewTx).WithCompanyReferenceCarrier(chatlinks.MoveCompanyRefsTx).
+	e.Contacts = e.Contacts.WithLeadReview(sellerday.LeadReviewTx, sellerday.LeadOrderTx).WithCompanyReferenceCarrier(chatlinks.MoveCompanyRefsTx).
 		WithProviderRunReader(integrations.ReadRunForContactTx).
 		WithMergeSignalReader(signals.PreviewSignalCarry(nil)).
 		WithSignalCarrier(signals.CarryResolutionsTx).
 		WithInitiativeCarrier(initiatives.CarryLeadMergeTx).
-		WithMergeCommitmentReader(weeklyplan.NewStore(db, nil, identityTeammates{svc: identity.NewServiceFor(db)}).PreviewCommitmentCarryTx).
+		WithMergeCommitmentReader(weeklyplan.NewStore(db, nil, Teammates{Service: identity.NewServiceFor(db)}).PreviewCommitmentCarryTx).
 		WithMergeNoticeReader(notices.PreviewNoticeCarryTx).
 		WithMergeContentReader(e.Activities).
 		WithProfileVerdictReader(profileverdicts.MergeReader(db)).
@@ -54,12 +54,15 @@ func (e *Env) bindStores(t testing.TB, db *database.DB, data extprivacy.Registry
 	e.Contracts = ContractsStore(db, e.Deals)
 }
 
-type identityTeammates struct{ svc *identity.Service }
+// Teammates adapts typed identity reads for both brief and merge checks.
+type Teammates struct{ Service *identity.Service }
 
-func (t identityTeammates) SharesLiveTeamWithCaller(ctx context.Context, other ids.UUID) (bool, error) {
-	return t.svc.SharesLiveTeamWithCaller(ctx, ids.From[ids.UserKind](other))
+// SharesLiveTeamWithCaller answers the coaching check for one seat.
+func (t Teammates) SharesLiveTeamWithCaller(ctx context.Context, other ids.UUID) (bool, error) {
+	return t.Service.SharesLiveTeamWithCaller(ctx, ids.From[ids.UserKind](other))
 }
 
-func (t identityTeammates) SharesLiveTeamWithCallerAmong(ctx context.Context, others []ids.UUID) ([]ids.UUID, error) {
-	return t.svc.SharesLiveTeamWithCallerAmong(ctx, others)
+// SharesLiveTeamWithCallerAmong checks several seats in one read.
+func (t Teammates) SharesLiveTeamWithCallerAmong(ctx context.Context, others []ids.UUID) ([]ids.UUID, error) {
+	return t.Service.SharesLiveTeamWithCallerAmong(ctx, others)
 }

@@ -4,51 +4,89 @@
 package attention
 
 import (
-	"cmp"
-	"slices"
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
-// Keep only the best candidates even when an import has thousands of rows.
-type prospectList [3]*contacts.HomeLead
-
-func (p *prospectList) consider(lead *contacts.HomeLead, d crmcontracts.HomeDecision) {
-	if lead.OwnerID == nil || lead.Name == "" || (!lead.HasEmail && !lead.HasPhone) ||
-		lead.AssessmentStatus == "waiting" || contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) ||
-		outsideSales(d.LeadIntent) || d.Action == crmcontracts.HomeDecisionActionSkip || d.Action == crmcontracts.HomeDecisionActionWait {
-		return
+func quietPriority(entry homeLeadEntry) int {
+	d := entry.decision
+	if reviewedProspect(entry) {
+		return 0
 	}
-	for i, other := range p {
-		if other == nil || compareProspects(lead, other) < 0 {
-			copy(p[i+1:], p[i:])
-			p[i] = lead
-			return
+	if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(entry.lead.AssessmentStatus)) || (d.LeadIntent != nil && *d.LeadIntent == crmcontracts.LeadIntentSpam) {
+		return 4
+	}
+	if d.LeadEngagement != nil {
+		switch *d.LeadEngagement {
+		case crmcontracts.LeadEngagementRejection, crmcontracts.LeadEngagementIrrelevant:
+			return 4
 		}
 	}
-}
-
-func compareProspects(a, b *contacts.HomeLead) int {
-	return cmp.Or(cmp.Compare(b.Score, a.Score), newestFirst(a.LastActivityAt, b.LastActivityAt), b.CreatedAt.Compare(a.CreatedAt), slices.Compare(a.ID[:], b.ID[:]))
-}
-
-func (p prospectList) cards(loc *time.Location) *[]crmcontracts.HomeQuietLead {
-	if p[0] == nil {
-		return nil
+	// An unanswered review must not put a recent booking behind a title alone.
+	l := entry.lead
+	if l.HasEngagement && l.Score > 0 && !outsideSales(d.LeadIntent) && colleagueLeadRank(d) == 0 {
+		if l.VerifiedBuyer() {
+			return 0
+		}
+		return 1
 	}
-	rows := make([]crmcontracts.HomeQuietLead, 0, len(p))
-	for _, l := range p {
-		if l == nil {
+	if d.Why == "" {
+		return 3
+	}
+	return 2
+}
+
+func colleagueLeadRank(d crmcontracts.HomeDecision) int {
+	if d.LeadEngagement != nil && *d.LeadEngagement == crmcontracts.LeadEngagementColleague {
+		return 1
+	}
+	return 0
+}
+
+func previewBasis(entry homeLeadEntry) *crmcontracts.HomeQuietLeadPreviewBasis {
+	switch entry.preview {
+	case 0:
+		return nil
+	case sharedThreadPriority:
+		return new(crmcontracts.HomeQuietLeadPreviewBasisShared)
+	case 3:
+		if entry.lead.UpcomingMeeting != nil {
+			return new(crmcontracts.HomeQuietLeadPreviewBasisMeeting)
+		}
+		return new(crmcontracts.HomeQuietLeadPreviewBasisTask)
+	default:
+		return new(crmcontracts.HomeQuietLeadPreviewBasisInquiry)
+	}
+}
+
+// A title may add potential. Only a reviewed commercial conversation
+// can suggest a return to a quiet lead.
+func reviewedProspect(entry homeLeadEntry) bool {
+	l, d := entry.lead, entry.decision
+	return entry.preview == 0 && l.OwnerID != nil && l.Name != "" && (l.HasEmail || l.HasPhone) &&
+		l.AssessmentStatus == "review" && l.LastActivityAt != nil && d.Why != "" &&
+		d.Action == crmcontracts.HomeDecisionActionRoutine && !outsideSales(d.LeadIntent) &&
+		d.LeadEngagement != nil && *d.LeadEngagement == crmcontracts.LeadEngagementCommercial
+}
+
+func reviewedProspects(folded []homeLeadEntry, loc *time.Location) *[]crmcontracts.HomeQuietLead {
+	var rows []crmcontracts.HomeQuietLead
+	for _, entry := range folded {
+		if !reviewedProspect(entry) {
+			continue
+		}
+		row := leadSummary(entry)
+		row.Title = entry.lead.Title
+		row.ActivityYear = new(entry.lead.LastActivityAt.In(loc).Year())
+		rows = append(rows, row)
+		if len(rows) == 3 {
 			break
 		}
-		row := leadSummary(homeLeadEntry{lead: *l})
-		row.Title = l.Title
-		if l.LastActivityAt != nil {
-			row.ActivityYear = new(l.LastActivityAt.In(loc).Year())
-		}
-		rows = append(rows, row)
+	}
+	if len(rows) == 0 {
+		return nil
 	}
 	return &rows
 }

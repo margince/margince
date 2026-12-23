@@ -156,9 +156,11 @@ func toContractAiRouting(cfg ai.RoutingConfig) (crmcontracts.AiRouting, error) {
 			// the document as though an operator had chosen it.
 			Dimensions: optionalInt(cfg.Embeddings.Dimensions),
 		},
-		Decisions:   decisionsToWire(cfg.Decisions, host),
-		Providers:   providersToWire(cfg.Providers),
-		TaskLadders: taskLaddersToWire(cfg.TaskLadders),
+		Decisions:        decisionsToWire(cfg.Decisions, host),
+		PremiumDecisions: decisionsToWire(cfg.PremiumDecisions, host),
+		TaskDecisions:    taskDecisionsToWire(cfg.TaskDecisions),
+		Providers:        providersToWire(cfg.Providers),
+		TaskLadders:      taskLaddersToWire(cfg.TaskLadders),
 	}, nil
 }
 
@@ -190,27 +192,6 @@ func taskLaddersFromWire(ladders *map[string][]string) map[ai.Task][]ai.Tier {
 	return out
 }
 
-// decisionsToWire and decisionsFromWire carry the decision lane. The pointer is
-// the meaning, as with routing: nil is "no decision model", which sends every
-// decision site to its LLM ladder, so neither direction may invent a lane.
-func decisionsToWire(d *ai.DecisionsConfig, host func(provider string) string) *crmcontracts.AiDecisionsBinding {
-	if d == nil {
-		return nil
-	}
-	return &crmcontracts.AiDecisionsBinding{Provider: d.Provider, Model: d.Model, BaseUrl: optionalString(cmp.Or(d.BaseURL, host(d.Provider)))}
-}
-
-func decisionsFromWire(d *crmcontracts.AiDecisionsBinding) *ai.DecisionsConfig {
-	if d == nil {
-		return nil
-	}
-	out := &ai.DecisionsConfig{Provider: d.Provider, Model: d.Model}
-	if d.BaseUrl != nil {
-		out.BaseURL = *d.BaseUrl
-	}
-	return out
-}
-
 // fromContractAiRouting maps a submitted document onto a routing config. It
 // validates nothing beyond reading each routing value: the store holds the
 // document to the bar the file loader applies, so there is one place a bad
@@ -231,11 +212,13 @@ func fromContractAiRouting(req crmcontracts.AiRouting, sent map[string]json.RawM
 	}
 	lane, laneErr := tierFromWire(ai.EmbeddingsRoutingPath, embeddings, sent)
 	cfg := ai.RoutingConfig{
-		Profile:     ai.Profile(req.Profile),
-		Embeddings:  ai.EmbeddingsConfig{ProviderConfig: lane},
-		Decisions:   decisionsFromWire(req.Decisions),
-		Providers:   providersFromWire(req.Providers),
-		TaskLadders: taskLaddersFromWire(req.TaskLadders),
+		Profile:          ai.Profile(req.Profile),
+		Embeddings:       ai.EmbeddingsConfig{ProviderConfig: lane},
+		Decisions:        decisionsFromWire(req.Decisions),
+		PremiumDecisions: decisionsFromWire(req.PremiumDecisions),
+		TaskDecisions:    taskDecisionsFromWire(req.TaskDecisions),
+		Providers:        providersFromWire(req.Providers),
+		TaskLadders:      taskLaddersFromWire(req.TaskLadders),
 	}
 	if req.Embeddings.Dimensions != nil {
 		cfg.Embeddings.Dimensions = *req.Embeddings.Dimensions

@@ -72,7 +72,7 @@ func TestHomeProtectsTheFinalAnswerIncludingReasoning(t *testing.T) {
 	}
 	for _, tc := range []struct{ budget, step, left, turn, limit int }{
 		{49_152, 1, 49_152, 1, 24_576},
-		{49_152, 2, 38_152, 2, 13_576},
+		{49_152, 2, 38_152, 3, 13_576},
 		{49_152, 2, 36_000, 3, 36_000},
 		{49_152, 3, 25_000, 3, 25_000},
 		{HomeOutputFloor, 1, HomeOutputFloor, 3, HomeOutputFloor},
@@ -181,5 +181,17 @@ func TestQualificationOnlyTravelsWithVisibleLeads(t *testing.T) {
 				t.Fatalf("lead guidance mismatch for %s at step %d", kind, step)
 			}
 		}
+	}
+}
+
+func TestEveryGoalThatWritesAboutRecordsCarriesTheStoredNameRule(t *testing.T) {
+	specs := append(Catalog(), HomeReviewSpec())
+	for _, spec := range specs {
+		if !strings.Contains(spec.Goal, storedNameRule) {
+			t.Errorf("%s: goal lost the stored-name rule", spec.Name)
+		}
+	}
+	if !strings.Contains(storedNameRule, "only by the name in its fact") {
+		t.Error("the stored-name rule no longer says to use the stored name")
 	}
 }

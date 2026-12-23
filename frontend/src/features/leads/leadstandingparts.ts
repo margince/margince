@@ -1,3 +1,4 @@
+import { isEngagementFactor, isFitFactor } from "../../lib/leadscorebands";
 // The readings of a lead's Focus card and status ladder, as plain data. They
 // hold the date under each rung, the score's rows and the move. Every reading
 // takes the page's one `asOf`, so a test can fix it.
@@ -34,23 +35,6 @@ export type ReadingContext = Readonly<{
 }>;
 
 const LADDER: readonly LadderOpenStep[] = ["new", "contacted", "engaged"];
-
-// The factor names the server's lead scorer writes (`GET /leads/{id}/score`):
-// who the lead is, and what they did. Manual signals are neither.
-const FIT_FACTORS = new Set([
-  "decision_maker_title",
-  "high_intent_source",
-  "low_intent_source",
-]);
-const ENGAGEMENT_FACTORS = new Set(["reply", "meeting_held", "meeting_booked"]);
-
-export function isFitFactor(factor: string): boolean {
-  return FIT_FACTORS.has(factor);
-}
-
-export function isEngagementFactor(factor: string): boolean {
-  return ENGAGEMENT_FACTORS.has(factor);
-}
 
 /**
  * The day the lead entered each rung it has reached: New on its creation,

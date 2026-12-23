@@ -31,6 +31,7 @@ import { openQueue } from "./brief.queue";
 import { DailyCalendar } from "./daily.calendar";
 import { DailyDeals } from "./daily.deals";
 import { DailyClearDay, DailyStrip } from "./daily.empty";
+import { useAfterFirstPaint } from "./daily.firstpaint";
 import { DailyLeads } from "./daily.leads";
 import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
@@ -52,26 +53,6 @@ export type DailyPage = (typeof PAGES)[number];
 
 const pageOf = (value: string | undefined): DailyPage =>
   PAGES.find((page) => page === value) ?? "front";
-
-/**
- * Whether the browser has had a quiet moment after the first paint. The blocks
- * that wait on it start their own reads then, so they never compete with the
- * paint the screen is measured on.
- */
-function useAfterFirstPaint(painted: boolean): boolean {
-  const [idle, setIdle] = useState(false);
-  useEffect(() => {
-    if (!painted) return;
-    const run = () => setIdle(true);
-    if (typeof requestIdleCallback === "function") {
-      const id = requestIdleCallback(run, { timeout: 2_000 });
-      return () => cancelIdleCallback(id);
-    }
-    const id = setTimeout(run, 0);
-    return () => clearTimeout(id);
-  }, [painted]);
-  return idle;
-}
 
 type SectionRead = Readonly<{
   pending: boolean;
@@ -251,7 +232,7 @@ function MeetingsPage({
               className="link-button daily-arrow-link"
               onClick={() => replaceDial(DAILY_PAGE_PARAM, undefined)}
             >
-              {t("daily.page.front")}
+              {t("daily.page.back")}
               <ArrowRight aria-hidden="true" />
             </button>
           }
@@ -362,12 +343,16 @@ export function DailyHead({
             </span>
             {data && (
               <span className="daily-prepared">
-                <DailyPrepared data={data} />
                 {!folded &&
-                  data.review &&
-                  data.review.coverage !== "unavailable" && (
-                    <DailyRefresh key={data.review.as_of} />
-                  )}
+                data.review &&
+                data.review.coverage !== "unavailable" ? (
+                  <DailyRefresh
+                    key={data.review.as_of}
+                    prepared={<DailyPrepared data={data} />}
+                  />
+                ) : (
+                  <DailyPrepared data={data} />
+                )}
               </span>
             )}
           </p>
@@ -401,20 +386,19 @@ function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const at = data.review?.as_of;
-  if (!at || data.review?.coverage === "unavailable") return null;
+  const review = data.review;
+  if (!review || review.coverage === "unavailable") return null;
+  const waiting = review.coverage === "pending" && !review.as_of;
+  const at = waiting ? review.next_review : review.as_of;
+  if (!at || (waiting && !(Date.parse(at) > now))) return null;
   const today =
     calendarDay(new Date(now), zone) === calendarDay(new Date(at), zone);
   const clock = formatTimeOfDay(at, locale, zone);
-  return (
-    <span>
-      {t("home.meta.prepared", {
-        time: today
-          ? clock
-          : [formatDayMonth(at, locale, zone), clock].join(" · "),
-      })}
-    </span>
-  );
+  const time = today
+    ? clock
+    : [formatDayMonth(at, locale, zone), clock].join(" · ");
+  const label = waiting ? "home.meta.retry" : "home.meta.prepared";
+  return <span>{t(label, { time })}</span>;
 }
 
 // The press and its PDF load on the first press of their link, not with Home.
