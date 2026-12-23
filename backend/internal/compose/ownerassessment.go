@@ -53,7 +53,7 @@ func ownerEvidence(e activities.MailEvidence) ownerInput {
 		p.Excerpt = p.Excerpt || p.EarlierQuotedText != earlier
 		rich.EarlierQuotedText = earlier
 	}
-	return ownerInput{canCite: e.CanCiteRequest(), Local: local, Disputed: disputed, Short: p, Full: rich}
+	return ownerInput{canCite: !rich.Excerpt && e.CanVerifyAct(), Local: local, Disputed: disputed, Short: p, Full: rich}
 }
 
 type ownerPass struct {
@@ -99,6 +99,10 @@ func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnap
 			return refusedAnswer(pass.readDecision(stage, q, response, parts))
 		default:
 			req, err := ownerReview(ctx, pass.input, stage)
+			if stage == maileval.PrivacyStage && errors.Is(err, errUnsafeMail) {
+				// Text too sensitive to send is private without asking.
+				return maileval.OwnerVote{Work: ownerAbstain, Action: ownerAbstain, Protection: mailActionYes}, nil
+			}
 			if err != nil {
 				return maileval.OwnerVote{}, err
 			}
@@ -132,6 +136,13 @@ func (p *ownerPass) kind() string {
 }
 
 func (p *ownerPass) supportedActs() []activities.MailAct {
+	// A meeting change can need everyone's answer without proving an individual assignment.
+	if p.input.Local.Role == "multiple" {
+		return nil
+	}
+	if p.clause == "" && p.input.canCite && p.input.Local.Flags["directQuestion"] {
+		p.clause = maileval.OwnerQuestion(p.authored)
+	}
 	if p.clause == "" && p.input.Local.Flags["followup"] {
 		p.clause = activities.OriginalMailClause(p.authored, maileval.OwnerFollowup(p.authored), mailPromise)
 	}
@@ -153,6 +164,9 @@ func (p *ownerPass) assessment(s activities.MailSnapshot, r maileval.Ranking, no
 	case r.Work == mailActionYes, p.input.Local.LocalWork:
 	case r.Work == mailActionNo && r.Protection == mailActionNo && r.ActionCandidate == mailActionNo && !s.Evidence.PartialMail() && s.Evidence.Wrapper == "":
 		v.Choice = mailNoise
+		if s.Evidence.MeetingNotes() {
+			v.Choice = mailAutomation
+		}
 	default:
 		return uncertainMail(mailAccepted)
 	}

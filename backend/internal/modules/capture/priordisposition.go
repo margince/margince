@@ -10,7 +10,7 @@ func priorDispositionExpression(address, reach string) string {
 		         WHEN EXISTS (
 		           SELECT 1 FROM contact_email pe JOIN contact p ON p.id = pe.contact_id
 		            WHERE pe.email = %[1]s AND p.archived_at IS NULL
-		              AND pe.from_correspondence) THEN 'real'
+		              AND pe.from_correspondence AND pe.archived_at IS NULL) THEN 'real'
 		         ELSE coalesce((
 		           -- A real-status row whose KIND names no human is not an
 		           -- instruction to create one. role_mailbox and

@@ -13,6 +13,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
@@ -93,7 +94,7 @@ func TestTheCauseLeavesTheDealUnnamedForAReaderWithoutTheDealGrant(t *testing.T)
 	e := Setup(t)
 	f := pursuedThenWon(t, e, "Hidden pursuit")
 
-	cause := wonCause(e.As(e.Rep1, []ids.UUID{e.Team1}, withoutGrant(project360RepPerms, "deal")), t, e, f.project)
+	cause := wonCause(e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.WithoutGrant(project360RepPerms, "deal")), t, e, f.project)
 	if cause.DealId != nil || cause.DealName != nil {
 		t.Errorf("cause names deal %v %v, want both null for a reader without the deal grant", cause.DealId, cause.DealName)
 	}

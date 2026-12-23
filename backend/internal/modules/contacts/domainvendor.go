@@ -117,7 +117,7 @@ func vendorMailSQL(mail, domain string, asOf time.Time, arg func(any) int) strin
 // Same-instant mail naming another seat or none leaves no decider; an older
 // mail never takes over. The decider needs activity read, and that same mail
 // must be current and inside their scope (auth.ActivityContentClause).
-func vendorDeciderSQL(ctx context.Context, domain, reader, identities string, asOf time.Time, arg func(any) int) (string, error) {
+func vendorDeciderSQL(ctx context.Context, domain, reader, identities, newest string, asOf time.Time, arg func(any) int) (string, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); errors.Is(err, apperrors.ErrPermissionDenied) {
 		// Still names the bound identities, so their placeholder keeps its type.
 		return "(" + identities + " IS NULL AND false)", nil
@@ -129,8 +129,7 @@ func vendorDeciderSQL(ctx context.Context, domain, reader, identities string, as
 	if err != nil {
 		return "", err
 	}
-	controlling := `vendor_mail.occurred_at = (SELECT max(vendor_latest.occurred_at) FROM activity vendor_latest WHERE ` +
-		vendorMailSQL("vendor_latest", domain, asOf, arg) + `)`
+	controlling := "vendor_mail.occurred_at = " + newest
 	decider := `(SELECT CASE WHEN bool_and(vendor_seat.seat IS NOT NULL) AND count(DISTINCT vendor_seat.seat) = 1
    THEN (array_agg(vendor_seat.seat))[1] END
  FROM (SELECT ` + sole + ` AS seat FROM activity vendor_mail WHERE ` + vendorMailSQL("vendor_mail", domain, asOf, arg) + ` AND ` + controlling + `) vendor_seat)`
@@ -144,10 +143,17 @@ func vendorDeciderSQL(ctx context.Context, domain, reader, identities string, as
 // evidenced direct recipient of the newest current staff mail the reader may
 // read (vendorDeciderSQL). Whose mailbox received the mail decides nothing: a
 // question with no decider stays on the record (domainStandingWhere).
-func openQuestionForReaderSQL(ctx context.Context, domain, reader, identities string, asOf time.Time, arg func(any) int) (string, error) {
-	decider, err := vendorDeciderSQL(ctx, domain, reader, identities, asOf, arg)
+func openQuestionForReaderSQL(ctx context.Context, domain, reader, identities, newest string, asOf time.Time, arg func(any) int) (string, error) {
+	decider, err := vendorDeciderSQL(ctx, domain, reader, identities, newest, asOf, arg)
 	if err != nil {
 		return "", err
 	}
 	return `d.pending_reason IS NOT NULL AND ` + decider, nil
+}
+
+// The most recent sender may have written to another seat, so reader scope
+// must not narrow the mail that sets the controlling time.
+func newestVendorMailSQL(asOf time.Time, bind func(any) int) string {
+	return ` CROSS JOIN LATERAL (SELECT max(question_mail.occurred_at) AS at FROM activity question_mail WHERE ` +
+		vendorMailSQL("question_mail", "d.domain", asOf, bind) + `) newest `
 }

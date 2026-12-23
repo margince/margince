@@ -452,3 +452,8 @@
 1797829174_the_premium_decision_tier_starts_as_the_default.down.sql | * | the down migration is a single SELECT 1 that changes nothing
 1797829181_hidden_mail_leaves_the_team_and_the_ai.up.sql | * | adds two nullable columns with no default and swaps two trigger definitions, and rewrites no row
 1797829181_hidden_mail_leaves_the_team_and_the_ai.down.sql | * | drops two nullable columns and swaps two trigger definitions back, and rewrites no row
+1797937142_home_review_audience.up.sql | * | replaces two triggers and defines their function without rewriting any rows
+1797937142_home_review_audience.down.sql | * | restores the two triggers and drops their function without rewriting any rows
+1797945432_validate_lead_buyer_evidence.down.sql | * | The guard reads lead_manual_signal to refuse a downgrade with buyer evidence. It rewrites no rows.
+1798001942_home_lead_batches.up.sql | * | Adds a nullable transaction id without a default and installs triggers. No existing rows are rewritten.
+1798001942_home_lead_batches.down.sql | * | Restores the row trigger and drops a nullable column without rewriting any rows.

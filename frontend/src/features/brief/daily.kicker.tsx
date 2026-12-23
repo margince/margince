@@ -88,13 +88,10 @@ function LeadKicker({ lead }: Readonly<{ lead: HomeLeadRow }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const arrived = activityDay(
-    lead.arrived_at,
-    "instant",
-    locale,
-    zone,
-    formatDateAbbrev,
-  );
+  const arrived =
+    lead.arrived_at && Number.isFinite(Date.parse(lead.arrived_at))
+      ? activityDay(lead.arrived_at, "instant", locale, zone, formatDateAbbrev)
+      : undefined;
   return (
     <p className="daily-kicker">
       <AppLink href={leadHref(lead)}>{lead.name}</AppLink>
@@ -110,10 +107,14 @@ function LeadKicker({ lead }: Readonly<{ lead: HomeLeadRow }>) {
         /
       </span>
       <span>{leadSourceText(lead, t)}</span>
-      <span className="daily-kicker-rule" aria-hidden="true">
-        /
-      </span>
-      <span className="t-num">{arrived}</span>
+      {arrived && (
+        <>
+          <span className="daily-kicker-rule" aria-hidden="true">
+            /
+          </span>
+          <span className="t-num">{arrived}</span>
+        </>
+      )}
     </p>
   );
 }

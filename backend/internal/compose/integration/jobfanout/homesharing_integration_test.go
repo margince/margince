@@ -6,6 +6,7 @@
 package jobfanout
 
 import (
+	"errors"
 	"net/http"
 	"testing"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -463,5 +465,72 @@ func TestHomePublicationAuditsRankWithoutCustomerWords(t *testing.T) {
  FROM audit_log WHERE entity_type='home_review' ORDER BY occurred_at DESC LIMIT 1`, deal).Scan(&valid)
 	if err != nil || !valid {
 		t.Fatalf("missing or overbroad priority audit: %v", err)
+	}
+}
+
+func TestHomeReviewChecksSelectedMailAndNotesWhenMembershipEnds(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	reader := re.sessionUser(t)
+	other := re.colleague(t, "other@example.test")
+	write := reviewWriter(t, re)
+	used := selectedActivity(t, re, now, "note")
+	unrelated := selectedActivity(t, re, now, "email")
+	write(`INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES (@id,'deal',@deal)`, pgx.NamedArgs{"id": used, "deal": deal})
+	scheduler := sellerday.Scheduler{DB: compose.InstallationDB(re.pool)}
+	if _, err := scheduler.ReviewCounts(re.asRep(reader), now); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("seller counting reviews got %v, want permission denied", err)
+	}
+	check := func(want sellerday.ReviewCounts) {
+		t.Helper()
+		got, err := scheduler.ReviewCounts(principal.SystemActing(re.wsCtx, "system:metrics"), now)
+		if err != nil || got != want {
+			t.Fatalf("review counts %+v, want %+v: %v", got, want, err)
+		}
+	}
+	check(sellerday.ReviewCounts{Missing: 1})
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
+	check(sellerday.ReviewCounts{Current: 1})
+	write(`UPDATE activity_audience_member SET subject_id=@other WHERE activity_id=@id`, pgx.NamedArgs{"other": other, "id": unrelated})
+	checkAdvice(t, re, now, lastAdvice, 1)
+	check(sellerday.ReviewCounts{Previous: 1})
+	write(`DELETE FROM activity_audience_member WHERE activity_id=@id`, pgx.NamedArgs{"id": used})
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+	check(sellerday.ReviewCounts{Hidden: 1})
+}
+
+func selectedActivity(t *testing.T, re *runnerEnv, now time.Time, kind string) ids.UUID {
+	t.Helper()
+	write := reviewWriter(t, re)
+	reader := re.sessionUser(t)
+	id := ids.NewV7()
+	write(`INSERT INTO activity (id,kind,subject,body,source,captured_by,audience,created_at,occurred_at)
+ VALUES (@id,@kind,'Offer','The buyer asked for delivery details.','manual','system:demo','selected',@at,@at)`, pgx.NamedArgs{"id": id, "kind": kind, "at": now.Add(-time.Hour)})
+	write(`INSERT INTO activity_audience_member(activity_id,subject_type,subject_id,created_by)
+ VALUES (@id,'user',@reader,'system:demo')`, pgx.NamedArgs{"id": id, "reader": reader})
+
+	return id
+}
+
+func TestHomeReviewHidesAdviceWhenMembershipSourcesCannotBeChecked(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ kind, remove string }{
+		{"call", `DELETE FROM activity_audience_member WHERE activity_id=@id`},
+		{"note", `DELETE FROM activity WHERE id=@id`},
+	} {
+		t.Run(tc.kind, func(t *testing.T) {
+			t.Parallel()
+			re, now, _ := reviewFixture(t)
+			id := selectedActivity(t, re, now, tc.kind)
+			if err := re.svc.Tick(re.wsCtx, now); err != nil {
+				t.Fatal(err)
+			}
+			checkAdvice(t, re, now, currentAdvice, 1)
+			reviewWriter(t, re)(tc.remove, pgx.NamedArgs{"id": id})
+			checkAdvice(t, re, now, hiddenAdvice, 1)
+		})
 	}
 }

@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -42,7 +43,7 @@ func storedAssignee(t *testing.T, id string) *ids.UUID {
 func TestASelfWrittenTaskIsStoredAgainstItsAuthor(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "A Contact", &e.Rep1)
 
 	task, _, err := e.Activities.LogActivity(rep, activities.LogActivityInput{
@@ -135,7 +136,7 @@ func onWorklist(t *testing.T, e *apptest.AppEnv, scope, id string) bool {
 func TestANoteIsStoredWithNoAssignee(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "A Contact", &e.Rep1)
 
 	note, _, err := e.Activities.LogActivity(rep, activities.LogActivityInput{

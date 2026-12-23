@@ -253,7 +253,7 @@ describe("taking a tag off a record", () => {
     ).toBeInTheDocument();
   });
 
-  it("hands focus to the Add tag row once the pill is gone", async () => {
+  it("hands focus to Add tag once the pill is gone", async () => {
     serve();
     const user = userEvent.setup();
 

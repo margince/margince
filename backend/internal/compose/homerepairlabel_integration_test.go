@@ -84,7 +84,7 @@ func TestReviewedLabelRewritesOnlyWhatTheRecordProves(t *testing.T) {
 	if code != http.StatusOK || len(tasks) != 1 || tasks[0].Action != crmcontracts.HomeRepairTaskActionReclassifyMessage || tasks[0].BeforeLabel == nil || *tasks[0].AfterLabel != "meeting" {
 		t.Fatalf("proven label: status %d tasks %+v", code, tasks)
 	}
-	activateReviewedLabel(t, operator, system, e, now, proven, brain)
+	activateReviewedLabel(operator, system, t, e, now, proven, brain)
 	if e.WsCount(t, "SELECT count(*) FROM activity WHERE id=@id AND capture_label='meeting'", pgx.NamedArgs{"id": proven}) != 1 ||
 		e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type='activity' AND entity_id=@id AND before->>'capture_label'='other' AND after->>'capture_label'='meeting' AND evidence->>'reviewed_label'='true'`, pgx.NamedArgs{"id": proven}) != 1 {
 		t.Fatal("the rewrite left no label or audit entry with the before image")
@@ -99,7 +99,7 @@ func TestReviewedLabelRewritesOnlyWhatTheRecordProves(t *testing.T) {
 	}
 }
 
-func activateReviewedLabel(t *testing.T, operator, system context.Context, e *integration.Env, now time.Time, id ids.UUID, brain completer) {
+func activateReviewedLabel(operator, system context.Context, t *testing.T, e *integration.Env, now time.Time, id ids.UUID, brain completer) {
 	t.Helper()
 	clock := func() time.Time { return now }
 	review, err := previewHomeRepairLabels(operator, e.Pool, brain, ids.Nil, activities.OwedReviewScope{IDs: []ids.UUID{id}}, 25, now, clock)

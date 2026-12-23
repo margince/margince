@@ -57,6 +57,8 @@ import { ContactSubtitle } from "./contactsubtitle";
 import { ContactLatestInbound } from "./contacttabs";
 import "./contact360.css";
 import { RecordGone } from "../../components/recordgone";
+import { Button } from "../../design-system/atoms";
+import { ErrorLine } from "../../design-system/errorline";
 import { useHiddenCoreFeatures } from "../../lib/corefeatures";
 import { isGone } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -110,7 +112,7 @@ export function ContactPageV2({
   // Which message the drawer is showing. One drawer over the record, owned by
   // the page: the timeline and the rail both open into it, so a citation in
   // the aside and a row in the body lead to the same place.
-  const [openEmail, setOpenEmail] = useOpenEmail();
+  const [openEmail, setOpenEmail, emailFocus] = useOpenEmail();
   const t = useT();
   const readerZone = useViewerZone();
   const record = useQuery(contactQuery(id));
@@ -214,7 +216,15 @@ export function ContactPageV2({
     return <ContactOpening id={id} {...openingIdentity(record, view)} />;
   }
   if (reads === "notOpened" || !view.data) {
-    return <ContactNotOpened gone={readsGone(record, view)} />;
+    return (
+      <ContactNotOpened
+        gone={readsGone(record, view)}
+        onRetry={() => {
+          if (record.isError) void record.refetch();
+          if (view.isError) void view.refetch();
+        }}
+      />
+    );
   }
 
   const contact = view.data.contact;
@@ -280,7 +290,7 @@ export function ContactPageV2({
             contact={contact}
             employments={view.data.employments?.data}
             // The contact's details, under the head in the left card. They hold
-            // for the contact, not the open tab, so a tab change leaves them put.
+            // for the contact, not the open tab, so every tab passes the same.
             // The split folds them above the feed once the row has no room.
             aside={contactDetails}
             name={contact.full_name}
@@ -320,6 +330,7 @@ export function ContactPageV2({
             // Stated once for the page, where both columns and every tab can see
             // it. Every control the record refuses points at its reason by id.
             band={band}
+            overviewOpen={tab === "overview"}
             tabs={
               <ContactRecordTabs
                 view={view.data}
@@ -374,6 +385,7 @@ export function ContactPageV2({
             <OpenEmailDrawer
               activityId={openEmail}
               zone={readerZone}
+              focus={emailFocus}
               onClose={() => setOpenEmail(null)}
             />
             <ContactMailDrawer
@@ -460,11 +472,22 @@ function readsGone(
 
 // A read no retry can answer says the contact is not there; any other failure
 // keeps the page's own sentence.
-function ContactNotOpened({ gone }: Readonly<{ gone: boolean }>) {
+function ContactNotOpened({
+  gone,
+  onRetry,
+}: Readonly<{ gone: boolean; onRetry: () => void }>) {
   const t = useT();
   return (
     <div className="wrap">
-      {gone ? <RecordGone kind="contact" /> : t("contact.page.notOpened")}
+      {gone ? (
+        <RecordGone kind="contact" />
+      ) : (
+        <ErrorLine
+          actions={<Button onClick={onRetry}>{t("common.retry")}</Button>}
+        >
+          {t("contact.page.notOpened")}
+        </ErrorLine>
+      )}
     </div>
   );
 }

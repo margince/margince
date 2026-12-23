@@ -53,7 +53,7 @@ func TestAUserEndedEmploymentBlocksBothImportAndCapture(t *testing.T) {
 		t.Run(ending, func(t *testing.T) {
 			e := Setup(t)
 			company := seedEmployerOnDomain(t, e, "Ended Employer", "intent-ended.test")
-			first := seedMailFrom(t, "reader@intent-ended.test", mailAtTheNewJob)
+			first := SeedMailFrom(t, "reader@intent-ended.test", mailAtTheNewJob)
 			subject := captureSender(t, e, first, "reader@intent-ended.test", "intent-ended.test")
 			edge := ids.MustParse(e.WsScalar(t, `SELECT id::text FROM relationship WHERE contact_id=@contact AND company_id=@company AND kind='employment'`, pgx.NamedArgs{"contact": subject, "company": company}))
 			var err error
@@ -80,7 +80,7 @@ func TestAUserEndedEmploymentBlocksBothImportAndCapture(t *testing.T) {
 			if len(report.Items) != 1 || report.Items[0].State != "needs_review" {
 				t.Fatalf("import revived a user-ended link: %+v", report.Items)
 			}
-			next := seedMailFrom(t, "reader@intent-ended.test", mailAtTheNewJob)
+			next := SeedMailFrom(t, "reader@intent-ended.test", mailAtTheNewJob)
 			captureSender(t, e, next, "reader@intent-ended.test", "intent-ended.test")
 			if live := e.WsCount(t, `SELECT count(*) FROM relationship WHERE contact_id=@contact AND company_id=@company AND `+employment.LiveSlotSQL("")+``, pgx.NamedArgs{"contact": subject, "company": company}); live != 0 {
 				t.Fatalf("capture revived %d links", live)

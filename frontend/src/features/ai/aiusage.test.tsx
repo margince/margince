@@ -702,7 +702,7 @@ it("opens a decision task's summary and key from its name", async () => {
   expect(within(table).queryByText("site_triage")).toBeNull();
 });
 
-it("separates private mail reviews and cache hits from automatic fallbacks even with only Premium bound", async () => {
+it("separates private mail reviews, cache hits and answered decisions from automatic fallbacks even with only Premium bound", async () => {
   const task = "mail_assessment";
   const line = (tier: string, calls: number, cached_hits = 0) => ({
     task,
@@ -725,7 +725,7 @@ it("separates private mail reviews and cache hits from automatic fallbacks even 
           tasks: [line("decide_premium", 8), line("frontier", 2, 1)],
         },
       ],
-      decisions: [{ task, asked: 15, decided: 15, fallbacks: {} }],
+      decisions: [{ task, asked: 15, decided: 12, fallbacks: {} }],
     },
     200,
     DECIDING_OPERATOR,
@@ -733,9 +733,9 @@ it("separates private mail reviews and cache hits from automatic fallbacks even 
   );
   const label = en["aiTask.name.mail_assessment"];
   const strip = await screen.findByRole("region", { name: label });
-  for (const expected of ["15", "5", "2"])
+  for (const expected of ["15", "5", "2", "80%"])
     expect(within(strip).getByText(expected)).toBeTruthy();
-  expect(screen.queryByText("100%")).toBeNull();
+  expect(screen.queryByRole("columnheader", { name: "Asked" })).toBeNull();
   expect(screen.queryByText(en["aiusage.decisions.empty"])).toBeNull();
 });
 

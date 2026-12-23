@@ -47,14 +47,20 @@ export function isLeadNotice(lead: Assessed) {
 
 // A saved score can still credit a reply after the live evidence has ruled it out.
 export function unconfirmedReplyScore(
-  lead: components["schemas"]["Lead"],
+  lead: Pick<
+    components["schemas"]["Lead"],
+    "assessment_status" | "qualification_evidence" | "score_reason"
+  >,
   factors?: readonly components["schemas"]["LeadScoreFactor"][],
 ) {
   return (
     isLeadNotice(lead) &&
     !lead.qualification_evidence &&
     (lead.score_reason === "reply" ||
-      factors?.some((f) => f.factor === "reply"))
+      lead.score_reason === "inbound_message" ||
+      factors?.some(
+        (f) => f.factor === "reply" || f.factor === "inbound_message",
+      ))
   );
 }
 
@@ -119,6 +125,7 @@ export function leadAssessment(lead: Assessed, t: Translator) {
   const word = purpose && status === "review" ? purpose : label;
   const driver = lead.assessment_reason?.trim() || t(reason);
   return {
+    wordKey: word,
     word: t(word),
     driver:
       purpose && purpose !== word ? [t(purpose), driver].join(" · ") : driver,

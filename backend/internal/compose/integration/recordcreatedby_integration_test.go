@@ -14,6 +14,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -108,7 +109,7 @@ func TestAReaderWithoutTheRecordGetsNoCreator(t *testing.T) {
 	if err != nil || len(listed) != 0 {
 		t.Errorf("list of a capture-private company → %d rows, %v; want none", len(listed), err)
 	}
-	noDeals := e.As(e.Rep1, []ids.UUID{e.Team1}, withoutGrant(recordCreatorPerms, "deal"))
+	noDeals := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.WithoutGrant(recordCreatorPerms, "deal"))
 	if _, err := e.Deals.GetDeal(noDeals, ids.From[ids.DealKind](deal), storekit.LiveOnly); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("GET a deal without deal:read → %v, want ErrPermissionDenied", err)
 	}

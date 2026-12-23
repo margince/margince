@@ -7,14 +7,42 @@ import (
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
-func quietEngagement(d crmcontracts.HomeDecision) int {
-	if d.LeadIntent != nil && *d.LeadIntent == crmcontracts.LeadIntentSpam || d.LeadEngagement != nil &&
-		(*d.LeadEngagement == crmcontracts.LeadEngagementRejection || *d.LeadEngagement == crmcontracts.LeadEngagementIrrelevant) {
-		return 2
+func quietPriority(entry homeLeadEntry) int {
+	d := entry.decision
+	if reviewedProspect(entry) {
+		return 0
 	}
-	return leadRank(d.Why != "")
+	if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(entry.lead.AssessmentStatus)) || (d.LeadIntent != nil && *d.LeadIntent == crmcontracts.LeadIntentSpam) {
+		return 4
+	}
+	if d.LeadEngagement != nil {
+		switch *d.LeadEngagement {
+		case crmcontracts.LeadEngagementRejection, crmcontracts.LeadEngagementIrrelevant:
+			return 4
+		}
+	}
+	// An unanswered review must not put a recent booking behind a title alone.
+	l := entry.lead
+	if l.HasEngagement && l.Score > 0 && !outsideSales(d.LeadIntent) && colleagueLeadRank(d) == 0 {
+		if l.VerifiedBuyer() {
+			return 0
+		}
+		return 1
+	}
+	if d.Why == "" {
+		return 3
+	}
+	return 2
+}
+
+func colleagueLeadRank(d crmcontracts.HomeDecision) int {
+	if d.LeadEngagement != nil && *d.LeadEngagement == crmcontracts.LeadEngagementColleague {
+		return 1
+	}
+	return 0
 }
 
 func previewBasis(entry homeLeadEntry) *crmcontracts.HomeQuietLeadPreviewBasis {

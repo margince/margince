@@ -20,6 +20,10 @@ var ErrMailNotAttempted = errors.New("ai: mail dispatch refused before inference
 // answer; the mail stays open rather than reaching the review model.
 var ErrMailUndecided = errors.New("ai: no usable mail decision")
 
+// ErrMailDecisionFailed is a decision call that never answered: the provider,
+// not the model, failed, so no grade may read it as an abstention.
+var ErrMailDecisionFailed = errors.New("ai: mail decision call failed")
+
 func beforeDispatchError(task Task, err error) error {
 	if task != TaskMailAssessment {
 		return err
@@ -122,7 +126,10 @@ func (r *Router) DecideMail(ctx context.Context, task Task, site string, q decis
 	if err != nil {
 		return decision.Response{}, err
 	}
-	if !result.Decided {
+	switch {
+	case result.Reason == attemptReasonDecisionError:
+		return decision.Response{}, ErrMailDecisionFailed
+	case !result.Decided:
 		return decision.Response{}, ErrMailUndecided
 	}
 	return result.Response, nil

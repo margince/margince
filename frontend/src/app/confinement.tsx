@@ -5,6 +5,7 @@ import { type ReactNode, Suspense, useState } from "react";
 
 import { lazy } from "../i18n/lazy";
 import { AuthProbeError, type AuthProbeKind } from "../lib/session";
+import { sessionRefused } from "../lib/session.read";
 import { AuthSplash } from "./bootsplash";
 import { TrialEndedScreen } from "./trialended";
 
@@ -80,8 +81,7 @@ export function useConfinement(
 ) {
   const probed = confinementOf(error);
   const [held, setHeld] = useState<ConfinedKind | null>(null);
-  const signedOut =
-    error instanceof AuthProbeError && error.kind === "unauthorized";
+  const signedOut = sessionRefused(error);
   if (probed !== null && probed !== held) setHeld(probed);
   if (signedOut && held !== null) setHeld(null);
   const kind = probed ?? (signedOut ? null : held);

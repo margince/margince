@@ -17,6 +17,7 @@ import (
 	"maps"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -307,7 +308,7 @@ func TestFilteringByACompanyWithoutTheCompanyGrantIsRefused(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	fx := seedDealReferenceFixture(t, e)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, withoutGrant(AccountRepPerms, "company"))
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.WithoutGrant(AccountRepPerms, "company"))
 
 	all, _, err := e.Deals.ListDeals(rep, deals.ListDealsInput{})
 	if err != nil {

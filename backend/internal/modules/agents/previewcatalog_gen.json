@@ -188,6 +188,8 @@
      "Captured company",
     "capture_full_name":
      "Captured name",
+    "capture_label":
+     "Attention label",
     "capture_question":
      "Capture question",
     "capture_target":
@@ -3535,6 +3537,26 @@
     "capture_full_name/lifecycle/unknown":
      "Unknown",
     "capture_full_name/boolean/true":
+     "Yes",
+    "capture_label/lifecycle/customer":
+     "Customer",
+    "capture_label/lifecycle/disqualified":
+     "Disqualified",
+    "capture_label/lifecycle/former_customer":
+     "Former customer",
+    "capture_label/lifecycle/live":
+     "Live",
+    "capture_label/lifecycle/onboarding":
+     "Onboarding",
+    "capture_label/lifecycle/opportunity":
+     "Opportunity",
+    "capture_label/lifecycle/prospect":
+     "Prospect",
+    "capture_label/lifecycle/target":
+     "Target",
+    "capture_label/lifecycle/unknown":
+     "Unknown",
+    "capture_label/boolean/true":
      "Yes",
     "capture_question/lifecycle/customer":
      "Customer",
@@ -21198,6 +21220,12 @@
      "Not set",
     "capture_full_name/execution":
      "Set when applied",
+    "capture_label/boolean":
+     "No",
+    "capture_label/empty":
+     "Not set",
+    "capture_label/execution":
+     "Set when applied",
     "capture_question/boolean":
      "No",
     "capture_question/empty":
@@ -25918,6 +25946,8 @@
      "Erfasstes Unternehmen",
     "capture_full_name":
      "Erfasster Name",
+    "capture_label":
+     "Aufmerksamkeitslabel",
     "capture_question":
      "Erfassungsfrage",
     "capture_target":
@@ -29265,6 +29295,26 @@
     "capture_full_name/lifecycle/unknown":
      "Unbekannt",
     "capture_full_name/boolean/true":
+     "Ja",
+    "capture_label/lifecycle/customer":
+     "Kunde",
+    "capture_label/lifecycle/disqualified":
+     "Disqualifiziert",
+    "capture_label/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "capture_label/lifecycle/live":
+     "Live",
+    "capture_label/lifecycle/onboarding":
+     "Onboarding",
+    "capture_label/lifecycle/opportunity":
+     "Chance",
+    "capture_label/lifecycle/prospect":
+     "Interessent",
+    "capture_label/lifecycle/target":
+     "Zielunternehmen",
+    "capture_label/lifecycle/unknown":
+     "Unbekannt",
+    "capture_label/boolean/true":
      "Ja",
     "capture_question/lifecycle/customer":
      "Kunde",
@@ -46936,6 +46986,12 @@
      "Nicht gesetzt",
     "capture_full_name/execution":
      "Wird beim Anwenden festgelegt",
+    "capture_label/boolean":
+     "Nein",
+    "capture_label/empty":
+     "Nicht gesetzt",
+    "capture_label/execution":
+     "Wird beim Anwenden festgelegt",
     "capture_question/boolean":
      "Nein",
     "capture_question/empty":
@@ -51656,6 +51712,8 @@
      "Công ty đã ghi nhận",
     "capture_full_name":
      "Tên đã ghi nhận",
+    "capture_label":
+     "Nhãn chú ý",
     "capture_question":
      "Câu hỏi thu thập",
     "capture_target":
@@ -55003,6 +55061,26 @@
     "capture_full_name/lifecycle/unknown":
      "Chưa rõ",
     "capture_full_name/boolean/true":
+     "Có",
+    "capture_label/lifecycle/customer":
+     "Khách hàng",
+    "capture_label/lifecycle/disqualified":
+     "Đã loại",
+    "capture_label/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "capture_label/lifecycle/live":
+     "Đang vận hành",
+    "capture_label/lifecycle/onboarding":
+     "Đang triển khai",
+    "capture_label/lifecycle/opportunity":
+     "Cơ hội",
+    "capture_label/lifecycle/prospect":
+     "Tiềm năng",
+    "capture_label/lifecycle/target":
+     "Mục tiêu",
+    "capture_label/lifecycle/unknown":
+     "Chưa rõ",
+    "capture_label/boolean/true":
      "Có",
     "capture_question/lifecycle/customer":
      "Khách hàng",
@@ -72669,6 +72747,12 @@
     "capture_full_name/empty":
      "Chưa đặt",
     "capture_full_name/execution":
+     "Được xác định khi áp dụng",
+    "capture_label/boolean":
+     "Không",
+    "capture_label/empty":
+     "Chưa đặt",
+    "capture_label/execution":
      "Được xác định khi áp dụng",
     "capture_question/boolean":
      "Không",

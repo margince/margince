@@ -52,7 +52,7 @@ func (s *Sink) ConversationSuggestions(ctx context.Context, anchor datasource.En
 	if anchor.Type != datasource.EntityContact && anchor.Type != datasource.EntityLead {
 		return out, apperrors.ErrInvalidArgument
 	}
-	err := s.db.Bounded(database.CallerPredicateBudget).Tx(ctx, func(tx pgx.Tx) error {
+	err := s.db.Bounded(database.CallerPredicateBudget).WithReadAdmission().Read(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		if err := requireSuggestionAnchor(ctx, anchor.Type); err != nil {
 			return err
 		}

@@ -122,7 +122,7 @@ func TestTheMostOverdueEnquiryIsReadFirst(t *testing.T) {
 		{Name: "overdue", OwesReply: true, Deadline: &soon},
 	}
 	var order []string
-	for _, l := range attention.ReviewLeadOrder(leads) {
+	for _, l := range attention.ReviewLeadOrder(leads, late) {
 		order = append(order, l.Name)
 	}
 	if got := strings.Join(order, ","); got != "overdue,later,no deadline,quiet" {
@@ -130,7 +130,7 @@ func TestTheMostOverdueEnquiryIsReadFirst(t *testing.T) {
 	}
 }
 
-// Two enquiries due at once are read newest exchange first, as quiet leads are.
+// Two enquiries due at once are read newest exchange first.
 func TestEnquiriesDueAtOnceAreReadNewestFirst(t *testing.T) {
 	t.Parallel()
 	due := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC)
@@ -139,7 +139,7 @@ func TestEnquiriesDueAtOnceAreReadNewestFirst(t *testing.T) {
 		{Name: "older", OwesReply: true, Deadline: &due, LastInboundAt: &older},
 		{Name: "newer", OwesReply: true, Deadline: &due, LastInboundAt: &newer},
 	}
-	if first := attention.ReviewLeadOrder(leads)[0].Name; first != "newer" {
+	if first := attention.ReviewLeadOrder(leads, due)[0].Name; first != "newer" {
 		t.Fatalf("%s read first", first)
 	}
 }

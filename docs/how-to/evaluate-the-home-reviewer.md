@@ -81,9 +81,7 @@ outcomes: a filtered run keeps the full run's tokens and cost in the record (`me
 
 ## Compare the cost of two settings
 
-A seller gets at most 9 reviews a day: the first of the day and 8 updates (`reviewsPerDay` in
-`backend/internal/compose/sellerday/schedule.go`). So the cost of one run, times 9, bounds the cost of a
-day.
+The [worker](../../backend/internal/compose/sellerday/slots.go) allows up to 12 attempts per seller in 24 hours. That covers the first review, 8 updates and three extra requests. It allows one more if a change blocks the answer and Home has no safe review. The cost of one run times 13 bounds the cost of a day.
 
 - **Model.** Run the corpus once for each candidate and compare the cost in each record.
 - **Thinking.** A routing file sets `thinking_level` on each tier, as `config/margince.dev.yaml` shows. Copy

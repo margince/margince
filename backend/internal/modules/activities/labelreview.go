@@ -33,6 +33,7 @@ import (
 const (
 	captureLabelField = "capture_label"
 	repairReasonField = "repair_reason"
+	repairRunField    = "repair_run"
 )
 
 // ReviewedLabelEvidence marks the audit entry of a reviewed label rewrite.
@@ -134,7 +135,7 @@ func ApplyReviewedLabelTx(ctx context.Context, tx pgx.Tx, expected LabelReviewCa
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "update", "activity", id,
 		map[string]any{captureLabelField: current.Label},
 		map[string]any{captureLabelField: label},
-		map[string]any{ReviewedLabelEvidence: true, repairReasonField: reason, "repair_run": runID})
+		map[string]any{ReviewedLabelEvidence: true, repairReasonField: reason, repairRunField: runID})
 	if err != nil {
 		return false, err
 	}

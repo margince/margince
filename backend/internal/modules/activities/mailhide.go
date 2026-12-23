@@ -337,16 +337,9 @@ func applyMailHidden(ctx context.Context, tx pgx.Tx, restore bool, keys []string
 	if restore {
 		verb = auditRestore
 	}
-	first, count, changed, err := scanChanged(ctx, tx, update, args)
+	first, count, err := scanChanged(ctx, tx, update, args)
 	if err != nil {
 		return nil, err
-	}
-	if restore {
-		// Brings a queued import back on the clock, as the privacy trigger does for a restricted mail.
-		if _, err := tx.Exec(ctx, `UPDATE capture_import SET mail_waiting = false, mail_due_at = now()
-		  WHERE activity_id = ANY($1) AND (mail_waiting OR mail_due_at IS NOT NULL)`, changed); err != nil {
-			return nil, err
-		}
 	}
 	reached := map[string]bool{}
 	for key := range first {
@@ -395,30 +388,28 @@ func mailUpdateSQL(ctx context.Context, restore bool, keys []string, protect mai
 	return update, args, nil
 }
 
-// scanChanged runs the UPDATE and returns each thread's first message, its
-// message count and every changed id.
-func scanChanged(ctx context.Context, tx pgx.Tx, update string, args []any) (map[string]ids.UUID, map[string]int, []string, error) {
+// scanChanged runs the UPDATE and returns each thread's first message and its
+// message count.
+func scanChanged(ctx context.Context, tx pgx.Tx, update string, args []any) (map[string]ids.UUID, map[string]int, error) {
 	rows, err := tx.Query(ctx, update, args...)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
 	defer rows.Close()
 	first := map[string]ids.UUID{}
 	count := map[string]int{}
-	var changed []string
 	for rows.Next() {
 		var key string
 		var id ids.UUID
 		if err := rows.Scan(&key, &id); err != nil {
-			return nil, nil, nil, err
+			return nil, nil, err
 		}
 		count[key]++
-		changed = append(changed, id.String())
 		if cur, ok := first[key]; !ok || strings.Compare(id.String(), cur.String()) < 0 {
 			first[key] = id
 		}
 	}
-	return first, count, changed, rows.Err()
+	return first, count, rows.Err()
 }
 
 // inheritHiddenThread hides a message that arrives on a hidden thread. A reply

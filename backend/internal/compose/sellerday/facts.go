@@ -102,7 +102,7 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 
 func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UUID, now time.Time, record *time.Location) {
 	taskLeads := in.Subjects.Leads
-	for _, lead := range attention.ReviewLeadOrder(leads) {
+	for _, lead := range attention.ReviewLeadOrder(leads, now) {
 		state, visible := attention.ReviewLead(lead, now)
 		if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) || (!visible && !leadConversation(lead, now)) {
 			if slices.Contains(taskLeads, lead.ID) {
@@ -294,7 +294,17 @@ func (m personalMail) include(in *homereview.Input) {
 // resolves the direct recipient, ownership, snoozes and duplicate mailboxes.
 func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Time) (personalMail, error) {
 	var m personalMail
-	rows, summaries, cut, err := s.Mail(ctx, now, attention.WaitingFor{Owner: &reader})
+	var rows []activities.WaitingReply
+	var summaries map[ids.UUID]crmcontracts.EmailSummary
+	var cut bool
+	// Each seller binds the same waiting query. Release the snapshot before reading sent mail.
+	err := database.WithSnapshot(ctx, s.DB.Pool(), func(ctx context.Context) error {
+		return database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
+			var err error
+			rows, summaries, cut, err = s.Mail(ctx, now, attention.WaitingFor{Owner: &reader})
+			return err
+		})
+	})
 	if err != nil {
 		return m, err
 	}
