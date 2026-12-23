@@ -105,9 +105,9 @@ function BriefEditor({
   verb,
 }: Readonly<{ edit: RailEdit; field: CreateField; verb: string }>) {
   const t = useT();
-  const { stored, canEdit, onEditingChange, onDirtyChange, onSave } =
+  const { stored, paused, onEditingChange, onDirtyChange, onSave } =
     useRailText(edit, field);
-  const { open, editing } = useFieldEditor(canEdit, onEditingChange);
+  const { open, editing } = useFieldEditor(!paused, onEditingChange);
   return (
     <>
       <Button variant="link" onClick={() => editing(true)}>

@@ -126,6 +126,13 @@ export const Untouched: Story = {
 };
 export const UntouchedPhone: Story = { ...Untouched, ...PHONE };
 
+/** A lead nobody owns, as a team's website form leaves it: claiming comes
+ *  first, and stands alone for a rep, who may not change it before that. */
+export const Unclaimed: Story = {
+  render: card({ owner_id: null, writable: false }),
+};
+export const UnclaimedPhone: Story = { ...Unclaimed, ...PHONE };
+
 /** Engaged by a reply: the reply is the fact, and Qualify is the move. */
 export const ReadyToQualify: Story = {
   render: card({

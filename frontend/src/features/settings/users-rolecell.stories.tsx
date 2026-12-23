@@ -2,10 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { useMutation } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { SEEDED_ASSIGNABLE_ROLES } from "../../testing/roles.testkit";
 import { StoryProviders } from "../../testing/story-utils";
+import { memberMutationKey } from "./users-members";
 import { MemberRole, type RoleRefusal } from "./users-rolecell";
 
 // The member row's role alone. Plain words at rest, a dialog only on press,
@@ -92,6 +95,33 @@ export const SeveralRolesPhone: Story = {
 };
 
 export const NoRole: Story = { render: cell([]) };
+
+function EditInFlight() {
+  const { mutate } = useMutation({
+    mutationKey: memberMutationKey("u-1", "edit"),
+    mutationFn: () => new Promise<never>(() => {}),
+  });
+  useEffect(() => mutate(), [mutate]);
+  return null;
+}
+
+// Another verb on the member saves: the role keeps its box, without the button.
+export const PausedByAnotherVerb: Story = {
+  render: () => (
+    <StoryProviders>
+      <EditInFlight />
+      <MemberRole member={member(["rep"])} roles={ROLES} refusal={null} />
+    </StoryProviders>
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the pause starts only once the other verb is in flight.
+    const canvas = within(canvasElement);
+    await waitFor(() =>
+      expect(canvas.queryByRole("button")).not.toBeInTheDocument(),
+    );
+    await expect(canvas.getByText("User")).toBeVisible();
+  },
+};
 
 // The last admin: plain words, and the reason under them on every screen.
 export const RefusedWithReason: Story = {

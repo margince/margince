@@ -52633,13 +52633,16 @@ type CreateVoiceProfileRequest struct {
 // CreateWebFormRequest defines model for CreateWebFormRequest.
 type CreateWebFormRequest struct {
 	// AllowedOrigins Required, and only allowed, for a `browser` form.
-	AllowedOrigins       *[]string          `json:"allowed_origins,omitempty"`
-	ConsentPolicyVersion *string            `json:"consent_policy_version,omitempty"`
-	ConsentRequired      *bool              `json:"consent_required,omitempty"`
-	ConsentWording       *string            `json:"consent_wording,omitempty"`
-	FieldMap             *map[string]string `json:"field_map,omitempty"`
-	LeadOrigin           *string            `json:"lead_origin,omitempty"`
-	Name                 string             `json:"name" singleline:"true"`
+	AllowedOrigins *[]string `json:"allowed_origins,omitempty"`
+
+	// ClaimTeamId The team that claims this form's new leads. Refused beside an owner_id.
+	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
+	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
+	ConsentRequired      *bool               `json:"consent_required,omitempty"`
+	ConsentWording       *string             `json:"consent_wording,omitempty"`
+	FieldMap             *map[string]string  `json:"field_map,omitempty"`
+	LeadOrigin           *string             `json:"lead_origin,omitempty"`
+	Name                 string              `json:"name" singleline:"true"`
 
 	// NotifyOwner Tell the final active owner about accepted posts through their notification preference. Defaults to false.
 	NotifyOwner      *bool               `json:"notify_owner,omitempty"`
@@ -79310,11 +79313,14 @@ type UpdateVoiceProfileRequest struct {
 
 // UpdateWebFormRequest defines model for UpdateWebFormRequest.
 type UpdateWebFormRequest struct {
-	AllowedOrigins       *[]string          `json:"allowed_origins,omitempty"`
-	ConsentPolicyVersion *string            `json:"consent_policy_version,omitempty"`
-	ConsentRequired      *bool              `json:"consent_required,omitempty"`
-	ConsentWording       *string            `json:"consent_wording,omitempty"`
-	FieldMap             *map[string]string `json:"field_map,omitempty"`
+	AllowedOrigins *[]string `json:"allowed_origins,omitempty"`
+
+	// ClaimTeamId The team that claims this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
+	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
+	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
+	ConsentRequired      *bool               `json:"consent_required,omitempty"`
+	ConsentWording       *string             `json:"consent_wording,omitempty"`
+	FieldMap             *map[string]string  `json:"field_map,omitempty"`
 
 	// HandlingAutomationId Explicit conversion to a reviewed inquiry policy for this form. Clear only through a reviewed return to legacy handling.
 	HandlingAutomationId *openapi_types.UUID `json:"handling_automation_id,omitempty"`
@@ -80035,9 +80041,15 @@ type VoiceSentMailLearned struct {
 // WebForm A website form (`web_form`): a public intake address that turns a submission into a lead. No secret is ever returned here; `secret_configured` says one is stored.
 type WebForm struct {
 	// AllowedOrigins The websites a `browser` form takes posts from, as origins (`https://example.com`).
-	AllowedOrigins       []string   `json:"allowed_origins"`
-	ArchivedAt           *time.Time `json:"archived_at,omitempty"`
-	ConsentPolicyVersion *string    `json:"consent_policy_version,omitempty"`
+	AllowedOrigins []string   `json:"allowed_origins"`
+	ArchivedAt     *time.Time `json:"archived_at,omitempty"`
+
+	// ClaimTeamId The team that claims this form's new leads. Each one arrives unassigned. Every active member who
+	// may claim it is told through their notification preference, and the first to claim it owns it.
+	// Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+	// is named. A handling plan decides instead of it.
+	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
+	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
 
 	// ConsentRequired A submission without `consent` ticked is refused with 422.
 	ConsentRequired bool `json:"consent_required"`
@@ -80134,9 +80146,15 @@ type WebFormConsent struct {
 // WebFormCreated defines model for WebFormCreated.
 type WebFormCreated struct {
 	// AllowedOrigins The websites a `browser` form takes posts from, as origins (`https://example.com`).
-	AllowedOrigins       []string   `json:"allowed_origins"`
-	ArchivedAt           *time.Time `json:"archived_at,omitempty"`
-	ConsentPolicyVersion *string    `json:"consent_policy_version,omitempty"`
+	AllowedOrigins []string   `json:"allowed_origins"`
+	ArchivedAt     *time.Time `json:"archived_at,omitempty"`
+
+	// ClaimTeamId The team that claims this form's new leads. Each one arrives unassigned. Every active member who
+	// may claim it is told through their notification preference, and the first to claim it owns it.
+	// Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+	// is named. A handling plan decides instead of it.
+	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
+	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
 
 	// ConsentRequired A submission without `consent` ticked is refused with 422.
 	ConsentRequired bool `json:"consent_required"`

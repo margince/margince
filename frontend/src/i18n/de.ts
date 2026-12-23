@@ -81,6 +81,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.colleague_work": "Aufgaben für Test-Leads entfernen",
   "systemJob.deal_requests":
     "Erinnerungen beim Schließen oder Wiederöffnen eines Deals aktualisieren",
+  "systemJob.website_lead_claimed":
+    "Meldung zu einem übernommenen Website-Lead beim restlichen Team zurückziehen",
   "systemJob.website_lead_owner":
     "Website-Lead-Verantwortliche benachrichtigen",
   "history.field.close_date_provisional": "Vorläufiges Abschlussdatum",
@@ -20984,7 +20986,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Den Verantwortlichen über jede neue Anfrage informieren",
   "notifications.class.website_lead.label": "Neue Website-Anfragen",
   "notifications.class.website_lead.help":
-    "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung.",
+    "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung, oder zu einem, den dein Team übernehmen kann.",
   "notifications.class.customer_chat.label": "Dir zugewiesene Kundenchats",
   "notifications.class.customer_chat.help":
     "Ein Plan für Unterhaltungen hat dir einen WhatsApp-, Zalo- oder Telegram-Chat zum Beantworten gegeben.",
@@ -21161,6 +21163,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieses Formular wird gerade bearbeitet. Versuche es erneut.",
   "webForms.field.ownerHint":
     "Jeder neue Lead aus diesem Formular geht an dieses Teammitglied. Ohne Zuweisung kann ihn jedes Teammitglied übernehmen.",
+  "webForms.field.claimTeam": "{team}, wer zuerst übernimmt",
+  "webForms.field.claimTeamKept": "Gespeichertes Team (nicht in der Liste)",
+  "webForms.field.claimTeamHint":
+    "Jeder neue Lead wird allen in diesem Team gemeldet, die Leads übernehmen dürfen. Wer ihn zuerst übernimmt, ist verantwortlich.",
+  "webForms.row.claimTeam": "wer zuerst übernimmt",
   "webForms.field.ownerNone": "Nicht zugewiesen",
   "webForms.field.ownerGone":
     "{name} (ausgeschieden, neue Leads kommen ohne Zuweisung an)",
@@ -26389,6 +26396,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.focus.driver.meetingInDays_one": "Termin in {count} Tag",
   "deal.focus.driver.meetingInDays_other": "Termin in {count} Tagen",
   "deal.focus.driver.nextStepOpen": "Nächster Schritt vereinbart",
+  "lead.claim.title": "Für diesen Lead ist noch niemand verantwortlich",
+  "lead.claim.action": "Lead übernehmen",
+  "lead.claim.taken": "Ein Teammitglied hat diesen Lead zuerst übernommen",
+  "lead.claim.refused": "Der Lead wurde nicht übernommen",
+  "contact.claim.title": "Für diesen Kontakt ist noch niemand verantwortlich",
+  "contact.claim.action": "Kontakt übernehmen",
+  "contact.claim.taken":
+    "Ein Teammitglied hat diesen Kontakt zuerst übernommen",
+  "contact.claim.refused": "Der Kontakt wurde nicht übernommen",
+  "record.claim.sub": "Übernimm ihn, um zu antworten und daran zu arbeiten.",
+  "record.claim.takenBy": "{name} ist jetzt dafür verantwortlich.",
   "lead.focus.noTouch": "Noch kein Erstkontakt",
   "lead.focus.addedToday": "Heute hinzugefügt",
   "lead.focus.addedDaysAgo_one": "Vor {count} Tag hinzugefügt",

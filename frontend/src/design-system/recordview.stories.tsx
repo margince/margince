@@ -418,6 +418,20 @@ export const Renamable: Story = {
   },
 };
 
+// Another field of the record saves: the name keeps its box, without the button.
+export const RenamePaused: Story = {
+  args: {
+    ...Default.args,
+    rename: {
+      label: "Company name",
+      value: "Brandt Automotive GmbH",
+      canEdit: true,
+      paused: true,
+      onSave: async () => undefined,
+    },
+  },
+};
+
 const LONG_NAME =
   "Brandt Automobilzulieferer, Sondermaschinenbau und Industrieautomation Gesellschaft mit beschränkter Haftung und Compagnie Kommanditgesellschaft für Antriebstechnik, Robotik und Wartung";
 

@@ -31107,6 +31107,14 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
+             * @description The team that claims this form's new leads. Each one arrives unassigned. Every active member who
+             *     may claim it is told through their notification preference, and the first to claim it owns it.
+             *     Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+             *     is named. A handling plan decides instead of it.
+             */
+            claim_team_id?: string | null;
+            /**
+             * Format: uuid
              * @description Reviewed inquiry policy. Null retains legacy handling; a paused policy never reactivates legacy handling.
              */
             handling_automation_id?: string | null;
@@ -31191,6 +31199,11 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
+             * @description The team that claims this form's new leads. Refused beside an owner_id.
+             */
+            claim_team_id?: string | null;
+            /**
+             * Format: uuid
              * @description The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.
              */
             product_id?: string | null;
@@ -31221,6 +31234,11 @@ export interface components {
             lead_origin?: string | null;
             /** Format: uuid */
             owner_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The team that claims this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
+             */
+            claim_team_id?: string | null;
             /**
              * Format: uuid
              * @description The product every lead this form creates is interested in. Send null to stop naming one.
