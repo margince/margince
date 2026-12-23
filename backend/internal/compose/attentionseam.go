@@ -267,10 +267,8 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		WithDealSuggestions(dealSuggestions).WithDealSuggestionBacklog(dealSuggestions).
 		WithTagSuggestions(tagSuggestions).WithTagSuggestionBacklog(tagSuggestions).
 		WithDealFacts(attentionDealFacts{store: deals.NewStore(db, DealsInstallation())}).
-		WithContactTouch(attentionContactTouch{pool: pool}).
-		WithCompanyTouch(attentionCompanyTouch{pool: pool, now: now}).
+		WithRowBatch(rowBatch(pool, now)).
 		WithContactEmployers(leadStore).
-		WithMeetingOrganizers(activities.NewStore(db)).WithMeetingRooms(activities.NewStore(db)).
 		// Cached cards keep queue reads from starting model work.
 		WithDealMoves(attentionDealMoves{cards: newDealMovesStatusService(pool, now)}).
 		WithDealStandings(attentionDealStandings{cards: newDealStatusService(pool, now)}).

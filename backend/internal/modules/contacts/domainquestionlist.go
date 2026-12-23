@@ -76,15 +76,14 @@ func (s *Store) listReaderDomainQuestions(ctx context.Context, cursor string, li
 		// One instant for the whole read, so the decider and the freshness
 		// below agree on which mail is inside the horizon.
 		asOf := s.clock()
-		open, err := openQuestionForReaderSQL(ctx, "d.domain", ownerArg, identities, asOf, bind)
+		open, err := openQuestionForReaderSQL(ctx, "d.domain", ownerArg, identities, "newest.at", asOf, bind)
 		if err != nil {
 			return err
 		}
-		// The question's freshness is the newest mail the decider reads, not a
-		// reader row. The sole direct recipient may hold no row at all.
-		latest := `(SELECT max(question_mail.occurred_at) FROM activity question_mail WHERE ` +
-			vendorMailSQL("question_mail", "d.domain", asOf, bind) + `)`
-		deferred := `EXISTS (SELECT 1 FROM worklist_done wd WHERE wd.reader_id = ` + ownerArg + ` AND wd.source = 'domain_question' AND wd.row_id = d.domain AND (` + latest + ` IS NULL OR ` + latest + ` <= wd.done_at))`
+		cutoff := arg(asOf) + "::timestamptz - make_interval(days => " + storekit.WaitingHorizonSQL(asOf, bind) + ")"
+		candidates := readerQuestionDomainsSQL(storekit.RecentDirectMailSQL(identities, ownerArg, cutoff))
+		latest := newestVendorMailSQL(asOf, bind)
+		deferred := `EXISTS (SELECT 1 FROM worklist_done wd WHERE wd.reader_id = ` + ownerArg + ` AND wd.source = 'domain_question' AND wd.row_id = d.domain AND newest.at <= wd.done_at)`
 		// A literal: the reserved reason never varies, so it takes no bind.
 		where := `d.pending_reason <> '` + PendingReservedDomain + `' AND ` + open + `
 	  AND NOT EXISTS (SELECT 1 FROM capture_exclusion e WHERE e.kind = 'domain' AND e.value = d.domain
@@ -102,10 +101,10 @@ func (s *Store) listReaderDomainQuestions(ctx context.Context, cursor string, li
 			}
 			where += ` AND (d.created_at, d.id) > (` + arg(after.CreatedAt) + `, ` + arg(after.ID) + `)`
 		}
-		query := `SELECT d.id, d.domain, ` + domainPendingReason + `, d.pending_reason,
-	  d.created_at, ` + latest + `, COALESCE(d.evidence, ''), ` + deferred + `,
+		query := candidates + `SELECT d.id, d.domain, ` + domainPendingReason + `, d.pending_reason,
+	  d.created_at, newest.at, COALESCE(d.evidence, ''), ` + deferred + `,
 	  d.candidate_company_id, d.site_unreadable
-	  FROM company_domain_disposition d WHERE ` + where + `
+	  FROM questions d ` + latest + ` WHERE ` + where + `
 	  ORDER BY d.created_at, d.id LIMIT ` + arg(limit+1)
 		var known map[string]domainQuestionEvidence
 		out, known, err = scanDomainQuestionsTx(ctx, tx, query, args)
@@ -166,4 +165,20 @@ func scanDomainQuestionsTx(ctx context.Context, tx pgx.Tx, query string, args []
 		out = append(out, q)
 	}
 	return out, known, rows.Err()
+}
+
+// Match every parent of a sender host before testing who may decide. The
+// materialized set keeps the correlated access checks after this reduction.
+func readerQuestionDomainsSQL(recipientMail string) string {
+	return `WITH direct_mail AS MATERIALIZED (` + recipientMail + `), hosts AS MATERIALIZED (
+ SELECT DISTINCT string_to_array(sender.address_domain_folded, '.') AS labels
+ FROM direct_mail
+ JOIN activity_participant sender ON sender.activity_id = direct_mail.activity_id
+ WHERE sender.role = 'from' AND sender.address_domain_folded IS NOT NULL
+), questions AS MATERIALIZED (
+ SELECT q.id,q.domain,q.pending_reason,q.created_at,q.evidence,q.candidate_company_id,q.site_unreadable FROM company_domain_disposition q
+ WHERE q.pending_reason IS NOT NULL AND q.domain IN (
+  SELECT array_to_string(labels[i:], '.') FROM hosts CROSS JOIN LATERAL generate_subscripts(labels, 1) i
+ )
+) `
 }

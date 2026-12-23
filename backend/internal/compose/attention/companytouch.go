@@ -42,6 +42,11 @@ func (s *Service) nameTheCompanies(ctx context.Context, rows []crmcontracts.Work
 	if err != nil {
 		return fmt.Errorf("attention: reading when the accounts on the queue last wrote: %w", err)
 	}
+	applyCompanyTouches(rows, moments)
+	return nil
+}
+
+func applyCompanyTouches(rows []crmcontracts.WorklistItem, moments map[ids.UUID]TouchMoments) {
 	for i := range rows {
 		company := rows[i].Company
 		if company == nil {
@@ -53,7 +58,6 @@ func (s *Service) nameTheCompanies(ctx context.Context, rows []crmcontracts.Work
 		}
 		company.Touch = touch.wire()
 	}
-	return nil
 }
 
 // companiesOn sets Company on every row about a company and gathers those

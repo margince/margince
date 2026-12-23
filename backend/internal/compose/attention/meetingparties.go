@@ -54,6 +54,11 @@ func (s *Service) nameTheOrganizers(ctx context.Context, rows []crmcontracts.Wor
 	if err != nil {
 		return fmt.Errorf("attention: naming who organized the meetings: %w", err)
 	}
+	applyOrganizers(rows, organizers)
+	return nil
+}
+
+func applyOrganizers(rows []crmcontracts.WorklistItem, organizers map[ids.UUID]ids.UUID) {
 	for i := range rows {
 		if !isMeetingRow(rows[i]) || rows[i].Subject == nil {
 			continue
@@ -64,7 +69,6 @@ func (s *Service) nameTheOrganizers(ctx context.Context, rows []crmcontracts.Wor
 			}
 		}
 	}
-	return nil
 }
 
 // MeetingRooms answers who is in each of a set of meetings, under the caller's
@@ -92,6 +96,11 @@ func (s *Service) nameTheRooms(ctx context.Context, rows []crmcontracts.Worklist
 	if err != nil {
 		return fmt.Errorf("attention: naming who is in the meetings: %w", err)
 	}
+	applyRooms(rows, rooms)
+	return nil
+}
+
+func applyRooms(rows []crmcontracts.WorklistItem, rooms map[ids.UUID]crmcontracts.WorklistMeetingRoom) {
 	for i := range rows {
 		if rows[i].Source != sourceMeeting || rows[i].Subject == nil {
 			continue
@@ -100,7 +109,6 @@ func (s *Service) nameTheRooms(ctx context.Context, rows []crmcontracts.Worklist
 			rows[i].Room = &room
 		}
 	}
-	return nil
 }
 
 // hostOnTheWire is the seat a meeting row's meeting came off, with its name

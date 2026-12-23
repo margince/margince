@@ -141,6 +141,9 @@ func (s *Service) nameRows(ctx context.Context, rows []crmcontracts.WorklistItem
 	if err := s.nameTheStanding(ctx, rows, findings); err != nil {
 		return err
 	}
+	if s.rowBatch != nil {
+		return s.nameBatch(ctx, rows)
+	}
 	if err := s.nameTheContacts(ctx, rows); err != nil {
 		return err
 	}
@@ -154,4 +157,52 @@ func (s *Service) nameRows(ctx context.Context, rows []crmcontracts.WorklistItem
 		return err
 	}
 	return s.nameTheOwners(ctx, rows)
+}
+
+type RowRequest struct {
+	Contacts, Unnamed, Companies, Meetings, Rooms []ids.UUID
+	Owners                                        bool
+}
+
+type RowFacts struct {
+	Contacts, Companies map[ids.UUID]TouchMoments
+	Labels, Owners      map[ids.UUID]string
+	Organizers          map[ids.UUID]ids.UUID
+	Rooms               map[ids.UUID]crmcontracts.WorklistMeetingRoom
+}
+
+type RowBatch func(context.Context, RowRequest) (RowFacts, error)
+
+func (s *Service) WithRowBatch(read RowBatch) *Service {
+	s.rowBatch = read
+	return s
+}
+
+func (s *Service) nameBatch(ctx context.Context, rows []crmcontracts.WorklistItem) error {
+	request := RowRequest{Contacts: contactsOn(rows), Companies: companiesOn(rows), Owners: anyOwnerNeedsAName(rows)}
+	if len(request.Contacts) > 0 {
+		request.Unnamed = unnamedContacts(rows)
+	}
+	for _, row := range rows {
+		if row.Subject == nil {
+			continue
+		}
+		if isMeetingRow(row) {
+			request.Meetings = append(request.Meetings, ids.UUID(row.Subject.Id))
+		}
+		if row.Source == sourceMeeting {
+			request.Rooms = append(request.Rooms, ids.UUID(row.Subject.Id))
+		}
+	}
+	facts, err := s.rowBatch(ctx, request)
+	if err != nil {
+		return err
+	}
+	applyLabels(rows, facts.Labels)
+	applyContactTouches(rows, facts.Contacts)
+	applyCompanyTouches(rows, facts.Companies)
+	applyOrganizers(rows, facts.Organizers)
+	applyRooms(rows, facts.Rooms)
+	applyOwners(rows, facts.Owners)
+	return nil
 }

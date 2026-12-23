@@ -125,3 +125,15 @@ func identityQuery(ctx context.Context, object string, want []ids.UUID, archived
 	query := fmt.Sprintf(`SELECT %s FROM %s r WHERE r.id = ANY($%d) AND (%s)%s`, columns, table, idsPos, scope, live)
 	return query, args, nil
 }
+
+func QueueContactLabels(ctx context.Context, batch *pgx.Batch, want []ids.UUID, labels map[ids.UUID]string) error {
+	query, args, err := identityQuery(ctx, contactEntity, want, storekit.LiveOnly, false)
+	if err != nil || len(want) == 0 {
+		return err
+	}
+	batch.Queue(query, args...).Query(func(rows pgx.Rows) error {
+		_, err := storekit.ScanLabels(rows, labels)
+		return err
+	})
+	return nil
+}

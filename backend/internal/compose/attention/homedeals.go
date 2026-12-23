@@ -15,6 +15,7 @@ import (
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -131,11 +132,18 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 			shownContacts = append(shownContacts, ids.UUID(row.Contact.Id))
 		}
 	}
-	leadRows, leadsErr := s.readHomeLeads(ctx, shownContacts)
+	page := contacts.LeadCardWindow{ShownContacts: shownContacts}
+	for id := range leadDecisions(dealsRead.Review) {
+		page.Reviewed = append(page.Reviewed, id)
+	}
+	leadRows, leadsErr := s.readHomeLeads(ctx, &page)
 	if leadsErr != nil {
 		slog.WarnContext(ctx, "the Home lead rows failed", "error", leadsErr)
 	}
 	leads := homeLeadSection(leadRows, homeLeadDay{represented: represented, asOf: asOf, loc: loc, brief: dealsRead.BriefGeneratedAt, review: dealsRead.Review})
+	if leadsErr == nil {
+		addHiddenLeadCounts(&leads, page)
+	}
 	day, dayErr := s.readHomeDay(ctx)
 	s.addReviewedOffers(ctx, &day, dealsRead.Review, asOf, loc)
 	carryReviewMoves(dealsRead.Rows, day.Queue)

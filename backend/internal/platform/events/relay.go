@@ -74,17 +74,19 @@ func NewClient(ctx context.Context, addr, password string) (*redis.Client, error
 // an empty password, so this is the same connection those deployments already
 // make.
 func ClientOptions(addr, password string) (*redis.Options, error) {
+	opts := &redis.Options{Addr: addr, Password: password, ContextTimeoutEnabled: true}
 	// A UNIX SOCKET is an address, not a suffixed host: go-redis reads a
 	// leading slash as one, and every path has slashes in it. Splitting those
 	// would turn /var/run/redis.sock into host "" and database
 	// "var/run/redis.sock" and refuse a deployment that worked before this
 	// parameter existed.
 	if strings.HasPrefix(addr, "/") {
-		return &redis.Options{Network: "unix", Addr: addr, Password: password}, nil
+		opts.Network = "unix"
+		return opts, nil
 	}
 	host, index, found := strings.Cut(addr, "/")
 	if !found {
-		return &redis.Options{Addr: addr, Password: password}, nil
+		return opts, nil
 	}
 	db, err := strconv.Atoi(index)
 	if err != nil || db < 0 || db > maxRedisDB {
@@ -93,7 +95,8 @@ func ClientOptions(addr, password string) (*redis.Options, error) {
 			addr, index, maxRedisDB,
 		)
 	}
-	return &redis.Options{Addr: host, DB: db, Password: password}, nil
+	opts.Addr, opts.DB = host, db
+	return opts, nil
 }
 
 // maxRedisDB is the highest index the dev compose's `databases 81` serves, and
@@ -125,9 +128,7 @@ func OutboxBacklog(ctx context.Context, pool *pgxpool.Pool) (int64, error) {
 // the row is re-published on the next pass — at-least-once by design;
 // consumers dedupe on event_id (§3).
 //
-// Rows are claimed FOR UPDATE SKIP LOCKED, so concurrent relays (two app
-// replicas) divide the backlog instead of double-publishing it in the
-// steady state; the crash window above is the only duplicate source.
+// A second relay must not overtake an earlier batch that can still fail.
 type Relay struct {
 	pool *pgxpool.Pool
 	rdb  *redis.Client
@@ -135,8 +136,9 @@ type Relay struct {
 
 	// interval paces the idle poll; a full batch re-polls immediately so
 	// a burst drains at Redis speed, not poll speed.
-	interval  time.Duration
-	batchSize int
+	interval   time.Duration
+	batchSize  int
+	sendBudget time.Duration
 	// maxLen caps each stream (XADD MAXLEN ~, events.md §4.4): streams
 	// are a transient delivery buffer, audit_log is the permanent record.
 	maxLen int64
@@ -156,6 +158,7 @@ func NewRelay(pool *pgxpool.Pool, rdb *redis.Client, log *slog.Logger) *Relay {
 		log:        log,
 		interval:   200 * time.Millisecond,
 		batchSize:  256,
+		sendBudget: database.IdleTransactionCeiling / 4,
 		maxLen:     1 << 17,
 		pauseEvery: time.Minute,
 	}
@@ -243,8 +246,9 @@ func (r *Relay) relayBatch(ctx context.Context) (int, error) {
 			`SELECT id, stream, envelope FROM event_outbox
 			 WHERE published_at IS NULL
 			 ORDER BY seq
-			 LIMIT $1
-			 FOR UPDATE SKIP LOCKED`, r.batchSize)
+			 LIMIT CASE WHEN pg_try_advisory_xact_lock(hashtextextended('outbox.relay', 0))
+			            THEN $1::int ELSE 0 END
+			 FOR UPDATE`, r.batchSize)
 		if err != nil {
 			return err
 		}
@@ -257,21 +261,11 @@ func (r *Relay) relayBatch(ctx context.Context) (int, error) {
 			return err
 		}
 
-		shipped := make([]ids.UUID, 0, len(batch))
-		for _, row := range batch {
-			err := r.rdb.XAdd(ctx, &redis.XAddArgs{
-				Stream: row.stream,
-				MaxLen: r.maxLen,
-				Approx: true,
-				Values: map[string]any{envelopeField: row.envelope},
-			}).Err()
-			if err != nil {
-				xaddErr = fmt.Errorf("bus: XADD %s: %w", row.stream, err)
-				break
-			}
-			shipped = append(shipped, row.id)
-			publishedTotal.Add(1)
+		if len(batch) == 0 {
+			return nil
 		}
+		var shipped []ids.UUID
+		shipped, xaddErr = r.sendBatch(ctx, batch)
 		if len(shipped) == 0 {
 			return xaddErr
 		}
@@ -284,7 +278,8 @@ func (r *Relay) relayBatch(ctx context.Context) (int, error) {
 		return nil
 	})
 	if err != nil {
-		return published, err
+		return 0, err
 	}
+	publishedTotal.Add(uint64(published))
 	return published, xaddErr
 }

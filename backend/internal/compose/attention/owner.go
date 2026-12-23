@@ -247,6 +247,11 @@ func (s *Service) nameTheOwners(ctx context.Context, queue []crmcontracts.Workli
 		return fmt.Errorf("attention: naming the owners on the queue: %w", err)
 	}
 	names := rosterNames(roster)
+	applyOwners(queue, names)
+	return nil
+}
+
+func applyOwners(queue []crmcontracts.WorklistItem, names map[ids.UUID]string) {
 	for i := range queue {
 		// A meeting's host is named by the owner's rule: the same roster, the
 		// same absence for a name the reader may not resolve.
@@ -256,7 +261,6 @@ func (s *Service) nameTheOwners(ctx context.Context, queue []crmcontracts.Workli
 			}
 		}
 	}
-	return nil
 }
 
 // nameAnOwner labels one owner with their roster name. One rule for every

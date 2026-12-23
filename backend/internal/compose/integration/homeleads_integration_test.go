@@ -397,3 +397,40 @@ func TestHomeLeadHistoryRespectsTitleMask(t *testing.T) {
 		t.Fatalf("masked = %+v", masked)
 	}
 }
+
+func TestHomeLeadsKeepEnquiriesAndRankQuietCardsBeforeTheCut(t *testing.T) {
+	w := newLeadWorld(t)
+	w.e.WsExec(t, `INSERT INTO lead(full_name,status,source,captured_by,owner_id,score,created_at)
+ SELECT 'Quiet '||i,'new','manual','human:test',$1,i%100,$2 FROM generate_series(1,300)i`, w.e.Rep1, w.now)
+	w.e.WsExec(t, `INSERT INTO lead(full_name,status,source,captured_by,owner_id,score,created_at)
+ SELECT 'Old '||i,'new','import','human:test',$1,100,$2::timestamptz-interval '5 years' FROM generate_series(1,120)i`, w.e.Rep1, w.now)
+	pool := w.lead("Needs an answer", nil, 90, 0)
+	ctx := w.seller(w.e.Rep1)
+	leads := w.home(ctx).Leads
+	sameNames(t, leadNames(leads.Rows), "Needs an answer")
+	if leads.DormantCount == nil || *leads.DormantCount != 120 {
+		t.Fatalf("dormant count %v", leads.DormantCount)
+	}
+	if leads.Folded == nil || leads.Folded.Count != 300 || leads.Folded.Entries == nil || len(*leads.Folded.Entries) != contacts.QuietCardLimit {
+		t.Fatalf("quiet leads: %+v", leads.Folded)
+	}
+	expected, err := w.owner.Query(ctx, `SELECT id FROM lead WHERE owner_id=$1 AND source='manual' ORDER BY score DESC, created_at DESC,id LIMIT $2`, w.e.Rep1, contacts.QuietCardLimit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	idsInOrder, err := pgx.CollectRows(expected, pgx.RowTo[ids.UUID])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, row := range *leads.Folded.Entries {
+		if ids.UUID(row.Id) != idsInOrder[i] {
+			t.Fatalf("unexpected lead at position %d", i)
+		}
+	}
+	versions := dayVersions{e: w.e, seats: map[string]ids.UUID{"seller": w.e.Rep1}}
+	before := versions.read(t)
+	w.e.WsExec(t, `UPDATE lead SET industry='Software' WHERE id=$1`, pool)
+	if len(moved(before, versions.read(t))) != 1 {
+		t.Fatal("cached claim would send a stale If-Match")
+	}
+}

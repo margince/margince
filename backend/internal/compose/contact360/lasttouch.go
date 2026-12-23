@@ -281,6 +281,10 @@ func scanLastTouches(ctx context.Context, tx pgx.Tx, query string, args []any, o
 	if err != nil {
 		return nil, err
 	}
+	return readTouches(rows, out)
+}
+
+func readTouches(rows pgx.Rows, out map[ids.ContactID]LastTouch) ([]ids.ContactID, error) {
 	defer rows.Close()
 	var unresolved []ids.ContactID
 	for rows.Next() {
@@ -320,3 +324,25 @@ var (
 	newestTheirs = "ORDER BY a.occurred_at DESC, " + occurredday.AnsweredTieOrderSQL("a") + ", a.id DESC LIMIT 1"
 	newestOurs   = "ORDER BY a.occurred_at DESC, " + occurredday.AnswerTieOrderSQL("a") + ", a.id DESC LIMIT 1"
 )
+
+// QueueLastTouches keeps the bounded first read in the page batch. Finish
+// searches older history only where every recent touch was withheld.
+func QueueLastTouches(ctx context.Context, batch *pgx.Batch, want []ids.ContactID, out map[ids.ContactID]LastTouch) (finish func(pgx.Tx) error, err error) {
+	query, args, err := lastTouchStatement(ctx, want, AssembleOptions{}, lastTouchWindow)
+	if err != nil {
+		return nil, err
+	}
+	var unresolved []ids.ContactID
+	batch.Queue(query, args...).Query(func(rows pgx.Rows) error {
+		var scanErr error
+		unresolved, scanErr = readTouches(rows, out)
+		return scanErr
+	})
+	return func(tx pgx.Tx) error {
+		if len(unresolved) == 0 {
+			return nil
+		}
+		_, err := lastTouchesWithin(ctx, tx, unresolved, AssembleOptions{}, 0, out)
+		return err
+	}, nil
+}

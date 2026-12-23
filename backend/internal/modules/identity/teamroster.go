@@ -71,34 +71,50 @@ type TeamMember struct {
 // bounded read here keeps: a truncation nobody is told about reads exactly like
 // a complete answer.
 func (s *Service) LiveTeammatesOfCaller(ctx context.Context) ([]TeamMember, bool, error) {
+	var batch pgx.Batch
+	var result TeamRoster
+	if err := QueueLiveTeammates(ctx, &batch, &result); err != nil {
+		return nil, false, err
+	}
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error { return tx.SendBatch(ctx, &batch).Close() })
+	if err != nil {
+		return nil, false, err
+	}
+	return result.Members, result.Cut, nil
+}
+
+type TeamRoster struct {
+	Members []TeamMember
+	Cut     bool
+}
+
+func QueueLiveTeammates(ctx context.Context, batch *pgx.Batch, result *TeamRoster) error {
 	// Refuses automatic work with no passport and a Deal Room buyer; an agent
 	// reads its user's roster. The seated-identity check follows for the
 	// principals admitted without a place on the chart: a background pass has
 	// no team to enumerate.
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return nil, false, err
+		return err
 	}
 	actor, ok := principal.Actor(ctx)
 	if !ok || !actor.HumanOrItsAgent() || actor.UserID.IsZero() {
-		return nil, false, apperrors.ErrPermissionDenied
+		return apperrors.ErrPermissionDenied
 	}
 	me := ids.From[ids.UserKind](actor.UserID)
-	var members []TeamMember
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		// UNION, not UNION ALL: the caller is normally on their own teams, so
-		// the two arms overlap and the duplicate has to collapse. The second
-		// arm is what makes "only you" the answer for a teamless reader.
-		//
-		// The CALLER SORTS FIRST, ahead of the alphabet, so the cap can never
-		// cut them. A bare `ORDER BY name LIMIT` dropped the caller out of a
-		// team whose first hundred names sorted above theirs — silently, and a
-		// board missing the reader's own row invites the reading that the lead
-		// carries nothing.
-		//
-		// One row past the cap is read so the caller can tell a full answer from
-		// a truncated one. Asking for the count instead would be a second query
-		// over the same joins to learn one bit.
-		rows, err := tx.Query(ctx, `
+	// UNION, not UNION ALL: the caller is normally on their own teams, so
+	// the two arms overlap and the duplicate has to collapse. The second
+	// arm is what makes "only you" the answer for a teamless reader.
+	//
+	// The CALLER SORTS FIRST, ahead of the alphabet, so the cap can never
+	// cut them. A bare `ORDER BY name LIMIT` dropped the caller out of a
+	// team whose first hundred names sorted above theirs — silently, and a
+	// board missing the reader's own row invites the reading that the lead
+	// carries nothing.
+	//
+	// One row past the cap is read so the caller can tell a full answer from
+	// a truncated one. Asking for the count instead would be a second query
+	// over the same joins to learn one bit.
+	batch.Queue(`
 			SELECT id, display_name, email FROM (
 			  SELECT u.id, u.display_name, u.email
 			    FROM team_membership ma
@@ -113,12 +129,9 @@ func (s *Service) LiveTeammatesOfCaller(ctx context.Context) ([]TeamMember, bool
 			   WHERE u.id = $1 AND NOT u.is_agent AND `+LiveMemberSQL("u")+`
 			) roster
 			 ORDER BY (id <> $1), display_name, id
-			 LIMIT $2`, me, teamRosterCap+1)
-		if err != nil {
-			return err
-		}
+			 LIMIT $2`, me, teamRosterCap+1).Query(func(rows pgx.Rows) error {
 		defer rows.Close()
-		members = []TeamMember{}
+		members := []TeamMember{}
 		for rows.Next() {
 			var member TeamMember
 			if err := rows.Scan(&member.UserID, &member.DisplayName, &member.Email); err != nil {
@@ -126,18 +139,14 @@ func (s *Service) LiveTeammatesOfCaller(ctx context.Context) ([]TeamMember, bool
 			}
 			members = append(members, member)
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		result.Cut = len(members) > teamRosterCap
+		result.Members = members[:min(len(members), teamRosterCap)]
+		return nil
 	})
-	if err != nil {
-		return nil, false, err
-	}
-	// The extra row is the SIGNAL, never part of the answer: reporting it would
-	// put one member past the cap on the board and leave the next read's cut in
-	// a different place.
-	if len(members) > teamRosterCap {
-		return members[:teamRosterCap], true, nil
-	}
-	return members, false, nil
+	return nil
 }
 
 // FormerTeammatesOfCaller lists the colleagues who left (deactivated, not

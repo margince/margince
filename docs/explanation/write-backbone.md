@@ -237,17 +237,13 @@ The full list of `<entity>.<verb>` types, each one mapped to its stream and payl
 `internal/platform/events/relay.go`. It never *starts* an event; it only moves what a transaction
 already committed:
 
-- It claims a set of rows inside `database.WithInfraTx`. That helper sets no workspace, since
-  `event_outbox` has no RLS:
-  ```sql
-  SELECT id, stream, envelope FROM event_outbox
-   WHERE published_at IS NULL ORDER BY seq LIMIT $1 FOR UPDATE SKIP LOCKED
-  ```
-  `FOR UPDATE SKIP LOCKED` lets two copies of the relay share the waiting rows without sending one
-  twice.
-- For each row it runs `XADD` to put the envelope on its stream (capped by `MAXLEN ~`). Then it runs
-  `UPDATE event_outbox SET published_at = now()` for the rows it sent. With nothing to do, it looks
-  again after about `200ms`.
+- One relay at a time holds a transaction lock in `database.WithInfraTx`. It takes the oldest
+  waiting rows in sequence order. A second relay waits for its next poll so it cannot pass a
+  failed row.
+- Redis must allow `EVAL` and `XADD`. Each call sends up to 64 events in order and stops at
+  the first refusal. The relay marks only the rows Redis confirmed. All calls share a time
+  limit below the database idle limit so the marks can still commit. The batch log gives the
+  time in Redis, the number claimed and the number confirmed.
 - **Where it runs:** inside `cmd/api` by default (`--inline-relay=true`), so one process is a
   complete install. It can also run alone in `cmd/worker` when a team splits the setup. Domain code
   **never** calls `XADD` itself, and `backend/gates/streamwriter_test.go` fails one outside

@@ -93,7 +93,7 @@ func (s *Service) nameTheContacts(ctx context.Context, rows []crmcontracts.Workl
 	if len(named) == 0 {
 		return nil
 	}
-	if err := s.labelContacts(ctx, rows, named); err != nil {
+	if err := s.labelContacts(ctx, rows); err != nil {
 		return err
 	}
 	if s.contactTouch == nil {
@@ -108,6 +108,11 @@ func (s *Service) nameTheContacts(ctx context.Context, rows []crmcontracts.Workl
 	if err != nil {
 		return fmt.Errorf("attention: reading when the contacts on the queue last wrote: %w", err)
 	}
+	applyContactTouches(rows, moments)
+	return nil
+}
+
+func applyContactTouches(rows []crmcontracts.WorklistItem, moments map[ids.UUID]TouchMoments) {
 	for i := range rows {
 		contact := rows[i].Contact
 		if contact == nil {
@@ -119,27 +124,16 @@ func (s *Service) nameTheContacts(ctx context.Context, rows []crmcontracts.Workl
 		}
 		contact.Touch = touch.wire()
 	}
-	return nil
 }
 
 // labelContacts names, in one read, the contacts the projection carried as an
 // id alone. Those are a thread's sender or a meeting's attendees. It asks the
 // same resolver that named every subject.
-func (s *Service) labelContacts(ctx context.Context, rows []crmcontracts.WorklistItem, named []ids.UUID) error {
+func (s *Service) labelContacts(ctx context.Context, rows []crmcontracts.WorklistItem) error {
 	if s.names == nil {
 		return nil
 	}
-	unnamed := make([]ids.UUID, 0, len(named))
-	seen := make(map[ids.UUID]bool, len(named))
-	for i := range rows {
-		for _, contact := range namedContactFacts(&rows[i]) {
-			if contact.Label != nil || seen[ids.UUID(contact.Id)] {
-				continue
-			}
-			seen[ids.UUID(contact.Id)] = true
-			unnamed = append(unnamed, ids.UUID(contact.Id))
-		}
-	}
+	unnamed := unnamedContacts(rows)
 	if len(unnamed) == 0 {
 		return nil
 	}
@@ -147,6 +141,11 @@ func (s *Service) labelContacts(ctx context.Context, rows []crmcontracts.Worklis
 	if err != nil {
 		return fmt.Errorf("attention: naming the contacts on the queue: %w", err)
 	}
+	applyLabels(rows, labels)
+	return nil
+}
+
+func applyLabels(rows []crmcontracts.WorklistItem, labels map[ids.UUID]string) {
 	for i := range rows {
 		for _, contact := range namedContactFacts(&rows[i]) {
 			if label, known := labels[ids.UUID(contact.Id)]; known && contact.Label == nil {
@@ -154,7 +153,6 @@ func (s *Service) labelContacts(ctx context.Context, rows []crmcontracts.Worklis
 			}
 		}
 	}
-	return nil
 }
 
 // namedContactFacts lists the contacts a row names: its contact, and each
@@ -190,4 +188,19 @@ func contactsOn(rows []crmcontracts.WorklistItem) []ids.UUID {
 		named = append(named, id)
 	}
 	return named
+}
+
+func unnamedContacts(rows []crmcontracts.WorklistItem) []ids.UUID {
+	unnamed := make([]ids.UUID, 0, len(rows))
+	seen := make(map[ids.UUID]bool, len(rows))
+	for i := range rows {
+		for _, contact := range namedContactFacts(&rows[i]) {
+			if contact.Label != nil || seen[ids.UUID(contact.Id)] {
+				continue
+			}
+			seen[ids.UUID(contact.Id)] = true
+			unnamed = append(unnamed, ids.UUID(contact.Id))
+		}
+	}
+	return unnamed
 }
