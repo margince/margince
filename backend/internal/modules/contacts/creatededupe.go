@@ -303,13 +303,7 @@ func (m ContactResolution) recordSharedPhone(ctx context.Context, tx pgx.Tx, cre
 	// the two sides equal. The confidence is the exact-key ceiling
 	// identityconflict.go argues for — an established key on both records
 	// outranks any similarity score, and sorts ahead of one in the queue.
-	evidence := []map[string]any{{
-		evidenceFieldKey:  fieldPhone,
-		evidenceLeftKey:   shared,
-		evidenceRightKey:  shared,
-		evidenceSignalKey: evidenceSignalCollide,
-		evidenceScoreKey:  identityConflictConfidence,
-	}}
+	evidence := sharedPhoneEvidence(shared)
 	filed, err := recordDedupeCandidate(ctx, tx, entityContact, createdID.UUID, m.ContactID.UUID,
 		identityConflictConfidence, evidence, source, by)
 	if err != nil {

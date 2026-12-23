@@ -157,3 +157,33 @@ func isCompanyLine(holders []phoneHolder, left, right ids.UUID, consumerMail *fr
 	}
 	return false
 }
+
+// sharedPhoneEvidence is the evidence of two contacts that hold one number.
+func sharedPhoneEvidence(number string) []map[string]any {
+	return []map[string]any{{
+		evidenceFieldKey:  fieldPhone,
+		evidenceLeftKey:   number,
+		evidenceRightKey:  number,
+		evidenceSignalKey: evidenceSignalCollide,
+		evidenceScoreKey:  identityConflictConfidence,
+	}}
+}
+
+// keepSharedPhoneEvidence points a kept pair's evidence at the number that
+// keeps it. A pair whose first number became a company line would otherwise
+// show a number that no longer supports it. Nothing changes when it is the same.
+func keepSharedPhoneEvidence(ctx context.Context, tx pgx.Tx, pair openPair, number string) error {
+	encoded, err := json.Marshal(sharedPhoneEvidence(number))
+	if err != nil {
+		return fmt.Errorf("contacts: encoding the shared number's evidence: %w", err)
+	}
+	tag, err := tx.Exec(ctx, `UPDATE dedupe_candidate SET evidence = @evidence::jsonb, version = version + 1
+		WHERE id = @id AND evidence IS DISTINCT FROM @evidence::jsonb`,
+		pgx.StrictNamedArgs{"evidence": encoded, "id": pair.id})
+	if err != nil || tag.RowsAffected() == 0 {
+		return err
+	}
+	_, err = storekit.Audit(ctx, tx, "update", auditEntityDedupe, pair.id, nil,
+		map[string]any{auditKeyReason: "shared_phone_changed", "evidence": sharedPhoneEvidence(number)})
+	return err
+}

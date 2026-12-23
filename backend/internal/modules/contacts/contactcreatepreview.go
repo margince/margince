@@ -61,6 +61,15 @@ func (s *Store) PreviewContactCreationForActor(ctx context.Context, in CreateCon
 		if match.Decision == DecisionExactCollision && match.MatchedLane != lanePhone {
 			return refusedContactCreate(ctx, tx, match, ContactSpec{Emails: in.Emails})
 		}
+		if match.Decision == DecisionExactCollision {
+			stands, err := previewPhonePairStands(ctx, tx, in, match.ContactID.UUID, match.consumerMail)
+			if err != nil {
+				return err
+			}
+			if !stands {
+				match = ContactResolution{Decision: DecisionNoMatch}
+			}
+		}
 		if err := storekit.RefuseUnknownSeat(ctx, tx, in.Author); err != nil {
 			return err
 		}

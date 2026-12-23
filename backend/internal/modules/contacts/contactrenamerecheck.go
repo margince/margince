@@ -45,7 +45,7 @@ func renamesAContact(currentName string, in UpdateContactInput) bool {
 //
 // The lane locks were taken before the edit wrote anything
 // (lockEditedContactLanes), so the re-check's own locks are already held.
-func recheckIfEdited(ctx context.Context, tx pgx.Tx, id ids.ContactID, currentName string, in UpdateContactInput, identifiersChanged bool) error {
+func recheckIfEdited(ctx context.Context, tx pgx.Tx, id ids.ContactID, currentName string, in UpdateContactInput, identifiersChanged bool, matcher matcherReader) error {
 	if !renamesAContact(currentName, in) && !identifiersChanged {
 		return nil
 	}
@@ -53,7 +53,7 @@ func recheckIfEdited(ctx context.Context, tx pgx.Tx, id ids.ContactID, currentNa
 	if err != nil {
 		return err
 	}
-	return recheckContactForDuplicates(ctx, tx, id, contactRenameRecheckSource, by)
+	return recheckContactForDuplicates(ctx, tx, id, contactRenameRecheckSource, by, matcher)
 }
 
 // lockEditedContactLanes locks the contact's row, then the lanes for the
@@ -86,7 +86,11 @@ func lockEditedContactLanes(ctx context.Context, tx pgx.Tx, id ids.ContactID, cu
 // recheckContactForDuplicates scores an edited contact against the rest of the
 // workspace. Name and email lanes share the create's locks; the nightly scan
 // also catches phone writes that race a create.
-func recheckContactForDuplicates(ctx context.Context, tx pgx.Tx, id ids.ContactID, source, by string) error {
+func recheckContactForDuplicates(ctx context.Context, tx pgx.Tx, id ids.ContactID, source, by string, matcher matcherReader) error {
+	consumerMail, err := matcher.read(ctx, tx)
+	if err != nil {
+		return err
+	}
 	subject, found, err := readContactSubject(ctx, tx, id)
 	if err != nil {
 		return err
@@ -97,8 +101,19 @@ func recheckContactForDuplicates(ctx context.Context, tx pgx.Tx, id ids.ContactI
 	if err := lockContactLanes(ctx, tx, subject.emails, subject.name); err != nil {
 		return err
 	}
-	_, err = subject.fileDuplicates(ctx, tx, nil, source, by)
+	_, err = subject.fileDuplicates(ctx, tx, consumerMail, source, by)
 	return err
+}
+
+// matcherReader builds the workspace's consumer-mail matcher for a transaction.
+// A nil reader is the shipped list.
+type matcherReader func(context.Context, pgx.Tx) (*freemail.Matcher, error)
+
+func (r matcherReader) read(ctx context.Context, tx pgx.Tx) (*freemail.Matcher, error) {
+	if r == nil {
+		return nil, nil
+	}
+	return r(ctx, tx)
 }
 
 // contactSubject is what the review lanes and the phone lane read about an

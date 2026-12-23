@@ -126,7 +126,7 @@ func recheckIfAddressFilled(ctx context.Context, tx pgx.Tx, subject ids.UUID, pr
 	for _, f := range applied {
 		if f.table == tableContactEmail {
 			return recheckContactForDuplicates(ctx, tx, ids.ContactID{UUID: subject},
-				providerFillRecheckSource, connectorCapturedBy(providerName))
+				providerFillRecheckSource, connectorCapturedBy(providerName), nil)
 		}
 	}
 	return nil
@@ -167,7 +167,7 @@ func recordApplied(ctx context.Context, tx pgx.Tx, subject, run ids.UUID, provid
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			ON CONFLICT DO NOTHING`,
 			subject, run, providerName, f.table, f.rowID, f.field, f.value,
-			connectorCapturedBy(providerName)); err != nil {
+			connectorCapturedBy(providerName), nil); err != nil {
 			return fmt.Errorf("contacts: recording the %s a purchase filled: %w", f.field, err)
 		}
 	}

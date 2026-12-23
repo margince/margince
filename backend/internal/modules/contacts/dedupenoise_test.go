@@ -145,3 +145,37 @@ func TestIsCompanyLine(t *testing.T) {
 		}
 	}
 }
+
+func TestPreviewLineStands(t *testing.T) {
+	a, b, n := ids.New[ids.ContactKind]().UUID, ids.New[ids.ContactKind]().UUID, ids.New[ids.ContactKind]().UUID
+	pair := []phoneHolder{{a, "a@acme.test"}, {b, "b@acme.test"}}
+	if previewLineStands(pair, n, []string{"n@acme.test"}, a, nil) {
+		t.Error("a third colleague on one domain makes the number a company line")
+	}
+	if !previewLineStands(pair, n, []string{"n@globex.test"}, a, nil) {
+		t.Error("a new contact on another domain still shares the number")
+	}
+	if previewLineStands(pair, n, nil, ids.New[ids.ContactKind]().UUID, nil) {
+		t.Error("a contact that does not hold the number is no pair")
+	}
+	if len(withNewHolder(pair, n, []string{"x@acme.test", "y@acme.test"})) != 4 || len(pair) != 2 {
+		t.Error("withNewHolder must add one holder per address and leave its input alone")
+	}
+}
+
+func TestSharedPhoneEvidenceNamesTheNumber(t *testing.T) {
+	evidence := sharedPhoneEvidence("+491755550101")
+	if len(evidence) != 1 || evidence[0][evidenceLeftKey] != "+491755550101" || evidence[0][evidenceRightKey] != "+491755550101" {
+		t.Errorf("evidence = %v", evidence)
+	}
+}
+
+func TestARoleLabelOnEitherSideIsNoLineName(t *testing.T) {
+	if _, ok := lineNameEvidence("Sáles", "Sales"); ok {
+		t.Error("an incumbent role label must give no evidence")
+	}
+	role := []map[string]any{{evidenceFieldKey: fieldFullName, evidenceLeftKey: "Sáles", evidenceRightKey: "Sales", evidenceSignalKey: evidenceSignalCollide}}
+	if !roleNameOnlyEvidence(role) {
+		t.Error("a role label on the right side must count")
+	}
+}

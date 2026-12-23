@@ -209,12 +209,12 @@ func stillFiled(ctx context.Context, tx pgx.Tx, consumerMail *freemail.Matcher, 
 		if !pair.phoneCollision {
 			return true, pair.confidence, nil
 		}
-		_, found, err := sharedContactPhone(ctx, tx, consumerMail, pair.left, pair.right)
+		number, found, err := sharedContactPhone(ctx, tx, consumerMail, pair.left, pair.right)
 		if err != nil {
 			return false, 0, err
 		}
 		if found {
-			return true, pair.confidence, nil
+			return true, pair.confidence, keepSharedPhoneEvidence(ctx, tx, pair, number)
 		}
 	}
 	switch pair.entityType {
@@ -277,6 +277,11 @@ func contactPairStillFiled(ctx context.Context, tx pgx.Tx, consumerMail *freemai
 		linkedInProfilesMatch(left.linkedIn, right.linkedIn)
 	if filed && pair.phoneCollision {
 		return true, score, refreshContactPhoneEvidence(ctx, tx, pair, left, right, score)
+	}
+	if !filed {
+		// A pair filed on its names may since have gained a number worth keeping it for.
+		_, held, err := sharedContactPhone(ctx, tx, consumerMail, pair.left, pair.right)
+		return held, score, err
 	}
 	return filed, score, nil
 }

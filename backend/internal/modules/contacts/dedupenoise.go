@@ -59,7 +59,7 @@ func namesCollideAsPair(nameA string, emailsA []string, nameB string, emailsB []
 // lineNameEvidence is the evidence for two contacts on one company line.
 // It answers false when the names do not collide or the name is a role label.
 func lineNameEvidence(created, incumbent string) ([]map[string]any, bool) {
-	if !contactNamesCollide(created, incumbent) || isRoleName(created) {
+	if !contactNamesCollide(created, incumbent) || isRoleName(created) || isRoleName(incumbent) {
 		return nil, false
 	}
 	return nameCollisionEvidence(created, incumbent, 0), true
@@ -78,8 +78,9 @@ func roleNameOnlyEvidence(evidence []map[string]any) bool {
 	for _, line := range evidence {
 		switch {
 		case line[evidenceFieldKey] == fieldFullName:
-			value, _ := line[evidenceLeftKey].(string)
-			if !isRoleName(value) {
+			left, _ := line[evidenceLeftKey].(string)
+			right, _ := line[evidenceRightKey].(string)
+			if !isRoleName(left) && !isRoleName(right) {
 				return false
 			}
 			named = true
