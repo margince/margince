@@ -49,6 +49,11 @@
   }
 }
 
+/* Holds the verbs that leave with the ticks; the bar lays them out itself. */
+.held-threads-ticked {
+  display: contents;
+}
+
 /* The search takes the room it can; the status filter keeps its own width and
    wraps under it on a narrow drawer. */
 .held-threads-filters {

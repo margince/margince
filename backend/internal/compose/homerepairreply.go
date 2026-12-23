@@ -22,7 +22,7 @@ import (
 )
 
 // A reviewed reply repair re-asks the capture classifier for the reply verdict
-// of chosen mail. The attention label has no author record, so it is not touched.
+// of chosen mail. The attention label has its own reviewed repair.
 
 func previewHomeRepairReplies(ctx context.Context, pool *pgxpool.Pool, brain completer, after ids.UUID, scope activities.OwedReviewScope, limit int, asOf time.Time, now func() time.Time) (datatask.ReviewRequest, error) {
 	if limit < 1 || limit > 1000 {
@@ -58,20 +58,26 @@ func previewHomeRepairReplies(ctx context.Context, pool *pgxpool.Pool, brain com
 }
 
 func reviewedReplyPredictions(ctx context.Context, brain completer, candidates []activities.ReplyReviewCandidate) (map[ids.UUID]string, error) {
-	predictions := make(map[ids.UUID]string, len(candidates))
-	if brain == nil {
-		return predictions, nil
-	}
 	eligible := make([]unlabeledMessage, 0, len(candidates))
 	for _, candidate := range candidates {
 		if candidate.Pristine && candidate.EvidenceComplete && candidate.Message.Body != "" {
 			eligible = append(eligible, candidate.Message)
 		}
 	}
+	return reviewedClassifyPredictions(ctx, brain, eligible, func(r classifyResult) string { return r.Reply })
+}
+
+// reviewedClassifyPredictions asks the capture classifier about the eligible
+// mail and keeps the confident answer pick names, one per message.
+func reviewedClassifyPredictions(ctx context.Context, brain completer, eligible []unlabeledMessage, pick func(classifyResult) string) (map[ids.UUID]string, error) {
+	predictions := make(map[ids.UUID]string, len(eligible))
+	if brain == nil {
+		return predictions, nil
+	}
 	engine := &CaptureClassifier{brain: brain, log: slog.Default()}
 	for start := 0; start < len(eligible); start += classifyBatchSize {
 		batch := eligible[start:min(start+classifyBatchSize, len(eligible))]
-		if stop, err := predictReplyBatch(ctx, engine, batch, predictions); stop || err != nil {
+		if stop, err := predictReplyBatch(ctx, engine, batch, predictions, pick); stop || err != nil {
 			return predictions, err
 		}
 	}
@@ -80,7 +86,7 @@ func reviewedReplyPredictions(ctx context.Context, brain completer, candidates [
 
 // predictReplyBatch records one batch's outcome. It reports stop when the
 // budget or an unbound lane ends the preview; the rest stay unattempted.
-func predictReplyBatch(ctx context.Context, engine *CaptureClassifier, batch []unlabeledMessage, predictions map[ids.UUID]string) (bool, error) {
+func predictReplyBatch(ctx context.Context, engine *CaptureClassifier, batch []unlabeledMessage, predictions map[ids.UUID]string, pick func(classifyResult) string) (bool, error) {
 	results, _, err := engine.ask(ctx, batch)
 	if sweepPaused(err) {
 		return true, nil
@@ -96,31 +102,53 @@ func predictReplyBatch(ctx context.Context, engine *CaptureClassifier, batch []u
 		predictions[msg.ID] = outcome
 	}
 	for _, result := range results {
-		if id, perr := ids.Parse(result.ID); perr == nil && result.confident() && result.Reply != "" {
-			predictions[id] = result.Reply
+		if id, perr := ids.Parse(result.ID); perr == nil && result.confident() && pick(result) != "" {
+			predictions[id] = pick(result)
 		}
 	}
 	return false, nil
 }
 
 func homeRepairReplyRef(candidate activities.ReplyReviewCandidate, predicted string) homeRepairTaskRef {
-	item := homeRepairTaskRef{Source: repairSourceReply, ID: candidate.Message.ID, Version: candidate.Message.Version, Snapshot: candidate.Snapshot, BeforeVerdict: candidate.Verdict, Action: repairHumanReview, Reason: reasonClassificationUncertain}
+	return homeRepairClassifyRef(repairSourceReply, candidate.Message, candidate.Snapshot, candidate.Verdict, classifyEvidence{Pristine: candidate.Pristine, Complete: candidate.EvidenceComplete}, predicted)
+}
+
+// classifyEvidence is what the record proves about one classification.
+type classifyEvidence struct{ Pristine, Complete bool }
+
+// homeRepairClassifyRef decides one re-asked classification, for the reply
+// verdict and the attention label alike.
+func homeRepairClassifyRef(source string, msg activities.UnlabeledMessage, snapshot, before string, evidence classifyEvidence, predicted string) homeRepairTaskRef {
+	item := homeRepairTaskRef{Source: source, ID: msg.ID, Version: msg.Version, Snapshot: snapshot, BeforeVerdict: before, Action: repairHumanReview, Reason: reasonClassificationUncertain}
 	switch {
-	case !candidate.Pristine:
+	case !evidence.Pristine:
 		item.Reason = "human_changed_or_provenance_missing"
-	case !candidate.EvidenceComplete || candidate.Message.Body == "":
+	case !evidence.Complete || msg.Body == "":
 		item.Reason = "classification_evidence_incomplete"
 	case predicted == "":
 		item.Reason = "classification_not_attempted"
 	case predicted == reviewPredictionDeclined:
 		item.Reason = reasonClassificationDeclined
 	case predicted == reviewPredictionUncertain:
-	case predicted == candidate.Verdict:
+	case predicted == before:
 		item.AfterVerdict, item.Action, item.Reason = predicted, repairLeaveCurrent, "classification_current"
 	default:
 		item.AfterVerdict, item.Action, item.Reason = predicted, repairReclassifyMessage, "classification_changed"
 	}
 	return item
+}
+
+// reviewedPrediction restores what the preview predicted from the item it kept.
+func reviewedPrediction(expected homeRepairTaskRef) string {
+	switch {
+	case expected.AfterVerdict != "":
+		return expected.AfterVerdict
+	case expected.Reason == reasonClassificationUncertain:
+		return reviewPredictionUncertain
+	case expected.Reason == reasonClassificationDeclined:
+		return reviewPredictionDeclined
+	}
+	return ""
 }
 
 func validateHomeRepairReplyTx(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef) error {
@@ -134,16 +162,7 @@ func validateHomeRepairReplyTx(ctx context.Context, tx pgx.Tx, expected homeRepa
 	if expected.AfterVerdict != "" && !replyVerdicts[expected.AfterVerdict] {
 		return apperrors.ErrInvalidArgument
 	}
-	prediction := expected.AfterVerdict
-	if prediction == "" {
-		switch expected.Reason {
-		case reasonClassificationUncertain:
-			prediction = reviewPredictionUncertain
-		case reasonClassificationDeclined:
-			prediction = reviewPredictionDeclined
-		}
-	}
-	if actual := homeRepairReplyRef(candidate, prediction); actual != expected {
+	if actual := homeRepairReplyRef(candidate, reviewedPrediction(expected)); actual != expected {
 		return apperrors.ErrConflict
 	}
 	return nil

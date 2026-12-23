@@ -130,7 +130,7 @@ Point at **Potential** on **Home** or in **Leads** to see the score out of 100 a
 Also called: lead score explained, why is this lead hot.
 
 ### Scoring
-In **Leads**, choose `Inbound` for forms and referrals or `Outbound` for leads you wrote to first. An import with no origin or first message stays `Unclassified`. **My leads** follows the lead order on Home unless you choose a sort.
+In **Leads**, choose `Inbound` for forms and referrals or `Outbound` for leads you wrote to first. An import with no origin or first message stays `Unclassified`. **My leads** follows the lead order on Home unless you choose a sort. There, a message or meeting you can see raises a quiet lead for 60 days. Buyer evidence you confirm raises it until you clear it.
 
 `Inbound` shows the newest message first unless you choose a sort. When the same lead sends a form again, the lead moves back to the top. The date beside the name shows when they wrote or, if no message is visible, when the lead was added. Open the message to read it in your language when translation is available. In Worklist, a form with no task opens the lead.
 

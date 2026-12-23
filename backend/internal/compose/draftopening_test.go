@@ -20,7 +20,7 @@ func TestLearnedOpeningNamesOnlyTheAddresseeInTheDraftLanguage(t *testing.T) {
 		want       string
 	}{
 		{"Guten Tag Herr Dr. Muster,\n\nBitte bestätigen Sie.", "Max Muster", textlang.German, "Guten Tag Herr Dr. Muster,"},
-		{"From: sender@example.test\nTo: max@example.test\n\nGuten Tag Herr Dr. Muster,\r\n\r\nBitte bestätigen Sie.", "Max Muster", textlang.German, "Guten Tag Herr Dr. Muster,"},
+		{"From: sender@example.test\nTo: max@example.test\n\nGuten Tag Herr Mag. Muster,\r\n\r\nBitte bestätigen Sie.", "Max Muster", textlang.German, "Guten Tag Herr Mag. Muster,"},
 		{"Hallo Max,\n\nDanke!", "Max Muster", textlang.German, "Hallo Max,"},
 		{"Guten Tag Herr Dr. Andere,\n\nBitte bestätigen Sie.", "Max Muster", textlang.German, ""},
 		{"Guten Tag Herr Dr. Muster,\n\nBitte bestätigen Sie.", "Max Muster", textlang.English, ""},

@@ -5,7 +5,6 @@ package contacts
 
 import (
 	"math"
-	"regexp"
 	"strings"
 	"time"
 
@@ -28,32 +27,6 @@ const (
 	needFloor                 = 80
 	purchaseFloor             = 95
 )
-
-// An assistant’s title may name the executive they support.
-var (
-	pastRole           = regexp.MustCompile(`(?i)\b(former|retired)\b[^,|;/]*`)
-	functionalOwner    = regexp.MustCompile(`(?i)\b(product|process|service|data|system|platform|project|application|account|business process)[ -]+owner\b`)
-	supportTitle       = regexp.MustCompile(`(?i)\b([ep]a to|assistant|assistent(in)?|assistenz|secretary|intern|trainee|office of|chief of staff)\b`)
-	decisionMakerTitle = regexp.MustCompile(`(?i)\b(chief|[es]?vp|president|(?:co[- ]?)?founder|cco|managing director|general director|geschäftsführer(in)?|ceo|cfo|coo|cto|cio|cmo|cro|cpo|cso|cdo|cho|clo|chro|ciso|owner)\b`)
-	departmentTitle    = regexp.MustCompile(`(?i)\b(head|director|general manager|department lead|team lead|(vertriebs|abteilungs|bereichs|team|geschäfts)?leiter(in)?)\b`)
-	managerTitle       = regexp.MustCompile(`(?i)\b(manager|product[ -]owner|projektleiter(in)?)\b`)
-)
-
-func titleFactor(title string) ScoreFactor {
-	title = pastRole.ReplaceAllString(title, "")
-	switch {
-	case title == "" || supportTitle.MatchString(title):
-		return ScoreFactor{}
-	case decisionMakerTitle.MatchString(functionalOwner.ReplaceAllString(title, "")):
-		return ScoreFactor{Factor: "decision_maker_title", Points: fitDecisionMakerPoints}
-	case departmentTitle.MatchString(title):
-		return ScoreFactor{Factor: "department_lead_title", Points: 10}
-	case managerTitle.MatchString(title):
-		return ScoreFactor{Factor: "manager_title", Points: 5}
-	default:
-		return ScoreFactor{}
-	}
-}
 
 // BehavioralSignal carries the source activity for the score explanation.
 type BehavioralSignal struct {

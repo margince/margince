@@ -142,7 +142,7 @@ type Identity struct {
 	Email         string
 	DisplayName   string
 	// GreetingName is the name colleagues greet this member by, nil when
-	// nobody has said and greetings use the first word of DisplayName.
+	// nobody has said and greetings use the given name in DisplayName.
 	GreetingName *string
 	SeatType     string
 	// Locale is the language this member chose for their own interface, empty
