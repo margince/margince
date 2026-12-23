@@ -741,9 +741,8 @@ describe("ComposeWindow", () => {
   it("does not report a send on a bodiless non-2xx (gateway 5xx)", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onClose = vi.fn();
-    // openapi-fetch yields a falsy error for a bodiless response; success must
-    // be the real 202, so an empty 503 stays an error and keeps the modal open
-    // rather than falsely confirming an irreversible send.
+    // Success must be the real 202, so an empty 503 stays an error and keeps
+    // the modal open rather than falsely confirming an irreversible send.
     stubRoutes({
       "POST /activities/act-1/send-email": () => emptyResponse(503),
     });

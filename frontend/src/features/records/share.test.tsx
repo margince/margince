@@ -580,12 +580,10 @@ describe("ShareScreen", () => {
     ).toBeNull();
   });
 
-  async function confirmRevoke() {
-    await userEvent.click(await screen.findByTestId("revoke-grant"));
+  async function confirmRevoke(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByTestId("revoke-grant"));
     const dialog = await screen.findByRole("dialog");
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Revoke" }),
-    );
+    await user.click(within(dialog).getByRole("button", { name: "Revoke" }));
     return dialog;
   }
 
@@ -716,6 +714,7 @@ describe("ShareScreen", () => {
   });
 
   it("revoke on a row, confirmed, fires DELETE /record-grants/{id} behind the version it showed", async () => {
+    const user = userEvent.setup();
     let deletedIfMatch: string | null = null;
     installBaseFetch({
       "/record-grants/g-1": (request) => {
@@ -728,12 +727,25 @@ describe("ShareScreen", () => {
     });
     render(<ShareScreen recordType="deal" recordId="d-1" />);
 
-    await confirmRevoke();
+    await confirmRevoke(user);
 
     await waitFor(() => expect(deletedIfMatch).toBe("1"));
   });
 
+  it("a revoke that failed with no body keeps its question open and says so", async () => {
+    const user = userEvent.setup();
+    installBaseFetch({
+      "/record-grants/g-1": () => new Response(null, { status: 502 }),
+    });
+    render(<ShareScreen recordType="deal" recordId="d-1" />);
+
+    const dialog = await confirmRevoke(user);
+
+    expect(await within(dialog).findByRole("alert")).toBeTruthy();
+  });
+
   it("a revoke refused as version_skew says the access changed and re-reads the list", async () => {
+    const user = userEvent.setup();
     let listReads = 0;
     installBaseFetch({
       "/record-grants/g-1": () =>
@@ -753,7 +765,7 @@ describe("ShareScreen", () => {
     await screen.findByTestId("revoke-grant");
     const readsBefore = listReads;
 
-    const dialog = await confirmRevoke();
+    const dialog = await confirmRevoke(user);
 
     expect(
       await within(dialog).findByText(
@@ -764,6 +776,7 @@ describe("ShareScreen", () => {
   });
 
   it("a revoke confirmed again after version_skew carries the version the list re-read", async () => {
+    const user = userEvent.setup();
     const ifMatches: (string | null)[] = [];
     let refreshed = false;
     installBaseFetch({
@@ -786,11 +799,9 @@ describe("ShareScreen", () => {
     });
     render(<ShareScreen recordType="deal" recordId="d-1" />);
 
-    const dialog = await confirmRevoke();
+    const dialog = await confirmRevoke(user);
     await within(dialog).findByText(/changed this access after you opened it/);
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Revoke" }),
-    );
+    await user.click(within(dialog).getByRole("button", { name: "Revoke" }));
 
     await waitFor(() => expect(ifMatches).toEqual(["1", "2"]));
   });

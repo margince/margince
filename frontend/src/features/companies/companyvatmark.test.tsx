@@ -197,9 +197,7 @@ describe("the VAT mark beside the number", () => {
 
   it("does not report a refused request as asked", async () => {
     const user = userEvent.setup();
-    // 403 with NO BODY, the shape that matters: openapi-fetch has nothing to
-    // parse, so `error` comes back falsy and a handler checking it alone
-    // reports a refusal as success.
+    // 403 with no body: success here has none either, so only the status tells.
     stubFetch(async (request) => {
       const { pathname } = new URL(request.url);
       if (pathname.endsWith("/me")) {

@@ -201,7 +201,7 @@ func (s *Store) writeContactInTx(
 	if err := recordContactUpdate(ctx, tx, id, p, current, in, setsChanged); err != nil {
 		return out, err
 	}
-	if err := recheckIfEdited(ctx, tx, id, current.FullName, in, setsChanged.emails || setsChanged.phones); err != nil {
+	if err := recheckIfEdited(ctx, tx, id, current.FullName, in, setsChanged.emails || setsChanged.phones, s.consumerMailMatcher); err != nil {
 		return out, err
 	}
 	if err := s.convertEditedLeads(ctx, tx, id, in.converting); err != nil {

@@ -237,6 +237,7 @@ func (c *CaptureClassifier) commitLabel(ctx context.Context, msg unlabeledMessag
 func classifyRequest(batch []unlabeledMessage) model.Request {
 	fence := promptfence.New()
 	return model.Request{
+		Site:           classifySite,
 		System:         capturelabel.SystemFor(fence),
 		Messages:       []model.Message{{Role: chatRoleUser, Content: capturelabel.Prompt(fence, batch)}},
 		MaxTokens:      ai.ReasoningOutputMaxTokens,
@@ -374,6 +375,10 @@ func (r classifyResult) answering(id string) classifyResult { r.ID = id; return 
 func classifyIDs(batch []unlabeledMessage) []string {
 	return capturelabel.Refs(batch).All()
 }
+
+// classifySite is the contract site this request is built for. A unit may
+// override its system text, so the request names it.
+const classifySite = "classify"
 
 // classifySchema is the generation-time shape guardrail (§2.8).
 func classifySchema(requested []string) json.RawMessage {
