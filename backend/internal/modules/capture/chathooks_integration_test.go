@@ -238,6 +238,11 @@ func TestAChatHookHoldOnARestrictedMessageReportsNotHeld(t *testing.T) {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
+			INSERT INTO activity_retention_evidence (activity_id, basis, qualified_at, decided_by_name, reason)
+			VALUES ($1, 'controller_pin', now(), 'Datenschutz', 'litigation hold')`, chat); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
 			UPDATE activity
 			   SET restricted_at = now(), archived_at = now(),
 			       restricted_reason = 'litigation hold',
