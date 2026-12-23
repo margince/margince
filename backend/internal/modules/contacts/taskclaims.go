@@ -36,9 +36,12 @@ type claimKey struct {
 	chased            bool
 }
 
+// claimTaskColumn is the task a claim stands for.
+const claimTaskColumn = "c.task_activity_id"
+
 var (
-	claimsOnTask = claimKey{match: "c.task_activity_id", task: "c.task_activity_id"}
-	claimsByID   = claimKey{match: "c.id", task: "c.task_activity_id"}
+	claimsOnTask = claimKey{match: claimTaskColumn, task: claimTaskColumn}
+	claimsByID   = claimKey{match: "c.id", task: claimTaskColumn}
 	// A follow-up task carries the promise's own locator and source.
 	claimsChased = claimKey{match: "f.id", task: "f.id", chased: true, join: `
  JOIN activity f ON f.source_activity_id = c.source_activity_id AND f.source_id = c.evidence_fingerprint
