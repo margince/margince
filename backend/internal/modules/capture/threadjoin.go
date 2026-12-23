@@ -71,43 +71,13 @@ func (s *Sink) joinThread(
 	// A same-importer replay on an unchanged thread is not a new arrival: a
 	// colleague may have restored the mail since. Any other join may bring
 	// hidden state in, so it must still inherit it.
-	fresh := created || merged
-	if !fresh {
-		if fresh, err = firstDelivery(ctx, tx, id); err != nil {
-			return err
-		}
-	}
-	if !fresh {
-		return nil
-	}
-	if err := inheritHiddenThread(ctx, tx, id); err != nil {
+	if err := inheritHiddenThread(ctx, tx, id, created || merged); err != nil {
 		return err
 	}
 	if !created {
 		return nil
 	}
 	return applyHideRules(ctx, tx, id)
-}
-
-// firstDelivery says whether an existing message is new to this importer in
-// this transaction.
-func firstDelivery(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (bool, error) {
-	importer := actorUserID(ctx)
-	connection, shared := sharedMailboxOf(ctx)
-	if shared {
-		importer = connection
-	}
-	if importer == ids.Nil {
-		return false, nil
-	}
-	column := "user_id"
-	if shared {
-		column = detailConnectionID
-	}
-	var fresh bool
-	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM capture_import
-	    WHERE activity_id = $1 AND `+column+` = $2 AND imported_at = now())`, id, importer).Scan(&fresh)
-	return fresh, err
 }
 
 // joinThreadKeys joins keys only when this seat claims every message under them.
