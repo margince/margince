@@ -16,7 +16,9 @@ import {
   problemFieldSentencesOf,
   problemMessage,
   problemMessageOf,
+  problemStatus,
   refusalSentences,
+  refusedForGood,
   throwProblem,
   unwrap,
   writeMayHaveLanded,
@@ -544,6 +546,15 @@ describe("logUnexpectedError", () => {
   });
 });
 
+function thrownBy(error: unknown, status: number): unknown {
+  try {
+    unwrap({ error, response: { status } });
+  } catch (thrown) {
+    return thrown;
+  }
+  return null;
+}
+
 describe("a success that carried no body", () => {
   it("throws rather than answering undefined, so the reader fails at the call", () => {
     expect(() => unwrap({ response: { status: 200 } })).toThrow(
@@ -578,6 +589,20 @@ describe("a success that carried no body", () => {
       expect(() => unwrap({ response: { status } })).toThrow(ProblemError);
     }
   });
+
+  it.each([
+    { status: 404, refused: true },
+    { status: 503, refused: false },
+  ])(
+    "names the status of an empty $status, and judges it as one with a body",
+    ({ status, refused }) => {
+      const thrown = thrownBy(undefined, status);
+      expect(thrown).toBeInstanceOf(ProblemError);
+      expect(problemStatus(thrown)).toBe(status);
+      expect(refusedForGood(thrown)).toBe(refused);
+      expect(writeMayHaveLanded(thrown)).toBe(!refused);
+    },
+  );
 });
 
 for (const locale of ["de", "vi"] as const) {
@@ -921,15 +946,6 @@ describe("writeMayHaveLanded", () => {
     // An answer cut short, or a page of a proxy's in its place.
     expect(writeMayHaveLanded(new SyntaxError("Unexpected end"))).toBe(true);
   });
-
-  const thrownBy = (error: unknown, status: number): unknown => {
-    try {
-      unwrap({ error, response: { status } });
-    } catch (thrown) {
-      return thrown;
-    }
-    return null;
-  };
 
   it.each([
     ["a page", "<html></html>"],

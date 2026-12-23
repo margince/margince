@@ -733,6 +733,17 @@ describe("ShareScreen", () => {
     await waitFor(() => expect(deletedIfMatch).toBe("1"));
   });
 
+  it("a revoke that failed with no body keeps its question open and says so", async () => {
+    installBaseFetch({
+      "/record-grants/g-1": () => new Response(null, { status: 502 }),
+    });
+    render(<ShareScreen recordType="deal" recordId="d-1" />);
+
+    const dialog = await confirmRevoke();
+
+    expect(await within(dialog).findByRole("alert")).toBeTruthy();
+  });
+
   it("a revoke refused as version_skew says the access changed and re-reads the list", async () => {
     let listReads = 0;
     installBaseFetch({

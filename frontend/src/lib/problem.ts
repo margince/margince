@@ -227,9 +227,7 @@ const NO_ANSWER_ERRORS = [
 // may have stopped waiting, or the connection may have dropped in flight.
 export function writeMayHaveLanded(error: unknown): boolean {
   if (error instanceof ConnectivityError) return !error.unsent;
-  if (error instanceof ProblemError) {
-    return (problemStatus(error) || (error.httpStatus ?? 0)) >= 500;
-  }
+  if (error instanceof ProblemError) return problemStatus(error) >= 500;
   return NO_ANSWER_ERRORS.some((kind) => error instanceof kind);
 }
 
@@ -454,24 +452,12 @@ export function accessRefused(err: unknown): boolean {
   return status === 401 || status === 403;
 }
 
-// The HTTP status out of a thrown RFC-7807 body, or 0 when the failure carried
-// none (a dropped connection throws no problem document at all).
+// The HTTP status of a thrown problem: the one its body states, else the one
+// the response came with. 0 when nothing answered, as on a dropped connection.
 export function problemStatus(err: unknown): number {
-  // `typeof null === "object"`, so the null check is needed. Without it, a
-  // ProblemError with a null body throws here and turns a handled error into
-  // an unhandled one.
-  if (
-    !(err instanceof ProblemError) ||
-    typeof err.problem !== "object" ||
-    err.problem === null
-  ) {
-    return 0;
-  }
-  if (!("status" in err.problem)) {
-    return 0;
-  }
-  const { status } = err.problem;
-  return typeof status === "number" ? status : 0;
+  if (!(err instanceof ProblemError)) return 0;
+  const stated = isRecord(err.problem) ? err.problem.status : undefined;
+  return typeof stated === "number" ? stated : (err.httpStatus ?? 0);
 }
 
 /**
@@ -479,17 +465,6 @@ export function problemStatus(err: unknown): number {
  * a rate limit. A network failure, a 5xx, 408 or 429 may pass when sent again.
  */
 export function refusedForGood(error: unknown): boolean {
-  if (!(error instanceof ProblemError)) return false;
-  const { problem } = error;
-  const status =
-    typeof problem === "object" && problem !== null && "status" in problem
-      ? problem.status
-      : undefined;
-  return (
-    typeof status === "number" &&
-    status >= 400 &&
-    status < 500 &&
-    status !== 408 &&
-    status !== 429
-  );
+  const status = problemStatus(error);
+  return status >= 400 && status < 500 && status !== 408 && status !== 429;
 }
