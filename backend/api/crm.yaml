@@ -24805,6 +24805,7 @@ paths:
         in: path
         required: true
         schema: { type: string, format: uuid }
+        x-names-record: false
     delete:
       tags: [Capture]
       operationId: deleteHideRule
