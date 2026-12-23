@@ -5,9 +5,8 @@
 
 package company360
 
-// The ask greets the colleague by the name they chose to be greeted by, read
-// from their own seat, and by the given name in their display name when they
-// chose none.
+// The ask greets the colleague by the name they chose, read from their own
+// seat. With none chosen, it uses the given name in their display name.
 
 import (
 	"strings"

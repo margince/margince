@@ -5,13 +5,8 @@ package draftfloor
 
 // Handling a contact's name inside a drafted message.
 //
-// Three small rules that every drafting site needs and that are each easy to
-// get wrong in a way nothing catches: a name is one line, a first name is the
-// first word after its titles, and "does this text name somebody" is a WORD
-// match rather than a substring. They live here rather than beside one drafter
-// because a second copy is a second chance for one of them to be subtly wrong —
-// the word-match in particular is fifteen lines of boundary arithmetic that
-// reads as trivial and is not.
+// Every drafting site needs these rules, and a second copy could be subtly
+// wrong. The word match is the trap: its boundary arithmetic only looks trivial.
 
 import (
 	"strings"

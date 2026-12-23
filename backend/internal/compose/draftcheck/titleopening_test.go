@@ -90,6 +90,7 @@ func TestATitledGreetingIsReplacedWhole(t *testing.T) {
 		{"familiar", "Guten Tag Mag. Huber,", "Hallo Eva,"},
 		{"familiar", "Guten Tag Mag. Ing. Huber,", "Hallo Eva,"},
 		{"familiar", "Hallo Mag. Eva,", "Hallo Eva,"},
+		{"familiar", "Hallo Dr.", "Hallo Eva,"},
 		{"familiar", "Guten Tag Mag. phil. Eva Huber,", "Hallo Eva,"},
 		{"formal", "Guten Tag Frau Mag. Huber,", "Guten Tag Eva Huber,"},
 	} {

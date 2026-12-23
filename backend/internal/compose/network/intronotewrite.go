@@ -240,9 +240,9 @@ func noteFloor(facts noteFacts) introNote {
 	// paragraph that reads as though the template wrote it, in a note a
 	// colleague is about to forward to a prospect.
 	facts.contact = draftfloor.NameLine(facts.contact)
-	facts.colleague = draftfloor.OneLine(facts.colleague)
-	facts.requester = draftfloor.OneLine(facts.requester)
-	facts.through = draftfloor.OneLine(facts.through)
+	facts.colleague = draftfloor.NameLine(facts.colleague)
+	facts.requester = draftfloor.NameLine(facts.requester)
+	facts.through = draftfloor.NameLine(facts.through)
 	facts.band = draftfloor.OneLine(facts.band)
 	facts.value = draftfloor.OneLine(facts.value)
 

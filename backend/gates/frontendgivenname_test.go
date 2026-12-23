@@ -6,8 +6,7 @@
 package gates
 
 // The brief's greeting and a drafted message must name a colleague by the same
-// word. Both skip the same titles and read a Vietnamese name's given name off
-// one list of family names, so each TypeScript list is a declared mirror of
+// word. So each TypeScript list of titles and Vietnamese family names mirrors
 // its Go one. This compares both directions: an entry on one side only fails.
 
 import (

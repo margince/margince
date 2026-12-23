@@ -5,8 +5,8 @@ package draftfloor
 
 import "testing"
 
-// first differs from given for a Vietnamese name, whose given name comes last,
-// and for one word after a title, which a customer reads as their surname.
+// first differs from given for a Vietnamese name, whose given name comes last.
+// It is empty for one word after a title, which a customer reads as a surname.
 func TestAGreetingSkipsTheTitlesBeforeAName(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct{ display, given, first string }{
@@ -19,6 +19,7 @@ func TestAGreetingSkipsTheTitlesBeforeAName(t *testing.T) {
 		{"Dr. Weiss", "Weiss", ""},
 		{"Priya", "Priya", "Priya"},
 		{"DR. Sofia Meier", "Sofia", "Sofia"},
+		{"Dr.\nSofia Meier", "Sofia", "Sofia"},
 		{"Dipl.-Ing. Max Bauer", "Max", "Max"},
 		{"Dr.-Ing. Max Bauer", "Max", "Max"},
 		{"Dr. med. Anna Schmidt", "Anna", "Anna"},
