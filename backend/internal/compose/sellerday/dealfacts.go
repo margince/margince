@@ -82,6 +82,7 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	for _, d := range portfolio {
 		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)
 		if d.CompanyID != nil {
+			depend(in, "deal:"+d.ID.String(), "company", *d.CompanyID)
 			in.Subjects.Companies = append(in.Subjects.Companies, *d.CompanyID)
 		}
 		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, openTasks, record, zones.For(d.OwnerID))

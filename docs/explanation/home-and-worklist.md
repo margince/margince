@@ -55,10 +55,10 @@ Account owners can reuse routine briefs that day if the same cited evidence is o
 
 When the app archives or hides mail, Home checks the saved sources of each review at commit. The same check covers notes, changes to links and the loss of a participant. It follows records made from the message, such as a task. If the review used none of those records, the advice stays visible without a model call. The page still checks for new work.
 
-If the review used that message or its sources are unknown, Home hides the advice until the worker can check it or replace it. A change to workspace permissions can hide every review. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. A reader or the worker can use the next available [review slot](../../backend/internal/compose/sellerday/slots.go).
+A change to access can hide a shared answer because it can quote several records. Home checks the sources of each action and keeps the order and time of those the reader can still see. The worker can restore the words beside new work if the earlier facts still match and the reader can open every source. Partial reviews, tool reads and words from an earlier review still need the full check. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. A reader or the worker can use the next available [review slot](../../backend/internal/compose/sellerday/slots.go).
 
 An earlier decision to wait cannot hide new work. A check on a reply or promise you owe shows its advice beside that
-work and leaves the work on the row. A change to access, including a grant expiring, hides the saved advice. Your own
+work and leaves the work on the row. A grant that ends also calls for an access check. Your own
 deals keep the full row even while waiting. A deal with no action has a link to open it.
 
 The reviewer reads every time on the reader's clock. A "Not right" on a deal reaches it only while the row still gives
@@ -383,7 +383,7 @@ removed. It records an audited review and takes the change off the list, but wri
 `CommitmentDispatcher` in `commitmentdispatch.go` is the one rule every extractor calls, for meetings and
 mail alike:
 
-- A customer's promise is filed as a claim on their contact and watched. It never becomes a task, since nobody here can do it. `GET /deals/{id}/commitments` lists the open ones for the deal's account.
+- A customer's promise is filed as a claim on their contact and watched. It never becomes a task, since nobody here can do it. `GET /deals/{id}/commitments` lists the open ones for the deal's account. A new one stages a follow-up task for the member who owns the conversation (`followUpOf`). The task shares the claim's source and evidence key but is not the claim's task, so its **Done** leaves the promise open. Settling the claim completes the follow-up (`commitmentsettle.go`), and later mail to the customer on the thread asks **This may be done** about it (`ClaimsOnOrChasedByTasks`).
 - A named colleague's promise becomes their task. At or above `CommitmentTaskConfidence` (0.85) the task is written at once, captured by the extractor's `agent:` principal. Below it the promise is staged as a `commitment_task` proposal.
 - If no colleague can take the promise as a task, it stays an open claim on the contact. No task or proposal is made. This happens when nobody is named, when the named seat is an agent or has left, or when they may not read the private mail.
 - In private mail, `PrivateTo` keeps the promise with its owner, and the task is readable by its holder alone.

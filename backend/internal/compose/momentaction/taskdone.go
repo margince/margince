@@ -164,9 +164,10 @@ func askTasks(ctx context.Context, bases []activities.PromiseBasis, owners map[i
 	return newest
 }
 
-// TaskClaims reads the recipient claims filed on tasks.
+// TaskClaims reads the recipient claims filed on tasks, and the customer
+// promises follow-up tasks chase.
 type TaskClaims interface {
-	ClaimsOnTasks(ctx context.Context, tasks []ids.UUID) ([]contacts.TaskClaim, error)
+	ClaimsOnOrChasedByTasks(ctx context.Context, tasks []ids.UUID) ([]contacts.TaskClaim, error)
 }
 
 // PromiseTask is a task a surface lists: the system that wrote it, the message
@@ -179,8 +180,9 @@ type PromiseTask struct {
 }
 
 // DoneCandidates are the listed tasks written for a promise read out of a
-// message, each with the recipients whose claim on it is still open. A reply
-// reminder has its own judge, and a hand task names no promise.
+// message. Each carries the recipients whose claim on it is still open and the
+// customers whose open promise it chases. A reply reminder has its own judge,
+// and a hand task names no promise.
 func DoneCandidates(ctx context.Context, claims TaskClaims, tasks []PromiseTask) ([]DoneCandidate, error) {
 	byTask := map[ids.UUID]*DoneCandidate{}
 	var named []ids.UUID
@@ -194,7 +196,7 @@ func DoneCandidates(ctx context.Context, claims TaskClaims, tasks []PromiseTask)
 	if len(named) == 0 {
 		return nil, nil
 	}
-	recipients, err := claims.ClaimsOnTasks(ctx, named)
+	recipients, err := claims.ClaimsOnOrChasedByTasks(ctx, named)
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
 		return nil, nil
 	}

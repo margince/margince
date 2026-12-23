@@ -20,7 +20,7 @@ type claimsOnTasks struct {
 	err    error
 }
 
-func (c claimsOnTasks) ClaimsOnTasks(context.Context, []ids.UUID) ([]contacts.TaskClaim, error) {
+func (c claimsOnTasks) ClaimsOnOrChasedByTasks(context.Context, []ids.UUID) ([]contacts.TaskClaim, error) {
 	return c.claims, c.err
 }
 
@@ -44,6 +44,22 @@ func TestOnlyAPromiseTaskReadFromAMessageIsACandidateWithItsOpenRecipients(t *te
 	}
 	if len(got) != 1 || got[0].TaskID != promise || got[0].SourceActivityID != source || !slices.Equal(got[0].Recipients, []ids.UUID{open}) {
 		t.Fatalf("candidates = %+v, want the promise task with its one open recipient", got)
+	}
+}
+
+func TestAFollowUpAsksAboutTheCustomerWhosePromiseItChases(t *testing.T) {
+	followUp, source, customer, kept := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
+	open, done := claimOn(followUp, customer, "open"), claimOn(followUp, kept, "done")
+	open.Chased, done.Chased = true, true
+	claims := claimsOnTasks{claims: []contacts.TaskClaim{open, done}}
+	got, err := DoneCandidates(context.Background(), claims, []PromiseTask{
+		{ID: followUp, System: activities.CommitmentTaskSource, Source: &source},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].TaskID != followUp || !slices.Equal(got[0].Recipients, []ids.UUID{customer}) {
+		t.Fatalf("candidates = %+v, want the follow-up asked about the customer whose promise is open", got)
 	}
 }
 

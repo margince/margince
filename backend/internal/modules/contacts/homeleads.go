@@ -268,12 +268,15 @@ type homeLeadPool struct {
 	onTeam, scope string
 }
 
+// OpenHomeLeadSQL keeps the queue and dated priorities on the same set of live prospects.
+const OpenHomeLeadSQL = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged') AND colleague_test_at IS NULL`
+
 // where is the open lead the reader owns. For a reader who may take one, it is
 // also the unassigned lead that owes a reply. A member of a website form's team
 // gets the ones it hands out, and a reader on the SDR team any overdue one. That
 // arm keeps the oldest homeLeadRows among the leads the reader may see.
 func (p homeLeadPool) where(arg func(any) int) string {
-	const open = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged') AND colleague_test_at IS NULL`
+	const open = OpenHomeLeadSQL
 	if !p.mayTake {
 		return `(` + open + ` AND owner_id = $1)`
 	}

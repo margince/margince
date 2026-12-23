@@ -78,3 +78,8 @@ min_over_time((sum(margince_home_reviews{state=~"hidden|missing"}))[1h:1m]) > 0
 The readers can change in that hour. Check the start time of the grants and whether the worker
 ran the review. Compare with the count across all four states. Watch for a missing series too.
 A failed read leaves out the whole gauge. Check the API log before treating a gap as a recovery.
+
+The hidden count measures access to the full text. Home can still show earlier priorities after
+checking their sources. In the API debug log, compare `retained` with `total` on `Home review checked`.
+A zero count means no earlier action passed the check. A quiet day can also have no actions.
+`Home review withheld` with `missing_proof` means Home could not check individual priorities.
