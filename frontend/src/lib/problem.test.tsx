@@ -298,7 +298,7 @@ describe("unwrap", () => {
       return undefined;
     };
     const fromUnwrap = thrown(() => unwrap({ error: problem, response }));
-    const fromThrowProblem = thrown(() => throwProblem(problem));
+    const fromThrowProblem = new ProblemError(problem, undefined, 200);
     expect(fromUnwrap).toBeInstanceOf(ProblemError);
     expect(fromUnwrap).toEqual(fromThrowProblem);
     expect(fromUnwrap instanceof ProblemError && fromUnwrap.problem).toBe(
@@ -575,9 +575,7 @@ describe("a success that carried no body", () => {
     // answer. Called an empty success it would read to the reader as a
     // broken server rather than the verdict it is.
     for (const status of [400, 404, 409, 500, 503]) {
-      expect(() => unwrap({ response: { status } })).not.toThrow(
-        EmptySuccessError,
-      );
+      expect(() => unwrap({ response: { status } })).toThrow(ProblemError);
     }
   });
 });
@@ -924,17 +922,34 @@ describe("writeMayHaveLanded", () => {
     expect(writeMayHaveLanded(new SyntaxError("Unexpected end"))).toBe(true);
   });
 
-  it("reads a proxy's own page by the status it came with", () => {
-    const failed = (status: number): unknown => {
-      try {
-        unwrap({ error: "<html></html>", response: { status } });
-      } catch (error) {
-        return error;
-      }
-      return null;
-    };
-    expect(writeMayHaveLanded(failed(504))).toBe(true);
-    expect(writeMayHaveLanded(failed(413))).toBe(false);
+  const thrownBy = (error: unknown, status: number): unknown => {
+    try {
+      unwrap({ error, response: { status } });
+    } catch (thrown) {
+      return thrown;
+    }
+    return null;
+  };
+
+  it.each([
+    ["a page", "<html></html>"],
+    ["JSON that names no status", { message: "Endpoint request timed out" }],
+    ["nothing", undefined],
+  ])(
+    "reads a proxy answering with %s by the status it came with",
+    (_, body) => {
+      expect(writeMayHaveLanded(thrownBy(body, 504))).toBe(true);
+      expect(writeMayHaveLanded(thrownBy(body, 413))).toBe(false);
+    },
+  );
+
+  it("lets the status in the body win over the response's own", () => {
+    expect(writeMayHaveLanded(thrownBy({ status: 409 }, 502))).toBe(false);
+  });
+
+  it("counts a write the server rolled back for another as not saved", () => {
+    const contention = { status: 503, code: "write_contention" };
+    expect(writeMayHaveLanded(new ProblemError(contention))).toBe(false);
   });
 
   it("counts nothing when nothing failed", () => {

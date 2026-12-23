@@ -279,7 +279,9 @@ export function ScheduledSendsScreen() {
   const query = useScheduledSends();
   const queryClient = useQueryClient();
 
-  const writes = useQueueWrites(readerZone, () => setDeleting(null));
+  const writes = useQueueWrites(query.data ?? [], readerZone, () =>
+    setDeleting(null),
+  );
   const { remove, skew, failedMove, forget } = writes;
   const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -310,7 +312,7 @@ export function ScheduledSendsScreen() {
               ? "sched.writeUnconfirmed"
               : "sched.writeFailed"
           }
-          message={failedMove.line}
+          message={failedMove.banner}
         />
       )}
       {query.isPending ? (

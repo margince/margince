@@ -60,7 +60,7 @@ type TabProps = Readonly<{
   sends: readonly ScheduledSend[];
   view: QueueTab;
   /** What the first row says of a move that did not end in a new time. */
-  failed?: MessageKey;
+  failed?: Extract<MessageKey, "sched.moveNotMoved" | "sched.moveNotConfirmed">;
 }>;
 
 function Tab({ sends, view, failed }: TabProps) {
@@ -69,9 +69,14 @@ function Tab({ sends, view, failed }: TabProps) {
   const queue = readQueue(sends);
   const shown = queue[view];
   const picks = useQueueSelection(shown, view, zone);
-  const writes = useQueueWrites(zone, () => {});
+  const writes = useQueueWrites(sends, zone, () => {});
   const failedMove = failed
-    ? { id: sends[0]?.id ?? "", line: t(failed), unconfirmed: false }
+    ? {
+        id: sends[0]?.id ?? "",
+        line: t(failed),
+        banner: t(failed),
+        unconfirmed: failed === "sched.moveNotConfirmed",
+      }
     : undefined;
   return (
     <QueueView

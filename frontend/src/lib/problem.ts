@@ -132,7 +132,7 @@ export function problemMessage(
 // read details.existing_id for the dedupe "view existing" link.
 export class ProblemError extends Error {
   readonly problem: unknown;
-  /** The response's own status, for a proxy's page that states none in its body. */
+  /** The response's own status, for a body that states none, as a proxy's does. */
   readonly httpStatus: number | undefined;
   constructor(
     problem: unknown,
@@ -184,6 +184,7 @@ export class EmptySuccessError extends Error {
 const bodilessStatuses = new Set([202, 204, 205, 304]);
 
 // unwrap answers an API call's data, or throws its problem as throwProblem does.
+// A failure with no body, as some proxies answer one, throws too.
 //
 // A success with no data throws too, but only when a real response says a body
 // was due. A result assembled by hand carries no response, and those keep the
@@ -196,9 +197,9 @@ export function unwrap(
   t?: (key: MessageKey) => string,
 ): unknown {
   const status = result.response?.status;
-  if (result.error) {
-    const pageStatus = isRecord(result.error) ? undefined : status;
-    throw new ProblemError(result.error, t, pageStatus);
+  if (result.error) throw new ProblemError(result.error, t, status);
+  if (result.data === undefined && status !== undefined && status >= 400) {
+    throw new ProblemError(null, t, status);
   }
   if (
     result.data === undefined &&
@@ -226,6 +227,8 @@ const NO_ANSWER_ERRORS = [
 // may have stopped waiting, or the connection may have dropped in flight.
 export function writeMayHaveLanded(error: unknown): boolean {
   if (error instanceof ConnectivityError) return !error.unsent;
+  // A 503 that says the server rolled the write back.
+  if (problemCodeOf(error) === "write_contention") return false;
   if (error instanceof ProblemError) {
     return (problemStatus(error) || (error.httpStatus ?? 0)) >= 500;
   }

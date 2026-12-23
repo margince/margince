@@ -23050,6 +23050,8 @@ export const en = {
     "The message was already sent, deleted or moved. Reload the list.",
   "sched.writeFailed": "Change not saved",
   "sched.writeUnconfirmed": "Change not confirmed",
+  "sched.writeUnconfirmedHow":
+    "Find the message in the list and check its time before you try again.",
   "sched.reload": "Reload",
   "sched.view": "Show",
   "sched.view.upcoming": "Upcoming",

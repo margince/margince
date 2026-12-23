@@ -45,7 +45,7 @@ export const Unconfirmed: Story = {
     <StoryProviders>
       <WriteRefused
         titleKey="sched.writeUnconfirmed"
-        message={en["sched.moveNotConfirmed"]}
+        message={en["sched.writeUnconfirmedHow"]}
       />
     </StoryProviders>
   ),

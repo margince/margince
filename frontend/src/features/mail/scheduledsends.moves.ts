@@ -5,39 +5,13 @@ import type { QueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { ifMatch } from "../../api/version";
 import type { Translator } from "../../i18n";
-import { ProblemError, unwrap, writeMayHaveLanded } from "../../lib/problem";
+import {
+  logUnexpectedError,
+  unwrap,
+  writeMayHaveLanded,
+} from "../../lib/problem";
 import type { ScheduledSend } from "./scheduledqueue";
 import type { Move } from "./scheduledsends.reschedule";
-
-// No batch endpoint: one write per message, a few at a time, so a long
-// selection neither queues behind one request nor floods the server.
-const IN_FLIGHT = 4;
-
-type Answer<Item, Written> = Readonly<
-  { item: Item } & ({ ok: true; send: Written } | { ok: false; error: unknown })
->;
-
-/** Runs `write` over every item, at most `IN_FLIGHT` at once, keeping their order. */
-export async function settleEach<Item, Written>(
-  items: readonly Item[],
-  write: (item: Item) => Promise<Written>,
-): Promise<Answer<Item, Written>[]> {
-  const answers: Answer<Item, Written>[] = [];
-  const waiting = [...items.entries()];
-  const worker = async () => {
-    for (let next = waiting.shift(); next; next = waiting.shift()) {
-      const [index, item] = next;
-      answers[index] = await write(item).then(
-        (send): Answer<Item, Written> => ({ item, ok: true, send }),
-        (error: unknown): Answer<Item, Written> => ({ item, ok: false, error }),
-      );
-    }
-  };
-  await Promise.all(
-    Array.from({ length: Math.min(IN_FLIGHT, items.length) }, worker),
-  );
-  return answers;
-}
 
 /**
  * A message to a new moment, pinned to the version the row was drawn from.
@@ -48,60 +22,85 @@ async function patchMove(
   fallbackZone: string,
   t: Translator,
 ): Promise<ScheduledSend> {
-  const answer = await api.PATCH("/scheduled-sends/{id}", {
-    // Not a hand-written header: `census/rules/if-match-coverage.census.ts`
-    // looks for this call, and reads any other spelling as no precondition.
-    params: { path: { id }, ...ifMatch(version) },
-    // The zone travels by name beside the instant, so a message scheduled
-    // across a DST boundary arrives at the wall time the rep meant.
-    body: {
-      scheduled_at: at,
-      scheduled_tz: tz ?? fallbackZone,
-      scheduled_intent: intent,
-    },
-  });
-  const moved = unwrap(answer, t);
-  // `unwrap` hands back a failure with no body, such as a proxy's, as no data.
-  if (!answer.response.ok) {
-    throw new ProblemError(null, t, answer.response.status);
-  }
-  return moved;
+  return unwrap(
+    await api.PATCH("/scheduled-sends/{id}", {
+      // Not a hand-written header: `census/rules/if-match-coverage.census.ts`
+      // looks for this call, and reads any other spelling as no precondition.
+      params: { path: { id }, ...ifMatch(version) },
+      // The zone travels by name beside the instant, so a message scheduled
+      // across a DST boundary arrives at the wall time the rep meant.
+      body: {
+        scheduled_at: at,
+        scheduled_tz: tz ?? fallbackZone,
+        scheduled_intent: intent,
+      },
+    }),
+    t,
+  );
 }
 
+type Moved = Readonly<{ kind: "moved"; send: ScheduledSend }>;
+type Refused = Readonly<{ kind: "refused"; error: unknown }>;
+/** A write with no usable answer, and the zone it asked for. */
+type Lost = Readonly<{
+  kind: "lost";
+  move: Move;
+  zone: string;
+  error: unknown;
+}>;
+
+export type MoveAnswer = Moved | Refused | Lost;
+
 /** How one move ended. `moved` carries the row whose version its Undo names. */
-export type MoveOutcome = Readonly<
-  | { kind: "moved"; send: ScheduledSend }
-  | { kind: "refused"; error: unknown }
-  | { kind: "notMoved" }
-  | { kind: "unconfirmed" }
->;
+export type MoveOutcome =
+  | Moved
+  | Refused
+  // `version` is the one the move was sent at, which the row still had.
+  | Readonly<{ kind: "notMoved"; version: number; error: unknown }>
+  | Readonly<{ kind: "unconfirmed"; error: unknown }>;
+
+/** Writes one move and says what its answer alone can say. It never rejects. */
+export async function sendMove(
+  move: Move,
+  fallbackZone: string,
+  t: Translator,
+): Promise<MoveAnswer> {
+  try {
+    return { kind: "moved", send: await patchMove(move, fallbackZone, t) };
+  } catch (error) {
+    if (!writeMayHaveLanded(error)) return { kind: "refused", error };
+    // It may be a bug of this client's, and the page words only the outcome.
+    logUnexpectedError(error);
+    return { kind: "lost", move, zone: move.tz ?? fallbackZone, error };
+  }
+}
 
 /**
- * What became of `move`, from its answer or, when that was lost, from the list
- * read after it. `list` is undefined when that read failed.
+ * How a move ended. A lost one is judged by the `list` read after it, which is
+ * undefined when that read failed.
  */
 export function outcomeOf(
-  move: Move,
-  answer: Readonly<
-    { ok: true; send: ScheduledSend } | { ok: false; error: unknown }
-  >,
+  answer: MoveAnswer,
   list: readonly ScheduledSend[] | undefined,
 ): MoveOutcome {
-  if (answer.ok) return { kind: "moved", send: answer.send };
-  if (!writeMayHaveLanded(answer.error)) {
-    return { kind: "refused", error: answer.error };
-  }
+  if (answer.kind !== "lost") return answer;
+  const { move, zone, error } = answer;
   const row = list?.find((send) => send.id === move.id);
-  if (!row) return { kind: "unconfirmed" };
+  if (!row) return { kind: "unconfirmed", error };
   // As instants: the server spells the same moment without the milliseconds.
-  const atMoment =
+  const asSent =
     row.status === "scheduled" &&
+    row.scheduled_tz === zone &&
     Date.parse(row.scheduled_at) === Date.parse(move.at);
-  // The server writes nothing for a move to the moment the message already holds.
-  const itsVersion =
-    row.version === move.version + 1 || row.version === move.version;
-  if (atMoment && itsVersion) return { kind: "moved", send: row };
-  return { kind: row.version === move.version ? "notMoved" : "unconfirmed" };
+  const untouched = row.version === move.version;
+  // Untouched and as sent is a move to the moment and zone the message already
+  // had, for which the server writes nothing.
+  if (asSent && (untouched || row.version === move.version + 1)) {
+    return { kind: "moved", send: row };
+  }
+  return untouched
+    ? { kind: "notMoved", version: move.version, error }
+    : { kind: "unconfirmed", error };
 }
 
 const QUEUE_KEY = ["scheduled-sends"] as const;
@@ -110,33 +109,16 @@ const QUEUE_KEY = ["scheduled-sends"] as const;
 export async function rereadQueue(
   queryClient: QueryClient,
 ): Promise<readonly ScheduledSend[] | undefined> {
-  const answered = () =>
+  const readCount = () =>
     queryClient.getQueryState(QUEUE_KEY)?.dataUpdateCount ?? 0;
-  const before = answered();
+  const before = readCount();
   // Not trusted by itself: invalidateQueries resolves on a failed or paused
   // read too, and leaves the old rows in the cache.
   await queryClient.invalidateQueries({
     queryKey: QUEUE_KEY,
     refetchType: "all",
   });
-  return answered() > before
+  return readCount() > before
     ? queryClient.getQueryData<ScheduledSend[]>(QUEUE_KEY)
     : undefined;
-}
-
-/**
- * Writes every move and says how each ended. The list is read again once, after
- * the last answer, so what the page says next never stands over old times.
- */
-export async function settleMoves(
-  moves: readonly Move[],
-  fallbackZone: string,
-  queryClient: QueryClient,
-  t: Translator,
-): Promise<MoveOutcome[]> {
-  const answers = await settleEach(moves, (move) =>
-    patchMove(move, fallbackZone, t),
-  );
-  const list = await rereadQueue(queryClient);
-  return answers.map((answer) => outcomeOf(answer.item, answer, list));
 }

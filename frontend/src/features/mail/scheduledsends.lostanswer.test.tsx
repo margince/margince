@@ -3,7 +3,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
+import { focusManager } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   renderHook,
   screen,
@@ -14,6 +16,7 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { useConnectivity } from "../../lib/connectivity";
+import { problemResponse } from "../../testing/compose.testkit";
 import {
   type Call,
   keepingMoves,
@@ -38,6 +41,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.useRealTimers();
+  focusManager.setFocused(undefined);
 });
 
 const NOT_MOVED = "Message not moved. Try again.";
@@ -54,6 +58,9 @@ const landedThen =
     return answer();
   };
 const neverLanded: MoveAnswer = () => drop();
+/** The server's own fault, which names no outcome but does name its request. */
+const fault = () =>
+  problemResponse({ title: "Internal", status: 500, request_id: "req-7" }, 500);
 const landed = landedThen(drop);
 
 function quote(index: number): Send {
@@ -262,8 +269,114 @@ describe("a row's move whose answer was lost", () => {
     );
     await moveRow(user, before);
     expect(await screen.findByText("Change not confirmed")).toBeTruthy();
-    expect(screen.getByText(NOT_CONFIRMED)).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Find the message in the list and check its time before you try again.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(NOT_CONFIRMED)).toBeNull();
     expect(screen.queryByText(en["sched.writeFailed"])).toBeNull();
+  });
+
+  it("drops the line once a later read shows the message moved after all", async () => {
+    const user = userEvent.setup();
+    const before = quote(0);
+    const rows = [before];
+    let commitLate: () => void = () => {};
+    mountQueue(
+      rows,
+      undefined,
+      [],
+      keepingMoves(rows, {
+        [before.id]: [
+          (commit) => {
+            commitLate = commit;
+            return drop();
+          },
+        ],
+      }),
+    );
+    await moveRow(user, before);
+    expect(await screen.findByText(NOT_MOVED)).toBeTruthy();
+
+    commitLate();
+    vi.setSystemTime(new Date("2026-08-31T10:05:00Z"));
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(screen.queryByText(NOT_MOVED)).toBeNull());
+    expect(screen.queryByText(en["sched.writeFailed"])).toBeNull();
+  });
+
+  it.each([
+    ["did not move", NOT_MOVED, false],
+    ["may have moved", NOT_CONFIRMED, true],
+  ])(
+    "names the server's reference when the message %s",
+    async (_, said, elsewhere) => {
+      const user = userEvent.setup();
+      const before = quote(0);
+      const rows = [before];
+      mountQueue(
+        rows,
+        undefined,
+        [],
+        keepingMoves(rows, {
+          [before.id]: [
+            () => {
+              if (elsewhere) moveElsewhere(rows, 0);
+              return fault();
+            },
+          ],
+        }),
+      );
+      await moveRow(user, before);
+      expect(await screen.findByText(`${said} Reference: req-7`)).toBeTruthy();
+    },
+  );
+
+  it("claims no move of its own when the server rolled it back for another's", async () => {
+    const user = userEvent.setup();
+    const before = quote(0);
+    const rows = [before];
+    const detail = "This write met another one and was rolled back.";
+    mountQueue(
+      rows,
+      undefined,
+      [],
+      keepingMoves(rows, {
+        [before.id]: [
+          (commit) => {
+            // Another screen's move to the same time is what this one met.
+            commit();
+            return problemResponse(
+              { status: 503, code: "write_contention", detail },
+              503,
+            );
+          },
+        ],
+      }),
+    );
+    await moveRow(user, before);
+    expect(await screen.findByText(detail)).toBeTruthy();
+    expect(undoButton()).toBeNull();
+  });
+
+  it("reports the lost answer to the console, for the bug it may be", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const user = userEvent.setup();
+    const before = quote(0);
+    const rows = [before];
+    mountQueue(
+      rows,
+      undefined,
+      [],
+      keepingMoves(rows, { [before.id]: [landed] }),
+    );
+    await moveRow(user, before);
+    await screen.findByText(`Message moved to ${TOMORROW_8}`);
+    expect(logged).toHaveBeenCalledWith(expect.any(TypeError));
   });
 
   it("keeps the offline wording for a move that never left the device", async () => {
@@ -284,6 +397,47 @@ describe("a row's move whose answer was lost", () => {
       await screen.findByText(en["connectivity.unsaved.offline"]),
     ).toBeTruthy();
   });
+});
+
+it("says a row's refusal at once, without reading the list again", async () => {
+  const user = userEvent.setup();
+  const before = quote(0);
+  const rows = [before];
+  const { calls } = mountQueue(
+    rows,
+    undefined,
+    [],
+    keepingMoves(rows, { [before.id]: [refused] }),
+  );
+  await moveRow(user, before);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(listReads(calls)).toHaveLength(1);
+});
+
+it("keeps the delete dialog open when a gateway answers with nothing", async () => {
+  const user = userEvent.setup();
+  mountQueue([WAITING], undefined, [], {
+    [`POST /scheduled-sends/${WAITING.id}/cancel`]:
+      LOST_ANSWERS["a gateway's empty 504"],
+  });
+  await user.click(
+    await screen.findByRole("button", {
+      name: en["table.rowActions"].replace("{name}", WAITING.subject),
+    }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: en["sched.deleteFor"].replace("{subject}", WAITING.subject),
+    }),
+  );
+  await user.click(
+    await screen.findByRole("button", { name: en["sched.deleteConfirm"] }),
+  );
+  expect(
+    await within(screen.getByRole("dialog")).findByText(
+      en["common.errorNoCause"],
+    ),
+  ).toBeTruthy();
 });
 
 describe("a row's Undo", () => {
@@ -438,6 +592,21 @@ describe("a bulk move with lost answers", () => {
     expect(await screen.findByText("2 messages not confirmed")).toBeTruthy();
     expect(ticked()).toEqual(["Quote 0", "Quote 1"]);
     expect(undoButton()).toBeNull();
+  });
+
+  it("reports a lost answer to the console too", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const user = userEvent.setup();
+    const rows = [quote(0), quote(1)];
+    mountQueue(
+      rows,
+      undefined,
+      [],
+      keepingMoves(rows, { [quote(1).id]: [landed] }),
+    );
+    await moveAll(user, 2);
+    await screen.findByText(`2 messages moved to ${TOMORROW_8}`);
+    expect(logged).toHaveBeenCalledWith(expect.any(TypeError));
   });
 
   it("counts a lost Undo by what the list shows", async () => {

@@ -2,44 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it, vi } from "vitest";
-import { ConnectivityError } from "../../lib/connectivity";
-import { ProblemError } from "../../lib/problem";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { translate } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import type { ScheduledSend } from "./scheduledqueue";
-import { outcomeOf, rereadQueue, settleEach } from "./scheduledsends.moves";
+import {
+  type MoveAnswer,
+  outcomeOf,
+  rereadQueue,
+  sendMove,
+} from "./scheduledsends.moves";
 import type { Move } from "./scheduledsends.reschedule";
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-
-it("keeps at most four writes open and hands outcomes back in input order", async () => {
-  const open = new Map<number, (written: string | null) => void>();
-  let most = 0;
-  const items = Array.from({ length: 10 }, (_, index) => index);
-  const settled = settleEach(
-    items,
-    (item) =>
-      new Promise<string>((resolve, reject) => {
-        open.set(item, (written) =>
-          written ? resolve(written) : reject(new Error(`refused ${item}`)),
-        );
-        most = Math.max(most, open.size);
-      }),
-  );
-  // The newest open write answers first, so answers arrive out of order.
-  while (open.size > 0) {
-    const [item, answer] = [...open].at(-1) ?? [];
-    if (item === undefined || !answer) break;
-    open.delete(item);
-    answer(item === 5 ? null : `send-${item}`);
-    await settle();
-  }
-
-  const outcomes = await settled;
-  expect(most).toBe(4);
-  expect(
-    outcomes.map((outcome) => (outcome.ok ? outcome.send : "refused")),
-  ).toEqual(items.map((item) => (item === 5 ? "refused" : `send-${item}`)));
-});
 
 const AT = "2026-09-01T06:00:00.000Z";
 const MOVE: Move = { id: "send-1", version: 3, at: AT };
@@ -57,55 +30,93 @@ const row = (overrides: Partial<ScheduledSend> = {}): ScheduledSend => ({
   ...overrides,
 });
 
-describe("outcomeOf", () => {
-  const lost = { ok: false, error: new TypeError("Failed to fetch") } as const;
-  // The server's own spelling of AT.
-  const atMoment = { scheduled_at: "2026-09-01T06:00:00Z" };
+describe("sendMove", () => {
+  const t = Object.assign((key: MessageKey) => translate("en", key), {
+    locale: "en" as const,
+  });
+  const answering = (fetch: () => Promise<Response>) =>
+    vi.stubGlobal("fetch", vi.fn(fetch));
 
-  it("takes an answered move at its word, whatever the list shows", () => {
-    const send = row({ ...atMoment, version: 4 });
-    expect(outcomeOf(MOVE, { ok: true, send }, undefined)).toEqual({
-      kind: "moved",
-      send,
-    });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
-  it("keeps a refusal and a move that never left the device refused", () => {
-    const unsent = new ConnectivityError(
-      "offline",
-      new Request("https://test.local/v1/scheduled-sends/send-1", {
-        method: "PATCH",
-      }),
-      new TypeError("Failed to fetch"),
-      true,
-    );
-    const landed = [row({ ...atMoment, version: 4 })];
-    for (const error of [new ProblemError({ status: 409 }), unsent]) {
-      expect(outcomeOf(MOVE, { ok: false, error }, landed)).toEqual({
-        kind: "refused",
-        error,
-      });
+  it("takes an answered move at its word", async () => {
+    const send = row({ version: 4 });
+    answering(async () => Response.json(send));
+    expect(await sendMove(MOVE, "UTC", t)).toEqual({ kind: "moved", send });
+  });
+
+  it("reads a refusal and a write rolled back as refused", async () => {
+    for (const [status, code] of [
+      [409, "version_skew"],
+      [503, "write_contention"],
+    ] as const) {
+      answering(async () => Response.json({ status, code }, { status }));
+      expect(await sendMove(MOVE, "UTC", t)).toMatchObject({ kind: "refused" });
+    }
+  });
+
+  it("hands on a lost move with the zone it asked for", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = new TypeError("Failed to fetch");
+    answering(() => Promise.reject(error));
+    expect(await sendMove(MOVE, "Asia/Tokyo", t)).toEqual({
+      kind: "lost",
+      move: MOVE,
+      zone: "Asia/Tokyo",
+      error,
+    });
+    expect(logged).toHaveBeenCalledWith(error);
+  });
+});
+
+describe("outcomeOf", () => {
+  const error = new TypeError("Failed to fetch");
+  const lost: MoveAnswer = { kind: "lost", move: MOVE, zone: "UTC", error };
+  // The server's own spelling of AT.
+  const atMoment = { scheduled_at: "2026-09-01T06:00:00Z" };
+  const notMoved = { kind: "notMoved", version: 3, error };
+
+  it("leaves a move whose answer arrived as that answer said", () => {
+    const send = row({ version: 4 });
+    const answers = [
+      { kind: "moved", send },
+      { kind: "refused", error },
+    ] as const;
+    for (const answer of answers) {
+      expect(outcomeOf(answer, undefined)).toBe(answer);
     }
   });
 
   it("finds a lost move landed one version on, at the instant sent", () => {
     const send = row({ ...atMoment, version: 4 });
-    expect(outcomeOf(MOVE, lost, [row({ id: "other" }), send])).toEqual({
+    expect(outcomeOf(lost, [row({ id: "other" }), send])).toEqual({
       kind: "moved",
       send,
     });
   });
 
   it("finds a lost move not landed while the version stands", () => {
-    expect(outcomeOf(MOVE, lost, [row()])).toEqual({ kind: "notMoved" });
+    expect(outcomeOf(lost, [row()])).toEqual(notMoved);
     // A held message is not on its way at that moment, though it names it.
     const held = row({ ...atMoment, status: "held" });
-    expect(outcomeOf(MOVE, lost, [held])).toEqual({ kind: "notMoved" });
+    expect(outcomeOf(lost, [held])).toEqual(notMoved);
   });
 
-  it("counts a move to the moment the message already holds as made", () => {
+  it("counts a move to the moment and zone the message already has as made", () => {
     const send = row(atMoment);
-    expect(outcomeOf(MOVE, lost, [send])).toEqual({ kind: "moved", send });
+    expect(outcomeOf(lost, [send])).toEqual({ kind: "moved", send });
+  });
+
+  it("does not take the right instant in another zone for the move", () => {
+    const elsewhere = { ...atMoment, scheduled_tz: "Asia/Tokyo" };
+    expect(outcomeOf(lost, [row(elsewhere)])).toEqual(notMoved);
+    expect(outcomeOf(lost, [row({ ...elsewhere, version: 4 })])).toEqual({
+      kind: "unconfirmed",
+      error,
+    });
   });
 
   it.each([
@@ -118,7 +129,7 @@ describe("outcomeOf", () => {
     ["no such message", [row({ id: "other" })]],
     ["no list", undefined],
   ])("confirms nothing from %s", (_, list) => {
-    expect(outcomeOf(MOVE, lost, list)).toEqual({ kind: "unconfirmed" });
+    expect(outcomeOf(lost, list)).toEqual({ kind: "unconfirmed", error });
   });
 });
 

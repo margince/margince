@@ -12,8 +12,36 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import type { ScheduleFields } from "./composeschedule";
 import { messageZone, readerMoment } from "./scheduledmoment";
 import { type ScheduledSend, undoable } from "./scheduledqueue";
-import { type MoveOutcome, settleMoves } from "./scheduledsends.moves";
+import {
+  type MoveOutcome,
+  outcomeOf,
+  rereadQueue,
+  sendMove,
+} from "./scheduledsends.moves";
 import type { Move } from "./scheduledsends.reschedule";
+
+// No batch endpoint: one write per message, a few at a time, so a long
+// selection neither queues behind one request nor floods the server.
+const IN_FLIGHT = 4;
+
+/** Runs `write` over every item, at most `IN_FLIGHT` at once, keeping their order. */
+export async function settleEach<Item, Settled>(
+  items: readonly Item[],
+  write: (item: Item) => Promise<Settled>,
+): Promise<Settled[]> {
+  const settled: Settled[] = [];
+  const waiting = [...items.entries()];
+  const worker = async () => {
+    for (let next = waiting.shift(); next; next = waiting.shift()) {
+      const [index, item] = next;
+      settled[index] = await write(item);
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(IN_FLIGHT, items.length) }, worker),
+  );
+  return settled;
+}
 
 /**
  * The zone one choice is read in: the one every message shares, else the
@@ -136,8 +164,14 @@ export function useBulkMove(
 
   const batch = useMutation({
     mutationKey: BULK_MOVE,
-    mutationFn: ({ moves, fallbackZone }: Batch) =>
-      settleMoves(moves, fallbackZone, queryClient, t),
+    mutationFn: async ({ moves, fallbackZone }: Batch) => {
+      const answers = await settleEach(moves, (move) =>
+        sendMove(move, fallbackZone, t),
+      );
+      // The list is read again first, so a toast never names a move over old times.
+      const list = await rereadQueue(queryClient);
+      return answers.map((answer) => outcomeOf(answer, list));
+    },
     onSuccess: (outcomes, done) => {
       if (done.kind === "move") saidMoved(done.sends, outcomes);
       else saidBack(done.moved, outcomes);

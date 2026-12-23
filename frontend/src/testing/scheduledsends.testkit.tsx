@@ -9,6 +9,7 @@ import { ScheduledSendsScreen } from "../features/mail/scheduledsends";
 import { browserZone } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
+import { problemResponse } from "./compose.testkit";
 import {
   allowedPreview,
   isPreviewDoor,
@@ -115,14 +116,13 @@ export const LOST_ANSWERS = {
 /** Answers one PATCH; calling `commit` first is the server keeping the move. */
 export type MoveAnswer = (commit: () => Send) => Response | Promise<Response>;
 
-function problem(status: number, code: string): Response {
-  return Response.json(
+const refusal = (status: number, code: string) =>
+  problemResponse(
     { type: "about:blank", title: "Refused", status, code },
-    { status, headers: { "Content-Type": "application/problem+json" } },
+    status,
   );
-}
 
-export const refused: MoveAnswer = () => problem(422, "mailbox_not_connected");
+export const refused: MoveAnswer = () => refusal(422, "mailbox_not_connected");
 
 /**
  * PATCH routes of a server that keeps each move in `rows` and refuses a stale
@@ -155,7 +155,7 @@ export function keepingMoves(
         if (answer) return answer(commit);
         return ifMatch === String(rows[index]?.version)
           ? json(commit())
-          : problem(409, "version_skew");
+          : refusal(409, "version_skew");
       },
     ]),
   );

@@ -22767,6 +22767,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tin nh\u1eafn \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi, x\u00f3a ho\u1eb7c \u0111\u1ed5i gi\u1edd. T\u1ea3i l\u1ea1i danh s\u00e1ch.",
   "sched.writeFailed": "Không thể lưu thay đổi",
   "sched.writeUnconfirmed": "Không thể xác nhận thay đổi",
+  "sched.writeUnconfirmedHow":
+    "Tìm tin nhắn trong danh sách và kiểm tra giờ gửi trước khi thử lại.",
   "sched.reload": "Tải lại",
   "sched.view": "Hiển thị",
   "sched.view.upcoming": "S\u1eafp g\u1eedi",
