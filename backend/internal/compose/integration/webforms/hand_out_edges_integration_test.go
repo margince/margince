@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 )
 
@@ -49,36 +51,62 @@ func TestAnAnsweredLeadNobodyHasIsOfferedAgainWhenItWritesAgain(t *testing.T) {
 // assignment that waits for that lock may hold no row yet.
 func TestHandingOutALeadWaitsForRolesBeforeItLocksARow(t *testing.T) {
 	t.Parallel()
-	f := setupClaimTeam(t)
-	_, rita := f.rita(t)
-	f.post(t, "vera@visitor.example", "Please call me")
-	lead, version, _ := f.lead(t, "vera@visitor.example")
-	change, err := f.admin.Owner.Begin(t.Context())
-	if err != nil {
-		t.Fatal(err)
+	for door, handOut := range map[string]func(t *testing.T, seat *apptest.AppEnv, lead string, version int64, owner string) int{
+		"one lead": assign,
+		"a batch": func(t *testing.T, seat *apptest.AppEnv, lead string, version int64, owner string) int {
+			return seat.Call(t, "POST", "/v1/bulk/execute", map[string]any{
+				"record_type": "lead", "verb": "reassign_owner", "owner_id": owner,
+				"items": []map[string]any{{"id": lead, "version": version}},
+			}, nil, nil)
+		},
+	} {
+		t.Run(door, func(t *testing.T) {
+			t.Parallel()
+			f := setupClaimTeam(t)
+			_, rita := f.rita(t)
+			f.post(t, "vera@visitor.example", "Please call me")
+			lead, version, _ := f.lead(t, "vera@visitor.example")
+			change, err := f.admin.Owner.Begin(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := change.Exec(t.Context(), `SELECT pg_advisory_xact_lock(hashtext('margince:authz')::bigint)`); err != nil {
+				t.Fatal(err)
+			}
+			answered := make(chan int, 1)
+			go func() { answered <- handOut(t, f.mia, lead, version, rita) }()
+			waitUntilBlockedBy(t, change)
+			for table, row := range map[string]string{"lead": lead, "app_user": rita} {
+				if _, err := change.Exec(t.Context(), `SELECT id FROM `+table+` WHERE id = $1 FOR UPDATE NOWAIT`, row); err != nil {
+					t.Fatalf("the waiting assignment holds the %s: %v", table, err)
+				}
+			}
+			if err := change.Rollback(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			if status := <-answered; status != http.StatusOK {
+				t.Fatalf("the assignment ends with %d", status)
+			}
+			if _, _, owner := f.lead(t, "vera@visitor.example"); owner == nil || *owner != rita {
+				t.Fatalf("owner = %v, want the colleague", owner)
+			}
+		})
 	}
-	if _, err := change.Exec(t.Context(), `SELECT pg_advisory_xact_lock(hashtext('margince:authz')::bigint)`); err != nil {
-		t.Fatal(err)
-	}
-	answered := make(chan int, 1)
-	go func() { answered <- assign(t, f.mia, lead, version, rita) }()
-	for waiting, tries := false, 0; !waiting; tries++ {
-		if tries == 10_000 {
-			t.Fatal("the assignment never waited for the lock on roles")
-		}
-		if err := change.QueryRow(t.Context(), `SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted)`).Scan(&waiting); err != nil {
+}
+
+// waitUntilBlockedBy returns once another backend waits for a lock on roles that
+// this very transaction holds. Tests beside it have waiters of their own.
+func waitUntilBlockedBy(t *testing.T, holder pgx.Tx) {
+	t.Helper()
+	for range 10_000 {
+		var waiting bool
+		if err := holder.QueryRow(t.Context(), `SELECT EXISTS (SELECT 1 FROM pg_locks
+			WHERE locktype = 'advisory' AND NOT granted AND pg_backend_pid() = ANY (pg_blocking_pids(pid)))`).Scan(&waiting); err != nil {
 			t.Fatal(err)
 		}
-	}
-	for table, row := range map[string]string{"lead": lead, "app_user": rita} {
-		if _, err := change.Exec(t.Context(), `SELECT id FROM `+table+` WHERE id = $1 FOR UPDATE NOWAIT`, row); err != nil {
-			t.Fatalf("the waiting assignment holds the %s: %v", table, err)
+		if waiting {
+			return
 		}
 	}
-	if err := change.Rollback(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	if status := <-answered; status != http.StatusOK {
-		t.Fatalf("the assignment ends with %d", status)
-	}
+	t.Fatal("the assignment never waited for the lock on roles")
 }
