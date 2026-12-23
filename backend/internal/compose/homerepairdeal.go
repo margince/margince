@@ -346,15 +346,7 @@ func reviewedDealIDsTx(ctx context.Context, tx pgx.Tx, member, after ids.UUID, s
 // they cleared the field. With no row at all, an empty field is unprotected.
 func readDealReviewFactsTx(ctx context.Context, tx pgx.Tx, id ids.UUID, read dealVerdictRead) (dealReviewFacts, error) {
 	facts := dealReviewFacts{Snapshot: read.checksum, Seen: read.state.Seen}
-	lastWriterIsUser := func(field string) string {
-		return `(SELECT ` + storekit.AuditForAUser("w") + ` FROM audit_log w WHERE w.entity_type = 'deal' AND w.entity_id = d.id
-		          AND w.after ? '` + field + `' ORDER BY w.occurred_at DESC, w.id DESC LIMIT 1)`
-	}
-	err := tx.QueryRow(ctx, `
-		SELECT d.version,
-		       NOT (d.close_date_provisional OR coalesce(NOT `+lastWriterIsUser("expected_close_date")+`, d.expected_close_date IS NULL)),
-		       NOT (d.win_probability_set_by = $2 OR (d.win_probability_set_by IS NULL AND coalesce(NOT `+lastWriterIsUser("win_probability_set_by")+`, true)))
-		  FROM deal d WHERE d.id = $1`, id, string(deals.SourceMargince)).
+	err := tx.QueryRow(ctx, dealProtectionSQL(), id, string(deals.SourceMargince)).
 		Scan(&facts.Version, &facts.CloseDateHuman, &facts.ProbabilityHuman)
 	if err != nil {
 		return facts, fmt.Errorf("compose: reading what protects a deal's fields: %w", err)
@@ -413,4 +405,22 @@ func dealCorrectionsWire(task homeRepairTaskRef) *[]crmcontracts.HomeRepairCorre
 		out = append(out, crmcontracts.HomeRepairCorrection{Correction: crmcontracts.HomeRepairCorrectionCorrection(proposal.Correction), Value: proposal.Value})
 	}
 	return &out
+}
+
+// dealProtectionSQL selects the deal's version and whether a member or an
+// unknown writer owns its close date and its win probability. The last audit
+// row that wrote a field decides, so a member's clear stays protected even when
+// the provisional flag is still set. An unknown answer counts as protected.
+func dealProtectionSQL() string {
+	lastWriterIsUser := func(field string) string {
+		return `(SELECT ` + storekit.AuditForAUser("w") + ` FROM audit_log w WHERE w.entity_type = 'deal' AND w.entity_id = d.id
+		          AND w.after ? '` + field + `' ORDER BY w.occurred_at DESC, w.id DESC LIMIT 1)`
+	}
+	closeDate, probability := lastWriterIsUser("expected_close_date"), lastWriterIsUser("win_probability_set_by")
+	return `SELECT d.version,
+		       coalesce(CASE WHEN ` + closeDate + ` IS NULL THEN d.expected_close_date IS NOT NULL AND NOT d.close_date_provisional
+		                     ELSE ` + closeDate + ` AND (d.expected_close_date IS NULL OR NOT d.close_date_provisional) END, true),
+		       NOT coalesce(d.win_probability_set_by IS NOT DISTINCT FROM $2
+		                    OR (d.win_probability_set_by IS NULL AND NOT coalesce(` + probability + `, false)), false)
+		  FROM deal d WHERE d.id = $1`
 }

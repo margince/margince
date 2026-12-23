@@ -130,3 +130,18 @@ func TestAnOverlongPlanIsLeftForReview(t *testing.T) {
 		t.Fatalf("ref=%+v", ref)
 	}
 }
+
+func TestProtectionReadsTheLastWriterBeforeTheProvisionalFlagAndTreatsUnknownAsProtected(t *testing.T) {
+	sql := dealProtectionSQL()
+	for _, want := range []string{
+		"ELSE (SELECT", "AND (d.expected_close_date IS NULL OR NOT d.close_date_provisional)",
+		"IS NOT DISTINCT FROM $2", "coalesce(CASE WHEN", ", true)", ", false)), false)",
+	} {
+		if !strings.Contains(sql, want) {
+			t.Errorf("protection read lacks %q", want)
+		}
+	}
+	if strings.Contains(sql, "d.win_probability_set_by = $2") {
+		t.Error("a null probability source still yields an unknown answer")
+	}
+}
