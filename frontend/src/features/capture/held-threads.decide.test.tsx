@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  cleanup,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { components } from "../../api/schema";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import { LocaleProvider } from "../../i18n";
+import { en } from "../../i18n/en";
+import { steppedClock } from "../../testing/steppedclock";
+import type { HeldThread } from "./held-threads";
+import { useHeldDecision } from "./held-threads.decide";
+
+// What a decision tells the reader, and what happens to an Undo already on
+// offer when an earlier one fails.
+
+type Asked = Readonly<{
+  share: boolean;
+  threads: readonly components["schemas"]["ThreadAudienceTarget"][];
+}>;
+type Sent = Readonly<{ asked: Asked; answer: (response: Response) => void }>;
+
+// Every batch write in order, each answered only when a test says so.
+let sent: Sent[] = [];
+
+beforeEach(() => {
+  sent = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const body = input instanceof Request ? await input.text() : init?.body;
+      const asked: Asked = JSON.parse(String(body));
+      return new Promise<Response>((answer) => sent.push({ asked, answer }));
+    }),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+
+const refusal = (status: number) => json({ title: "Refused", status }, status);
+
+// The server decided the first `reached` threads and stopped before the rest.
+function decided({ share, threads }: Asked, reached = threads.length) {
+  return json({
+    decided: threads.slice(0, reached).map(({ thread_key }) => ({
+      thread_key,
+      outcome: {
+        messages: 1,
+        shared: share,
+        held_by_others: 0,
+        activity_ids: [],
+      },
+    })),
+    skipped: [],
+    unfinished: threads.slice(reached).map(({ thread_key }) => thread_key),
+  });
+}
+
+const row = (thread_key: string): HeldThread => ({
+  thread_key,
+  status: "held",
+  pending: false,
+  attempts: 1,
+  has_message: true,
+});
+
+function renderDecision() {
+  const client = new QueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <ToastProvider>
+          {children}
+          <ToastRegion />
+        </ToastProvider>
+      </LocaleProvider>
+    </QueryClientProvider>
+  );
+  const { result } = renderHook(() => useHeldDecision(), { wrapper });
+  return (keys: string[], share: boolean) =>
+    act(() => {
+      void result.current.run(keys.map(row), share);
+    });
+}
+
+async function answer(at: number, response: (asked: Asked) => Response) {
+  await waitFor(() => expect(sent.length).toBeGreaterThan(at));
+  const write = sent[at];
+  if (!write) throw new Error(`no write number ${at}`);
+  await act(async () => write.answer(response(write.asked)));
+}
+
+const button = (name: string) => screen.findByRole("button", { name });
+const toastDot = () => screen.getByRole("status").querySelector(".dot");
+
+const keptKeys = (at: number) => {
+  expect(sent[at]?.asked.share).toBe(false);
+  return sent[at]?.asked.threads.map((thread) => thread.thread_key);
+};
+
+describe("an Undo that fails while a newer Undo is on offer", () => {
+  it.each([
+    {
+      failure: "was refused",
+      respond: () => refusal(503),
+      says: en["heldThreads.notSaved"],
+      retries: ["a-1", "a-2"],
+    },
+    {
+      failure: "stopped part way",
+      respond: (asked: Asked) => decided(asked, 1),
+      says: "1 was not reached.",
+      retries: ["a-2"],
+    },
+  ])("keeps both messages when it $failure", async (failed) => {
+    const user = steppedClock();
+    const decide = renderDecision();
+
+    decide(["a-1", "a-2"], true);
+    await answer(0, decided);
+    await user.click(await button(en["common.undo"]));
+    decide(["b"], true);
+    await answer(2, decided);
+    await button(en["common.undo"]);
+
+    await answer(1, failed.respond);
+    const retry = await button(en["common.retry"]);
+    expect(screen.getByRole("status")).toHaveTextContent(failed.says);
+    const failureDot = toastDot();
+
+    await user.click(retry);
+    await waitFor(() => expect(sent).toHaveLength(4));
+    expect(keptKeys(3)).toEqual(failed.retries);
+
+    await user.click(screen.getByRole("button", { name: en["common.undo"] }));
+    await waitFor(() => expect(sent).toHaveLength(5));
+    expect(keptKeys(4)).toEqual(["b"]);
+    expect(failureDot).toHaveClass("toast-dot-danger");
+  });
+
+  it("keeps the Retry when a newer share offers its own Undo", async () => {
+    const user = steppedClock();
+    const decide = renderDecision();
+    decide(["a"], true);
+    await answer(0, decided);
+    await user.click(await button(en["common.undo"]));
+    await answer(1, () => refusal(503));
+    await button(en["common.retry"]);
+
+    decide(["b"], true);
+    await answer(2, decided);
+    expect(await button(en["common.retry"])).toBeInTheDocument();
+    await user.click(await button(en["common.close"]));
+    expect(await button(en["common.undo"])).toBeInTheDocument();
+  });
+});
+
+describe("what a decision's message offers", () => {
+  it("keeps a refusal for good on screen, without a Retry", async () => {
+    steppedClock();
+    const decide = renderDecision();
+    decide(["a"], false);
+    await answer(0, () => refusal(403));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      en["heldThreads.notSaved"],
+    );
+    expect(toastDot()).toHaveClass("toast-dot-danger");
+    expect(
+      screen.queryByRole("button", { name: en["common.retry"] }),
+    ).toBeNull();
+
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      en["heldThreads.notSaved"],
+    );
+  });
+
+  it("confirms a finished keep without a verb", async () => {
+    steppedClock();
+    const decide = renderDecision();
+    decide(["a"], false);
+    await answer(0, decided);
+    await screen.findByRole("status");
+    expect(toastDot()).toHaveClass("toast-dot-success");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  // Its verb is an Undo, so a newer share's Undo still takes its place.
+  it("keeps a share that stopped part way an ordinary Undo", async () => {
+    steppedClock();
+    const decide = renderDecision();
+    decide(["a-1", "a-2"], true);
+    await answer(0, (asked) => decided(asked, 1));
+    await button(en["common.undo"]);
+    expect(toastDot()).toHaveClass("toast-dot-success");
+
+    decide(["b"], true);
+    await answer(1, decided);
+    await waitFor(() =>
+      expect(screen.getByRole("status")).not.toHaveTextContent("not reached"),
+    );
+  });
+});
