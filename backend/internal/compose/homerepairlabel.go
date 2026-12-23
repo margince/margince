@@ -89,6 +89,7 @@ func validateHomeRepairLabelTx(ctx context.Context, tx pgx.Tx, expected homeRepa
 	return nil
 }
 
+//nolint:dupl // The reply repair has this shape for another column.
 func applyHomeRepairLabel(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef, activation datatask.Activation, runID ids.UUID) (bool, error) {
 	skip := func(err error) (bool, error) {
 		return false, recordHomeRepairSkip(ctx, tx, expected, classificationSkipReason(err), activation.RuleVersion, runID)
