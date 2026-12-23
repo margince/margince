@@ -227,7 +227,9 @@ CHECK_LANES := check-lane-craft check-lane-gates check-lane-backend check-lane-f
 # Off CI the check is scoped to the change: vitest runs the files the diff
 # reaches, generators-twice is left to main-health, as on a pull request, and
 # the frontend lane runs only when the `frontend` filter in ci.yml would run it.
-# CHECK_FULL=1 runs all of them, which CI always does.
+# The test-input census is left to the unit leg of a pull request into main;
+# one into develop runs no census, so run CHECK_FULL=1 there. CHECK_FULL=1 runs
+# all of them, and CI runs the lanes in full and the census in its own step.
 ifneq ($(CI)$(CHECK_FULL),)
 CHECK_LANES += check-lane-generators
 else
