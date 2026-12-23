@@ -224,8 +224,9 @@ CHECK_WRITERS := fe-install composition drift contract-frontend-drift
 # tree, so it writes nothing the other lanes read.
 CHECK_LANES := check-lane-craft check-lane-gates check-lane-backend check-lane-fe
 # Off CI the check is scoped to the change: vitest runs the files the diff
-# reaches, and generators-twice is left to main-health, as on a pull request.
-# CHECK_FULL=1 runs both in full, which CI always does.
+# reaches, generators-twice is left to main-health, as on a pull request, and
+# the test-input census to the pull request's unit leg. CHECK_FULL=1 runs all
+# three, and CI runs the first two in full and the census in its own step.
 ifneq ($(CI)$(CHECK_FULL),)
 CHECK_LANES += check-lane-generators
 else
