@@ -157,8 +157,8 @@ func TestAnUnchangedRetryAnswersItsRuleEvenWhenTheSeatIsFull(t *testing.T) {
 	}
 }
 
-// A seat that hid a thread still gets a later reply hidden when a colleague's
-// mailbox stored that reply first, so the seat's first delivery of it inherits.
+// A seat that hid a thread still gets a later reply hidden. This holds when a
+// colleague's mailbox stored that reply first, because the seat's first delivery inherits.
 func TestAFirstDeliveryOfAStoredReplyStillJoinsTheSeatsHiddenThread(t *testing.T) {
 	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t)

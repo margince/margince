@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"golang.org/x/net/idna"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -74,14 +73,11 @@ func foldHideRule(scope, raw string) (string, error) {
 		return folded, nil
 	case HideRuleDomain:
 		domain := strings.TrimPrefix(strings.TrimSpace(raw), "@")
-		if _, err := idna.Lookup.ToASCII(domain); err != nil || strings.ContainsAny(domain, "@ \t") {
+		parsed, err := owndomain.ParseDomain(domain)
+		if err != nil || strings.ContainsAny(domain, "@ \t/") || !strings.Contains(parsed.String(), ".") {
 			return "", &InvalidHideRuleError{Field: fieldValue, Reason: "give one mail domain such as example.com"}
 		}
-		stored := owndomain.StoredOfAddress("x@" + domain)
-		if stored == nil || !strings.Contains(*stored, ".") {
-			return "", &InvalidHideRuleError{Field: fieldValue, Reason: "give one mail domain such as example.com"}
-		}
-		return *stored, nil
+		return parsed.String(), nil
 	}
 	return "", &InvalidHideRuleError{Field: fieldScope, Reason: "scope is sender or domain"}
 }

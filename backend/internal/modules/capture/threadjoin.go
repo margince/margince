@@ -64,19 +64,16 @@ func (s *Sink) WithThreadJoin(j ThreadJoiner) *Sink {
 func (s *Sink) joinThread(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, created bool,
 ) error {
-	before, err := threadShapeOf(ctx, tx, id)
+	merged, err := s.joinThreadKeys(ctx, tx, id, rec, created)
 	if err != nil {
-		return err
-	}
-	if err := s.joinThreadKeys(ctx, tx, id, rec, created); err != nil {
 		return err
 	}
 	// A same-importer replay on an unchanged thread is not a new arrival: a
 	// colleague may have restored the mail since. Any other join may bring
 	// hidden state in, so it must still inherit it.
-	fresh := created
+	fresh := created || merged
 	if !fresh {
-		if fresh, err = firstDeliveryOrMoved(ctx, tx, id, before); err != nil {
+		if fresh, err = firstDelivery(ctx, tx, id); err != nil {
 			return err
 		}
 	}
@@ -92,29 +89,9 @@ func (s *Sink) joinThread(
 	return applyHideRules(ctx, tx, id)
 }
 
-// threadShape is a message's thread key and how many messages hold it, so a
-// merge into a key the message already had still shows as a change.
-type threadShape struct {
-	key   string
-	count int
-}
-
-// threadShapeOf reads the shape of the message's thread now.
-func threadShapeOf(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (threadShape, error) {
-	var shape threadShape
-	err := tx.QueryRow(ctx, `SELECT coalesce(a.thread_key::text, ''),
-	    (SELECT count(*) FROM activity o WHERE o.thread_key = a.thread_key AND o.kind = 'email')
-	  FROM activity a WHERE a.id = $1`, id).Scan(&shape.key, &shape.count)
-	return shape, err
-}
-
-// firstDeliveryOrMoved says whether an existing message is new to this
-// importer in this transaction, or its thread changed or grew since before.
-func firstDeliveryOrMoved(ctx context.Context, tx pgx.Tx, id ids.ActivityID, before threadShape) (bool, error) {
-	after, err := threadShapeOf(ctx, tx, id)
-	if err != nil || after != before {
-		return err == nil, err
-	}
+// firstDelivery says whether an existing message is new to this importer in
+// this transaction.
+func firstDelivery(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (bool, error) {
 	importer := actorUserID(ctx)
 	connection, shared := sharedMailboxOf(ctx)
 	if shared {
@@ -125,78 +102,80 @@ func firstDeliveryOrMoved(ctx context.Context, tx pgx.Tx, id ids.ActivityID, bef
 	}
 	column := "user_id"
 	if shared {
-		column = "connection_id"
+		column = detailConnectionID
 	}
 	var fresh bool
-	err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM capture_import
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM capture_import
 	    WHERE activity_id = $1 AND `+column+` = $2 AND imported_at = now())`, id, importer).Scan(&fresh)
 	return fresh, err
 }
 
 // joinThreadKeys joins keys only when this seat claims every message under them.
 // Import provenance must be written first, including on replays and takeovers.
+// It reports whether a merge rewrote any thread key.
 func (s *Sink) joinThreadKeys(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, created bool,
-) error {
+) (bool, error) {
 	if !s.threadJoin.complete() || rec.NaturalKey.SourceSystem != connector.EmailSourceSystem {
-		return nil
+		return false, nil
 	}
 	if err := s.threadJoin.RecordReferences(ctx, tx, id, rec.ReplyTo); err != nil {
-		return err
+		return false, err
 	}
 	seat := actorUserID(ctx)
 	if seat == ids.Nil {
-		return nil
+		return false, nil
 	}
 	held, err := seatHoldsTx(ctx, tx, seat, id)
 	if err != nil || !held {
-		return err
+		return false, err
 	}
 	neighbours, err := s.threadJoin.Neighbours(ctx, tx, id, rec.NaturalKey.SourceID, rec.ReplyTo)
 	if err != nil || len(neighbours) == 0 {
-		return err
+		return false, err
 	}
-	if err := s.mergeLinkedThreads(ctx, tx, seat, id, neighbours, created); err != nil {
-		return err
+	merged, err := s.mergeLinkedThreads(ctx, tx, seat, id, neighbours, created)
+	if err != nil {
+		return false, err
 	}
 	// Last, because it asks what thread this message is in and only the merge
 	// above knows the answer.
-	return s.holdFromJoinedThreadTx(ctx, tx, id)
+	return merged, s.holdFromJoinedThreadTx(ctx, tx, id)
 }
 
 // mergeLinkedThreads merges the thread keys a held email's reply links reach,
-// under the rules joinThread states.
+// under the rules joinThread states. It reports whether it merged any.
 func (s *Sink) mergeLinkedThreads(
 	ctx context.Context, tx pgx.Tx, seat ids.UUID, id ids.ActivityID, neighbours []ids.ActivityID, created bool,
-) error {
+) (bool, error) {
 	// Most messages already belong to one component and require no rewrite.
 	keys, err := s.keysToMerge(ctx, tx, seat, id, neighbours, created)
 	if err != nil || len(keys) < 2 {
-		return err
+		return false, err
 	}
 	if err := storekit.LockThreadKeysTx(ctx, tx, keys...); err != nil {
-		return err
+		return false, err
 	}
 	lockedKeys := keys
 	if keys, err = s.keysToMerge(ctx, tx, seat, id, neighbours, created); err != nil || len(keys) < 2 {
-		return err
+		return false, err
 	}
 	if !slices.Equal(lockedKeys, keys) {
-		return storekit.RetryThreadTransaction(ctx, tx)
+		return false, storekit.RetryThreadTransaction(ctx, tx)
 	}
 	into, err := s.threadJoin.Earliest(ctx, tx, keys)
 	if err != nil || into == "" {
-		return err
+		return false, err
 	}
 	for _, key := range keys {
 		if key == into {
 			continue
 		}
 		if err := s.threadJoin.Merge(ctx, tx, key, into); err != nil {
-			return err
+			return false, err
 		}
 	}
-	return nil
+	return true, nil
 }
 
 // keysToMerge answers the thread keys this email joins, sorted. These are the
