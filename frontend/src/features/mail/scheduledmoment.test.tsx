@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { MomentPicker } from "./scheduledmoment";
@@ -19,7 +20,7 @@ function renderPicker(waiting?: boolean) {
     <LocaleProvider initial="en">
       <MomentPicker
         now={new Date("2026-08-31T10:00:00Z")}
-        zone="Europe/Berlin"
+        zone={browserZone()}
         onPick={onPick}
         waiting={waiting}
       >
