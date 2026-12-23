@@ -875,6 +875,7 @@
     "undoBulkChange": "business",
     "undoDedupeDisposition": "business",
     "undoImportRun": "business",
+    "undoMarkAllNoticesRead": "business",
     "undoMeetingReady": "business",
     "unhideDealDocument": "business",
     "unlinkChannel": "capture",
@@ -2106,6 +2107,7 @@
     "undoDedupeDisposition": "duplicates",
     "undoImportRun": "imports",
     "undoMarginceChanges": "deals",
+    "undoMarkAllNoticesRead": "worklist",
     "undoMeetingReady": "worklist",
     "undoProjectHealthAssessment": "projects",
     "unhideDealDocument": "documents",
@@ -4211,6 +4213,9 @@
     ],
     "undo_import_run": [
       "imports"
+    ],
+    "undo_mark_all_notices_read": [
+      "worklist"
     ],
     "undo_meeting_ready": [
       "worklist"
@@ -6355,6 +6360,9 @@
       "business"
     ],
     "undo_import_run": [
+      "business"
+    ],
+    "undo_mark_all_notices_read": [
       "business"
     ],
     "undo_meeting_ready": [

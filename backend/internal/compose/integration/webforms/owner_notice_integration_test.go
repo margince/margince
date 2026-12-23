@@ -27,6 +27,7 @@ func TestWebsiteOwnerNoticesFollowTheFormSwitchAndDeliveryChoice(t *testing.T) {
 		wantNotice, wantJob int
 	}{
 		{"off by default", false, "email", true, 0, 0},
+		{"never chosen", true, "", true, 1, 1},
 		{"in app", true, "in_app", true, 1, 0},
 		{"email", true, "email", true, 1, 1},
 		{"digest", true, "digest", true, 1, 0},
@@ -37,8 +38,10 @@ func TestWebsiteOwnerNoticesFollowTheFormSwitchAndDeliveryChoice(t *testing.T) {
 			e := setupFormsApp(t)
 			owner := apptest.SessionUserID(t, e)
 			seat := inquirySeatContext(t, e, ids.MustParse(owner))
-			if _, err := notices.NewStore(e.DB()).SaveNotificationPreference(seat, notices.ClassWebsiteLead, test.delivery); err != nil {
-				t.Fatal(err)
+			if test.delivery != "" {
+				if _, err := notices.NewStore(e.DB()).SaveNotificationPreference(seat, notices.ClassWebsiteLead, test.delivery); err != nil {
+					t.Fatal(err)
+				}
 			}
 
 			input := integration.AnyMap{"name": "Request a meeting", "sender": "browser", "allowed_origins": []string{siteOrigin}, "notify_owner": test.enabled}

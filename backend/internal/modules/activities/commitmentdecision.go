@@ -101,7 +101,7 @@ func WithCommitmentAdmissions(ctx context.Context, tx pgx.Tx, list []crmcontract
 	}
 	args := []any{}
 	arg := func(value any) int { args = append(args, value); return len(args) }
-	content, err := auth.ActivityContentClause(ctx, "a", arg)
+	content, err := auth.ActivityContentForIDs(ctx, tx, "a", sources, arg)
 	if err != nil {
 		return err
 	}

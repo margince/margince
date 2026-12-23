@@ -1011,6 +1011,7 @@ var Declared = map[string][]string{
 	"POST /v1/messenger/{provider}/{record_type}/{id}/outcome-draft":           {},
 	"POST /v1/notices":                                                         {},
 	"POST /v1/notices/read-all":                                                {},
+	"POST /v1/notices/read-all/{id}/undo":                                      {},
 	"POST /v1/notices/{id}/read":                                               {},
 	"POST /v1/offer-templates":                                                 {},
 	"POST /v1/offers/{id}/accept":                                              {},

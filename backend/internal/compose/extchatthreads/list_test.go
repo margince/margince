@@ -96,7 +96,7 @@ func TestPagingThroughAChannelLosesAndRepeatsNone(t *testing.T) {
 	var seen []string
 	q := teams
 	for range 10 {
-		page, err := List(context.Background(), reads, q, 2)
+		page, err := list(context.Background(), reads, q, 2)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -116,7 +116,7 @@ func TestDeletedRootsAndThoseBeforeSinceAreLeftOut(t *testing.T) {
 	chat.roots[1].Deleted = true
 	q := teams
 	q.Since = base.Add(-150 * time.Minute)
-	page, err := List(context.Background(), readsOf(chat, 100), q, 50)
+	page, err := list(context.Background(), readsOf(chat, 100), q, 50)
 	if err != nil || ids(page) != "R0,R2" {
 		t.Fatalf("roots = %q, %v, want R0 and R2: R1 is deleted and R3 onward is older than since", ids(page), err)
 	}
@@ -130,7 +130,7 @@ func TestAThreadWhosePageCarriedOnlySomeRepliesIsFlaggedAndKept(t *testing.T) {
 	chat.roots[0].UpdatedAt = base.Add(-10 * time.Hour)
 	q := teams
 	q.Since = base.Add(-time.Hour)
-	page, err := List(context.Background(), readsOf(chat, 100), q, 50)
+	page, err := list(context.Background(), readsOf(chat, 100), q, 50)
 	if err != nil || ids(page) != "R0" || !page.Items[0].MoreReplies {
 		t.Fatalf("page = %+v, %v; want only R0, flagged, since it cannot be proved older than since", page, err)
 	}
@@ -141,7 +141,7 @@ func TestTextIsCutToTheFixedLengthAndCarriesTheSubject(t *testing.T) {
 	chat.roots = chat.roots[:1]
 	chat.roots[0].Text = strings.Repeat("é", extension.ChatThreadTextCharacters+40)
 	chat.roots[0].Subject = "Pilot"
-	page, err := List(context.Background(), readsOf(chat, 100), teams, 50)
+	page, err := list(context.Background(), readsOf(chat, 100), teams, 50)
 	if err != nil || len([]rune(page.Items[0].Text)) != extension.ChatThreadTextCharacters || page.Items[0].Subject != "Pilot" {
 		t.Fatalf("page = %+v, %v; want a cut text and the subject", page, err)
 	}
@@ -152,14 +152,14 @@ func TestEveryProviderPageSpendsTheAllowanceAndTheCallReadsBoundedPages(t *testi
 	for i := range chat.roots {
 		chat.roots[i].Deleted = true
 	}
-	if _, err := List(context.Background(), readsOf(chat, 1), teams, 50); !errors.Is(err, extension.ErrRateLimited) {
+	if _, err := list(context.Background(), readsOf(chat, 1), teams, 50); !errors.Is(err, extension.ErrRateLimited) {
 		t.Errorf("a list needing a second page on a one-read allowance: %v, want ErrRateLimited", err)
 	}
 	for len(chat.roots) < 60 {
 		chat.roots = append(chat.roots, chatwire.RootRef{Deleted: true})
 	}
 	*chat.reads = 0
-	page, err := List(context.Background(), readsOf(chat, 1000), teams, 50)
+	page, err := list(context.Background(), readsOf(chat, 1000), teams, 50)
 	if err != nil || *chat.reads != MaxRootPages || page.NextCursor == "" {
 		t.Errorf("reads = %d, cursor %q, %v; want %d provider pages and a cursor", *chat.reads, page.NextCursor, err, MaxRootPages)
 	}
@@ -168,23 +168,23 @@ func TestEveryProviderPageSpendsTheAllowanceAndTheCallReadsBoundedPages(t *testi
 func TestRefusals(t *testing.T) {
 	chat := sevenRoots(clocktest.Now(t))
 	reads := readsOf(chat, 100)
-	if _, err := List(context.Background(), reads, extension.ChatThreadQuery{Provider: "slack", Channel: "C"}, 50); !errors.Is(err, extension.ErrInvalid) {
+	if _, err := list(context.Background(), reads, extension.ChatThreadQuery{Provider: "slack", Channel: "C"}, 50); !errors.Is(err, extension.ErrInvalid) {
 		t.Errorf("another provider: %v, want ErrInvalid", err)
 	}
 	other := teams
 	other.Channel = "TEAM/OTHER"
-	if _, err := List(context.Background(), reads, other, 50); !errors.Is(err, extension.ErrNotFound) {
+	if _, err := list(context.Background(), reads, other, 50); !errors.Is(err, extension.ErrNotFound) {
 		t.Errorf("a channel the bot is not in: %v, want ErrNotFound", err)
 	}
 	foreign := teams
 	foreign.Cursor = "not-a-cursor!"
-	if _, err := List(context.Background(), reads, foreign, 50); err == nil {
+	if _, err := list(context.Background(), reads, foreign, 50); err == nil {
 		t.Error("a foreign cursor was accepted")
 	}
 	unbound := Reads{Open: func(context.Context, string) (chatlinks.Session, error) {
 		return chatlinks.Session{}, chatlinks.ErrBotNotConnected
 	}, Spend: reads.Spend}
-	if _, err := List(context.Background(), unbound, teams, 50); !errors.Is(err, extension.ErrNotFound) {
+	if _, err := list(context.Background(), unbound, teams, 50); !errors.Is(err, extension.ErrNotFound) {
 		t.Errorf("no bot connected: %v, want ErrNotFound", err)
 	}
 }
@@ -201,7 +201,7 @@ func TestUnlinkedFailsWhenTheLinksCannotBeRead(t *testing.T) {
 	reads.Tx = failingTx{}
 	q := teams
 	q.Unlinked = true
-	if _, err := List(context.Background(), reads, q, 50); err == nil {
+	if _, err := list(context.Background(), reads, q, 50); err == nil {
 		t.Error("a list whose link read failed succeeded")
 	}
 }
@@ -226,7 +226,7 @@ func TestFaultsOfTheChatAreMapped(t *testing.T) {
 	} {
 		r := reads
 		r.Open = c.open
-		_, err := List(context.Background(), r, teams, 50)
+		_, err := list(context.Background(), r, teams, 50)
 		if err == nil || (c.want != nil && !errors.Is(err, c.want)) {
 			t.Errorf("%s: %v, want %v", name, err, c.want)
 		}
@@ -238,7 +238,7 @@ func TestAMalformedCursorIsRefused(t *testing.T) {
 	q := teams
 	raw, _ := storekit.EncodeOpaque(cursor{Version: 2})
 	q.Cursor = raw
-	if _, err := List(context.Background(), reads, q, 50); err == nil {
+	if _, err := list(context.Background(), reads, q, 50); err == nil {
 		t.Error("a cursor of another version was accepted")
 	}
 }
@@ -254,7 +254,7 @@ func pageAll(t *testing.T, chat fakeThreads, between func()) string {
 		if call == 1 {
 			between()
 		}
-		page, err := List(context.Background(), reads, q, 2)
+		page, err := list(context.Background(), reads, q, 2)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -298,7 +298,7 @@ func TestThreadsWithEqualActivityAreEachGivenOnce(t *testing.T) {
 	var seen []string
 	q := teams
 	for range 10 {
-		page, err := List(context.Background(), reads, q, 1)
+		page, err := list(context.Background(), reads, q, 1)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -326,7 +326,7 @@ func TestAProviderFaultOnARootPageIsReturned(t *testing.T) {
 	chat := sevenRoots(clocktest.Now(t))
 	chat.channel = "OTHER"
 	reads := readsOf(chat, 100)
-	if _, err := List(context.Background(), reads, teams, 50); !errors.Is(err, extension.ErrNotFound) {
+	if _, err := list(context.Background(), reads, teams, 50); !errors.Is(err, extension.ErrNotFound) {
 		t.Errorf("a channel the page read refused: %v, want ErrNotFound", err)
 	}
 }
@@ -348,3 +348,38 @@ func TestTheSessionOpensOnTheUnitsHeldTransaction(t *testing.T) {
 }
 
 type heldTx struct{ pgx.Tx }
+
+func TestExportChargesOnlyAdditionalPagesAndRecordsTheFilters(t *testing.T) {
+	chat := sevenRoots(clocktest.Now(t))
+	q := teams
+	q.Since = chat.roots[6].UpdatedAt
+	var records int
+	audit := func(table string, rows int, filters []string) error {
+		records++
+		if table != "chat_thread" || rows != 2 || !slices.Equal(filters, []string{"channel", "since"}) {
+			t.Errorf("unexpected export record: %q, %d, %v", table, rows, filters)
+		}
+		return nil
+	}
+	limit := 2
+	page, err := readsOf(chat, 0).Export(t.Context(), q, &limit, audit)
+	if err != nil || ids(page) != "R0,R1" || page.NextCursor == "" || records != 1 {
+		t.Fatalf("first page = %+v, %v, audit entries %d", page, err, records)
+	}
+	if _, err := readsOf(chat, 0).Export(t.Context(), q, nil, audit); !errors.Is(err, extension.ErrRateLimited) || records != 1 {
+		t.Errorf("second provider page without allowance: %v, audit entries %d", err, records)
+	}
+}
+
+func TestExportWithholdsThePageOnFailure(t *testing.T) {
+	refused := errors.New("audit unavailable")
+	audit := func(string, int, []string) error { return refused }
+	chat := sevenRoots(clocktest.Now(t))
+	page, err := readsOf(chat, 10).Export(t.Context(), teams, nil, audit)
+	if !errors.Is(err, refused) || len(page.Items) != 0 || page.NextCursor != "" {
+		t.Fatalf("failed audit returned %+v, %v", page, err)
+	}
+	if _, err := (Reads{}).Export(t.Context(), teams, nil, audit); err == nil || errors.Is(err, refused) {
+		t.Errorf("unbound chat reached the audit or succeeded: %v", err)
+	}
+}

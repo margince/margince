@@ -126,28 +126,6 @@ func assertHonestFloors(t *testing.T, rows []crmcontracts.ComputedField) {
 	}
 }
 
-// pipelineFixtureFor is DealFixture's body, parameterized over ctx so a
-// second workspace (the cross-tenant suite below) can seed its own
-// default pipeline — DealFixture itself is hard-wired to e.Admin(),
-// which is always bound to the harness's primary workspace.
-func pipelineFixtureFor(ctx context.Context, t *testing.T, store *deals.Store) (pipeline ids.PipelineID, open ids.StageID) {
-	t.Helper()
-	if err := store.SeedDefaults(ctx); err != nil {
-		t.Fatal(err)
-	}
-	p, err := store.DefaultPipeline(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, st := range *p.Stages {
-		if st.Semantic == "open" {
-			open = ids.From[ids.StageKind](ids.UUID(st.Id))
-			break
-		}
-	}
-	return ids.From[ids.PipelineKind](ids.UUID(p.Id)), open
-}
-
 // computedFieldNoGrantPerms mirrors a real role's company:read grant
 // with the computed_field object simply absent from the policy document
 // — the STATE-4 shape every non-admin custom role predates 0066's
@@ -171,7 +149,7 @@ var computedFieldNoGrantPerms = principal.Permissions{
 func TestCompanyComputed_GatedVisible_RealValueMatchesDirectViewRead(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Acme Corp", nil)
 
 	// The two deals are EUR against a EUR base, so the rollup view converts
@@ -258,7 +236,7 @@ func TestCompanyComputed_NoOpenDeals_FloorsToZero(t *testing.T) {
 func TestCompanyComputed_SomeDealsUnpriceable_RefusesTheShortTotal(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Half Priced GmbH", nil)
 
 	for _, deal := range []struct {
@@ -300,7 +278,7 @@ func TestCompanyComputed_SomeDealsUnpriceable_RefusesTheShortTotal(t *testing.T)
 func TestCompanyComputed_OpenDealsInTheBaseCurrency_ReportTheirTotal(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Ordinary Pipeline GmbH", nil)
 
 	for _, amount := range []int64{75_000, 125_000} {
@@ -345,7 +323,7 @@ func TestCompanyComputed_OpenDealsInTheBaseCurrency_ReportTheirTotal(t *testing.
 func TestCompanyComputed_OpenDealsWithNoUsableRate_AwaitingFX(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Unpriced Pipeline LLC", nil)
 
 	for _, amount := range []int64{75000, 125000} {
@@ -461,7 +439,7 @@ func TestCompanyComputed_UngatedPrincipal_ComputedFieldsKeyAbsentFromWire(t *tes
 func TestCompanyComputed_AnUnrepresentableDeal_RefusesOneFigureNotTheRecord(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Overflow Logistics", nil)
 
 	// The largest rate the column can hold, against the largest amount the
@@ -552,7 +530,7 @@ func TestCompanyComputed_AnUnrepresentableDeal_RefusesOneFigureNotTheRecord(t *t
 func TestCompanyComputed_ATotalThatCannotBeRepresented_RefusesTheFigure(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Big Numbers GmbH", nil)
 
 	// Deals each a legal bigint, whose SUM is not. No conversion is involved —

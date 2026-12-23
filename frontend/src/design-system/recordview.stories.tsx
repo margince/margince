@@ -3,7 +3,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CalendarPlus, Ellipsis, Mail, NotebookPen } from "lucide-react";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { en } from "../i18n/en";
 import { Badge, Button } from "./atoms";
 import { Panel, PanelBody } from "./panel";
 import { RecordDetails } from "./recorddetails";
@@ -75,17 +76,18 @@ const details = (
         ],
       },
       {
-        key: "ownership",
-        label: "Ownership",
-        rows: [{ key: "owner", term: "Owner", value: "Lena Fischer" }],
-      },
-      {
         key: "registration",
         label: "Registration",
         rows: [
           { key: "source", term: "Source", value: "Typed by a person" },
           { key: "vat", term: "VAT ID", value: "Add…", empty: true },
         ],
+      },
+      {
+        key: "ownership",
+        tier: "team",
+        label: "Ownership",
+        rows: [{ key: "owner", term: "Owner", value: "Lena Fischer" }],
       },
     ]}
   />
@@ -124,6 +126,7 @@ export const Default: Story = {
     actions: verbs,
     aside: details,
     tabs: <span>Overview · History · Contacts</span>,
+    overviewOpen: true,
     children: (
       <Panel title="Next">
         <PanelBody>The open tab's feed.</PanelBody>
@@ -311,6 +314,87 @@ export const Phone: Story = {
   },
 };
 
+const foldedArgs = {
+  ...Default.args,
+  overviewOpen: false,
+  rename: {
+    label: "Company name",
+    value: "Brandt Automotive GmbH",
+    canEdit: true,
+    onSave: async () => undefined,
+  },
+  latest: <Button onClick={() => {}}>New email</Button>,
+};
+
+// On a phone every tab but Overview folds the head: a small mark, the name and
+// its line, the verbs, then the newest unanswered mail.
+export const PhoneFolded: Story = {
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  args: foldedArgs,
+  play: async ({ canvasElement }) => {
+    // browser: layout, the mark, the name and the chevron share a row, the verbs are under them
+    const canvas = within(canvasElement);
+    const box = (element: Element | null) => {
+      if (!element) throw new Error("a part of the folded head is missing");
+      return element.getBoundingClientRect();
+    };
+    const mark = box(canvasElement.querySelector(".record-split-head .avatar"));
+    const name = box(canvas.getByRole("heading", { level: 1 }));
+    const chevron = box(
+      canvas.getByRole("button", { name: en["record.head.details"] }),
+    );
+    const verb = box(canvas.getByRole("button", { name: "Write email" }));
+    await expect(name.left).toBeGreaterThanOrEqual(mark.right);
+    await expect(name.top).toBeLessThan(mark.bottom);
+    await expect(name.right).toBeLessThanOrEqual(chevron.left);
+    await expect(verb.top).toBeGreaterThanOrEqual(mark.bottom);
+  },
+};
+
+// The chevron opens the whole head and keeps its place, in line with the
+// Details chevron, so the next press closes it.
+export const PhoneOpened: Story = {
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  args: foldedArgs,
+  play: async ({ canvasElement }) => {
+    // browser: layout, the head's chevron stands over the Details chevron and stays there when the head opens
+    const user = userEvent.setup();
+    const glyph = (control: Element) => {
+      const drawn = control.querySelector(".expander-chevron");
+      if (!drawn) throw new Error("a chevron is missing");
+      return drawn.getBoundingClientRect();
+    };
+    const chevron = within(canvasElement).getByRole("button", {
+      name: en["record.head.details"],
+    });
+    const edges = () => {
+      const card = chevron.closest(".record-split-head");
+      if (!card) throw new Error("the chevron stands outside the head");
+      const { left, top, right } = card.getBoundingClientRect();
+      return { left, top, right };
+    };
+    const before = glyph(chevron);
+    const folded = edges();
+    await user.click(chevron);
+    await expect(chevron).toHaveAttribute("aria-expanded", "true");
+    await expect(edges()).toEqual(folded);
+    const fold = within(canvasElement)
+      .getByText(en["record.details.title"])
+      .closest("summary, button");
+    if (!fold) throw new Error("the Details panel does not fold");
+    // The glyph turns, so its box is square to the page again only at rest.
+    await waitFor(() => {
+      const after = glyph(chevron);
+      for (const side of ["top", "right", "bottom", "left"] as const) {
+        expect(Math.abs(after[side] - before[side]), side).toBeLessThan(0.5);
+      }
+      expect(Math.abs(after.right - glyph(fold).right)).toBeLessThan(0.5);
+    });
+  },
+};
+
 // The name is an edit pill like any details value: a press opens the rename
 // dialog, titled by the field.
 export const Renamable: Story = {
@@ -331,6 +415,20 @@ export const Renamable: Story = {
       within(heading).getByRole("button", { name: /^Change Company name/ }),
     );
     await screen.findByRole("dialog", { name: "Company name" });
+  },
+};
+
+// Another field of the record saves: the name keeps its box, without the button.
+export const RenamePaused: Story = {
+  args: {
+    ...Default.args,
+    rename: {
+      label: "Company name",
+      value: "Brandt Automotive GmbH",
+      canEdit: true,
+      paused: true,
+      onSave: async () => undefined,
+    },
   },
 };
 

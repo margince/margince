@@ -5,6 +5,7 @@ import {
   accessRefused,
   type FieldLabels,
   isGone,
+  problemCodeOf,
   problemMessageOf,
   problemReferenceOf,
 } from "../lib/problem";
@@ -23,6 +24,24 @@ export interface QueryLike<Data> {
   error: unknown;
   data: Data | undefined;
   refetch: () => unknown;
+}
+
+/** A timed-out secondary read keeps the rest of the record usable. */
+export function ReadTimeout({
+  query,
+}: Readonly<{ query: Pick<QueryLike<unknown>, "error" | "refetch"> }>) {
+  const t = useT();
+  if (problemCodeOf(query.error) !== "request_timed_out") return null;
+  return (
+    <ErrorLine
+      error={query.error}
+      actions={
+        <Button onClick={() => void query.refetch()}>
+          {t("common.retry")}
+        </Button>
+      }
+    />
+  );
 }
 
 // The pending and error halves of the screen-state matrix: one skeleton

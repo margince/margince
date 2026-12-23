@@ -18780,15 +18780,18 @@ func (e LeadIntent) Valid() bool {
 
 // Defines values for LeadManualSignalFactor.
 const (
-	LeadManualSignalFactorBudgetHint LeadManualSignalFactor = "budget_hint"
-	LeadManualSignalFactorEmployees  LeadManualSignalFactor = "employees"
-	LeadManualSignalFactorWebTraffic LeadManualSignalFactor = "web_traffic"
+	LeadManualSignalFactorBudgetHint    LeadManualSignalFactor = "budget_hint"
+	LeadManualSignalFactorBuyerEvidence LeadManualSignalFactor = "buyer_evidence"
+	LeadManualSignalFactorEmployees     LeadManualSignalFactor = "employees"
+	LeadManualSignalFactorWebTraffic    LeadManualSignalFactor = "web_traffic"
 )
 
 // Valid indicates whether the value is a known member of the LeadManualSignalFactor enum.
 func (e LeadManualSignalFactor) Valid() bool {
 	switch e {
 	case LeadManualSignalFactorBudgetHint:
+		return true
+	case LeadManualSignalFactorBuyerEvidence:
 		return true
 	case LeadManualSignalFactorEmployees:
 		return true
@@ -52630,13 +52633,16 @@ type CreateVoiceProfileRequest struct {
 // CreateWebFormRequest defines model for CreateWebFormRequest.
 type CreateWebFormRequest struct {
 	// AllowedOrigins Required, and only allowed, for a `browser` form.
-	AllowedOrigins       *[]string          `json:"allowed_origins,omitempty"`
-	ConsentPolicyVersion *string            `json:"consent_policy_version,omitempty"`
-	ConsentRequired      *bool              `json:"consent_required,omitempty"`
-	ConsentWording       *string            `json:"consent_wording,omitempty"`
-	FieldMap             *map[string]string `json:"field_map,omitempty"`
-	LeadOrigin           *string            `json:"lead_origin,omitempty"`
-	Name                 string             `json:"name" singleline:"true"`
+	AllowedOrigins *[]string `json:"allowed_origins,omitempty"`
+
+	// ClaimTeamId The team that claims this form's new leads. Refused beside an owner_id.
+	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
+	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
+	ConsentRequired      *bool               `json:"consent_required,omitempty"`
+	ConsentWording       *string             `json:"consent_wording,omitempty"`
+	FieldMap             *map[string]string  `json:"field_map,omitempty"`
+	LeadOrigin           *string             `json:"lead_origin,omitempty"`
+	Name                 string              `json:"name" singleline:"true"`
 
 	// NotifyOwner Tell the final active owner about accepted posts through their notification preference. Defaults to false.
 	NotifyOwner      *bool               `json:"notify_owner,omitempty"`
@@ -59276,8 +59282,17 @@ type HomeLeadRow struct {
 	Reply *HomeLeadReply `json:"reply,omitempty"`
 
 	// Score The lead score. The screen reads the band from it.
-	Score  int `json:"score" maximum:"100" minimum:"0"`
-	Source struct {
+	Score int `json:"score" maximum:"100" minimum:"0"`
+
+	// ScoreHidden When true, omit the score and its explanation from the screen.
+	ScoreHidden *bool `json:"score_hidden,omitempty"`
+
+	// ScoreOverrideReason The visible reason for a manually assigned score.
+	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
+
+	// ScoreReason The leading factor from the same score history as the lead list.
+	ScoreReason *string `json:"score_reason,omitempty"`
+	Source      struct {
 		// Channel The channel the lead arrived by.
 		Channel string `json:"channel"`
 
@@ -59407,6 +59422,15 @@ type HomeQuietLead struct {
 	// PreviewBasis The visible evidence for showing this lead without a sales recommendation.
 	PreviewBasis *HomeQuietLeadPreviewBasis `json:"preview_basis,omitempty"`
 	Score        int                        `json:"score"`
+
+	// ScoreHidden When true, omit the score and its explanation from the screen.
+	ScoreHidden *bool `json:"score_hidden,omitempty"`
+
+	// ScoreOverrideReason The visible reason for a manually assigned score.
+	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
+
+	// ScoreReason The leading factor from the same score history as the lead list.
+	ScoreReason *string `json:"score_reason,omitempty"`
 
 	// SharedEmailAt A recent human email addressed to this lead by someone else. Context only, never a reply.
 	SharedEmailAt *time.Time `json:"shared_email_at,omitempty"`
@@ -62342,6 +62366,9 @@ type Lead struct {
 	// ScoreComputed Server-derived. The latest machine-computed §3 score, retained ONLY while an override is in force (else null, because score itself is the machine value).
 	ScoreComputed *int `json:"score_computed,omitempty"`
 
+	// ScoreHidden When true, omit the score and its explanation from the screen.
+	ScoreHidden *bool `json:"score_hidden,omitempty"`
+
 	// ScoreOverrideReason Non-null ⇒ `score` is a human Commercial-Judgment override and recompute is suppressed; the machine value is retained in `score_computed`.
 	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
 
@@ -62480,7 +62507,7 @@ type LeadManualSignal struct {
 	Band       string   `json:"band"`
 	Confidence *float32 `json:"confidence,omitempty" maximum:"1" minimum:"0"`
 
-	// Factor The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+	// Factor The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 	Factor LeadManualSignalFactor `json:"factor"`
 
 	// Points The band→points mapping. May be negative.
@@ -62499,7 +62526,7 @@ type LeadManualSignal struct {
 	SupersededBy *string `json:"superseded_by,omitempty"`
 }
 
-// LeadManualSignalFactor The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+// LeadManualSignalFactor The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 type LeadManualSignalFactor string
 
 // LeadManualSignalKind `fact`: the rep knows this. `assumption`: a working estimate.
@@ -62649,10 +62676,11 @@ type LeadScoreExplanation struct {
 // BEFORE the rounding and clamping that produce the stored score, so the rows sum to
 // `raw_sum`, never, on their own, to `score_computed`.
 type LeadScoreFactor struct {
-	// BasePoints The undecayed base for a behavioral factor, so a client can render `raw · 2^(−days/14)`. Null for a fit or manual factor, which do not decay.
+	// BasePoints Original points for a historical time-weighted activity. Current readiness uses the strongest milestone once, regardless of age.
 	BasePoints *float32 `json:"base_points,omitempty"`
 
-	// Factor The named factor: a fit term (`decision_maker_title`, `high_intent_source`,
+	// Factor The named factor: a fit term (`decision_maker_title`, `department_lead_title`,
+	// `manager_title`, `high_intent_source`,
 	// `low_intent_source`), a behavioral kind (`reply`, `meeting_held`,
 	// `meeting_booked`), or a human-provided one (`manual:<factor>`).
 	Factor string `json:"factor"`
@@ -62710,7 +62738,7 @@ type LeadSignalBand struct {
 	// Min Inclusive lower bound, null when the band has no numeric range.
 	Min *int `json:"min"`
 
-	// Points What the band adds to the score. May be negative.
+	// Points Base points before readiness limits. May be negative.
 	Points int `json:"points"`
 }
 
@@ -62727,7 +62755,7 @@ type LeadSignalCatalogFactor struct {
 	// CompanyField The company field the factor can be read from, null when only a rep supplies it.
 	CompanyField *string `json:"company_field"`
 
-	// Factor The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+	// Factor The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 	Factor LeadManualSignalFactor `json:"factor"`
 }
 
@@ -66351,6 +66379,17 @@ type NoticeSourcePreview struct {
 
 // NoticeSourcePreviewRule defines model for NoticeSourcePreview.Rule.
 type NoticeSourcePreviewRule string
+
+// NoticesMarkedRead One mark-all-read that settled something.
+type NoticesMarkedRead struct {
+	// Id This press. Send it to `POST /notices/read-all/{id}/undo` to undo it.
+	Id openapi_types.UUID `json:"id"`
+
+	// MarkedReadCount How many of the settled notices `unread_count` was counting. The press also settles
+	// notices the badge does not count, and the undo brings those back too, so this can be
+	// smaller than what moved. It is 0 when only such notices were settled.
+	MarkedReadCount int `json:"marked_read_count" minimum:"0"`
+}
 
 // NotificationClass A class of notification a seat decides delivery about. Closed, and deliberately coarser
 // than the notice kinds: a reader who muted "an automation fired" has not muted "somebody
@@ -75214,7 +75253,7 @@ type SetLeadManualSignalRequest struct {
 	Band       string   `json:"band"`
 	Confidence *float32 `json:"confidence,omitempty" maximum:"1" minimum:"0"`
 
-	// Factor The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+	// Factor The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 	Factor LeadManualSignalFactor `json:"factor"`
 
 	// Reason Required and non-empty: a scoring input nobody can account for is the thing this feature exists to end.
@@ -77057,7 +77096,8 @@ type TeamWeeklyPatternKind string
 // snapshot frozen before it was measured, which is not zero.
 type TeamWeeklyQuality struct {
 	// AutoChangeReversals Changes an agent, a connector or the system made that a member of the team undid
-	// inside the week.
+	// inside the week. Taking back an agent's mark-all-read of a member's own notices is not
+	// counted.
 	AutoChangeReversals *int `json:"auto_change_reversals,omitempty" minimum:"0"`
 	ProposalsAccepted   *int `json:"proposals_accepted,omitempty" minimum:"0"`
 	ProposalsRejected   *int `json:"proposals_rejected,omitempty" minimum:"0"`
@@ -79299,11 +79339,14 @@ type UpdateVoiceProfileRequest struct {
 
 // UpdateWebFormRequest defines model for UpdateWebFormRequest.
 type UpdateWebFormRequest struct {
-	AllowedOrigins       *[]string          `json:"allowed_origins,omitempty"`
-	ConsentPolicyVersion *string            `json:"consent_policy_version,omitempty"`
-	ConsentRequired      *bool              `json:"consent_required,omitempty"`
-	ConsentWording       *string            `json:"consent_wording,omitempty"`
-	FieldMap             *map[string]string `json:"field_map,omitempty"`
+	AllowedOrigins *[]string `json:"allowed_origins,omitempty"`
+
+	// ClaimTeamId The team that claims this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
+	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
+	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
+	ConsentRequired      *bool               `json:"consent_required,omitempty"`
+	ConsentWording       *string             `json:"consent_wording,omitempty"`
+	FieldMap             *map[string]string  `json:"field_map,omitempty"`
 
 	// HandlingAutomationId Explicit conversion to a reviewed inquiry policy for this form. Clear only through a reviewed return to legacy handling.
 	HandlingAutomationId *openapi_types.UUID `json:"handling_automation_id,omitempty"`
@@ -80024,9 +80067,15 @@ type VoiceSentMailLearned struct {
 // WebForm A website form (`web_form`): a public intake address that turns a submission into a lead. No secret is ever returned here; `secret_configured` says one is stored.
 type WebForm struct {
 	// AllowedOrigins The websites a `browser` form takes posts from, as origins (`https://example.com`).
-	AllowedOrigins       []string   `json:"allowed_origins"`
-	ArchivedAt           *time.Time `json:"archived_at,omitempty"`
-	ConsentPolicyVersion *string    `json:"consent_policy_version,omitempty"`
+	AllowedOrigins []string   `json:"allowed_origins"`
+	ArchivedAt     *time.Time `json:"archived_at,omitempty"`
+
+	// ClaimTeamId The team that claims this form's new leads. Each one arrives unassigned. Every active member who
+	// may claim it is told through their notification preference, and the first to claim it owns it.
+	// Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+	// is named. A handling plan decides instead of it.
+	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
+	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
 
 	// ConsentRequired A submission without `consent` ticked is refused with 422.
 	ConsentRequired bool `json:"consent_required"`
@@ -80123,9 +80172,15 @@ type WebFormConsent struct {
 // WebFormCreated defines model for WebFormCreated.
 type WebFormCreated struct {
 	// AllowedOrigins The websites a `browser` form takes posts from, as origins (`https://example.com`).
-	AllowedOrigins       []string   `json:"allowed_origins"`
-	ArchivedAt           *time.Time `json:"archived_at,omitempty"`
-	ConsentPolicyVersion *string    `json:"consent_policy_version,omitempty"`
+	AllowedOrigins []string   `json:"allowed_origins"`
+	ArchivedAt     *time.Time `json:"archived_at,omitempty"`
+
+	// ClaimTeamId The team that claims this form's new leads. Each one arrives unassigned. Every active member who
+	// may claim it is told through their notification preference, and the first to claim it owns it.
+	// Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+	// is named. A handling plan decides instead of it.
+	ClaimTeamId          *openapi_types.UUID `json:"claim_team_id,omitempty"`
+	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
 
 	// ConsentRequired A submission without `consent` ticked is refused with 422.
 	ConsentRequired bool `json:"consent_required"`
@@ -105132,6 +105187,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "score_computed")
 	}
 
+	if raw, found := object["score_hidden"]; found {
+		err = json.Unmarshal(raw, &a.ScoreHidden)
+		if err != nil {
+			return fmt.Errorf("error reading 'score_hidden': %w", err)
+		}
+		delete(object, "score_hidden")
+	}
+
 	if raw, found := object["score_override_reason"]; found {
 		err = json.Unmarshal(raw, &a.ScoreOverrideReason)
 		if err != nil {
@@ -105681,6 +105744,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["score_computed"], err = json.Marshal(a.ScoreComputed)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'score_computed': %w", err)
+		}
+	}
+
+	if a.ScoreHidden != nil {
+		object["score_hidden"], err = json.Marshal(a.ScoreHidden)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'score_hidden': %w", err)
 		}
 	}
 
@@ -112941,6 +113011,9 @@ type ServerInterface interface {
 	// Settle the acting contact's whole notification center in one act.
 	// (POST /notices/read-all)
 	MarkAllNoticesRead(w http.ResponseWriter, r *http.Request)
+	// Make unread again the notices that one mark-all-read settled.
+	// (POST /notices/read-all/{id}/undo)
+	UndoMarkAllNoticesRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// Settle a notice: its recipient has seen it, and it leaves the Worklist's notices lane.
 	// (POST /notices/{id}/read)
 	MarkNoticeRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -119430,6 +119503,12 @@ func (_ Unimplemented) RaiseNotice(w http.ResponseWriter, r *http.Request) {
 // Settle the acting contact's whole notification center in one act.
 // (POST /notices/read-all)
 func (_ Unimplemented) MarkAllNoticesRead(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Make unread again the notices that one mark-all-read settled.
+// (POST /notices/read-all/{id}/undo)
+func (_ Unimplemented) UndoMarkAllNoticesRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -160672,6 +160751,40 @@ func (siw *ServerInterfaceWrapper) MarkAllNoticesRead(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// UndoMarkAllNoticesRead operation middleware
+func (siw *ServerInterfaceWrapper) UndoMarkAllNoticesRead(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UndoMarkAllNoticesRead(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // MarkNoticeRead operation middleware
 func (siw *ServerInterfaceWrapper) MarkNoticeRead(w http.ResponseWriter, r *http.Request) {
 
@@ -179630,6 +179743,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/notices/read-all", wrapper.MarkAllNoticesRead)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/notices/read-all/{id}/undo", wrapper.UndoMarkAllNoticesRead)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/notices/{id}/read", wrapper.MarkNoticeRead)

@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/integration/historyfixture"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/auditattribution"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -33,7 +34,7 @@ func TestAuditAttributionsMatchTheRecordHistoryForEveryActorShape(t *testing.T) 
 	seedDelegatedAuditRow(t, e, contact, human, seedGrantedPassport(t, e, human, "Claude"), at)
 	seedDelegatedAuditRow(t, e, contact, human, seedUngrantedPassport(t, e, human), at.Add(time.Minute))
 
-	page := readRecordHistory(t, e, contact)
+	page := historyfixture.RecordHistory(t, &e.Fixture, contact)
 	var auditIDs []ids.UUID
 	for _, entry := range page.Entries {
 		auditIDs = append(auditIDs, entry.ID)

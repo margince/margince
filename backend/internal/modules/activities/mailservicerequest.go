@@ -19,6 +19,8 @@ import (
 const serviceActor = `^[^<>()\r\n]{1,120} \([^()\s@]+@[^()\s@]+\) `
 
 var (
+	accessRequest = regexp.MustCompile(`^[^@ <>]+@[^@ <>]+ requests access to an item: .+ https://docs[.]google[.]com/(document|spreadsheets|presentation)/d/[^ ]+ you are the owner of this document[.] to give this user access, click the link above and add them as a collaborator or viewer[.]$`)
+
 	docAssignment     = regexp.MustCompile(serviceActor + `assigned you an action item in the following\s+document\s`)
 	docLink           = regexp.MustCompile(`[( ]https://docs\.google\.com/(presentation|document|spreadsheets)/d/[^ /]+`)
 	envelopeRequest   = regexp.MustCompile(`^hello [^,]{1,120}, [^.]{1,180} has sent you a new docusign document to view and sign\. `)
@@ -44,6 +46,20 @@ func (sender mailSenderFacts) directServiceMessage(s MailSource, envelope storek
 		!s.Role.Since.After(s.At) && s.BodyState == mailComplete && utf8.RuneCountInString(s.Body) <= 20000
 }
 
+// FromSender states the one sender of a message. It derives the origin and what
+// the sender's service attests by the rules the stored read applies.
+func (s MailSource) FromSender(address string, machine bool) MailSource {
+	sender := mailSenderFacts{machine: machine, authenticated: s.Delivery.Authenticated, intact: s.Delivery.Original, address: address}
+	s.Origin = sender.origin(s.Role.Role)
+	recipients := []string{s.Seat}
+	if s.Role.Role == "multiple" {
+		recipients = append(recipients, "colleague")
+	}
+	envelope := storekit.MailEnvelope{Seat: s.Seat, From: []string{address}, To: recipients, List: s.Delivery.List, VerifiedSender: s.Delivery.Sent}
+	s.serviceEvent = sender.serviceEvent(s, envelope)
+	return s
+}
+
 func (sender mailSenderFacts) serviceEvent(s MailSource, envelope storekit.MailEnvelope) mailServiceEvent {
 	if !sender.directServiceMessage(s, envelope) || len(envelope.From) != 1 || !strings.EqualFold(envelope.From[0], sender.address) || mailsubject.IsForward(s.Subject) ||
 		mailsubject.WithoutReplyPrefix(s.Subject) != s.Subject {
@@ -64,7 +80,11 @@ func (sender mailSenderFacts) serviceEvent(s MailSource, envelope storekit.MailE
 	}
 	_, plain := mailquote.Preamble(s.Body)
 	text := strings.ToLower(strings.TrimSpace(plain))
-	if domain == "docs.google.com" || strings.EqualFold(sender.address, "drive-shares-dm-noreply@google.com") {
+	drive := strings.EqualFold(sender.address, "drive-shares-dm-noreply@google.com")
+	if drive && strings.HasPrefix(strings.ToLower(s.Subject), "share request for ") && accessRequest.MatchString(strings.Join(strings.Fields(text), " ")) {
+		return serviceAssignment
+	}
+	if domain == "docs.google.com" || drive {
 		if wrapper, note := splitMailWrapper(text); wrapper != "" && note != "" && !strings.Contains(note, "://") && !s.BusinessFile && s.DocumentState == mailNoFiles {
 			return serviceComment
 		}
@@ -87,6 +107,13 @@ func (s MailSource) envelopeEvent(text string) mailServiceEvent {
 
 func (s MailSource) providerEvent(domain, text string) mailServiceEvent {
 	switch domain {
+	case "vanta.com":
+		if strings.HasPrefix(strings.ToLower(s.Subject), "assigned controls need attention") &&
+			strings.HasPrefix(text, "the following controls you've been assigned need attention as of ") &&
+			strings.Contains(text, "view control (https://app.vanta.com/") &&
+			strings.Contains(text, "you are receiving this email because you were assigned as an owner of a control.") {
+			return serviceAssignment
+		}
 	case "docs.google.com":
 		if docAssignment.MatchString(text) && docLink.MatchString(text) && strings.Count(text, "_assigned to you_") == 1 && !strings.Contains(text, "_marked as resolved_") {
 			return serviceAssignment

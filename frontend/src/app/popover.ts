@@ -1,5 +1,5 @@
 import { type RefObject, useEffect } from "react";
-import { coveredByDialog } from "../design-system/dialogfocus";
+import { coveredByDialog, pressedOnToast } from "../design-system/dialogfocus";
 
 /**
  * Dismissal for a popover that owns the document while it is open: Escape from
@@ -37,7 +37,10 @@ export function usePopoverDismiss(
     // The row that opened it then stays mounted to show what follows.
     const onClick = (event: globalThis.MouseEvent) => {
       const target = event.target;
-      if (target instanceof Node && panel.current?.contains(target)) {
+      if (
+        pressedOnToast(target) ||
+        (target instanceof Node && panel.current?.contains(target))
+      ) {
         return;
       }
       const layer =

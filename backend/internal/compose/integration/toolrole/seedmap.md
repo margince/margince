@@ -178,6 +178,7 @@ Each kind of record the role sweep hands a call, the function that seeds it, the
 | `scheduled_send` | `toolroleseedwork_integration_test.go meetingSeeders` | `/v1/activities/` |  |  |
 | `sdr_handoff` | `toolroleseed_integration_test.go toolRoleSeeders` |  |  |  |
 | `sent_offer` | `toolroleseedsales_integration_test.go salesSeeders` | `/v1/offers/` |  |  |
+| `settled_notices` | `toolroleseedwork_integration_test.go workSeeders` | `/v1/notices/read-all` |  |  |
 | `signal` | `toolrolesetup_integration_test.go setupSeeders` | `/v1/signals` |  |  |
 | `silent_mailbox` | `toolrolecapture_integration_test.go captureSeeders` |  |  | yes |
 | `site_read` | `toolroleseedreports_integration_test.go companySeeders` | `/v1/company/site-reads` |  |  |

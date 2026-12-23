@@ -173,6 +173,38 @@ func TestServiceNoteRequiresIndependentDeliveryProof(t *testing.T) {
 	}
 }
 
+func TestServiceOwnerNotices(t *testing.T) {
+	at := time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC)
+	const drive = "drive-shares-dm-noreply@google.com"
+	const share = "Share request for Order"
+	const request = "reader@example.test requests access to an item:\nOrder https://docs.google.com/document/d/demo You are the owner of this document. To give this user access, click the link above and add them as a collaborator or viewer."
+	const controls = "Assigned controls need attention"
+	const notice = "The following controls you've been assigned need attention as of Monday. View control (https://app.vanta.com/demo) You are receiving this email because you were assigned as an owner of a control."
+	for _, tc := range []struct {
+		from, subject, body string
+		want                bool
+	}{
+		{drive, share, request, true},
+		{"notify@google.com", share, request, false},
+		{drive, "Re: " + share, request, false},
+		{drive, share, strings.Replace(request, ".com/", ".com.example/", 1), false},
+		{"notify@vanta.com", controls, notice, true},
+		{"notify@vanta.com.example", controls, notice, false},
+		{"notify@vanta.com", controls, strings.Replace(notice, "an owner", "a viewer", 1), false},
+	} {
+		sender := mailSenderFacts{address: tc.from, intact: true, machine: true, authenticated: true}
+		envelope := storekit.MailEnvelope{From: []string{tc.from}, To: []string{"owner@example.test"}}
+		s := MailSource{Body: tc.body, Subject: tc.subject, At: at, BodyState: mailComplete, Role: storekit.MailRoleProof{Role: mailDirect, Since: at}}
+		if (sender.serviceEvent(s, envelope) == serviceAssignment) != tc.want {
+			t.Errorf("assignment for %s %s, want %t", tc.from, tc.subject, tc.want)
+		}
+		sender.authenticated = false
+		if sender.serviceEvent(s, envelope) != "" {
+			t.Errorf("unverified assignment from %s", tc.from)
+		}
+	}
+}
+
 func TestMeetingNotesKeepTheirTextWithoutAssigningItToTheReader(t *testing.T) {
 	at := time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC)
 	const senderAddress = "gemini-notes@google.com"
@@ -200,8 +232,8 @@ func TestMeetingNotesKeepTheirTextWithoutAssigningItToTheReader(t *testing.T) {
 			}
 			snap := MailSnapshot{Evidence: e}
 			got := snap.LocalAssessment(at)
-			if (got.Work == mailAutomation) != tc.notice || e.ProviderNotice != tc.notice || got.Suggestions != (MailSuggestions{}) {
-				t.Fatalf("got %+v", got)
+			if e.MeetingNotes() != tc.notice || got.Work == mailWork || got.Work == mailAutomation || got.Suggestions != (MailSuggestions{}) {
+				t.Fatalf("notes %t, got %+v", e.MeetingNotes(), got)
 			}
 			if tc.notice && e.Authored != s.Body {
 				t.Fatal("lost meeting evidence")
@@ -211,5 +243,20 @@ func TestMeetingNotesKeepTheirTextWithoutAssigningItToTheReader(t *testing.T) {
 				t.Fatal("lost the reader's request")
 			}
 		})
+	}
+}
+
+func TestTheWordingOfMeetingNotesSettlesNothingLocally(t *testing.T) {
+	for _, summary := range []string{
+		"The client approved the revised delivery plan and asked the team to confirm the release date.",
+		"The family planned a summer party with the sales team and chose the music for the evening.",
+		"Khách hàng đồng ý gia hạn hợp đồng và đề nghị giảm giá cho năm tới.",
+	} {
+		body := "Minutes\nQuick Notes\n" + summary + "\nSuggested next steps\nPlease send the plan."
+		e := MailEvidence{serviceEvent: serviceMeetingNotes, Authored: body, BodyState: mailComplete}
+		got := (MailSnapshot{Evidence: e}).LocalAssessment(time.Time{})
+		if got.Work == mailWork || got.Work == mailAutomation || got.Suggestions != (MailSuggestions{}) {
+			t.Errorf("%s: %+v", summary, got)
+		}
 	}
 }

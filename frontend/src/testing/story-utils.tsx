@@ -13,7 +13,6 @@ import { ChannelReplyHost } from "../app/channelreplyhost";
 import { type Locale, LocaleProvider } from "../i18n";
 import { useMe } from "../lib/session";
 import { type GrantSpec, meFixture } from "./mefixture";
-import { RecordShell } from "./recordshell.testkit";
 import {
   emptyListAnswersAreQuiet,
   recordEmptyListAnswer,
@@ -317,14 +316,7 @@ export function StoryProviders({
   return (
     <QueryClientProvider client={queryClient}>
       <LocaleProvider initial={locale}>
-        {/* The record pages' context column belongs to the shell, and a story
-            mounts no shell — so a record drawn here had its rail cards portal
-            into nothing and the catalog showed two thirds of the page. Every
-            other screen renders identically with it: no `PageAside`, no
-            column. */}
-        <RecordShell>
-          <ChannelReplyHost>{children}</ChannelReplyHost>
-        </RecordShell>
+        <ChannelReplyHost>{children}</ChannelReplyHost>
       </LocaleProvider>
     </QueryClientProvider>
   );

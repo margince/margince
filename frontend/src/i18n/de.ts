@@ -81,6 +81,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.colleague_work": "Aufgaben für Test-Leads entfernen",
   "systemJob.deal_requests":
     "Erinnerungen beim Schließen oder Wiederöffnen eines Deals aktualisieren",
+  "systemJob.website_lead_claimed":
+    "Meldung zu einem übernommenen Website-Lead beim restlichen Team zurückziehen",
   "systemJob.website_lead_owner":
     "Website-Lead-Verantwortliche benachrichtigen",
   "history.field.close_date_provisional": "Vorläufiges Abschlussdatum",
@@ -6562,7 +6564,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tags.shortlistInstead": "Stattdessen zu einer Shortlist hinzufügen",
   "tags.manage": "Tags verwalten",
   "tags.createdNotApplied":
-    "{name} wurde erstellt, aber nicht zu diesem Datensatz hinzugefügt: {reason} Wähle es in der Liste, um es erneut hinzuzufügen.",
+    "{name} wurde erstellt, aber nicht zum Datensatz hinzugefügt: {reason} Wähle es unter „Tag hinzufügen“, um es erneut hinzuzufügen.",
   "tags.whoAdds":
     "Ein weiteres Tag nötig? Admins und Operations können es unter Einstellungen → Datensätze und Felder im Bereich Tags erstellen.",
   "tags.noMatch":
@@ -6880,12 +6882,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.assessment.dormantWhy":
     "Importierter Lead ohne erfasste Aktivität oder offene Aufgabe.",
   "lead.assessment.prospect": "Potenzieller Kunde",
-  "lead.assessment.prospectWhy": "Noch kein laufendes Gespräch.",
+  "lead.assessment.prospectWhy":
+    "Es gibt noch kein laufendes Gespräch. Prüfe vor einer Vorstellung, wie der Kontakt zustande kam.",
   "lead.assessment.review": "Prüfen",
-  "lead.assessment.reviewWhy":
-    "Kein bestätigtes Kaufinteresse in der vorliegenden Einschätzung.",
+  "lead.assessment.reviewWhy": "Noch keine Einschätzung.",
   "lead.assessment.waiting": "Antwort ausstehend",
-  "lead.assessment.waitingWhy": "Dein Team hat die letzte Nachricht gesendet.",
+  "lead.assessment.waitingWhy":
+    "Dein Team hat die letzte Nachricht gesendet. Prüfe die Vereinbarung, bevor du nachfasst.",
   "lead.assessment.failed": "Zustellung fehlgeschlagen",
   "lead.assessment.failedWhy":
     "Prüfe vor dem nächsten Versuch die E-Mail-Adresse.",
@@ -6906,7 +6909,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.overrideReason": "Grund",
   "lead.shortfall.lead": "Eingaben für den Score:",
   "lead.shortfall.engagementMoves":
-    "Eine Antwort oder ein Termin hebt den Score am stärksten.",
+    "Ein Austausch oder ein Termin zeigt, dass Kontakt besteht. Halte fest, was der Lead bestätigt hat.",
   "lead.shortfall.noSource": "Keine Quelle hinterlegt.",
   "lead.shortfall.noOrigin": "Keine Herkunft hinterlegt.",
   "lead.shortfall.originPenalised": "Die Herkunft „{origin}“ senkt den Score.",
@@ -6915,18 +6918,33 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.factor.high_intent_source": "Herkunft mit hohem Kaufinteresse",
   "lead.factor.low_intent_source": "Herkunft mit geringem Kaufinteresse",
   "lead.shortfall.noTitle": "Kein Jobtitel hinterlegt.",
-  "lead.shortfall.titleNotSenior":
-    "„{title}“ ist kein Jobtitel einer Führungskraft, den das Modell erkennt.",
   "lead.scoreReplyUnconfirmed":
     "Der gespeicherte Wert zählt eine Antwort, für die kein Nachweis mehr vorliegt.",
   "lead.scoreNotStoredYet":
     "Die Aufschlüsselung dieses Scores ist noch nicht gespeichert. Die nächste Aktualisierung zeigt sie.",
+  "lead.scoreUnavailable": "Score-Details nicht verfügbar",
+  "daily.leads.reconnect": "Kontakt wieder aufnehmen",
   "lead.scoreLoading": "Score-Faktoren werden geladen…",
   "lead.scoreNoFactors": "Bisher fließen keine Faktoren in diesen Score ein.",
   "lead.scoreSources": "Aktivitäten: {count}",
   "lead.scoreSourcesHead": "Aktivitäten hinter diesem Faktor",
   "lead.scoreSourceNoSubject": "Kein Betreff",
+  "lead.factor.department_lead_title": "Bereichsleitung",
+  "lead.factor.manager_title": "Managementposition",
   "lead.factor.decision_maker_title": "Titel des Entscheidungstragenden",
+  "lead.signal.buyer_evidence": "Angaben des Leads",
+  "lead.signal.ask.buyer_evidence": "Was hat der Lead bestätigt?",
+  "lead.signal.buyer_evidence.interest": "Geschäftliches Interesse im Gespräch",
+  "lead.signal.buyer_evidence.need":
+    "Einen konkreten Bedarf, zu dem das Angebot passt",
+  "lead.signal.buyer_evidence.purchase":
+    "Kaufabsicht und einen vereinbarten nächsten Schritt",
+  "lead.factor.inbound_message": "Eingehende Nachricht",
+  "lead.factor.readiness_limit": "Anpassung an die belegte Stufe",
+  "lead.buyerVerification":
+    "Wähle „Bestätigt“ und beschreibe, was der Lead bestätigt hat.",
+  "lead.scoreReadiness":
+    "Nur der höchste belegte Schritt zählt. Die Eignung wirkt innerhalb der Stufe. Ab 60 Punkten sind bestätigte Angaben des Leads nötig.",
   "lead.factor.reply": "Lead hat geantwortet",
   "lead.factor.meeting_held": "Termin stattgefunden",
   "lead.factor.meeting_booked": "Termin gebucht",
@@ -8484,7 +8502,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "vcardImport.photoRefused.tooLarge":
     "Das Foto ist zu groß zum Lesen. Sende ein kleineres Foto.",
   "vcardImport.photoRefused.notReadable":
-    "Das Foto konnte nicht gelesen werden. Versuche ein schärferes Foto der Karten. Lässt sich kein Foto lesen, wende dich an einen Admin, um ein Modell einrichten zu lassen, das Bilder liest.",
+    "Das Foto konnte nicht gelesen werden. Versuche ein schärferes Foto der Karten.",
+  "vcardImport.photoRefused.formatNotCarried":
+    "Das KI-Modell kann das Format dieses Fotos nicht lesen. Speichere das Foto als JPEG und lade es dann hoch.",
   "vcardImport.photoRefused.tooManyCards":
     "Das Foto zeigt mehr als {max} Karten. Fotografiere weniger Karten auf einmal.",
   "vcardImport.photoRefused.noCards":
@@ -12957,6 +12977,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.action.review": "Anfrage prüfen",
   "notifications.action.systemHealth": "Systemzustand öffnen",
   "notifications.markAllFailed": "Es wurde nichts als gelesen markiert",
+  "notifications.markedRead_one": "{count} als gelesen markiert",
+  "notifications.markedRead_other": "{count} als gelesen markiert",
+  "notifications.undoMarkAllFailed":
+    "Die Aktion konnte nicht rückgängig gemacht werden.",
   "notifications.markReadFailed":
     "Diese Benachrichtigung wurde nicht als gelesen markiert",
   "notifications.unread": "Ungelesen",
@@ -18953,8 +18977,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiusage.mail.decisions": "Entscheidungsaufrufe",
   "aiusage.mail.reviews": "Prüfaufrufe",
   "aiusage.mail.cached": "Prüfungen aus dem Zwischenspeicher",
+  "aiusage.mail.answered": "Entscheidungen ohne Fehler",
   "aiusage.mail.note":
-    "Eine E-Mail kann mehrere Aufrufe auslösen. Die Prüfaufrufe enthalten auch Ergebnisse aus dem Zwischenspeicher. Die Zahlen zeigen die Nutzung. Die Genauigkeit lässt sich daraus nicht ablesen.",
+    "Eine E-Mail kann mehrere Aufrufe auslösen, auch aus dem Zwischenspeicher. Entscheidungen ohne Fehler ist der Anteil fehlerfreier Entscheidungsaufrufe, nicht ihre Genauigkeit.",
   "aiusage.decisions.note":
     "Jede Zahl zählt eine Anfrage, gleich wie viele Modelle sie erreicht hat. Bestanden heißt, die Antwort des Entscheidungsmodells galt. Bei einem Fallback hat ein Sprachmodell übernommen.",
   "aiusage.decisions.empty": "Diesen Monat keine Entscheidungsanfragen",
@@ -20983,7 +21008,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Den Verantwortlichen über jede neue Anfrage informieren",
   "notifications.class.website_lead.label": "Neue Website-Anfragen",
   "notifications.class.website_lead.help":
-    "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung.",
+    "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung, oder zu einem, den dein Team übernehmen kann.",
   "notifications.class.customer_chat.label": "Dir zugewiesene Kundenchats",
   "notifications.class.customer_chat.help":
     "Ein Plan für Unterhaltungen hat dir einen WhatsApp-, Zalo- oder Telegram-Chat zum Beantworten gegeben.",
@@ -21160,6 +21185,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieses Formular wird gerade bearbeitet. Versuche es erneut.",
   "webForms.field.ownerHint":
     "Jeder neue Lead aus diesem Formular geht an dieses Teammitglied. Ohne Zuweisung kann ihn jedes Teammitglied übernehmen.",
+  "webForms.field.claimTeam": "{team}, wer zuerst übernimmt",
+  "webForms.field.claimTeamKept": "Gespeichertes Team (nicht in der Liste)",
+  "webForms.field.claimTeamHint":
+    "Jeder neue Lead wird allen in diesem Team gemeldet, die Leads übernehmen dürfen. Wer ihn zuerst übernimmt, ist verantwortlich.",
+  "webForms.row.claimTeam": "wer zuerst übernimmt",
   "webForms.field.ownerNone": "Nicht zugewiesen",
   "webForms.field.ownerGone":
     "{name} (ausgeschieden, neue Leads kommen ohne Zuweisung an)",
@@ -25203,7 +25233,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.card.askedQuote": "„{text}“",
   "lead.signal.notAsked": "Noch nicht gefragt",
   "lead.signal.setBy": "Eingetragen von",
-  "lead.scoreHalves": "Aktivitätspunkte halbieren sich alle 14 Tage",
   "lead.dims.fit": "Passung",
   "lead.dims.engagement": "Engagement",
   "lead.dims.notRead": "Nicht gelesen",
@@ -26269,6 +26298,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.reach.label": "Erreichbarkeit",
   "record.details.editSection": "{section} bearbeiten",
   "record.verb.email": "E-Mail",
+  "record.head.details": "Alle Angaben",
   "record.details.title": "Details",
   "record.details.more": "Weitere Angaben",
   "record.details.team": "Personen",
@@ -26388,6 +26418,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.focus.driver.meetingInDays_one": "Termin in {count} Tag",
   "deal.focus.driver.meetingInDays_other": "Termin in {count} Tagen",
   "deal.focus.driver.nextStepOpen": "Nächster Schritt vereinbart",
+  "lead.claim.title": "Für diesen Lead ist noch niemand verantwortlich",
+  "lead.claim.action": "Lead übernehmen",
+  "lead.claim.taken": "Ein Teammitglied hat diesen Lead zuerst übernommen",
+  "lead.claim.refused": "Der Lead wurde nicht übernommen",
+  "contact.claim.title": "Für diesen Kontakt ist noch niemand verantwortlich",
+  "contact.claim.action": "Kontakt übernehmen",
+  "contact.claim.taken":
+    "Ein Teammitglied hat diesen Kontakt zuerst übernommen",
+  "contact.claim.refused": "Der Kontakt wurde nicht übernommen",
+  "record.claim.sub": "Übernimm ihn, um zu antworten und daran zu arbeiten.",
+  "record.claim.takenBy": "{name} ist jetzt dafür verantwortlich.",
   "lead.focus.noTouch": "Noch kein Erstkontakt",
   "lead.focus.addedToday": "Heute hinzugefügt",
   "lead.focus.addedDaysAgo_one": "Vor {count} Tag hinzugefügt",
@@ -27504,6 +27545,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.customerGroup": "Kundennachrichten",
   "messenger.customerGroupAnswer":
     "Konten, an die Kunden schreiben. Nachrichten kommen als Kundenunterhaltungen an.",
+  "messenger.expandAll": "Alle ausklappen",
+  "messenger.collapseAll": "Alle einklappen",
+  "messenger.rowShow": "Details zu {name} anzeigen",
+  "messenger.rowHide": "Details zu {name} ausblenden",
   "messenger.serviceLabel": "Dienst",
   "messenger.serviceLabelHelp":
     "Bei Slack folgt beim Auswählen noch eine Frage.",
@@ -27735,13 +27780,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.amount.masked": "Betrag verborgen",
   "home.row.new": "Neu",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.open_one": "{count} offener Lead auf der Startseite",
+  "home.leads.open_other": "{count} offene Leads auf der Startseite",
   "home.leads.dormant_one": "{count} ruhender Lead",
   "home.leads.dormant_other": "{count} ruhende Leads",
   "home.leads.title": "Leads",
-  "home.leads.later_one": "{count} weiterer Lead, nächster fällig {when}",
-  "home.leads.later_other": "{count} weitere Leads, nächster fällig {when}",
-  "home.leads.laterUndated_one": "{count} weiterer Lead, nichts fällig",
-  "home.leads.laterUndated_other": "{count} weitere Leads, nichts fällig",
+  "home.leads.later_one": "{count} Lead, nächster fällig {when}",
+  "home.leads.later_other": "{count} Leads, nächster fällig {when}",
+  "home.leads.laterUndated_one": "{count} Lead, nichts fällig",
+  "home.leads.laterUndated_other": "{count} Leads, nichts fällig",
   "home.lead.left": "noch {span}",
   "home.lead.overdue": "{span} überfällig",
   "home.lead.unassigned": "Nicht zugewiesen",
@@ -28205,6 +28252,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Öffne in den Einstellungen unter Konto „Zugriff prüfen“.",
   "home.refresh.failed":
     "Die Anfrage konnte nicht bestätigt werden. Schau in ein paar Minuten wieder nach.",
+  "home.meta.retry": "KI-Prüfung pausiert · Nächster Termin ab {time}",
   "home.meta.prepared": "Vorbereitet um {time}",
   "daily.priority.undelivered": "Eine Mail zu {name} wurde nicht zugestellt.",
   "daily.deals.emptyNote":

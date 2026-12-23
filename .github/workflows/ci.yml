@@ -474,8 +474,9 @@ jobs:
     # The uncached root fitness packages were most of the test leg, so they get
     # a runner, and so does SOLO_TEST_PKGS. Only the gates leg runs the build and
     # the gates that read the tree the same way on each (CHECK_TREE_GATES). The
-    # other legs compile what their tests import. The two generator gates run
-    # after the tests on the two shortest legs (CHECK_GENERATOR_GATES).
+    # other legs compile what their tests import. Generated drift runs after the
+    # gates leg's tests (CHECK_GENERATOR_GATES). generators-twice runs in
+    # main-health only: on the solo leg it held up the integration lane.
     # TestTheTwoBackendJobsRunEveryCheckLeg reads the legs from these entries.
     # `unit-cover` marks the legs that run test-cached and test-solo, whose
     # coverage pods scripts/merge-go-coverage.sh requires by part name.
@@ -498,7 +499,7 @@ jobs:
           - part: solo
             legs: test-solo
             tree-gates: "off"
-            generator-gates: generators-twice
+            generator-gates: ""
             census-minimum: "1"
             unit-cover: "on"
     steps:
@@ -812,7 +813,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: tools/gitleakspolicy/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       - name: secret scan
         working-directory: .
         run: make secret-scan
@@ -1376,7 +1379,10 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        if: steps.scope.outputs.run == 'true'
+        uses: ./.github/actions/go-module-cache
       - name: Restore the Go build cache
         if: steps.scope.outputs.run == 'true'
         uses: ./.github/actions/go-build-cache
@@ -1481,7 +1487,10 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        if: steps.scope.outputs.run == 'true'
+        uses: ./.github/actions/go-module-cache
       - name: Restore the Go build cache
         if: steps.scope.outputs.run == 'true'
         uses: ./.github/actions/go-build-cache

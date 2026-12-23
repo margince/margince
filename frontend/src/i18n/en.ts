@@ -73,6 +73,8 @@ export const en = {
   "history.field.served_industry": "Industries served",
   "systemJob.colleague_work": "Clearing test lead tasks",
   "systemJob.deal_requests": "Updating reminders when a deal closes or reopens",
+  "systemJob.website_lead_claimed":
+    "Taking the notice of a claimed website lead back from the rest of the team",
   "systemJob.website_lead_owner": "Telling the website lead owner",
   "history.field.close_date_provisional": "Provisional close date",
   "history.field.commercial_mode": "Commercial model",
@@ -6450,7 +6452,7 @@ export const en = {
   "tags.shortlistInstead": "Add to a Shortlist instead",
   "tags.manage": "Manage tags",
   "tags.createdNotApplied":
-    "{name} was created but not added to this record: {reason} Pick it in the list to add it again.",
+    "{name} was created but not added to the record: {reason} Pick it under Add tag to add it again.",
   "tags.whoAdds":
     "Need another tag? An administrator or operations user can add one in Settings → Records and fields, on the Tags tab.",
   "tags.noMatch":
@@ -6762,12 +6764,13 @@ export const en = {
   "lead.assessment.dormantWhy":
     "Imported lead with no recorded activity or open task.",
   "lead.assessment.prospect": "Prospect",
-  "lead.assessment.prospectWhy": "No active conversation yet.",
+  "lead.assessment.prospectWhy":
+    "There is no active conversation yet. Check how the lead came in before making an introduction.",
   "lead.assessment.review": "Review",
-  "lead.assessment.reviewWhy":
-    "No confirmed buying interest in the available review.",
+  "lead.assessment.reviewWhy": "No assessment yet.",
   "lead.assessment.waiting": "Awaiting reply",
-  "lead.assessment.waitingWhy": "Your team sent the last message.",
+  "lead.assessment.waitingWhy":
+    "Your team sent the last message. Check what you agreed before following up.",
   "lead.assessment.failed": "Delivery failed",
   "lead.assessment.failedWhy": "Check the email address before trying again.",
   "lead.assessment.automatic": "Automatic reply",
@@ -6787,7 +6790,7 @@ export const en = {
   "lead.overrideReason": "Reason",
   "lead.shortfall.lead": "Score inputs:",
   "lead.shortfall.engagementMoves":
-    "A reply or a meeting raises the score most.",
+    "An exchange or a meeting shows engagement. Record what the buyer confirmed to show purchase intent.",
   "lead.shortfall.noSource": "No source on record.",
   "lead.shortfall.noOrigin": "No origin on record.",
   "lead.shortfall.originPenalised": "Origin “{origin}” lowers the score.",
@@ -6796,18 +6799,33 @@ export const en = {
   "lead.factor.high_intent_source": "High-intent origin",
   "lead.factor.low_intent_source": "Low-intent origin",
   "lead.shortfall.noTitle": "No job title on record.",
-  "lead.shortfall.titleNotSenior":
-    "“{title}” is not a senior title the model recognizes.",
   "lead.scoreReplyUnconfirmed":
     "The saved score counts a reply that the latest evidence does not confirm.",
   "lead.scoreNotStoredYet":
     "The breakdown for this score is not stored yet. The next update shows it.",
+  "lead.scoreUnavailable": "Score details unavailable",
+  "daily.leads.reconnect": "Worth reconnecting",
   "lead.scoreLoading": "Loading score factors…",
   "lead.scoreNoFactors": "No factors counted toward this score yet.",
   "lead.scoreSources": "{count} activities",
   "lead.scoreSourcesHead": "Activities behind this factor",
   "lead.scoreSourceNoSubject": "No subject",
+  "lead.factor.department_lead_title": "Department leadership role",
+  "lead.factor.manager_title": "Manager role",
   "lead.factor.decision_maker_title": "Decision-maker title",
+  "lead.signal.buyer_evidence": "Buyer evidence",
+  "lead.signal.ask.buyer_evidence": "What did the buyer confirm?",
+  "lead.signal.buyer_evidence.interest":
+    "Commercial interest in a conversation",
+  "lead.signal.buyer_evidence.need": "A specific need the offer meets",
+  "lead.signal.buyer_evidence.purchase":
+    "Intent to buy and an agreed next step",
+  "lead.factor.inbound_message": "Inbound message",
+  "lead.factor.readiness_limit": "Adjustment to stay in the evidence range",
+  "lead.buyerVerification":
+    "Choose Verified under Evidence quality and describe what the buyer confirmed.",
+  "lead.scoreReadiness":
+    "Only the strongest milestone counts. Fit adjusts the score within its range. Scores of 60 or more require verified buyer evidence.",
   "lead.factor.reply": "Lead replied",
   "lead.factor.meeting_held": "Meeting held",
   "lead.factor.meeting_booked": "Meeting booked",
@@ -8444,7 +8462,9 @@ export const en = {
   "vcardImport.photoRefused.tooLarge":
     "The photo is too large to read. Send a smaller photo.",
   "vcardImport.photoRefused.notReadable":
-    "The photo could not be read. Try a sharper photo of the cards. If no photo can be read, ask an admin to set up a model that reads images.",
+    "The photo could not be read. Try a sharper photo of the cards.",
+  "vcardImport.photoRefused.formatNotCarried":
+    "The AI model cannot read this photo’s format. Save the photo as JPEG, then upload that.",
   "vcardImport.photoRefused.tooManyCards":
     "The photo shows more than {max} cards. Photograph fewer cards at a time.",
   "vcardImport.photoRefused.noCards":
@@ -12833,6 +12853,9 @@ export const en = {
   "notifications.action.review": "Review request",
   "notifications.action.systemHealth": "Open System health",
   "notifications.markAllFailed": "Nothing was marked read",
+  "notifications.markedRead_one": "{count} marked read",
+  "notifications.markedRead_other": "{count} marked read",
+  "notifications.undoMarkAllFailed": "Undo did not work.",
   "notifications.markReadFailed": "That notice was not marked read",
   "notifications.unread": "Unread",
   "notifications.empty":
@@ -18713,8 +18736,9 @@ export const en = {
   "aiusage.mail.decisions": "Decision calls",
   "aiusage.mail.reviews": "Review calls",
   "aiusage.mail.cached": "Cached reviews",
+  "aiusage.mail.answered": "Decisions without error",
   "aiusage.mail.note":
-    "One email can trigger several calls. Review calls include cached reviews. These counts measure usage. They do not measure accuracy.",
+    "One email can trigger several calls, and review calls include cached ones. Decisions without error is the share of decision calls with no error, and no figure measures accuracy.",
   "aiusage.decisions.note":
     "Each figure counts one request, however many models it reached. Pass means the decision model’s answer stood; a fallback went on to a language model.",
   "aiusage.decisions.empty": "No decision requests this month",
@@ -20678,7 +20702,7 @@ export const en = {
   "webForms.field.notifyOwner": "Tell the owner about each new post",
   "notifications.class.website_lead.label": "New website leads",
   "notifications.class.website_lead.help":
-    "An accepted website form post on a lead or contact you own.",
+    "An accepted website form post on a lead or contact you own, or one your team can claim.",
   "notifications.class.customer_chat.label": "Customer chats handed to you",
   "notifications.class.customer_chat.help":
     "A conversation plan gave you a WhatsApp, Zalo or Telegram chat to answer.",
@@ -20852,6 +20876,11 @@ export const en = {
   "webForms.handlingBusy": "This form is busy. Try again.",
   "webForms.field.ownerHint":
     "Each new lead from this form goes to this colleague. Leave it unassigned for anyone on the team to pick up.",
+  "webForms.field.claimTeam": "{team}, first to claim",
+  "webForms.field.claimTeamKept": "Saved team (not listed)",
+  "webForms.field.claimTeamHint":
+    "Everyone on this team who may claim leads is told about each new one. The first to claim it owns it.",
+  "webForms.row.claimTeam": "first to claim",
   "webForms.field.ownerNone": "Unassigned",
   "webForms.field.ownerGone": "{name} (left, so new leads arrive unassigned)",
   "webForms.field.ownerKept": "Saved owner (not listed)",
@@ -24758,7 +24787,6 @@ export const en = {
   "lead.card.askedQuote": "“{text}”",
   "lead.signal.notAsked": "Not asked yet",
   "lead.signal.setBy": "Set by",
-  "lead.scoreHalves": "activity points halve every 14 days",
   "lead.dims.fit": "Fit",
   "lead.dims.engagement": "Engagement",
   "lead.dims.notRead": "Not read",
@@ -25792,6 +25820,7 @@ export const en = {
   "record.reach.label": "Reach",
   "record.details.editSection": "Edit {section}",
   "record.verb.email": "Email",
+  "record.head.details": "All details",
   "record.details.title": "Details",
   "record.details.more": "More details",
   "record.details.team": "People",
@@ -25904,6 +25933,16 @@ export const en = {
   "deal.focus.driver.meetingInDays_one": "Meeting in {count} day",
   "deal.focus.driver.meetingInDays_other": "Meeting in {count} days",
   "deal.focus.driver.nextStepOpen": "Next step agreed",
+  "lead.claim.title": "Nobody owns this lead yet",
+  "lead.claim.action": "Claim lead",
+  "lead.claim.taken": "A colleague claimed this lead first",
+  "lead.claim.refused": "The lead was not claimed",
+  "contact.claim.title": "Nobody owns this contact yet",
+  "contact.claim.action": "Claim contact",
+  "contact.claim.taken": "A colleague claimed this contact first",
+  "contact.claim.refused": "The contact was not claimed",
+  "record.claim.sub": "Claim it to reply and work on it.",
+  "record.claim.takenBy": "{name} owns it now.",
   "lead.focus.noTouch": "No first touch",
   "lead.focus.addedToday": "Added today",
   "lead.focus.addedDaysAgo_one": "Added {count} day ago",
@@ -26984,6 +27023,10 @@ export const en = {
   "messenger.customerGroup": "Customer messaging",
   "messenger.customerGroupAnswer":
     "Accounts customers write to. Messages arrive as customer conversations.",
+  "messenger.expandAll": "Expand all",
+  "messenger.collapseAll": "Collapse all",
+  "messenger.rowShow": "Show details for {name}",
+  "messenger.rowHide": "Hide details for {name}",
   "messenger.serviceLabel": "Service",
   "messenger.serviceLabelHelp":
     "Slack asks one more question when you choose it.",
@@ -27207,13 +27250,15 @@ export const en = {
   "home.amount.masked": "Amount hidden",
   "home.row.new": "New",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.open_one": "{count} open lead on Home",
+  "home.leads.open_other": "{count} open leads on Home",
   "home.leads.dormant_one": "{count} dormant lead",
   "home.leads.dormant_other": "{count} dormant leads",
   "home.leads.title": "Leads",
-  "home.leads.later_one": "{count} more lead, next due {when}",
-  "home.leads.later_other": "{count} more leads, next due {when}",
-  "home.leads.laterUndated_one": "{count} more lead, nothing due",
-  "home.leads.laterUndated_other": "{count} more leads, nothing due",
+  "home.leads.later_one": "{count} lead, next due {when}",
+  "home.leads.later_other": "{count} leads, next due {when}",
+  "home.leads.laterUndated_one": "{count} lead, nothing due",
+  "home.leads.laterUndated_other": "{count} leads, nothing due",
   "home.lead.left": "{span} left",
   "home.lead.overdue": "overdue by {span}",
   "home.lead.unassigned": "Unassigned",
@@ -27651,6 +27696,7 @@ export const en = {
   "home.refresh.grant": "Check Review access under Account in Settings.",
   "home.refresh.failed":
     "Request unconfirmed. Check Home again in a few minutes.",
+  "home.meta.retry": "AI review on hold · Next slot from {time}",
   "home.meta.prepared": "Prepared at {time}",
   "daily.priority.undelivered": "A mail on {name} was not delivered.",
   "daily.deals.emptyNote": "Add a deal to track its value and next step.",

@@ -5,6 +5,7 @@ package contacts
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -16,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -43,6 +45,7 @@ func (h Handlers) WithLeadReview(read leadReviewFunc, order leadOrderFunc) Handl
 }
 
 func (s *Store) reviewPage(ctx context.Context, tx pgx.Tx, rows []crmcontracts.Lead) error {
+	withholdLeadScoreFields(ctx, rows)
 	if s.leadReview == nil || len(rows) == 0 || !auth.ReadGranted(ctx, "activity") {
 		return nil
 	}
@@ -246,4 +249,49 @@ func LeadEvidenceChangedTx(ctx context.Context, tx pgx.Tx, keys []ids.UUID, sinc
 // LeadNotice keeps a mechanical delivery result separate from buyer intent.
 func LeadNotice(status crmcontracts.LeadAssessmentStatus) bool {
 	return status == crmcontracts.LeadAssessmentStatusAutomaticReply || status == crmcontracts.LeadAssessmentStatusDeliveryFailed
+}
+
+func withholdLeadScoreFields(ctx context.Context, rows []crmcontracts.Lead) {
+	actor, ok := principal.Actor(ctx)
+	if !ok || len(actor.Permissions.FieldMasks) == 0 {
+		return
+	}
+	for i := range rows {
+		l := &rows[i]
+		fields := auth.MaskedFields(actor, leadEntity, l.Writable != nil && *l.Writable)
+		if slices.Contains(fields, fieldTitle) {
+			l.Title = nil
+		}
+		if slices.Contains(fields, maskSource) {
+			l.Source = ""
+		}
+		if slices.Contains(fields, leadOriginField) || slices.Contains(fields, maskSource) {
+			l.Origin, l.OriginDetail = nil, nil
+		}
+		l.ScoreReason = visibleScoreReason(l.ScoreReason, fields)
+		if slices.Contains(fields, maskScore) {
+			l.ScoreHidden, l.ScoreComputed, l.ScoreOverrideReason = new(true), nil, nil
+			l.Score = 0
+		}
+		if l.ScoreOverrideReason != nil && slices.Contains(fields, leadScoreOverrideReasonField) {
+			l.ScoreReason, l.ScoreOverrideReason = nil, nil
+		}
+	}
+}
+
+func visibleScoreReason(reason *string, fields []string) *string {
+	if reason == nil || slices.Contains(fields, maskScore) || slices.Contains(fields, "score_reason") {
+		return nil
+	}
+	switch *reason {
+	case "decision_maker_title", "department_lead_title", "manager_title":
+		if slices.Contains(fields, fieldTitle) {
+			return nil
+		}
+	case "high_intent_source", "low_intent_source":
+		if slices.Contains(fields, maskSource) || slices.Contains(fields, leadOriginField) {
+			return nil
+		}
+	}
+	return reason
 }

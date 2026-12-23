@@ -171,6 +171,7 @@ function AcceptedFollowUp({
       ) : (
         employer.data && (
           <EmployerTagOffer
+            key={employer.data.company_id}
             employer={employer.data}
             tag={tag}
             onClose={settled}

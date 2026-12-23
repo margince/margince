@@ -1985,10 +1985,13 @@ paths:
         JPEG, PNG, GIF and WebP are accepted. HEIC and HEIF are refused with `422` and code
         `unsupported_type`; the photo must be saved as JPEG or PNG first. A photo larger than
         8,388,608 bytes is refused with `413` before it is read. The reading runs inside
-        the request. `422` with code `no_cards` means the photo shows no business card, and `422`
-        with `not_readable` means the configured model cannot read photos or the reply could not
-        be used. `501` means the installation has no model configured. `503` means the model did
-        not read it: `ai_allowance_used_up` when the monthly AI allowance is spent, a
+        the request. `422` with code `no_cards` means the photo shows no business card.
+        `422` with `not_readable` means the model's reply could not be used.
+        `422` with `format_not_carried` means the model reads JPEG, but not this photo's format.
+        Save the photo as JPEG and upload that. `422` with `model_reads_no_photos` means the
+        configured model reads no JPEG photos. Ask an administrator to configure a model that
+        reads images. `501` means the installation has no model configured. `503` means the
+        model did not read it: `ai_allowance_used_up` when the monthly AI allowance is spent, a
         `provider_*` code when the AI provider is blocked, and `assistant_unavailable` otherwise.
       x-mcp-tool: { verb: read_card_photo, router: run_research, action: read_card_photo, tier: auto_execute, scope: enrich, served_by: route, egress: false }
       requestBody:
@@ -40713,8 +40716,11 @@ paths:
         One tap for a reader who has fallen behind: every unread notice they hold is marked
         read, and their center comes back clear.
 
-        Always the CALLER's own: there is no id by which one contact clears another's, and an
-        agent carrying its grantor's authority does not answer its grantor's notices for them.
+        Always the CALLER's own: there is no id by which one contact clears another's. An agent
+        clears the center of the user it acts for.
+
+        A press that settled something answers with its `id`. Send that to
+        `POST /notices/read-all/{id}/undo` to make the same notices unread again.
 
         Idempotent, like settling one notice twice: a second tap on a center already clear moves
         no row and records no ledger entry for a change nobody made.
@@ -40724,10 +40730,49 @@ paths:
         the bus for a single tap. A subscriber tracking read state therefore re-reads the lane
         after this rather than hearing about each line.
       responses:
+        '200':
+          description: 'Settled. The body names this press, so it can be undone.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoticesMarkedRead' }
         '204':
-          description: 'Settled. Clearing an already-clear center is the same success: the goal state holds.'
+          description: 'The center was already clear, so nothing was settled and there is nothing to undo.'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /notices/read-all/{id}/undo:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+        description: The `id` that `POST /notices/read-all` answered with.
+    post:
+      tags: [Notices]
+      operationId: undoMarkAllNoticesRead
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      x-mcp-tool: { verb: undo_mark_all_notices_read, router: change_attention, action: undo_mark_all_notices_read, tier: auto_execute, scope: write, served_by: route }
+      summary: Make unread again the notices that one mark-all-read settled.
+      description: |
+        Makes unread exactly what that press settled, including notices the badge does not
+        count. A notice read before the press, or settled again after an earlier undo, stays read.
+
+        An undone notice whose email was sent is not emailed again on its own. Like any unread
+        notice, it can be listed in the next daily digest.
+
+        A second undo of the same press is the same success. It moves no row and records no
+        ledger entry. As with the press, no event is sent for each notice.
+      responses:
+        '204':
+          description: 'Undone, or already undone.'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No such press by the acting contact (another contact's press reads as not-found).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationError' }
 
   /brief/items/{itemId}/dismiss:
     parameters:
@@ -46692,6 +46737,14 @@ components:
           description: The websites a `browser` form takes posts from, as origins (`https://example.com`).
         lead_origin: { type: [string, 'null'], description: 'The `/lead-origins` key every lead from this form carries.' }
         owner_id: { type: [string, 'null'], format: uuid, description: 'Who owns the leads this form creates; null leaves them in the unassigned queue.' }
+        claim_team_id:
+          type: [string, 'null']
+          format: uuid
+          description: |
+            The team that claims this form's new leads. Each one arrives unassigned. Every active member who
+            may claim it is told through their notification preference, and the first to claim it owns it.
+            Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+            is named. A handling plan decides instead of it.
         handling_automation_id: { type: [string, 'null'], format: uuid, description: 'Reviewed inquiry policy. Null retains legacy handling; a paused policy never reactivates legacy handling.' }
         handling_cutover_at: { type: [string, 'null'], format: date-time, description: 'When the handling reference last changed; completed submissions retain their original handling.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in; null captures leads with no product.' }
@@ -46765,6 +46818,7 @@ components:
           description: Required, and only allowed, for a `browser` form.
         lead_origin: { type: [string, 'null'] }
         owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
+        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that claims this form''s new leads. Refused beside an owner_id.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.', x-names-record: archiveProduct }
         field_map:
           type: object
@@ -46795,6 +46849,7 @@ components:
           items: { type: string, maxLength: 300 }
         lead_origin: { type: [string, 'null'] }
         owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
+        claim_team_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: 'The team that claims this form''s new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Send null to stop naming one.', x-names-record: archiveProduct }
         field_map:
           type: object
@@ -55612,6 +55667,22 @@ components:
             On an approval notice, its subject taken apart into the sentence and the field values,
             so a client can show the values as a list. Absent on any other notice, and on one
             written before the parts were kept.
+    NoticesMarkedRead:
+      type: object
+      description: One mark-all-read that settled something.
+      required: [id, marked_read_count]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: This press. Send it to `POST /notices/read-all/{id}/undo` to undo it.
+        marked_read_count:
+          type: integer
+          minimum: 0
+          description: |
+            How many of the settled notices `unread_count` was counting. The press also settles
+            notices the badge does not count, and the undo brings those back too, so this can be
+            smaller than what moved. It is 0 when only such notices were settled.
     NotificationPage:
       type: object
       description: One window of the calling contact's notification center.
@@ -72546,6 +72617,7 @@ components:
         next_task_due_at: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Due time of the earliest open task linked to this lead; undated tasks follow dated ones.' }
         next_task_due_has_time: { type: boolean, readOnly: true, description: 'True when next_task_due_at names a time of day; false when the next task is due on a date with no time.' }
         next_task_due_intent: { allOf: [{ $ref: '#/components/schemas/IntentTime' }], readOnly: true, description: 'The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader.' }
+        score_hidden: { type: boolean, readOnly: true, description: 'When true, omit the score and its explanation from the screen.' }
         score_reason: { type: [string, 'null'], readOnly: true, description: 'The highest-impact factor in the retained current score explanation, for a compact queue reason.' }
         source: { type: string, description: 'The channel this lead arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older lead can show another value until the background correction reaches it. It never scores; use `origin` for where the lead came from.' }
         web_form_name: { type: [string, 'null'], readOnly: true, description: 'The current name of the website form this lead came through; null for every other lead, and for one whose form was deleted.' }
@@ -73557,11 +73629,12 @@ components:
         factor:
           type: string
           description: |
-            The named factor: a fit term (`decision_maker_title`, `high_intent_source`,
+            The named factor: a fit term (`decision_maker_title`, `department_lead_title`,
+            `manager_title`, `high_intent_source`,
             `low_intent_source`), a behavioral kind (`reply`, `meeting_held`,
             `meeting_booked`), or a human-provided one (`manual:<factor>`).
         points: { type: number, description: 'Contribution after decay. May be negative (low_intent_source).' }
-        base_points: { type: [number, 'null'], description: 'The undecayed base for a behavioral factor, so a client can render `raw · 2^(−days/14)`. Null for a fit or manual factor, which do not decay.' }
+        base_points: { type: [number, 'null'], description: 'Original points for a historical time-weighted activity. Current readiness uses the strongest milestone once, regardless of age.' }
         source_activity_ids:
           type: array
           items: { type: string, format: uuid }
@@ -73614,16 +73687,16 @@ components:
 
     LeadManualSignalFactor:
       type: string
-      enum: [web_traffic, employees, budget_hint]
+      enum: [web_traffic, employees, budget_hint, buyer_evidence]
       x-extensible-enum: true
-      description: The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+      description: The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
 
     LeadSignalBand:
       type: object
       required: [id, points, min, max, company_size_bands]
       properties:
         id: { type: string }
-        points: { type: integer, description: 'What the band adds to the score. May be negative.' }
+        points: { type: integer, description: 'Base points before readiness limits. May be negative.' }
         min: { type: [integer, 'null'], description: 'Inclusive lower bound, null when the band has no numeric range.' }
         max: { type: [integer, 'null'], description: 'Inclusive upper bound, null when open-ended or without a numeric range.' }
         company_size_bands:
@@ -90512,7 +90585,8 @@ components:
           minimum: 0
           description: |
             Changes an agent, a connector or the system made that a member of the team undid
-            inside the week.
+            inside the week. Taking back an agent's mark-all-read of a member's own notices is not
+            counted.
     TeamWeeklyCoverage:
       type: object
       additionalProperties: false
@@ -93089,6 +93163,9 @@ components:
         title: { type: string, description: 'Recorded job title for a prospect.' }
         activity_year: { type: integer, description: 'Year of the last recorded activity in the reader’s time zone.' }
         score: { type: integer }
+        score_hidden: { type: boolean, readOnly: true, description: 'When true, omit the score and its explanation from the screen.' }
+        score_reason: { type: string, readOnly: true, description: 'The leading factor from the same score history as the lead list.' }
+        score_override_reason: { type: string, readOnly: true, description: 'The visible reason for a manually assigned score.' }
         shared_email_precision: { $ref: '#/components/schemas/OccurredPrecision' }
         shared_email_at: { type: string, format: date-time, readOnly: true, description: 'A recent human email addressed to this lead by someone else. Context only, never a reply.' }
         preview_basis: { type: string, enum: [inquiry, meeting, task, shared], x-extensible-enum: true, readOnly: true, description: The visible evidence for showing this lead without a sales recommendation. }
@@ -93124,6 +93201,9 @@ components:
         new_since_brief: { type: boolean }
         arrived_at: { type: string, format: date-time, description: 'When the lead was created.' }
         score: { type: integer, minimum: 0, maximum: 100, description: 'The lead score. The screen reads the band from it.' }
+        score_hidden: { type: boolean, readOnly: true, description: 'When true, omit the score and its explanation from the screen.' }
+        score_reason: { type: string, readOnly: true, description: 'The leading factor from the same score history as the lead list.' }
+        score_override_reason: { type: string, readOnly: true, description: 'The visible reason for a manually assigned score.' }
         source:
           type: object
           required: [channel]

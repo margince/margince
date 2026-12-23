@@ -325,9 +325,9 @@
   background: var(--accent);
 }
 
-/* The row's far end: the control that opens the details column. Held to the
-   right of the strip and off the strip's own scroll, so it stays in view when
-   the tabs scroll sideways and never reads as one more tab. */
+/* The trailing control is held to the right of the strip and off the strip's
+   own scroll, so it stays in view when the tabs scroll sideways and never reads
+   as one more tab. */
 .recordtabs-row {
   display: flex;
   flex-wrap: wrap;

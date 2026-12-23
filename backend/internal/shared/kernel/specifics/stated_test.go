@@ -202,3 +202,26 @@ func TestLinkSpansReadsARunOnceWhateverItsMatches(t *testing.T) {
 		}
 	}
 }
+
+// A German number is one token. A long one that fails only at its last letter
+// is read in linear time: trying every split of it would not finish.
+func TestALongNearNumberWordIsReadOnce(t *testing.T) {
+	token := strings.Repeat("vierzehn", 4000) + "x"
+	if got := Stated(token, textlang.German); len(got) != 0 {
+		t.Errorf("Stated read %d facts in a word that is no number", len(got))
+	}
+}
+
+func TestAGermanCompoundNumberKeepsItsValue(t *testing.T) {
+	for text, want := range map[string]string{
+		"vierzehn":                    "num:14",
+		"einundzwanzig":               "num:21",
+		"dreihundertsiebenundvierzig": "num:347",
+		"zweitausendsechzehn":         "num:2016",
+	} {
+		got := Stated(text, textlang.German)
+		if len(got) != 1 || got[0].Keys[0] != want {
+			t.Errorf("Stated(%q) = %+v, want %s", text, got, want)
+		}
+	}
+}

@@ -1538,7 +1538,9 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 **Triggers**
 
 - `home_day_version_fence_lead_owner`: `AFTER UPDATE FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone()`
-- `home_day_version_lead`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION home_day_version_lead()`
+- `home_day_version_lead`: `AFTER UPDATE REFERENCING OLD TABLE AS prior_leads NEW TABLE AS changed_leads FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead()`
+- `home_day_version_lead_delete`: `AFTER DELETE REFERENCING OLD TABLE AS prior_leads FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead()`
+- `home_day_version_lead_insert`: `AFTER INSERT REFERENCING NEW TABLE AS changed_leads FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead()`
 - `home_read_fence_lead_owner`: `AFTER UPDATE FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()`
 - `lead_owner_id_retirement_guard`: `BEFORE INSERT OR UPDATE FOR EACH ROW WHEN (((new.owner_id IS NOT NULL) AND (new.archived_at IS NULL))) EXECUTE FUNCTION refuse_retired_member_work('owner_id')`
 - `lead_source_channel`: `BEFORE INSERT OR UPDATE FOR EACH ROW WHEN ((new.source <> ALL (ARRAY['api', 'automation', 'capture', 'import', 'manual', 'webform']))) EXECUTE FUNCTION move_lead_source_onto_its_channel()`
@@ -1590,7 +1592,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
 | `band` | `text` | yes | The band picked for this factor; validated per factor. |
 | `confidence` | `numeric(4,3)` |  |  |
-| `factor` | `text` | yes | One of `web_traffic`, `employees`, `budget_hint`. |
+| `factor` | `text` | yes | One of `web_traffic`, `employees`, `budget_hint`, `buyer_evidence`. |
 | `lead_id` | `uuid` | yes | Points at `lead.id`. |
 | `points` | `smallint` | yes | The band→points mapping. |
 | `reason` | `text` | yes |  |
@@ -1611,7 +1613,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 - `lead_manual_signal_band_check`: `CHECK ((length(btrim(band)) > 0))`
 - `lead_manual_signal_confidence_check`: `CHECK (((confidence IS NULL) OR ((confidence >= (0)::numeric) AND (confidence <= (1)::numeric))))`
-- `lead_manual_signal_factor_check`: `CHECK ((factor = ANY (ARRAY['web_traffic', 'employees', 'budget_hint'])))`
+- `lead_manual_signal_factor_check`: `CHECK ((factor = ANY (ARRAY['web_traffic', 'employees', 'budget_hint', 'buyer_evidence'])))`
 - `lead_manual_signal_reason_check`: `CHECK ((length(btrim(reason)) > 0))`
 - `lead_manual_signal_signal_kind_check`: `CHECK ((signal_kind = ANY (ARRAY['fact', 'assumption', 'judgement'])))`
 - `lead_manual_signal_superseded_by_check`: `CHECK (((superseded_by IS NULL) OR (length(btrim(superseded_by)) > 0)))`
@@ -1625,6 +1627,9 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 **Triggers**
 
+- `home_day_version_lead_signal_delete`: `AFTER DELETE REFERENCING OLD TABLE AS evidence_rows FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_score_evidence()`
+- `home_day_version_lead_signal_insert`: `AFTER INSERT REFERENCING NEW TABLE AS evidence_rows FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_score_evidence()`
+- `home_day_version_lead_signal_update`: `AFTER UPDATE REFERENCING OLD TABLE AS prior_signals NEW TABLE AS changed_signals FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_signal_update()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"band": 20000, "factor": 20000, "reason": 2000, "signal_kind": 20000, "superseded_by": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"band":20000,"factor":20000,"reason":2000,"signal_kind":20000,"superseded_by":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"band": 20000, "factor": 20000, "reason": 2000, "signal_kind": 20000, "superseded_by": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"band":20000,"factor":20000,"reason":2000,"signal_kind":20000,"superseded_by":20000}')`
 
@@ -1704,6 +1709,8 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 **Triggers**
 
+- `home_day_version_lead_score_delete`: `AFTER DELETE REFERENCING OLD TABLE AS evidence_rows FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_score_evidence()`
+- `home_day_version_lead_score_evidence`: `AFTER INSERT REFERENCING NEW TABLE AS evidence_rows FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_score_evidence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"override_reason": 2000}')) EXECUTE FUNCTION refuse_oversized_text('{"override_reason":2000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"override_reason": 2000}')) EXECUTE FUNCTION refuse_oversized_text('{"override_reason":2000}')`
 

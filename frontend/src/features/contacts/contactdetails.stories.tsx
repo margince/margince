@@ -18,6 +18,12 @@ function storyLocale(parameters: Record<string, unknown>): Locale | undefined {
   return typeof asked === "string" && isLocale(asked) ? asked : undefined;
 }
 
+const routes = {
+  "GET /me": meRoute({ contact: ["read", "update"] }, { seat: "full" }),
+  "GET /users": () => jsonResponse({ data: [] }),
+  "GET /installation/settings": callMessengersRoute(),
+};
+
 const meta: Meta<typeof ContactDetails> = {
   title: "Records/Contact 360/Details",
   component: ContactDetails,
@@ -30,12 +36,7 @@ const meta: Meta<typeof ContactDetails> = {
       );
     },
   ],
-  beforeEach: () =>
-    installFetchStub({
-      "GET /me": meRoute({ contact: ["read", "update"] }, { seat: "full" }),
-      "GET /users": () => jsonResponse({ data: [] }),
-      "GET /installation/settings": callMessengersRoute(),
-    }),
+  beforeEach: () => installFetchStub(routes),
 };
 export default meta;
 type Story = StoryObj<typeof ContactDetails>;
@@ -284,10 +285,19 @@ async function expectHandlePlaced(
   }
 }
 
+// The edit button shows once the session answers, and narrows its row's handles.
+async function editButtonShown(canvasElement: HTMLElement, locale: Locale) {
+  await within(canvasElement).findByRole("button", {
+    name: translate(locale, "field.editPhones"),
+  });
+}
+
 async function expectHandlesInColumn(
   canvasElement: HTMLElement,
   placement: Placement,
+  locale: Locale = "en",
 ) {
+  await editButtonShown(canvasElement, locale);
   await within(canvasElement).findByText(
     longAddress("alexandra.konstantinopoulou"),
   );
@@ -318,7 +328,7 @@ export const LongAddresses: Story = {
   args: { contact: longFixture },
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: 360 }}>
+      <div style={{ maxWidth: 396 }}>
         <Story />
       </div>
     ),
@@ -351,17 +361,18 @@ export const LongAddressesNarrowGerman: Story = {
   parameters: { locale: "de" },
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: 264 }}>
+      <div style={{ maxWidth: 300 }}>
         <Story />
       </div>
     ),
   ],
-  play: ({ canvasElement }) => {
+  play: ({ canvasElement, parameters }) => {
     // browser: layout, handles stay on their own lines and inside the column
-    return expectHandlesInColumn(canvasElement, {
-      kindsBeneath: [0, 1, 2, 3, 4],
-      marksBeneath: [0],
-    });
+    return expectHandlesInColumn(
+      canvasElement,
+      { kindsBeneath: [0, 1, 2, 3, 4], marksBeneath: [0] },
+      storyLocale(parameters),
+    );
   },
 };
 // Every kind stays beside its address; the bought one's mark drops beneath it.
@@ -369,17 +380,18 @@ export const LongAddressesGerman: Story = {
   ...LongAddressesNarrowGerman,
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: 340 }}>
+      <div style={{ maxWidth: 376 }}>
         <Story />
       </div>
     ),
   ],
-  play: ({ canvasElement }) => {
+  play: ({ canvasElement, parameters }) => {
     // browser: layout, handles stay on their own lines and inside the column
-    return expectHandlesInColumn(canvasElement, {
-      kindsBeneath: [],
-      marksBeneath: [0],
-    });
+    return expectHandlesInColumn(
+      canvasElement,
+      { kindsBeneath: [], marksBeneath: [0] },
+      storyLocale(parameters),
+    );
   },
 };
 
@@ -405,12 +417,26 @@ const twoNumbers: components["schemas"]["Contact"] = {
   ],
 };
 
+async function expectHandlesStacked(canvasElement: HTMLElement) {
+  const [first, second] =
+    canvasElement.querySelectorAll<HTMLElement>(".fieldgrid-handle");
+  if (!first?.parentElement || !second) {
+    throw new Error("the card lost one of its two handles");
+  }
+  const gap = Number.parseFloat(getComputedStyle(first.parentElement).rowGap);
+  await expect(gap).toBeGreaterThan(0);
+  await expect(
+    second.getBoundingClientRect().top - first.getBoundingClientRect().bottom,
+  ).toBeCloseTo(gap, 0);
+}
+
 // Each number keeps one line, its kind beside it or (with no room) under it,
 // and its chat marks after both.
 async function expectNumbersOnOneLine(
   canvasElement: HTMLElement,
   locale: Locale = "en",
 ) {
+  await editButtonShown(canvasElement, locale);
   await within(canvasElement).findAllByRole("link", {
     name: translate(locale, "callAction.openChat", { app: "WhatsApp" }),
   });
@@ -418,6 +444,7 @@ async function expectNumbersOnOneLine(
     ...canvasElement.querySelectorAll<HTMLElement>(".fieldgrid-handle"),
   ].filter((handle) => handle.querySelector(".callaction-chats"));
   await expect(handles).toHaveLength(2);
+  await expectHandlesStacked(canvasElement);
   for (const handle of handles) {
     const number = handle.querySelector<HTMLElement>("a[href^='tel:']");
     const kind = handle.querySelector<HTMLElement>(":scope > .t-caption");
@@ -457,6 +484,72 @@ export const TwoNumbersPhoneGerman: Story = {
 export const TwoNumbersPhoneVietnamese: Story = {
   ...TwoNumbersPhone,
   parameters: { layout: "fullscreen", locale: "vi" },
+};
+
+// A value in every row that wraps, so a row that loses its button's room shows.
+const everyRowFilled: components["schemas"]["Contact"] = {
+  ...boughtFixture,
+  phones: twoNumbers.phones,
+  address: {
+    street: "Brandenburgische Straße 118",
+    city: "Berlin",
+    country: "DE",
+  },
+};
+let answerSave: (() => void) | undefined;
+
+function rowHeights(canvasElement: HTMLElement) {
+  return [
+    ...canvasElement.querySelectorAll<HTMLElement>(".fieldgrid-value"),
+  ].map((row) => ({
+    row: row.previousElementSibling?.textContent,
+    height: row.getBoundingClientRect().height,
+  }));
+}
+
+// The edit buttons go while another field saves; no row may move.
+export const BoughtValuesWhileSaving: Story = {
+  args: { contact: everyRowFilled, profiles: boughtProfiles },
+  beforeEach: () =>
+    installFetchStub({
+      ...routes,
+      "PATCH /contacts/c1": () =>
+        new Promise<Response>((resolve) => {
+          answerSave = () => resolve(jsonResponse(everyRowFilled));
+        }),
+    }),
+  play: async ({ canvasElement }) => {
+    // browser: layout, every row keeps its height while the job title saves and after
+    const user = userEvent.setup();
+    const canvas = within(canvasElement);
+    const emails = { name: translate("en", "field.editEmails") };
+    const editEmails = await canvas.findByRole("button", emails);
+    await canvas.findAllByRole("link", {
+      name: translate("en", "callAction.openChat", { app: "WhatsApp" }),
+    });
+    const atRest = rowHeights(canvasElement);
+    await expect(atRest.length).toBeGreaterThan(0);
+    await user.click(
+      canvas.getByRole("button", {
+        name: new RegExp(
+          `^${translate("en", "inlineChoice.change", { field: translate("en", "create.contactTitle") })}`,
+        ),
+      }),
+    );
+    await user.type(await screen.findByRole("textbox"), "{End} East{Enter}");
+    await waitFor(() => expect(editEmails).not.toBeInTheDocument());
+    await expectHandlesStacked(canvasElement);
+    await expect(rowHeights(canvasElement)).toEqual(atRest);
+    answerSave?.();
+    await canvas.findByRole("button", emails);
+    await expect(rowHeights(canvasElement)).toEqual(atRest);
+  },
+};
+export const BoughtValuesWhileSavingPhone: Story = {
+  ...BoughtValuesWhileSaving,
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
 };
 
 function LeftColumn({
@@ -505,6 +598,155 @@ export const AddressSection: Story = {
 export const AddressSectionDark: Story = {
   ...AddressSection,
   globals: { theme: "dark" },
+};
+
+const untagged: components["schemas"]["Contact"] = {
+  ...fixture,
+  tags: [],
+  employer: { company_id: "co-1", company_name: "Brandt Logistics GmbH" },
+};
+const heldTag = { tag_id: "t-1", name: "Trade fair", color: "teal" };
+
+function stubTags(contactTags?: () => Response) {
+  let tagged = false;
+  installFetchStub({
+    "GET /me": meRoute(
+      {
+        contact: ["read", "update"],
+        company: ["read", "update"],
+        tag: ["read"],
+      },
+      { seat: "full" },
+    ),
+    "GET /users": () => jsonResponse({ data: [] }),
+    "GET /installation/settings": callMessengersRoute(),
+    "GET /tags": () =>
+      jsonResponse({
+        data: [
+          { id: heldTag.tag_id, name: heldTag.name, color: heldTag.color },
+        ],
+        page: { has_more: false, next_cursor: null },
+      }),
+    "GET /records/contact/c1/tags": () =>
+      contactTags?.() ??
+      jsonResponse({
+        data: tagged
+          ? [
+              {
+                ...heldTag,
+                archived: false,
+                assigned_at: "2026-01-02T00:00:00Z",
+              },
+            ]
+          : [],
+        withheld: false,
+      }),
+    "GET /records/company/co-1/tags": () =>
+      jsonResponse({ data: [], withheld: false }),
+    "GET /companies/co-1": () =>
+      jsonResponse({
+        id: "co-1",
+        name: "Brandt Logistics GmbH",
+        writable: true,
+      }),
+    "POST /tags/t-1/apply": () => {
+      tagged = true;
+      return new Response(null, { status: 204 });
+    },
+  });
+}
+
+async function openTagsRow(
+  user: ReturnType<typeof userEvent.setup>,
+  canvasElement: HTMLElement,
+) {
+  await user.click(
+    await within(canvasElement).findByRole("button", {
+      name: translate("en", "record.details.editSection", {
+        section: en["record.details.more"],
+      }),
+    }),
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: en["record.details.more"],
+  });
+  await waitFor(() => expect(dialog).toBeVisible());
+  return within(dialog).findByRole("button", {
+    name: translate("en", "inlineChoice.change", {
+      field: en["tags.panelTitle"],
+    }),
+  });
+}
+
+async function openTagsDrawer(
+  user: ReturnType<typeof userEvent.setup>,
+  canvasElement: HTMLElement,
+) {
+  await user.click(await openTagsRow(user, canvasElement));
+  return screen.findByRole("dialog", { name: en["tags.panelTitle"] });
+}
+
+// An untagged contact draws no Tags row, so the dialog holds its Change Tags.
+export const UntaggedDialog: Story = {
+  args: { contact: untagged },
+  beforeEach: () => stubTags(),
+  render: (args) => <LeftColumn contact={args.contact} />,
+  play: async ({ canvasElement }) => {
+    // state: the dialog opens from the More details Edit button, which no prop presses
+    const change = await openTagsRow(userEvent.setup(), canvasElement);
+    change.scrollIntoView({ block: "center" });
+  },
+};
+export const UntaggedDialogPhone: Story = {
+  ...UntaggedDialog,
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+// The first tag goes on in the drawer, which then offers it to the company.
+export const FirstTag: Story = {
+  args: { contact: untagged },
+  beforeEach: () => stubTags(),
+  render: (args) => <LeftColumn contact={args.contact} />,
+  play: async ({ canvasElement }) => {
+    // state: the drawer opens and the tag lands on presses
+    const user = userEvent.setup();
+    const drawer = await openTagsDrawer(user, canvasElement);
+    await user.click(
+      await within(drawer).findByRole("button", { name: en["tags.add"] }),
+    );
+    await user.click(await screen.findByRole("option", { name: heldTag.name }));
+    await within(drawer).findByRole("link", { name: heldTag.name });
+    await within(drawer).findByText(
+      translate("en", "tags.offerCompanyTitle", {
+        company: "Brandt Logistics GmbH",
+        tag: heldTag.name,
+      }),
+    );
+  },
+};
+export const FirstTagPhone: Story = {
+  ...FirstTag,
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+export const FirstTagDark: Story = {
+  ...FirstTag,
+  globals: { theme: "dark" },
+};
+
+export const TagsNotRead: Story = {
+  args: { contact: untagged },
+  beforeEach: () =>
+    stubTags(() => jsonResponse({ title: "Unavailable", status: 503 }, 503)),
+  render: (args) => <LeftColumn contact={args.contact} />,
+  play: async ({ canvasElement }) => {
+    // state: the read fails only once a press opens the drawer
+    const drawer = await openTagsDrawer(userEvent.setup(), canvasElement);
+    await within(drawer).findByRole("button", { name: en["state.retry"] });
+  },
 };
 
 export const BusinessMessagingIdentities: Story = {

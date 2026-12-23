@@ -38,6 +38,7 @@ const (
 		"the next scheduled occurrence starts clean"
 	reasonStepTooLong = "model answer was longer than one step allows — " +
 		"the next scheduled run starts clean"
+	reasonInvalidHomeReview          = "The AI review failed validation. Refresh the review to try again."
 	reasonStepBudgetExhausted        = "step budget exhausted"
 	reasonOutputTokenBudgetExhausted = "output token budget exhausted"
 )

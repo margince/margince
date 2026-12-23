@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -86,7 +87,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 	runCtx := principal.WithActor(ctx, agent.Principal())
 	var stamp reviewStamp
 	var day reviewDay
-	var clearing bool
+	var trigger string
 	err = s.DB.Tx(runCtx, func(tx pgx.Tx) error {
 		var err error
 		stamp, _, err = readReviewStamp(runCtx, tx, now, false)
@@ -97,25 +98,21 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 		if err != nil {
 			return err
 		}
-		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !day.checkCleanup(stamp) {
+		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil {
 			return err
 		}
-		clearing, err = reviewCleanupActive(runCtx, tx, now)
+		trigger, err = day.availableTrigger(runCtx, tx, stamp, ref)
 		return err
 	})
 	if err != nil || day.local.IsZero() || day.busy {
 		return err
-	}
-	trigger := day.automatic(stamp)
-	if clearing {
-		trigger = ""
 	}
 	// Readable advice can wait for the next slot. Only a hidden or empty
 	// review can gain anything from reopening the portfolio between slots.
 	if trigger == "" && stamp.readable() {
 		return nil
 	}
-	restored, err := s.revalidate(runCtx, stamp, day, ref(day.local), trigger != "")
+	restored, err := s.revalidate(runCtx, stamp, day, ref, trigger != "")
 	if errors.Is(err, apperrors.ErrConflict) {
 		return nil
 	}
@@ -175,14 +172,24 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 		}
 		spec := runner.HomeReviewSpec()
 		user := ids.From[ids.UserKind](stamp.reader)
-		key := spec.TriggerRef(calendarDate(day.local), user)
+		ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), user) }
+		key := ref(day.local)
+		// The queued retry may belong to a different calendar date after travel.
+		if strings.HasSuffix(trigger, retrySuffix) {
+			day.keys(key)
+			window, err := day.window(ctx, tx, ref, stamp)
+			if err != nil {
+				return err
+			}
+			day.latest, day.retry = window.latestRetry, window.latestRetry
+			return nil
+		}
 		if err := day.loadSlots(ctx, tx, key); err != nil || day.latest != "" {
 			return err
 		}
-		// A click just before midnight belongs to the same seller. Use today's
-		// evidence if no newer review has taken its place.
+		// Use today's evidence for a pending click from yesterday.
 		previous := reviewDay{local: day.local}
-		if err := previous.loadSlots(ctx, tx, spec.TriggerRef(calendarDate(day.local).AddDate(0, 0, -1), user)); err != nil {
+		if err := previous.loadSlots(ctx, tx, ref(calendarDate(day.local).AddDate(0, 0, -1))); err != nil {
 			return err
 		}
 		if previous.requestedRun(trigger) {
@@ -225,7 +232,7 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 
 // A counter can change for an unrelated seller. Verify the whole authorized
 // input before spending a slot, including when the hourly budget is exhausted.
-func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, day reviewDay, ref string, due bool) (bool, error) {
+func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, day reviewDay, ref func(time.Time) string, due bool) (bool, error) {
 	local := day.local
 	// A deadline cannot make a hidden review safe, or readable advice unsafe.
 	if stamp.revision.IsZero() || (stamp.authorized() && stamp.next <= local.UnixMicro()) {
@@ -314,7 +321,7 @@ func (s Scheduler) savedReview(ctx context.Context, stamp reviewStamp, local tim
 	return candidate, nil
 }
 
-func (s Scheduler) restore(ctx context.Context, stamp reviewStamp, day reviewDay, ref string, candidate publication, fresh bool) error {
+func (s Scheduler) restore(ctx context.Context, stamp reviewStamp, day reviewDay, ref func(time.Time) string, candidate publication, fresh bool) error {
 	local := day.local
 	return s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		// A click during verification must win. Moving the saved deadline
@@ -322,10 +329,11 @@ func (s Scheduler) restore(ctx context.Context, stamp reviewStamp, day reviewDay
 		if err := lockReviewSeat(ctx, tx, stamp.reader); err != nil {
 			return err
 		}
-		if err := day.loadSlots(ctx, tx, ref); err != nil {
+		window, err := day.window(ctx, tx, ref, stamp)
+		if err != nil {
 			return err
 		}
-		if day.busy {
+		if window.busy {
 			return apperrors.ErrConflict
 		}
 		if candidate.Access == stamp.access {
@@ -344,10 +352,8 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if err != nil {
 		return err
 	}
-	reviewCtx, cancel := context.WithTimeout(ctx, 150*time.Second)
-	input = input.VerifyLeadReads(reviewCtx, local, s.ReadCheck)
-	result, err := s.Review(reviewCtx, local, input)
-	cancel()
+	// The runner bounds the whole review. The router bounds each model attempt.
+	result, err := s.Review(ctx, local, input)
 	if err != nil {
 		return err
 	}
@@ -399,7 +405,9 @@ func (s Scheduler) verifyAfterChange(ctx context.Context, prior reviewStamp, loc
 		return reviewStamp{}, err
 	}
 	current.Prior = &result
-	if !current.Unchanged(local, s.ReadCheck(ctx, local, current)) {
+	// A partial answer cannot replace a later review. It can still finish
+	// its own publication if the same input and all reads pass again.
+	if !result.Next.After(local) || !current.CanPublish(result) || !current.CanDisplay(local, s.ReadCheck(ctx, local, current)) {
 		return reviewStamp{}, apperrors.ErrConflict
 	}
 	return fresh, nil

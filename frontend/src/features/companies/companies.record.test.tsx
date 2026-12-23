@@ -318,6 +318,35 @@ describe("CompanyScreen — the account pulse line (P-4)", () => {
     expect(screen.queryByText(/41\/100/)).toBeNull();
   });
 
+  it("keeps the company open while retrying a timed out summary", async () => {
+    const { fetchMock } = stubFetch(async (url) =>
+      url.includes("/activities")
+        ? jsonResponse({ data: [] })
+        : jsonResponse(company),
+    );
+    const original = fetchMock.getMockImplementation();
+    if (!original) throw new Error("missing company fixture");
+    let attempts = 0;
+    fetchMock.mockImplementation(async (request) => {
+      if (new URL(request.url).pathname.endsWith("/360") && ++attempts === 1) {
+        return jsonResponse({ status: 503, code: "request_timed_out" }, 503);
+      }
+      return original(request);
+    });
+    render(<CompanyScreen id="o-1" />);
+    const retry = await screen.findByRole("button", {
+      name: englishCopy["common.retry"],
+    });
+    expect(screen.getByText(company.display_name)).toBeTruthy();
+    await userEvent.click(retry);
+    await waitFor(() => expect(attempts).toBe(2));
+    await waitFor(() =>
+      expect(
+        screen.queryByText(englishCopy["common.requestTimedOut"]),
+      ).toBeNull(),
+    );
+  });
+
   it("says there is no relationship rather than showing a zero", async () => {
     stubFetch(async (url) => {
       if (url.includes("/activities")) {

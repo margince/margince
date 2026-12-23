@@ -11,13 +11,18 @@ package capture
 // is where it becomes the outbound mail it is.
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
 const formerAddress = "founder@previous-employer.example"
@@ -113,6 +118,7 @@ func TestTheSeatsOwnAliasTurnsAColleaguesCopyRound(t *testing.T) {
 	if got := endsOf(t, env, msgID); got != want {
 		t.Errorf("the seat's sent copy from its own alias left the colleague's copy as %+v, want %+v", got, want)
 	}
+	checkSentContext(t, env, msgID, true)
 }
 
 // An address two seats hold is nobody's to claim: whichever mailbox synced
@@ -172,6 +178,7 @@ func TestALaterSentFilingAttestsTheSeatsOwnMail(t *testing.T) {
 	if got := endsOf(t, env, msgID); got != want {
 		t.Errorf("after the sent filing, the message reads %+v, want %+v", got, want)
 	}
+	checkSentContext(t, env, msgID, true)
 }
 
 // Attesting needs authorship, not a matching recipient. A seat that declares a
@@ -233,4 +240,90 @@ func TestAnAliasAnotherSeatHoldsInAnotherSpellingDoesNotTurnACopyRound(t *testin
 	if got := endsOf(t, env, msgID); got != before {
 		t.Errorf("an alias the colleague holds in its Unicode spelling rewrote their copy from %+v to %+v", before, got)
 	}
+}
+
+func TestSentCopyPreservesOnlyMatchingOriginalMail(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name                        string
+		sentFirst, edit, changeBody bool
+	}{
+		{name: "received first"},
+		{name: "sent first", sentFirst: true},
+		{name: "edited after capture", edit: true},
+		{name: "different body in Sent", changeBody: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			env := newCaptureEnv(t)
+			declareIdentity(t, env.e, env.e.Rep1, capturemod.IdentityKindAddress, formerAddress)
+			colleague := secondMailbox(t, env.e, env.e.Rep3)
+			const msg = "original-claim@example.test"
+			raw := emailCC(formerAddress, "Founder", "buyer@customer.example", secondSeatAddress, msg)
+			sent := func() { env.syncSent(t, map[string]bool{msg: true}, raw) }
+			if tc.sentFirst {
+				sent()
+			}
+			colleague(t, raw)
+			if tc.edit {
+				if err := database.WithTx(env.e.Admin(), env.e.Pool, func(tx pgx.Tx) error {
+					_, err := tx.Exec(context.Background(), `UPDATE activity SET subject='Edited' WHERE source_id=@msg`, pgx.StrictNamedArgs{"msg": msg})
+					return err
+				}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.changeBody {
+				raw = bytes.Replace(raw, []byte("hello"), []byte("a different request"), 1)
+			}
+			if !tc.sentFirst {
+				sent()
+			}
+			if tc.edit || tc.changeBody {
+				// A different copy must not give the sender access to the earlier import.
+				id := activityIDOf(t, env.e, msg)
+				if _, err := activities.NewStore(env.e.DB()).MailSnapshot(captureSeat(env.e), id); !errors.Is(err, apperrors.ErrNotFound) {
+					t.Fatalf("mismatched import: %v", err)
+				}
+				return
+			}
+			checkSentContext(t, env, msg, true)
+		})
+	}
+}
+
+func checkSentContext(t *testing.T, env captureEnv, msg string, want bool) {
+	t.Helper()
+	id := activityIDOf(t, env.e, msg)
+	snap, err := activities.NewStore(env.e.DB()).MailSnapshot(captureSeat(env.e), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := snap.Evidence.Delivery.Original && snap.Evidence.Delivery.Sent; got != want {
+		t.Fatalf("eligible Sent copy = %t, want %t", got, want)
+	}
+}
+
+func TestSentCopyChecksFileContentsEvenForExistingImporters(t *testing.T) {
+	t.Parallel()
+	env := newCaptureEnvWithBlob(t, captureNow, blobstore.NewMemory())
+	const same = "same-file@myco.example"
+	const changed = "other-file@myco.example"
+	file := func(msg string, body []byte) []byte {
+		return emailWithFile(captureOwner, "buyer@customer.example", msg, "", "contract.pdf", body)
+	}
+	env.sync(t, file(same, signedContract), file(changed, signedContract))
+	env.syncSent(t, map[string]bool{same: true, changed: true}, file(same, signedContract), file(changed, []byte("%PDF-1.4 changed terms")))
+	checkSentContext(t, env, same, true)
+	checkSentContext(t, env, changed, false)
+}
+
+func TestSentCopyChecksBodyForExistingImporter(t *testing.T) {
+	t.Parallel()
+	env := newCaptureEnv(t)
+	const msg = "changed-body@myco.example"
+	raw := email(captureOwner, "", "buyer@customer.example", msg, "")
+	env.sync(t, raw)
+	env.syncSent(t, map[string]bool{msg: true}, bytes.Replace(raw, []byte("hello"), []byte("amended terms"), 1))
+	checkSentContext(t, env, msg, false)
 }

@@ -86,7 +86,7 @@ export function ListViewMenu({
   };
 
   return (
-    <span className="lt-menu-wrap" ref={anchor}>
+    <span className="lt-menu-wrap lt-viewmenu" ref={anchor}>
       <PopoverSheet
         label={<ViewLabel filterCount={filterCount} changed={changed} />}
         title={t("list.viewMenu")}

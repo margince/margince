@@ -3619,6 +3619,10 @@ func (stubs) MarkAllNoticesRead(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "MarkAllNoticesRead")
 }
 
+func (stubs) UndoMarkAllNoticesRead(w nethttp.ResponseWriter, r *nethttp.Request, id openapi_types.UUID) {
+	httperr.NotImplemented(w, r, "UndoMarkAllNoticesRead")
+}
+
 func (stubs) MarkNoticeRead(w nethttp.ResponseWriter, r *nethttp.Request, id openapi_types.UUID) {
 	httperr.NotImplemented(w, r, "MarkNoticeRead")
 }
