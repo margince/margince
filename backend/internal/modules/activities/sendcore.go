@@ -46,7 +46,7 @@ func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailIn
 		return crmcontracts.Activity{}, err
 	}
 	var sent crmcontracts.Activity
-	if err := s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
+	if err := s.txQueuedForThread(ctx, origin.anchor, func(tx pgx.Tx) error {
 		sent = crmcontracts.Activity{}
 		if err := s.replaceScheduledTx(ctx, tx, in.Replaces); err != nil {
 			return err

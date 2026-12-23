@@ -177,7 +177,7 @@ func (s *Store) resumeHeldChannel(
 		return crmcontracts.Activity{}, err
 	}
 	var sent crmcontracts.Activity
-	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
+	err = s.txQueuedForThread(ctx, message.anchorID, func(tx pgx.Tx) error {
 		sent = crmcontracts.Activity{}
 		claimed, found, err := s.claimHeldForResume(ctx, tx, id)
 		if err != nil {
