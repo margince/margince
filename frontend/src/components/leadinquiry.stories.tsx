@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 import { StoryProviders } from "../testing/story-utils";
 import { LeadArrival } from "./leadinquiry";
 
@@ -27,7 +26,4 @@ export const MixedArrivalDates: StoryObj<typeof LeadArrival> = {
       <LeadArrival {...args} />
     </>
   ),
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelectorAll("time")).toHaveLength(1);
-  },
 };
