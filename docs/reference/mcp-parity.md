@@ -9,8 +9,8 @@ Counting what another tool covers, it is 79.5%. Once every pending operation ope
 
 | Counted over | Operations | Open to an agent | Parity |
 |---|---:|---:|---:|
-| Every operation in the contract | 1264 | 899 | 71.1% |
-| Operations a signed-in user reaches | 1209 | 899 | 74.3% |
+| Every operation in the contract | 1266 | 899 | 71.0% |
+| Operations a signed-in user reaches | 1211 | 899 | 74.2% |
 | Operations the web app calls for a signed-in user | 1071 | 800 | 74.6% |
 
 The last count answers the question of parity with the web app, so it leads this page. The first adds pages for visitors with no account, where no agent acts because no signed-in user does. The second adds routes where the scan found no web app call: 99 of those are open, so an agent can do them.
@@ -50,7 +50,7 @@ Each operation is in one group. Ask first is a part of Open, so leave it out of 
 | [Compliance and privacy](#compliance-and-privacy) | Compliance and privacy | 77 | 51 | 22 | 0 | 26 | 0 | 67 | 64.1% | 66.2% |
 | [Capture and connectors](#capture-and-connectors) | Email and calendar capture | 130 | 48 | 12 | 0 | 58 | 24 | 120 | 38.3% | 36.9% |
 | [Workspace settings a non-admin can reach](#workspace-settings-a-non-admin-can-reach) | Company settings | 89 | 69 | 5 | 0 | 13 | 7 | 76 | 82.8% | 77.5% |
-| [Admin settings](#admin-settings) | Admin settings | 167 | 118 | 33 | 0 | 48 | 1 | 159 | 72.9% | 70.6% |
+| [Admin settings](#admin-settings) | Admin settings | 169 | 118 | 33 | 0 | 50 | 1 | 159 | 72.9% | 69.8% |
 | [The user's own account and security](#the-users-own-account-and-security) | My account | 38 | 18 | 5 | 0 | 17 | 2 | 37 | 45.9% | 47.3% |
 | [Agent governance](#agent-governance) | every passport, in no area | 29 | 8 | 0 | 0 | 20 | 1 | 29 | 27.5% | 27.5% |
 | [Operator and system](#operator-and-system) | Admin settings, held as that area | 27 | 17 | 3 | 0 | 10 | 0 | 22 | 68.1% | 62.9% |
@@ -161,7 +161,7 @@ Passport area: Admin settings.
 | Exchange, tax and model rates | 10 | 8 | 3 | 0 | 2 | 0 | 10 | 80.0% | 80.0% |
 | Automations | 4 | 4 | 2 | 0 | 0 | 0 | 4 | 100.0% | 100.0% |
 | Members, teams and roles | 36 | 21 | 8 | 0 | 15 | 0 | 30 | 66.6% | 58.3% |
-| AI models and budget | 30 | 21 | 2 | 0 | 9 | 0 | 29 | 68.9% | 70.0% |
+| AI models and budget | 32 | 21 | 2 | 0 | 11 | 0 | 29 | 68.9% | 65.6% |
 | Capture and integration rules | 7 | 3 | 3 | 0 | 4 | 0 | 7 | 42.8% | 42.8% |
 | Web forms | 6 | 4 | 4 | 0 | 1 | 1 | 6 | 66.6% | 66.6% |
 | Webhooks | 5 | 0 | 0 | 0 | 5 | 0 | 5 | 0.0% | 0.0% |

@@ -30,8 +30,8 @@ module to put a change in, read [modules.md](../modules.md).
 
 | | |
 |---|--:|
-| Tables | 375 |
-| Columns | 4606 |
+| Tables | 376 |
+| Columns | 4610 |
 | Foreign keys | 664 |
 | Owning areas | 40 |
 
@@ -99,7 +99,7 @@ erDiagram
 |---|--:|
 | [activities](activities.md) | 34 |
 | [agents](agents.md) | 3 |
-| [ai](ai.md) | 13 |
+| [ai](ai.md) | 14 |
 | [aiactivity](aiactivity.md) | 1 |
 | [approvals](approvals.md) | 3 |
 | [assignments](assignments.md) | 2 |
@@ -178,6 +178,7 @@ erDiagram
 | [`ai_task_instruction`](ai.md#ai_task_instruction) | ai | 5 | 0 |
 | [`ai_task_run`](aiactivity.md#ai_task_run) | aiactivity | 24 | 0 |
 | [`ai_usage`](ai.md#ai_usage) | ai | 7 | 0 |
+| [`ai_workspace_instruction`](ai.md#ai_workspace_instruction) | ai | 4 | 0 |
 | [`analytics_share`](compose.md#analytics_share) | compose | 14 | 0 |
 | [`app_user`](identity.md#app_user) | identity | 53 | 160 |
 | [`approval`](approvals.md#approval) | approvals | 38 | 6 |
