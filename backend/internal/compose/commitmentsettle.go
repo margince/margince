@@ -146,23 +146,12 @@ func (t *CommitmentSettleTrigger) applyClaimSettlement(ctx context.Context, by e
 	if err != nil || settled == nil || (settled.Status != claimStatusDone && settled.Status != claimStatusDismissed) {
 		return err
 	}
-	if settled.Status == claimStatusDone && settled.TaskID != nil {
-		if _, err := t.completeSettledClaimTask(asThem, *settled); err != nil {
-			if refused(err) {
-				t.log.WarnContext(ctx, "commitment task completion refused", "claim", claimID, "err", err)
-				return nil
-			}
-			return err
+	if err := t.completeSettledTasks(asThem, *settled); err != nil {
+		if refused(err) {
+			t.log.WarnContext(ctx, "commitment task completion refused", "claim", claimID, "err", err)
+			return nil
 		}
-	}
-	if settled.Kind == claimKindTheirs {
-		if err := t.completeChasingFollowUp(asThem, *settled); err != nil {
-			if refused(err) {
-				t.log.WarnContext(ctx, "follow-up completion refused", "claim", claimID, "err", err)
-				return nil
-			}
-			return err
-		}
+		return err
 	}
 	return t.withdrawSettledOffers(asThem, settledCommitmentIdentity{sourceID: settled.SourceID, locator: settled.Locator, claimID: &claimID, status: settled.Status, settlementID: settlement})
 }
