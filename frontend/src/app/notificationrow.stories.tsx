@@ -60,16 +60,27 @@ const WEBSITE_LEAD = {
 /** A website lead still waiting: open it first, hand it on second. */
 export const WebsiteLead: Story = {
   args: {
-    notice: notice(
-      "notice-1",
-      "New lead from Contact form: Jonas Weber",
-      WEBSITE_LEAD,
-    ),
+    notice: notice("notice-1", "New lead from Contact form: Jonas Weber", {
+      ...WEBSITE_LEAD,
+      assignable: true,
+    }),
   },
 };
 export const WebsiteLeadDark: Story = {
   ...WebsiteLead,
   globals: { theme: "dark" },
+};
+
+/** Read, but nobody has the lead yet, so both choices stay. */
+export const WebsiteLeadLookedAt: Story = {
+  args: {
+    notice: notice("notice-1", "New lead from Contact form: Jonas Weber", {
+      ...WEBSITE_LEAD,
+      assignable: true,
+      counted: false,
+      read_at: hoursAgo(0.5),
+    }),
+  },
 };
 
 /** Once somebody has the lead, the line names them and asks for nothing. */

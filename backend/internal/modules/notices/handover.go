@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -69,7 +70,22 @@ func (s *Store) SettleTx(ctx context.Context, tx pgx.Tx, in NewNotice) (bool, er
 // writes it if they never had it. A line that already says this stays as it
 // is, and false comes back. Its mail attempt is kept, as HandOverTx keeps it.
 func (s *Store) ReopenTx(ctx context.Context, tx pgx.Tx, in NewNotice) (ids.UUID, bool, error) {
-	id, err := s.rewriteTx(ctx, tx, in, "read_at = NULL, retracted_at = NULL", "(retracted_at IS NOT NULL OR subject <> $3)")
+	return s.reopenTx(ctx, tx, in, "", "(retracted_at IS NOT NULL OR subject <> $3)")
+}
+
+// TellAgainTx is ReopenTx for something that happened at since. A line its
+// recipient read or was mailed before then opens again, and a mail sent before
+// then no longer counts as this one's. So each event is told and mailed once,
+// however often it is delivered.
+func (s *Store) TellAgainTx(ctx context.Context, tx pgx.Tx, in NewNotice, since time.Time) (ids.UUID, bool, error) {
+	return s.reopenTx(ctx, tx, in, `,
+		email_error = CASE WHEN n.email_attempted_at < $9 THEN NULL ELSE n.email_error END,
+		email_attempted_at = CASE WHEN n.email_attempted_at < $9 THEN NULL ELSE n.email_attempted_at END`,
+		"(retracted_at IS NOT NULL OR subject <> $3 OR read_at < $9 OR email_attempted_at < $9)", since)
+}
+
+func (s *Store) reopenTx(ctx context.Context, tx pgx.Tx, in NewNotice, state, which string, args ...any) (ids.UUID, bool, error) {
+	id, err := s.rewriteTx(ctx, tx, in, "read_at = NULL, retracted_at = NULL"+state, which, args...)
 	if err != nil || !id.IsZero() {
 		return id, err == nil, err
 	}
@@ -77,20 +93,26 @@ func (s *Store) ReopenTx(ctx context.Context, tx pgx.Tx, in NewNotice) (ids.UUID
 }
 
 // rewriteTx writes an announcement's words into the recipient's line that
-// matches which, with the state change beside them. Both are fixed SQL. Nil
-// comes back when no line matches.
-func (s *Store) rewriteTx(ctx context.Context, tx pgx.Tx, in NewNotice, state, which string) (ids.UUID, error) {
+// matches which, with the state change beside them. Both are fixed SQL, whose
+// own arguments start at $9. The line names the target it is given, because its
+// record may have been merged since. Nil comes back when no line matches.
+func (s *Store) rewriteTx(ctx context.Context, tx pgx.Tx, in NewNotice, state, which string, args ...any) (ids.UUID, error) {
 	if in.DedupeKey == "" {
 		return ids.Nil, errors.New("notices: a reword names the announcement it changes")
 	}
 	metadata, subject, body := fittedWords(ctx, in)
+	var targetType, targetID any
+	if in.Target.Named() {
+		targetType, targetID = in.Target.Type, in.Target.ID
+	}
 	var id ids.UUID
 	var was string
 	err := tx.QueryRow(ctx, `
-		UPDATE notice AS n SET subject = $3, body = $4, system_text = $5, subject_parts = $6, `+state+`
+		UPDATE notice AS n SET subject = $3, body = $4, system_text = $5, subject_parts = $6,
+		       target_type = COALESCE($7, n.target_type), target_id = COALESCE($8, n.target_id), `+state+`
 		  FROM (SELECT id, subject FROM notice WHERE recipient_user_id = $1 AND dedupe_key = $2 AND `+which+` FOR UPDATE) AS old
 		 WHERE n.id = old.id
-		RETURNING n.id, old.subject`, in.Recipient, in.DedupeKey, subject, body, metadata, in.SubjectParts).Scan(&id, &was)
+		RETURNING n.id, old.subject`, append([]any{in.Recipient, in.DedupeKey, subject, body, metadata, in.SubjectParts, targetType, targetID}, args...)...).Scan(&id, &was)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ids.Nil, nil
 	}

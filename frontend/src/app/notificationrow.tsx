@@ -136,7 +136,7 @@ export function NoticeRow({
         <HandOutChoices
           notice={notice}
           onOpen={() => {
-            onSettle(notice.id);
+            if (unsettled) onSettle(notice.id);
             onActivate();
           }}
         />

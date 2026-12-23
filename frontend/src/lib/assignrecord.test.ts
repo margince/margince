@@ -30,26 +30,23 @@ function writes(): Write[] {
   return seen;
 }
 
-it("hands an unowned lead on in one write, at the version that was read", async () => {
-  const seen = writes();
-  await assignRecord("lead", { id: "r-1", version: 7 }, "u-2", "u-1");
-  expect(seen).toEqual([
-    {
-      call: "PATCH /leads/r-1",
-      version: expect.stringContaining("7"),
-      body: { owner_id: "u-2" },
-    },
-  ]);
-});
-
-it("takes an unowned contact before handing it on, at the version the claim left", async () => {
-  const seen = writes();
-  await assignRecord("contact", { id: "r-1", version: 7 }, "u-2", "u-1");
-  expect(seen.map(({ call, version }) => [call, version])).toEqual([
-    ["POST /records/contact/r-1/claim", expect.stringContaining("7")],
-    ["PATCH /contacts/r-1", expect.stringContaining("8")],
-  ]);
-});
+it.each([
+  ["lead", "/leads/r-1"],
+  ["contact", "/contacts/r-1"],
+] as const)(
+  "hands an unowned %s on in one write, at the version that was read",
+  async (type, path) => {
+    const seen = writes();
+    await assignRecord(type, { id: "r-1", version: 7 }, "u-2", "u-1");
+    expect(seen).toEqual([
+      {
+        call: `PATCH ${path}`,
+        version: expect.stringContaining("7"),
+        body: { owner_id: "u-2" },
+      },
+    ]);
+  },
+);
 
 it("hands the reader's own contact on without claiming it", async () => {
   const seen = writes();

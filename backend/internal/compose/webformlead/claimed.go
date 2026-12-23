@@ -7,14 +7,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/database"
-	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -23,8 +22,9 @@ import (
 )
 
 // claimed keeps everybody who was told of a website post up to date on who has
-// the record, and tells a colleague who was given it. It reads the owner the
-// record has now, so a late or repeated event says nothing out of date.
+// the record, and tells a colleague who was given it. An event only says that
+// something changed. The owner, and who gave them the record, are read as they
+// are now, so late, repeated and reordered events all end in the same lines.
 type claimed struct {
 	db       *database.DB
 	announce *Announcer
@@ -71,30 +71,37 @@ func (w claimed) Apply(ctx context.Context, ev workflow.Event, eff workflow.Effe
 	if err != nil {
 		return workflow.RunResult{}, err
 	}
-	owner, err := recordOwner(ctx, w.db, to)
-	gone := recordGone(err)
-	if err != nil && !gone {
-		return workflow.RunResult{}, fmt.Errorf("website lead claimed: reading the owner: %w", err)
-	}
 	var changed int64
 	err = database.WithWriteTx(ctx, w.db.Pool(), func(bound context.Context) error {
+		var gone bool
+		var owner *ids.UUID
 		if err := w.db.Tx(bound, func(tx pgx.Tx) (err error) {
+			// One event at a time, so the last to run words the lines for the
+			// owner as they stand then.
+			if err := storekit.LockWriteIdentity(bound, tx, notices.KindWebsiteLead, to.ID.String()); err != nil {
+				return err
+			}
+			if owner, err = recordOwner(bound, w.db, to); recordGone(err) {
+				gone = true
+			} else if err != nil {
+				return fmt.Errorf("website lead claimed: reading the owner: %w", err)
+			}
 			store := notices.NewStore(w.db)
 			if to != from {
 				if changed, err = store.MoveWebsiteLeadLines(bound, tx, from, to); err != nil {
 					return err
 				}
 			}
-			if gone {
-				taken, err := store.RetractWebsiteLeadLines(bound, tx, to, ids.Nil, nil)
-				changed += taken
-				return err
+			if !gone {
+				return nil
 			}
-			return nil
+			taken, err := store.RetractWebsiteLeadLines(bound, tx, to, ids.Nil, nil)
+			changed += taken
+			return err
 		}); err != nil || gone {
 			return err
 		}
-		told, err := w.announce.FollowOwner(bound, to, owner, assignment{by: gaveIt(ev, owner), at: ev.OccurredAt})
+		told, err := w.announce.FollowOwner(bound, to, owner, to != from)
 		changed += told
 		return err
 	})
@@ -102,48 +109,6 @@ func (w claimed) Apply(ctx context.Context, ev workflow.Event, eff workflow.Effe
 		return workflow.RunResult{}, err
 	}
 	return workflow.RunResult{Applied: eff.Actions}, nil
-}
-
-// gaveIt is the colleague whose update gave the record to the owner it has now.
-// It is nil for a merge, which gives nobody anything, and for an event that a
-// later change has overtaken.
-func gaveIt(ev workflow.Event, owner *ids.UUID) ids.UUID {
-	if owner == nil || (ev.Type != "lead.updated" && ev.Type != "contact.updated") {
-		return ids.Nil
-	}
-	type change struct {
-		Owner *ids.UUID `json:"owner_id"`
-	}
-	var update struct {
-		Changed struct {
-			change
-			Delta change `json:"delta"`
-		} `json:"changed_fields"`
-	}
-	if err := json.Unmarshal(ev.Payload, &update); err != nil {
-		return ids.Nil
-	}
-	if !sameSeat(update.Changed.Owner, owner) && !sameSeat(update.Changed.Delta.Owner, owner) {
-		return ids.Nil
-	}
-	return humanBehind(ev.Actor)
-}
-
-// humanBehind is the colleague whose act an event reports, or nil for the
-// product's own. An automation acts for whoever set it up, who did nothing now.
-func humanBehind(actor kevents.Actor) ids.UUID {
-	if actor.Type == string(principal.PrincipalSystem) {
-		return ids.Nil
-	}
-	if actor.OnBehalfOf != nil {
-		return *actor.OnBehalfOf
-	}
-	text, human := strings.CutPrefix(actor.ID, "human:")
-	id, err := ids.Parse(text)
-	if !human || err != nil {
-		return ids.Nil
-	}
-	return id
 }
 
 func (claimed) IdempotencyKey(ev workflow.Event) string {

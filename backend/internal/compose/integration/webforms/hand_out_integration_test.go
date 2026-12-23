@@ -17,8 +17,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // wantLines compares the standing website lead notices, as
@@ -199,14 +200,13 @@ func TestAnAutomationsAssignmentNamesNobodyAsTheGiver(t *testing.T) {
 	t.Parallel()
 	f := setupClaimTeam(t)
 	f.post(t, "vera@visitor.example", "Please call me")
-	lead, version, _ := f.lead(t, "vera@visitor.example")
-	if status := assign(t, f.mia, lead, version, f.tID); status != http.StatusOK {
-		t.Fatalf("assign: %d", status)
+	lead, _, _ := f.lead(t, "vera@visitor.example")
+	tom := ids.From[ids.UserKind](ids.MustParse(f.tID))
+	routing := principal.WithCorrelationID(principal.SystemActing(t.Context(), "system:lead-routing"), ids.NewV7())
+	if _, err := contacts.NewStore(f.admin.DB()).UpdateLead(routing, ids.From[ids.LeadKind](ids.MustParse(lead)), contacts.UpdateLeadInput{OwnerID: &tom}); err != nil {
+		t.Fatal(err)
 	}
-	event := f.event(t, "lead.updated", lead)
-	mia := ids.MustParse(f.miaID)
-	event.Actor = kevents.Actor{Type: "system", ID: "system:lead-routing", OnBehalfOf: &mia}
-	f.handle(t, event)
+	f.deliver(t, "lead.updated", lead)
 	f.wantLines(t, "Mia read: Tom has this lead now: Vera Visitor", "Tom unread: New lead: Vera Visitor via Contact us")
 }
 

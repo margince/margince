@@ -33515,6 +33515,12 @@ components:
             the marks a reader sees add up to the badge. An unread line of a class set to `off`,
             or a response-time alert on a lead with no live incoming message left, is listed with
             `counted: false`.
+        assignable:
+          type: boolean
+          description: |-
+            True on a website lead the reader may still give to a colleague: nobody owns it, or
+            it was given to them and they have not read this yet. Absent on every other notice.
+            It says nothing about `read_at`, so a lead somebody only looked at keeps it.
         target:
           type: object
           description: |-

@@ -102,6 +102,7 @@ const websiteLead = {
   subject: "New lead from Contact form: Jonas Weber",
   created_at: "2026-10-01T12:00:00Z",
   counted: true,
+  assignable: true,
   target: { type: "lead", id: "55555555-5555-4555-8555-555555555555" },
 } as const;
 
@@ -144,10 +145,25 @@ it("offers a waiting website lead to be opened first and handed on second", asyn
 it("asks for nothing once somebody has the lead", () => {
   websiteRow({
     ...websiteLead,
+    assignable: undefined,
     counted: false,
     read_at: "2026-10-01T12:30:00Z",
   });
   expect(
     screen.queryByRole("link", { name: englishCopy["record.assign.action"] }),
   ).toBeNull();
+});
+
+it("keeps both choices on a lead that was only looked at", async () => {
+  const settle = vi.fn();
+  websiteRow(
+    { ...websiteLead, counted: false, read_at: "2026-10-01T12:30:00Z" },
+    settle,
+  );
+  await userEvent
+    .setup()
+    .click(
+      screen.getByRole("link", { name: englishCopy["record.assign.action"] }),
+    );
+  expect(settle).not.toHaveBeenCalled();
 });

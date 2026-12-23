@@ -5,6 +5,7 @@ package webformlead
 
 import (
 	"strings"
+	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -28,6 +29,8 @@ type websitePost struct {
 	// assignedBy names the colleague who gave the record to its owner. Empty
 	// when the owner had it as the post landed.
 	assignedBy string
+	// assignedAt is when they gave it.
+	assignedAt time.Time
 	// reoffered says the team had the record before, and somebody gave it back.
 	reoffered bool
 }
@@ -42,18 +45,14 @@ func (p websitePost) notice(recipient ids.UUID, sent *crmcontracts.WebFormSubmis
 	if p.owner == nil {
 		key = notices.WebsiteLeadClaimNoticeKey(p.source)
 	}
-	return p.arrival(recipient, key, sent, true)
+	return p.arrival(recipient, key, sent)
 }
 
-// arrival says a lead came in. Only a line about this very post lists what the
-// visitor sent.
-func (p websitePost) arrival(recipient ids.UUID, key string, sent *crmcontracts.WebFormSubmission, thisPost bool) (notices.NewNotice, error) {
+// arrival says a lead came in, with what the visitor sent.
+func (p websitePost) arrival(recipient ids.UUID, key string, sent *crmcontracts.WebFormSubmission) (notices.NewNotice, error) {
 	headline := systemtext.Sentence("form.lead_arrived", label(visitor(sent)), label(p.form))
 	if p.form == "" {
 		headline = systemtext.Sentence("form.owner_subject", label(visitor(sent)))
-	}
-	if !thisPost {
-		return p.line(recipient, key, headline, nil)
 	}
 	return p.line(recipient, key, headline, submitted(sent))
 }
@@ -61,7 +60,7 @@ func (p websitePost) arrival(recipient ids.UUID, key string, sent *crmcontracts.
 // taken says who has the record now, on a line that offered or gave it to the
 // recipient. It names nothing the line did not already say about the visitor.
 func (p websitePost) taken(recipient ids.UUID, key, holder string, sent *crmcontracts.WebFormSubmission) (notices.NewNotice, error) {
-	return p.line(recipient, key, systemtext.Sentence("form.lead_taken", label(holder), label(visitor(sent))), nil)
+	return p.line(recipient, key, systemtext.Sentence(notices.WebsiteLeadTakenWords, label(holder), label(visitor(sent))), nil)
 }
 
 func (p websitePost) line(recipient ids.UUID, key string, headline, body *systemtext.Component) (notices.NewNotice, error) {

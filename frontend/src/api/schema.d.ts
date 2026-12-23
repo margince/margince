@@ -38841,6 +38841,12 @@ export interface components {
              */
             counted: boolean;
             /**
+             * @description True on a website lead the reader may still give to a colleague: nobody owns it, or
+             *     it was given to them and they have not read this yet. Absent on every other notice.
+             *     It says nothing about `read_at`, so a lead somebody only looked at keeps it.
+             */
+            assignable?: boolean;
+            /**
              * @description What the notice is about, when it is about one thing a reader can open. Both halves or
              *     neither: a type with no id names a KIND of thing and cannot be opened. Absent where
              *     the notice names nothing: a capture backlog and a colleague's word are about no single

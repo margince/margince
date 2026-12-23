@@ -122,12 +122,8 @@ function AssignList({
           await invalidateRecord(queryClient, type, id);
           const holder = now.data?.owner_id ?? undefined;
           // A reader who may see only their own records loses sight of this one
-          // the moment a colleague has it. A contact the reader took on the way
-          // is theirs, and the refusal itself is what they need to read.
-          setLost(
-            now.isError ||
-              (holder !== undefined && holder !== owner && holder !== me),
-          );
+          // the moment a colleague has it.
+          setLost(now.isError || (holder !== undefined && holder !== owner));
           throw error;
         }
       }}

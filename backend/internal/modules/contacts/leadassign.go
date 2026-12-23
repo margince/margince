@@ -180,7 +180,14 @@ func ensureLeadUpdateAuthority(ctx context.Context, tx pgx.Tx, id ids.LeadID, in
 			return err
 		}
 	}
-	return auth.EnsureAssignable(ctx, tx, "lead", id.UUID, in.OwnerID.UUID)
+	if err := auth.EnsureAssignable(ctx, tx, "lead", id.UUID, in.OwnerID.UUID); err != nil {
+		return err
+	}
+	current, err := ownerNow(ctx, tx, entityLead, id.UUID)
+	if err != nil || current != nil {
+		return err
+	}
+	return auth.EnsureAssigneeWorks(ctx, tx, entityLead, in.OwnerID.UUID)
 }
 
 // ownershipOnlyLeadUpdate answers whether this patch changes the owner and

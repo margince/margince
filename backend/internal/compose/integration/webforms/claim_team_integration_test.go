@@ -73,7 +73,12 @@ func (f claimFixture) joinAs(t *testing.T, email, name, role string) (*apptest.A
 
 func (f claimFixture) post(t *testing.T, email, message string) {
 	t.Helper()
-	answer := browserPost(t, f.admin, f.form.FormKey, url.Values{"email": {email}, "full_name": {"Vera Visitor"}, "message": {message}, "_mrg_id": {ids.NewV7().String()}}, siteOrigin)
+	f.postAs(t, "Vera Visitor", email, message)
+}
+
+func (f claimFixture) postAs(t *testing.T, name, email, message string) {
+	t.Helper()
+	answer := browserPost(t, f.admin, f.form.FormKey, url.Values{"email": {email}, "full_name": {name}, "message": {message}, "_mrg_id": {ids.NewV7().String()}}, siteOrigin)
 	if answer.Status != http.StatusAccepted {
 		t.Fatalf("post: %d %s", answer.Status, answer.Body)
 	}

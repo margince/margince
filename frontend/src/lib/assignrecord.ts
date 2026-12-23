@@ -54,15 +54,11 @@ export async function assignRecord(
     );
     return;
   }
-  // Only its owner may hand a contact on, so an unowned one is taken first.
-  const version = record.owner_id
-    ? record.version
-    : (await claimRecord(type, record.id, record.version)).version;
   unwrap(
     await api.PATCH("/contacts/{id}", {
       params: {
         path: { id: record.id },
-        ...ifMatch(requireVersion(version)),
+        ...ifMatch(requireVersion(record.version)),
       },
       body: { owner_id: ownerId },
     }),

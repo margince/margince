@@ -61,13 +61,15 @@ func (s *Store) MoveWebsiteLeadLines(ctx context.Context, tx pgx.Tx, from, to Ta
 
 // WebsiteLeadLine is one colleague's standing announcement about a record.
 type WebsiteLeadLine struct {
+	ID        ids.UUID `db:"id"`
 	Recipient ids.UUID `db:"recipient_user_id"`
 	Key       string   `db:"dedupe_key"`
 }
 
-// Announces says a line is about one accepted post.
-func (l WebsiteLeadLine) Announces(post ids.UUID) bool {
-	return l.Key == WebsiteLeadNoticeKey(post) || l.Key == WebsiteLeadClaimNoticeKey(post)
+// Post is the accepted post the line is about. False means its key names none.
+func (l WebsiteLeadLine) Post() (ids.UUID, bool) {
+	post, _, ok := postOfWebsiteLeadKey(KindWebsiteLead, l.Key)
+	return post, ok
 }
 
 // WebsiteLeadLines lists the standing announcements about one record.
@@ -76,7 +78,7 @@ func (s *Store) WebsiteLeadLines(ctx context.Context, tx pgx.Tx, target Target) 
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT recipient_user_id, dedupe_key FROM notice
+		SELECT id, recipient_user_id, dedupe_key FROM notice
 		 WHERE kind = $1 AND target_type = $2 AND target_id = $3 AND retracted_at IS NULL AND dedupe_key IS NOT NULL
 		 ORDER BY created_at, id`, KindWebsiteLead, target.Type, target.ID)
 	if err != nil {

@@ -14,7 +14,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../design-system/toast";
 import { en as englishCopy } from "../i18n/en";
-import { type GrantSpec, meFixture } from "../testing/mefixture";
+import type { GrantSpec } from "../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -166,18 +166,12 @@ it("can be tried again after a read that failed", async () => {
   ).toBeVisible();
 });
 
-// The contact is taken before it is handed on. When the second step is refused,
-// it is the reader's, and they read why instead of their own name.
-it("shows why a contact could not be handed on after it was taken", async () => {
-  let owner: string | undefined;
+it("shows why a contact could not be handed on, and leaves it with nobody", async () => {
+  const claimed = vi.fn(() => jsonResponse({ id: "c-1", version: 4 }));
   stub({
     "GET /me": meRoute({ contact: ["read", "update"] }),
-    "GET /contacts/c-1": () =>
-      jsonResponse({ id: "c-1", version: 3, owner_id: owner, writable: true }),
-    "POST /records/contact/c-1/claim": () => {
-      owner = meFixture().user.id;
-      return jsonResponse({ id: "c-1", version: 4 });
-    },
+    "GET /contacts/c-1": () => jsonResponse({ id: "c-1", version: 3 }),
+    "POST /records/contact/c-1/claim": claimed,
     "PATCH /contacts/c-1": () =>
       jsonResponse(
         {
@@ -194,6 +188,7 @@ it("shows why a contact could not be handed on after it was taken", async () => 
   await user.click(await screen.findByRole("option", { name: "Rita Reader" }));
   expect(await screen.findByText(/Pick an active colleague/)).toBeVisible();
   expect(screen.queryByText(/has it now/)).toBeNull();
+  expect(claimed).not.toHaveBeenCalled();
 });
 
 it("offers nothing to a reader who may not change leads", async () => {

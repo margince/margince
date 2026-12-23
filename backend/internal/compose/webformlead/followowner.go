@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/modules/webforms"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -24,26 +25,23 @@ import (
 // that, a new owner is ordinary record keeping, often of many records at once.
 const newsFor = 14 * 24 * time.Hour
 
-// assignment is who changed a record's owner, and when. A nil by is the
-// product's own act, whose post Tell announces.
-type assignment struct {
-	by ids.UUID
-	at time.Time
-}
-
-// arrivedPost is the newest website post on a record. A nil form was deleted.
+// arrivedPost is one website post on a record. A nil form was deleted.
 type arrivedPost struct {
 	post websitePost
 	form *webforms.Form
 	sent *crmcontracts.WebFormSubmission
 	at   time.Time
+	// filed is when the database took the post, on the clock that also stamps
+	// a change of owner.
+	filed time.Time
 }
 
 // FollowOwner words every standing line about a website record for the owner it
 // has now. Whoever else was told reads who has it. A colleague given the record
-// by somebody else is told so. With no owner, the team's offer stands again. It
-// counts the lines it changed.
-func (a *Announcer) FollowOwner(ctx context.Context, target notices.Target, owner *ids.UUID, change assignment) (int64, error) {
+// by somebody else is told so, unless a merge brought us here, which gives
+// nobody anything. With no owner, the team's offer stands again. It counts the
+// lines it changed.
+func (a *Announcer) FollowOwner(ctx context.Context, target notices.Target, owner *ids.UUID, merged bool) (int64, error) {
 	arrived, err := a.newestPost(ctx, target)
 	if err != nil || arrived == nil {
 		return 0, err
@@ -52,62 +50,90 @@ func (a *Announcer) FollowOwner(ctx context.Context, target notices.Target, owne
 	if owner == nil {
 		return a.offerAgain(ctx, *arrived)
 	}
-	news := arrived.newsTo(*owner, change)
+	given, err := a.lastHandOver(ctx, target, *owner)
+	if err != nil {
+		return 0, err
+	}
+	news := arrived.newsTo(*owner, given)
 	var changed int64
 	err = a.db.Tx(ctx, func(tx pgx.Tx) error {
 		lines, err := notices.NewStore(a.db).WebsiteLeadLines(ctx, tx, target)
 		if err != nil {
 			return err
 		}
+		if arrived.post.assignedBy, err = a.giver(ctx, tx, news, given); err != nil {
+			return err
+		}
 		changed, err = a.settle(ctx, tx, *arrived, lines, news)
 		return err
 	})
-	if err != nil || !news {
+	if err != nil || !news || merged {
 		return changed, err
 	}
-	given := arrived.post
-	if err := a.db.Tx(ctx, func(tx pgx.Tx) (err error) {
-		given.assignedBy, err = a.named(ctx, tx, change.by)
-		return err
-	}); err != nil {
-		return changed, err
-	}
-	told, err := a.notify(ctx, given, *owner)
+	arrived.post.assignedAt = given.at
+	told, err := a.notify(ctx, arrived.post, *owner)
 	if told {
 		changed++
 	}
 	return changed, err
 }
 
-// newsTo says the owner was given the record by somebody else, while the post
-// is still fresh and its form announces its leads.
-func (p arrivedPost) newsTo(owner ids.UUID, change assignment) bool {
-	return !change.by.IsZero() && change.by != owner && change.at.Sub(p.at) < newsFor &&
+// giver names the colleague behind an assignment that is news.
+func (a *Announcer) giver(ctx context.Context, tx pgx.Tx, news bool, given handOver) (string, error) {
+	if !news {
+		return "", nil
+	}
+	return a.named(ctx, tx, given.by)
+}
+
+// newsTo says the owner was given the record by somebody else after the post,
+// while it is still fresh and its form announces its leads.
+func (p arrivedPost) newsTo(owner ids.UUID, given handOver) bool {
+	return !given.by.IsZero() && given.by != owner && !given.at.Before(p.filed) && given.at.Sub(p.at) < newsFor &&
 		p.form != nil && (p.form.NotifyOwner || p.form.ClaimTeam() != nil)
 }
 
 // settle tells everybody but the owner who has the record now. An owner who took
-// it reads the arrival again, in case their line named a colleague before. One
-// who was given it is about to be told, so their line waits for that.
-func (a *Announcer) settle(ctx context.Context, tx pgx.Tx, arrived arrivedPost, lines []notices.WebsiteLeadLine, news bool) (int64, error) {
-	holder, err := a.named(ctx, tx, *arrived.post.owner)
+// it reads the arrival again, in case their line named a colleague before. The
+// line about the post they were given is left for the notice of that. Each line
+// repeats only its own post, so a merge tells nobody of a visitor's other post.
+func (a *Announcer) settle(ctx context.Context, tx pgx.Tx, newest arrivedPost, lines []notices.WebsiteLeadLine, news bool) (int64, error) {
+	store := notices.NewStore(a.db)
+	holder, err := a.named(ctx, tx, *newest.post.owner)
 	if err != nil {
 		return 0, err
 	}
+	posts := map[ids.UUID]*arrivedPost{newest.post.source: &newest}
 	var changed int64
 	for _, line := range lines {
-		theirs := line.Recipient == *arrived.post.owner
-		if theirs && news {
+		source, _ := line.Post()
+		theirs := line.Recipient == *newest.post.owner
+		if theirs && news && source == newest.post.source {
 			continue
 		}
-		words, err := arrived.post.taken(line.Recipient, line.Key, holder, arrived.sent)
+		own, read := posts[source]
+		if !read {
+			if own, err = a.post(ctx, newest.post.target, source); err != nil {
+				return changed, err
+			}
+			posts[source] = own
+		}
+		if own == nil {
+			taken, err := store.RetractCopy(ctx, tx, line.ID)
+			if err != nil {
+				return changed, err
+			}
+			changed += taken
+			continue
+		}
+		words, err := own.post.taken(line.Recipient, line.Key, holder, own.sent)
 		if theirs {
-			words, err = arrived.post.arrival(line.Recipient, line.Key, arrived.sent, line.Announces(arrived.post.source))
+			words, err = own.post.arrival(line.Recipient, line.Key, own.sent)
 		}
 		if err != nil {
 			return changed, err
 		}
-		written, err := notices.NewStore(a.db).SettleTx(ctx, tx, words)
+		written, err := store.SettleTx(ctx, tx, words)
 		if err != nil {
 			return changed, err
 		}
@@ -147,11 +173,30 @@ func (a *Announcer) newestPost(ctx context.Context, target notices.Target) (*arr
 		Kind: new("note"), SourceSystem: new(provenance.WebFormSource),
 		EntityType: &target.Type, EntityID: &target.ID, Limit: new(1),
 	})
-	if err != nil || len(notes) == 0 || notes[0].WebForm == nil {
+	if err != nil || len(notes) == 0 {
 		return nil, err
 	}
-	note := notes[0]
-	out := &arrivedPost{post: websitePost{source: ids.UUID(note.Id), target: target}, sent: note.WebForm, at: note.OccurredAt}
+	return a.arrived(ctx, target, notes[0])
+}
+
+// post reads one accepted post; nil once it is gone.
+func (a *Announcer) post(ctx context.Context, target notices.Target, source ids.UUID) (*arrivedPost, error) {
+	note, err := activities.NewStore(a.db).GetActivity(ctx, ids.From[ids.ActivityKind](source), storekit.LiveOnly)
+	if recordGone(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return a.arrived(ctx, target, note)
+}
+
+// arrived reads the form behind an accepted post, and nil for any other note.
+func (a *Announcer) arrived(ctx context.Context, target notices.Target, note crmcontracts.Activity) (*arrivedPost, error) {
+	if note.WebForm == nil {
+		return nil, nil
+	}
+	out := &arrivedPost{post: websitePost{source: ids.UUID(note.Id), target: target}, sent: note.WebForm, at: note.OccurredAt, filed: note.CreatedAt}
 	if note.SourceId == nil {
 		return out, nil
 	}

@@ -114,16 +114,21 @@ export function noticeAction(
 }
 
 /**
- * The second choice on a website lead still waiting for its reader: hand it to
- * a colleague, on the record's page. A settled line asks for nothing.
+ * The second choice on a website lead: hand it to a colleague, on the record's
+ * page. The server says whether the reader still may. Having read the line does
+ * not, because nobody has the lead yet.
  */
 export function noticeAssignHref(
-  notice: Readonly<{ kind: string; target?: NoticeTarget; read_at?: string }>,
+  notice: Readonly<{
+    kind: string;
+    target?: NoticeTarget;
+    assignable?: boolean;
+  }>,
 ): string | undefined {
   const { target } = notice;
   if (
     noticeFamily(notice.kind) !== "websiteLead" ||
-    notice.read_at !== undefined ||
+    notice.assignable !== true ||
     (target?.type !== "lead" && target?.type !== "contact")
   ) {
     return undefined;
