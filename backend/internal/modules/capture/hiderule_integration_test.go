@@ -156,3 +156,51 @@ func TestAnUnchangedRetryAnswersItsRuleEvenWhenTheSeatIsFull(t *testing.T) {
 		t.Error("a new rule was accepted past the cap")
 	}
 }
+
+// A seat that hid a thread still gets a later reply hidden when a colleague's
+// mailbox stored that reply first, so the seat's first delivery of it inherits.
+func TestAFirstDeliveryOfAStoredReplyStillJoinsTheSeatsHiddenThread(t *testing.T) {
+	t.Parallel()
+	ctx, db := bootstrapInternalMailWorkspace(t)
+	owner, _ := setupCaptureDB(t)
+	first, second := ids.NewV7(), ids.NewV7()
+	emails := map[ids.UUID]string{first: first.String() + "@seat.test", second: second.String() + "@seat.test"}
+	for user, email := range emails {
+		if _, err := owner.Exec(ctx, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Seat')`, user, email); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := owner.Exec(ctx, `INSERT INTO capture_owner_identity (user_id, kind, value, created_by) VALUES ($1, 'address', $2, 'test')`, user, email); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sink := capture.NewSink(db)
+	capturedBy := func(sourceID string, user ids.UUID) {
+		t.Helper()
+		as := principal.WithActor(ctx, principal.Principal{
+			Type: principal.PrincipalConnector, ID: "connector:imap", UserID: user, OnBehalfOf: user,
+			Permissions: principal.Permissions{
+				RoleKeys: []string{"capture"},
+				Objects:  map[string]principal.ObjectGrant{"activity": {Create: true}, "contact": {Create: true}},
+				RowScope: principal.RowScopeAll,
+			},
+		})
+		rec := mailRecord(sourceID, "writer@thread.example", "writer@thread.example", emails[user])
+		rec.ThreadKey = "thread-first-delivery"
+		if _, err := sink.Upsert(as, rec); err != nil {
+			t.Fatalf("capturing %s: %v", sourceID, err)
+		}
+	}
+	capturedBy("thread-root", second)
+	if _, err := owner.Exec(ctx, `UPDATE activity SET hidden_at = now(), hidden_by = $1 WHERE source_id = 'thread-root'`, second); err != nil {
+		t.Fatal(err)
+	}
+	capturedBy("thread-reply", first)
+	capturedBy("thread-reply", second)
+	var at *string
+	if err := owner.QueryRow(ctx, `SELECT hidden_at::text FROM activity WHERE source_id = 'thread-reply'`).Scan(&at); err != nil {
+		t.Fatal(err)
+	}
+	if at == nil {
+		t.Error("a reply the seat first received after a colleague stored it came back visible")
+	}
+}

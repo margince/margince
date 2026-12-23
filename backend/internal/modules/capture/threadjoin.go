@@ -64,17 +64,66 @@ func (s *Sink) WithThreadJoin(j ThreadJoiner) *Sink {
 func (s *Sink) joinThread(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, created bool,
 ) error {
+	before, err := threadKeyOf(ctx, tx, id)
+	if err != nil {
+		return err
+	}
 	if err := s.joinThreadKeys(ctx, tx, id, rec, created); err != nil {
 		return err
 	}
-	// A replay is not a new arrival: a colleague may have restored the mail since.
-	if !created {
+	// A same-importer replay on an unchanged thread is not a new arrival: a
+	// colleague may have restored the mail since. Any other join may bring
+	// hidden state in, so it must still inherit it.
+	fresh := created
+	if !fresh {
+		if fresh, err = firstDeliveryOrMoved(ctx, tx, id, before); err != nil {
+			return err
+		}
+	}
+	if !fresh {
 		return nil
 	}
 	if err := inheritHiddenThread(ctx, tx, id); err != nil {
 		return err
 	}
+	if !created {
+		return nil
+	}
 	return applyHideRules(ctx, tx, id)
+}
+
+// threadKeyOf reads the thread key the message holds now, empty when it has none.
+func threadKeyOf(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (string, error) {
+	var key *string
+	if err := tx.QueryRow(ctx, `SELECT thread_key::text FROM activity WHERE id = $1`, id).Scan(&key); err != nil {
+		return "", err
+	}
+	if key == nil {
+		return "", nil
+	}
+	return *key, nil
+}
+
+// firstDeliveryOrMoved says whether an existing message is new to this
+// importer in this transaction, or joined another thread since before.
+func firstDeliveryOrMoved(ctx context.Context, tx pgx.Tx, id ids.ActivityID, before string) (bool, error) {
+	importer := actorUserID(ctx)
+	connection, shared := sharedMailboxOf(ctx)
+	if shared {
+		importer = connection
+	}
+	if importer == ids.Nil {
+		return false, nil
+	}
+	column := "user_id"
+	if shared {
+		column = "connection_id"
+	}
+	var fresh bool
+	err := tx.QueryRow(ctx, `SELECT coalesce((SELECT thread_key::text FROM activity WHERE id = $1), '') <> $3
+	    OR EXISTS (SELECT 1 FROM capture_import WHERE activity_id = $1 AND `+column+` = $2 AND imported_at = now())`,
+		id, importer, before).Scan(&fresh)
+	return fresh, err
 }
 
 // joinThreadKeys joins keys only when this seat claims every message under them.
