@@ -46,7 +46,7 @@ import { CUSTOM_SCREEN } from "./app/custom";
 import { ScreenErrorBoundary } from "./app/errorboundary";
 import { CREATE_ID, IMPORT_ID, opensReservedPage } from "./app/nav";
 import { UnsavedGuard } from "./components/unsaved";
-import { HomeRoute } from "./features/brief/home.sections";
+import { CardBoundary } from "./design-system/cardboundary";
 import { RESET_ROUTE } from "./features/sign-in/auth.route";
 import { CompleteLocale } from "./i18n";
 import { isContactTab } from "./lib/contacttab";
@@ -57,7 +57,12 @@ import {
 } from "./lib/corefeatures";
 import { paintsFromEssentialCopy } from "./lib/essentialscreens";
 import { EXTENSION_APP_SCREEN } from "./lib/extensionapps";
+import {
+  declaresHomeReplacement,
+  homeReplacement,
+} from "./lib/extensionhome";
 import { EXTENSION_SCREEN } from "./lib/extensionscreen";
+import { composedHomes } from "./lib/extensionscreens";
 import { traversalInFlight, traverseOr } from "./lib/historydepth";
 import { routeIdentity } from "./lib/routeidentity";
 import {
@@ -70,6 +75,7 @@ import {
   useLiveHash,
 } from "./lib/router";
 import { ScreenAddress, useReportShownAddress } from "./lib/screenaddress";
+import { useMe } from "./lib/session";
 import { parseParams } from "./lib/urlstate";
 
 type ScreenArgs = Readonly<{ id?: string; id2?: string; id3?: string }>;
@@ -80,9 +86,7 @@ type ScreenArgs = Readonly<{ id?: string; id2?: string; id3?: string }>;
 // fallback arm cannot tell an unwired screen from an unknown address.
 const SCREEN_VIEWS: Readonly<Record<Screen, (args: ScreenArgs) => ReactNode>> =
   {
-    home: () => (
-      <HomeRoute core={<BriefScreen />} pending={<ScreenPending />} />
-    ),
+    home: () => <HomeRoute />,
     // The tab rides the URL, so it survives a reload and can be linked to.
     // An unknown segment falls back to overview rather than rendering an
     // empty page: a mistyped link should land somewhere, not nowhere.
@@ -185,6 +189,28 @@ const SCREEN_VIEWS: Readonly<Record<Screen, (args: ScreenArgs) => ReactNode>> =
 
 // Through history, so the entries around the held one are kept. Never a replace
 // while a traversal is under way: that would rename the entry it lands on.
+// Home: the one a unit offers in the core's place, for a reader who may open
+// it, else the core's own. A refused reader, a unit that is off and an
+// installation with no replacement all get the core's Home.
+function HomeRoute() {
+  const me = useMe();
+  if (declaresHomeReplacement() && me.isPending) {
+    return <ScreenPending />;
+  }
+  const replacement = homeReplacement(me.data, composedHomes);
+  if (!replacement) {
+    return <BriefScreen />;
+  }
+  const UnitHome = replacement.Component;
+  return (
+    <div className="wrap" data-home-unit={replacement.unit}>
+      <CardBoundary>
+        <UnitHome />
+      </CardBoundary>
+    </div>
+  );
+}
+
 function returnTo(address: string, depth: number | undefined): void {
   const replace = () =>
     navigateReplacing(parseHash(address), parseParams(address));

@@ -7,10 +7,8 @@ import { PendingBody } from "../../design-system/atoms";
 import { CardBoundary } from "../../design-system/cardboundary";
 import { useT } from "../../i18n";
 import {
-  declaresHomeReplacement,
   type ExtensionHomeSection,
   homeLayout,
-  homeReplacement,
 } from "../../lib/extensionhome";
 import type { ExtensionHomeRegistry } from "../../lib/extensions";
 import { composedHomes } from "../../lib/extensionscreens";
@@ -66,32 +64,5 @@ export function HomeSections({
         ),
       )}
     </>
-  );
-}
-
-/**
- * Home: the one a unit offers in the core's place, for a reader who may open
- * it, else the core's own. A refused reader, a unit that is off and an
- * installation with no replacement all get the core's Home.
- */
-export function HomeRoute({
-  core,
-  pending,
-}: Readonly<{ core: ReactNode; pending: ReactNode }>) {
-  const me = useMe();
-  if (declaresHomeReplacement() && me.isPending) {
-    return pending;
-  }
-  const replacement = homeReplacement(me.data, composedHomes);
-  if (!replacement) {
-    return core;
-  }
-  const UnitHome = replacement.Component;
-  return (
-    <div className="wrap" data-home-unit={replacement.unit}>
-      <CardBoundary>
-        <UnitHome />
-      </CardBoundary>
-    </div>
   );
 }
