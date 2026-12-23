@@ -183,6 +183,17 @@ export type ExtensionAppRegistry = Readonly<
 >;
 
 /**
+ * The components a unit's frontend package exports for Home, by unit and then
+ * by export name: its added sections and its replacement of Home.
+ */
+export type ExtensionHomeRegistry = Readonly<
+  Record<
+    string,
+    Readonly<Record<string, ComponentType | undefined>> | undefined
+  >
+>;
+
+/**
  * The copy namespace a unit's translations live in: `crm-hello` is
  * `extCrmHello.`. Core cannot import the generator's rule, so this restates it,
  * and the test beside it holds the two together.

@@ -37,6 +37,9 @@ var ErrDisplayLimit = errors.New("system text: message exceeds display bounds")
 // LayoutConcat keeps adjoining source spans free of added separators.
 const LayoutConcat = "concat"
 
+// LayoutLines puts each adjoining sentence on a line of its own.
+const LayoutLines = "lines"
+
 // Origin distinguishes authored evidence from text the system may translate.
 type Origin string
 
@@ -417,7 +420,7 @@ func layoutSeparator(layout string) (string, error) {
 		separator = "\n\n"
 	case "sentences":
 		separator = ". "
-	case "lines":
+	case LayoutLines:
 		separator = "\n"
 	default:
 		return "", errors.New("system text: invalid sentence layout")
