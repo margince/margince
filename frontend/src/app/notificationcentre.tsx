@@ -2,7 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Bell } from "lucide-react";
-import { type ReactNode, type RefObject, Suspense, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  Suspense,
+  useRef,
+  useState,
+} from "react";
 import type { useNoticeRead } from "../components/taskactions.rowwrites";
 import { AppLink } from "../design-system/applink";
 import { Button, EmptyState, PendingBody } from "../design-system/atoms";
@@ -14,6 +20,7 @@ import {
 } from "../design-system/drawerbands";
 import { Eyebrow } from "../design-system/eyebrow";
 import { FilterPills } from "../design-system/filterpills";
+import { useFocusHandoff } from "../design-system/focushandoff";
 import { Heading } from "../design-system/heading";
 import { IconAction } from "../design-system/iconaction";
 import {
@@ -125,16 +132,7 @@ export function NotificationCentre({
   );
   // Offered only while something waits: with nothing unread it writes nothing.
   const foot =
-    unread > 0 ? (
-      <Button
-        className="notifbell-markall"
-        pending={settleAll.isPending}
-        onClick={() => settleAll.mutate()}
-      >
-        {/* No number: the server settles more than this panel shows. */}
-        {t("notifications.markAllRead")}
-      </Button>
-    ) : null;
+    unread > 0 ? <MarkAllRead settleAll={settleAll} heading={heading} /> : null;
   const sheet = frame === "sheet";
   const Head = sheet ? DrawerHead : "div";
   const Body = sheet ? DrawerBody : "div";
@@ -157,6 +155,29 @@ export function NotificationCentre({
       <Body className="notifbell-scroll">{body}</Body>
       {foot && <Foot className="notifbell-foot">{foot}</Foot>}
     </>
+  );
+}
+
+function MarkAllRead({
+  settleAll,
+  heading,
+}: Readonly<{
+  settleAll: ReturnType<typeof useMarkAllNoticesRead>;
+  heading: RefObject<HTMLHeadingElement | null>;
+}>) {
+  const t = useT();
+  const button = useRef<HTMLButtonElement>(null);
+  useFocusHandoff(button, () => heading.current);
+  return (
+    <Button
+      ref={button}
+      className="notifbell-markall"
+      pending={settleAll.isPending}
+      onClick={() => settleAll.mutate()}
+    >
+      {/* No number: the server settles more than this panel shows. */}
+      {t("notifications.markAllRead")}
+    </Button>
   );
 }
 
@@ -188,7 +209,6 @@ function CentreBody({
   ).data?.data;
   return (
     <>
-      {/* Not a toast: the toast root outlives this dismissible panel. */}
       <WriteRefused
         titleKey="notifications.markAllFailed"
         error={settleAll.isError ? settleAll.error : null}
@@ -305,7 +325,7 @@ function DayGroups({
 }
 
 // Under the unread set, more unread further back is paged in. Once all of it is
-// here, the list ends with a short line and the way into the rest.
+// here, the list ends with the way into the rest.
 function UnreadEnd({
   query,
   unread,
@@ -335,9 +355,12 @@ function UnreadEnd({
             })}
       </Button>
     ) : null;
+  if (unread > 0 && more === null) {
+    return null;
+  }
   return (
     <p className="notifbell-end t-sub">
-      <span>{t("notifications.upToDate")}</span>
+      {unread === 0 && <span>{t("notifications.upToDate")}</span>}
       {more}
     </p>
   );

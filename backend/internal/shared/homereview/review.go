@@ -5,6 +5,8 @@ package homereview
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"maps"
 	"slices"
 	"strings"
@@ -16,6 +18,7 @@ import (
 
 // Input binds a visible snapshot to the authority needed to read it again.
 type Input struct {
+	Dependencies map[string][]string `json:"-"`
 	// Titles are already in Summary. Keep the originals outside Fact so
 	// the fallback never changes the evidence digests of deals and leads.
 	TaskTitles            map[string]string `json:"-"`
@@ -30,13 +33,15 @@ type Input struct {
 	// to somebody its record does not name.
 	Members []string `json:"-"`
 	// MembersPartial says the roster was cut at its cap, so the check skips it.
-	MembersPartial bool `json:"-"`
-	Partial        bool
-	Prior          *Result
+	MembersPartial    bool `json:"-"`
+	Partial           bool
+	Prior             *Result
+	verifiedLeadReads bool
 }
 
 // Fact keeps each obligation separate even when several share a deal.
 type Fact struct {
+	HistoryOnly    bool     `json:"history_only,omitempty"`
 	WorkVersion    string   `json:"work_version,omitempty"`
 	ID             string   `json:"id"`
 	Kind           string   `json:"kind"`
@@ -80,6 +85,9 @@ func (f Fact) Names(record string) bool {
 
 // Decision links advice to a source without granting authority to act.
 type Decision struct {
+	Engagement  string `json:"lead_engagement,omitempty"`
+	Happened    string `json:"what_happened,omitempty"`
+	NextStep    string `json:"next_step,omitempty"`
 	Evidence    string `json:"evidence,omitempty"`
 	ID          string `json:"id"`
 	Action      string `json:"action"`
@@ -89,6 +97,24 @@ type Decision struct {
 	SuggestDeal bool   `json:"suggest_deal,omitempty"`
 }
 
+// MaxReadProofs leaves room for one inherited read and one new record.
+const MaxReadProofs = 2
+
+func (r Result) replayable() bool {
+	if r.UsedTools != (len(r.Reads) != 0) || len(r.Reads) > MaxReadProofs {
+		return false
+	}
+	for _, read := range r.Reads {
+		if read.Ref == "" || read.Kind == "" || len(read.Digest) != 2*sha256.Size {
+			return false
+		}
+		if _, err := hex.DecodeString(read.Digest); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
 // ReadProof binds an offered alias to the resolved request and response without retaining the record.
 type ReadProof struct {
 	Ref, Kind, Digest string
@@ -96,6 +122,7 @@ type ReadProof struct {
 
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
+	Inherited             bool                             `json:"inherited,omitempty"`
 	DealEvidence          map[string]string                `json:"deal_evidence,omitempty"`
 	WorkVersions          map[string]string                `json:"work_versions,omitempty"`
 	ActivitySources       map[string]bool                  `json:"activity_sources"`
@@ -133,6 +160,7 @@ func (out Result) SourcesKnown() bool {
 
 // Replay the original tool calls before new ones that may use their aliases.
 func (r *Review) bindSources(out *Result) {
+	out.Inherited = len(r.reused) > 0
 	out.ActivitySources = r.activitySources()
 	out.LeadSources = r.leadEvidence != nil
 	out.Reads, out.UsedTools = r.Reads, len(r.Reads) > 0
@@ -140,10 +168,7 @@ func (r *Review) bindSources(out *Result) {
 	if len(r.reused) == 0 || p == nil || (!p.UsedTools && len(p.Reads) == 0) {
 		return
 	}
-	out.UsedTools, out.Reads = true, nil
-	if !p.UsedTools || len(p.Reads) == 0 {
-		return
-	}
+	out.UsedTools = true
 	out.Reads = slices.Clone(p.Reads)
 	for _, read := range r.Reads {
 		if !slices.Contains(out.Reads, read) {
@@ -185,6 +210,14 @@ func untrackedProfile(reads []ReadProof) bool {
 		}
 	}
 	return false
+}
+
+// DatedCheck preserves a priority without repeating text drawn from other records.
+func (d Decision) DatedCheck(reason string) (Decision, bool) {
+	if !d.priority() {
+		return Decision{}, false
+	}
+	return Decision{ID: d.ID, Action: checkFirst, Why: reason}, true
 }
 
 func (d Decision) priority() bool { return d.Action == actNow || d.Action == checkFirst }

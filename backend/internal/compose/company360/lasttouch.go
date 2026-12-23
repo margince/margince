@@ -75,7 +75,17 @@ func LastTouchFor(
 	ctx context.Context, tx pgx.Tx, companyIDs []ids.CompanyID, now time.Time, opts AssembleOptions,
 ) (map[ids.CompanyID]LastTouch, error) {
 	out := make(map[ids.CompanyID]LastTouch, len(companyIDs))
-	query, args, err := lastTouchQuery(ctx, companyIDs, now, opts)
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+		return nil, err
+	}
+	var permitted []ids.UUID
+	if len(companyIDs) == 1 {
+		var err error
+		if permitted, err = activities.CompanyReadableActivities(ctx, tx, companyIDs[0]); err != nil {
+			return nil, err
+		}
+	}
+	query, args, err := lastTouchQuery(ctx, companyIDs, now, opts, permitted)
 	if err != nil {
 		return nil, err
 	}
@@ -95,12 +105,12 @@ func LastTouchFor(
 // A predicate that reads another column fails the lasttouch tests at once.
 const lastTouchActivityColumns = "id, archived_at, assignee_id, audience, bulk_mail_attested, calendar_method, call_outcome," +
 	" captured_by, counterparty_email, direction, forwarded_to_self, internal_mail_authorization, kind, meeting_status," +
-	" occurred_at, occurred_precision, origin, restricted_at, sender_is_machine, sent_by_colleague," +
+	" hidden_at, occurred_at, occurred_precision, origin, restricted_at, sender_is_machine, sent_by_colleague," +
 	" source_activity_id, source_system"
 
 // lastTouchQuery builds LastTouchFor's statement and its arguments, under the
-// caller's row scope.
-func lastTouchQuery(ctx context.Context, companyIDs []ids.CompanyID, now time.Time, opts AssembleOptions) (string, []any, error) {
+// caller's row scope. permitted is the set lastTouchGate describes.
+func lastTouchQuery(ctx context.Context, companyIDs []ids.CompanyID, now time.Time, opts AssembleOptions, permitted []ids.UUID) (string, []any, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return "", nil, err
 	}
@@ -114,14 +124,7 @@ func lastTouchQuery(ctx context.Context, companyIDs []ids.CompanyID, now time.Ti
 	if err != nil {
 		return "", nil, err
 	}
-	scope, err := auth.ActivityDiscoverClause(ctx, "a", arg)
-	if err != nil {
-		return "", nil, err
-	}
-	// These dates drive one reader's follow-up, so a message counts when this
-	// reader may open it, as on the contact page. One they may only discover
-	// moves no date.
-	readable, err := auth.ContentReadableActivitiesSQL(ctx, "SELECT r.activity_id FROM reach r", arg)
+	scope, readable, err := lastTouchGate(ctx, permitted, arg)
 	if err != nil {
 		return "", nil, err
 	}
@@ -179,6 +182,24 @@ func lastTouchQuery(ctx context.Context, companyIDs []ids.CompanyID, now time.Ti
 		occurredday.LatestPrecisionSQL("", "they_wrote"), occurredday.LatestPrecisionSQL("", "we_wrote"), readable, roster), args, nil
 }
 
+// lastTouchGate returns the discover test on the activity row and the query for
+// the reached activities the caller may read. A permitted set already passed
+// both gates, so it needs no test on the row. Nil keeps both gates in SQL.
+//
+// These dates drive one reader's follow-up, so a message counts when this
+// reader may open it, as on the contact page. One they may only discover
+// moves no date.
+func lastTouchGate(ctx context.Context, permitted []ids.UUID, arg func(any) int) (scope, readable string, err error) {
+	if permitted != nil {
+		return "", fmt.Sprintf("SELECT unnest($%d::uuid[]) AS id", arg(permitted)), nil
+	}
+	if scope, err = auth.ActivityDiscoverClause(ctx, "a", arg); err != nil {
+		return "", "", err
+	}
+	readable, err = auth.ContentReadableActivitiesSQL(ctx, "SELECT r.activity_id FROM reach r", arg)
+	return scope, readable, err
+}
+
 // scanLastTouches reads LastTouchFor's rows into out, one company each.
 func scanLastTouches(rows pgx.Rows, out map[ids.CompanyID]LastTouch) (map[ids.CompanyID]LastTouch, error) {
 	defer rows.Close()
@@ -230,3 +251,16 @@ func employeeSQL(predicate string) string {
 // activity is linked to them, or they are on it.
 const employeeReachedSQL = `(EXISTS (SELECT 1 FROM activity_link el WHERE el.activity_id = a.id AND el.contact_id = emp.contact_id)
 		    OR EXISTS (SELECT 1 FROM activity_participant ep WHERE ep.activity_id = a.id AND ep.contact_id = emp.contact_id))`
+
+// QueueLastTouches fills out when the caller closes the page batch.
+func QueueLastTouches(ctx context.Context, batch *pgx.Batch, want []ids.CompanyID, now time.Time, out map[ids.CompanyID]LastTouch) error {
+	query, args, err := lastTouchQuery(ctx, want, now, AssembleOptions{}, nil)
+	if err != nil {
+		return err
+	}
+	batch.Queue(query, args...).Query(func(rows pgx.Rows) error {
+		_, err := scanLastTouches(rows, out)
+		return err
+	})
+	return nil
+}

@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/api/ai-tasks.yaml backend/internal/modules/ai/router.go backend/internal/modules/ai/decideroute.go backend/internal/modules/ai/budget.go backend/internal/modules/ai/routeplan.go backend/internal/modules/ai/interactivelimits.go backend/internal/modules/ai/usage.go backend/internal/modules/ai/providerregistry.go backend/internal/compose/jobs_aibudget.go -->
+<!-- describes: backend/api/ai-tasks.yaml backend/internal/modules/ai/router.go backend/internal/modules/ai/decideroute.go backend/internal/modules/ai/budget.go backend/internal/modules/ai/routeplan.go backend/internal/modules/ai/siteoverride.go backend/internal/modules/ai/interactivelimits.go backend/internal/modules/ai/usage.go backend/internal/modules/ai/providerregistry.go backend/internal/compose/jobs_aibudget.go -->
 # The AI runtime: tasks, tiers, routing, and the one gate
 
 How every AI call in Margince is *named*, *routed*, *metered*, *traced*, and *certified*. This is the
@@ -525,6 +525,23 @@ The full steps: [how-to/certify-an-ai-model.md](../how-to/certify-an-ai-model.md
 [how-to/add-an-ai-task.md](../how-to/add-an-ai-task.md); writing the case that certifies one:
 [how-to/write-a-certification-case.md](../how-to/write-a-certification-case.md).
 
+## Overrides from a unit
+
+A unit may change the system text of one site of a core task, and add optional answer fields. It states this as
+data in its file `ai-task-overrides.yaml`.
+
+`gen-composition` checks each entry when it builds. The site must say `overridable: true`, the entry needs a
+reason, and only one unit may change a site. A task with `decision: true` may not mark a site that way. Its decision
+model is asked first, and no override reaches it.
+
+The boot registers the entries. The router applies one to a request that names the same task and site. It does so
+before the cache key and the provider call.
+
+The user message, the parser, the floors and the routing stay core's. A call to a changed site logs the unit, the
+content hash and the reason. If an entry cannot be applied, the call keeps the core request.
+
+How to write one: [override-a-core-ai-site.md](../how-to/override-a-core-ai-site.md).
+
 ## Reference
 
 | What | Where |
@@ -533,6 +550,7 @@ The full steps: [how-to/certify-an-ai-model.md](../how-to/certify-an-ai-model.md
 | Site census (which sites this build ships, and the case that certifies each) | `internal/compose/aitaskregistry.go` (`NewTaskCensus`) · `internal/compose/aitasks` |
 | The runtime binding (tier → provider and model, profile) | the `ai.routing` setting, seeded from `seeds.ai_routing`, changed under Settings → AI. Shape declared under `$defs.aiRouting` in `config/margince.schema.json` |
 | BYOK keys | one stored secret setting per provider (`ai.provider_keys_<provider>`), sealed in the key vault and set under Settings → AI → AI models → Providers. The usual environment values (`GEMINI_API_KEY`, `GEMINI_VERTEX_SA_JSON`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENAI_COMPATIBLE_API_KEY`, `TYPESAFE_API_KEY`, `JEV_COMPATIBLE_API_KEY`) win over the vault and lock the key; they are never sealed |
+| Site overrides | `internal/modules/ai/siteoverride.go` · `siteoverrideschema.go` |
 | The gate | `internal/modules/ai`: `ai.Router` / `ai.NewLocalRouter`; `--ai-fake` flag |
 | Decision lanes | `decisions:` and `premium_decisions:` in the routing setting · `Router.Decide` (`decideroute.go`) · certified rows in `decisioncert_gen.go` |
 | Certification shown per task | the AI admin screen reads each task's grade and each candidate's verdict from `taskgrades_gen.go` through `ai.CertificationFor`, the rule `make e2e-ai-report` prints. `make gen` writes the table from the committed records. A binding is never refused for its verdict |

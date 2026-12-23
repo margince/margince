@@ -6,13 +6,15 @@ import {
   type RefObject,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { Button, Checkbox } from "./atoms";
-import { coveredByDialog } from "./dialogfocus";
+import { coveredByDialog, panelsOpenedFrom } from "./dialogfocus";
+import { useFocusHandoff } from "./focushandoff";
 import { IconAction } from "./iconaction";
 import type { ListSelection } from "./listcolumn";
 import { SelectionBar } from "./selectionbar";
@@ -140,7 +142,8 @@ export function useSelectAll<Row>({
     setWalkFrom(null);
   }
 
-  useEffect(() => {
+  // Not a passive effect: a clear before it ran would get its ticks back.
+  useLayoutEffect(() => {
     if (!walking || failed || narrowed || !selection) {
       return;
     }
@@ -167,7 +170,10 @@ export function useSelectAll<Row>({
       shown: selection !== undefined && onPage.length > 0,
       checked: pageOn,
       mixed: !pageOn && onPage.some(isSelected),
-      toggle: () => selection?.onChange(onPage, !pageOn),
+      toggle: () => {
+        if (pageOn) setWalkFrom(null);
+        selection?.onChange(onPage, !pageOn);
+      },
     },
     complete,
     atLimit,
@@ -186,7 +192,12 @@ export function useSelectAll<Row>({
       askedAt.current = -1;
       setWalkFrom(rows.length);
     },
-    clear: () => selection?.onChange(held, false),
+    /** Ends the walk too, so a page that lands later ticks nothing. A page
+     * read at an offset is in view without being in `rows`. */
+    clear: () => {
+      setWalkFrom(null);
+      selection?.onChange([...held, ...onPage], false);
+    },
     limit,
   };
 }
@@ -254,7 +265,6 @@ export function SelectSlot({
 export function SelectAllControls({
   all,
 }: Readonly<{ all: SelectAll }>): ReactNode {
-  const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   return (
@@ -278,13 +288,30 @@ export function SelectAllControls({
               })}
         </span>
       )}
-      {!all.complete && !all.atLimit && (
-        <Button variant="ghost" pending={all.pending} onClick={all.run}>
-          {t("bulk.selectAll")}
-        </Button>
-      )}
+      {!all.complete && !all.atLimit && <SelectAllButton all={all} />}
     </span>
   );
+}
+
+function SelectAllButton({ all }: Readonly<{ all: SelectAll }>) {
+  const t = useT();
+  const button = useRef<HTMLButtonElement>(null);
+  useFocusHandoff(button, barInFocus, { preventScroll: true });
+  return (
+    <Button
+      ref={button}
+      variant="ghost"
+      pending={all.pending}
+      onClick={all.run}
+    >
+      {t("bulk.selectAll")}
+    </Button>
+  );
+}
+
+// Not the bar's first control: a held Enter would press it.
+function barInFocus(): HTMLElement | null {
+  return document.activeElement?.closest<HTMLElement>(".lt-bulkbar") ?? null;
 }
 
 /**
@@ -316,28 +343,30 @@ export function ListBulkBar<Row>({
   );
 }
 
-/** Escape clears while focus is inside the `within` region or nowhere, unless an
- * `openControl` match or a dialog over it takes the key first. */
+/** Escape clears while focus is in `within` or nowhere, and a drawer stays open.
+ * An `openControl` match, a panel from `within` or a dialog over it goes first. */
 export function useClearOnEscape(
   bar: RefObject<HTMLElement | null>,
   clear: () => void,
   within: string,
-  openControl: string,
+  openControl?: string,
 ) {
   const latest = useEffectEvent(clear);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const region = bar.current?.closest(within);
+      const region = bar.current?.closest<HTMLElement>(within);
       if (
         event.key !== "Escape" ||
         event.defaultPrevented ||
         !region ||
         !focusIsIn(region) ||
-        region.querySelector(openControl) ||
+        (openControl !== undefined && region.querySelector(openControl)) ||
+        panelsOpenedFrom(region).length > 0 ||
         coveredByDialog(region)
       ) {
         return;
       }
+      event.preventDefault();
       latest();
     };
     document.addEventListener("keydown", onKey);

@@ -217,7 +217,7 @@ const (
 // TaskContractHash is the sha256 of api/ai-tasks.yaml at generation
 // time: a build fingerprint the cert runner can compare against a
 // freshly hashed contract file to catch a stale generated table.
-const TaskContractHash = "5ca766a624469217a29f2ed3e22af333dc91a244fdcf12bff16a38b4c7ba2ad1"
+const TaskContractHash = "297e82da5589304312c04497b4b413bbfe4f51fc7636888ee5224d1a2d5d72a5"
 
 // AllTasks returns every contract task, sorted — the completeness
 // check a certification run walks to prove it covers every routed
@@ -454,11 +454,13 @@ func Status(t Task) string { return taskStatus[t] }
 // invokes the model, because an agent loop is a cumulative tool-fed
 // window and must not be described as a request factory. Thinking is the
 // level the router asks the site's requests to think at, empty for the
-// binding's own (sitethinking.go says who may override it).
+// binding's own (sitethinking.go says who may override it). Overridable lets an
+// extension change the site's system text (siteoverride.go).
 type Site struct {
-	Name     string
-	Kind     string
-	Thinking string
+	Name        string
+	Kind        string
+	Thinking    string
+	Overridable bool
 }
 
 const (
@@ -480,7 +482,7 @@ var taskSites = map[Task][]Site{
 	},
 	TaskCaptureClassify: {
 		{Name: "classify", Kind: "one_shot"},
-		{Name: "deal_topic", Kind: "one_shot"},
+		{Name: "deal_topic", Kind: "one_shot", Overridable: true},
 	},
 	TaskCaptureConfidentialityVerdict: {
 		{Name: "thread", Kind: "one_shot"},

@@ -134,14 +134,32 @@ func bookedMeetingWhere(ctx context.Context, after time.Time, arg func(any) int)
 	if err != nil {
 		return nil, err
 	}
-	where := []string{
+	where := bookedMeetingTerms(after, arg)
+	if scope != "" {
+		where = append(where, scope)
+	}
+	return where, nil
+}
+
+func bookedMeetingTerms(after time.Time, arg func(any) int) []string {
+	return []string{
 		"a.kind = 'meeting'",
 		activityLive,
 		"(a.meeting_status IS NULL OR a.meeting_status = 'booked')",
 		occurredday.AheadSQL("a", fmt.Sprintf("$%d", arg(after))),
 	}
-	if scope != "" {
-		where = append(where, scope)
+}
+
+// BookedMeetingFilter checks only meetings in the record's reach before a card picks one.
+func BookedMeetingFilter(ctx context.Context, tx pgx.Tx, after time.Time, reach string, args *[]any) (string, error) {
+	arg := func(v any) int { *args = append(*args, v); return len(*args) }
+	where := joinAnd(append(bookedMeetingTerms(after, arg), "("+reach+")"))
+	scope, err := auth.ActivityContentAmong(ctx, tx, "a", "SELECT a.id FROM activity a WHERE "+where, *args, arg)
+	if err != nil {
+		return "", err
 	}
-	return where, nil
+	if scope == "" {
+		return where, nil
+	}
+	return where + " AND (" + scope + ")", nil
 }

@@ -174,10 +174,11 @@ func classOf(kind string) (string, bool) {
 // DefaultDelivery is what the installation decides for a seat that never chose.
 //
 // An approval holds a colleague up until the reader answers. A guest's booking
-// puts a meeting in the reader's diary. So both leave the product, and
-// everything else waits on the screen the reader is already looking at.
+// puts a meeting in the reader's diary. A website lead is a customer waiting
+// for a first reply. So these leave the product, and everything else waits on
+// the screen the reader is already looking at.
 func DefaultDelivery(class string) string {
-	if class == ClassApprovalPending || class == ClassMeetingBooking {
+	if class == ClassApprovalPending || class == ClassMeetingBooking || class == ClassWebsiteLead {
 		return DeliveryEmail
 	}
 	return DeliveryInApp

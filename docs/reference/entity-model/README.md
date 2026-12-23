@@ -30,9 +30,9 @@ module to put a change in, read [modules.md](../modules.md).
 
 | | |
 |---|--:|
-| Tables | 374 |
-| Columns | 4597 |
-| Foreign keys | 662 |
+| Tables | 375 |
+| Columns | 4606 |
+| Foreign keys | 664 |
 | Owning areas | 40 |
 
 ## The 12 records everything else hangs off
@@ -41,8 +41,8 @@ Ranked by how many foreign keys point at them.
 
 | Record | Lives in | Columns | Foreign keys pointing at it |
 |---|---|--:|--:|
-| [`app_user`](identity.md#app_user) | [identity](identity.md) | 53 | 159 |
-| [`activity`](activities.md#activity) | [activities](activities.md) | 100 | 55 |
+| [`app_user`](identity.md#app_user) | [identity](identity.md) | 53 | 160 |
+| [`activity`](activities.md#activity) | [activities](activities.md) | 102 | 55 |
 | [`company`](contacts.md#company) | [contacts](contacts.md) | 46 | 51 |
 | [`contact`](contacts.md#contact) | [contacts](contacts.md) | 50 | 51 |
 | [`deal`](deals.md#deal) | [deals](deals.md) | 62 | 33 |
@@ -50,7 +50,7 @@ Ranked by how many foreign keys point at them.
 | [`project`](projects.md#project) | [projects](projects.md) | 24 | 14 |
 | [`language`](compose.md#language) | [compose](compose.md) | 3 | 10 |
 | [`legal_entity`](contacts.md#legal_entity) | [contacts](contacts.md) | 30 | 10 |
-| [`team`](identity.md#team) | [identity](identity.md) | 6 | 9 |
+| [`team`](identity.md#team) | [identity](identity.md) | 6 | 10 |
 | [`consent_purpose`](consent.md#consent_purpose) | [consent](consent.md) | 8 | 8 |
 | [`passport`](identity.md#passport) | [identity](identity.md) | 14 | 8 |
 
@@ -99,7 +99,7 @@ erDiagram
 |---|--:|
 | [activities](activities.md) | 34 |
 | [agents](agents.md) | 3 |
-| [ai](ai.md) | 12 |
+| [ai](ai.md) | 13 |
 | [aiactivity](aiactivity.md) | 1 |
 | [approvals](approvals.md) | 3 |
 | [assignments](assignments.md) | 2 |
@@ -142,7 +142,7 @@ erDiagram
 
 | Table | Area | Columns | Referenced by |
 |---|---|--:|--:|
-| [`activity`](activities.md#activity) | activities | 100 | 55 |
+| [`activity`](activities.md#activity) | activities | 102 | 55 |
 | [`activity_audience_member`](activities.md#activity_audience_member) | activities | 5 | 0 |
 | [`activity_calendar_method_backfill`](activities.md#activity_calendar_method_backfill) | activities | 5 | 0 |
 | [`activity_commitment_admission`](activities.md#activity_commitment_admission) | activities | 13 | 0 |
@@ -175,10 +175,11 @@ erDiagram
 | [`ai_call_payload`](ai.md#ai_call_payload) | ai | 5 | 0 |
 | [`ai_feedback`](ai.md#ai_feedback) | ai | 14 | 0 |
 | [`ai_model_rate`](ai.md#ai_model_rate) | ai | 16 | 0 |
+| [`ai_task_instruction`](ai.md#ai_task_instruction) | ai | 5 | 0 |
 | [`ai_task_run`](aiactivity.md#ai_task_run) | aiactivity | 24 | 0 |
 | [`ai_usage`](ai.md#ai_usage) | ai | 7 | 0 |
 | [`analytics_share`](compose.md#analytics_share) | compose | 14 | 0 |
-| [`app_user`](identity.md#app_user) | identity | 53 | 159 |
+| [`app_user`](identity.md#app_user) | identity | 53 | 160 |
 | [`approval`](approvals.md#approval) | approvals | 38 | 6 |
 | [`approval_autonomy_policy`](approvals.md#approval_autonomy_policy) | approvals | 10 | 0 |
 | [`approval_preference`](approvals.md#approval_preference) | approvals | 3 | 0 |
@@ -342,7 +343,7 @@ erDiagram
 | [`geocode_country_cache`](contacts.md#geocode_country_cache) | contacts | 4 | 0 |
 | [`graph_contact_edge`](search.md#graph_contact_edge) | search | 10 | 0 |
 | [`graph_interaction_edge`](search.md#graph_interaction_edge) | search | 18 | 0 |
-| [`home_day_version`](compose.md#home_day_version) | compose | 4 | 0 |
+| [`home_day_version`](compose.md#home_day_version) | compose | 5 | 0 |
 | [`home_day_version_everyone`](compose.md#home_day_version_everyone) | compose | 4 | 0 |
 | [`home_read_cache`](compose.md#home_read_cache) | compose | 9 | 0 |
 | [`home_read_fence`](compose.md#home_read_fence) | compose | 2 | 0 |
@@ -475,7 +476,7 @@ erDiagram
 | [`taggable`](collections.md#taggable) | collections | 8 | 0 |
 | [`task_explanation`](platform.md#task_explanation) | platform | 6 | 0 |
 | [`tax_rate`](deals.md#tax_rate) | deals | 7 | 0 |
-| [`team`](identity.md#team) | identity | 6 | 9 |
+| [`team`](identity.md#team) | identity | 6 | 10 |
 | [`team_membership`](identity.md#team_membership) | identity | 4 | 0 |
 | [`team_weekly_review`](compose.md#team_weekly_review) | compose | 30 | 4 |
 | [`team_weekly_review_coverage`](compose.md#team_weekly_review_coverage) | compose | 13 | 0 |
@@ -497,7 +498,7 @@ erDiagram
 | [`voice_profile`](ai.md#voice_profile) | ai | 16 | 5 |
 | [`voice_profile_delta`](ai.md#voice_profile_delta) | ai | 10 | 0 |
 | [`voice_profile_version`](ai.md#voice_profile_version) | ai | 24 | 5 |
-| [`web_form`](webforms.md#web_form) | webforms | 26 | 1 |
+| [`web_form`](webforms.md#web_form) | webforms | 27 | 1 |
 | [`web_form_last_post`](webforms.md#web_form_last_post) | webforms | 2 | 0 |
 | [`webhook_delivery`](webhooks.md#webhook_delivery) | webhooks | 19 | 0 |
 | [`webhook_subscription`](webhooks.md#webhook_subscription) | webhooks | 13 | 1 |

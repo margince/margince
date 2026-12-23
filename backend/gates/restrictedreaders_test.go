@@ -196,7 +196,8 @@ func boundToAnotherRecordType(statement string) bool {
 // is guarded by a call this gate could not otherwise see.
 var heldScopeMarkers = []string{
 	"ActivityAccessOf", "ActivityContentSubset", "ActivityDiscoverSubset", "suggestionVisibleOnce",
-	"HeldMessageSQL", "ActivityDiscoverClause", "ActivityContentClause", "ActivityMessageContentClause", "ActivityAvailableClause", "ActivityExternalEvidenceClause",
+	"HeldMessageSQL", "ActivityDiscoverClause", "ActivityContentAmong", "ActivityContentForIDs", "ContentReadableInSnapshot", "CountReadableActivities", "BookedMeetingFilter",
+	"ActivityContentClause", "ActivityReadableClause", "ActivityMessageContentClause", "ActivityAvailableClause", "ActivityExternalEvidenceClause",
 	"EnsureActivityVisible", "EnsureActivityVisibleLive",
 	"EnsureActivityContentVisible", "EnsureActivityContentVisibleLive",
 	"EnsureActivityWritable",

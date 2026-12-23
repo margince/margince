@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -128,6 +129,16 @@ func (s *Service) AssembleScoped(ctx context.Context, companyID ids.CompanyID, o
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
 		return crmcontracts.Company360{}, err
 	}
+	var out crmcontracts.Company360
+	err := database.WithReadAdmission(ctx, s.pool, func(ctx context.Context) error {
+		var err error
+		out, err = s.assembleAdmitted(ctx, companyID, opts)
+		return err
+	})
+	return out, err
+}
+
+func (s *Service) assembleAdmitted(ctx context.Context, companyID ids.CompanyID, opts AssembleOptions) (crmcontracts.Company360, error) {
 	now := s.now().UTC()
 	out := crmcontracts.Company360{AsOf: now, SectionsOmitted: []crmcontracts.Company360SectionsOmitted{}}
 	// The custom-field catalog is read above the transaction, not inside it:
@@ -144,6 +155,11 @@ func (s *Service) AssembleScoped(ctx context.Context, companyID ids.CompanyID, o
 	// One repeatable-read snapshot, so every section reads the same state.
 	err = database.WithSnapshot(ctx, s.pool, func(ctx context.Context) error {
 		return database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
+			ctx, release, err := snapshotreads.OpenChecked(ctx, tx)
+			if err != nil {
+				return err
+			}
+			defer release()
 			company, err := s.contacts.GetCompanyTx(ctx, tx, companyID, storekit.LiveOnly, active)
 			if err != nil {
 				return err
@@ -437,21 +453,6 @@ func (a *assembly) readNextSteps() error {
 	if hidden {
 		markAttentionWithheld(a.out)
 	}
-	return nil
-}
-
-// readNextMeeting gates on the same grant the timeline does: a meeting IS an
-// activity, and a caller who may not read the account's activities may not learn
-// one is booked by another route.
-func (a *assembly) readNextMeeting() error {
-	if err := auth.Require(a.ctx, "activity", principal.ActionRead); err != nil {
-		return err
-	}
-	meeting, err := nextMeetingSection(a.ctx, a.tx, a.companyID, a.now, a.opts)
-	if err != nil {
-		return err
-	}
-	a.out.NextMeeting = meeting
 	return nil
 }
 

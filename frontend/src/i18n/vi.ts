@@ -69,6 +69,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.chat_source_changed": "Nguồn cuộc trò chuyện đã thay đổi",
   "history.field.chat_source_deleted": "Nguồn cuộc trò chuyện đã bị xóa",
   "history.field.kind": "Loại",
+  "history.field.hidden": "Đã ẩn vì không liên quan",
   "history.field.thread_decision": "Quyết định về cuộc trò chuyện",
   "history.field.email_security": "Bảo mật email",
   "history.field.employee_range": "Khoảng số nhân viên",
@@ -80,6 +81,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.served_industry": "Ngành phục vụ",
   "systemJob.colleague_work": "Dọn việc của lead thử nghiệm",
   "systemJob.deal_requests": "Cập nhật lời nhắc khi đóng hoặc mở lại deal",
+  "systemJob.website_lead_claimed":
+    "Gỡ thông báo lead đã được nhận khỏi các thành viên còn lại",
   "systemJob.website_lead_owner": "Thông báo phụ trách lead từ trang web",
   "history.field.close_date_provisional": "Ngày chốt dự kiến tạm thời",
   "history.field.commercial_mode": "Mô hình thương mại",
@@ -526,6 +529,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Cần quyền chuyển hoạt động vào kho lưu trữ để chuyển các công việc đã xem xét vào kho lưu trữ.",
   "homeRepair.classificationPermission":
     "Cần quyền chỉnh sửa hoạt động để đổi kết quả tin nhắn.",
+  "homeRepair.reason.dealCorrectionsReady":
+    "Giao dịch có thay đổi mà lần xem xét có thể ghi.",
+  "homeRepair.reason.dealCurrent":
+    "Kết luận về giao dịch đã khớp với giao dịch.",
+  "homeRepair.reason.dealSwitchedOff":
+    "Chủ sở hữu đã tắt mọi thay đổi tự động cho giao dịch này.",
+  "homeRepair.reason.dealNoEvidence": "Giao dịch không có thư để đánh giá.",
+  "homeRepair.reason.dealOwnerOnly":
+    "Lần xem xét chỉ hiển thị thay đổi số tiền hoặc giai đoạn và để chủ sở hữu quyết định.",
   "homeRepair.reason.classificationNotAttempted":
     "Chưa có lần kiểm tra hoàn tất. Xem trước lại khi có thể phân loại.",
   "homeRepair.reclassify": "Phân loại lại",
@@ -612,6 +624,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeRepair.apply_one": "Áp dụng {count} thay đổi đã xem xét",
   "homeRepair.apply_other": "Áp dụng {count} thay đổi đã xem xét",
   "homeRepair.settlements": "Yêu cầu đã trả lời",
+  "homeRepair.correctDeal": "Sửa giao dịch",
   "homeRepair.revalidate": "Đánh giá lại yêu cầu",
   "homeRepair.revalidateSummary_one": "{count} yêu cầu được đánh giá lại.",
   "homeRepair.revalidateSummary_other": "{count} yêu cầu được đánh giá lại.",
@@ -3012,6 +3025,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.provider_claims_received": "Thông tin đã nhận từ nhà cung cấp",
   "history.field.reachability": "Liên lạc được",
   "history.field.readiness": "Sẵn sàng cho cuộc họp",
+  "history.field.capture_label": "Nhãn chú ý",
   "history.field.reply_verdict": "Kết quả thư trả lời",
   "history.field.reply_verdict_by": "Nguồn kết quả thư trả lời",
   "history.field.research_claims_accepted": "Thông tin tìm hiểu đã chấp nhận",
@@ -6371,7 +6385,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tags.shortlistInstead": "Thay vào đó, thêm vào danh sách chọn tay",
   "tags.manage": "Quản lý thẻ",
   "tags.createdNotApplied":
-    "Đã tạo {name} nhưng chưa thêm vào bản ghi này: {reason} Chọn thẻ trong danh sách để thêm lại.",
+    "Đã tạo {name} nhưng chưa thêm vào bản ghi: {reason} Chọn thẻ trong “Thêm thẻ” để thêm lại.",
   "tags.whoAdds":
     "Cần thêm thẻ? Quản trị viên hoặc thành viên Vận hành có thể thêm trong Cài đặt → Bản ghi và trường, phần Thẻ.",
   "tags.noMatch":
@@ -6541,7 +6555,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.filterStatusAll": "Tất cả trạng thái",
   "lead.filterScore": "Điểm",
   "lead.filterScoreAll": "Mọi điểm",
-  "lead.queueOrder": "xếp theo mức độ gấp",
+  "lead.queueOrder": "ưu tiên phản hồi và công việc",
   "lead.bulkReturn": "Trả về hàng chờ",
   "lead.reviewArchive": "Xem lại trước khi chuyển vào kho lưu trữ",
   "lead.confirmArchive": "Loại và chuyển vào kho lưu trữ",
@@ -6668,6 +6682,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.intent.vendor": "Chào bán",
   "lead.intent.recruitment": "Tuyển dụng",
   "lead.intent.spam": "Có thể là thư rác",
+  "lead.engagement.commercial": "Quan tâm đến sản phẩm",
+  "lead.engagement.networking": "Kết nối",
+  "lead.engagement.colleague": "Mối quan hệ của đồng nghiệp",
+  "lead.engagement.rejection": "Đã từ chối",
+  "lead.engagement.irrelevant": "Lịch sử không liên quan",
   "lead.intent.unclear": "Chưa rõ nhu cầu",
   "lead.intent.reviewDeal": "Xem xét tạo deal",
   "lead.intent.withdrawn":
@@ -6678,11 +6697,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.assessment.dormantWhy":
     "Lead đã nhập chưa có hoạt động hay việc cần làm nào.",
   "lead.assessment.prospect": "Lead chưa liên hệ",
-  "lead.assessment.prospectWhy": "Chưa có cuộc trao đổi nào đang diễn ra.",
+  "lead.assessment.prospectWhy":
+    "Chưa có cuộc trao đổi nào đang diễn ra. Hãy xem nguồn của lead trước khi giới thiệu.",
   "lead.assessment.review": "Cần xem lại",
-  "lead.assessment.reviewWhy": "Xem hoạt động gần nhất trước khi liên hệ.",
+  "lead.assessment.reviewWhy": "Chưa có đánh giá.",
   "lead.assessment.waiting": "Đang chờ trả lời",
-  "lead.assessment.waitingWhy": "Nhóm của bạn đã gửi tin nhắn gần nhất.",
+  "lead.assessment.waitingWhy":
+    "Nhóm của bạn đã gửi tin nhắn gần nhất. Hãy xem lại thỏa thuận trước khi liên hệ tiếp.",
   "lead.assessment.failed": "Gửi không thành công",
   "lead.assessment.failedWhy": "Kiểm tra địa chỉ email trước khi gửi lại.",
   "lead.assessment.automatic": "Trả lời tự động",
@@ -6702,7 +6723,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.overrideReason": "Lý do",
   "lead.shortfall.lead": "Dữ liệu tính điểm:",
   "lead.shortfall.engagementMoves":
-    "Thư trả lời hoặc cuộc họp làm tăng điểm nhiều nhất.",
+    "Trao đổi hoặc họp cho thấy có tương tác. Hãy ghi lại điều bên mua đã xác nhận.",
   "lead.shortfall.noSource": "Chưa ghi nhận nguồn.",
   "lead.shortfall.noOrigin": "Chưa ghi nhận nguồn gốc.",
   "lead.shortfall.originPenalised": "Nguồn gốc “{origin}” làm giảm điểm.",
@@ -6711,18 +6732,34 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.factor.high_intent_source": "Nguồn gốc có ý định cao",
   "lead.factor.low_intent_source": "Nguồn gốc có ý định thấp",
   "lead.shortfall.noTitle": "Chưa ghi nhận chức danh.",
-  "lead.shortfall.titleNotSenior":
-    "“{title}” không phải chức danh cấp cao mà mô hình nhận ra.",
   "lead.scoreReplyUnconfirmed":
     "Điểm đã lưu tính cả một phản hồi chưa được xác nhận.",
   "lead.scoreNotStoredYet":
     "Chưa lưu phần phân tích của điểm này. Lần cập nhật tới sẽ hiển thị.",
+  "lead.scoreUnavailable": "Không có chi tiết điểm",
+  "daily.leads.reconnect": "Nên liên hệ lại",
   "lead.scoreLoading": "Đang tải các yếu tố tính điểm…",
   "lead.scoreNoFactors": "Chưa có yếu tố nào được tính vào điểm này.",
   "lead.scoreSources": "{count} hoạt động",
   "lead.scoreSourcesHead": "Hoạt động phía sau yếu tố này",
   "lead.scoreSourceNoSubject": "Không có tiêu đề",
+  "lead.factor.department_lead_title": "Trưởng bộ phận",
+  "lead.factor.manager_title": "Quản lý",
   "lead.factor.decision_maker_title": "Chức danh có quyền quyết định",
+  "lead.signal.buyer_evidence": "Bằng chứng từ bên mua",
+  "lead.signal.ask.buyer_evidence": "Bên mua đã xác nhận điều gì?",
+  "lead.signal.buyer_evidence.interest":
+    "Quan tâm đến việc mua hàng khi trao đổi",
+  "lead.signal.buyer_evidence.need":
+    "Nhu cầu cụ thể phù hợp với sản phẩm hoặc dịch vụ",
+  "lead.signal.buyer_evidence.purchase":
+    "Ý định mua và bước tiếp theo đã thống nhất",
+  "lead.factor.inbound_message": "Tin nhắn đến",
+  "lead.factor.readiness_limit": "Điều chỉnh theo mức có bằng chứng",
+  "lead.buyerVerification":
+    "Chọn bằng chứng đã xác minh và mô tả điều bên mua xác nhận.",
+  "lead.scoreReadiness":
+    "Chỉ tính mốc cao nhất. Độ phù hợp điều chỉnh điểm trong từng mức. Từ 60 điểm cần bằng chứng đã xác minh từ bên mua.",
   "lead.factor.reply": "Lead đã trả lời",
   "lead.factor.meeting_held": "Đã họp",
   "lead.factor.meeting_booked": "Đã đặt cuộc họp",
@@ -8249,7 +8286,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "vcardImport.photoRefused.tooLarge":
     "Ảnh quá lớn để đọc. Hãy gửi ảnh nhỏ hơn.",
   "vcardImport.photoRefused.notReadable":
-    "Không thể đọc ảnh. Hãy thử chụp danh thiếp rõ nét hơn. Nếu không thể đọc ảnh nào, hãy liên hệ quản trị viên để thiết lập mô hình có thể đọc hình ảnh.",
+    "Không thể đọc ảnh. Hãy thử chụp danh thiếp rõ nét hơn.",
+  "vcardImport.photoRefused.formatNotCarried":
+    "Mô hình AI không thể đọc định dạng của ảnh này. Hãy lưu ảnh thành JPEG rồi tải ảnh đó lên.",
   "vcardImport.photoRefused.tooManyCards":
     "Ảnh có hơn {max} danh thiếp. Hãy chụp ít danh thiếp hơn mỗi lần.",
   "vcardImport.photoRefused.noCards":
@@ -9591,7 +9630,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tasks.origin.analytics_decision":
     "Ghi từ Tổng kết bán hàng: một quyết định có thành viên chịu trách nhiệm và ngày xem lại. Ghi kết quả trong Quyết định từ lần xem xét trước.",
   "tasks.origin.overnight_reconcile":
-    "Việc này được tạo từ một bước tiếp theo do lượt rà soát ban đêm đề xuất.",
+    "Việc này được tạo từ một việc tiếp theo do lượt xem lại ban đêm đề xuất.",
   "tasks.origin.commitment":
     "Việc này được tạo từ một cam kết đọc được trong một cuộc trao đổi.",
   "tasks.origin.email_request": "Việc này được tạo từ một yêu cầu trong email.",
@@ -10537,7 +10576,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Hiển thị với các thành viên khác trên hồ sơ bạn chỉnh sửa, danh sách chọn và nhật ký hoạt động.",
   "settings.greetingName": "Tên gọi",
   "settings.greetingNameHelp":
-    "Tên dùng để xưng hô với bạn trong các bản nháp và lời chào. Nếu để trống, hệ thống sẽ lấy từ đầu tiên của tên hiển thị.",
+    "Tên dùng để xưng hô với bạn trong các bản nháp và lời chào. Nếu để trống, tên gọi sẽ là tên của bạn, hoặc từ cuối cùng nếu tên hiển thị bắt đầu bằng họ tiếng Việt.",
   "settings.installApp": "Ứng dụng Margince",
   "settings.installAppHelp":
     "Thêm Margince vào thiết bị này thành ứng dụng có cửa sổ và biểu tượng riêng.",
@@ -12569,6 +12608,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.action.review": "Xem lại yêu cầu",
   "notifications.action.systemHealth": "Mở Tình trạng hệ thống",
   "notifications.markAllFailed": "Không thể đánh dấu các thông báo là đã đọc",
+  "notifications.markedRead_one": "Đã đánh dấu {count} thông báo là đã đọc",
+  "notifications.markedRead_other": "Đã đánh dấu {count} thông báo là đã đọc",
+  "notifications.undoMarkAllFailed": "Không thể hoàn tác.",
   "notifications.markReadFailed": "Không thể đánh dấu thông báo đó là đã đọc",
   "notifications.unread": "Chưa đọc",
   "notifications.empty":
@@ -13661,6 +13703,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "senders.browse": "Xem địa chỉ gửi gần đây",
   "heldThreads.title": "Thư chưa chia sẻ với nhóm",
   "heldThreads.sub": "Nhóm không xem được các cuộc trò chuyện này.",
+  "hiddenMail.title": "Thư đã ẩn",
+  "hiddenMail.sub": "Không hiện trong danh sách, tìm kiếm và mọi bước AI",
+  "hiddenMail.action": "Ẩn vì không liên quan",
+  "hiddenMail.hidden": "Đã ẩn chuỗi thư.",
+  "hiddenMail.restore": "Khôi phục",
+  "hiddenMail.restoreNamed": "Khôi phục {subject}",
+  "hiddenMail.restored": "Đã khôi phục chuỗi thư.",
+  "hiddenMail.notRestored": "Chưa khôi phục được chuỗi thư",
+  "hiddenMail.notHidden": "Chưa ẩn được chuỗi thư",
+  "hiddenMail.empty": "Không có thư đã ẩn.",
+  "hiddenMail.messages_one": "{count} thư",
+  "hiddenMail.messages_other": "{count} thư",
   "heldThreads.colThread": "Chuỗi thư",
   "heldThreads.colWhy": "Lý do",
   "heldThreads.colWhen": "Thời gian nhận",
@@ -16292,7 +16346,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "auto.template.assign_lead_owner.description":
     "Giao thành viên chịu trách nhiệm cho mỗi lead mới: trước hết theo quy tắc khớp, nếu không thì lần lượt trong nhóm, không vượt quá giới hạn.",
   "auto.template.stage_change_create_task.name":
-    "Thêm việc tiếp theo khi deal đến một giai đoạn",
+    "Thêm việc cần làm tiếp theo khi deal đến một giai đoạn",
   "auto.template.stage_change_create_task.description":
     "Thêm việc đã chọn khi deal vào một giai đoạn mở đã chọn. Mỗi lần vào giai đoạn có một việc.",
   "auto.template.list_membership_task.name":
@@ -18412,8 +18466,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiusage.mail.decisions": "Lượt gọi mô hình quyết định",
   "aiusage.mail.reviews": "Lượt gọi để kiểm tra lại",
   "aiusage.mail.cached": "Lượt dùng kết quả đã lưu",
+  "aiusage.mail.answered": "Quyết định không lỗi",
   "aiusage.mail.note":
-    "Một email có thể cần nhiều lượt gọi mô hình. Số lượt kiểm tra lại bao gồm cả những lần dùng kết quả đã lưu. Các số liệu này cho biết mức sử dụng, không phản ánh độ chính xác.",
+    "Một email có thể cần nhiều lượt gọi, kể cả kết quả đã lưu. Quyết định không lỗi là tỷ lệ lượt gọi quyết định không gặp lỗi, không phản ánh độ chính xác.",
   "aiusage.decisions.note":
     "Mỗi con số tính một yêu cầu, dù yêu cầu đó đến bao nhiêu mô hình. Đạt nghĩa là câu trả lời của mô hình quyết định được giữ nguyên; chuyển tiếp nghĩa là yêu cầu đã chuyển sang một mô hình ngôn ngữ.",
   "aiusage.decisions.empty": "Tháng này chưa có yêu cầu quyết định nào",
@@ -19371,6 +19426,37 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.chatConfirm": "Xác nhận bằng mã",
   "account.chatRemove": "Gỡ",
   "account.chatRemoved": "Đã gỡ tài khoản",
+  "aiInstructions.title": "Hướng dẫn của bạn cho quyết định về thư",
+  "aiInstructions.help":
+    "Thêm lời của bạn lên trên quyết định thư tiêu chuẩn. Chúng chỉ áp dụng cho hộp thư của bạn. Chúng không bao giờ đổi định dạng trả lời, quy tắc an toàn hay ai được đọc thư.",
+  "aiInstructions.textLabel": "Hướng dẫn của bạn",
+  "aiInstructions.textHint":
+    "Tối đa 600 ký tự. Các loại thư bên dưới vẫn áp dụng khi để trống.",
+  "aiInstructions.businessLegend": "Tính các loại thư này là công việc",
+  "aiInstructions.notBusinessLegend":
+    "Tính các loại thư này không phải công việc",
+  "aiInstructions.configuration": "Cấu hình đang dùng: {configuration}",
+  "aiInstructions.changed": "Thay đổi lần cuối {when}",
+  "aiInstructions.neverChanged": "Chưa thay đổi",
+  "aiInstructions.save": "Lưu",
+  "aiInstructions.clear": "Xóa hướng dẫn của tôi",
+  "aiInstructions.saved": "Đã lưu hướng dẫn",
+  "aiInstructions.cleared": "Đã xóa hướng dẫn",
+  "aiInstructions.failed": "Không thể lưu hướng dẫn của bạn",
+  "aiInstructions.kind.business": "Công việc",
+  "aiInstructions.kind.schedule": "Lịch hẹn",
+  "aiInstructions.kind.delivered": "Giao hàng",
+  "aiInstructions.kind.assignment": "Phân công",
+  "aiInstructions.kind.legal": "Pháp lý",
+  "aiInstructions.kind.finance": "Tài chính",
+  "aiInstructions.kind.personnel": "Nhân sự",
+  "aiInstructions.kind.personal": "Cá nhân",
+  "aiInstructions.kind.security": "Bảo mật",
+  "aiInstructions.kind.notification": "Thông báo",
+  "aiInstructions.kind.marketing": "Tiếp thị",
+  "aiInstructions.kind.cold": "Chào hàng lạnh",
+  "aiInstructions.kind.social": "Mạng xã hội",
+  "aiInstructions.kind.other": "Khác",
   "account.chatFailed": "Không thành công. Hãy thử lại.",
   "account.pictureWrongType":
     "Không thể tải ảnh lên. Hãy dùng tệp PNG, JPEG hoặc WebP.",
@@ -19845,14 +19931,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureReading.wall.help":
     "Thời gian tối đa một lần đọc chạy trước khi giữ lại những gì đã tìm được, từ 30 đến 600 giây.",
   "captureReading.wall.refusal": "Nhập số giây là số nguyên từ 30 đến 600.",
-  "captureReview.passCap.label": "Số chuỗi email tạm giữ được rà soát mỗi lượt",
+  "captureReview.passCap.label": "Số chuỗi email tạm giữ được xem lại mỗi lượt",
   "captureReview.passCap.help":
-    "Số chuỗi email tạm giữ được rà soát bảo mật mỗi lượt (từ 1 đến 200), phần còn lại chờ lượt sau. Tăng mức này khi email mới bị ẩn với đồng nghiệp lâu hơn lịch chạy (do Tình trạng hệ thống thiết lập). Mặc định: 40.",
+    "Số chuỗi email tạm giữ được xem lại về quyền riêng tư mỗi lượt (từ 1 đến 200), phần còn lại chờ lượt sau. Tăng mức này khi email mới bị ẩn với đồng nghiệp lâu hơn lịch chạy (do Tình trạng hệ thống thiết lập). Mặc định: 40.",
   "captureReview.passCap.refusal":
     "Nhập số chuỗi thư là số nguyên từ 1 đến 200.",
   "captureReview.verdictCap.label": "Số bên gửi được xét mỗi lượt",
   "captureReview.verdictCap.help":
-    "Số người gửi chưa rõ mà một lượt rà soát gửi cho mô hình, từ 1 đến 1000; phần còn lại chờ lượt sau. Hãy tăng khi người gửi mới chưa được xét lâu hơn lịch chạy. Mặc định 200.",
+    "Số người gửi chưa rõ mà một lượt xem lại gửi cho mô hình, từ 1 đến 1000; phần còn lại chờ lượt sau. Hãy tăng khi người gửi mới chưa được xét lâu hơn lịch chạy. Mặc định 200.",
   "captureReview.verdictCap.refusal":
     "Nhập số bên gửi là số nguyên từ 1 đến 1000.",
   "captureReview.classifyCap.label": "Số email được gắn nhãn mỗi lượt",
@@ -20364,7 +20450,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thông báo cho người phụ trách mỗi lượt gửi mới",
   "notifications.class.website_lead.label": "Lead mới từ trang web",
   "notifications.class.website_lead.help":
-    "Lượt gửi biểu mẫu trên trang web cho lead hoặc liên hệ do bạn phụ trách.",
+    "Lượt gửi biểu mẫu trên trang web cho lead hoặc liên hệ do bạn phụ trách, hoặc nhóm của bạn có thể nhận.",
   "notifications.class.customer_chat.label":
     "Cuộc trò chuyện của khách giao cho bạn",
   "notifications.class.customer_chat.help":
@@ -20536,6 +20622,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webForms.handlingBusy": "Biểu mẫu đang được xử lý. Thử lại.",
   "webForms.field.ownerHint":
     "Mỗi lead mới từ biểu mẫu này được giao cho thành viên này. Để trống thì bất kỳ ai trong nhóm cũng có thể nhận.",
+  "webForms.field.claimTeam": "{team}, ai nhận trước",
+  "webForms.field.claimTeamKept": "Nhóm đã lưu (không có trong danh sách)",
+  "webForms.field.claimTeamHint":
+    "Mọi thành viên được phép nhận lead trong nhóm này đều được báo về mỗi lead mới. Ai nhận trước sẽ phụ trách lead đó.",
+  "webForms.row.claimTeam": "ai nhận trước",
   "webForms.field.ownerNone": "Chưa giao",
   "webForms.field.ownerGone": "{name} (đã nghỉ, lead mới sẽ chưa được giao)",
   "webForms.field.ownerKept": "Thành viên đã lưu (không có trong danh sách)",
@@ -22737,6 +22828,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.skew":
     "Tin nh\u1eafn \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi, x\u00f3a ho\u1eb7c \u0111\u1ed5i gi\u1edd. T\u1ea3i l\u1ea1i danh s\u00e1ch.",
   "sched.writeFailed": "Không thể lưu thay đổi",
+  "sched.writeUnconfirmed": "Không thể xác nhận thay đổi",
+  "sched.writeUnconfirmedHow":
+    "Tìm tin nhắn trong danh sách và kiểm tra giờ gửi trước khi thử lại.",
   "sched.reload": "Tải lại",
   "sched.view": "Hiển thị",
   "sched.view.upcoming": "S\u1eafp g\u1eedi",
@@ -22766,6 +22860,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.week.last": "Tuần trước",
   "sched.week.of": "Tuần từ {date}",
   "sched.moved": "Đã đổi tin nhắn sang {when}",
+  "sched.moveNotMoved": "Không thể đổi giờ tin nhắn. Thử lại.",
+  "sched.moveNotConfirmed":
+    "Không thể xác nhận giờ mới. Kiểm tra giờ hiển thị ở đây trước khi thử lại.",
   "sched.undo": "Hoàn tác",
   "sched.moveFor": "Đổi giờ gửi: {subject}",
   "sched.bulkMoveFor_one": "Đổi giờ gửi {count} tin nhắn",
@@ -22776,6 +22873,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.bulkMoved_other": "Đã đổi {count} tin nhắn sang {when}",
   "sched.bulkNotMoved_one": "Không thể đổi giờ {count} tin nhắn",
   "sched.bulkNotMoved_other": "Không thể đổi giờ {count} tin nhắn",
+  "sched.bulkNotConfirmed_one": "Không thể xác nhận {count} tin nhắn",
+  "sched.bulkNotConfirmed_other": "Không thể xác nhận {count} tin nhắn",
   "sched.bulkMovedBack_one": "Đã đổi lại giờ cũ cho {count} tin nhắn",
   "sched.bulkMovedBack_other": "Đã đổi lại giờ cũ cho {count} tin nhắn",
   "sched.bulkNotMovedBack_one": "Không thể đổi lại giờ cũ cho {count} tin nhắn",
@@ -24492,7 +24591,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.card.askedQuote": "“{text}”",
   "lead.signal.notAsked": "Chưa hỏi",
   "lead.signal.setBy": "Người nhập:",
-  "lead.scoreHalves": "điểm hoạt động giảm một nửa sau mỗi 14 ngày",
   "lead.dims.fit": "Mức phù hợp",
   "lead.dims.engagement": "Mức tương tác",
   "lead.dims.notRead": "Chưa đọc được",
@@ -25523,6 +25621,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "record.reach.label": "Liên hệ",
   "record.details.editSection": "Sửa mục {section}",
   "record.verb.email": "Gửi email",
+  "record.head.details": "Tất cả thông tin",
   "record.details.title": "Thông tin chi tiết",
   "record.details.more": "Thông tin khác",
   "record.details.team": "Người liên quan",
@@ -25640,6 +25739,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.focus.driver.meetingInDays_one": "Cuộc họp sau {count} ngày nữa",
   "deal.focus.driver.meetingInDays_other": "Cuộc họp sau {count} ngày nữa",
   "deal.focus.driver.nextStepOpen": "Đã thống nhất bước tiếp theo",
+  "lead.claim.title": "Chưa có ai phụ trách lead này",
+  "lead.claim.action": "Nhận lead",
+  "lead.claim.taken": "Một đồng nghiệp đã nhận lead này trước",
+  "lead.claim.refused": "Chưa nhận được lead",
+  "contact.claim.title": "Chưa có ai phụ trách liên hệ này",
+  "contact.claim.action": "Nhận liên hệ",
+  "contact.claim.taken": "Một đồng nghiệp đã nhận liên hệ này trước",
+  "contact.claim.refused": "Chưa nhận được liên hệ",
+  "record.claim.sub": "Nhận để trả lời và xử lý.",
+  "record.claim.takenBy": "{name} hiện đang phụ trách.",
   "lead.focus.noTouch": "Chưa liên hệ lần đầu",
   "lead.focus.addedToday": "Thêm hôm nay",
   "lead.focus.addedDaysAgo_one": "Thêm {count} ngày trước",
@@ -26410,8 +26519,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "progress.work.lead": "Tên lead",
   "progress.work.deal": "Tên deal",
   "progress.work.status": "Trạng thái",
-  "progress.work.nextTask": "Việc tiếp theo",
-  "progress.work.noNextTask": "Chưa có việc tiếp theo",
+  "progress.work.nextTask": "Việc cần làm tiếp theo",
+  "progress.work.noNextTask": "Chưa có việc cần làm tiếp theo",
   "progress.work.owner": "Phụ trách",
   "progress.work.amount": "Số tiền dự kiến",
   "progress.work.noAmount": "Chưa có số tiền",
@@ -26729,6 +26838,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.customerGroup": "Nhắn tin với khách hàng",
   "messenger.customerGroupAnswer":
     "Các tài khoản khách nhắn đến. Tin nhắn xuất hiện như cuộc trò chuyện với khách.",
+  "messenger.expandAll": "Mở rộng tất cả",
+  "messenger.collapseAll": "Thu gọn tất cả",
+  "messenger.rowShow": "Xem chi tiết của {name}",
+  "messenger.rowHide": "Ẩn chi tiết của {name}",
   "messenger.serviceLabel": "Dịch vụ",
   "messenger.serviceLabelHelp":
     "Khi chọn Slack, bạn sẽ trả lời thêm một câu hỏi.",
@@ -26955,13 +27068,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.amount.masked": "Số tiền bị ẩn",
   "home.row.new": "Mới",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.open_one": "{count} lead đang mở trên Trang chủ",
+  "home.leads.open_other": "{count} lead đang mở trên Trang chủ",
   "home.leads.dormant_one": "{count} lead không hoạt động",
   "home.leads.dormant_other": "{count} lead không hoạt động",
   "home.leads.title": "Lead",
-  "home.leads.later_one": "{count} lead nữa, gần nhất đến hạn {when}",
-  "home.leads.later_other": "{count} lead nữa, gần nhất đến hạn {when}",
-  "home.leads.laterUndated_one": "{count} lead nữa, chưa có hạn",
-  "home.leads.laterUndated_other": "{count} lead nữa, chưa có hạn",
+  "home.leads.later_one": "{count} lead, gần nhất đến hạn {when}",
+  "home.leads.later_other": "{count} lead, gần nhất đến hạn {when}",
+  "home.leads.laterUndated_one": "{count} lead, chưa có hạn",
+  "home.leads.laterUndated_other": "{count} lead, chưa có hạn",
   "home.lead.left": "còn {span}",
   "home.lead.overdue": "quá hạn {span}",
   "home.lead.unassigned": "Chưa phân công",
@@ -27403,6 +27518,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.refresh.grant": "Mở Xem quyền truy cập trong phần Tài khoản ở Cài đặt.",
   "home.refresh.failed":
     "Chưa thể xác nhận yêu cầu. Hãy kiểm tra Trang chủ sau vài phút.",
+  "home.meta.retry": "Đang chờ AI đánh giá · Lượt tiếp theo từ {time}",
   "home.meta.prepared": "Chuẩn bị lúc {time}",
   "daily.priority.undelivered": "Một email về {name} chưa được chuyển đến.",
   "daily.deals.emptyNote":
@@ -27458,14 +27574,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.leads.missingCount_other": "Chưa chấm điểm: {count}",
   "daily.leads.outsideCount_one": "Ngoài bán hàng: {count}",
   "daily.leads.outsideCount_other": "Ngoài bán hàng: {count}",
-  "daily.leads.revisit": "Nên xem lại",
+  "daily.leads.meeting": "Sắp có cuộc họp. Hãy xem chương trình trước khi gặp.",
+  "daily.leads.task": "Lead này có một việc đang mở.",
+  "daily.leads.inquiry":
+    "Yêu cầu gần đây. Đọc cuộc trao đổi để biết thêm chi tiết.",
+  "daily.leads.revisit": "Từng thể hiện nhu cầu mua hàng",
   "daily.leads.lastActivity": "Hoạt động gần nhất năm {year}",
-  "daily.leads.dormantCheck": "Không hoạt động · Kiểm tra thông tin liên hệ",
   "daily.leads.shared": "Email chung · {date}",
   "daily.leads.recipient":
     "Email này được gửi đến lead. Chưa ghi nhận phản hồi nào sau đó.",
-  "daily.leads.unassessed": "Chưa chấm điểm",
-  "daily.leads.score": "Điểm lead",
   "daily.leads.seeAll": "Xem mọi lead",
   "daily.other.today": "Xem danh sách hôm nay",
   "daily.other.title": "Công việc khác",

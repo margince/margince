@@ -4,7 +4,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +16,7 @@ import {
   meRoute,
   type RouteMap,
   StoryProviders,
+  storyQueryClient,
 } from "../../testing/story-utils";
 import type { WorklistItem } from "./worklist.queries";
 import { TagSuggestionDecision } from "./worklist.tagsuggestion";
@@ -56,7 +57,7 @@ const suggestion = {
   ],
 };
 
-function mount(routes: RouteMap = {}) {
+function mount(routes: RouteMap = {}, client = storyQueryClient()) {
   const posted: string[] = [];
   installFetchStub({
     "GET /me": meRoute({ company: ["update"], contact: ["update"] } as never),
@@ -82,7 +83,7 @@ function mount(routes: RouteMap = {}) {
     ...routes,
   });
   render(
-    <StoryProviders>
+    <StoryProviders client={client}>
       <ToastProvider>
         <TagSuggestionDecision item={row} />
         <ToastRegion />
@@ -117,6 +118,45 @@ describe("a tag suggestion on the Worklist", () => {
       await screen.findByRole("button", { name: "Tag Demo GmbH" }),
     ).toBeInTheDocument();
     expect(posted).toEqual(["accept"]);
+  });
+
+  it("reads the suggestion again when the company it tagged is no longer the employer", async () => {
+    const user = userEvent.setup();
+    let answer: (response: Response) => void = () => {};
+    let employer = { company_id: COMPANY, company_name: "Demo GmbH" };
+    let reads = 0;
+    const client = storyQueryClient();
+    mount(
+      {
+        [`GET /tag-suggestions/${SUGGESTION}`]: () => {
+          reads += 1;
+          return jsonResponse(suggestion);
+        },
+        [`GET /contacts/${CONTACT}`]: () =>
+          jsonResponse({ id: CONTACT, full_name: "Anna Weber", employer }),
+        "POST /tags/t-1/apply": () =>
+          new Promise<Response>((resolve) => {
+            answer = resolve;
+          }),
+      },
+      client,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: en["tagSuggestion.accept"] }),
+    );
+    const offer = await screen.findByRole("button", { name: "Tag Demo GmbH" });
+    await user.click(offer);
+    employer = { company_id: "c-2", company_name: "Nordwind GmbH" };
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(offer).not.toBeInTheDocument());
+    const before = reads;
+
+    answer(new Response(null, { status: 204 }));
+
+    expect(
+      await screen.findByText("Product X added to Demo GmbH"),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(reads).toBeGreaterThan(before));
   });
 
   it("records a dismissal and applies nothing", async () => {

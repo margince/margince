@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { withoutTitles } from "./nametitle";
+
 /** The two fields that can name a colleague in a greeting. Structural, so `/me`
  *  and any other read of a seat can pass its user. */
 type GreetableSeat = Readonly<{
@@ -86,8 +88,8 @@ const familyName = (word: string | undefined) =>
 /**
  * The name a greeting to a colleague uses: the greeting name they chose, else
  * the given name of their display name, else null.
- * The given name is the last word after a Vietnamese family name, else the
- * first word.
+ * Leading titles are left out. The given name is then the last word after a
+ * Vietnamese family name, else the first word.
  *
  * The same rule as `draftfloor.GreetingName` on the server, so the brief's
  * "Good morning" and a drafted message greet a colleague by the same name.
@@ -97,11 +99,12 @@ export function greetingNameOf(seat: GreetableSeat | undefined): string | null {
   if (chosen && !chosen.includes("@")) {
     return chosen;
   }
-  const words =
+  const words = withoutTitles(
     seat?.display_name
       ?.trim()
       .split(/\s+/)
-      .filter((word) => word && !word.includes("@")) ?? [];
+      .filter((word) => word && !word.includes("@")) ?? [],
+  );
   // A name that also ends with a family name is in Western order already.
   const familyFirst =
     words.length > 1 && familyName(words[0]) && !familyName(words.at(-1));

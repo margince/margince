@@ -41,7 +41,7 @@ func TestADayEntryKeepsItsDateWhenTheInstallationZoneMoves(t *testing.T) {
 			e := integration.Setup(t)
 			setInstallationZone(t, e, move.from)
 			rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
-			contact := seedLinkedContact(t, e, "fair@day-zone.example")
+			contact := integration.SeedLinkedContact(t, e, "fair@day-zone.example")
 			named := time.Date(2026, 3, 10, 9, 0, 0, 0, time.UTC)
 			subject := "Trade fair"
 			meeting, _, err := e.Activities.LogActivity(rep, activities.LogActivityInput{

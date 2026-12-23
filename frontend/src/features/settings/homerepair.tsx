@@ -33,8 +33,14 @@ const actionLabels: Record<Task["action"], MessageKey> = {
   human_review: "homeRepair.keepReview",
   leave_current: "homeRepair.keepCurrent",
   revalidate_settlement: "homeRepair.revalidate",
+  apply_deal_corrections: "homeRepair.correctDeal",
 };
 export const HOME_REPAIR_REASON_LABELS: Record<string, MessageKey> = {
+  deal_corrections_ready: "homeRepair.reason.dealCorrectionsReady",
+  deal_verdict_current: "homeRepair.reason.dealCurrent",
+  deal_switched_off: "homeRepair.reason.dealSwitchedOff",
+  deal_no_evidence: "homeRepair.reason.dealNoEvidence",
+  deal_money_or_stage_left_to_owner: "homeRepair.reason.dealOwnerOnly",
   classification_not_attempted: "homeRepair.reason.classificationNotAttempted",
   classification_declined: "homeRepair.reason.classificationDeclined",
   classification_uncertain: "homeRepair.reason.classificationUncertain",
@@ -269,7 +275,9 @@ export function HomeRepairControls({
     suggestion: mayRetireSuggestions,
     verdict: mayReclassify,
     reply: mayReclassify,
+    label: mayReclassify,
     settlement: mayReclassify,
+    deal: mayReclassify,
   }[source];
   const changeCount = review
     ? [
@@ -418,7 +426,13 @@ function verdictLabel(verdict: string) {
 function permissionLabel(source: string, normalizing = false): MessageKey {
   if (source === "task" && normalizing)
     return "homeRepair.taskCorrectionPermission";
-  if (source === "verdict" || source === "reply" || source === "settlement")
+  if (
+    source === "verdict" ||
+    source === "reply" ||
+    source === "label" ||
+    source === "settlement" ||
+    source === "deal"
+  )
     return "homeRepair.classificationPermission";
   if (source === "task") return "homeRepair.taskPermission";
   return "homeRepair.suggestionPermission";

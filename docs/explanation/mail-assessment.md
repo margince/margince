@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
+<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/ownerguidance.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
 # How Margince assesses email for one reader
 
 A salary negotiation can deserve a reply and still belong to its participants. An invitation
@@ -13,6 +13,23 @@ quoted lines and marked signatures. It replaces links with a marker. For a long 
 keeps the opening and looks for a request, a promise or a question within the same space.
 A gap separates passages that were apart in the email. A reminder can quote only a continuous
 passage. Neither a gap nor a link marker can appear in that quote.
+
+## Shared labels and private attention
+
+A first-time sender check decides whether to create records. A thread review decides who can
+read the mail. The shared classifier labels messages the workspace can read, including chat.
+The private assessment asks what one reader needs. A salary negotiation may require a reply
+while staying private. A private verdict can neither open a thread nor create a contact.
+
+The hourly worker tries shared labels first because the label is part of the private evidence
+revision. A failed shared pass still lets the private queue run while the worker has time. The
+job reports errors from both passes. Disabling the shared worker stops both.
+
+A provider can file its own invitation in Sent. Capture records a digest only for a recognized
+calendar copy. Both passes check it against the subject and complete body. On an original
+outbound calendar email eligible for shared labels, an exact match earns the meeting label
+without a model call. The private pass can recognize the notice without sharing a reader's
+decision. Edits, forwards and partial bodies do not qualify.
 
 ## Follow one message
 
@@ -43,6 +60,9 @@ passage. Neither a gap nor a link marker can appear in that quote.
    Capture saves files before it links the original. A first link to the same source
    keeps the proof when both rows were created in the same transaction. Removing or
    changing that link invalidates the proof. Existing rows gain no new proof.
+   A colleague may import the message first. When the sender’s own mailbox later
+   confirms the Sent copy, capture keeps the original proof only if the complete
+   text and every attachment match. A shared address alone cannot prove who sent it.
    Subsequent mail can withdraw a suggestion and cannot explain an earlier choice.
 3. A machine message that matches a complete file share template becomes automation
    without a model call. The waiting list checks the body again on read. Add “Can you
@@ -63,12 +83,19 @@ passage. Neither a gap nor a link marker can appear in that quote.
    is trustworthy or the request is still open at the service. Existing work, settlement,
    later unread workspace mail in the thread or a reader correction takes precedence.
    A matching subject in another thread cannot prove completion. A suggestion creates
-   no task and grants no access.
+   no task and grants no access. An intact, authenticated Gemini notes message to one proven
+   reader counts as meeting notes when its subject names a meeting. The model then reads the
+   notes in their own language and judges whether the meeting was work. Without a model the
+   notes stay unresolved. The generated next steps cannot assign a task. The text stays
+   available for meeting and privacy review. A reader's correction still wins.
    Quoted history cannot create a promise. A direct request from a human sender needs an
    exact authored clause and supporting evidence. The same text in a copy or a conditional offer
    cannot produce a reminder. A forward needs a separate note above the original header.
    An excerpt or unread file can support a positive work decision. Neither can dismiss the
-   message or establish a task. A provider-filed calendar copy needs a matching body digest
+   message or establish a task. A verified direct request can stand on its own when
+   only images remain unread. The complete message must make sense without them.
+   A reference to an image in the subject or body keeps the request open for review.
+   A provider-filed calendar copy needs a matching body digest
    and an unannotated event. For a booking, the management link must match in the invitation
    and the calendar file. Text storage masks the guest token. Calendar review unfolds lines
    before masking them. An extra request in the schedule, guest list or reminder prevents
@@ -111,6 +138,27 @@ If the second model is unsure or agrees on work below its confidence floor, the 
 with an unresolved action. A conflicting category does not get this fallback.
 Missing usage on an otherwise successful call prevents the queue from marking the import
 complete. The reservation stays charged.
+
+## Layers above the core decision
+
+The core prompt owns the answer format, the labels and the safety rules. A reader can add
+their own instructions on top, saved under Settings → Account through
+`GET` and `PUT /me/ai-task-instructions/{task}`. Only a human session may write them, and
+only `mail_assessment` takes them. The layers are core, then a workspace override once one
+exists, then the reader's own. A later layer can add or narrow and never removes a rule.
+
+The worker loads the mailbox owner's layers and places them in the model input as a
+`ReaderGuidance` field, next to the mail and marked as data. The fixed prompt text only
+says where that field may be used: the work question reads it, the other questions are told
+to ignore it, and the privacy stage never sees it. So the text cannot widen who may read a
+mail or force an action. Two readers with different instructions get different work labels
+for the same mail. Unchanged readers send the same bytes as before.
+
+`configuration` in the API answer is the fingerprint of the layers: `core` with nothing added,
+otherwise a hash of the text and kinds. A reviewed re-run reads it with
+`InstructionStore.Fingerprint`, names it in its preview and folds it into its review version,
+so a change of instructions invalidates an older review. Each change is audited with the
+fingerprints before and after, never the text.
 
 ## Control the pass
 
@@ -155,6 +203,8 @@ contains a masked excerpt of the current message and at most 640 characters of t
 history quoted below it, so the first decision can already see earlier mail. A longer review
 sees all the quoted history the evidence keeps. Earlier records and task text stay local. Both model calls declare the
 activity for the processing restriction check. The router records usage without the payload.
+Each queue attempt has its own correlation ID. It links the calls to the worker result and,
+when a prediction is saved, to the audit entry through the outbox event. A retry gets a new ID.
 
 The [mail route](../../backend/internal/modules/ai/mailbinding.go) asks the model on the
 Premium decision tier, or the tier set for `mail_assessment` under **AI tasks**. It writes
@@ -179,9 +229,24 @@ A blocked reviewer or a reduced budget stops the worker before the first paid ca
 If Gemini omits the model name on a decision, the [router](../../backend/internal/modules/ai/maildispatch.go)
 uses the configured model and still rejects a different name.
 
+For work and privacy, wording can choose which question the model gets. It never gives the answer. A pattern knows
+a few phrases in a few languages, and “Payroll software recommendations?” matches the same
+word as a payslip. A cue for sensitive wording therefore protects the message until the model
+answers, and the worker asks the privacy question if no earlier answer reported private
+content. An explicit confidentiality mark in the subject keeps its protection. A disputed
+direction does too. A notice that looks like work goes to review, and an undecided review
+leaves it unresolved.
+
 The [selection rules](../../backend/internal/compose/maileval/route.go)
 check work, sensitivity and possible obligations separately. The worker can ask for a
 specific passage before requesting a full review. A missing answer or missing usage cannot support a decision. A disputed direction cannot support an assignment.
+A proposed meeting time change can need a response from each recipient.
+A reviewer can flag that choice for attention. The group question alone cannot
+establish a personal assignment. A request inside a shared file notice needs its
+own evidence. A payroll reply on a mailing list goes to the model like any other reply.
+An invitation to a project can change access without creating an obligation. The reviewer
+checks for a separate request. It also checks whether a sender who postponed work has
+committed to doing it later.
 No result grants access or writes a task. The budget for a recorded sample does not
 limit spending on future mail. Compare costs on the same messages at the same rates.
 Keep the other tasks and their models fixed. Add every paid `mail_assessment`
@@ -197,7 +262,7 @@ A missing binding, budget deferral or processing restriction before the first ca
 returns that slot. Once a call may have gone out, another claim on the same revision
 cannot pay for it again. A failed pass can therefore leave mail without a prediction.
 A new evidence revision can be assessed again. A payload that fails the safety check
-stays unresolved. File names contribute topic cues locally and stay out of prompts.
+stays unresolved. If only the privacy question fails that check, the message counts as private. File names contribute topic cues locally and stay out of prompts.
 
 The [queue](../../backend/internal/modules/capture/mailqueue.go) reads up to 64 imports from each end
 of the due index and picks up to 32. The oldest eligible import goes first. Within that page
@@ -206,7 +271,7 @@ the label is part of the evidence digest. A local decision and its checkpoint
 commit together. Rescheduling the import rolls both back. Only a model review
 takes a five-minute lease. The worker releases its connection before inference.
 It pauses when pool use reaches four fifths.
-Temporary failures wait five minutes to a day. Archived and restricted mail waits for
+Temporary failures wait five minutes to a day. Archived, restricted and hidden mail waits for
 restoration. Incomplete bodies and unseparated forwards wait for a message edit. Other missing evidence keeps a timed retry. A refusal before dispatch
 returns the reservation even if a thread refresh has replaced the lease.
 Deleting an import
@@ -298,7 +363,7 @@ From `backend/`, run `go run ./internal/compose/mailevalcmd rank < votes.json`.
 The [ranking input](../../backend/internal/compose/maileval/rank.go) holds category votes
 and flags. Keep message text, keys and reference labels out of it. Omit any stage
 that did not answer. Use `abstain` for an unanswered question in a recorded vote.
-A missing reader check rules out model votes. Local signals can still protect the message.
+A missing reader check rules out model votes. Local cues still protect the message.
 
 An action candidate means the owner may owe work. Check the clause and the actor
 against the original message and later events before counting a verified assignment.
@@ -341,7 +406,8 @@ The `check` vote carries a `Check` record. Use the lower score from the personal
 business sensitivity questions for `Check.Protection`. Either kind of sensitivity warrants
 a positive protection vote. Context alone must abstain on action. A topic vote can raise
 protection on a disputed work classification. A privacy vote answers only sensitivity.
-Neither vote assigns work.
+Neither vote assigns work. With `SelectiveReview`, supply a privacy vote for a message with a cue for sensitive
+wording that no other vote called private.
 
 For a possible action, include the action score in `Check.Action`. A passage selection
 question supplies `Check.Absent` only when the answer says no passage exists.

@@ -15,7 +15,6 @@ import { en } from "../../i18n/en";
 import { company, jsonResponse } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
 import { meFixture } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { CompanyScreen } from "./companies";
 
 // The account header's `archivedReasonId` wiring specifically: split out of
@@ -39,9 +38,7 @@ function render(ui: ReactNode) {
   });
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <RecordShell>{ui}</RecordShell>
-      </LocaleProvider>
+      <LocaleProvider initial="en">{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
 }

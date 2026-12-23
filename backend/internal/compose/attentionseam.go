@@ -20,13 +20,18 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/briefs"
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/completedchanges"
+	"github.com/margince/margince/backend/internal/compose/correspondence"
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/magic"
 	"github.com/margince/margince/backend/internal/compose/managermove"
+	"github.com/margince/margince/backend/internal/compose/quietrelationships"
+	"github.com/margince/margince/backend/internal/compose/rowfacts"
 	"github.com/margince/margince/backend/internal/compose/suggestionlanes"
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
+	"github.com/margince/margince/backend/internal/compose/workmeetings"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/aiactivity"
@@ -217,11 +222,11 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		},
 		nil, // Assigned promises are tasks; taskless claims name no personal owner.
 		atRisk,
-		attentionDecay{pool: pool, store: leadStore, now: now, caps: caps},
-		attentionMeetings{store: activities.NewStore(db)},
+		quietrelationships.New(pool, leadStore, now),
+		workmeetings.Meetings{Store: activities.NewStore(db)},
 		attentionFailedEffects{svc: svc},
 		attentionDSRs{store: consent.NewStore(db)},
-		attentionCaptureHealth{registry: captureHealthRegistry(db)},
+		attentionCaptureHealth{registry: capturehealth.Registry(db)},
 		attentionAIWork{store: aiactivity.NewStore(db)},
 		comms.NewStore(db, time.Now, activities.NewStore(db)),
 		attentionAutomations{store: automation.NewAutomationStore(db)},
@@ -235,8 +240,8 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 	).WithWaiting(waiting).
 		WithWaitingBacklog(waiting).
 		WithRiskBacklog(atRisk).WithApprovalBacklog(attentionApprovals{svc: svc}).
-		WithAwaiting(attentionAwaiting{
-			store: activities.NewStore(db).WithOwnDomains(
+		WithAwaiting(correspondence.FollowUps{
+			Activities: activities.NewStore(db).WithOwnDomains(
 				ownDomainReader{store: capture.NewOwnDomainStore(db)}),
 		}).
 		WithPins(attentionPins{pool: pool, store: activities.NewStore(db)}).
@@ -255,7 +260,7 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		WithUndelivered(attentionUndelivered{store: comms.NewStore(db, time.Now, activities.NewStore(db))}).
 		WithMachineSender(capture.IsMachineAddress).WithPromiseAudience(newAttentionPromiseAudience(pool, activities.NewStore(db))).
 		WithMeetingHorizon(attentionMeetingHorizon{
-			registry: captureHealthRegistry(db), store: activities.NewStore(db),
+			registry: capturehealth.Registry(db), store: activities.NewStore(db),
 		}).
 		WithDomainQuestions(attentionDomainQuestions{store: leadStore}).
 		WithRecipientSuggestions(attentionRecipientSuggestions(pool, cfg...)).
@@ -263,10 +268,8 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		WithDealSuggestions(dealSuggestions).WithDealSuggestionBacklog(dealSuggestions).
 		WithTagSuggestions(tagSuggestions).WithTagSuggestionBacklog(tagSuggestions).
 		WithDealFacts(attentionDealFacts{store: deals.NewStore(db, DealsInstallation())}).
-		WithContactTouch(attentionContactTouch{pool: pool}).
-		WithCompanyTouch(attentionCompanyTouch{pool: pool, now: now}).
+		WithRowBatch(rowfacts.Reader(pool, now)).
 		WithContactEmployers(leadStore).
-		WithMeetingOrganizers(activities.NewStore(db)).WithMeetingRooms(activities.NewStore(db)).
 		// Cached cards keep queue reads from starting model work.
 		WithDealMoves(attentionDealMoves{cards: newDealMovesStatusService(pool, now)}).
 		WithDealStandings(attentionDealStandings{cards: newDealStatusService(pool, now)}).
@@ -385,11 +388,11 @@ func (a attentionDomainQuestions) OwnsDomainQuestion(ctx context.Context, domain
 	return a.store.OwnsDomainQuestion(ctx, domain)
 }
 
-func newAttentionWaiting(db *database.DB) attentionWaiting {
-	return attentionWaiting{
-		store: activities.NewStore(db).WithOwnDomains(
+func newAttentionWaiting(db *database.DB) correspondence.Waiting {
+	return correspondence.Waiting{
+		Activities: activities.NewStore(db).WithOwnDomains(
 			ownDomainReader{store: capture.NewOwnDomainStore(db)}),
-		deals:    deals.NewStore(db, DealsInstallation()),
-		contacts: newContactsStore(db),
+		Deals:    deals.NewStore(db, DealsInstallation()),
+		Contacts: newContactsStore(db),
 	}
 }

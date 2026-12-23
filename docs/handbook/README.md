@@ -151,6 +151,7 @@ Records, deals and mail in Margince, by page:
   Margince closes a deal as lost when its customer stops answering, and how to
   undo it.
 - [Your email signature](email-signatures.md): plain text, personal HTML and the company template.
+- [Your own mail notes](your-mail-instructions.md): add your own notes to how Margince decides what mail is work for you.
 - [Writing and sending mail](sending-mail.md): the composer, replying to one
   message in a thread, filing a send under a project, and drafting in your
   voice. The purpose picker and the consent check. What a send refuses and what
@@ -161,6 +162,7 @@ Records, deals and mail in Margince, by page:
 - [When a mail cannot be read](when-a-mail-cannot-be-read.md): what the email
   says when its text could not be read in full, and what Margince then leaves
   alone.
+- [Hiding mail that is not relevant](hiding-mail-that-is-not-relevant.md): hide and restore a thread without deleting it
 - [The held mail of a colleague who left](mail-of-a-colleague-who-left.md): who stands in for it after a handover, what stays
   closed, and when the access ends.
 - [Who can see an email](who-can-see-an-email.md): record visibility against a

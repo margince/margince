@@ -188,6 +188,8 @@
      "Captured company",
     "capture_full_name":
      "Captured name",
+    "capture_label":
+     "Attention label",
     "capture_question":
      "Capture question",
     "capture_target":
@@ -538,6 +540,8 @@
      "Guests removed by the calendar",
     "handling_automation_id":
      "Handling plan",
+    "hidden":
+     "Hidden as not relevant",
     "host_user_id":
      "Meeting host",
     "hosting_provider":
@@ -3533,6 +3537,26 @@
     "capture_full_name/lifecycle/unknown":
      "Unknown",
     "capture_full_name/boolean/true":
+     "Yes",
+    "capture_label/lifecycle/customer":
+     "Customer",
+    "capture_label/lifecycle/disqualified":
+     "Disqualified",
+    "capture_label/lifecycle/former_customer":
+     "Former customer",
+    "capture_label/lifecycle/live":
+     "Live",
+    "capture_label/lifecycle/onboarding":
+     "Onboarding",
+    "capture_label/lifecycle/opportunity":
+     "Opportunity",
+    "capture_label/lifecycle/prospect":
+     "Prospect",
+    "capture_label/lifecycle/target":
+     "Target",
+    "capture_label/lifecycle/unknown":
+     "Unknown",
+    "capture_label/boolean/true":
      "Yes",
     "capture_question/lifecycle/customer":
      "Customer",
@@ -7147,6 +7171,26 @@
     "handling_automation_id/lifecycle/unknown":
      "Unknown",
     "handling_automation_id/boolean/true":
+     "Yes",
+    "hidden/lifecycle/customer":
+     "Customer",
+    "hidden/lifecycle/disqualified":
+     "Disqualified",
+    "hidden/lifecycle/former_customer":
+     "Former customer",
+    "hidden/lifecycle/live":
+     "Live",
+    "hidden/lifecycle/onboarding":
+     "Onboarding",
+    "hidden/lifecycle/opportunity":
+     "Opportunity",
+    "hidden/lifecycle/prospect":
+     "Prospect",
+    "hidden/lifecycle/target":
+     "Target",
+    "hidden/lifecycle/unknown":
+     "Unknown",
+    "hidden/boolean/true":
      "Yes",
     "host_user_id/lifecycle/customer":
      "Customer",
@@ -11636,6 +11680,8 @@
      "Matched company",
     "merge_profile_field/text/capability":
      "Capability",
+    "merge_profile_field/text/capture_label":
+     "Attention label",
     "merge_profile_field/text/capture_question":
      "Capture question",
     "merge_profile_field/text/captured_by":
@@ -11818,6 +11864,8 @@
      "Guests removed by the calendar",
     "merge_profile_field/text/handling_automation_id":
      "Handling plan",
+    "merge_profile_field/text/hidden":
+     "Hidden as not relevant",
     "merge_profile_field/text/history":
      "History",
     "merge_profile_field/text/host_user_id":
@@ -12336,6 +12384,8 @@
      "Matched company",
     "merge_profile_field/lifecycle/capability":
      "Capability",
+    "merge_profile_field/lifecycle/capture_label":
+     "Attention label",
     "merge_profile_field/lifecycle/capture_question":
      "Capture question",
     "merge_profile_field/lifecycle/captured_by":
@@ -12518,6 +12568,8 @@
      "Guests removed by the calendar",
     "merge_profile_field/lifecycle/handling_automation_id":
      "Handling plan",
+    "merge_profile_field/lifecycle/hidden":
+     "Hidden as not relevant",
     "merge_profile_field/lifecycle/history":
      "History",
     "merge_profile_field/lifecycle/host_user_id":
@@ -21172,6 +21224,12 @@
      "Not set",
     "capture_full_name/execution":
      "Set when applied",
+    "capture_label/boolean":
+     "No",
+    "capture_label/empty":
+     "Not set",
+    "capture_label/execution":
+     "Set when applied",
     "capture_question/boolean":
      "No",
     "capture_question/empty":
@@ -22221,6 +22279,12 @@
     "handling_automation_id/empty":
      "Not set",
     "handling_automation_id/execution":
+     "Set when applied",
+    "hidden/boolean":
+     "No",
+    "hidden/empty":
+     "Not set",
+    "hidden/execution":
      "Set when applied",
     "host_user_id/boolean":
      "No",
@@ -25886,6 +25950,8 @@
      "Erfasstes Unternehmen",
     "capture_full_name":
      "Erfasster Name",
+    "capture_label":
+     "Aufmerksamkeitslabel",
     "capture_question":
      "Erfassungsfrage",
     "capture_target":
@@ -26236,6 +26302,8 @@
      "Gäste vom Kalender entfernt",
     "handling_automation_id":
      "Bearbeitungsplan",
+    "hidden":
+     "Als nicht relevant ausgeblendet",
     "host_user_id":
      "Besprechungsleitung",
     "hosting_provider":
@@ -29231,6 +29299,26 @@
     "capture_full_name/lifecycle/unknown":
      "Unbekannt",
     "capture_full_name/boolean/true":
+     "Ja",
+    "capture_label/lifecycle/customer":
+     "Kunde",
+    "capture_label/lifecycle/disqualified":
+     "Disqualifiziert",
+    "capture_label/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "capture_label/lifecycle/live":
+     "Live",
+    "capture_label/lifecycle/onboarding":
+     "Onboarding",
+    "capture_label/lifecycle/opportunity":
+     "Chance",
+    "capture_label/lifecycle/prospect":
+     "Interessent",
+    "capture_label/lifecycle/target":
+     "Zielunternehmen",
+    "capture_label/lifecycle/unknown":
+     "Unbekannt",
+    "capture_label/boolean/true":
      "Ja",
     "capture_question/lifecycle/customer":
      "Kunde",
@@ -32845,6 +32933,26 @@
     "handling_automation_id/lifecycle/unknown":
      "Unbekannt",
     "handling_automation_id/boolean/true":
+     "Ja",
+    "hidden/lifecycle/customer":
+     "Kunde",
+    "hidden/lifecycle/disqualified":
+     "Disqualifiziert",
+    "hidden/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "hidden/lifecycle/live":
+     "Live",
+    "hidden/lifecycle/onboarding":
+     "Onboarding",
+    "hidden/lifecycle/opportunity":
+     "Chance",
+    "hidden/lifecycle/prospect":
+     "Interessent",
+    "hidden/lifecycle/target":
+     "Zielunternehmen",
+    "hidden/lifecycle/unknown":
+     "Unbekannt",
+    "hidden/boolean/true":
      "Ja",
     "host_user_id/lifecycle/customer":
      "Kunde",
@@ -37338,6 +37446,8 @@
      "Zugeordnetes Unternehmen",
     "merge_profile_field/text/capability":
      "Fähigkeit",
+    "merge_profile_field/text/capture_label":
+     "Aufmerksamkeitslabel",
     "merge_profile_field/text/capture_question":
      "Erfassungsfrage",
     "merge_profile_field/text/captured_by":
@@ -37520,6 +37630,8 @@
      "Gäste vom Kalender entfernt",
     "merge_profile_field/text/handling_automation_id":
      "Bearbeitungsplan",
+    "merge_profile_field/text/hidden":
+     "Als nicht relevant ausgeblendet",
     "merge_profile_field/text/history":
      "Geschichte",
     "merge_profile_field/text/host_user_id":
@@ -38042,6 +38154,8 @@
      "Zugeordnetes Unternehmen",
     "merge_profile_field/lifecycle/capability":
      "Fähigkeit",
+    "merge_profile_field/lifecycle/capture_label":
+     "Aufmerksamkeitslabel",
     "merge_profile_field/lifecycle/capture_question":
      "Erfassungsfrage",
     "merge_profile_field/lifecycle/captured_by":
@@ -38224,6 +38338,8 @@
      "Gäste vom Kalender entfernt",
     "merge_profile_field/lifecycle/handling_automation_id":
      "Bearbeitungsplan",
+    "merge_profile_field/lifecycle/hidden":
+     "Als nicht relevant ausgeblendet",
     "merge_profile_field/lifecycle/history":
      "Geschichte",
     "merge_profile_field/lifecycle/host_user_id":
@@ -46878,6 +46994,12 @@
      "Nicht gesetzt",
     "capture_full_name/execution":
      "Wird beim Anwenden festgelegt",
+    "capture_label/boolean":
+     "Nein",
+    "capture_label/empty":
+     "Nicht gesetzt",
+    "capture_label/execution":
+     "Wird beim Anwenden festgelegt",
     "capture_question/boolean":
      "Nein",
     "capture_question/empty":
@@ -47927,6 +48049,12 @@
     "handling_automation_id/empty":
      "Nicht gesetzt",
     "handling_automation_id/execution":
+     "Wird beim Anwenden festgelegt",
+    "hidden/boolean":
+     "Nein",
+    "hidden/empty":
+     "Nicht gesetzt",
+    "hidden/execution":
      "Wird beim Anwenden festgelegt",
     "host_user_id/boolean":
      "Nein",
@@ -51592,6 +51720,8 @@
      "Công ty đã ghi nhận",
     "capture_full_name":
      "Tên đã ghi nhận",
+    "capture_label":
+     "Nhãn chú ý",
     "capture_question":
      "Câu hỏi thu thập",
     "capture_target":
@@ -51942,6 +52072,8 @@
      "Khách bị lịch xóa",
     "handling_automation_id":
      "Kế hoạch xử lý",
+    "hidden":
+     "Đã ẩn vì không liên quan",
     "host_user_id":
      "Chủ trì cuộc họp",
     "hosting_provider":
@@ -54937,6 +55069,26 @@
     "capture_full_name/lifecycle/unknown":
      "Chưa rõ",
     "capture_full_name/boolean/true":
+     "Có",
+    "capture_label/lifecycle/customer":
+     "Khách hàng",
+    "capture_label/lifecycle/disqualified":
+     "Đã loại",
+    "capture_label/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "capture_label/lifecycle/live":
+     "Đang vận hành",
+    "capture_label/lifecycle/onboarding":
+     "Đang triển khai",
+    "capture_label/lifecycle/opportunity":
+     "Cơ hội",
+    "capture_label/lifecycle/prospect":
+     "Tiềm năng",
+    "capture_label/lifecycle/target":
+     "Mục tiêu",
+    "capture_label/lifecycle/unknown":
+     "Chưa rõ",
+    "capture_label/boolean/true":
      "Có",
     "capture_question/lifecycle/customer":
      "Khách hàng",
@@ -58551,6 +58703,26 @@
     "handling_automation_id/lifecycle/unknown":
      "Chưa rõ",
     "handling_automation_id/boolean/true":
+     "Có",
+    "hidden/lifecycle/customer":
+     "Khách hàng",
+    "hidden/lifecycle/disqualified":
+     "Đã loại",
+    "hidden/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "hidden/lifecycle/live":
+     "Đang vận hành",
+    "hidden/lifecycle/onboarding":
+     "Đang triển khai",
+    "hidden/lifecycle/opportunity":
+     "Cơ hội",
+    "hidden/lifecycle/prospect":
+     "Tiềm năng",
+    "hidden/lifecycle/target":
+     "Mục tiêu",
+    "hidden/lifecycle/unknown":
+     "Chưa rõ",
+    "hidden/boolean/true":
      "Có",
     "host_user_id/lifecycle/customer":
      "Khách hàng",
@@ -63042,6 +63214,8 @@
      "Công ty khớp",
     "merge_profile_field/text/capability":
      "Năng lực",
+    "merge_profile_field/text/capture_label":
+     "Nhãn chú ý",
     "merge_profile_field/text/capture_question":
      "Câu hỏi thu thập",
     "merge_profile_field/text/captured_by":
@@ -63224,6 +63398,8 @@
      "Khách bị lịch xóa",
     "merge_profile_field/text/handling_automation_id":
      "Kế hoạch xử lý",
+    "merge_profile_field/text/hidden":
+     "Đã ẩn vì không liên quan",
     "merge_profile_field/text/history":
      "Lịch sử",
     "merge_profile_field/text/host_user_id":
@@ -63744,6 +63920,8 @@
      "Công ty khớp",
     "merge_profile_field/lifecycle/capability":
      "Năng lực",
+    "merge_profile_field/lifecycle/capture_label":
+     "Nhãn chú ý",
     "merge_profile_field/lifecycle/capture_question":
      "Câu hỏi thu thập",
     "merge_profile_field/lifecycle/captured_by":
@@ -63926,6 +64104,8 @@
      "Khách bị lịch xóa",
     "merge_profile_field/lifecycle/handling_automation_id":
      "Kế hoạch xử lý",
+    "merge_profile_field/lifecycle/hidden":
+     "Đã ẩn vì không liên quan",
     "merge_profile_field/lifecycle/history":
      "Lịch sử",
     "merge_profile_field/lifecycle/host_user_id":
@@ -72580,6 +72760,12 @@
      "Chưa đặt",
     "capture_full_name/execution":
      "Được xác định khi áp dụng",
+    "capture_label/boolean":
+     "Không",
+    "capture_label/empty":
+     "Chưa đặt",
+    "capture_label/execution":
+     "Được xác định khi áp dụng",
     "capture_question/boolean":
      "Không",
     "capture_question/empty":
@@ -73629,6 +73815,12 @@
     "handling_automation_id/empty":
      "Chưa đặt",
     "handling_automation_id/execution":
+     "Được xác định khi áp dụng",
+    "hidden/boolean":
+     "Không",
+    "hidden/empty":
+     "Chưa đặt",
+    "hidden/execution":
      "Được xác định khi áp dụng",
     "host_user_id/boolean":
      "Không",

@@ -49,3 +49,15 @@ func TestPrivateRankingRequiresAccessBeforeUsingVotes(t *testing.T) {
 		t.Fatal("accepted text instead of a category")
 	}
 }
+
+func TestGuidedNoWorkStandsAgainstTheActionRule(t *testing.T) {
+	vote := &OwnerVote{Work: "no", Action: "yes"}
+	e := OwnerEvidence{Readable: true, Role: "direct", Decision: vote}
+	if got := e.rank(); got.Work != "yes" || got.ActionCandidate != "yes" {
+		t.Fatalf("unguided %+v", got)
+	}
+	e.Guided = true
+	if got := e.rank(); got.Work != "no" || got.ActionCandidate != "yes" {
+		t.Fatalf("guided %+v", got)
+	}
+}

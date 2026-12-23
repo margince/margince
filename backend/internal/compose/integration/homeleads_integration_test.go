@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -361,19 +362,76 @@ func TestHomeLeadsDoNotCountAMailTheLeadOnlyWasCopiedOnOrThatWentToSomeoneElse(t
 	sameNames(t, w.waitingNames())
 }
 
-func TestHomeLeadProspectsRespectTitleMask(t *testing.T) {
+func TestHomeLeadHistoryRespectsTitleMask(t *testing.T) {
 	t.Parallel()
 	w := newLeadWorld(t)
+	id := ids.NewV7()
 	if _, err := w.owner.Exec(context.Background(), `INSERT INTO lead (id, full_name, title, email, status, source, captured_by, owner_id, created_at, score)
- VALUES ($1, 'Ari Example', 'Director', 'ari@example.org', 'new', 'import', 'human:x', $2, $3, 15)`, ids.NewV7(), w.e.Rep1, w.now.AddDate(-2, 0, 0)); err != nil {
+ VALUES ($1, 'Ari Example', 'Director', 'ari@example.org', 'new', 'import', 'human:x', $2, $3, 15)`, id, w.e.Rep1, w.now.AddDate(0, 0, -2)); err != nil {
 		t.Fatal(err)
 	}
-	visible := w.home(w.seller(w.e.Rep1)).Leads.Prospects
+	if err := contacts.NewStore(w.e.DB()).RecomputeLeadScore(w.seller(w.e.Rep1), ids.From[ids.LeadKind](id), w.now); err != nil {
+		t.Fatal(err)
+	}
+	section := w.home(w.seller(w.e.Rep1)).Leads
+	if section.Prospects != nil || section.Folded == nil {
+		t.Fatal("a title became a recommendation")
+	}
+	visible := section.Folded.Entries
 	if visible == nil || len(*visible) != 1 || (*visible)[0].Title == nil || *(*visible)[0].Title != "Director" {
 		t.Fatalf("visible = %+v", visible)
 	}
-	masked := w.home(w.maskedSeller(w.e.Rep1, "title")).Leads.Prospects
-	if masked == nil || len(*masked) != 1 || (*masked)[0].Title != nil {
+	if row := (*visible)[0]; row.Score != 10 || row.ScoreReason == nil || *row.ScoreReason != "department_lead_title" {
+		t.Fatalf("missing title score and explanation: %+v", row)
+	}
+	detail, err := contacts.NewStore(w.e.DB()).GetLead(w.maskedSeller(w.e.Rep1, "title"), ids.From[ids.LeadKind](id), storekit.LiveOnly)
+	if err != nil || detail.Title != nil || detail.ScoreReason != nil || detail.Score != 10 {
+		t.Fatalf("title mask on the record: reason %v, score %d, err %v", detail.ScoreReason, detail.Score, err)
+	}
+	hidden := w.home(w.maskedSeller(w.e.Rep1, "score")).Leads.Folded.Entries
+	if hidden == nil || len(*hidden) != 1 || (*hidden)[0].ScoreHidden == nil || !*(*hidden)[0].ScoreHidden || (*hidden)[0].ScoreReason != nil {
+		t.Fatalf("score should be hidden: %+v", hidden)
+	}
+	masked := w.home(w.maskedSeller(w.e.Rep1, "title")).Leads.Folded.Entries
+	if masked == nil || len(*masked) != 1 || (*masked)[0].Title != nil || (*masked)[0].ScoreReason != nil {
 		t.Fatalf("masked = %+v", masked)
+	}
+}
+
+func TestHomeLeadsKeepEnquiriesAndRankQuietCardsBeforeTheCut(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	w.e.WsExec(t, `INSERT INTO lead(full_name,status,source,captured_by,owner_id,score,created_at)
+ SELECT 'Quiet '||i,'new','manual','human:test',$1,i%100,$2 FROM generate_series(1,300)i`, w.e.Rep1, w.now)
+	w.e.WsExec(t, `INSERT INTO lead(full_name,status,source,captured_by,owner_id,score,created_at)
+ SELECT 'Old '||i,'new','import','human:test',$1,100,$2::timestamptz-interval '5 years' FROM generate_series(1,120)i`, w.e.Rep1, w.now)
+	pool := w.lead("Needs an answer", nil, 90, 0)
+	ctx := w.seller(w.e.Rep1)
+	leads := w.home(ctx).Leads
+	sameNames(t, leadNames(leads.Rows), "Needs an answer")
+	if leads.DormantCount == nil || *leads.DormantCount != 120 {
+		t.Fatalf("dormant count %v", leads.DormantCount)
+	}
+	if leads.Folded == nil || leads.Folded.Count != 300 || leads.Folded.Entries == nil || len(*leads.Folded.Entries) != contacts.QuietCardLimit {
+		t.Fatalf("quiet leads: %+v", leads.Folded)
+	}
+	expected, err := w.owner.Query(ctx, `SELECT id FROM lead WHERE owner_id=$1 AND source='manual' ORDER BY score DESC, created_at DESC,id LIMIT $2`, w.e.Rep1, contacts.QuietCardLimit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	idsInOrder, err := pgx.CollectRows(expected, pgx.RowTo[ids.UUID])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, row := range *leads.Folded.Entries {
+		if ids.UUID(row.Id) != idsInOrder[i] {
+			t.Fatalf("unexpected lead at position %d", i)
+		}
+	}
+	versions := dayVersions{e: w.e, seats: map[string]ids.UUID{"seller": w.e.Rep1}}
+	before := versions.read(t)
+	w.e.WsExec(t, `UPDATE lead SET industry='Software' WHERE id=$1`, pool)
+	if len(moved(before, versions.read(t))) != 1 {
+		t.Fatal("cached claim would send a stale If-Match")
 	}
 }

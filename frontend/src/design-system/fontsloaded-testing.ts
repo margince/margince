@@ -54,10 +54,13 @@ export class FontSetStandIn extends EventTarget {
 
 /**
  * Puts a font set on the document for this test, standing in for the browser's
- * font loading. `land` lands a face; `listening` counts who still hears one.
+ * font loading. It holds `faces`. `land` lands a face; `listening` counts who
+ * still hears one.
  */
-export function stubFontSet() {
-  const fonts = new FontSetStandIn();
+export function stubFontSet(faces: readonly unknown[] = []) {
+  const fonts = Object.assign(new FontSetStandIn(), {
+    [Symbol.iterator]: () => faces.values(),
+  });
   Object.defineProperty(document, "fonts", {
     configurable: true,
     value: fonts,

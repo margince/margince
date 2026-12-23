@@ -45,7 +45,7 @@ func TestLastActivity_MovesTheContactAndEveryAccountItReaches(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Other's deal", AmountMinor: new(int64(100)), Currency: new("EUR"),
 		PipelineID: pipeline, StageID: open, CompanyID: new(companyIDOf(other)), Source: "manual",

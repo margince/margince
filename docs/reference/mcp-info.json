@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 253242,
+    "tool_catalog_bytes": 253389,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64715,
+    "approx_wire_tokens_total": 64751,
     "largest_tool_bytes": 16603,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52807,
-      "input_schema_bytes": 155203,
+      "input_schema_bytes": 155350,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 208010
+      "description_plus_input_schema_bytes": 208157
     }
   },
   "tools": {
@@ -713,7 +713,7 @@
         "inputSchema": {
           "properties": {
             "action": {
-              "description": "read_workspace topic actions lists each action's body\naccept_applied_change: Deprecated: Accept a recorded automatic deal change\naccept_deal_suggestion: Open the suggested deal or link the evidence to an existing deal\naccept_tag_suggestion: Apply the suggested tag, as the caller\nacknowledge_company_view: Record that the user has now seen this company (the baseline `since_last_visit` counts from)\nacknowledge_contact_view: Record that the user has now seen this contact (the baseline `since_last_visit` counts from)\nacknowledge_failed_approval: Say you have seen that an approved change did not run, so it leaves your Worklist\nadd_commitment: Write one thing onto this week's plan\nanswer_teammate: Answer a teammate's request for help\narchive_signal: Archive (soft-delete) a signal\nask_for_help: Say what you need from your lead on one commitment\nbrief_item_done: Mark a brief item acted: the deal drops from the next run until it materially changes\ncreate_signal: Record a signal (a derived observation, or a raw inbound/web item awaiting resolution)\ndismiss_brief_item: Dismiss a brief item: it does not reappear unless a new linked activity arrives after the mark\ndismiss_company_suggestion: Dismiss one next-step suggestion for the calling human\ndismiss_contact_moment: Hide this moment for me until its evidence changes\ndismiss_deal_move: Set the deal card's move aside for me until it changes\ndismiss_deal_suggestion: Record that the suggestion is not a deal, for the whole company\ndismiss_nudge: Set a lapsed contact aside, so the Worklist stops raising them for a while\ndismiss_nudges: Set several lapsed contacts aside at once (the Worklist's \"Dismiss all\")\ndismiss_tag_suggestion: Record that the evidence does not earn the tag, for the whole company\nedit_commitment: Correct what a commitment says, when it is due, or what it is about\nmark_all_notices_read: Settle the acting contact's whole notification center in one act\nmark_notice_read: Settle a notice: its recipient has seen it, and it leaves the Worklist's notices lane\nmark_rows_done: Take rows off your own Worklist, because there is nothing more to do there\npin_row: Put a row at the top of your own day, above what the ranking chose\nreopen_rows: Put rows back on your own Worklist (the undo behind Done)\nrequest_deal_manager: Ask the team's manager to look at this deal\nresolve_signal: Run the signal→company resolver over the signal's raw_ref (inspectable match, never silently confident)\nrestore_company_suggestion: Show a dismissed suggestion or moment again, the undo behind \"Not now\"\nrestore_contact_moment: Show a dismissed moment again, the undo behind \"Not now\"\nrestore_deal_move: Put a set-aside move back on the deal card, the undo behind \"Not now\"\nrestore_nudge: Put a set-aside contact back on the lane (the undo behind the dismiss verb)\nset_commitment_state: Mark one commitment done, reopen it, or drop it\nset_weekly_plan: Say what could go wrong this week, and what room there is for it\nsnooze_brief_item: Snooze a brief item: hidden until `snoozed_until` passes, then it re-surfaces as actionable\nstart_weekly_plan: Open a plan for this week\nunpin_row: Let the ranking have the row back (the undo behind the pin)\nunsnooze_brief_item: Take back a snooze: the item returns to the queue immediately\nupdate_signal: Triage a signal (acknowledge / resolve / dismiss, severity)\nvisit_list: Record that the signed-in user has opened this list (the mark `since_last_visit` counts from)",
+              "description": "read_workspace topic actions lists each action's body\naccept_applied_change: Deprecated: Accept a recorded automatic deal change\naccept_deal_suggestion: Open the suggested deal or link the evidence to an existing deal\naccept_tag_suggestion: Apply the suggested tag, as the caller\nacknowledge_company_view: Record that the user has now seen this company (the baseline `since_last_visit` counts from)\nacknowledge_contact_view: Record that the user has now seen this contact (the baseline `since_last_visit` counts from)\nacknowledge_failed_approval: Say you have seen that an approved change did not run, so it leaves your Worklist\nadd_commitment: Write one thing onto this week's plan\nanswer_teammate: Answer a teammate's request for help\narchive_signal: Archive (soft-delete) a signal\nask_for_help: Say what you need from your lead on one commitment\nbrief_item_done: Mark a brief item acted: the deal drops from the next run until it materially changes\ncreate_signal: Record a signal (a derived observation, or a raw inbound/web item awaiting resolution)\ndismiss_brief_item: Dismiss a brief item: it does not reappear unless a new linked activity arrives after the mark\ndismiss_company_suggestion: Dismiss one next-step suggestion for the calling human\ndismiss_contact_moment: Hide this moment for me until its evidence changes\ndismiss_deal_move: Set the deal card's move aside for me until it changes\ndismiss_deal_suggestion: Record that the suggestion is not a deal, for the whole company\ndismiss_nudge: Set a lapsed contact aside, so the Worklist stops raising them for a while\ndismiss_nudges: Set several lapsed contacts aside at once (the Worklist's \"Dismiss all\")\ndismiss_tag_suggestion: Record that the evidence does not earn the tag, for the whole company\nedit_commitment: Correct what a commitment says, when it is due, or what it is about\nmark_all_notices_read: Settle the acting contact's whole notification center in one act\nmark_notice_read: Settle a notice: its recipient has seen it, and it leaves the Worklist's notices lane\nmark_rows_done: Take rows off your own Worklist, because there is nothing more to do there\npin_row: Put a row at the top of your own day, above what the ranking chose\nreopen_rows: Put rows back on your own Worklist (the undo behind Done)\nrequest_deal_manager: Ask the team's manager to look at this deal\nresolve_signal: Run the signal→company resolver over the signal's raw_ref (inspectable match, never silently confident)\nrestore_company_suggestion: Show a dismissed suggestion or moment again, the undo behind \"Not now\"\nrestore_contact_moment: Show a dismissed moment again, the undo behind \"Not now\"\nrestore_deal_move: Put a set-aside move back on the deal card, the undo behind \"Not now\"\nrestore_nudge: Put a set-aside contact back on the lane (the undo behind the dismiss verb)\nset_commitment_state: Mark one commitment done, reopen it, or drop it\nset_weekly_plan: Say what could go wrong this week, and what room there is for it\nsnooze_brief_item: Snooze a brief item: hidden until `snoozed_until` passes, then it re-surfaces as actionable\nstart_weekly_plan: Open a plan for this week\nundo_mark_all_notices_read: Make unread again the notices that one mark-all-read settled\nunpin_row: Let the ranking have the row back (the undo behind the pin)\nunsnooze_brief_item: Take back a snooze: the item returns to the queue immediately\nupdate_signal: Triage a signal (acknowledge / resolve / dismiss, severity)\nvisit_list: Record that the signed-in user has opened this list (the mark `since_last_visit` counts from)",
               "enum": [
                 "accept_applied_change",
                 "accept_deal_suggestion",
@@ -751,6 +751,7 @@
                 "set_weekly_plan",
                 "snooze_brief_item",
                 "start_weekly_plan",
+                "undo_mark_all_notices_read",
                 "unpin_row",
                 "unsnooze_brief_item",
                 "update_signal",
@@ -759,7 +760,7 @@
               "type": "string"
             },
             "id": {
-              "description": "accept_applied_change, accept_deal_suggestion, accept_tag_suggestion, acknowledge_company_view, acknowledge_contact_view, acknowledge_failed_approval, answer_teammate, archive_signal, ask_for_help, dismiss_company_suggestion, dismiss_contact_moment, dismiss_deal_move, dismiss_deal_suggestion, dismiss_nudge, dismiss_tag_suggestion, edit_commitment, mark_notice_read, request_deal_manager, resolve_signal, restore_company_suggestion, restore_contact_moment, restore_deal_move, restore_nudge, set_commitment_state, update_signal, visit_list only",
+              "description": "accept_applied_change, accept_deal_suggestion, accept_tag_suggestion, acknowledge_company_view, acknowledge_contact_view, acknowledge_failed_approval, answer_teammate, archive_signal, ask_for_help, dismiss_company_suggestion, dismiss_contact_moment, dismiss_deal_move, dismiss_deal_suggestion, dismiss_nudge, dismiss_tag_suggestion, edit_commitment, mark_notice_read, request_deal_manager, resolve_signal, restore_company_suggestion, restore_contact_moment, restore_deal_move, restore_nudge, set_commitment_state, undo_mark_all_notices_read, update_signal, visit_list only",
               "type": "string"
             },
             "idempotency_key": {
@@ -13588,6 +13589,14 @@
           "route": "POST /v1/weekly-plans/current"
         },
         {
+          "action": "undo_mark_all_notices_read",
+          "does": "Make unread again the notices that one mark-all-read settled.",
+          "ids": [
+            "id"
+          ],
+          "route": "POST /v1/notices/read-all/{id}/undo"
+        },
+        {
           "action": "unpin_row",
           "does": "Let the ranking have the row back (the undo behind the pin).",
           "query": [
@@ -19343,10 +19352,32 @@
                     "format": "date-time",
                     "type": "string"
                   },
+                  "configuration": {
+                    "additionalProperties": false,
+                    "description": "The AI configuration this review judged under, or null when the reviewed work uses none. Send it back unchanged on activation. A changed configuration refuses the review.",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "version"
+                    ],
+                    "type": "object"
+                  },
                   "counts": {
                     "additionalProperties": false,
                     "properties": {
                       "archive": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "correct": {
+                        "description": "Deals whose close date or win probability the review would write.",
                         "minimum": 0,
                         "type": "integer"
                       },
@@ -19396,6 +19427,42 @@
                     "minLength": 64,
                     "type": "string"
                   },
+                  "estimate": {
+                    "additionalProperties": false,
+                    "description": "What a classification review of the chosen scope would ask the model, before the admin confirms. An estimate; actual spend is metered per task.",
+                    "properties": {
+                      "activities": {
+                        "description": "The most mail the review would read. Mail a colleague edited or whose context is withheld is read but not sent to the model.",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "currency": {
+                        "description": "ISO-4217; \"USD\" in v1.",
+                        "type": "string"
+                      },
+                      "estimate_quality": {
+                        "description": "observed = priced from your company's ai_call history; heuristic = cold-start work-shape floor.",
+                        "enum": [
+                          "observed",
+                          "heuristic"
+                        ],
+                        "type": "string",
+                        "x-extensible-enum": true
+                      },
+                      "estimated_ai_tokens": {
+                        "description": "The estimator's input-anchored token figure for the model calls; absent on estimator fault.",
+                        "type": "integer"
+                      },
+                      "estimated_cost_minor": {
+                        "description": "USD minor units, priced like the history import estimate; absent when no rate applies.",
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "activities"
+                    ],
+                    "type": "object"
+                  },
                   "limit": {
                     "maximum": 1000,
                     "minimum": 0,
@@ -19427,10 +19494,15 @@
                             "reclassify_message",
                             "human_review",
                             "leave_current",
-                            "revalidate_settlement"
+                            "revalidate_settlement",
+                            "apply_deal_corrections"
                           ],
                           "type": "string",
                           "x-extensible-enum": true
+                        },
+                        "after_label": {
+                          "description": "The attention label the review would store. Set only for source `label`.",
+                          "type": "string"
                         },
                         "after_reply": {
                           "description": "The reply result the review would store. Set only for source `reply`.",
@@ -19444,6 +19516,10 @@
                           "type": "string",
                           "x-extensible-enum": true
                         },
+                        "before_label": {
+                          "description": "The attention label stored before review. Set only for source `label`.",
+                          "type": "string"
+                        },
                         "before_reply": {
                           "description": "The reply result stored before review. Set only for source `reply`.",
                           "type": "string"
@@ -19456,10 +19532,47 @@
                           "type": "string",
                           "x-extensible-enum": true
                         },
+                        "corrections": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "applies": {
+                                "description": "True when activation writes it; false when the review only shows it.",
+                                "type": "boolean"
+                              },
+                              "correction": {
+                                "enum": [
+                                  "deal_close_date",
+                                  "deal_probability",
+                                  "deal_amount",
+                                  "stage_move"
+                                ],
+                                "type": "string",
+                                "x-extensible-enum": true
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "correction",
+                              "value",
+                              "applies"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 4,
+                          "type": "array"
+                        },
                         "id": {
                           "format": "uuid",
                           "type": "string",
                           "x-names-record": "archiveActivity"
+                        },
+                        "plan": {
+                          "description": "The reviewed deal changes, kept by the review. Send it back unchanged on activation. Set only for source `deal`.",
+                          "maxLength": 16384,
+                          "type": "string"
                         },
                         "reason": {
                           "type": "string"
@@ -19476,6 +19589,8 @@
                             "suggestion",
                             "verdict",
                             "reply",
+                            "label",
+                            "deal",
                             "settlement"
                           ],
                           "type": "string",
@@ -20531,6 +20646,12 @@
                 },
                 "maxItems": 20,
                 "type": "array"
+              },
+              "claim_team_id": {
+                "description": "The team that claims this form's new leads. Refused beside an owner_id.",
+                "format": "uuid",
+                "type": "string",
+                "x-names-record": false
               },
               "consent_policy_version": {
                 "maxLength": 200,
@@ -22270,6 +22391,12 @@
                 "maxItems": 20,
                 "type": "array"
               },
+              "claim_team_id": {
+                "description": "The team that claims this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.",
+                "format": "uuid",
+                "type": "string",
+                "x-names-record": false
+              },
               "consent_policy_version": {
                 "maxLength": 200,
                 "type": "string"
@@ -23134,11 +23261,12 @@
                 "type": "number"
               },
               "factor": {
-                "description": "The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.",
+                "description": "The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.",
                 "enum": [
                   "web_traffic",
                   "employees",
-                  "budget_hint"
+                  "budget_hint",
+                  "buyer_evidence"
                 ],
                 "type": "string",
                 "x-extensible-enum": true
@@ -29625,7 +29753,7 @@
             "additionalProperties": false,
             "properties": {
               "activity_ids": {
-                "description": "Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.",
+                "description": "Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply`, `label` and `deal`.",
                 "items": {
                   "format": "uuid",
                   "type": "string"
@@ -29639,20 +29767,31 @@
                 "format": "uuid",
                 "type": "string"
               },
+              "estimate_only": {
+                "default": false,
+                "description": "Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`.",
+                "type": "boolean"
+              },
               "limit": {
                 "maximum": 1000,
                 "minimum": 1,
                 "type": "integer"
               },
               "occurred_from": {
-                "description": "Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.",
+                "description": "Review only mail that occurred at or after this time. Only for sources `verdict`, `reply`, `label` and `deal`.",
                 "format": "date-time",
                 "type": "string"
               },
               "occurred_to": {
-                "description": "Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.",
+                "description": "Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds.",
                 "format": "date-time",
                 "type": "string"
+              },
+              "reader_id": {
+                "description": "Review only mail that this colleague's mailbox imported. Only for sources `verdict`, `reply` and `label`.",
+                "format": "uuid",
+                "type": "string",
+                "x-names-record": false
               },
               "source": {
                 "default": "task",
@@ -29662,6 +29801,8 @@
                   "suggestion",
                   "verdict",
                   "reply",
+                  "label",
+                  "deal",
                   "settlement"
                 ],
                 "type": "string"

@@ -73,11 +73,11 @@ func (s *Store) CaptureEmailRequests(ctx context.Context, asOf time.Time) error 
 		}
 		assigneeSQL := fmt.Sprintf(emailRequestAssigneeSQL(identities), auth.AssigneeEligibleSQL("u"))
 		wake := messageSnoozeLiftedSQL(fmt.Sprintf("$%d", arg(asOf)), "TRUE")
-		eligible, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, domains, nil, automaticRequestHorizonDays,
+		eligible, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, domains, activitySet{}, automaticRequestHorizonDays,
 			outstandingRequestSQL+`
      AND `+storekit.AutomaticRequestIntentClause("a")+`
      AND a.occurred_at >= $`+fmt.Sprint(arg(asOf.AddDate(0, 0, -automaticRequestHorizonDays)))+`
-     AND (`+judgeableAudienceSQL("a", private)+` OR (`+storekit.SharedMailWorkOwnerSQL("a")+` IS NOT NULL AND a.restricted_at IS NULL))
+     AND (`+judgeableAudienceSQL("a", private)+` OR (`+storekit.SharedMailWorkOwnerSQL("a")+` IS NOT NULL AND a.restricted_at IS NULL AND a.hidden_at IS NULL))
      AND NOT EXISTS (SELECT 1 FROM activity task WHERE task.source_system = 'email_request' AND task.source_activity_id = a.id)
      AND (`+assigneeSQL+`) IS NOT NULL
      AND NOT `+readerSetAsideSQL("("+assigneeSQL+")", wake), neverRelaxed)

@@ -39,8 +39,9 @@ const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_ver
 // A grant that expires writes nothing, so the tag holds the next grant expiry.
 // Once it passes, the next live expiry is another number. $2 is the backstop
 // seconds, $3 the instant of the read, $4 the reader's teams.
+// Bump the first tag field when a cached Home would lack fields the screen needs.
 const homeVersionSQL = `
-SELECT concat_ws('-', '3', $1::uuid::text,
+SELECT concat_ws('-', '5', $1::uuid::text,
     ` + homeDayCounterSQL + `,
     (SELECT concat_ws('-', 'active', r.revision,extract(epoch FROM r.reviewed_at),encode(r.cursor_hash,'hex'),extract(epoch FROM r.next_at),r.next_at>$3::timestamptz)
        FROM agent_standing_grant g

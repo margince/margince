@@ -114,6 +114,11 @@ func setupRunner(t *testing.T) *runnerEnv {
 // before any model under test.
 func setupRunnerOn(t *testing.T, modelPath *compose.ModelPath) *runnerEnv {
 	t.Helper()
+	return setupRunnerPool(t, modelPath, nil)
+}
+
+func setupRunnerPool(t *testing.T, modelPath *compose.ModelPath, tune func(*pgxpool.Config)) *runnerEnv {
+	t.Helper()
 	e := apptest.SetupApp(t)
 
 	apptest.BootstrapWorkspaceSession(t, e, "Runner E2E", "runner@fable.test", "Admin")
@@ -131,7 +136,7 @@ func setupRunnerOn(t *testing.T, modelPath *compose.ModelPath) *runnerEnv {
 		t.Fatal(err)
 	}
 
-	pool, err := testdb.OwnPool(context.Background(), testdb.For(t).AppDSN)
+	pool, err := testdb.OwnPoolWith(context.Background(), testdb.For(t).AppDSN, tune)
 	if err != nil {
 		t.Fatal(err)
 	}

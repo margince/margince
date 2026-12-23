@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -79,7 +80,7 @@ WITH page AS (
  ORDER BY mail_due_at DESC,user_id DESC LIMIT 64)
  ) AND mail_due_at<=now() FOR UPDATE SKIP LOCKED
 ), eligible AS (
- SELECT p.*,a.archived_at IS NULL AND a.restricted_at IS NULL AS active
+ SELECT p.*,a.archived_at IS NULL AND a.restricted_at IS NULL AND a.hidden_at IS NULL AS active
  FROM page p JOIN activity a ON a.id=p.activity_id
  FOR SHARE OF a SKIP LOCKED
 ), park AS (
@@ -143,11 +144,29 @@ func refreshOwnerMailTx(ctx context.Context, tx pgx.Tx, thread string, reader id
 	_, err := tx.Exec(ctx, `UPDATE capture_import i SET mail_waiting=false,mail_due_at=now()
  FROM activity a
  WHERE a.id=i.activity_id AND a.kind='email' AND a.thread_key=@mailThread AND i.user_id=@reader
- AND a.archived_at IS NULL AND a.restricted_at IS NULL
+ AND a.archived_at IS NULL AND a.restricted_at IS NULL AND a.hidden_at IS NULL
  AND (i.mail_due_at>now() OR (i.mail_due_at IS NULL AND EXISTS (
      SELECT 1 FROM activity_mail_assessment m WHERE m.activity_id=a.id
        AND m.reader_id=i.user_id AND m.work_origin='machine')))`,
 		pgx.StrictNamedArgs{"mailThread": thread, "reader": reader})
+	return err
+}
+
+// RefreshRepairedMailTx wakes existing machine assessments only. Later replies
+// may have used the repaired message as evidence for the same mailbox.
+func RefreshRepairedMailTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
+	_, err := tx.Exec(ctx, `UPDATE capture_import i SET mail_waiting=false,mail_due_at=now()
+ FROM activity a, activity repaired
+ WHERE repaired.id=@id AND repaired.hidden_at IS NULL AND a.id=i.activity_id AND a.kind='email' AND a.hidden_at IS NULL
+ AND a.archived_at IS NULL AND a.restricted_at IS NULL
+ AND (i.mail_due_at IS NULL OR i.mail_due_at>now())
+ AND (a.id=repaired.id OR (a.occurred_at>repaired.occurred_at -- occurred_at raw: match earlier mail at instant precision
+ AND a.occurred_precision='instant' AND repaired.occurred_precision='instant'
+ AND `+correspondence.ConversationSQL("repaired", "a")+`
+ AND EXISTS (SELECT 1 FROM capture_import old WHERE old.activity_id=repaired.id
+ AND old.user_id=i.user_id AND old.delivered_by && i.delivered_by)))
+ AND EXISTS (SELECT 1 FROM activity_mail_assessment m WHERE m.activity_id=a.id
+ AND m.reader_id=i.user_id AND m.work_origin='machine')`, pgx.StrictNamedArgs{"id": id})
 	return err
 }
 

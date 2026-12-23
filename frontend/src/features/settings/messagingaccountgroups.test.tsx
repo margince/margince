@@ -1,6 +1,12 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it } from "vitest";
 import { en } from "../../i18n/en";
@@ -98,4 +104,17 @@ it("puts Add customer channel on the customer group only", async () => {
   expect(
     within(team).queryByRole("button", { name: en["addChannel.open"] }),
   ).toBeNull();
+});
+
+it("puts Expand all on the team group, and it turns into Collapse all", async () => {
+  show("dispact");
+  const team = await screen.findByRole("region", {
+    name: en["messenger.serviceTitle"],
+  });
+  fireEvent.click(
+    within(team).getByRole("button", { name: en["messenger.expandAll"] }),
+  );
+  expect(
+    within(team).getByRole("button", { name: en["messenger.collapseAll"] }),
+  ).toBeVisible();
 });

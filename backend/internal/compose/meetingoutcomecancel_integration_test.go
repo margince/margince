@@ -31,7 +31,7 @@ import (
 func TestPastMeetingsStayEditableWithoutAnOutcomeReminder(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	now := laneDay.Add(3 * time.Hour)
+	now := integration.LaneDay.Add(3 * time.Hour)
 	// A signed-in member holds a full seat, and only a full seat is offered a write.
 	reader := memberSeat(e, e.Rep1, principal.SeatFull)
 	host := ids.From[ids.UserKind](e.Rep1)
@@ -130,7 +130,7 @@ func assertAHeldInvitedMeetingMovedAheadIsCalendarManaged(reader context.Context
 func TestReadSeatHasNoOutcomeReminder(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	now := laneDay.Add(3 * time.Hour)
+	now := integration.LaneDay.Add(3 * time.Hour)
 	guest, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{FullName: "Customer met"})
 	if err != nil {
 		t.Fatalf("creating the customer: %v", err)

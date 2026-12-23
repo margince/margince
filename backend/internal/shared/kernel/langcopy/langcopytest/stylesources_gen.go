@@ -112,6 +112,7 @@ var ownerSnapshot = styleSnapshot{
 		`tên giao dịch`,
 		`the company lifecycle stage`,
 		`the Prospect lifecycle stage`,
+		`a legal review`,
 		`đặt lịch`,
 		`thư điện tử quảng cáo`,
 		`hiệu suất`,

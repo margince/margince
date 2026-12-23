@@ -208,7 +208,8 @@ paths:
       description: |-
         Requires data_task:read and each record's content permissions. This operation changes no work.
         Classification review uses the ordinary model check and holds its proposed results for fifteen minutes.
-        Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ. Suggestion and proposal pages contain at most 200.
+        Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ.
+        Source `deal` reads each open deal the reader owns that the reader's own imported chosen mail is filed on, once per deal. It applies a close date or win probability only where the stored value is untouched machine output (an empty close date with no audit entry also counts), and only shows amount and stage changes. The preview names the AI configuration it used, and a changed configuration refuses an older review. Suggestion and proposal pages contain at most 200.
         Other pages accept up to 1000 records, but activation also limits the encoded selection to 256 KiB.
         The application reviews 25 records per page.
 
@@ -226,15 +227,17 @@ paths:
               properties:
                 limit: {type: integer, minimum: 1, maximum: 1000}
                 after: {type: string, format: uuid}
-                source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement], default: task}
+                source: {type: string, enum: [task, approval, suggestion, verdict, reply, label, deal, settlement], default: task}
                 activity_ids:
                   type: array
                   minItems: 1
                   maxItems: 25
-                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`.
+                  description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply`, `label` and `deal`.
                   items: {type: string, format: uuid}
-                occurred_from: {type: string, format: date-time, description: Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.}
-                occurred_to: {type: string, format: date-time, description: Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.}
+                occurred_from: {type: string, format: date-time, description: "Review only mail that occurred at or after this time. Only for sources `verdict`, `reply`, `label` and `deal`."}
+                occurred_to: {type: string, format: date-time, description: "Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds."}
+                reader_id: {type: string, format: uuid, description: "Review only mail that this colleague's mailbox imported. Only for sources `verdict`, `reply` and `label`."}
+                estimate_only: {type: boolean, default: false, description: "Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`."}
       responses:
         '200':
           description: Exact reviewed identities, dispositions and rule version. Use the last identity to read the next page.
@@ -9187,7 +9190,11 @@ paths:
       description: |-
         Leads are segregated by construction: they never appear in /contacts.
         Without an explicit `sort`, the inbound view orders by latest visible inquiry
-        descending, using creation time when there is no inquiry. Other views
+        descending, using creation time when there is no inquiry. For the current
+        owner's list, the personal Home and Worklist order applies before pagination.
+        If that order changes between pages, restart without a cursor on a
+        malformed_cursor field error to avoid missing or repeating leads.
+        Dormant imports follow open work and conversation history. Other views
         put unanswered inquiries first even without an SLA.
         A response target puts breached inquiries first, then those at risk.
         Score descending and oldest first break ties within each band.
@@ -25341,10 +25348,45 @@ paths:
 
         Runs at once.
       responses:
+        '200':
+          description: 'Settled. The body names this press, so it can be undone.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NoticesMarkedRead'}
         '204':
-          description: 'Settled. Clearing an already-clear center is the same success: the goal state holds.'
+          description: 'The center was already clear, so nothing was settled and there is nothing to undo.'
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+  /notices/read-all/{id}/undo:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+        description: The `id` that `POST /notices/read-all` answered with.
+    post:
+      tags: [Notices]
+      operationId: undoMarkAllNoticesRead
+      security: [{bearerAuth: []}]
+      summary: Make unread again the notices that one mark-all-read settled.
+      description: |-
+        Makes unread exactly what that press settled, including notices the badge does not
+        count. A notice read before the press, or settled again after an earlier undo, stays read.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
+      responses:
+        '204':
+          description: 'Undone, or already undone.'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404':
+          description: No such press by the acting contact (another contact's press reads as not-found).
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '422': {$ref: '#/components/responses/ValidationError'}
   /brief/items/{itemId}/dismiss:
     parameters:
       - name: itemId
@@ -28934,6 +28976,14 @@ components:
           description: The websites a `browser` form takes posts from, as origins (`https://example.com`).
         lead_origin: {type: [string, 'null'], description: 'The `/lead-origins` key every lead from this form carries.'}
         owner_id: {type: [string, 'null'], format: uuid, description: 'Who owns the leads this form creates; null leaves them in the unassigned queue.'}
+        claim_team_id:
+          type: [string, 'null']
+          format: uuid
+          description: |-
+            The team that claims this form's new leads. Each one arrives unassigned. Every active member who
+            may claim it is told through their notification preference, and the first to claim it owns it.
+            Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+            is named. A handling plan decides instead of it.
         handling_automation_id: {type: [string, 'null'], format: uuid, description: 'Reviewed inquiry policy. Null retains legacy handling; a paused policy never reactivates legacy handling.'}
         handling_cutover_at: {type: [string, 'null'], format: date-time, description: 'When the handling reference last changed; completed submissions retain their original handling.'}
         product_id: {type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in; null captures leads with no product.'}
@@ -28999,6 +29049,7 @@ components:
           description: Required, and only allowed, for a `browser` form.
         lead_origin: {type: [string, 'null']}
         owner_id: {type: [string, 'null'], format: uuid}
+        claim_team_id: {type: [string, 'null'], format: uuid, description: 'The team that claims this form''s new leads. Refused beside an owner_id.'}
         product_id: {type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.'}
         field_map:
           type: object
@@ -29027,6 +29078,7 @@ components:
           items: {type: string, maxLength: 300}
         lead_origin: {type: [string, 'null']}
         owner_id: {type: [string, 'null'], format: uuid}
+        claim_team_id: {type: [string, 'null'], format: uuid, description: 'The team that claims this form''s new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.'}
         product_id: {type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Send null to stop naming one.'}
         field_map:
           type: object
@@ -33487,6 +33539,22 @@ components:
           allOf: [{$ref: '#/components/schemas/ApprovalSummaryParts'}]
           description: >-
             On an approval notice, its subject taken apart into the sentence and the field values, so a client can show the values as a list. Absent on any other notice, and on one written before the parts were kept.
+    NoticesMarkedRead:
+      type: object
+      description: One mark-all-read that settled something.
+      required: [id, marked_read_count]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: This press. Send it to `POST /notices/read-all/{id}/undo` to undo it.
+        marked_read_count:
+          type: integer
+          minimum: 0
+          description: |-
+            How many of the settled notices `unread_count` was counting. The press also settles
+            notices the badge does not count, and the undo brings those back too, so this can be
+            smaller than what moved. It is 0 when only such notices were settled.
     NotificationPage:
       type: object
       description: One window of the calling contact's notification center.
@@ -46017,6 +46085,10 @@ components:
             never uploaded here. Each is snapshotted at staging so
             archiving or superseding one later cannot rewrite what the timeline says a
             sent message carried.
+    LeadEngagement:
+      type: string
+      enum: [commercial, networking, rejection, colleague, irrelevant, uncertain]
+      description: The relationship supported by the reviewed conversation, independent of potential and reply deadlines.
     LeadIntent:
       type: string
       enum: [buyer, vendor, recruitment, spam, prospect, non_sales, unclear]
@@ -46033,6 +46105,7 @@ components:
         last_inbound_precision: {$ref: '#/components/schemas/OccurredPrecision', readOnly: true}
         last_inbound_id: {type: string, format: uuid, readOnly: true, description: Activity to open for the latest visible inquiry.}
         last_inbound_at: {type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions.}
+        lead_engagement: {$ref: '#/components/schemas/LeadEngagement', readOnly: true}
         lead_intent: {$ref: '#/components/schemas/LeadIntent', readOnly: true}
         suggest_deal: {type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.'}
         assessment_status: {$ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true}
@@ -46121,6 +46194,7 @@ components:
         next_task_due_at: {type: [string, 'null'], format: date-time, readOnly: true, description: 'Due time of the earliest open task linked to this lead; undated tasks follow dated ones.'}
         next_task_due_has_time: {type: boolean, readOnly: true, description: 'True when next_task_due_at names a time of day; false when the next task is due on a date with no time.'}
         next_task_due_intent: {allOf: [{$ref: '#/components/schemas/IntentTime'}], readOnly: true, description: 'The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader.'}
+        score_hidden: {type: boolean, readOnly: true, description: 'When true, omit the score and its explanation from the screen.'}
         score_reason: {type: [string, 'null'], readOnly: true, description: 'The highest-impact factor in the retained current score explanation, for a compact queue reason.'}
         source: {type: string, description: 'The channel this lead arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older lead can show another value until the background correction reaches it. It never scores; use `origin` for where the lead came from.'}
         web_form_name: {type: [string, 'null'], readOnly: true, description: 'The current name of the website form this lead came through; null for every other lead, and for one whose form was deleted.'}
@@ -46129,7 +46203,7 @@ components:
           type: string
           enum: [inbound, outbound, unclassified]
           readOnly: true
-          description: How the lead started. Separate from whether it needs a reply today.
+          description: How the lead started. Import alone leaves the direction unclassified. Separate from whether it needs a reply today.
         reply_due:
           type: boolean
           readOnly: true
@@ -46968,11 +47042,12 @@ components:
         factor:
           type: string
           description: |-
-            The named factor: a fit term (`decision_maker_title`, `high_intent_source`,
+            The named factor: a fit term (`decision_maker_title`, `department_lead_title`,
+            `manager_title`, `high_intent_source`,
             `low_intent_source`), a behavioral kind (`reply`, `meeting_held`,
             `meeting_booked`), or a human-provided one (`manual:<factor>`).
         points: {type: number, description: 'Contribution after decay. May be negative (low_intent_source).'}
-        base_points: {type: [number, 'null'], description: 'The undecayed base for a behavioral factor, so a client can render `raw · 2^(−days/14)`. Null for a fit or manual factor, which do not decay.'}
+        base_points: {type: [number, 'null'], description: 'Original points for a historical time-weighted activity. Current readiness uses the strongest milestone once, regardless of age.'}
         source_activity_ids:
           type: array
           items: {type: string, format: uuid}
@@ -47016,14 +47091,14 @@ components:
         page: {$ref: '#/components/schemas/PageInfo'}
     LeadManualSignalFactor:
       type: string
-      enum: [web_traffic, employees, budget_hint]
-      description: The factors a human may supply. Served, with their bands, by `getLeadSignalCatalog`.
+      enum: [web_traffic, employees, budget_hint, buyer_evidence]
+      description: The factors a human may supply. Buyer evidence requires a verified fact and a reason. Served, with their bands, by `getLeadSignalCatalog`.
     LeadSignalBand:
       type: object
       required: [id, points, min, max, company_size_bands]
       properties:
         id: {type: string}
-        points: {type: integer, description: 'What the band adds to the score. May be negative.'}
+        points: {type: integer, description: 'Base points before readiness limits. May be negative.'}
         min: {type: [integer, 'null'], description: 'Inclusive lower bound, null when the band has no numeric range.'}
         max: {type: [integer, 'null'], description: 'Inclusive upper bound, null when open-ended or without a numeric range.'}
         company_size_bands:
@@ -50381,7 +50456,7 @@ components:
           type: [string, 'null']
           maxLength: 120
           description: >-
-            The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name` (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
+            The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
         timezone:
           type: string
           description: >-
@@ -53105,26 +53180,61 @@ components:
           items: {$ref: '#/components/schemas/HomeRepairTask'}
         counts: {$ref: '#/components/schemas/HomeRepairCounts'}
         preview_token: {type: string, minLength: 43, maxLength: 43, description: Reader-bound classification review token; expires after fifteen minutes and is consumed on activation.}
+        estimate: {$ref: '#/components/schemas/HomeRepairEstimate'}
         digest: {type: string, minLength: 64, maxLength: 64}
         rule_version: {type: string}
+        configuration:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [name, version]
+          description: The AI configuration this review judged under, or null when the reviewed work uses none. Send it back unchanged on activation. A changed configuration refuses the review.
+          properties:
+            name: {type: string}
+            version: {type: string}
         limit: {type: integer, minimum: 0, maximum: 1000}
         as_of: {type: string, format: date-time}
+    HomeRepairCorrection:
+      type: object
+      additionalProperties: false
+      required: [correction, value, applies]
+      properties:
+        correction: {type: string, enum: [deal_close_date, deal_probability, deal_amount, stage_move]}
+        value: {type: string}
+        applies: {type: boolean, description: True when activation writes it; false when the review only shows it.}
+    HomeRepairEstimate:
+      type: object
+      additionalProperties: false
+      required: [activities]
+      description: What a classification review of the chosen scope would ask the model, before the admin confirms. An estimate; actual spend is metered per task.
+      properties:
+        activities: {type: integer, minimum: 0, description: 'The most mail the review would read. Mail a colleague edited or whose context is withheld is read but not sent to the model.'}
+        estimated_ai_tokens: {type: integer, description: 'The estimator''s input-anchored token figure for the model calls; absent on estimator fault.'}
+        estimated_cost_minor: {type: integer, description: 'USD minor units, priced like the history import estimate; absent when no rate applies.'}
+        estimate_quality: {type: string, enum: [observed, heuristic]}
+        currency: {type: string, description: 'ISO-4217; "USD" in v1.'}
     HomeRepairTask:
       type: object
       additionalProperties: false
       required: [id, version, action, reason]
       properties:
         id: {type: string, format: uuid}
-        source: {type: string, enum: [task, approval, suggestion, verdict, reply, settlement]}
+        source: {type: string, enum: [task, approval, suggestion, verdict, reply, label, deal, settlement]}
         before_verdict: {type: string, enum: [asks_us, informs_us]}
         before_reply: {type: string, description: The reply result stored before review. Set only for source `reply`.}
         after_verdict: {type: string, enum: [asks_us, informs_us]}
         after_reply: {type: string, description: The reply result the review would store. Set only for source `reply`.}
+        before_label: {type: string, description: The attention label stored before review. Set only for source `label`.}
+        after_label: {type: string, description: The attention label the review would store. Set only for source `label`.}
         snapshot: {type: string, minLength: 64, maxLength: 64}
+        plan: {type: string, maxLength: 16384, description: "The reviewed deal changes, kept by the review. Send it back unchanged on activation. Set only for source `deal`."}
+        corrections:
+          type: array
+          maxItems: 4
+          items: {$ref: '#/components/schemas/HomeRepairCorrection'}
         version: {type: integer, format: int64}
         action:
           type: string
-          enum: [archive_automatic_reminder, normalize_automatic_task, withdraw_proposal, supersede_suggestion, reclassify_message, human_review, leave_current, revalidate_settlement]
+          enum: [archive_automatic_reminder, normalize_automatic_task, withdraw_proposal, supersede_suggestion, reclassify_message, human_review, leave_current, revalidate_settlement, apply_deal_corrections]
         reason: {type: string}
     HomeRepairCounts:
       type: object
@@ -53137,6 +53247,7 @@ components:
         supersede: {type: integer, minimum: 0}
         review: {type: integer, minimum: 0}
         keep: {type: integer, minimum: 0}
+        correct: {type: integer, minimum: 0, description: Deals whose close date or win probability the review would write.}
         revalidate: {type: integer, minimum: 0, description: Older settled request results the email-request settlement pass judges again.}
         normalize: {type: integer, minimum: 0, description: Pristine automatic tasks with a proved source reference or generated notification date to correct.}
     DataTaskControl:
@@ -59078,7 +59189,8 @@ components:
           minimum: 0
           description: |-
             Changes an agent, a connector or the system made that a member of the team undid
-            inside the week.
+            inside the week. Taking back an agent's mark-all-read of a member's own notices is not
+            counted.
     TeamWeeklyCoverage:
       type: object
       additionalProperties: false

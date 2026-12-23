@@ -16,18 +16,19 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 type ownerFixture struct {
 	refuse                   context.CancelFunc
-	id                       ids.UUID
+	id, trace                ids.UUID
 	calls                    int
 	incomplete, missingUsage bool
 }
 
-func (f *ownerFixture) DecideMail(_ context.Context, site string, q decision.Request, s *model.Subjects) (decision.Response, error) {
+func (f *ownerFixture) DecideMail(ctx context.Context, site string, q decision.Request, s *model.Subjects) (decision.Response, error) {
 	if s == nil || len(s.Activities) != 1 || s.Activities[0] != f.id || strings.Contains(string(q.State), "never-export") {
 		return decision.Response{}, errors.New("wrong evidence or subject")
 	}
@@ -35,6 +36,11 @@ func (f *ownerFixture) DecideMail(_ context.Context, site string, q decision.Req
 		f.refuse()
 		return decision.Response{}, ai.ErrMailNotAttempted
 	}
+	trace, _ := principal.CorrelationID(ctx)
+	if f.calls > 0 && trace != f.trace {
+		return decision.Response{}, errors.New("mail stages changed trace")
+	}
+	f.trace = trace
 	f.calls++
 	choices := map[string]string{"work": "yes", "action": "yes", "protection": "no", "private": "none", "restricted": "none", "clause": "s01"}
 	out := decision.Response{Answers: map[string]decision.Answer{}, InputTokens: 100, ServedModel: "gemini-decision-2"}
@@ -158,5 +164,57 @@ func TestOwnerMailUsesTheRegisteredQuestionAndReviewForms(t *testing.T) {
 				t.Errorf("identifier %s escaped into %s", word, c.site)
 			}
 		}
+	}
+}
+
+func TestOwnerCitationRequiresCompleteCurrentText(t *testing.T) {
+	const request = "Please call the supplier."
+	for _, truncated := range []bool{true, false} {
+		e := activities.MailEvidence{Origin: activities.OriginHuman, Authored: request, Quoted: strings.Repeat("Prior correspondence. ", 50), Excerpt: truncated, BodyState: "complete", DocumentState: "none"}
+		p := ownerPass{input: ownerEvidence(e), authored: e.Authored}
+		if !p.input.Short.Excerpt {
+			t.Fatal("expected clipped history")
+		}
+		p.cite(request, &maileval.OwnerCheck{}, mailActionYes)
+		if (p.clause == request) == truncated {
+			t.Errorf("truncated current message %t, cited %q", truncated, p.clause)
+		}
+	}
+}
+
+func TestOwnerMailChecksBothRequests(t *testing.T) {
+	x := ownerEvidence(activities.MailEvidence{Authored: "Please review the contract. Should we include withholding tax?", Delivery: activities.MailDelivery{Direction: "inbound"}})
+	x.Local.Flags = maileval.Signals{"verifyRequest": true, "confirmTerms": true}
+	q, _, err := x.questions(t.Context(), maileval.CheckStage, maileval.ReviewStage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	question := fmt.Sprint(q.Questions[mailActionKey])
+	if !strings.Contains(question, "review a shared file") || !strings.Contains(question, "confirm commercial terms") {
+		t.Fatal(question)
+	}
+}
+
+func TestMeetingNotesAskAboutTheMeetingAndNotTheService(t *testing.T) {
+	ordinary := ownerEvidence(activities.MailEvidence{Subject: "Notes", Authored: "We agreed on the price.", BodyState: "complete", Delivery: activities.MailDelivery{Direction: "inbound"}})
+	notes := ordinary
+	notes.Local.Flags = maileval.Signals{"meetingNotes": true}
+	ask := func(x ownerInput) decision.Question {
+		t.Helper()
+		q, _, err := x.questions(t.Context(), maileval.DecisionStage, maileval.DecisionStage)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return q.Questions[ownerWorkLabel]
+	}
+	if got, plain := ask(notes), ask(ordinary); got.Instructions == plain.Instructions || !strings.Contains(got.Instructions, "original language") {
+		t.Errorf("work question for notes: %q", got.Instructions)
+	}
+	review, err := ownerReview(t.Context(), notes, maileval.ReviewStage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(review.System, "assign nothing to the owner") {
+		t.Error("the review can read a suggested step as the reader's task")
 	}
 }

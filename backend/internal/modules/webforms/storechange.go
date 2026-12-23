@@ -6,7 +6,6 @@ package webforms
 import (
 	"context"
 	"errors"
-	"net/http"
 	"slices"
 
 	"github.com/jackc/pgx/v5"
@@ -14,7 +13,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -30,6 +28,7 @@ type UpdateInput struct {
 	LeadOrigin           *string
 	HandlingAutomationID *ids.UUID
 	OwnerID              *ids.UUID
+	ClaimTeamID          *ids.UUID
 	ProductID            *ids.UUID
 	FieldMap             *map[string]string
 	ConsentRequired      *bool
@@ -50,6 +49,7 @@ type UpdateInput struct {
 const (
 	colLeadOrigin           = "lead_origin"
 	colOwnerID              = "owner_id"
+	colClaimTeamID          = "claim_team_id"
 	colHandlingAutomationID = "handling_automation_id"
 	colHandlingCutoverAt    = "handling_cutover_at"
 	colProductID            = "product_id"
@@ -65,6 +65,7 @@ func clearableColumns(f Form) map[string]storekit.Clearable {
 	return map[string]storekit.Clearable{
 		colLeadOrigin:           {Column: colLeadOrigin, Current: f.LeadOrigin},
 		colOwnerID:              {Column: colOwnerID, Current: f.OwnerID},
+		colClaimTeamID:          {Column: colClaimTeamID, Current: f.ClaimTeamID},
 		colHandlingAutomationID: {Column: colHandlingAutomationID, Current: f.HandlingAutomationID},
 		colProductID:            {Column: colProductID, Current: f.ProductID},
 		colConsentPolicyVersion: {Column: colConsentPolicyVersion, Current: f.ConsentPolicyVersion},
@@ -98,6 +99,7 @@ func (in UpdateInput) merged(f Form) (Form, error) {
 	}
 	assign(&f.LeadOrigin, in.LeadOrigin)
 	assign(&f.OwnerID, in.OwnerID)
+	assign(&f.ClaimTeamID, in.ClaimTeamID)
 	assign(&f.HandlingAutomationID, in.HandlingAutomationID)
 	assign(&f.ProductID, in.ProductID)
 	assign(&f.ConsentPolicyVersion, in.ConsentPolicyVersion)
@@ -136,6 +138,8 @@ func clearField(f *Form, field string) {
 		f.LeadOrigin = nil
 	case colOwnerID:
 		f.OwnerID = nil
+	case colClaimTeamID:
+		f.ClaimTeamID = nil
 	case colHandlingAutomationID:
 		f.HandlingAutomationID = nil
 	case colProductID:
@@ -165,6 +169,9 @@ func (in UpdateInput) check(f Form) error {
 		return badInput("sender_secret", "only a builder form takes a pasted secret; a server form rotates its own")
 	case in.SenderSecret != nil && *in.SenderSecret == "":
 		return badInput("sender_secret", "must not be empty")
+	}
+	if err := checkDestination(f.OwnerID, f.ClaimTeamID); err != nil {
+		return err
 	}
 	if err := checkPrivacyNotice(f.PrivacyNotice, f.PrivacyNoticeURL); err != nil {
 		return err
@@ -216,7 +223,7 @@ func (s *Store) writeFormUpdate(ctx context.Context, id ids.UUID, in UpdateInput
 		if err != nil {
 			return err
 		}
-		next, err := checkedFormUpdate(ctx, tx, id, in, current)
+		next, err := s.checkedFormUpdate(ctx, tx, id, in, current)
 		if err != nil {
 			return err
 		}
@@ -257,7 +264,7 @@ func (s *Store) writeFormUpdate(ctx context.Context, id ids.UUID, in UpdateInput
 
 // checkedFormUpdate is the form after the update, once the caller may make the
 // change and every record it names is one they may use.
-func checkedFormUpdate(ctx context.Context, tx pgx.Tx, id ids.UUID, in UpdateInput, current Form) (Form, error) {
+func (s *Store) checkedFormUpdate(ctx context.Context, tx pgx.Tx, id ids.UUID, in UpdateInput, current Form) (Form, error) {
 	next, err := in.merged(current)
 	if err == nil {
 		err = refuseAgentPromiseChange(ctx, current, next)
@@ -266,6 +273,9 @@ func checkedFormUpdate(ctx context.Context, tx pgx.Tx, id ids.UUID, in UpdateInp
 		return next, err
 	}
 	if err := checkReferences(ctx, tx, in.LeadOrigin, in.OwnerID, in.ProductID); err != nil {
+		return next, err
+	}
+	if err := s.checkClaimTeam(ctx, tx, in.ClaimTeamID); err != nil {
 		return next, err
 	}
 	return next, checkHandlingPolicy(ctx, tx, id, current, next)
@@ -323,6 +333,9 @@ func patchFor(current, next Form) *storekit.Patch {
 	}
 	if next.OwnerID != nil {
 		p.Set(colOwnerID, current.OwnerID, next.OwnerID)
+	}
+	if next.ClaimTeamID != nil {
+		p.Set(colClaimTeamID, current.ClaimTeamID, next.ClaimTeamID)
 	}
 	if next.HandlingAutomationID != nil {
 		p.Set(colHandlingAutomationID, current.HandlingAutomationID, next.HandlingAutomationID)
@@ -438,55 +451,3 @@ func (s *Store) retireForm(ctx context.Context, id ids.UUID) (Form, error) {
 }
 
 const fieldSenderSecret = "sender_secret"
-
-// actingAgent reports whether an agent makes this call. A form's secret and its
-// promises stay with a user, whichever door the agent comes through.
-func actingAgent(ctx context.Context) bool {
-	actor, ok := principal.Actor(ctx)
-	return ok && actor.Type == principal.PrincipalAgent
-}
-
-// refuseAgentSecret keeps a form's secret with a user. An agent may set up the
-// rest of a form, but a secret it chose would let it post leads as that form.
-func refuseAgentSecret(ctx context.Context, setsSecret bool) error {
-	if !setsSecret || !actingAgent(ctx) {
-		return nil
-	}
-	return &httperr.DetailedError{
-		Status: http.StatusForbidden, Code: "agent_sets_no_form_secret",
-		Detail: "an agent does not set or clear a form's secret; ask the user to do it in the app",
-	}
-}
-
-// refuseAgentPromiseChange keeps with a user what a form promises a visitor and
-// where it takes posts from. Each has legal weight, or lets a site post leads.
-func refuseAgentPromiseChange(ctx context.Context, current, next Form) error {
-	if !actingAgent(ctx) {
-		return nil
-	}
-	same := sameOrigins(current.AllowedOrigins, next.AllowedOrigins) &&
-		current.ConsentRequired == next.ConsentRequired &&
-		sameText(current.ConsentWording, next.ConsentWording) &&
-		sameText(current.ConsentPolicyVersion, next.ConsentPolicyVersion) &&
-		sameText(current.PrivacyNotice, next.PrivacyNotice) &&
-		sameText(current.PrivacyNoticeURL, next.PrivacyNoticeURL)
-	if same {
-		return nil
-	}
-	return &httperr.DetailedError{
-		Status: http.StatusForbidden, Code: "agent_sets_no_form_promise",
-		Detail: "an agent does not change a form's origins, consent or privacy notice; ask the user to do it in the app",
-	}
-}
-
-func sameText(a, b *string) bool {
-	return (a == nil) == (b == nil) && (a == nil || *a == *b)
-}
-
-// sameOrigins compares two allowlists as sets, because their order means nothing.
-func sameOrigins(a, b []string) bool {
-	a, b = slices.Clone(a), slices.Clone(b)
-	slices.Sort(a)
-	slices.Sort(b)
-	return slices.Equal(a, b)
-}

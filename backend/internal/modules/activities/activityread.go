@@ -207,14 +207,7 @@ func (s *Store) ListActivitiesIn(ctx context.Context, tx pgx.Tx, in ListActiviti
 	if in.AsOf == nil {
 		in.AsOf = new(s.now())
 	}
-	// The colleague-domain snapshot for this read, taken beside the rows it
-	// judges. ListActivitiesTx is a free function with no store to ask. A
-	// composite record read that carries none excludes no sender, the open
-	// default WithOwnDomains documents.
-	if in.readerAddresses, err = s.readerAddressList(ctx, tx, readerOrNobody(ctx)); err != nil {
-		return nil, storekit.Page{}, err
-	}
-	if in.ownDomains, err = s.ownDomainList(ctx, tx); err != nil {
+	if err = s.listMailScope(ctx, tx, &in); err != nil {
 		return nil, storekit.Page{}, err
 	}
 	if in.ConversationOf != nil {
@@ -234,6 +227,19 @@ func (s *Store) ListActivitiesIn(ctx context.Context, tx pgx.Tx, in ListActiviti
 		}
 	}
 	return ListActivitiesTx(ctx, tx, in)
+}
+
+func (s *Store) listMailScope(ctx context.Context, tx pgx.Tx, in *ListActivitiesInput) error {
+	var err error
+	if in.OnlySentByReader {
+		if in.readerAddresses, err = s.readerAddressList(ctx, tx, in.sentReader); err != nil {
+			return err
+		}
+	}
+	if in.WaitingReply || in.WaitingReplyAsOf != nil || in.RequestCurrentAsOf != nil || in.RequestReviewAsOf != nil {
+		in.ownDomains, err = s.ownDomainList(ctx, tx)
+	}
+	return err
 }
 
 // Activity visibility follows linked records. Keep the scope check here so
@@ -293,7 +299,7 @@ func readActivityRow(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived
 	// text back from a write.
 	//
 	// The hold says no principal reads restricted content.
-	content := "(" + audience + ") AND " + auth.ActivityAvailableClause("a")
+	content := "(" + audience + ") AND " + auth.ActivityReadableClause("a")
 	// The id filter names only a, so it runs at a's scan, before the decision.
 	from, content := ActivityContentFrom("activity a", content)
 	columns, err := activityColumns(ctx, content, arg)
@@ -460,10 +466,7 @@ func (s *Store) CountActivities(ctx context.Context, in ListActivitiesInput) (in
 				return err
 			}
 		}
-		if in.readerAddresses, err = s.readerAddressList(ctx, tx, readerOrNobody(ctx)); err != nil {
-			return err
-		}
-		if in.ownDomains, err = s.ownDomainList(ctx, tx); err != nil {
+		if err = s.listMailScope(ctx, tx, &in); err != nil {
 			return err
 		}
 		if in.mailIdentities, err = listMailSeatIdentities(ctx, tx, in); err != nil {

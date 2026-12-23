@@ -8,7 +8,7 @@ import {
   SIZE_BAND_OPTIONS,
 } from "../../components/companylookups";
 import { RecordGone } from "../../components/recordgone";
-import { QueryGate } from "../../design-system/querystates";
+import { QueryGate, ReadTimeout } from "../../design-system/querystates";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { useT } from "../../i18n";
 import { COMPANY_TABS, type CompanyTab } from "../../lib/companytab";
@@ -199,7 +199,7 @@ function CompanyRecord({
   t,
 }: Readonly<{
   company: Company;
-  view: { data?: Company360View; isPending: boolean; isError: boolean };
+  view: ReturnType<typeof useCompany360>;
   tab: CompanyTab;
   onTab: (next: CompanyTab) => void;
   t: ReturnType<typeof useT>;
@@ -261,14 +261,17 @@ function CompanyRecord({
   // reader and the page refetched itself on the way back. Only the middle
   // column's body changes now.
   return (
-    <CompanyPage
-      company={company}
-      view={assembled}
-      loading={!archived && view.isPending}
-      failed={!archived && view.isError}
-      tab={tab}
-      tabs={tabs}
-      onTab={onTab}
-    />
+    <>
+      {!archived && <ReadTimeout query={view} />}
+      <CompanyPage
+        company={company}
+        view={assembled}
+        loading={!archived && view.isPending}
+        failed={!archived && view.isError}
+        tab={tab}
+        tabs={tabs}
+        onTab={onTab}
+      />
+    </>
   );
 }

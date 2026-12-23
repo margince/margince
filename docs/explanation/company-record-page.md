@@ -38,11 +38,10 @@ More than one endpoint serves one screen. Which one owns which part:
 
 ## One gated read
 
-`GET /companies/{id}/360` serves the whole page. All below is one composite read, built inside a single
-`database.WithTx`, and the response holds the `as_of` stamp of that read. The isolation level is
-Read Committed (the posture of the platform). So a commit at the same time can land between two sections;
-the stamp makes that visible. No section opens a second transaction. That is why every module store the
-assembly calls offers a form of its read that takes the transaction.
+The company page waits for a read slot before it takes a connection, so short requests can still run.
+If the wait times out, the reader can retry the summary.
+`GET /companies/{id}/360` reads all sections in one snapshot through `database.WithSnapshot`.
+The response gives the read time in `as_of`. A caller already in a transaction keeps its isolation level.
 
 **Authorization is per section.** Reading the company is required, and its refusal is the refusal of the
 whole read (403/404 as usual). Every other section needs its own object grant. A section refused with

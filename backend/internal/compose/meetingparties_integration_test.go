@@ -71,7 +71,7 @@ func partiesMeetingWithStatus(ctx context.Context, t *testing.T, e *integration.
 
 func upcomingPartyMeeting(ctx context.Context, t *testing.T, e *integration.Env, subject string, with ...ids.UUID) ids.UUID {
 	t.Helper()
-	return partiesMeetingAt(ctx, t, e, subject, nil, laneDay.Add(time.Hour), with...)
+	return partiesMeetingAt(ctx, t, e, subject, nil, integration.LaneDay.Add(time.Hour), with...)
 }
 
 func partiesMeetingAt(ctx context.Context, t *testing.T, e *integration.Env, subject string, status *string, at time.Time, with ...ids.UUID) ids.UUID {
@@ -120,7 +120,7 @@ func TestAnUpcomingMeetingNamesItsCustomerTheirAccountAndItsHost(t *testing.T) {
 	review := upcomingPartyMeeting(teammate, t, e, "Quarterly review", colleague, customer)
 	demo := upcomingPartyMeeting(stranger, t, e, "Demo", customer)
 
-	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return laneDay })
+	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return integration.LaneDay })
 	day, err := feed.Worklist(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms), "all", "all", ids.Nil, 100, "")
 	if err != nil {
 		t.Fatalf("reading the Worklist: %v", err)
@@ -244,7 +244,7 @@ func TestAReaderWhoMayNotReadCompaniesSeesTheMeetingRowWithoutAnAccount(t *testi
 		t.Fatalf("the employer read without a company grant = %v, want it refused", err)
 	}
 
-	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return laneDay })
+	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return integration.LaneDay })
 	day, err := feed.Worklist(reader, "all", "all", ids.Nil, 100, "")
 	if err != nil {
 		t.Fatalf("reading the Worklist without a company grant: %v", err)

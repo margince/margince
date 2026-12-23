@@ -19,7 +19,7 @@ export function LeadArrival({ lead }: Readonly<{ lead: Arrival }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
   const at = lead.last_inbound_at ?? lead.arrived_at ?? lead.created_at;
-  if (!at) return null;
+  if (!at || !Number.isFinite(Date.parse(at))) return null;
   const precision = lead.last_inbound_precision ?? "instant";
   const when = formatActivityWhen(at, precision, locale, zone);
   return (

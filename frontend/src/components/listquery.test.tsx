@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useRowSelection } from "../design-system/listselection";
 import { pickOption } from "../design-system/select-testing";
 import { en as englishCopy } from "../i18n/en";
+import { ProblemError } from "../lib/problem";
 import {
   emptyPage,
   ListTableHarness,
@@ -549,4 +550,35 @@ it("lights a tab that claims no order over the list's opening sort", async () =>
 
   const all = await screen.findByRole("button", { name: "All" });
   expect(all.getAttribute("aria-pressed")).toBe("true");
+});
+
+it("refreshes a reordered list before continuing with its new cursor", async () => {
+  let changed = false;
+  const fetchPage = async (_query: ListQuery, cursor: string | null) => {
+    if (cursor === "old") {
+      changed = true;
+      throw new ProblemError({
+        status: 422,
+        code: "validation_error",
+        detail: "Order changed",
+        details: {
+          errors: [
+            { field: "cursor", code: "malformed_cursor", message: "Restart" },
+          ],
+        },
+      });
+    }
+    const id = cursor ? "second" : changed ? "first" : "previous";
+    return {
+      data: [{ id, name: id }],
+      page: { next_cursor: changed ? "new" : "old", has_more: !cursor },
+    };
+  };
+  render(<Harness fetchPage={fetchPage} />);
+  await screen.findByText("previous");
+  fireEvent.click(screen.getByText("more"));
+  await screen.findByText("second");
+  expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual(
+    ["first", "second"],
+  );
 });

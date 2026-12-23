@@ -19,6 +19,10 @@ func claimContentClause(ctx context.Context, arg func(any) int) (string, error) 
 	if err != nil {
 		return "", err
 	}
+	return claimEvidence(ctx, source, arg)
+}
+
+func claimEvidence(ctx context.Context, source string, arg func(any) int) (string, error) {
 	renewal, err := auth.CommitmentEvidenceClause(ctx, "c.source_activity_id", "c.evidence_fingerprint", arg)
 	if err != nil {
 		return "", err

@@ -402,9 +402,8 @@ func (s *Store) MarkRead(ctx context.Context, id ids.UUID) error {
 			return fmt.Errorf("notices: marking the notice read: %w", err)
 		}
 		if tag.RowsAffected() == 0 {
-			// An unclaimed row means either the stranger's absent notice or
-			// a settle that already happened — and a row that exists here
-			// necessarily carries read_at, so its existence alone decides.
+			// An unclaimed row is the stranger's absent notice or one already read when
+			// the update ran. One reopened since then was read first, so it succeeds too.
 			var one int
 			if err := tx.QueryRow(ctx,
 				`SELECT 1 FROM notice WHERE id = $1 AND recipient_user_id = $2`,

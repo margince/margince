@@ -72,7 +72,7 @@ func TestHomeProtectsTheFinalAnswerIncludingReasoning(t *testing.T) {
 	}
 	for _, tc := range []struct{ budget, step, left, turn, limit int }{
 		{49_152, 1, 49_152, 1, 24_576},
-		{49_152, 2, 38_152, 2, 13_576},
+		{49_152, 2, 38_152, 3, 13_576},
 		{49_152, 2, 36_000, 3, 36_000},
 		{49_152, 3, 25_000, 3, 25_000},
 		{HomeOutputFloor, 1, HomeOutputFloor, 3, HomeOutputFloor},

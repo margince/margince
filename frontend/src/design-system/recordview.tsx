@@ -9,12 +9,22 @@ import { AppLink } from "./applink";
 import { useAwaitedArrivalFocus } from "./arrivalfocus";
 import { Avatar } from "./atoms";
 import type { AvatarKind } from "./avatarfallback";
+import { ExpanderChevron } from "./disclosure";
 import { EditableValue } from "./editablevalue";
 import { useFieldEditor } from "./fieldeditdialog";
+import { useFocusHandoff } from "./focushandoff";
+import { useFocusHandBack } from "./fold";
 import { Heading } from "./heading";
+import { IconAction } from "./iconaction";
 import { NameDialog } from "./namedialog";
 import { FlatPanelHeads } from "./panel";
 import { RecordStory } from "./recordstory";
+import {
+  draws,
+  type FoldingPartName,
+  type HeadFold,
+  useHeadFold,
+} from "./recordview.fold";
 import type { TimelineEntry, TimelineGroup } from "./timelineentry";
 import "./pagepane.css";
 import "./recordview.css";
@@ -41,13 +51,22 @@ export type RecordRename = Readonly<{
   // The stored name. It may be blank where `name` draws a stand-in.
   value: string;
   canEdit: boolean;
+  // A save elsewhere on the record holds the name; see `EditableValue`.
+  paused?: boolean;
   readOnlyReason?: string;
   onSave: (next: string) => Promise<void>;
   onEditingChange?: (editing: boolean) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }>;
 
-export type RecordViewProps = Readonly<{
+// A page with tabs says whether its Overview is open: on a phone every other tab
+// folds the head. A page with one body has its Overview open.
+type RecordTabStrip =
+  // The bar that chooses which part of the record the feed shows.
+  | Readonly<{ tabs: ReactNode; overviewOpen: boolean }>
+  | Readonly<{ tabs?: undefined; overviewOpen?: undefined }>;
+
+type RecordParts = Readonly<{
   name: string;
   // Absent keeps the name as plain text.
   rename?: RecordRename;
@@ -71,8 +90,8 @@ export type RecordViewProps = Readonly<{
   badges?: ReactNode;
   // The record's state as pills: warmth, last touch, owner.
   pulse?: ReactNode;
-  // The newest unanswered thing they sent, as one line under the pills, on
-  // the tabs whose feed does not lead with it.
+  // The newest unanswered thing they sent, as one line of the head, on the tabs
+  // whose feed does not lead with it.
   latest?: ReactNode;
   // The record's verbs, in the head under the pills.
   actions?: ReactNode;
@@ -84,8 +103,6 @@ export type RecordViewProps = Readonly<{
   band?: ReactNode;
   // The details under the head, in the left card. Absent draws the head alone.
   aside?: ReactNode;
-  // The bar that chooses which part of the record the feed shows.
-  tabs?: ReactNode;
   // The entries, or undefined when this view has NO timeline at all. The
   // distinction is the same one every card on a record page keeps: absent is
   // not empty. `[]` renders the section with its honest "nothing logged yet";
@@ -109,6 +126,8 @@ export type RecordViewProps = Readonly<{
   children?: ReactNode;
 }>;
 
+export type RecordViewProps = RecordParts & RecordTabStrip;
+
 /**
  * The record as two cards, its details beside the tabs' feed. The DOM runs in
  * the order they are drawn, so the page's one `h1` is read before the feed.
@@ -116,6 +135,7 @@ export type RecordViewProps = Readonly<{
 export function RecordView({
   aside,
   tabs,
+  overviewOpen,
   band,
   children,
   zone,
@@ -130,16 +150,26 @@ export function RecordView({
 }: RecordViewProps) {
   const t = useT();
   const details = usePublishedColumnHeight();
+  const fold = useHeadFold(head.identity, overviewOpen === false, {
+    pulse: head.pulse,
+    meta: head.meta,
+    badges: head.badges,
+    aside,
+  });
   return (
     <div className="record-split">
       <div className="record-split-row">
         <div className="page-pane record-split-details" ref={details}>
-          <RecordHead {...head} />
-          {aside && (
-            <aside className="record-aside" aria-label={t("record.context")}>
-              {aside}
-            </aside>
-          )}
+          <RecordHead {...head} fold={fold} />
+          <FoldingPart
+            as="aside"
+            part="aside"
+            fold={fold}
+            className="record-aside"
+            label={t("record.context")}
+          >
+            {aside}
+          </FoldingPart>
         </div>
         <div className="page-pane record-split-sheet">
           {tabs && (
@@ -190,6 +220,35 @@ function usePublishedColumnHeight() {
   return column;
 }
 
+// Hidden, not unmounted: a refused verb takes its reason from a pill in here.
+// A hidden element still describes the control that points at it.
+function FoldingPart({
+  as: Part = "div",
+  part,
+  fold,
+  className,
+  label,
+  children,
+}: Readonly<{
+  as?: "div" | "aside";
+  part: FoldingPartName;
+  fold: HeadFold;
+  className: string;
+  label?: string;
+  children: ReactNode;
+}>) {
+  const id = fold.idOf(part);
+  useFocusHandBack(id, !fold.folded);
+  if (!draws(children)) {
+    return null;
+  }
+  return (
+    <Part id={id} className={className} aria-label={label} hidden={fold.folded}>
+      {children}
+    </Part>
+  );
+}
+
 function RecordHead({
   name,
   rename,
@@ -204,6 +263,7 @@ function RecordHead({
   badges,
   actions,
   identity,
+  fold,
 }: Pick<
   RecordViewProps,
   | "name"
@@ -219,21 +279,41 @@ function RecordHead({
   | "badges"
   | "actions"
   | "identity"
->) {
+> &
+  Readonly<{ fold: HeadFold }>) {
+  const { folded } = fold;
+  const head = useRef<HTMLElement>(null);
+  const newest = latest && (
+    <div key="latest" className="record-split-latest">
+      {latest}
+    </div>
+  );
   return (
-    <header className="panel record-split-head">
+    <header
+      ref={head}
+      className="panel record-split-head"
+      data-folded={folded || undefined}
+    >
       <Avatar
         name={name}
         identity={identity}
         src={avatarSrc}
         badge={avatarBadge}
         kind={avatarKind}
-        size="xl"
+        size={folded ? "md" : "xl"}
       />
       {rename ? (
-        <RecordName name={name} rename={rename} />
+        <RecordName name={name} rename={rename} compact={folded} />
       ) : (
-        <RecordTitle name={name}>{name}</RecordTitle>
+        <RecordTitle name={name} compact={folded}>
+          {name}
+        </RecordTitle>
+      )}
+      {fold.foldable && (
+        <HeadChevron
+          fold={fold}
+          landing={() => head.current?.querySelector("h1") ?? null}
+        />
       )}
       {(nameBadge || subtitle) && (
         <div className="record-split-lines">
@@ -241,24 +321,56 @@ function RecordHead({
           {subtitle}
         </div>
       )}
-      {pulse && <div className="record-split-pills">{pulse}</div>}
-      {meta && <div className="record-split-meta">{meta}</div>}
-      {latest && <div className="record-split-latest">{latest}</div>}
+      <FoldingPart part="pulse" fold={fold} className="record-split-pills">
+        {pulse}
+      </FoldingPart>
+      <FoldingPart part="meta" fold={fold} className="record-split-meta">
+        {meta}
+      </FoldingPart>
+      {/* Two places, not one moved by CSS: the keyboard meets it where it stands.
+          Its key keeps its state across them. */}
+      {!folded && newest}
       {actions && <div className="record-split-verbs">{actions}</div>}
-      {badges && <div className="record-split-foot">{badges}</div>}
+      {folded && newest}
+      <FoldingPart part="badges" fold={fold} className="record-split-foot">
+        {badges}
+      </FoldingPart>
     </header>
+  );
+}
+
+// A page that leaves whole has already let go of `landing`, so focus is left for
+// the next page's own arrival rule.
+function HeadChevron({
+  fold,
+  landing,
+}: Readonly<{ fold: HeadFold; landing: () => HTMLElement | null }>) {
+  const t = useT();
+  const box = useRef<HTMLDivElement>(null);
+  useFocusHandoff(box, landing, { preventScroll: true });
+  return (
+    <div className="record-split-chevron" ref={box}>
+      <IconAction
+        label={t("record.head.details")}
+        icon={<ExpanderChevron />}
+        inline
+        disclosure={{ expanded: !fold.folded, controls: fold.controls }}
+        onClick={fold.toggle}
+      />
+    </div>
   );
 }
 
 // A record a press just opened, such as a create, takes focus on its name.
 function RecordTitle({
   name,
+  compact,
   children,
-}: Readonly<{ name: string; children: ReactNode }>) {
+}: Readonly<{ name: string; compact: boolean; children: ReactNode }>) {
   const title = useAwaitedArrivalFocus<HTMLHeadingElement>();
   return (
     <Heading
-      size="large"
+      size={compact ? "medium" : "large"}
       as="h1"
       className="record-split-name arrival-focus"
       ref={title}
@@ -276,10 +388,11 @@ function RecordTitle({
 function RecordName({
   name,
   rename,
-}: Readonly<{ name: string; rename: RecordRename }>) {
+  compact,
+}: Readonly<{ name: string; rename: RecordRename; compact: boolean }>) {
   const t = useT();
   const { open, editing } = useFieldEditor(
-    rename.canEdit,
+    rename.canEdit && !rename.paused,
     rename.onEditingChange,
   );
   const [pending, setPending] = useState(false);
@@ -300,12 +413,13 @@ function RecordName({
     <>
       {rename.canEdit ? (
         <div className="record-split-rename">
-          <RecordTitle name={name}>
+          <RecordTitle name={name} compact={compact}>
             <EditableValue
               editLabel={t("inlineChoice.change", { field: rename.label })}
               placeholder={
                 <span className="record-split-name-text">{name}</span>
               }
+              paused={rename.paused}
               onEdit={() => {
                 setProblem(null);
                 editing(true);
@@ -318,7 +432,9 @@ function RecordName({
           </RecordTitle>
         </div>
       ) : (
-        <RecordTitle name={name}>{name}</RecordTitle>
+        <RecordTitle name={name} compact={compact}>
+          {name}
+        </RecordTitle>
       )}
       <NameDialog
         open={open}

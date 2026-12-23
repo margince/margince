@@ -14,6 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactmoments"
 	"github.com/margince/margince/backend/internal/compose/project360"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -162,7 +163,7 @@ func TestHistoricalAutomaticTasksRequireCurrentEvidenceOrHumanAdoption(t *testin
 			if found != (state != "automatic" && state != "undated automatic" && state != "imported") {
 				t.Errorf("task in personal queue=%v for %s: %+v", found, state, page.Queue)
 			}
-			contactPage, err := pageAsOf(e, now).Assemble(e.Admin(), ids.From[ids.ContactKind](contact))
+			contactPage, err := contactmoments.PageAsOf(e, now).Assemble(e.Admin(), ids.From[ids.ContactKind](contact))
 			if err != nil {
 				t.Fatal(err)
 			}

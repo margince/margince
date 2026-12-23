@@ -31,7 +31,7 @@ export const EVERY_GRANT: GrantSpec = Object.fromEntries(
 const NOTIFICATION_PREFERENCES: Schemas["NotificationPreferenceList"] = {
   items: [
     { class: "approval_pending", delivery: "email", chosen: false },
-    { class: "website_lead", delivery: "in_app", chosen: false },
+    { class: "website_lead", delivery: "email", chosen: false },
     { class: "customer_chat", delivery: "in_app", chosen: false },
     { class: "meeting_booking", delivery: "email", chosen: false },
     { class: "automation", delivery: "in_app", chosen: false },
