@@ -71,11 +71,12 @@ func foldHideRule(scope, raw string) (string, error) {
 		}
 		return folded, nil
 	case HideRuleDomain:
-		domain := owndomain.Fold(strings.TrimPrefix(strings.TrimSpace(raw), "@"))
-		if domain == "" || strings.Contains(domain, "@") || !strings.Contains(domain, ".") || owndomain.StoredOfAddress("x@"+domain) == nil {
+		domain := strings.TrimPrefix(strings.TrimSpace(raw), "@")
+		stored := owndomain.StoredOfAddress("x@" + domain)
+		if stored == nil || strings.Contains(domain, "@") || !strings.Contains(*stored, ".") {
 			return "", &InvalidHideRuleError{Field: "value", Reason: "give one mail domain such as example.com"}
 		}
-		return domain, nil
+		return *stored, nil
 	}
 	return "", &InvalidHideRuleError{Field: "scope", Reason: "scope is sender or domain"}
 }
@@ -191,11 +192,11 @@ func auditHideRule(ctx context.Context, tx pgx.Tx, change string, rule ids.UUID,
 	return err
 }
 
-// hideRuleMatchSQL is a rule of the importing seat $2 that names the sender
-// or the domain of message n.
-const hideRuleMatchSQL = `EXISTS (SELECT 1 FROM capture_hide_rule r WHERE r.user_id = $2
-	  AND ((r.scope = 'sender' AND r.value = n.counterparty_email)
-	    OR (r.scope = 'domain' AND r.value = split_part(n.counterparty_email, '@', 2))))`
+// hideRuleMatchSQL is the rule of the importing seat $2 that names the sender
+// $3 or the folded domain $4 of a message. The newest of two matches wins.
+const hideRuleMatchSQL = `SELECT r.id, r.scope FROM capture_hide_rule r WHERE r.user_id = $2
+	  AND ((r.scope = 'sender' AND r.value = $3) OR (r.scope = 'domain' AND r.value = $4))
+	ORDER BY r.created_at DESC, r.id LIMIT 1`
 
 // hideRuleProtectedSQL is a message or thread a colleague filed, or whose
 // sender they marked as business. A rule leaves it alone, as a bulk sender or
@@ -204,18 +205,50 @@ var hideRuleProtectedSQL = `EXISTS (SELECT 1 FROM activity p
 	 WHERE p.kind = 'email' AND p.archived_at IS NULL AND (p.id = n.id OR p.thread_key = n.thread_key)
 	   AND (` + provenance.MailFiledSQL("p") + ` OR ` + provenance.MailBusinessSenderSQL("p") + `))`
 
-// applyHideRules hides a newly captured email that one of the importing seat's
-// rules names, unless the thread is protected. It runs in the ingest
-// transaction, so a fault rolls the capture back instead of leaving the mail
-// visible. A shared mailbox has no owner and keeps no rules.
+// foldedSenderDomain is the folded domain after the last at sign of an
+// address, the spelling a domain rule stores. A quoted local part may hold
+// an at sign, so the first one is not the split.
+func foldedSenderDomain(address string) string {
+	if folded := owndomain.StoredOfAddress(address); folded != nil {
+		return *folded
+	}
+	return ""
+}
+
+// applyHideRules hides a newly captured inbound email that one of the
+// importing seat's rules names, unless the thread is protected. It runs in the
+// ingest transaction, so a fault rolls the capture back instead of leaving the
+// mail visible. A shared mailbox has no owner and keeps no rules. It is called
+// only for a row this ingest created, so another seat's fetch of the same
+// message never applies this seat's rule. The hidden state sits on the row,
+// as it does when the mailbox owner hides the thread by hand.
 func applyHideRules(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
 	seat := actorUserID(ctx)
 	if _, shared := sharedMailboxOf(ctx); shared || seat == ids.Nil {
 		return nil
 	}
-	_, err := tx.Exec(ctx, `UPDATE activity n SET hidden_at = now(), hidden_by = NULL
-	  WHERE n.id = $1 AND n.kind = 'email' AND n.archived_at IS NULL AND n.hidden_at IS NULL
-	    AND n.counterparty_email IS NOT NULL AND `+hideRuleMatchSQL+`
-	    AND NOT `+hideRuleProtectedSQL, id, seat)
+	var sender *string
+	err := tx.QueryRow(ctx, `SELECT counterparty_email FROM activity
+	  WHERE id = $1 AND kind = 'email' AND direction = 'inbound' AND archived_at IS NULL AND hidden_at IS NULL`, id).Scan(&sender)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (sender == nil || *sender == "")) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var rule ids.UUID
+	var scope string
+	err = tx.QueryRow(ctx, `UPDATE activity n SET hidden_at = now(), hidden_by = NULL
+	  FROM (`+hideRuleMatchSQL+`) m
+	  WHERE n.id = $1 AND n.hidden_at IS NULL AND NOT `+hideRuleProtectedSQL+`
+	  RETURNING m.id, m.scope`, id, seat, *sender, foldedSenderDomain(*sender)).Scan(&rule, &scope)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	_, err = storekit.AuditEventWithEvidence(ctx, tx, "update", "activity", id.UUID,
+		map[string]any{"hidden": true}, map[string]any{"rule_id": rule.String(), "scope": scope, "seat": seat.String()})
 	return err
 }

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -70,9 +72,17 @@ func TestAHideRuleNeedsASignedInHumanSeatThatMayChangeMail(t *testing.T) {
 	}
 }
 
-func TestARuleLeavesProtectedAndSharedMailAlone(t *testing.T) {
+type failingRowTx struct{ pgx.Tx }
+
+type failingRow struct{}
+
+func (failingRow) Scan(...any) error { return errHide }
+
+func (failingRowTx) QueryRow(context.Context, string, ...any) pgx.Row { return failingRow{} }
+
+func TestARuleLeavesSharedMailboxesAndFailedReadsAlone(t *testing.T) {
 	t.Parallel()
-	for _, want := range []string{"r.user_id = $2", "n.counterparty_email", "split_part"} {
+	for _, want := range []string{"r.user_id = $2", "r.value = $3", "r.value = $4"} {
 		if !strings.Contains(hideRuleMatchSQL, want) {
 			t.Errorf("match clause lacks %q", want)
 		}
@@ -85,13 +95,33 @@ func TestARuleLeavesProtectedAndSharedMailAlone(t *testing.T) {
 	id := ids.ActivityID{UUID: ids.NewV7()}
 	seat := principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalHuman, UserID: ids.NewV7()})
 	shared := withSharedMailbox(principal.WithActor(context.Background(), sharedMailboxPrincipal("gmail")), ids.NewV7())
-	if err := applyHideRules(shared, failingHideTx{}, id); err != nil {
+	if err := applyHideRules(shared, failingRowTx{}, id); err != nil {
 		t.Errorf("a shared mailbox keeps no rules: %v", err)
 	}
-	if err := applyHideRules(context.Background(), failingHideTx{}, id); err != nil {
+	if err := applyHideRules(context.Background(), failingRowTx{}, id); err != nil {
 		t.Errorf("no importer: %v", err)
 	}
-	if err := applyHideRules(seat, failingHideTx{}, id); !errors.Is(err, errHide) {
-		t.Errorf("a seat's failed rule write = %v, want the failure returned", err)
+	if err := applyHideRules(seat, failingRowTx{}, id); !errors.Is(err, errHide) {
+		t.Errorf("a seat's failed read = %v, want the failure returned", err)
+	}
+}
+
+func TestASenderDomainIsFoldedFromTheLastAtSign(t *testing.T) {
+	t.Parallel()
+	for address, want := range map[string]string{
+		"a@Example.COM":              "example.com",
+		`"a@evil.test"@good.example`: "good.example",
+		"nobody":                     "",
+	} {
+		if got := foldedSenderDomain(address); got != want {
+			t.Errorf("foldedSenderDomain(%q) = %q, want %q", address, got, want)
+		}
+	}
+	unicode, err := foldHideRule(HideRuleDomain, "B\u00dcCHER.example")
+	if err != nil || unicode != foldedSenderDomain("x@B\u00dcCHER.example") || unicode == "" {
+		t.Errorf("a Unicode domain folds to %q, %v; want the spelling a sender folds to", unicode, err)
+	}
+	if _, err := foldHideRule(HideRuleDomain, "evil.test@good.example"); err == nil {
+		t.Error("a domain holding an at sign was accepted")
 	}
 }
