@@ -3,10 +3,10 @@
 
 package contacts
 
-// The open leads Home lists for one reader: the leads they own, the new leads a
-// website form leaves to a team they are on, and the unassigned leads whose first
-// reply is overdue. Every seat that may take a lead sees those. One statement over the lead table, plus the one that
-// snapshots the mail seats the open-task rule reads.
+// The open leads Home lists for one reader. They are the leads the reader owns,
+// the new leads a website form leaves to a team they are on, and the unassigned
+// leads whose first reply is overdue. One statement over the lead table, plus the
+// one that snapshots the mail seats the open-task rule reads.
 
 import (
 	"context"
@@ -269,9 +269,9 @@ type homeLeadPool struct {
 }
 
 // where is the open lead the reader owns. For a reader who may take one, it is
-// also the unassigned lead that owes a reply: one a website form's team, with
-// the reader on it, hands out, and any overdue one when the reader is on the SDR
-// team. That arm keeps the oldest homeLeadRows among the leads the reader may see.
+// also the unassigned lead that owes a reply. A member of a website form's team
+// gets the ones it hands out, and a reader on the SDR team any overdue one. That
+// arm keeps the oldest homeLeadRows among the leads the reader may see.
 func (p homeLeadPool) where(arg func(any) int) string {
 	const open = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged') AND colleague_test_at IS NULL`
 	if !p.mayTake {

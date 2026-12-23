@@ -61,9 +61,20 @@ func (f claimFixture) rita(t *testing.T) (*apptest.AppEnv, string) {
 	return seat, id
 }
 
-func assign(t *testing.T, seat *apptest.AppEnv, lead string, version int64, owner any) int {
+// nobody is the owner a record has once it is given back.
+const nobody = ""
+
+// ownerPatch is a patch of the owner alone.
+func ownerPatch(owner string) integration.AnyMap {
+	if owner == nobody {
+		return integration.AnyMap{"owner_id": nil}
+	}
+	return integration.AnyMap{"owner_id": owner}
+}
+
+func assign(t *testing.T, seat *apptest.AppEnv, lead string, version int64, owner string) int {
 	t.Helper()
-	return seat.Call(t, "PATCH", "/v1/leads/"+lead, integration.AnyMap{"owner_id": owner}, map[string]string{"If-Match": strconv.FormatInt(version, 10)}, nil)
+	return seat.Call(t, "PATCH", "/v1/leads/"+lead, ownerPatch(owner), map[string]string{"If-Match": strconv.FormatInt(version, 10)}, nil)
 }
 
 func TestAColleagueGivenALeadIsToldAndTheTeamSeesWhoHasIt(t *testing.T) {
@@ -116,7 +127,7 @@ func TestALeadGivenBackIsOfferedToTheTeamAgain(t *testing.T) {
 	}
 	f.deliver(t, "lead.updated", lead)
 	_, version, _ = f.lead(t, "vera@visitor.example")
-	if status := assign(t, f.admin, lead, version, nil); status != http.StatusOK {
+	if status := assign(t, f.admin, lead, version, nobody); status != http.StatusOK {
 		t.Fatalf("give the lead back: %d", status)
 	}
 	f.deliver(t, "lead.updated", lead)
@@ -124,11 +135,11 @@ func TestALeadGivenBackIsOfferedToTheTeamAgain(t *testing.T) {
 }
 
 // owned gives Vera's lead to owner through the API, and tells whoever was told.
-func (f claimFixture) owned(t *testing.T, seat *apptest.AppEnv, owner any) string {
+func (f claimFixture) owned(t *testing.T, seat *apptest.AppEnv, owner string) string {
 	t.Helper()
 	lead, version, _ := f.lead(t, "vera@visitor.example")
 	if status := assign(t, seat, lead, version, owner); status != http.StatusOK {
-		t.Fatalf("give the lead to %v: %d", owner, status)
+		t.Fatalf("give the lead to %q: %d", owner, status)
 	}
 	f.deliver(t, "lead.updated", lead)
 	return lead
@@ -139,7 +150,7 @@ func TestAMemberGivenALeadTwiceIsToldTwice(t *testing.T) {
 	f := setupClaimTeam(t)
 	f.post(t, "vera@visitor.example", "Please call me")
 	f.owned(t, f.mia, f.tID)
-	f.owned(t, f.admin, nil)
+	f.owned(t, f.admin, nobody)
 	f.wantLines(t, "Mia unread: New lead: Vera Visitor via Contact us", "Tom unread: New lead: Vera Visitor via Contact us")
 	f.owned(t, f.mia, f.tID)
 	f.wantLines(t, "Mia read: Tom has this lead now: Vera Visitor", "Tom unread: Mia assigned you a lead: Vera Visitor")
@@ -154,7 +165,7 @@ func TestALeadGivenBackIsNotOfferedToWhoLeftTheTeam(t *testing.T) {
 	if status := f.admin.Call(t, "DELETE", "/v1/teams/"+f.team+"/members/"+f.tID, nil, nil, nil); status >= http.StatusBadRequest {
 		t.Fatalf("take Tom off the team: %d", status)
 	}
-	f.owned(t, f.admin, nil)
+	f.owned(t, f.admin, nobody)
 	f.wantLines(t, "Mia unread: New lead: Vera Visitor via Contact us")
 }
 
@@ -182,14 +193,14 @@ func TestALateAssignmentCreditsNobodyWithTheNextOwner(t *testing.T) {
 		t.Fatalf("assign to a colleague: %d", status)
 	}
 	late := f.event(t, "lead.updated", lead)
-	for _, owner := range []any{nil, f.tID} {
+	for _, owner := range []string{nobody, f.tID} {
 		_, version, _ = f.lead(t, "vera@visitor.example")
 		seat := f.admin
-		if owner != nil {
+		if owner != nobody {
 			seat = f.tom
 		}
 		if status := assign(t, seat, lead, version, owner); status != http.StatusOK {
-			t.Fatalf("give the lead to %v: %d", owner, status)
+			t.Fatalf("give the lead to %q: %d", owner, status)
 		}
 	}
 	f.handle(t, late)

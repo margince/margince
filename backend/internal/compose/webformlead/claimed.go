@@ -21,10 +21,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
 )
 
-// claimed keeps everybody who was told of a website post up to date on who has
-// the record, and tells a colleague who was given it. An event only says that
-// something changed. The owner, and who gave them the record, are read as they
-// are now, so late, repeated and reordered events all end in the same lines.
+// claimed tells everybody who heard of a website post who has the record now, and
+// a colleague that it was given to them. An event only says that something
+// changed. The owner and who gave them the record are read as they are now. So
+// late, repeated and reordered events all end in the same lines.
 type claimed struct {
 	db       *database.DB
 	announce *Announcer

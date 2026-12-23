@@ -62,7 +62,11 @@ func ownerNow(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (owner 
 // nothing else. A new field of UpdateContactInput joins this list.
 func ownershipOnlyContactUpdate(in UpdateContactInput) bool {
 	return len(in.Clear) == 0 && len(in.CustomFields) == 0 && len(in.ConvertLeadIDs) == 0 &&
-		in.FullName == nil && in.FirstName == nil && in.LastName == nil && in.Title == nil &&
-		in.Visibility == nil && in.RelationshipMark == nil && in.GreetingRegister == nil && in.Salutation == nil &&
+		in.Visibility == nil && in.RelationshipMark == nil && in.GreetingRegister == nil && keepsContactCard(in)
+}
+
+// keepsContactCard says a patch names no detail of the contact themselves.
+func keepsContactCard(in UpdateContactInput) bool {
+	return in.FullName == nil && in.FirstName == nil && in.LastName == nil && in.Title == nil && in.Salutation == nil &&
 		in.Social == nil && in.LinkedInURL == nil && in.Address == nil && in.Emails == nil && in.Phones == nil
 }

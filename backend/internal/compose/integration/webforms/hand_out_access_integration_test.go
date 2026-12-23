@@ -18,11 +18,11 @@ import (
 )
 
 // give hands Vera's lead from seat to owner, and keeps the event undelivered.
-func (f claimFixture) give(t *testing.T, seat *apptest.AppEnv, owner any) kevents.Envelope {
+func (f claimFixture) give(t *testing.T, seat *apptest.AppEnv, owner string) kevents.Envelope {
 	t.Helper()
 	lead, version, _ := f.lead(t, "vera@visitor.example")
 	if status := assign(t, seat, lead, version, owner); status != http.StatusOK {
-		t.Fatalf("give the lead to %v: %d", owner, status)
+		t.Fatalf("give the lead to %q: %d", owner, status)
 	}
 	return f.event(t, "lead.updated", lead)
 }
@@ -68,7 +68,7 @@ func TestEveryOrderOfEventsEndsInTheSameLines(t *testing.T) {
 			f := setupClaimTeam(t)
 			rita, _ := f.rita(t)
 			f.post(t, "vera@visitor.example", "Please call me")
-			events := []kevents.Envelope{f.give(t, f.mia, f.tID), f.give(t, f.admin, nil), f.give(t, rita, f.tID)}
+			events := []kevents.Envelope{f.give(t, f.mia, f.tID), f.give(t, f.admin, nobody), f.give(t, rita, f.tID)}
 			mailed := f.mails(t)
 			for _, at := range order {
 				f.handle(t, events[at])
@@ -193,7 +193,7 @@ func TestAnOfferTakenBackBeforeAMergeReopensOnTheSurvivor(t *testing.T) {
 }
 
 // handOn patches a contact's owner alone, at the version it has now.
-func (f claimFixture) handOn(t *testing.T, seat *apptest.AppEnv, contact string, owner any, want int) {
+func (f claimFixture) handOn(t *testing.T, seat *apptest.AppEnv, contact string, owner string, want int) {
 	t.Helper()
 	var version int64
 	if err := f.admin.Owner.QueryRow(t.Context(), `SELECT version FROM contact WHERE id = $1`, contact).Scan(&version); err != nil {
@@ -202,10 +202,10 @@ func (f claimFixture) handOn(t *testing.T, seat *apptest.AppEnv, contact string,
 	f.handOnAt(t, seat, contact, version, owner, want)
 }
 
-func (f claimFixture) handOnAt(t *testing.T, seat *apptest.AppEnv, contact string, version int64, owner any, want int) {
+func (f claimFixture) handOnAt(t *testing.T, seat *apptest.AppEnv, contact string, version int64, owner string, want int) {
 	t.Helper()
-	if status := seat.Call(t, "PATCH", "/v1/contacts/"+contact, integration.AnyMap{"owner_id": owner}, map[string]string{"If-Match": strconv.FormatInt(version, 10)}, nil); status != want {
-		t.Fatalf("hand the contact to %v: %d, want %d", owner, status, want)
+	if status := seat.Call(t, "PATCH", "/v1/contacts/"+contact, ownerPatch(owner), map[string]string{"If-Match": strconv.FormatInt(version, 10)}, nil); status != want {
+		t.Fatalf("hand the contact to %q: %d, want %d", owner, status, want)
 	}
 }
 

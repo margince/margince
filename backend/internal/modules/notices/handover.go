@@ -70,7 +70,7 @@ func (s *Store) SettleTx(ctx context.Context, tx pgx.Tx, in NewNotice) (bool, er
 // writes it if they never had it. A line that already says this stays as it
 // is, and false comes back. Its mail attempt is kept, as HandOverTx keeps it.
 func (s *Store) ReopenTx(ctx context.Context, tx pgx.Tx, in NewNotice) (ids.UUID, bool, error) {
-	return s.reopenTx(ctx, tx, in, "", "(retracted_at IS NOT NULL OR subject <> $3)")
+	return s.putBackTx(ctx, tx, in, "", "(retracted_at IS NOT NULL OR subject <> $3)")
 }
 
 // TellAgainTx is ReopenTx for something that happened at since. A line its
@@ -78,13 +78,13 @@ func (s *Store) ReopenTx(ctx context.Context, tx pgx.Tx, in NewNotice) (ids.UUID
 // then no longer counts as this one's. So each event is told and mailed once,
 // however often it is delivered.
 func (s *Store) TellAgainTx(ctx context.Context, tx pgx.Tx, in NewNotice, since time.Time) (ids.UUID, bool, error) {
-	return s.reopenTx(ctx, tx, in, `,
+	return s.putBackTx(ctx, tx, in, `,
 		email_error = CASE WHEN n.email_attempted_at < $9 THEN NULL ELSE n.email_error END,
 		email_attempted_at = CASE WHEN n.email_attempted_at < $9 THEN NULL ELSE n.email_attempted_at END`,
 		"(retracted_at IS NOT NULL OR subject <> $3 OR read_at < $9 OR email_attempted_at < $9)", since)
 }
 
-func (s *Store) reopenTx(ctx context.Context, tx pgx.Tx, in NewNotice, state, which string, args ...any) (ids.UUID, bool, error) {
+func (s *Store) putBackTx(ctx context.Context, tx pgx.Tx, in NewNotice, state, which string, args ...any) (ids.UUID, bool, error) {
 	id, err := s.rewriteTx(ctx, tx, in, "read_at = NULL, retracted_at = NULL"+state, which, args...)
 	if err != nil || !id.IsZero() {
 		return id, err == nil, err

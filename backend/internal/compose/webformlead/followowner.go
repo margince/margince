@@ -42,13 +42,13 @@ type arrivedPost struct {
 // nobody anything. With no owner, the team's offer stands again. It counts the
 // lines it changed.
 func (a *Announcer) FollowOwner(ctx context.Context, target notices.Target, owner *ids.UUID, merged bool) (int64, error) {
-	arrived, err := a.newestPost(ctx, target)
-	if err != nil || arrived == nil {
+	arrived, found, err := a.newestPost(ctx, target)
+	if err != nil || !found {
 		return 0, err
 	}
 	arrived.post.owner = owner
 	if owner == nil {
-		return a.offerAgain(ctx, *arrived)
+		return a.offerAgain(ctx, arrived)
 	}
 	given, err := a.lastHandOver(ctx, target, *owner)
 	if err != nil {
@@ -64,7 +64,7 @@ func (a *Announcer) FollowOwner(ctx context.Context, target notices.Target, owne
 		if arrived.post.assignedBy, err = a.giver(ctx, tx, news, given); err != nil {
 			return err
 		}
-		changed, err = a.settle(ctx, tx, *arrived, lines, news)
+		changed, err = a.settle(ctx, tx, arrived, lines, news)
 		return err
 	})
 	if err != nil || !news || merged {
@@ -103,7 +103,8 @@ func (a *Announcer) settle(ctx context.Context, tx pgx.Tx, newest arrivedPost, l
 	if err != nil {
 		return 0, err
 	}
-	posts := map[ids.UUID]*arrivedPost{newest.post.source: &newest}
+	// A post that is gone is kept without what was sent, so it is read once.
+	posts := map[ids.UUID]arrivedPost{newest.post.source: newest}
 	var changed int64
 	for _, line := range lines {
 		source, _ := line.Post()
@@ -113,12 +114,12 @@ func (a *Announcer) settle(ctx context.Context, tx pgx.Tx, newest arrivedPost, l
 		}
 		own, read := posts[source]
 		if !read {
-			if own, err = a.post(ctx, newest.post.target, source); err != nil {
+			if own, _, err = a.post(ctx, newest.post.target, source); err != nil {
 				return changed, err
 			}
 			posts[source] = own
 		}
-		if own == nil {
+		if own.sent == nil {
 			taken, err := store.RetractCopy(ctx, tx, line.ID)
 			if err != nil {
 				return changed, err
@@ -167,51 +168,51 @@ func (a *Announcer) offerAgain(ctx context.Context, arrived arrivedPost) (int64,
 	return changed + told, err
 }
 
-// newestPost reads the last website post on a record; nil when it has none.
-func (a *Announcer) newestPost(ctx context.Context, target notices.Target) (*arrivedPost, error) {
+// newestPost reads the last website post on a record. False means it has none.
+func (a *Announcer) newestPost(ctx context.Context, target notices.Target) (arrivedPost, bool, error) {
 	notes, _, err := activities.NewStore(a.db).ListActivities(ctx, activities.ListActivitiesInput{
 		Kind: new("note"), SourceSystem: new(provenance.WebFormSource),
 		EntityType: &target.Type, EntityID: &target.ID, Limit: new(1),
 	})
 	if err != nil || len(notes) == 0 {
-		return nil, err
+		return arrivedPost{}, false, err
 	}
 	return a.arrived(ctx, target, notes[0])
 }
 
-// post reads one accepted post; nil once it is gone.
-func (a *Announcer) post(ctx context.Context, target notices.Target, source ids.UUID) (*arrivedPost, error) {
+// post reads one accepted post. False means it is gone.
+func (a *Announcer) post(ctx context.Context, target notices.Target, source ids.UUID) (arrivedPost, bool, error) {
 	note, err := activities.NewStore(a.db).GetActivity(ctx, ids.From[ids.ActivityKind](source), storekit.LiveOnly)
 	if recordGone(err) {
-		return nil, nil
+		return arrivedPost{}, false, nil
 	}
 	if err != nil {
-		return nil, err
+		return arrivedPost{}, false, err
 	}
 	return a.arrived(ctx, target, note)
 }
 
-// arrived reads the form behind an accepted post, and nil for any other note.
-func (a *Announcer) arrived(ctx context.Context, target notices.Target, note crmcontracts.Activity) (*arrivedPost, error) {
+// arrived reads the form behind an accepted post, and false for any other note.
+func (a *Announcer) arrived(ctx context.Context, target notices.Target, note crmcontracts.Activity) (arrivedPost, bool, error) {
 	if note.WebForm == nil {
-		return nil, nil
+		return arrivedPost{}, false, nil
 	}
-	out := &arrivedPost{post: websitePost{source: ids.UUID(note.Id), target: target}, sent: note.WebForm, at: note.OccurredAt, filed: note.CreatedAt}
+	out := arrivedPost{post: websitePost{source: ids.UUID(note.Id), target: target}, sent: note.WebForm, at: note.OccurredAt, filed: note.CreatedAt}
 	if note.SourceId == nil {
-		return out, nil
+		return out, true, nil
 	}
 	formText, _, _ := strings.Cut(*note.SourceId, ":")
 	formID, err := ids.Parse(formText)
 	if err != nil {
-		return out, nil //nolint:nilerr // a post with a malformed key names no form
+		return out, true, nil //nolint:nilerr // a post with a malformed key names no form
 	}
 	form, err := a.forms.GetForm(ctx, formID)
 	if errors.Is(err, apperrors.ErrNotFound) {
-		return out, nil
+		return out, true, nil
 	}
 	if err != nil {
-		return nil, err
+		return out, false, err
 	}
 	out.form, out.post.form = &form, form.Name
-	return out, nil
+	return out, true, nil
 }

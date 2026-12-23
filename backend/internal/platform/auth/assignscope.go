@@ -274,7 +274,7 @@ func EnsureAssignable(ctx context.Context, tx pgx.Tx, table string, id, dest ids
 }
 
 // EnsureAssigneeWorks refuses to hand a record nobody owns to a colleague whose
-// own role may not open and change that kind of record: it would leave the
+// own role may not open and change that kind of record. It would leave the
 // queue for somebody who cannot see it. The refusal is EnsureAssignee's, for the
 // same reason that one has a single code. Only somebody handing a record out is
 // asked. Routing, merges and case admissions pick their owners by their own

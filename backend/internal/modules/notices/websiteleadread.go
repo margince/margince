@@ -57,36 +57,45 @@ func (w websiteLeadLines) bind(ctx context.Context, tx pgx.Tx, seat ids.UUID) er
 		}
 	}
 	for _, table := range handedTables {
-		var records []ids.UUID
+		var lines websiteLeadLines
 		for _, n := range w {
 			if n.Target.Type == table {
-				records = append(records, n.Target.ID)
+				lines = append(lines, n)
 			}
 		}
-		if len(records) == 0 {
+		if err := lines.bindTable(ctx, tx, seat, table, posts); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// bindTable is bind for the lines about one kind of record.
+func (w websiteLeadLines) bindTable(ctx context.Context, tx pgx.Tx, seat ids.UUID, table string, posts map[ids.UUID]bool) error {
+	if len(w) == 0 {
+		return nil
+	}
+	records := make([]ids.UUID, len(w))
+	for i, n := range w {
+		records[i] = n.Target.ID
+	}
+	visible, err := auth.VisibleSubset(ctx, tx, table, records)
+	if err != nil {
+		return err
+	}
+	waiting, err := waitingFor(ctx, tx, table, records, seat)
+	if err != nil {
+		return err
+	}
+	for _, n := range w {
+		if !visible[n.Target.ID] || !posts[n.websitePost] {
+			if err := n.withholdVisitor(ctx); err != nil {
+				return err
+			}
 			continue
 		}
-		visible, err := auth.VisibleSubset(ctx, tx, table, records)
-		if err != nil {
-			return err
-		}
-		waiting, err := waitingFor(ctx, tx, table, records, seat)
-		if err != nil {
-			return err
-		}
-		for _, n := range w {
-			if n.Target.Type != table {
-				continue
-			}
-			if !visible[n.Target.ID] || !posts[n.websitePost] {
-				if err := n.withholdVisitor(ctx); err != nil {
-					return err
-				}
-				continue
-			}
-			mine, live := waiting[n.Target.ID]
-			n.unowned, n.ownedByReader = live && !mine, mine
-		}
+		mine, live := waiting[n.Target.ID]
+		n.unowned, n.ownedByReader = live && !mine, mine
 	}
 	return nil
 }
@@ -135,8 +144,8 @@ func (n *Notice) withholdVisitor(ctx context.Context) error {
 	return nil
 }
 
-// Assignable says a line's reader may still give its record to a colleague:
-// nobody owns it, or it was given to them and they have not opened it yet.
+// Assignable says a line's reader may still give its record to a colleague.
+// Either nobody owns it, or it was given to them and the line is unread.
 func (i CentreItem) Assignable() bool {
 	return i.unowned || (i.ownedByReader && i.ReadAt == nil)
 }

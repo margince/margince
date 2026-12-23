@@ -78,8 +78,8 @@ export function useAssignOnPage(
   };
 }
 
-// Mounted only while it is open, and read afresh each time: the write names the
-// version read here, which is what refuses the slower of two colleagues.
+// Mounted only while it is open, and read afresh each time. The write names the
+// version read here, which refuses the slower of two colleagues.
 function AssignList({
   type,
   id,
