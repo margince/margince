@@ -140,7 +140,7 @@ export function useSendPermission(args: {
             body: { ...body, links: [...links] },
           });
       // Only a real 2xx is an answer. Any other would resolve with no preview,
-      // which renders as ALLOWED: a check that failed, drawn as permission granted.
+      // which renders as allowed: a check that failed, drawn as permission granted.
       if (!answered.response.ok) {
         throwProblemOr(
           answered.error,

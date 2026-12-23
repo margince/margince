@@ -91,7 +91,7 @@ export function SubscriptionConfirm({
           marketing_wording: policyText,
         },
       });
-      // GATED ON THE STATUS: this page's success state tells somebody their
+      // Gated on the status: this page's success state tells somebody their
       // consent was recorded, so nothing but a 2xx may reach it.
       if (!response.ok) {
         if (response.status === 404) {

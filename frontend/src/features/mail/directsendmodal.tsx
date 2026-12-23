@@ -101,7 +101,7 @@ export async function directSend(
         body,
       }),
   );
-  // Success is a real 2xx WITH a body: anything less does not say it was sent.
+  // Success is a real 2xx with a body: anything less does not say it was sent.
   if (!response.ok || !data) {
     if (response.status === 409 && error?.code === "already_sent") {
       return "alreadySent";
