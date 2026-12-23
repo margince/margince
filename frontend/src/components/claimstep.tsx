@@ -32,11 +32,15 @@ const WORDS = {
   },
 } as const satisfies Record<ClaimedKind, Record<string, MessageKey>>;
 
-/** The one step a record nobody owns has, for everyone who may take it. */
+/**
+ * The one step a record nobody owns has, for everyone who may take it: keep it,
+ * or pick the colleague it goes to.
+ */
 export function claimStep(
   kind: ClaimedKind,
   version: number | undefined,
   claim: ClaimWrite,
+  onAssign: () => void,
   t: ReturnType<typeof useT>,
 ): FocusStep {
   return {
@@ -45,13 +49,18 @@ export function claimStep(
     title: t(WORDS[kind].title),
     sub: t("record.claim.sub"),
     action: (
-      <Button
-        variant="primary"
-        pending={claim.isPending}
-        onClick={() => claim.mutate(version)}
-      >
-        {t(WORDS[kind].action)}
-      </Button>
+      <>
+        <Button
+          variant="primary"
+          pending={claim.isPending}
+          onClick={() => claim.mutate(version)}
+        >
+          {t(WORDS[kind].action)}
+        </Button>
+        <Button disabled={claim.isPending} onClick={onAssign}>
+          {t("record.assign.action")}
+        </Button>
+      </>
     ),
   };
 }

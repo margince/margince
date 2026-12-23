@@ -552,8 +552,8 @@ export const ABookingPageThatIsPaused: Story = {
   },
 };
 
-// A new lead waiting on a first reply, with the clock the SLA policy is
-// counting. `response_overdue` is the reason the row gives; the phrase is the
+// A new lead waiting on a first reply, opened first or handed to a colleague
+// second, with the clock the SLA policy is counting. `response_overdue` is the reason the row gives; the phrase is the
 // client's to write.
 export const ALeadWaitingOnAFirstReply: Story = {
   args: {

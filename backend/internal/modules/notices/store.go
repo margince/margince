@@ -47,13 +47,21 @@ func NewStore(db *database.DB) *Store {
 type Notice struct {
 	booking        ids.UUID
 	canOpenBooking bool
-	SystemText     *systemtext.Message
-	SystemDisplay  *crmcontracts.SystemDisplay
-	ApprovalID     *ids.ApprovalID
-	Origin         *crmcontracts.NoticeOrigin
-	ID             ids.UUID
-	Kind           string
-	Subject        string
+	// unowned and ownedByReader say who has a website lead, where its reader
+	// may change it.
+	unowned, ownedByReader bool
+	// websitePost is the accepted post a website lead line is about.
+	websitePost ids.UUID
+	// withheld says the line's own words were taken out for this reader.
+	withheld bool
+
+	SystemText    *systemtext.Message
+	SystemDisplay *crmcontracts.SystemDisplay
+	ApprovalID    *ids.ApprovalID
+	Origin        *crmcontracts.NoticeOrigin
+	ID            ids.UUID
+	Kind          string
+	Subject       string
 	// SubjectParts is Subject taken apart, on an approval notice whose summary
 	// lists field values. Nil on any other notice, and on one written before.
 	SubjectParts *crmcontracts.ApprovalSummaryParts
@@ -362,10 +370,15 @@ func (s *Store) unreadPage(ctx context.Context, limit int, workOnly bool) ([]Not
 			return err
 		}
 		var links bookingLinks
+		var leads websiteLeadLines
 		for i := range unread {
 			links.add(&unread[i])
+			leads.add(&unread[i])
 		}
 		if err := links.bind(ctx, tx); err != nil {
+			return err
+		}
+		if err := leads.bind(ctx, tx, seat); err != nil {
 			return err
 		}
 		for i := range unread {

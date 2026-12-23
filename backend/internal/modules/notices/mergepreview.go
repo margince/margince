@@ -59,6 +59,9 @@ func PreviewNoticeCarryTx(ctx context.Context, tx pgx.Tx, kind string, source id
 	if len(items) > 500 {
 		return nil, apperrors.ErrInvalidArgument
 	}
+	if err := bindForReader(ctx, tx, seat, items); err != nil {
+		return nil, err
+	}
 	out := make([]crmcontracts.NotificationItem, 0, len(items))
 	for _, item := range items {
 		out = append(out, centreItemWire(item))

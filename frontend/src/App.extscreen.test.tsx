@@ -71,6 +71,7 @@ vi.mock("@composition/screens", () => ({
   },
   extensionPanels: {},
   extensionApps: {},
+  extensionHomes: {},
 }));
 
 beforeEach(() => {

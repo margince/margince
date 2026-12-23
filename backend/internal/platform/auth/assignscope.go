@@ -273,6 +273,45 @@ func EnsureAssignable(ctx context.Context, tx pgx.Tx, table string, id, dest ids
 	return EnsureAssignee(ctx, tx, dest)
 }
 
+// LockAssigneeRoles keeps every colleague's role as it is until commit. Whoever
+// hands out a record that nobody owns takes it before the record's own lock, as
+// a change of a member does. EnsureAssigneeWorks then reads what holds.
+func LockAssigneeRoles(ctx context.Context, tx pgx.Tx) error {
+	load := memberPrincipals.Load()
+	if load == nil {
+		return nil
+	}
+	if _, err := (*load)(ctx, tx, nil); err != nil {
+		return fmt.Errorf("hold the roles of colleagues: %w", err)
+	}
+	return nil
+}
+
+// EnsureAssigneeWorks refuses to hand a record nobody owns to a colleague whose
+// own role may not open and change that kind of record. It would leave the
+// queue for somebody who cannot see it. The refusal is EnsureAssignee's, for the
+// same reason that one has a single code. Only somebody handing a record out is
+// asked. Routing, merges and case admissions pick their owners by their own
+// rules. Without a member loader (UseWorkGivers) the seat alone is asked.
+func EnsureAssigneeWorks(ctx context.Context, tx pgx.Tx, table string, dest ids.UUID) error {
+	p, err := rbacActor(ctx)
+	if err != nil {
+		return err
+	}
+	load := memberPrincipals.Load()
+	if load == nil || p.Type == principal.PrincipalSystem || admittedCaseGrantee(ctx, dest) || consolidatingInto(ctx, dest) {
+		return nil
+	}
+	members, err := (*load)(ctx, tx, []ids.UUID{dest})
+	if err != nil {
+		return fmt.Errorf("ask whether a colleague may work the record: %w", err)
+	}
+	if role := members[dest].Permissions; !role.Allows(table, principal.ActionRead) || !role.Allows(table, principal.ActionUpdate) {
+		return refuseIneligibleAssignee("")
+	}
+	return nil
+}
+
 // ensureAssignableSource is EnsureAssignable's source half: writable already,
 // or ownerless and the caller is a human.
 func ensureAssignableSource(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {

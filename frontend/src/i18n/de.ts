@@ -82,7 +82,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.deal_requests":
     "Erinnerungen beim Schließen oder Wiederöffnen eines Deals aktualisieren",
   "systemJob.website_lead_claimed":
-    "Meldung zu einem übernommenen Website-Lead beim restlichen Team zurückziehen",
+    "Dem Team melden, wer einen Website-Lead jetzt hat",
   "systemJob.website_lead_owner":
     "Website-Lead-Verantwortliche benachrichtigen",
   "history.field.close_date_provisional": "Vorläufiges Abschlussdatum",
@@ -18497,6 +18497,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extAccess.need.models": "KI-Modelle",
   "extAccess.need.objects": "Dateispeicher",
   "extAccess.brings.none": "Keine",
+  "extAccess.brings.home": "Ändert die Startseite",
+  "extAccess.home.replace": "Ersetzt die gesamte Startseite",
+  "extAccess.home.hide": "Blendet „{section}“ aus",
+  "extAccess.home.moveAfter": "Verschiebt „{section}“ hinter „{after}“",
+  "extAccess.home.moveFirst": "Verschiebt „{section}“ nach oben",
+  "extAccess.home.addAfter":
+    "Fügt hinter „{after}“ einen eigenen Abschnitt hinzu",
+  "extAccess.home.addFirst": "Fügt oben einen eigenen Abschnitt hinzu",
+  "extAccess.home.section.meetings": "Termine",
+  "extAccess.home.section.win": "Erfolg des Tages",
+  "extAccess.home.section.work_queue": "Worklist",
+  "extAccess.home.section.pipeline": "Pipeline",
+  "extAccess.home.section.leads": "Leads",
+  "extAccess.home.section.other_work": "Weitere Arbeit",
   "extAccess.noObjects":
     "Diese Erweiterung hat keine Berechtigungen zu vergeben.",
   "extAccess.roleColumn": "Rolle",
@@ -21020,7 +21034,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Den Verantwortlichen über jede neue Anfrage informieren",
   "notifications.class.website_lead.label": "Neue Website-Anfragen",
   "notifications.class.website_lead.help":
-    "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung, oder zu einem, den dein Team übernehmen kann.",
+    "Eine neue Formularanfrage zu einem Lead oder Kontakt, für den du verantwortlich bist, den dein Team verteilt oder der dir zugewiesen wurde.",
   "notifications.class.customer_chat.label": "Dir zugewiesene Kundenchats",
   "notifications.class.customer_chat.help":
     "Ein Plan für Unterhaltungen hat dir einen WhatsApp-, Zalo- oder Telegram-Chat zum Beantworten gegeben.",
@@ -21197,11 +21211,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieses Formular wird gerade bearbeitet. Versuche es erneut.",
   "webForms.field.ownerHint":
     "Jeder neue Lead aus diesem Formular geht an dieses Teammitglied. Ohne Zuweisung kann ihn jedes Teammitglied übernehmen.",
-  "webForms.field.claimTeam": "{team}, wer zuerst übernimmt",
+  "webForms.field.claimTeam": "{team}, verteilt die Leads",
   "webForms.field.claimTeamKept": "Gespeichertes Team (nicht in der Liste)",
   "webForms.field.claimTeamHint":
-    "Jeder neue Lead wird allen in diesem Team gemeldet, die Leads übernehmen dürfen. Wer ihn zuerst übernimmt, ist verantwortlich.",
-  "webForms.row.claimTeam": "wer zuerst übernimmt",
+    "Jeder neue Lead wird allen in diesem Team gemeldet, die Leads bearbeiten und Aktivitäten lesen dürfen. Das Team behält ihn oder weist ihn einem Teammitglied zu.",
+  "webForms.row.claimTeam": "verteilt die Leads",
   "webForms.field.ownerNone": "Nicht zugewiesen",
   "webForms.field.ownerGone":
     "{name} (ausgeschieden, neue Leads kommen ohne Zuweisung an)",
@@ -26439,16 +26453,23 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.focus.driver.meetingInDays_other": "Termin in {count} Tagen",
   "deal.focus.driver.nextStepOpen": "Nächster Schritt vereinbart",
   "lead.claim.title": "Für diesen Lead ist noch niemand verantwortlich",
-  "lead.claim.action": "Lead übernehmen",
+  "lead.claim.action": "Selbst behalten",
   "lead.claim.taken": "Ein Teammitglied hat diesen Lead zuerst übernommen",
-  "lead.claim.refused": "Der Lead wurde nicht übernommen",
+  "lead.claim.refused": "Der Lead gehört noch nicht dir",
   "contact.claim.title": "Für diesen Kontakt ist noch niemand verantwortlich",
-  "contact.claim.action": "Kontakt übernehmen",
+  "contact.claim.action": "Selbst behalten",
   "contact.claim.taken":
     "Ein Teammitglied hat diesen Kontakt zuerst übernommen",
-  "contact.claim.refused": "Der Kontakt wurde nicht übernommen",
-  "record.claim.sub": "Übernimm ihn, um zu antworten und daran zu arbeiten.",
+  "contact.claim.refused": "Der Kontakt gehört noch nicht dir",
+  "record.claim.sub":
+    "Behalte ihn, um zu antworten und daran zu arbeiten, oder weise ihn einem Teammitglied zu.",
   "record.claim.takenBy": "{name} ist jetzt dafür verantwortlich.",
+  "record.assign.action": "Einem Teammitglied zuweisen",
+  "record.assign.actionFor": "Einem Teammitglied zuweisen: {name}",
+  "record.assign.takenBy": "{name} ist jetzt verantwortlich",
+  "record.assign.taken": "Ein anderes Teammitglied ist jetzt verantwortlich",
+  "record.assign.unread":
+    "Der Datensatz konnte zum Zuweisen nicht geöffnet werden",
   "lead.focus.noTouch": "Noch kein Erstkontakt",
   "lead.focus.addedToday": "Heute hinzugefügt",
   "lead.focus.addedDaysAgo_one": "Vor {count} Tag hinzugefügt",
@@ -27825,14 +27846,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.lead.verb.reply": "Antworten",
   "home.lead.verb.call": "Anrufen",
   "home.lead.verb.open": "Öffnen",
-  "home.lead.verb.take": "Übernehmen",
-  "home.lead.verb.takeReply": "Übernehmen und antworten",
-  "home.lead.verb.takeCall": "Übernehmen und anrufen",
-  "home.lead.takenBy": "{name} hat diesen Lead zuerst übernommen.",
-  "home.lead.takenByColleague":
-    "Ein anderes Teammitglied hat diesen Lead zuerst übernommen.",
-  "home.lead.takeFailed":
-    "Der Lead konnte nicht übernommen werden. Versuche es noch einmal.",
   "home.lead.replySent": "Antwort gesendet, wartet auf Rückmeldung",
   "home.deals.filter": "Status",
   "home.deals.all": "Alle",

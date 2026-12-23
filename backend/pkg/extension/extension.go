@@ -437,6 +437,9 @@ type Extension struct {
 	Panels []Panel
 	// App is the unit's own screen in the home side drawer. Nil means none.
 	App *App
+	// Home tailors the Home screen: hide, move or add sections, or replace it.
+	// Nil means none. See Home.
+	Home *Home
 
 	// Instrumentation observes the whole process and the browser: logs,
 	// requests, jobs, panics, errors and navigation. See Instrumentation.

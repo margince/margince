@@ -14,9 +14,13 @@
 // unit and slot; a page's slot draws nothing when no unit fills it.
 // extensionApps holds each unit's own destination for the home side drawer, by
 // unit; a unit absent from it has no drawer entry.
+// extensionHomes holds the components a unit's Home declares, by unit and
+// export name: its added sections and its replacement of Home.
 
 export const extensionScreens = {};
 
 export const extensionPanels = {};
 
 export const extensionApps = {};
+
+export const extensionHomes = {};

@@ -201,6 +201,9 @@ func centreItemWire(item CentreItem) crmcontracts.NotificationItem {
 		Origin:        item.Origin,
 		SummaryParts:  item.SubjectParts,
 	}
+	if item.Assignable() {
+		out.Assignable = new(true)
+	}
 	if item.Body != "" {
 		body := item.Body
 		out.Body = &body
