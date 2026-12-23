@@ -217,7 +217,7 @@ func FromView(
 	if err != nil {
 		return Input{}, err
 	}
-	titles, _, _ := splitName(contact.FullName)
+	titles, _, _ := draftfloor.SplitName(contact.FullName)
 	in := Input{
 		Intent:     strings.TrimSpace(req.Intent),
 		Subject:    strings.TrimSpace(req.Subject),
@@ -298,7 +298,7 @@ func projectFact(project crmcontracts.Company360Project, view crmcontracts.Compa
 const isoDate = "2006-01-02"
 
 func recipientOf(contact crmcontracts.Company360Contact) RecipientIn {
-	_, first, last := splitName(contact.FullName)
+	_, first, last := draftfloor.SplitName(contact.FullName)
 	out := RecipientIn{
 		ID:        contact.ContactId.String(),
 		Name:      contact.FullName,

@@ -33,8 +33,22 @@ func UndottedTitles() []string { return slices.Clone(undottedTitles) }
 // DegreeParts lists the words that may follow a title, for the parity gate.
 func DegreeParts() []string { return slices.Clone(degreeParts) }
 
-// SplitTitles parts the leading titles of a name from the words after them.
-func SplitTitles(words []string) (titles, name []string) {
+// SplitName parts a full name for a greeting. One word after a title is the
+// surname ("Dr. Weiss"); one word alone is the first name.
+func SplitName(full string) (titles, first, last string) {
+	leading, words := splitTitles(strings.Fields(full))
+	titles = strings.Join(leading, " ")
+	switch {
+	case len(words) == 0:
+		return titles, "", ""
+	case len(words) == 1 && titles != "":
+		return titles, "", words[0]
+	default:
+		return titles, words[0], strings.Join(words[1:], " ")
+	}
+}
+
+func splitTitles(words []string) (titles, name []string) {
 	for i, word := range words {
 		if !isTitle(word) && (i == 0 || !isDegree(word)) {
 			return words[:i], words[i:]

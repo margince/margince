@@ -16,24 +16,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func TestARecipientsNamesAreSplitAfterTheirTitles(t *testing.T) {
-	t.Parallel()
-	for full, want := range map[string][3]string{
-		"Dr. Anne Weiss":            {"Dr.", "Anne", "Weiss"},
-		"Prof. Dr. Anne von der Au": {"Prof. Dr.", "Anne", "von der Au"},
-		"Dr. Weiss":                 {"Dr.", "", "Weiss"},
-		"Anne Weiss":                {"", "Anne", "Weiss"},
-		"  Anne \n Weiss-Konrad ":   {"", "Anne", "Weiss-Konrad"},
-		"Priya":                     {"", "Priya", ""},
-		"Dr.":                       {"Dr.", "", ""},
-		"":                          {"", "", ""},
-	} {
-		if titles, first, last := splitName(full); [3]string{titles, first, last} != want {
-			t.Errorf("%q split into %q, want %q", full, [3]string{titles, first, last}, want)
-		}
-	}
-}
-
 // draftTo drafts to one contact of an account whose correspondence reads formal German.
 func draftTo(t *testing.T, lane Completer, contact crmcontracts.Company360Contact) string {
 	t.Helper()

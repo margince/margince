@@ -179,7 +179,7 @@ func (s *Service) envelopeFor(ctx context.Context, view crmcontracts.Company360,
 		stored = greetingregister.Of(addressee.GreetingRegister)
 		salutation = draftfloor.SalutationValue(addressee.Salutation)
 	}
-	_, first, last := splitName(name)
+	_, first, last := draftfloor.SplitName(name)
 	return s.envelope.Resolve(ctx,
 		draftfloor.Written{
 			Recipient: draftfloor.GreetingRecipient{RecordType: "contact", ID: recipient.UUID, Name: name, FirstName: first, LastName: last},

@@ -69,14 +69,11 @@ func isBidiControl(r rune) bool {
 	return (r >= '\u202a' && r <= '\u202e') || (r >= '\u2066' && r <= '\u2069')
 }
 
-// FirstName is the first word of a full name after its titles, empty for a
-// title alone. A mononym or a handle is its own first name.
+// FirstName is the first name of a full name without its titles, empty when
+// none is left. A mononym or a handle is its own first name.
 func FirstName(full string) string {
-	_, fields := SplitTitles(strings.Fields(OneLine(full)))
-	if len(fields) == 0 {
-		return ""
-	}
-	return fields[0]
+	_, first, _ := SplitName(OneLine(full))
+	return first
 }
 
 // GreetingName is the name a greeting to a colleague uses. It is the greeting

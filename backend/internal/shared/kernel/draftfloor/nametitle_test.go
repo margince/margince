@@ -5,7 +5,8 @@ package draftfloor
 
 import "testing"
 
-// first differs from given only for a Vietnamese name, whose given name comes last.
+// first differs from given for a Vietnamese name, whose given name comes last,
+// and for one word after a title, which a customer reads as their surname.
 func TestAGreetingSkipsTheTitlesBeforeAName(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct{ display, given, first string }{
@@ -15,6 +16,8 @@ func TestAGreetingSkipsTheTitlesBeforeAName(t *testing.T) {
 		{"PGS.TS. Nguyễn Văn An", "An", "Nguyễn"},
 		{"GS.TS Trần Văn Minh", "Minh", "Trần"},
 		{"Dr Sofia Meier", "Sofia", "Sofia"},
+		{"Dr. Weiss", "Weiss", ""},
+		{"Priya", "Priya", "Priya"},
 		{"DR. Sofia Meier", "Sofia", "Sofia"},
 		{"Dipl.-Ing. Max Bauer", "Max", "Max"},
 		{"Dr.-Ing. Max Bauer", "Max", "Max"},
@@ -43,5 +46,23 @@ func TestAGreetingSkipsTheTitlesBeforeAName(t *testing.T) {
 	}
 	if got := GivenName("Dr. an@example.test"); got != "" {
 		t.Errorf("a title beside an address greeted %q, want no name", got)
+	}
+}
+
+func TestANameIsSplitAfterItsTitles(t *testing.T) {
+	t.Parallel()
+	for full, want := range map[string][3]string{
+		"Dr. Anne Weiss":            {"Dr.", "Anne", "Weiss"},
+		"Prof. Dr. Anne von der Au": {"Prof. Dr.", "Anne", "von der Au"},
+		"Dr. Weiss":                 {"Dr.", "", "Weiss"},
+		"Anne Weiss":                {"", "Anne", "Weiss"},
+		"  Anne \n Weiss-Konrad ":   {"", "Anne", "Weiss-Konrad"},
+		"Priya":                     {"", "Priya", ""},
+		"Dr.":                       {"Dr.", "", ""},
+		"":                          {"", "", ""},
+	} {
+		if titles, first, last := SplitName(full); [3]string{titles, first, last} != want {
+			t.Errorf("%q split into %q, want %q", full, [3]string{titles, first, last}, want)
+		}
 	}
 }

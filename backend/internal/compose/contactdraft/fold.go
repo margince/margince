@@ -128,7 +128,7 @@ func greetingName(contact crmcontracts.Contact) string {
 //
 // The recorded column is preferred over the split for the reason the split is
 // only a fallback: "Dr. Anne Weiss" splits to "Anne Weiss", and no rule over
-// display names gets every name right. accountdraft.splitName is the same
+// display names gets every name right. draftfloor.SplitName is the same
 // question asked of an input that carries no name columns at all, so it has
 // only the split — the two are not shared because their inputs differ, not
 // because the answer does.

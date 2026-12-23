@@ -43,7 +43,7 @@ func VietnameseFamilyNames() []string {
 // That is the last word after a Vietnamese family name, else the first.
 // A name that also ends with one is written in Western order already.
 func GivenName(display string) string {
-	_, fields := SplitTitles(slices.DeleteFunc(strings.Fields(OneLine(display)), func(word string) bool {
+	_, fields := splitTitles(slices.DeleteFunc(strings.Fields(OneLine(display)), func(word string) bool {
 		return strings.Contains(word, "@")
 	}))
 	switch {

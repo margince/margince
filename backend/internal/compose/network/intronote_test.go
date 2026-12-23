@@ -369,11 +369,12 @@ func TestTheNotePromptAsksForWhatTheParseRequires(t *testing.T) {
 func TestTheNoteTemplateSurvivesItsOwnParse(t *testing.T) {
 	t.Parallel()
 	for name, facts := range map[string]noteFacts{
-		"a warm route":        warmNote(),
-		"nothing recorded":    {contact: "Philipp Königs", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
-		"a titled contact":    {contact: "Dr. Anne Weiss", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
-		"a title and no name": {contact: "Dr.", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
-		"through a middleman": {contact: "Philipp Königs", colleague: "Sofia Meier", requester: "Lena Fischer", through: "Marek Janetzke", lang: textlang.English},
+		"a warm route":          warmNote(),
+		"nothing recorded":      {contact: "Philipp Königs", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
+		"a titled contact":      {contact: "Dr. Anne Weiss", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
+		"a title and a surname": {contact: "Dr. Weiss", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
+		"a title and no name":   {contact: "Dr.", colleague: "Sofia Meier", requester: "Lena Fischer", lang: textlang.English},
+		"through a middleman":   {contact: "Philipp Königs", colleague: "Sofia Meier", requester: "Lena Fischer", through: "Marek Janetzke", lang: textlang.English},
 	} {
 		floor := noteFloor(facts)
 		raw, err := json.Marshal(map[string]string{"subject": floor.subject, "body": floor.body})
@@ -410,7 +411,7 @@ func TestTheNoteGreetsWithoutANameWhenNoneIsLeft(t *testing.T) {
 		textlang.Vietnamese: "Xin chào,",
 		textlang.Unknown:    "Hello,",
 	} {
-		for _, contact := range []string{"Dr.", "Prof. Dr.", ""} {
+		for _, contact := range []string{"Dr.", "Prof. Dr.", "Dr. Weiss", ""} {
 			facts := warmNote()
 			facts.contact, facts.lang = contact, lang
 			if greeting, _, _ := strings.Cut(noteFloor(facts).body, "\n"); greeting != want {
