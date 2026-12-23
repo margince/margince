@@ -87,10 +87,10 @@ A `reader_id` narrows the preview to mail that colleague's own mailbox imported,
 the other bounds. Mail held by several mailboxes matches each of them.
 
 Setting `estimate_only` to true on the verdict preview asks no model and issues no preview
-token. It answers with an `estimate`: the most mail the scope would read, and the model calls
-priced from the last seven days of served calls, or from the work shape when there are none,
-the way the history import prices its window. The price is advice, never a gate. It is absent
-when no rate applies, and the count then stands alone. Mail a colleague edited, or whose
+token. It answers with an `estimate`: the most mail the scope would read, and the price of the
+model calls. The price comes from the last seven days of served calls, or from the work shape
+when there are none, as the history import prices its window. It is advice, never a gate. It is
+absent when no rate applies, and the count then stands alone. Mail a colleague edited, or whose
 context is withheld, is counted and then protected, so the figure is an upper bound.
 
 ## Re-run the reply verdict on chosen mail

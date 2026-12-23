@@ -149,9 +149,11 @@ func OwedReviewCountTx(ctx context.Context, tx pgx.Tx, scope OwedReviewScope) (i
 	if err != nil {
 		return 0, err
 	}
+	narrowing := scope.SQL(arg)
+	query := storekit.SQLf(`SELECT count(*) FROM activity a CROSS JOIN LATERAL (%s) owed_thread
+ WHERE `+owedReviewWhere+` %s`, owedThreadSQL(gate, private), narrowing)
 	var n int64
-	err = tx.QueryRow(ctx, storekit.SQLf(`SELECT count(*) FROM activity a CROSS JOIN LATERAL (%s) owed_thread
- WHERE `+owedReviewWhere+` %s`, owedThreadSQL(gate, private), scope.SQL(arg)), args...).Scan(&n)
+	err = tx.QueryRow(ctx, query, args...).Scan(&n)
 	return n, err
 }
 

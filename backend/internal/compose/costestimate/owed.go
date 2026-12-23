@@ -9,9 +9,9 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 )
 
-// The owed-verdict call shape, copied from compose/owedclassify.go for the
-// reason floor.go gives: ten messages per call, each cut to its body limit,
-// with up to a prior message of ours as context.
+// The owed-verdict call shape is copied from compose/owedclassify.go, for the
+// reason floor.go gives. A call holds ten messages. Each is cut to its body
+// limit and may carry a prior message of ours as context.
 const (
 	owedBatchSize       = 10
 	owedBodyChars       = 1500
