@@ -191,12 +191,9 @@ func overdueTasksBy(
 	keysPos := arg(keys)
 	companyPos := arg(companyID)
 	nowPos := arg(now)
-	activityScope, err := auth.ActivityContentClause(ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityContentClause(ctx, tx, companyID, arg)
 	if err != nil {
 		return nil, false, err
-	}
-	if activityScope == "" {
-		activityScope = scopeAll
 	}
 	// THE SCOPE IS A COLUMN, not a filter, and that is the whole of what lets
 	// this read say what it could not see. Filtered, a piece of work whose only
