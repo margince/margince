@@ -28,6 +28,7 @@ import {
   refused,
   type Send,
   WAITING,
+  waiting,
 } from "../../testing/scheduledsends.testkit";
 
 // Only the clock's date is faked: the fixtures sit on 1 September, and the
@@ -63,15 +64,11 @@ const fault = () =>
   problemResponse({ title: "Internal", status: 500, request_id: "req-7" }, 500);
 const landed = landedThen(drop);
 
-function quote(index: number): Send {
-  return {
-    ...WAITING,
-    id: `019f7e65-fbf7-7114-b114-40af4af66${String(index).padStart(3, "0")}`,
-    subject: `Quote ${index}`,
+/** A message due a day after tomorrow's preset, so a move changes its day. */
+const quote = (index: number) =>
+  waiting(index, {
     scheduled_at: new Date(Date.UTC(2026, 8, 2, 7, index)).toISOString(),
-    version: 10 + index,
-  };
-}
+  });
 
 /** Another screen moves `rows[index]` to a time of its own. */
 function moveElsewhere(rows: Send[], index: number) {
@@ -456,7 +453,7 @@ describe("a row's Undo", () => {
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Reschedule: Quote 0" }),
-      ).toBeEnabled(),
+      ).not.toHaveAttribute("aria-disabled"),
     );
     expect(rows[0]).toMatchObject({ scheduled_at: before.scheduled_at });
     expect(screen.queryByRole("alert")).toBeNull();

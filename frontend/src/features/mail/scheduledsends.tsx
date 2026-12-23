@@ -43,6 +43,7 @@ import {
 import { useQueueSelection } from "./scheduledsends.bulk";
 import { DaySurface } from "./scheduledsends.days";
 import { EditComposer } from "./scheduledsends.edit";
+import { rowOf } from "./scheduledsends.focus";
 import { QueueSkewNotice } from "./scheduledsends.notices";
 import { isParkedRelease } from "./scheduledsends.parked";
 import { recipientLine } from "./scheduledsends.row";
@@ -252,9 +253,8 @@ function rowMenuTrigger(
 ): HTMLElement | null {
   if (!send) return null;
   const label = t("table.rowActions", { name: sendTitle(send, t) });
-  const row = document.querySelector(`[data-send="${send.id}"]`);
   return (
-    [...(row?.querySelectorAll("button") ?? [])].find(
+    [...(rowOf(send.id)?.querySelectorAll("button") ?? [])].find(
       (button) => button.getAttribute("aria-label") === label,
     ) ?? null
   );

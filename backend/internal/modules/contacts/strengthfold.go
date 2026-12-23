@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -33,8 +34,12 @@ func strengthAdmittedSQL(now string) string {
 // each direction's date with the precision of the activity it names.
 func strengthRecencySQL(contact string) string {
 	theyWrote, weWrote := relstrength.TheyWroteSQL(contact, "a"), relstrength.WeWroteSQL("a")
+	return aggregateDates(relstrength.ContactTookPartSQL(contact, "a"), theyWrote, weWrote)
+}
+
+func aggregateDates(participated, theyWrote, weWrote string) string {
 	return `max(a.occurred_at),
-		       max(a.occurred_at) FILTER (WHERE ` + relstrength.ContactTookPartSQL(contact, "a") + `),
+		       max(a.occurred_at) FILTER (WHERE ` + participated + `),
 		       max(a.occurred_at) FILTER (WHERE ` + theyWrote + `),
 		       ` + occurredday.LatestPrecisionSQL("a", theyWrote) + `,
 		       max(a.occurred_at) FILTER (WHERE ` + weWrote + `),
@@ -154,13 +159,38 @@ func liveStrengths(
 		return nil, err
 	}
 	narrow := scope.narrowSQL(arg)
-	rows, err := tx.Query(ctx, fmt.Sprintf(`
-		SELECT l.contact_id, `+strengthRecencySQL("l.contact_id")+`
-		  FROM activity a
-		  JOIN activity_link l ON l.activity_id = a.id
-		 WHERE l.contact_id IN (SELECT p.id FROM contact p WHERE p.id = ANY($%d) AND (`+visible+`))
-		   AND `+strengthAdmittedSQL(fmt.Sprintf("$%d::timestamptz", admitPos))+narrow+`
-		 GROUP BY l.contact_id`, contactsPos), args...)
+	// Evaluate sender and participation once before taking maxima over both precisions.
+	query := fmt.Sprintf(`
+ SELECT contact_id,`+aggregateDates("participated", "theirs", "ours")+`
+ FROM (SELECT l.contact_id,a.occurred_at,a.occurred_precision,
+ `+relstrength.ContactTookPartSQL("l.contact_id", "a")+` AS participated,
+ `+relstrength.TheyWroteSQL("l.contact_id", "a")+` AS theirs,`+relstrength.WeWroteSQL("a")+` AS ours
+ FROM activity a JOIN activity_link l ON l.activity_id=a.id
+ WHERE l.contact_id IN (SELECT p.id FROM contact p WHERE p.id = ANY($%d) AND (`+visible+`))
+ AND `+strengthAdmittedSQL(fmt.Sprintf("$%d::timestamptz", admitPos))+narrow+`
+ OFFSET 0) a GROUP BY contact_id`, contactsPos)
+	read := func() (map[ids.ContactID]*RelationshipStrength, error) {
+		return readLiveStrengths(ctx, tx, scope, query, args)
+	}
+	if len(contacts) != 1 || scope.before != nil || !snapshotreads.Active(ctx, tx) {
+		return read()
+	}
+	type strengthKey struct{ rule, values string }
+	cached, err := snapshotreads.Read(ctx, tx, strengthKey{query, fmt.Sprint(args)}, read)
+	if err != nil {
+		return nil, err
+	}
+	// A caller may attach citations or finish the score on its own result.
+	out := map[ids.ContactID]*RelationshipStrength{}
+	for id, row := range cached {
+		copyOf := *row
+		out[id] = &copyOf
+	}
+	return out, nil
+}
+
+func readLiveStrengths(ctx context.Context, tx pgx.Tx, scope foldScope, query string, args []any) (map[ids.ContactID]*RelationshipStrength, error) {
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

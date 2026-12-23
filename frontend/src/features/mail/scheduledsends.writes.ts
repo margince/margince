@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
-  useIsMutating,
   useMutation,
+  useMutationState,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useState } from "react";
@@ -18,6 +18,7 @@ import {
   unwrap,
   writeMayHaveLanded,
 } from "../../lib/problem";
+import { writtenId } from "../../lib/writtenid";
 import { readerMoment } from "./scheduledmoment";
 import { type ScheduledSend, undoable } from "./scheduledqueue";
 import {
@@ -32,11 +33,7 @@ type Removal = Readonly<{ id: string }>;
 type Failure = Exclude<MoveOutcome, { kind: "moved" }>;
 type FailedMove = Readonly<{ id: string; failure: Failure }>;
 // `from` is the row as it stood, for the toast and its Undo; an undo has none.
-type RowMove = Readonly<{
-  move: Move;
-  fallbackZone: string;
-  from?: ScheduledSend;
-}>;
+type RowMove = Move & Readonly<{ from?: ScheduledSend; fallbackZone: string }>;
 
 const ROW_MOVE = ["scheduled-sends", "row-move"] as const;
 
@@ -105,13 +102,11 @@ export function useQueueWrites(
       return;
     }
     move.mutate({
-      move: {
-        id: from.id,
-        version: moved.version,
-        at: from.scheduled_at,
-        tz: from.scheduled_tz,
-        intent: from.scheduled_intent,
-      },
+      id: from.id,
+      version: moved.version,
+      at: from.scheduled_at,
+      tz: from.scheduled_tz,
+      intent: from.scheduled_intent,
       fallbackZone: readerZone,
     });
   };
@@ -129,24 +124,30 @@ export function useQueueWrites(
 
   const move = useMutation({
     mutationKey: ROW_MOVE,
-    mutationFn: async ({ move: input, fallbackZone }: RowMove) => {
-      const answer = await sendMove(input, fallbackZone, t);
+    mutationFn: async (input: RowMove) => {
+      const answer = await sendMove(input, input.fallbackZone, t);
       // Thrown, so the app's own handler of failed writes sees a refusal too.
       if (answer.kind === "refused") throw answer.error;
+      // Read again before the move ends, so the arrival plays at the row's new
+      // place and focus follows it there.
       return outcomeOf(answer, await rereadQueue(queryClient));
     },
     onMutate: () => setFailed(undefined),
-    onError: (error, { move: input }) =>
-      setFailed({ id: input.id, failure: { kind: "refused", error } }),
-    onSuccess: (outcome, { move: input, from }) => {
+    onError: (error, { id }) =>
+      setFailed({ id, failure: { kind: "refused", error } }),
+    onSuccess: (outcome, { id, from }) => {
       if (outcome.kind !== "moved") {
-        setFailed({ id: input.id, failure: outcome });
+        setFailed({ id, failure: outcome });
       } else if (from) {
         said(outcome.send, from);
       }
     },
   });
-  const movePending = useIsMutating({ mutationKey: ROW_MOVE }) > 0;
+  // From the cache, so a page opened again still marks the row that moves.
+  const movingIds = useMutationState({
+    filters: { mutationKey: ROW_MOVE, status: "pending" },
+    select: ({ state }) => writtenId(state.variables),
+  });
 
   const remove = useMutation({
     mutationFn: async ({ id }: Removal) => {
@@ -170,8 +171,8 @@ export function useQueueWrites(
     },
   });
 
-  const moveWithUndo = (input: Move, send: ScheduledSend) =>
-    move.mutate({ move: input, fallbackZone: readerZone, from: send });
+  const moveWithUndo = (input: Move, from: ScheduledSend) =>
+    move.mutate({ ...input, from, fallbackZone: readerZone });
 
   // A 409 on either write means the row on screen is not the row on the server.
   // It already fired, was deleted, or another surface moved it first.
@@ -196,7 +197,7 @@ export function useQueueWrites(
   };
 
   return {
-    movePending,
+    movingIds,
     remove,
     moveWithUndo,
     skew,

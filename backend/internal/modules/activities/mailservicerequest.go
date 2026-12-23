@@ -46,6 +46,20 @@ func (sender mailSenderFacts) directServiceMessage(s MailSource, envelope storek
 		!s.Role.Since.After(s.At) && s.BodyState == mailComplete && utf8.RuneCountInString(s.Body) <= 20000
 }
 
+// FromSender states the one sender of a message. It derives the origin and what
+// the sender's service attests by the rules the stored read applies.
+func (s MailSource) FromSender(address string, machine bool) MailSource {
+	sender := mailSenderFacts{machine: machine, authenticated: s.Delivery.Authenticated, intact: s.Delivery.Original, address: address}
+	s.Origin = sender.origin(s.Role.Role)
+	recipients := []string{s.Seat}
+	if s.Role.Role == "multiple" {
+		recipients = append(recipients, "colleague")
+	}
+	envelope := storekit.MailEnvelope{Seat: s.Seat, From: []string{address}, To: recipients, List: s.Delivery.List, VerifiedSender: s.Delivery.Sent}
+	s.serviceEvent = sender.serviceEvent(s, envelope)
+	return s
+}
+
 func (sender mailSenderFacts) serviceEvent(s MailSource, envelope storekit.MailEnvelope) mailServiceEvent {
 	if !sender.directServiceMessage(s, envelope) || len(envelope.From) != 1 || !strings.EqualFold(envelope.From[0], sender.address) || mailsubject.IsForward(s.Subject) ||
 		mailsubject.WithoutReplyPrefix(s.Subject) != s.Subject {

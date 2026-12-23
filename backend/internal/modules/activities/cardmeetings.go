@@ -52,7 +52,7 @@ type CardMeetingsInput struct {
 	Reach func(arg func(any) int) string
 }
 
-// CardMeetingsTx reads both meetings in one statement inside the caller's
+// CardMeetingsTx reads both meetings inside the caller's
 // transaction. A meeting the reader may not open is absent from the answer.
 func CardMeetingsTx(ctx context.Context, tx pgx.Tx, in CardMeetingsInput) (CardMeetings, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
@@ -60,12 +60,11 @@ func CardMeetingsTx(ctx context.Context, tx pgx.Tx, in CardMeetingsInput) (CardM
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	where, err := bookedMeetingWhere(ctx, in.After, arg)
+	reach := fmt.Sprintf("(%s) AND %s <= $%d", in.Reach(arg), occurredday.StartSQL("a"), arg(in.Until))
+	where, err := BookedMeetingFilter(ctx, tx, in.After, reach, &args)
 	if err != nil {
 		return CardMeetings{}, err
 	}
-	where = append(where, "("+in.Reach(arg)+")",
-		fmt.Sprintf("%s <= $%d", occurredday.StartSQL("a"), arg(in.Until)))
 	reader := arg(in.Reader)
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
 		WITH booked AS (
@@ -83,7 +82,7 @@ func CardMeetingsTx(ctx context.Context, tx pgx.Tx, in CardMeetingsInput) (CardM
 		(SELECT false, id, subject, occurred_at, occurred_precision, seats FROM booked
 		  WHERE NOT $%[4]d = ANY(seats) AND cardinality(seats) > 0 ORDER BY starts, id LIMIT 1)`,
 		occurredday.StartSQL("a"), storekit.MeetingResponsibilitySQL("a", "seat.id"),
-		joinAnd(where), reader, auth.ParticipantStandsSQL("ap", "a")), args...)
+		where, reader, auth.ParticipantStandsSQL("ap", "a")), args...)
 	if err != nil {
 		return CardMeetings{}, fmt.Errorf("read the meetings the card names: %w", err)
 	}

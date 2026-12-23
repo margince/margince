@@ -393,7 +393,7 @@ func (s *Store) GetTranscriptRead(ctx context.Context, activityID ids.ActivityID
 		return TranscriptRead{}, err
 	}
 	var out TranscriptRead
-	err := s.tx(ctx, func(tx pgx.Tx) error {
+	err := s.db.WithReadAdmission().Read(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		if _, err := readActivityContent(ctx, tx, activityID, storekit.LiveOnly); err != nil {
 			return err
 		}
@@ -421,7 +421,7 @@ func (s *Store) LatestTranscriptRead(ctx context.Context, activityID ids.Activit
 		return TranscriptRead{}, err
 	}
 	var out TranscriptRead
-	err := s.tx(ctx, func(tx pgx.Tx) error {
+	err := s.db.WithReadAdmission().Read(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		if _, err := readActivityContent(ctx, tx, activityID, storekit.LiveOnly); err != nil {
 			return err
 		}

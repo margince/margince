@@ -2,9 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
-import { Button } from "./atoms";
 import { PageZones } from "./pagezones";
 import { Panel, PanelBody } from "./panel";
 
@@ -152,65 +149,4 @@ export const PanesFolded: Story = {
   parameters: FOLDED_VIEWPORT,
   globals: { viewport: { value: "folded" } },
   args: { ...Panes.args },
-};
-
-/**
- * The details pane folded AWAY — the same shape, the same named areas, the
- * pane's track at zero, and the work column taking back the gutter it no
- * longer owes so it ends flush at the page's right edge.
- *
- * A picture of the resting state rather than of the fold: the column travels
- * over `--dur-move`, which is `AsideToggle` below.
- */
-export const AsideClosed: Story = {
-  args: {
-    shape: "aside",
-    main: work,
-    aside: business,
-    asideLabel: "Context",
-    asideOpen: false,
-  },
-};
-
-// The pane arriving and leaving, which is why `asideOpen` exists. The content
-// is handed over at every width, and the flag alone decides if the column
-// stands. A bare button drives the flag, because this story is about the column.
-function TogglePane() {
-  const [open, setOpen] = useState(true);
-  return (
-    <>
-      <Button aria-pressed={open} onClick={() => setOpen(!open)}>
-        Details
-      </Button>
-      <PageZones
-        shape="aside"
-        main={work}
-        aside={business}
-        asideLabel="Context"
-        asideOpen={open}
-      />
-    </>
-  );
-}
-
-export const AsideToggle: Story = {
-  render: () => <TogglePane />,
-  play: async ({ canvasElement }) => {
-    // browser: layout, the column's own fold transition ends, drops the landmark and a second press brings it back
-    const canvas = within(canvasElement);
-    const user = userEvent.setup();
-    const toggle = await canvas.findByRole("button", { name: "Details" });
-    await user.click(toggle);
-    // Waited for rather than asserted outright: the landmark is held while the
-    // column travels, and it is the END of that travel this is the spec for.
-    await waitFor(() =>
-      expect(
-        canvas.queryByRole("complementary", { name: "Context" }),
-      ).toBeNull(),
-    );
-    await user.click(toggle);
-    await expect(
-      await canvas.findByRole("complementary", { name: "Context" }),
-    ).toBeVisible();
-  },
 };

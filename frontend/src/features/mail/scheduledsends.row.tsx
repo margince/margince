@@ -306,12 +306,15 @@ type RowProps = Readonly<{
   now: Date;
   tab: QueueTab;
   isNext: boolean;
+  /** This message's own move or undo is running. */
   movePending: boolean;
+  /** Another move is running. */
+  moveWaiting?: boolean;
   /** The row just moved here, so it arrives with a short slide. */
   arrived?: boolean;
   /** What a failed write on this row says, already in the reader's language. */
   error?: string | null;
-  onMove: (move: Move) => void;
+  onMove: (move: Move, from: ScheduledSend) => void;
   onEdit: (send: ScheduledSend) => void;
   onDelete: (send: ScheduledSend) => void;
   /** The row's leading box, on a tab whose rows can be ticked. */
@@ -328,6 +331,7 @@ export function SendRow({
   tab,
   isNext,
   movePending,
+  moveWaiting,
   arrived = false,
   error = null,
   onMove,
@@ -412,6 +416,7 @@ export function SendRow({
           send={send}
           now={now}
           movePending={movePending}
+          moveWaiting={moveWaiting}
           onMove={onMove}
           onMoveClose={onMoveClose}
           onEdit={onEdit}

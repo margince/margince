@@ -7,6 +7,7 @@
     "runner_job.runner_job_passport_fkey": "FOREIGN KEY (passport_id) REFERENCES passport(id) ON DELETE SET NULL (passport_id)"
   },
   "ai": {
+    "ai_task_instruction.ai_task_instruction_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE",
     "voice_build.voice_build_requester_fkey": "FOREIGN KEY (requested_by) REFERENCES app_user(id) ON DELETE SET NULL (requested_by)",
     "voice_profile.voice_profile_owner_fkey": "FOREIGN KEY (owner_id) REFERENCES app_user(id) ON DELETE RESTRICT"
   },

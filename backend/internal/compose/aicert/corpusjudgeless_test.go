@@ -174,6 +174,7 @@ func ownerMailProofs(t *testing.T, scenarios map[string]aicert.Scenario) map[str
 		"action_check_outbound_asks_buyer":     "Could you send me two or three dates in the first half of the month that suit your team?",
 		"action_check_supplier_pitch_question": "Does your team have a current or upcoming need for this type of product?",
 		"action_check_vietnamese_request":      "Anh gửi giúp em báo giá gói triển khai trước thứ Sáu nhé.",
+		"action_check_request_with_logo":       "Could you please send me the updated price list for the Hanoi office by Thursday?",
 		"passage_specific":                     "Could you send your feedback by Thursday?",
 		"passage_ordinary":                     "No reply needed.",
 		"passage_long_newsletter":              "A warehouse robotics startup closed a large round this week and plans to expand into three new markets next year, according to sources close to the round.",

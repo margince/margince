@@ -214,30 +214,8 @@ func ownerFromAssignee(assignee *openapi_types.UUID) ownerRef {
 	return ownedBy(ids.UUID(*assignee))
 }
 
-// nameTheOwners fills in the display name beside each owner id.
-//
-// THROUGH THE ROSTER THE TEAM BOARD ALREADY READS, rather than a second reader
-// of app_user. LiveTeammatesOfCaller answers live human seats sharing a live
-// team with the caller — which is exactly the set whose names this caller may
-// see — so the label carries the same visibility rule the board does, and a
-// name the reader could not otherwise reach never arrives through this field.
-// A second query with its own scope clause would be a second answer to "whose
-// name may this contact read", and the two would drift.
-//
-// A missing name is left ABSENT rather than filled with the id: the contract
-// says a client draws the row without a name in that case, and an id on screen
-// is the defect the label exists to prevent. The reader's own rows are the
-// common case for this — a caller on no team has no roster — and a row that
-// says "you" by carrying the reader's own id needs no name to be legible.
-//
-// An UNBOUND seam names nobody, which is the same absence.
-//
-// A FAILURE travels. The contract says an absent label means the caller may not
-// resolve that name, so swallowing a database error here would publish a
-// refusal the workspace never made — and a reader comparing two pages would see
-// names appear and disappear with nothing to explain it. The row scope has
-// already decided what this caller may see; a roster that will not answer is a
-// fault, not a policy.
+// The board roster limits whose names the reader can see. A failed
+// read must surface as an error, since an absent name means withheld.
 func (s *Service) nameTheOwners(ctx context.Context, queue []crmcontracts.WorklistItem) error {
 	if s.teammates == nil || !anyOwnerNeedsAName(queue) {
 		return nil
@@ -247,6 +225,11 @@ func (s *Service) nameTheOwners(ctx context.Context, queue []crmcontracts.Workli
 		return fmt.Errorf("attention: naming the owners on the queue: %w", err)
 	}
 	names := rosterNames(roster)
+	applyOwners(queue, names)
+	return nil
+}
+
+func applyOwners(queue []crmcontracts.WorklistItem, names map[ids.UUID]string) {
 	for i := range queue {
 		// A meeting's host is named by the owner's rule: the same roster, the
 		// same absence for a name the reader may not resolve.
@@ -256,7 +239,6 @@ func (s *Service) nameTheOwners(ctx context.Context, queue []crmcontracts.Workli
 			}
 		}
 	}
-	return nil
 }
 
 // nameAnOwner labels one owner with their roster name. One rule for every

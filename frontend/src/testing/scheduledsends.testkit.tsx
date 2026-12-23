@@ -57,6 +57,18 @@ export const WAITING: Send = {
   updated_at: "2026-08-20T09:00:00Z",
 };
 
+/** One of several waiting messages, each with its own id, subject and version. */
+export function waiting(index: number, overrides: Partial<Send> = {}): Send {
+  return {
+    ...WAITING,
+    id: `019f7e65-fbf7-7114-b114-40af4af64${String(index).padStart(3, "0")}`,
+    subject: `Quote ${index}`,
+    scheduled_at: new Date(Date.UTC(2026, 8, 1, 7, index)).toISOString(),
+    version: 10 + index,
+    ...overrides,
+  };
+}
+
 /** How the engine answers a row's preview, given the addressees it named. */
 export type PreviewFor = (
   addresses: readonly string[],
@@ -192,17 +204,20 @@ export function mountQueue(
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  render(
+  const page = (open: boolean) => (
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
-          <ScheduledSendsScreen />
+          {open && <ScheduledSendsScreen />}
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { calls };
+  const { rerender } = render(page(true));
+  /** Leaves the page, or opens it again over the same cache. */
+  const setOpen = (open: boolean) => rerender(page(open));
+  return { calls, setOpen };
 }
 
 /** A 409 whose problem body carries the skew code, on the write named. */
