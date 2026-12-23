@@ -14,9 +14,7 @@ import {
 } from "react";
 import { Heading } from "../../design-system/heading";
 import { RecordTabs } from "../../design-system/recordtabs";
-import { calendarDay } from "../../format/calendarday";
 import { formatDayLong } from "../../format/format";
-import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
@@ -34,6 +32,7 @@ import { DailyLeads } from "./daily.leads";
 import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
+import { DailyPrepared } from "./daily.prepared";
 import { DailyPriority } from "./daily.priority";
 import { DailyRefresh } from "./daily.refresh";
 import { DailyWeek } from "./daily.week";
@@ -401,26 +400,6 @@ export function DailyHead({
       )}
     </header>
   );
-}
-
-function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const review = data.review;
-  if (!review || review.coverage === "unavailable") return null;
-  const waiting = review.coverage === "pending" && !review.as_of;
-  const at = waiting ? review.next_review : review.as_of;
-  if (!at || (waiting && !(Date.parse(at) > now))) return null;
-  const today =
-    calendarDay(new Date(now), zone) === calendarDay(new Date(at), zone);
-  const clock = formatTimeOfDay(at, locale, zone);
-  const time = today
-    ? clock
-    : [formatDayMonth(at, locale, zone), clock].join(" · ");
-  const label = waiting ? "home.meta.retry" : "home.meta.prepared";
-  return <span>{t(label, { time })}</span>;
 }
 
 // The press and its PDF load on the first press of their link, not with Home.

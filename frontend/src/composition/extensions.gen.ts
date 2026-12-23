@@ -106,7 +106,6 @@ export type ExtensionDescriptor = {
   readonly panels: readonly ExtensionPanelDescriptor[];
   /** The unit's drawer destination, absent when it declares none. */
   readonly app?: ExtensionAppDescriptor;
-  /** The unit's tailoring of Home, absent when it declares none. */
   readonly home?: ExtensionHomeDescriptor;
   /**
    * The scope the unit's declared secrets ask for, or "" when it declares

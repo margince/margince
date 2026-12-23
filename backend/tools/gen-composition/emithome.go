@@ -13,6 +13,32 @@ import (
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
+// frontendHomeTypes is the TypeScript the descriptors above carry for Home.
+const frontendHomeTypes = `/**
+ * One change a unit declares to the core's Home layout. The strings are plain
+ * here; lib/extensionhome.ts narrows them to the sections the core draws.
+ */
+export type ExtensionHomeChangeDescriptor = {
+  readonly action: "hide" | "move" | "add";
+  readonly section?: string;
+  readonly after?: string;
+  readonly export?: string;
+  readonly object?: string;
+  readonly reason: string;
+};
+
+/** A unit's tailoring of Home: layout changes, or one whole replacement. */
+export type ExtensionHomeDescriptor = {
+  readonly changes?: readonly ExtensionHomeChangeDescriptor[];
+  readonly replace?: {
+    readonly export: string;
+    readonly object: string;
+    readonly reason: string;
+  };
+};
+
+`
+
 // frontendHomeSections is extension.HomeSections() as the SPA reads it, so a
 // section added in Go reaches the layout and its copy keys through one list.
 func frontendHomeSections() string {

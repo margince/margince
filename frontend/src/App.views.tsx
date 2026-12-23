@@ -1,4 +1,5 @@
 import { type ReactNode, Suspense, useDeferredValue, useState } from "react";
+import { HomeRoute } from "./App.home";
 import {
   AnalyticsScreen,
   ArchivedRecordHistory,
@@ -15,7 +16,6 @@ import {
   ExtensionAppRoute,
   ExtensionRoute,
   FiltersScreen,
-  HomeRoute,
   LeadScreen,
   LeadsScreen,
   LegalReviewsRoute,

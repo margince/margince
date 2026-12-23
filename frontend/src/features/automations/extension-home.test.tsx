@@ -22,8 +22,11 @@ const BASE: ExtensionDescriptor = {
 };
 
 // Fills a catalogue string the way the translator does.
-const fill = (key: keyof typeof en, params: Record<string, string> = {}) =>
-  Object.entries(params).reduce(
+const fill = (
+  key: keyof typeof en,
+  params: Record<string, string> = {},
+): string =>
+  Object.entries(params).reduce<string>(
     (text, [name, value]) => text.replace(`{${name}}`, value),
     en[key],
   );
@@ -66,7 +69,7 @@ describe("a unit's changes to Home in Extensions and access", () => {
         ],
       },
     });
-    for (const [text, reason] of [
+    const cases: [string, string][] = [
       [
         fill("extAccess.home.hide", {
           section: en["extAccess.home.section.leads"],
@@ -93,7 +96,8 @@ describe("a unit's changes to Home in Extensions and access", () => {
         "Quotes belong here",
       ],
       [en["extAccess.home.addFirst"], "More belong here"],
-    ]) {
+    ];
+    for (const [text, reason] of cases) {
       expect(screen.getByText(text)).toBeTruthy();
       expect(screen.getByText(new RegExp(reason))).toBeTruthy();
     }

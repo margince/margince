@@ -12,9 +12,9 @@ import { composedHomes } from "../../lib/extensionscreens";
 import { useMe } from "../../lib/session";
 
 /**
- * A section a unit adds to Home, drawn as the core draws its own: a render
- * failure stays in this section behind a retry, and a unit that loads its code
- * or data late shows the core's loading body meanwhile.
+ * A section a unit adds to Home, drawn as the core draws its own. A render
+ * failure stays in this section behind a retry. A unit that loads late shows
+ * the core's loading body meanwhile.
  */
 export function UnitHomeSection({
   unit,
@@ -34,8 +34,8 @@ export function UnitHomeSection({
 
 /**
  * Home's front page as the installation's units arranged it. The core hands
- * over each of its own sections already built, and the layout only orders,
- * hides and adds: a section the reader may not see still answers for itself.
+ * over each of its own sections already built. The layout only orders, hides
+ * and adds, so a section the reader may not see still answers for itself.
  */
 export function HomeSections({
   parts,

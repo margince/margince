@@ -38,12 +38,6 @@ type declaredHome struct {
 	Replace *declaredHomeReplacement `json:"replace,omitempty"`
 }
 
-// homeDecl is embedded in unitManifest: the unit's tailoring of Home, nil when
-// it declares none.
-type homeDecl struct {
-	Home *declaredHome `json:"home,omitempty"`
-}
-
 // readHome reads the Home field, a pointer to an extension.Home literal. The
 // result passes the published Home.Validate the boot runs. Every export and
 // object it names is checked against the unit's files and operations by
@@ -177,8 +171,9 @@ func homeValue(h *declaredHome) extension.Home {
 	return out
 }
 
-// homeObjectsGated refuses a section or replacement gated on an object none of
-// the unit's operations gates on: no grant of it lets a reader use the unit.
+// homeObjectsGated refuses a section or replacement gated on an object that
+// none of the unit's operations gates on. No grant of it would let a reader
+// use the unit.
 func (r *unitReader) homeObjectsGated(h *declaredHome) error {
 	objects := []string{}
 	for _, c := range h.Changes {
@@ -213,8 +208,8 @@ func homeExports(h *declaredHome) []string {
 }
 
 // checkHomes refuses a unit that names Home exports and ships no frontend
-// package, and holds the cross-unit rules: one replacement, one owner for each
-// core section. The boot runs the same extension.CheckHomes.
+// package. It holds the cross-unit rules: one replacement, one owner per core
+// section. The boot runs the same extension.CheckHomes.
 func checkHomes(manifests []derivedManifest) error {
 	homes := map[extension.Name]extension.Home{}
 	for _, m := range manifests {

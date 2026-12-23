@@ -9,10 +9,10 @@ import (
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
-// preflightHomes holds, at server start, what make gen holds when it reads the
-// declarations: each unit's Home passes Home.Validate, every section or
-// replacement it draws is gated on an object one of its operations gates on,
-// and the set passes CheckHomes, so a second replacement of Home refuses the boot.
+// preflightHomes holds, at server start, what make gen holds. Each unit's Home
+// passes Home.Validate. Every section or replacement it draws is gated on an
+// object one of its operations gates on. The set passes CheckHomes, so a
+// second replacement of Home refuses the boot.
 func preflightHomes(exts []extension.Extension, verbs []extension.Verb) error {
 	gated := map[extension.Name]map[string]bool{}
 	for _, v := range verbs {

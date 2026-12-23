@@ -11,8 +11,8 @@ import { LocaleProvider } from "../../i18n";
 import { meFixture } from "../../testing/mefixture";
 import { HomeSections } from "./home.sections";
 
-// Home's front page as a unit arranged it: one core section hidden, one moved
-// to the top, and the unit's own section added after the work queue. A unit
+// Home's front page as a unit arranged it. One core section is hidden, one is
+// moved to the top, and the unit's own is added after the work queue. A unit
 // that throws stays in its own section, with the core's retry.
 
 const PARTS = {

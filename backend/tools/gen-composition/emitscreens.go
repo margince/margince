@@ -19,8 +19,7 @@ import (
 // frontend package. A unit with none gets the published-operations card.
 //
 // Import order follows the sorted unit order, so the file is a function of the
-// enabled set. The same import brings in each panel, the app and the Home
-// sections a unit declares. A declared export the package lacks fails the composed typecheck.
+// enabled set. One import brings in each panel, app and Home section.
 func extScreensGen(units []extensionUnit, panels map[string][]declaredPanel, apps map[string]declaredApp, homes map[string]declaredHome) []byte {
 	var imports, entries, panelEntries, appEntries, homeEntries strings.Builder
 	for _, u := range units {

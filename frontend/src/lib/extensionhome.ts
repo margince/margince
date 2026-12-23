@@ -59,7 +59,7 @@ const mayRead = (snapshot: AccessSnapshot, object: string | undefined) =>
 /**
  * Home's sections, in order, for this reader. The core's own order is changed
  * by each unit's moves, in registry order. An added section follows its anchor
- * and the sections other units added there before it, and is left out when the
+ * and the sections other units added there before it. It is left out when the
  * reader lacks read on its object or the unit ships no component. A hidden
  * section stays a place to anchor to and is dropped last.
  */

@@ -6,8 +6,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StoryProviders } from "../../testing/story-utils";
 import { UnitHomeChanges } from "./extension-home";
 
-// How a unit's changes to Home read in the "What this unit adds" list of
-// Extensions and access: each in words, with the reason its author gave.
+// How a unit's changes to Home read in Extensions and access. Each change is
+// in words, with the reason its author gave.
 
 const BASE: ExtensionDescriptor = {
   name: "quotes",

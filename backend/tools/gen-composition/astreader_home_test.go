@@ -73,14 +73,14 @@ func TestAHomeTheBootWouldRefuseIsRefusedAtGeneration(t *testing.T) {
 
 func TestHomeNeedsAFrontendForAnExportAndOneReplacement(t *testing.T) {
 	replace := &declaredHome{Replace: &declaredHomeReplacement{Export: "XHome", Object: "ext_x_quote", Reason: "A reason"}}
-	noFrontend := []derivedManifest{{Unit: extensionUnit{Name: "x"}, Manifest: unitManifest{homeDecl: homeDecl{Home: replace}}}}
+	noFrontend := []derivedManifest{{Unit: extensionUnit{Name: "x"}, Manifest: unitManifest{appDecl: appDecl{Home: replace}}}}
 	if err := checkHomes(noFrontend); err == nil || !strings.Contains(err.Error(), "ships no frontend/package.json") {
 		t.Fatalf("err = %v, want the missing-frontend refusal", err)
 	}
 	front := &unitFrontend{Package: "@margince-ext/x", Export: "@margince-ext/x"}
 	two := []derivedManifest{
-		{Unit: extensionUnit{Name: "a", Frontend: front}, Manifest: unitManifest{homeDecl: homeDecl{Home: replace}}},
-		{Unit: extensionUnit{Name: "b", Frontend: front}, Manifest: unitManifest{homeDecl: homeDecl{Home: replace}}},
+		{Unit: extensionUnit{Name: "a", Frontend: front}, Manifest: unitManifest{appDecl: appDecl{Home: replace}}},
+		{Unit: extensionUnit{Name: "b", Frontend: front}, Manifest: unitManifest{appDecl: appDecl{Home: replace}}},
 	}
 	if err := checkHomes(two); err == nil || !strings.Contains(err.Error(), "only one unit may replace it") {
 		t.Fatalf("err = %v, want the second-replacement refusal", err)
@@ -107,7 +107,7 @@ func TestExtScreensGenImportsEachDeclaredHomeExport(t *testing.T) {
 }
 
 func TestFrontendGenWritesTheHomeDescriptor(t *testing.T) {
-	m := derivedManifest{Unit: extensionUnit{Name: "alpha"}, Manifest: unitManifest{homeDecl: homeDecl{Home: &declaredHome{
+	m := derivedManifest{Unit: extensionUnit{Name: "alpha"}, Manifest: unitManifest{appDecl: appDecl{Home: &declaredHome{
 		Changes: []declaredHomeChange{{Action: "hide", Section: "leads", Reason: "A reason"}},
 	}}}}
 	got := string(frontendGen([]derivedManifest{m}, nil, nil))

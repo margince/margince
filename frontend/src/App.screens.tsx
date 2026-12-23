@@ -12,23 +12,14 @@ import {
   PendingBody,
   SectionHeader,
 } from "./design-system/atoms";
-import { CardBoundary } from "./design-system/cardboundary";
 import { ListSkeleton } from "./design-system/listskeleton";
 import { useLocale, useT } from "./i18n";
 import type { MessageKey } from "./i18n/en";
 import { useHiddenCoreFeatures } from "./lib/corefeatures";
 import { findApp, mayOpenApp } from "./lib/extensionapps";
-import {
-  declaresHomeReplacement,
-  homeReplacement,
-} from "./lib/extensionhome";
 import { findExtension, unitTitle } from "./lib/extensions";
 import { EXTENSION_SCREEN } from "./lib/extensionscreen";
-import {
-  composedApps,
-  composedHomes,
-  composedScreens,
-} from "./lib/extensionscreens";
+import { composedApps, composedScreens } from "./lib/extensionscreens";
 import { navigate, type Route, routeHash, type Screen } from "./lib/router";
 import { useMe } from "./lib/session";
 import { useAddressWriters } from "./lib/urlstate";
@@ -411,28 +402,6 @@ export function CustomRoute({ name }: Readonly<{ name?: string }>) {
   }
   const ForkScreen = screen.component;
   return <ForkScreen />;
-}
-
-// Home: the one a unit offers in the core's place, for a reader who may open
-// it, else the core's own. A refused reader, a unit that is off and an
-// installation with no replacement all get the core's Home, with no data change.
-export function HomeRoute() {
-  const me = useMe();
-  if (declaresHomeReplacement() && me.isPending) {
-    return <ScreenPending />;
-  }
-  const replacement = homeReplacement(me.data, composedHomes);
-  if (!replacement) {
-    return <BriefScreen />;
-  }
-  const UnitHome = replacement.Component;
-  return (
-    <div className="wrap" data-home-unit={replacement.unit}>
-      <CardBoundary>
-        <UnitHome />
-      </CardBoundary>
-    </div>
-  );
 }
 
 // A unit's app, at `#/app/<unit>`, drawn in the home layout with no Settings
