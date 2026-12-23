@@ -13,11 +13,7 @@ import {
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { Button, Checkbox } from "./atoms";
-import {
-  coveredByDialog,
-  focusableWithin,
-  panelsOpenedFrom,
-} from "./dialogfocus";
+import { coveredByDialog, panelsOpenedFrom } from "./dialogfocus";
 import { useFocusHandoff } from "./focushandoff";
 import { IconAction } from "./iconaction";
 import type { ListSelection } from "./listcolumn";
@@ -296,7 +292,7 @@ export function SelectAllControls({
 function SelectAllButton({ all }: Readonly<{ all: SelectAll }>) {
   const t = useT();
   const button = useRef<HTMLButtonElement>(null);
-  useFocusHandoff(button, firstControlOfFocusedBar, { preventScroll: true });
+  useFocusHandoff(button, barInFocus, { preventScroll: true });
   return (
     <Button
       ref={button}
@@ -309,9 +305,9 @@ function SelectAllButton({ all }: Readonly<{ all: SelectAll }>) {
   );
 }
 
-function firstControlOfFocusedBar(): HTMLElement | null {
-  const bar = document.activeElement?.closest<HTMLElement>(".lt-bulkbar");
-  return bar ? (focusableWithin(bar)[0] ?? null) : null;
+// Not the bar's first control: a held Enter would press it.
+function barInFocus(): HTMLElement | null {
+  return document.activeElement?.closest<HTMLElement>(".lt-bulkbar") ?? null;
 }
 
 /**

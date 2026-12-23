@@ -340,14 +340,31 @@ describe("selecting every row of a list", () => {
     );
   });
 
-  it("hands focus to ✕ when Select all leaves with every row ticked", async () => {
+  it("rests focus on the bar when Select all leaves, so a second Enter presses nothing", async () => {
+    const user = userEvent.setup();
+    render(<PagedList total={10} perRead={10} searched />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    act(() => screen.getByRole("button", { name: selectAll }).focus());
+    await user.keyboard("{Enter}");
+    await screen.findByText("10 chosen");
+    await user.keyboard("{Enter}");
+    expect(screen.getByText("10 chosen")).toBeInTheDocument();
+    const clear = screen.getByRole("button", { name: clearSelection });
+    expect(clear.closest(".lt-bulkbar")).toHaveFocus();
+
+    await user.tab();
+    expect(clear).toHaveFocus();
+  });
+
+  it("clears on Escape from the bar and hands focus to the search", async () => {
     const user = userEvent.setup();
     render(<PagedList total={10} perRead={10} searched />);
     await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
     await user.click(screen.getByRole("button", { name: selectAll }));
     await screen.findByText("10 chosen");
-    expect(screen.queryByRole("button", { name: selectAll })).toBeNull();
-    expect(screen.getByRole("button", { name: clearSelection })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText(/chosen/)).not.toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveFocus();
   });
 
   it("hands focus to the search when Select all leaves with its bar", async () => {
@@ -522,7 +539,9 @@ function DrawerWithTicks({ children }: Readonly<{ children?: ReactNode }>) {
       labelledBy="drawer-title"
       intent="drawer-reading"
     >
-      <Heading size="large" id="drawer-title">Drawer</Heading>
+      <Heading size="large" id="drawer-title">
+        Drawer
+      </Heading>
       {ticked && <SelectionBar barRef={bar}>2 chosen</SelectionBar>}
       {children}
     </Modal>
@@ -540,7 +559,9 @@ describe("Escape with ticks in a drawer", () => {
         labelledBy="table-title"
         intent="drawer-reading"
       >
-        <Heading size="large" id="table-title">Drawer</Heading>
+        <Heading size="large" id="table-title">
+          Drawer
+        </Heading>
         <PagedList total={3} perRead={3} />
       </Modal>,
     );

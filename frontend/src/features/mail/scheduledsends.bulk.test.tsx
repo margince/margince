@@ -383,6 +383,16 @@ it("hands focus back to the row last worked on when the bar leaves", async () =>
   expect(rowOf("Quote 2")).toHaveFocus();
 });
 
+it("hands focus back to a row when Escape clears after Select all", async () => {
+  const user = userEvent.setup();
+  mountQueue([waiting(1), waiting(2)]);
+  await tickAll(user, "Quote 1");
+  expect(screen.getByText("2 selected").closest(".lt-bulkbar")).toHaveFocus();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByText(/selected$/)).toBeNull();
+  expect(rowOf("Quote 1")).toHaveFocus();
+});
+
 it("hands Escape's focus to the trigger once a key-opened picker has saved", async () => {
   const user = userEvent.setup();
   render(<Shortcuts />);

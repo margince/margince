@@ -119,7 +119,9 @@ function WorklistDrawer() {
       labelledBy="queue-title"
       intent="drawer-reading"
     >
-      <Heading size="large" id="queue-title">Queue</Heading>
+      <Heading size="large" id="queue-title">
+        Queue
+      </Heading>
       <WorklistScreen embedded />
     </Modal>
   );

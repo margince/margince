@@ -366,25 +366,29 @@ describe("sorting many held threads", () => {
     expect(heldDrawer()).not.toBeInTheDocument();
   });
 
-  it("keeps focus on the page box through Select all and the Escape after it", async () => {
+  it("rests focus on the bar through Select all, a second Enter and Escape", async () => {
     const user = await renderCard([PENDING, JUDGED]);
     await user.click(
       await screen.findByRole("checkbox", {
         name: `Select ${JUDGED.subject}`,
       }),
     );
-    await user.click(
-      screen.getByRole("button", { name: en["bulk.selectAll"] }),
+    act(() =>
+      screen.getByRole("button", { name: en["bulk.selectAll"] }).focus(),
     );
+    await user.keyboard("{Enter}");
     expect(await screen.findByText("2 selected")).toBeInTheDocument();
+    await user.keyboard("{Enter}");
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
     const pageBox = screen.getByRole("checkbox", {
       name: en["bulk.selectPage"],
     });
-    expect(pageBox).toHaveFocus();
+    const bar = pageBox.closest(".lt-bulkbar");
+    expect(bar).toHaveFocus();
 
     await user.keyboard("{Escape}");
     expect(pageBox).not.toBeChecked();
-    expect(pageBox).toHaveFocus();
+    expect(bar).toHaveFocus();
     expect(heldDrawer()).toBeInTheDocument();
   });
 
