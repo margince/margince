@@ -20,28 +20,29 @@ import (
 // The subjects of a line that names nothing private to its reader: who has the
 // record now, and a lead they may no longer see.
 const (
-	WebsiteLeadTakenWords  = "form.lead_taken"
-	websiteLeadHiddenWords = "form.lead_hidden"
+	WebsiteLeadTakenWords   = "form.lead_taken"
+	websiteLeadHiddenWords  = "form.lead_hidden"
+	leadReminderHiddenWords = "notice.lead_sla.hidden"
 )
 
 // handedTables are the records a website post lands on.
 var handedTables = []string{"lead", "contact"}
 
-// websiteLeadLines are the website lead lines of one read. Their stored words
-// repeat what a visitor sent, so each is checked against what its reader may
+// leadLines are one read's lines about a website lead or an overdue one. Their
+// stored words name the lead, so each is checked against what its reader may
 // open now.
-type websiteLeadLines []*Notice
+type leadLines []*Notice
 
-func (w *websiteLeadLines) add(n *Notice) {
-	if n.Kind == KindWebsiteLead {
+func (w *leadLines) add(n *Notice) {
+	if n.Kind == KindWebsiteLead || n.Kind == KindLeadSLA {
 		*w = append(*w, n)
 	}
 }
 
-// bind takes the visitor's words out of every line whose record or post its
-// reader may no longer open. It marks the lines whose record they may still
+// bind takes the lead's name and words out of every line whose record or post
+// its reader may no longer open. It marks the lines whose record they may still
 // give to a colleague.
-func (w websiteLeadLines) bind(ctx context.Context, tx pgx.Tx, seat ids.UUID) error {
+func (w leadLines) bind(ctx context.Context, tx pgx.Tx, seat ids.UUID) error {
 	if len(w) == 0 {
 		return nil
 	}
@@ -57,7 +58,7 @@ func (w websiteLeadLines) bind(ctx context.Context, tx pgx.Tx, seat ids.UUID) er
 		}
 	}
 	for _, table := range handedTables {
-		var lines websiteLeadLines
+		var lines leadLines
 		for _, n := range w {
 			if n.Target.Type == table {
 				lines = append(lines, n)
@@ -71,7 +72,7 @@ func (w websiteLeadLines) bind(ctx context.Context, tx pgx.Tx, seat ids.UUID) er
 }
 
 // bindTable is bind for the lines about one kind of record.
-func (w websiteLeadLines) bindTable(ctx context.Context, tx pgx.Tx, seat ids.UUID, table string, posts map[ids.UUID]bool) error {
+func (w leadLines) bindTable(ctx context.Context, tx pgx.Tx, seat ids.UUID, table string, posts map[ids.UUID]bool) error {
 	if len(w) == 0 {
 		return nil
 	}
@@ -88,7 +89,7 @@ func (w websiteLeadLines) bindTable(ctx context.Context, tx pgx.Tx, seat ids.UUI
 		return err
 	}
 	for _, n := range w {
-		if !visible[n.Target.ID] || !posts[n.websitePost] {
+		if !visible[n.Target.ID] || (n.Kind == KindWebsiteLead && !posts[n.websitePost]) {
 			if err := n.withholdVisitor(ctx); err != nil {
 				return err
 			}
@@ -132,7 +133,11 @@ func (n *Notice) withholdVisitor(ctx context.Context) error {
 	if n.SystemText != nil && n.SystemText.Subject != nil && n.SystemText.Subject.Code == WebsiteLeadTakenWords {
 		n.SystemText.Body = nil
 	} else {
-		hidden := systemtext.Sentence(websiteLeadHiddenWords)
+		words := websiteLeadHiddenWords
+		if n.Kind == KindLeadSLA {
+			words = leadReminderHiddenWords
+		}
+		hidden := systemtext.Sentence(words)
 		subject, err := hidden.Render(textlang.English)
 		if err != nil {
 			return fmt.Errorf("notices: wording a lead its reader may no longer see: %w", err)

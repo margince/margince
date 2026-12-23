@@ -160,8 +160,10 @@ func (s *Store) ListLeads(ctx context.Context, in ListLeadsInput) ([]crmcontract
 		cursor:  in.Cursor,
 		offset:  in.Offset,
 		prepare: withLeadTaskIdentities,
-		columns: leadColumns,
-		fields:  fields,
+		columns: func(ctx context.Context, arg func(any) int) (string, error) {
+			return leadColumns(ctx, policy, arg)
+		},
+		fields: fields,
 		filters: func(ctx context.Context, active []fieldcatalog.Column, arg func(any) int) ([]string, error) {
 			return leadListWhere(ctx, in, active, policy, arg)
 		},
@@ -294,7 +296,11 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 	}
 	if in.OrOfferedToOwner && in.OwnerID != nil {
 		reader := storekit.SQLf("$%d", arg(*in.OwnerID))
-		where = append(where, "(lead.owner_id = "+reader+" OR "+auth.OfferedWebsiteLeadSQL(leadEntity, reader)+")")
+		offered := auth.OfferedWebsiteLeadSQL(leadEntity, reader)
+		if policy.backup == in.OwnerID.String() {
+			offered += " OR " + auth.WaitingForBackupSQL(leadEntity)
+		}
+		where = append(where, "(lead.owner_id = "+reader+" OR "+offered+")")
 	}
 	if in.UnplannedWebsiteReply {
 		work, err := leadTaskWorkSQL(ctx, arg)

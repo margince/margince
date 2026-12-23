@@ -52384,7 +52384,7 @@ export interface components {
             readonly colleague_test_at?: string | null;
             /**
              * Format: date-time
-             * @description When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.
+             * @description When the lead got its first owner. The first-response clock does not read it: that clock starts when the lead arrives.
              */
             readonly routed_at?: string | null;
             /**
@@ -52399,7 +52399,7 @@ export interface components {
             readonly first_response_marked_by?: string | null;
             /**
              * Format: date-time
-             * @description Derived, not stored: COALESCE(routed_at, created_at) + first_response_target_minutes (formulas §18.1). Null on a terminal lead, which owes no first response.
+             * @description Derived, not stored: when the lead first wrote in (never before created_at) plus first_response_target_minutes, in business hours only when the lead settings say so. Null on a terminal lead, which owes no first response.
              */
             readonly sla_deadline_at?: string | null;
             /**
@@ -53272,12 +53272,14 @@ export interface components {
             locks?: components["schemas"]["SettingLocks"];
             /** @description Whether the first-response target is tracked at all. Off by default. */
             first_response_enabled: boolean;
-            /** @description How long a lead may wait for its first genuine response once the clock starts (routing, else creation). 15..10080. */
+            /** @description How long a lead may wait for its first genuine response from when the lead arrives. 15..10080. */
             first_response_target_minutes: number;
+            /** @description Whether only business hours count towards the target: the working hours of the colleague who hands the lead out, else of its owner, else of the backup for leads nobody has. Off by default. */
+            first_response_business_hours: boolean;
             /**
              * Format: uuid
-             * @description Who answers when a lead nobody can answer for misses its target: one nobody owns,
-             *     or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
+             * @description The backup who also hears when a lead nobody can answer for misses its target: one
+             *     nobody owns, or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
              *     recorded without being addressed. Also reads null once the named seat can no longer
              *     work the queue (suspended, archived, an agent, a read seat), because a desk nobody
              *     reads is the same silence as none.
@@ -53287,6 +53289,7 @@ export interface components {
         UpdateLeadSettingsRequest: {
             first_response_enabled?: boolean;
             first_response_target_minutes?: number;
+            first_response_business_hours?: boolean;
             /**
              * Format: uuid
              * @description Who answers when a lead nobody can answer for misses its first-response target:

@@ -81,20 +81,22 @@ func (s *Store) ScanLeadSLA(ctx context.Context, now time.Time) ([]SLABreach, er
 
 // markBreaches marks each lead whose deadline under policy passed unanswered.
 func markBreaches(ctx context.Context, tx pgx.Tx, policy leadSLAPolicy, now time.Time) ([]SLABreach, error) {
-	rows, err := tx.Query(ctx, `
-		SELECT id, owner_id, COALESCE(routed_at, created_at) + $1 * interval '1 minute',
+	args := []any{leadsource.PassiveDiscoverySources()}
+	arg := func(value any) int { args = append(args, value); return len(args) }
+	query := `
+		SELECT id, owner_id, ` + policy.clockSQL() + `,
 		       COALESCE(NULLIF(btrim(full_name), ''), email::text, '')
 		FROM lead
-		WHERE `+leadOwesAReplySQL+` AND sla_breached_at IS NULL
-		  AND (source_system IS NULL OR source_system <> ALL($3))
-		  AND COALESCE(routed_at, created_at) + $1 * interval '1 minute' < $2
+		WHERE ` + leadOwesAReplySQL + ` AND sla_breached_at IS NULL
+		  AND (source_system IS NULL OR source_system <> ALL($1))
+		  AND ` + policy.waitedSQL(policy.target, now, arg) + `
 		ORDER BY created_at
-		FOR UPDATE SKIP LOCKED`,
-		policy.targetMinutes(), now, leadsource.PassiveDiscoverySources())
+		FOR UPDATE SKIP LOCKED`
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("select breached leads: %w", err)
 	}
-	candidates, err := collectBreaches(rows)
+	candidates, err := collectBreaches(rows, policy)
 	if err != nil {
 		return nil, err
 	}
@@ -174,14 +176,16 @@ func dayAnswerCandidates(ctx context.Context, tx pgx.Tx, now time.Time, after id
 	return pgx.CollectRows(rows, pgx.RowTo[ids.LeadID])
 }
 
-func collectBreaches(rows pgx.Rows) ([]SLABreach, error) {
+func collectBreaches(rows pgx.Rows, policy leadSLAPolicy) ([]SLABreach, error) {
 	defer rows.Close()
 	var out []SLABreach
 	for rows.Next() {
 		var b SLABreach
-		if err := rows.Scan(&b.LeadID, &b.OwnerID, &b.Deadline, &b.Name); err != nil {
+		var clock leadClock
+		if err := rows.Scan(&b.LeadID, &b.OwnerID, &clock.arrived, &clock.handlers, &b.Name); err != nil {
 			return nil, err
 		}
+		b.Deadline = policy.spentAt(clock, policy.target)
 		out = append(out, b)
 	}
 	return out, rows.Err()

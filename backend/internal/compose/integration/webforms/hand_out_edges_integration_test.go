@@ -6,6 +6,7 @@
 package webforms
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
@@ -69,6 +70,7 @@ func TestHandingOutALeadWaitsForRolesBeforeItLocksARow(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			defer func() { _ = change.Rollback(context.Background()) }()
 			if _, err := change.Exec(t.Context(), `SELECT pg_advisory_xact_lock(hashtext('margince:authz')::bigint)`); err != nil {
 				t.Fatal(err)
 			}

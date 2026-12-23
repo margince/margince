@@ -246,6 +246,26 @@ func StoredApplyTripleTx[A, B, C any](ctx context.Context, tx pgx.Tx, c *Config,
 	return va, vb, vc, nil
 }
 
+// StoredApplyQuadTx is StoredApplyPairTx for four settings read together.
+func StoredApplyQuadTx[A, B, C, D any](ctx context.Context, tx pgx.Tx, c *Config, a *Setting[A], b *Setting[B], d *Setting[C], e *Setting[D]) (va A, vb B, vc C, vd D, err error) {
+	c = c.serving(ctx)
+	rows, err := appliedRows(ctx, tx, c, machineryRow(a), machineryRow(b), machineryRow(d), machineryRow(e))
+	if err != nil {
+		return va, vb, vc, vd, err
+	}
+	if va, err = appliedValue(c, a, rows); err != nil {
+		return va, vb, vc, vd, err
+	}
+	if vb, err = appliedValue(c, b, rows); err != nil {
+		return va, vb, vc, vd, err
+	}
+	if vc, err = appliedValue(c, d, rows); err != nil {
+		return va, vb, vc, vd, err
+	}
+	vd, err = appliedValue(c, e, rows)
+	return va, vb, vc, vd, err
+}
+
 // machineryEntry is one setting a batched machinery read asks for: its row,
 // its key, and whether it may be read without its gate.
 type machineryEntry struct {

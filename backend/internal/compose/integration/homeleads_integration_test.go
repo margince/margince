@@ -80,7 +80,12 @@ func (w *leadWorld) lead(name string, owner *ids.UUID, minutesAgo, score int) id
 		 VALUES ($1, $2, $3, 'new', 'inbound', 'human:x', $4, $5, $6)`, id, name, email, owner, created, score); err != nil {
 		w.t.Fatal(err)
 	}
-	w.mail(id, "inbound")
+	// The first mail starts the reply clock. The second is as new for every lead,
+	// so the newest message decides no order between them. It comes before answer.
+	w.mailWith(id, "inbound", email, &created, nil)
+	if latest := w.now.Add(-2 * time.Minute); created.Before(latest) {
+		w.mailWith(id, "inbound", email, &latest, nil)
+	}
 	return id
 }
 

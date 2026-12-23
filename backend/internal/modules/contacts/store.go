@@ -69,9 +69,9 @@ type Store struct {
 	// stampSenders names a newly filed contact the sender where the stated
 	// address proves it. activities owns that rule and compose injects it.
 	stampSenders SenderStamp
-	// seatReadsLeads answers whether another seat may read leads; see the
+	// seatWorksLeads answers whether another seat may work leads; see the
 	// type below. Nil is a composition that did not wire it.
-	seatReadsLeads SeatReadsLeads
+	seatWorksLeads SeatWorksLeads
 	// vatCheckEnqueue queues a VIES consultation when a VAT number is written.
 	// Nil is a real composition, for geocodeEnqueue's reason: the number is
 	// what the page stated, the verification is what an installation can offer.
@@ -188,18 +188,19 @@ func (s *Store) WithGeocodeEnqueue(enqueue GeocodeEnqueue) *Store {
 	return s
 }
 
-// SeatReadsLeads answers whether ANOTHER seat's grants admit reading a lead.
+// SeatWorksLeads answers whether ANOTHER seat's grants admit opening and
+// changing a lead.
 //
 // Injected because the answer lives in identity's role tables and a module
 // never imports a sibling: compose binds it. Nil means no installation wired
 // it, and a caller treats that as "cannot confirm" rather than "yes" —
 // nominating a desk to receive records it may not open is the mistake this
 // exists to refuse.
-type SeatReadsLeads func(ctx context.Context, tx pgx.Tx, seat ids.UUID) (bool, error)
+type SeatWorksLeads func(ctx context.Context, tx pgx.Tx, seat ids.UUID) (bool, error)
 
-// WithSeatReadsLeads wires the grant read the escalation-seat check makes.
-func (s *Store) WithSeatReadsLeads(reads SeatReadsLeads) *Store {
-	s.seatReadsLeads = reads
+// WithSeatWorksLeads wires the grant read the escalation-seat check makes.
+func (s *Store) WithSeatWorksLeads(reads SeatWorksLeads) *Store {
+	s.seatWorksLeads = reads
 	return s
 }
 

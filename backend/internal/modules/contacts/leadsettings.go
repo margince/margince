@@ -12,7 +12,6 @@ package contacts
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"time"
 
@@ -65,6 +64,21 @@ var FirstResponseTargetMinutes = config.DefineStored(config.Spec[int]{
 	MachineryApplied: true, // the band it produces rides lead rows the caller is separately gated for
 })
 
+// FirstResponseBusinessHours is whether only working hours count towards the
+// target. Off by default, so an installation that already tracks a target keeps
+// the deadlines it has.
+var FirstResponseBusinessHours = config.DefineStored(config.Spec[bool]{
+	Key:     "contacts.first_response_business_hours",
+	Env:     "MARGINCE_CONTACTS_FIRST_RESPONSE_BUSINESS_HOURS",
+	Type:    config.Bool,
+	Default: config.Some(false),
+	Doc: "Count only business hours for the first-response target: the working hours of the colleague who hands the lead out, " +
+		"else of its owner, else of the backup for leads nobody has.",
+}, config.Store{
+	RBACObject: leadVocabularyObject, AuditVerb: settingsAuditVerb,
+	MachineryApplied: true, // every SLA computation applies it to a lead read already gated by lead:read
+})
+
 // UnassignedEscalationUserID is who answers for a lead nobody owns, or whose
 // owner has left.
 //
@@ -107,32 +121,7 @@ func ConfigSettings() []config.Any {
 
 // LeadSettingsSurface are the settings GET /leads/settings carries.
 func LeadSettingsSurface() []config.Any {
-	return []config.Any{FirstResponseEnabled, FirstResponseTargetMinutes, UnassignedEscalationUserID}
-}
-
-// leadSLAPolicy is the resolved setting pair every SLA computation reads.
-type leadSLAPolicy struct {
-	enabled bool
-	target  time.Duration
-	// asOf is the instant a scanned row's SLA state is judged against.
-	asOf time.Time
-}
-
-// atRisk is the tail of the target inside which an unanswered lead reads as
-// at_risk rather than within_target: the last quarter.
-func (p leadSLAPolicy) atRisk() time.Duration { return p.target / 4 }
-
-func (p leadSLAPolicy) targetMinutes() int { return int(p.target / time.Minute) }
-
-// loadLeadSLAPolicy reads the two settings ungated: the policy feeds a lead read
-// already gated by lead:read. One paired read is one snapshot under
-// `READ COMMITTED`, so a write of both cannot land between two reads.
-func loadLeadSLAPolicy(ctx context.Context, tx pgx.Tx, cfg *config.Config) (leadSLAPolicy, error) {
-	enabled, minutes, err := config.StoredApplyPairTx(ctx, tx, cfg, FirstResponseEnabled, FirstResponseTargetMinutes)
-	if err != nil {
-		return leadSLAPolicy{target: DefaultFirstResponseTarget, asOf: slaNow(ctx)}, fmt.Errorf("load lead sla policy: %w", err)
-	}
-	return leadSLAPolicy{enabled: enabled, target: time.Duration(minutes) * time.Minute, asOf: slaNow(ctx)}, nil
+	return []config.Any{FirstResponseEnabled, FirstResponseTargetMinutes, FirstResponseBusinessHours, UnassignedEscalationUserID}
 }
 
 // slaPolicy resolves the policy for a store operation that has not opened
@@ -210,6 +199,10 @@ func (s *Store) GetLeadSettings(ctx context.Context) (crmcontracts.LeadSettings,
 	// naming somebody who has since been suspended reads null here for the
 	// same reason it escalates to nobody there.
 	if err := s.tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		if out.FirstResponseBusinessHours, err = config.StoredApplyTx(ctx, tx, s.bootConfig(ctx), FirstResponseBusinessHours); err != nil {
+			return err
+		}
 		target, configured, err := unassignedEscalationTarget(ctx, tx, s.bootConfig(ctx), s.warningLog())
 		if err != nil {
 			return err
@@ -229,6 +222,7 @@ func (s *Store) GetLeadSettings(ctx context.Context) (crmcontracts.LeadSettings,
 type UpdateLeadSettingsInput struct {
 	FirstResponseEnabled       *bool
 	FirstResponseTargetMinutes *int
+	FirstResponseBusinessHours *bool
 	// UnassignedEscalationUserID names the seat that answers for the queue.
 	// ClearUnassignedEscalation is the explicit "nobody": a JSON null decodes
 	// to a nil pointer and reads as "not supplied", so the two are carried
@@ -259,6 +253,11 @@ func (s *Store) UpdateLeadSettings(ctx context.Context, in UpdateLeadSettingsInp
 				return err
 			}
 		}
+		if in.FirstResponseBusinessHours != nil {
+			if err := config.SaveTx(ctx, s.settings, tx, FirstResponseBusinessHours, *in.FirstResponseBusinessHours); err != nil {
+				return err
+			}
+		}
 		if in.ClearUnassignedEscalation {
 			return config.SaveTx(ctx, s.settings, tx, UnassignedEscalationUserID, "")
 		}
@@ -282,7 +281,7 @@ func (s *Store) saveEscalationSeatTx(ctx context.Context, tx pgx.Tx, seat *ids.U
 	if locked || err != nil {
 		return err
 	}
-	if err := s.ensureEscalationSeatReadsLeads(ctx, tx, seat.UUID); err != nil {
+	if err := s.ensureEscalationSeatWorksLeads(ctx, tx, seat.UUID); err != nil {
 		return err
 	}
 	return config.SaveTx(ctx, s.settings, tx, UnassignedEscalationUserID, named)
@@ -292,7 +291,7 @@ func (s *Store) saveEscalationSeatTx(ctx context.Context, tx pgx.Tx, seat *ids.U
 type EscalationSeatError struct{}
 
 func (e *EscalationSeatError) Error() string {
-	return "the escalation seat must be an active colleague who can read leads"
+	return "the backup must be an active colleague who can open and edit leads"
 }
 
 // FieldFault names the field the caller sent.
@@ -300,34 +299,32 @@ func (e *EscalationSeatError) FieldFault() (field, code, message string) {
 	return "unassigned_escalation_user_id", "seat_cannot_answer", e.Error()
 }
 
-// ensureEscalationSeatReadsLeads refuses a seat that could not act on the
+// ensureEscalationSeatWorksLeads refuses a seat that could not act on the
 // escalation it would receive.
 //
-// TWO questions, and the second is the one an assignment check does not ask.
-// auth.EnsureAssignee answers whether a seat can be handed work at all —
-// active, not an agent, not a read seat. It says nothing about LEADS, and an
-// escalation carries the lead it is about: a colleague holding activity access
-// and no lead grant would receive a task naming a record they cannot open,
-// which is both useless to them and a disclosure nobody authorised.
-func (s *Store) ensureEscalationSeatReadsLeads(ctx context.Context, tx pgx.Tx, seat ids.UUID) error {
+// Two questions. auth.EnsureAssignee answers whether a seat can be handed work
+// at all: active, not an agent, not a read seat. It says nothing about leads. A
+// reminder names a lead and asks its reader to hand it on, so a colleague who
+// cannot open and change leads could do nothing with it.
+func (s *Store) ensureEscalationSeatWorksLeads(ctx context.Context, tx pgx.Tx, seat ids.UUID) error {
 	if err := auth.EnsureAssignee(ctx, tx, seat); err != nil {
 		if errors.As(err, new(*auth.AssigneeNotAllowedError)) {
 			return &EscalationSeatError{}
 		}
 		return err
 	}
-	if s.seatReadsLeads == nil {
+	if s.seatWorksLeads == nil {
 		// Unwired: refuse rather than admit. A composition that cannot answer
-		// "may they read leads" has not established the seat is safe to
+		// "may they work leads" has not established the seat is safe to
 		// nominate, and admitting on a missing answer is how a check becomes
 		// decoration.
 		return &EscalationSeatError{}
 	}
-	reads, err := s.seatReadsLeads(ctx, tx, seat)
+	works, err := s.seatWorksLeads(ctx, tx, seat)
 	if err != nil {
 		return err
 	}
-	if !reads {
+	if !works {
 		return &EscalationSeatError{}
 	}
 	return nil

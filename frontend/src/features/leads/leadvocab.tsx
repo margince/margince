@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useId } from "react";
+import type { components } from "../../api/schema";
 import { describedByIds } from "../../design-system/describedby";
 import { NumberSettingRow } from "../../design-system/numbersetting";
 import { Panel } from "../../design-system/panel";
@@ -14,6 +15,7 @@ import { lockReasonOr } from "../../format/settinglocks";
 import { useT } from "../../i18n";
 import { useLeadSettings, useUpdateLeadSettings } from "./leadhandling";
 import { useVocabGrants } from "./leadvocab.rows";
+import { BackupRow, BusinessHoursRow } from "./leadvocab.waiting";
 
 export { LeadOriginsCard } from "./leadvocab.origins";
 // Every role reads these cards and only the custom_field write verbs change
@@ -31,10 +33,9 @@ const TARGET_BOUNDS = {
 // installation's own. The switch writes when flipped; the target commits on
 // Enter or blur like a rename, only once the value is a whole number in range.
 //
-// Two settings, two rows — this card is the simple posture on the tab, and it
-// holds no list, no form and no dialog. A switch and a bounded number each
-// ANSWER their row's question, so both sit in the right column and the reader
-// audits the pair down one column.
+// One setting, one row — this card is the simple posture on the tab, and it
+// holds no list, no form and no dialog. Each control ANSWERS its row's
+// question, so all sit in the right column and the reader audits them down it.
 export function LeadHandlingCard() {
   const t = useT();
   const grants = useVocabGrants({ page: "leads" });
@@ -45,12 +46,15 @@ export function LeadHandlingCard() {
   const toast = useToast();
   const refusalId = useId();
   const refusedFor = (
-    setting: "first_response_enabled" | "first_response_target_minutes",
+    setting: keyof components["schemas"]["UpdateLeadSettingsRequest"],
   ) =>
     update.isError && update.variables?.[setting] !== undefined
       ? refusalId
       : undefined;
   const readOnly = refusal || undefined;
+  const save = (patch: components["schemas"]["UpdateLeadSettingsRequest"]) =>
+    update.mutate(patch, { onSuccess: () => toast.show(t("settings.saved")) });
+  const waiting = { save, saving: update.isPending, canEdit, readOnly };
   return (
     <Panel title={t("leadHandling.title")}>
       <QueryGate query={query} pendingLabel={t("leadHandling.title")}>
@@ -81,12 +85,7 @@ export function LeadHandlingCard() {
                     readOnly,
                   )}
                   testId="lead-first-response-switch"
-                  onChange={(next) =>
-                    update.mutate(
-                      { first_response_enabled: next },
-                      { onSuccess: () => toast.show(t("settings.saved")) },
-                    )
-                  }
+                  onChange={(next) => save({ first_response_enabled: next })}
                 />
               )}
             />
@@ -110,6 +109,16 @@ export function LeadHandlingCard() {
               onCommit={(minutes) =>
                 update.mutateAsync({ first_response_target_minutes: minutes })
               }
+            />
+            <BusinessHoursRow
+              {...waiting}
+              settings={settings}
+              refusalId={refusedFor("first_response_business_hours")}
+            />
+            <BackupRow
+              {...waiting}
+              settings={settings}
+              refusalId={refusedFor("unassigned_escalation_user_id")}
             />
           </SettingList>
         )}

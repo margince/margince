@@ -61,6 +61,7 @@ var taskSourceWriters = map[string][]string{
 	"compose/leadsla.go:Plan":                                             {provenance.LeadSLATaskSource},
 	"compose/requesttask/requesttask.go:OpenRequestTaskTx":                {provenance.PrivacyRequestTaskSource},
 	"compose/commitmenttask.go:writeCommitmentTask":                       {provenance.CommitmentTaskSource},
+	"compose/leadsla.go:escalate":                                         {provenance.LeadSLATaskSource},
 	"compose/leadsla.go:Apply":                                            {provenance.LeadSLATaskSource},
 	"compose/reconcile.go:followUpTaskInput":                              {provenance.OvernightReconcileSource},
 	"compose/reconcile.go:followUpConfirmEffect":                          {provenance.OvernightReconcileSource},

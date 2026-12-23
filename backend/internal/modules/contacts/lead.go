@@ -389,7 +389,7 @@ func (s *Store) FindLeadByLinkedInURL(ctx context.Context, rawURL string) (*crmc
 		if err != nil {
 			return err
 		}
-		columns, err := leadColumns(ctx, arg)
+		columns, err := leadColumns(ctx, policy, arg)
 		if err != nil {
 			return err
 		}

@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package workweek
+
+import "time"
+
+// DefaultHours is 9:00 to 17:00, Monday to Friday, for a seller who has chosen
+// nothing.
+func DefaultHours(loc *time.Location) Hours {
+	return Hours{StartMinute: 9 * 60, EndMinute: 17 * 60, Days: DefaultDays, Loc: loc}
+}
+
+// DueAt is when working time of d is used up, counted from the moment from. A
+// span that ends with the working day is due at its end, not the next morning.
+func (h Hours) DueAt(from time.Time, d time.Duration) (time.Time, error) {
+	return h.walk(from, d, 1)
+}
+
+// StartedBy is DueAt read backwards: whatever started before it was due before
+// now. So a query over many starts compares each with one moment.
+func (h Hours) StartedBy(now time.Time, d time.Duration) (time.Time, error) {
+	return h.walk(now, d, -1)
+}
+
+// walk uses up d working day by working day, forwards or backwards from at.
+func (h Hours) walk(at time.Time, d time.Duration, step int) (time.Time, error) {
+	if !h.Valid() || d < 0 {
+		return time.Time{}, ErrNoWorkingDay
+	}
+	day := at.In(h.Location())
+	for range h.daysFor(d) {
+		if h.WorksOn(day) {
+			from, to := dayStart(day, h.StartMinute), dayStart(day, h.EndMinute)
+			if step > 0 && at.After(from) {
+				from = at
+			}
+			if step < 0 && at.Before(to) {
+				to = at
+			}
+			left := to.Sub(from)
+			switch {
+			case step > 0 && left > 0 && d <= left:
+				return from.Add(d).In(h.Location()), nil
+			case step < 0 && d < left:
+				return to.Add(-d).In(h.Location()), nil
+			}
+			d -= max(left, 0)
+		}
+		day = time.Date(day.Year(), day.Month(), day.Day()+step, 12, 0, 0, 0, day.Location())
+	}
+	return time.Time{}, ErrNoWorkingDay
+}
+
+// daysFor bounds the walk: the weeks d fills, and two more for a part of a week
+// at either end.
+func (h Hours) daysFor(d time.Duration) int {
+	week := time.Duration(h.EndMinute-h.StartMinute) * time.Minute * time.Duration(len(h.Days))
+	return 7 * (int(d/week) + 3)
+}

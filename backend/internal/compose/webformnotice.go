@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -28,7 +29,8 @@ func websiteAnnouncer(db *database.DB) *webformlead.Announcer {
 		names, err := network.UserNames(ctx, tx, []ids.UUID{user})
 		return names[user], err
 	}
-	return webformlead.NewAnnouncer(db, webforms.NewStore(db, slog.Default()).WithClaimRule(mayClaimLeadsTx), seat, named, stageNoticeMailTx)
+	local := func(ctx context.Context, at time.Time) time.Time { return recipientDeadline(ctx, db.Pool(), at) }
+	return webformlead.NewAnnouncer(db, webforms.NewStore(db, slog.Default()).WithClaimRule(mayClaimLeadsTx), seat, named, stageNoticeMailTx, local)
 }
 
 // mayClaimLeadsTx asks a colleague's own role what the claim itself will ask,

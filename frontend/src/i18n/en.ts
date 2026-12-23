@@ -6616,12 +6616,19 @@ export const en = {
   "leadHandling.readOnly": "Your role cannot change this setting.",
   "leadHandling.firstResponse": "First-response target",
   "leadHandling.firstResponseHint":
-    "Off by default. When on, every open lead that wrote to you by email or through a website form gets a reply deadline, the list gains an Overdue view, and overdue leads sort first.",
+    "Off by default. When on, every open lead that wrote to you by email or through a website form gets a reply deadline, the list gains an Overdue view, and overdue leads sort first. One reminder goes out when the time is up.",
   "leadHandling.targetMinutes": "Target (minutes)",
   "leadHandling.targetOutOfRange":
     "Enter a whole number of minutes from 15 to 10,080 (7 days).",
   "leadHandling.targetHint":
-    "Maximum wait for a first reply after routing or creation, 15 minutes to 7 days.",
+    "Maximum wait for a first reply, from when the lead arrives, 15 minutes to 7 days.",
+  "leadHandling.businessHours": "Count business hours only",
+  "leadHandling.businessHoursHint":
+    "Evenings, nights and days off do not count. Uses the working hours of the colleague who hands the lead out.",
+  "leadHandling.backup": "Backup for leads nobody has",
+  "leadHandling.backupHint":
+    "Also gets the reminder when a lead has no owner. Must be able to open and edit leads.",
+  "leadHandling.backupNobody": "Nobody",
   "lead.boardCount_one": "{count} lead",
   "lead.boardCount_other": "{count} leads",
   "lead.duplicateFound":
@@ -12934,7 +12941,7 @@ export const en = {
     "A message from an automation rule, or word that a rule paused itself.",
   "notifications.class.lead_sla.label": "Lead first reply overdue",
   "notifications.class.lead_sla.help":
-    "A lead waits for a first reply longer than your team allows.",
+    "A lead waits for a first reply longer than your team allows: one you have or hand out, or one nobody has while you are the backup.",
   "notifications.class.capture.label": "Mail capture",
   "notifications.class.capture.help":
     "Captured mail your team cannot see because sender review is stuck for over 6 hours.",

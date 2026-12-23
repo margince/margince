@@ -387,8 +387,8 @@ const (
 	// Raised by 47 so the mail certification case reads a fixture through the stored-mail projection and a signature phone link no longer withholds a message.
 	// Raised by 29 to carry the Premium decision model and each task's decision tier on the routing wire.
 	// Raised by 250 for the reply re-classification of reviewed mail. Raised by 107 for the mail chain run in certification. Raised by 15 for the deal topic site name, the boot call that registers a unit's site overrides and the override in the digest. Raised by 11 to skip a hidden thread. Raised by 9 for the repair queue and current reply checks. Raised by 23 so the mail fixture can state a recorded direction and an unknown role, and a failed decision call voids a route run. Raised by 36 for mail review questions and the check for a shared request.
-	// Raised by the attention label re-run, the estimate and by 669 for the reviewed deal re-run, its configuration seam and its review wire. Raised by 34 so a follow-up closes with the customer promise it chases and asks This may be done after later mail. Raised by 10 for the site names of the classify and tag interest requests.
-	composeRootProductionLines = 241_158
+	// Raised by the attention label re-run, the estimate and by 669 for the reviewed deal re-run, its configuration seam and its review wire. Raised by 34 so a follow-up closes with the customer promise it chases and asks This may be done after later mail. Raised by 10 for the site names of the classify and tag interest requests. Raised by 6 to mail the reminder of a waiting lead and count first replies from the arrival.
+	composeRootProductionLines = 241_164
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that

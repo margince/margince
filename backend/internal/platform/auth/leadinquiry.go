@@ -32,8 +32,19 @@ func LeadIsColleagueTestSQL(alias string) string {
 // writing in. Only the website lander can spell that note's source system.
 // A colleague's test post is never an inquiry.
 func LiveLeadInquiryClause(alias string) string {
-	return liveInquiry(alias, "((request.kind = 'email' AND "+relstrength.InboundReplySQL("request")+" AND ("+correspondence.LeadPartySQL(alias, "request")+" OR "+UnattributedMailSQL("request")+"))"+
-		" OR "+WebFormInquirySQL("request")+")")
+	return liveInquiry(alias, inquirySQL(alias))
+}
+
+// inquirySQL holds for a message, aliased request, in which the lead wrote in.
+func inquirySQL(alias string) string {
+	return "((request.kind = 'email' AND " + relstrength.InboundReplySQL("request") + " AND (" + correspondence.LeadPartySQL(alias, "request") + " OR " + UnattributedMailSQL("request") + "))" +
+		" OR " + WebFormInquirySQL("request") + ")"
+}
+
+// LeadArrivedAtSQL is when a lead first wrote in, and never before its record
+// was made. A lead that has not written in reads as its creation.
+func LeadArrivedAtSQL(alias string) string {
+	return "GREATEST(" + alias + ".created_at, (SELECT min(request.occurred_at)" + liveMessages(alias, inquirySQL(alias)+" AND "+ActivityAvailableClause("request")) + "))"
 }
 
 // UnplannedWebsiteInquiryClause keeps a completed submission closed while
@@ -49,22 +60,44 @@ func UnplannedWebsiteInquiryClause(alias string) string {
 // newest post counts, as its notices do. A form's handling plan comes before its
 // team. reader is a SQL expression.
 func OfferedWebsiteLeadSQL(alias, reader string) string {
-	return "(" + alias + ".owner_id IS NULL AND EXISTS (SELECT 1 FROM activity_link arrived" +
+	return "(" + alias + ".owner_id IS NULL AND EXISTS (SELECT 1" + handedOutBySQL(alias) + " AND member.user_id = " + reader + "))"
+}
+
+// WaitingForBackupSQL holds for a lead a website form's team has left without an
+// owner past its reply deadline. The backup colleague is then offered it too.
+func WaitingForBackupSQL(alias string) string {
+	return "(" + alias + ".owner_id IS NULL AND " + alias + ".sla_breached_at IS NOT NULL AND EXISTS (SELECT 1" + handedOutBySQL(alias) + "))"
+}
+
+// LeadHandlersSQL is the array of colleagues whose working hours a lead's reply
+// deadline counts: the team that hands it out, else its owner.
+func LeadHandlersSQL(alias string) string {
+	return "COALESCE(NULLIF(ARRAY(SELECT member.user_id" + handedOutBySQL(alias) + "), '{}'), array_remove(ARRAY[" + alias + ".owner_id], NULL))"
+}
+
+// handedOutBySQL joins a lead to the members of the team that hands it out.
+func handedOutBySQL(alias string) string {
+	return " FROM activity_link arrived" +
 		" JOIN activity post ON post.id = arrived.activity_id AND post.archived_at IS NULL AND " + WebFormInquirySQL("post") +
 		" JOIN web_form form ON form.id::text = split_part(post.source_id, ':', 1) AND form.archived_at IS NULL AND form.handling_automation_id IS NULL" +
 		" JOIN team handing ON handing.id = form.claim_team_id AND handing.archived_at IS NULL" +
-		" JOIN team_membership member ON member.team_id = handing.id AND member.user_id = " + reader +
+		" JOIN team_membership member ON member.team_id = handing.id" +
 		" WHERE arrived.lead_id = " + alias + ".id AND NOT EXISTS (SELECT 1 FROM activity_link other" +
 		" JOIN activity newer ON newer.id = other.activity_id AND newer.archived_at IS NULL AND " + WebFormInquirySQL("newer") +
-		" WHERE other.lead_id = " + alias + ".id AND (newer.occurred_at, newer.id) > (post.occurred_at, post.id))))"
+		" WHERE other.lead_id = " + alias + ".id AND (newer.occurred_at, newer.id) > (post.occurred_at, post.id))"
 }
 
 func liveInquiry(alias, condition string) string {
-	return "NOT " + LeadIsColleagueTestSQL(alias) + " AND NOT starts_with(COALESCE(" + alias + ".source_system, ''), '" + provenance.ReservedSourceSystemPrefix + "') AND EXISTS (SELECT 1 FROM activity_link incoming" +
+	return "NOT " + LeadIsColleagueTestSQL(alias) + " AND NOT starts_with(COALESCE(" + alias + ".source_system, ''), '" + provenance.ReservedSourceSystemPrefix + "') AND EXISTS (SELECT 1" + liveMessages(alias, condition+" AND "+ActivityAvailableClause("request")) + ")"
+}
+
+// liveMessages is the lead's live messages, aliased request, that meet condition.
+func liveMessages(alias, condition string) string {
+	return " FROM activity_link incoming" +
 		" JOIN activity request ON request.id = incoming.activity_id WHERE incoming.lead_id = " + alias + ".id" +
 		" AND " + condition +
-		" AND request.archived_at IS NULL AND request.restricted_at IS NULL" +
-		" AND NOT starts_with(COALESCE(request.source_system, ''), '" + provenance.ReservedSourceSystemPrefix + "'))"
+		" AND request.archived_at IS NULL" +
+		" AND NOT starts_with(COALESCE(request.source_system, ''), '" + provenance.ReservedSourceSystemPrefix + "')"
 }
 
 // importedRouteRuns are the route_lead runs for imported leads, aliased automatic.

@@ -147,10 +147,9 @@ const (
 
 // countWeekLeads counts how the week's inbound leads were answered.
 //
-// Dated by COALESCE(routed_at, created_at), which is the rule the SLA writer
-// itself applies (leadsla.go): a lead nobody routed still has a first-response
-// target running from when it arrived. Keying on routed_at alone would drop
-// every unrouted lead from the week — the ones most likely to have been missed.
+// Dated by when the lead reached its first owner, or by its creation when nobody
+// routed it. Keying on routed_at alone would drop every unrouted lead from the
+// week, the ones most likely to have been missed.
 //
 // Answered and breached are read from the two stamps the SLA writer maintains,
 // never recomputed from a policy that may have changed since: a week is judged

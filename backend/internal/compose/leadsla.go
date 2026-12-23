@@ -23,18 +23,17 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/webformlead"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
-	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
-	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
 )
@@ -57,12 +56,12 @@ const noticeLegWrap = "recording the notice"
 
 // leadSLAEscalation is the §18.2 escalation: on lead.sla_breached, one
 // kind=task activity linked to the lead, due now, titled after the breach.
-// It goes to the event's escalation target: the owner, or the intake seat when
-// the owner has left.
+// It goes to the owner, or to the backup when the owner has left or nobody has
+// the lead.
 type leadSLAEscalation struct {
 	db         *database.DB
 	activities *activities.Store
-	notices    *notices.Store
+	announce   *webformlead.Announcer
 	now        func() time.Time
 }
 
@@ -78,7 +77,7 @@ func newLeadSLAEscalation(db *database.DB, now func() time.Time) leadSLAEscalati
 	return leadSLAEscalation{
 		db:         db,
 		activities: activities.NewStore(db),
-		notices:    notices.NewStore(db),
+		announce:   websiteAnnouncer(db),
 		now:        now,
 	}
 }
@@ -122,109 +121,86 @@ func (w leadSLAEscalation) Apply(ctx context.Context, ev workflow.Event, eff wor
 		// origin would make the breach read as the lead's latest activity.
 		Origin: activities.OriginSystemRemediation,
 	}
-	if payload.EscalationTarget != nil {
-		target := ids.From[ids.UserKind](ids.UUID(*payload.EscalationTarget))
-		in.AssigneeID = &target
-	}
-	// ONE TRANSACTION, because the task and the notice are one escalation. The
-	// engine claims its run BEFORE Apply, so nothing redelivers a half that
-	// fails: a task committed beside a lost notice asks a rep to work a breach
-	// with nothing on their Worklist saying why, and no later delivery supplies
-	// the missing line. Either the breach is recorded whole or it is not
-	// recorded, and a run that answers an error is a breach still unescalated
-	// — visible as such, and re-drivable by an operator.
-	//
-	// A RE-DRIVE IS SAFE, which is the other half of why this shape works. Both
-	// halves carry the breach's natural key — the task's
-	// (source_system, source_id) and the notice's dedupe key are the same
-	// string — so running Apply again over a breach already escalated rewrites
-	// nothing and adds nothing, whether the second run comes from the
-	// at-least-once bus or from an operator re-driving a failed one.
-	//
-	// The outer wrap is for the transaction itself — a begin, an acquire or a
-	// commit failing belongs to neither leg, and would otherwise reach the run
-	// ledger saying nothing about which automation produced it.
-	if err := w.db.Tx(ctx, func(tx pgx.Tx) error {
-		// The notice and the task are stored, so they speak the
-		// installation's language rather than the language of whoever's
-		// breach tripped the rule.
-		language := identity.BaseLanguageForRecord(ctx, tx)
-		words := mailcopy.For(string(language))
-		subject := words.NoticeSLASubject
-		in.Subject = &subject
-		in.SystemText = &systemtext.Message{Subject: systemtext.Sentence("notice.NoticeSLASubject")}
-		noticeText, noticeSubject, err := leadSLANoticeHead(payload, subject, language)
-		if err != nil {
+	late := webformlead.Overdue{Lead: ev.Entity.ID, Key: leadSLATaskSource + ":" + sourceID, Deadline: payload.Deadline, Now: due}
+	// One transaction, because the task and the reminders are one escalation.
+	// The engine claims its run before Apply, so nothing redelivers a half that
+	// fails. A re-drive is safe: both halves carry the breach's natural key, so a
+	// second run over the same breach adds nothing.
+	if err := database.WithWriteTx(ctx, w.db.Pool(), func(bound context.Context) error {
+		owner, open, err := w.announce.Owner(bound, late)
+		if err != nil || !open {
 			return err
 		}
-		noticeText.Body = systemtext.Sentence("notice.NoticeSLABody")
-		if err := in.SayWhy(contacts.BreachReason(payload), language); err != nil {
-			return err
-		}
-		seat, addressed, err := deliverableSeat(ctx, tx, in.AssigneeID)
-		if err != nil {
-			return err
-		}
-		task := in
-		task.AssigneeID = nil
-		if addressed {
-			task.AssigneeID = &seat
-		}
-		if _, _, err := w.activities.LogActivityTx(ctx, tx, task); err != nil {
-			return fmt.Errorf("logging the task: %w", err)
-		}
-		// A breach with no seat to address still writes its task; there is
-		// nobody to address the notice to, and inventing one would misdeliver it.
-		if !addressed {
-			return nil
-		}
-		if _, err := w.notices.CreateTx(ctx, tx, notices.NewNotice{
-			SystemText: noticeText,
-			Recipient:  seat,
-			Kind:       noticeKindLeadSLA,
-			Subject:    noticeSubject,
-			Body:       words.NoticeSLABody,
-			DedupeKey:  leadSLATaskSource + ":" + sourceID,
-			Target:     notices.Target{Type: entityLead, ID: ev.Entity.ID},
-		}); err != nil {
-			return fmt.Errorf(noticeLegWrap+": %w", err)
-		}
-		return nil
+		return w.escalate(bound, late, payload, in, owner)
 	}); err != nil {
 		return workflow.RunResult{}, fmt.Errorf("lead sla escalation: %w", err)
 	}
 	return workflow.RunResult{Applied: eff.Actions}, nil
 }
 
-// leadSLANoticeHead names the waiting lead first when the breach carries its name.
-func leadSLANoticeHead(breach crmcontracts.PublicEventLeadSlaBreached, general string, language textlang.Lang) (*systemtext.Message, string, error) {
-	if breach.LeadName == nil || *breach.LeadName == "" {
-		return &systemtext.Message{Subject: systemtext.Sentence("notice.NoticeSLASubject")}, general, nil
+// escalate reminds whoever answers for the lead as it stands now. A lead a team
+// hands out goes to the team and the backup, whose Worklists show the lead
+// itself. Every other lead goes to one colleague, with a task.
+func (w leadSLAEscalation) escalate(ctx context.Context, late webformlead.Overdue, breach crmcontracts.PublicEventLeadSlaBreached, task activities.LogActivityInput, owner *ids.UUID) error {
+	named := owner
+	if named == nil && breach.EscalationTarget != nil {
+		named = new(ids.UUID(*breach.EscalationTarget))
 	}
-	named := systemtext.Sentence("notice.lead_sla.subject", systemtext.Text(*breach.LeadName))
-	subject, err := named.Render(language)
-	return &systemtext.Message{Subject: named}, subject, err
+	var answers *ids.UUID
+	if err := w.db.Tx(ctx, func(tx pgx.Tx) (err error) {
+		answers, err = deliverableSeat(ctx, tx, named)
+		return err
+	}); err != nil {
+		return err
+	}
+	if owner == nil {
+		if told, err := w.announce.RemindTeam(ctx, late, answers); err != nil || told {
+			return err
+		}
+	}
+	if err := w.db.Tx(ctx, func(tx pgx.Tx) error {
+		// The task is stored, so it speaks the installation's language rather
+		// than the language of whoever's breach tripped the rule.
+		language := identity.BaseLanguageForRecord(ctx, tx)
+		subject := mailcopy.For(string(language)).NoticeSLASubject
+		task.Subject = &subject
+		task.SystemText = &systemtext.Message{Subject: systemtext.Sentence("notice.NoticeSLASubject")}
+		if err := task.SayWhy(contacts.BreachReason(breach), language); err != nil {
+			return err
+		}
+		if answers != nil {
+			task.AssigneeID = new(ids.From[ids.UserKind](*answers))
+		}
+		_, _, err := w.activities.LogActivityTx(ctx, tx, task)
+		return err
+	}); err != nil {
+		return fmt.Errorf("logging the task: %w", err)
+	}
+	// A breach with no seat to address still writes its task; there is nobody to
+	// remind, and inventing one would misdeliver it.
+	if answers == nil {
+		return nil
+	}
+	if err := w.announce.RemindOne(ctx, late, owner, *answers); err != nil {
+		return fmt.Errorf(noticeLegWrap+": %w", err)
+	}
+	return nil
 }
 
-// deliverableSeat is the seat the task and notice go to: the event's target
-// while it is an active colleague, else the intake seat, else nobody.
-//
-// The target was chosen when the scan ran, and the run is delivered later, so
-// the seat may have changed in between. A refused task write aborts the
-// transaction and loses the breach, so the scan's own rule is asked again.
-func deliverableSeat(ctx context.Context, tx pgx.Tx, named *ids.UserID) (ids.UserID, bool, error) {
-	if named == nil {
-		return ids.UserID{}, false, nil
-	}
-	answers, err := contacts.SeatAnswersBreach(ctx, tx, named.UUID)
-	if err != nil || answers {
-		return *named, err == nil, err
+// deliverableSeat is the one colleague who answers for the lead: the named one
+// while active, else the backup, else nobody. The scan asked the same when it
+// ran, and the seat may have changed since.
+func deliverableSeat(ctx context.Context, tx pgx.Tx, named *ids.UUID) (*ids.UUID, error) {
+	if named != nil {
+		if answers, err := contacts.SeatAnswersBreach(ctx, tx, *named); err != nil || answers {
+			return named, err
+		}
 	}
 	intake, configured, err := contacts.IntakeSeat(ctx, tx)
 	if err != nil || !configured {
-		return ids.UserID{}, false, err
+		return nil, err
 	}
-	return ids.From[ids.UserKind](intake), true, nil
+	return &intake, nil
 }
 
 func (leadSLAEscalation) IdempotencyKey(ev workflow.Event) string {
