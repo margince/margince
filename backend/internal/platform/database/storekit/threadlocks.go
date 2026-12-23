@@ -14,8 +14,9 @@ import (
 )
 
 const (
-	threadLockLimit    = 128
-	threadKeysArgument = "keys"
+	threadLockLimit        = 128
+	threadKeysArgument     = "keys"
+	threadActivityArgument = "activity"
 )
 
 // Metadata and imports share the established thread-hold identity namespace.
@@ -131,11 +132,29 @@ func threadLockKeys(keys []string) []string {
 	return slices.Compact(slices.DeleteFunc(keys, func(key string) bool { return key == "" }))
 }
 
+// WaitActivityThreadTx queues for the component of the activity's thread, before
+// the caller locks thread rows. The writer's own lock still settles which thread
+// it is, so an activity that is missing or moves meanwhile is no error here.
+func WaitActivityThreadTx(ctx context.Context, tx pgx.Tx, activity ids.UUID) error {
+	if activity.IsZero() {
+		return nil
+	}
+	var key string
+	err := tx.QueryRow(ctx, `SELECT coalesce(thread_key, '') FROM activity WHERE id=@activity`, pgx.NamedArgs{threadActivityArgument: activity}).Scan(&key)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return WaitThreadKeysTx(ctx, tx, []string{key})
+}
+
 // LockActivityThreadTx pins the row's current component before a sibling writes
 // metadata. A contended component aborts instead of waiting on its merger.
 func LockActivityThreadTx(ctx context.Context, tx pgx.Tx, activity ids.UUID) (string, error) {
 	var key string
-	if err := tx.QueryRow(ctx, `SELECT coalesce(thread_key, '') FROM activity WHERE id=@activity FOR SHARE`, pgx.NamedArgs{"activity": activity}).Scan(&key); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT coalesce(thread_key, '') FROM activity WHERE id=@activity FOR SHARE`, pgx.NamedArgs{threadActivityArgument: activity}).Scan(&key); err != nil {
 		return "", err
 	}
 	if err := LockThreadKeysTx(ctx, tx, key); err != nil {
