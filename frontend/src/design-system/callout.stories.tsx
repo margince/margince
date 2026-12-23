@@ -237,9 +237,8 @@ function ActionsAndDismiss() {
   );
 }
 
-/** A verb and a dismiss in a 320px column on a wide window, the width of a
- * record's details panel. The verb drops below the words because the card is
- * narrow, whatever the window's width. */
+/** A verb and a dismiss in a 320px column on a wide window. The verb drops below
+ * the words because the card is narrow, whatever the window's width. */
 export const ActionsInANarrowColumn: Story = {
   render: () => (
     <Column width="320px">
