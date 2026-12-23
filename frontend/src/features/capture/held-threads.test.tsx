@@ -10,6 +10,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -317,6 +318,9 @@ describe("mail sharing corrections", () => {
   });
 });
 
+const heldDrawer = () =>
+  screen.queryByRole("dialog", { name: en["heldThreads.title"] });
+
 describe("sorting many held threads", () => {
   it("shares every ticked row in one request", async () => {
     const user = await renderCard([PENDING, JUDGED]);
@@ -339,6 +343,98 @@ describe("sorting many held threads", () => {
       threads: [{ thread_key: "t-pending" }, { thread_key: "t-legal" }],
     });
   });
+  it("clears the ticks on Escape, then closes the drawer on the next one", async () => {
+    const user = await renderCard([JUDGED]);
+    const box = await screen.findByRole("checkbox", {
+      name: `Select ${JUDGED.subject}`,
+    });
+    await user.click(box);
+    const bar = screen.getByText("1 selected").parentElement as HTMLElement;
+    const keep = within(bar).getByRole("button", {
+      name: en["heldThreads.keep"],
+    });
+    act(() => keep.focus());
+
+    await user.keyboard("{Escape}");
+    expect(box).not.toBeChecked();
+    expect(heldDrawer()).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: en["bulk.selectPage"] }),
+    ).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+    expect(heldDrawer()).not.toBeInTheDocument();
+  });
+
+  it("rests focus on the bar through Select all, a second Enter and Escape", async () => {
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("checkbox", {
+        name: `Select ${JUDGED.subject}`,
+      }),
+    );
+    act(() =>
+      screen.getByRole("button", { name: en["bulk.selectAll"] }).focus(),
+    );
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("2 selected")).toBeInTheDocument();
+    await user.keyboard("{Enter}");
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
+    const pageBox = screen.getByRole("checkbox", {
+      name: en["bulk.selectPage"],
+    });
+    const bar = pageBox.closest(".lt-bulkbar");
+    expect(bar).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+    expect(pageBox).not.toBeChecked();
+    expect(bar).toHaveFocus();
+    expect(heldDrawer()).toBeInTheDocument();
+  });
+
+  it("leaves focus alone when a row's own answer takes the last tick with it", async () => {
+    const user = await renderCard([PENDING, JUDGED]);
+    const box = await screen.findByRole("checkbox", {
+      name: `Select ${JUDGED.subject}`,
+    });
+    await user.click(box);
+    const row = box.closest("tr") as HTMLElement;
+    await user.click(
+      within(row).getByRole("button", { name: en["heldThreads.share"] }),
+    );
+    await waitFor(() => expect(box).not.toBeInTheDocument());
+    expect(screen.queryByText("1 selected")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: en["bulk.selectPage"] }),
+    ).not.toHaveFocus();
+  });
+
+  it("keeps the ticks while Escape closes an open filter or calendar", async () => {
+    const user = await renderCard([JUDGED]);
+    const box = await screen.findByRole("checkbox", {
+      name: `Select ${JUDGED.subject}`,
+    });
+    await user.click(box);
+    const filter = screen.getByRole("combobox", {
+      name: en["heldThreads.statusFilter"],
+    });
+    await user.click(filter);
+    expect(filter).toHaveAttribute("aria-expanded", "true");
+
+    await user.keyboard("{Escape}");
+    expect(filter).toHaveAttribute("aria-expanded", "false");
+    expect(box).toBeChecked();
+    expect(heldDrawer()).toBeInTheDocument();
+
+    const calendar = { name: "Choose date: From date" };
+    await user.click(screen.getByRole("button", calendar));
+    expect(screen.getByRole("dialog", calendar)).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", calendar)).not.toBeInTheDocument();
+    expect(box).toBeChecked();
+    expect(heldDrawer()).toBeInTheDocument();
+  });
+
   it("keeps a single row private through the same request", async () => {
     const user = await renderCard([JUDGED]);
     await user.click(
