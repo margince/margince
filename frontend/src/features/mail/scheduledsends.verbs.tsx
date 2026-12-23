@@ -94,6 +94,7 @@ export function RowVerbs({
   send,
   now,
   movePending,
+  moveWaiting,
   onMove,
   onMoveClose,
   onEdit,
@@ -102,7 +103,8 @@ export function RowVerbs({
   send: ScheduledSend;
   now: Date;
   movePending: boolean;
-  onMove: (move: Move) => void;
+  moveWaiting?: boolean;
+  onMove: (move: Move, from: ScheduledSend) => void;
   onMoveClose?: (moved: boolean) => void;
   onEdit: (send: ScheduledSend) => void;
   onDelete: (send: ScheduledSend) => void;
@@ -127,6 +129,7 @@ export function RowVerbs({
                 send={send}
                 now={now}
                 pending={movePending}
+                waiting={moveWaiting}
                 onMove={onMove}
                 onClose={onMoveClose}
               />

@@ -25,16 +25,18 @@ import {
   sendTitle,
 } from "./scheduledqueue";
 import { sharedZone, useBulkMove } from "./scheduledsends.bulkmove";
+import {
+  focusDropped,
+  focusQueue,
+  rescheduleTriggerOf,
+  rowOf,
+} from "./scheduledsends.focus";
 import { Named } from "./scheduledsends.parts";
 import { MomentPanel } from "./scheduledsends.reschedule";
 
 const sendKey = (send: ScheduledSend) => send.id;
 const idsOf = (sends: readonly ScheduledSend[]) =>
   sends.map(sendKey).sort(stable).join(" ");
-
-function rowOf(id: string): HTMLElement | null {
-  return document.querySelector<HTMLElement>(`li[data-send="${id}"]`);
-}
 
 /**
  * The ticks on the tab in view. Only a row that offers Reschedule takes one,
@@ -104,11 +106,10 @@ export function useQueueKeys(
     rows,
     rowKey: sendKey,
     onOpen: (send) => {
-      // Popover takes no data attribute for its trigger, so its label carries one.
-      const trigger = rowOf(send.id)
-        ?.querySelector("[data-reschedule-label]")
-        ?.closest("button");
-      if (!trigger || trigger.disabled) return;
+      const trigger = rescheduleTriggerOf(send.id);
+      if (!trigger || trigger.matches(':disabled, [aria-disabled="true"]')) {
+        return;
+      }
       keyOpened.current = send.id;
       trigger.click();
     },
@@ -132,12 +133,14 @@ function BulkReschedule({
   now,
   readerZone,
   pending,
+  waiting,
   onMove,
 }: Readonly<{
   ticked: readonly ScheduledSend[];
   now: Date;
   readerZone: string;
   pending: boolean;
+  waiting: boolean;
   onMove: QueueSelection["bulk"]["move"];
 }>) {
   const t = useT();
@@ -156,7 +159,8 @@ function BulkReschedule({
     <Popover
       dialog
       variant="primary"
-      disabled={pending}
+      pending={pending}
+      waiting={waiting}
       open={open}
       onOpenChange={(next) => {
         if (next) {
@@ -186,6 +190,7 @@ function BulkReschedule({
         zone={zone}
         choice={choice}
         pending={pending}
+        waiting={waiting}
         onChoose={(chosen) => {
           if (chosen.scheduled_at === undefined || stale) return;
           onMove(opened, chosen);
@@ -201,7 +206,14 @@ export function QueueBulkBar({
   selection,
   now,
   readerZone,
-}: Readonly<{ selection: QueueSelection; now: Date; readerZone: string }>) {
+  rowMoving,
+}: Readonly<{
+  selection: QueueSelection;
+  now: Date;
+  readerZone: string;
+  /** One message's own move or undo is running. */
+  rowMoving: boolean;
+}>) {
   const t = useT();
   const bar = useRef<HTMLDivElement>(null);
   const { picked, all, bulk } = selection;
@@ -228,6 +240,7 @@ export function QueueBulkBar({
           now={now}
           readerZone={readerZone}
           pending={bulk.pending}
+          waiting={rowMoving}
           onMove={bulk.move}
         />
         <SelectAllControls all={all} />
@@ -242,12 +255,6 @@ function useFocusBackToRows(shown: boolean) {
   useEffect(() => {
     const left = wasShown.current && !shown;
     wasShown.current = shown;
-    const active = document.activeElement;
-    if (!left || (active?.isConnected && active !== document.body)) return;
-    document
-      .querySelector<HTMLElement>(
-        '.scheduledsends-view li[data-send][tabindex="0"]',
-      )
-      ?.focus();
+    if (left && focusDropped()) focusQueue();
   }, [shown]);
 }

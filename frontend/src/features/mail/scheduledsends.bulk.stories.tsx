@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
@@ -53,30 +53,39 @@ const ROWS = Array.from({ length: 10 }, (_, n) => ({
 
 const REFUSED = new Set([ROWS[3]?.id, ROWS[7]?.id]);
 
-function stubQueue(): void {
+const noWait = () => Promise.resolve();
+
+// The next read holds what each write left, as the server's own list does.
+function stubQueue(answered: () => Promise<void> = noWait): void {
+  let rows = ROWS;
   const writes = Object.fromEntries(
     ROWS.map((row) => [
       `PATCH /scheduled-sends/${row.id}`,
-      (body: unknown) =>
-        REFUSED.has(row.id)
-          ? jsonResponse(
-              {
-                type: "about:blank",
-                title: "Conflict",
-                status: 409,
-                code: "version_skew",
-              },
-              409,
-            )
-          : jsonResponse({
-              ...row,
-              ...(typeof body === "object" ? body : {}),
-              version: row.version + 1,
-            }),
+      async (body: unknown) => {
+        await answered();
+        if (REFUSED.has(row.id)) {
+          return jsonResponse(
+            {
+              type: "about:blank",
+              title: "Conflict",
+              status: 409,
+              code: "version_skew",
+            },
+            409,
+          );
+        }
+        const moved = {
+          ...row,
+          ...(typeof body === "object" ? body : {}),
+          version: row.version + 1,
+        };
+        rows = rows.map((each) => (each.id === row.id ? moved : each));
+        return jsonResponse(moved);
+      },
     ]),
   );
   installFetchStub({
-    "GET /scheduled-sends": () => jsonResponse(ROWS),
+    "GET /scheduled-sends": () => jsonResponse(rows),
     "GET /connectors": () =>
       jsonResponse({
         data: [{ id: "m1", provider: "gmail", status: "connected" }],
@@ -196,5 +205,125 @@ export const KeyWalk: Story = {
     await expect(panel.contains(document.activeElement)).toBe(true);
     await userEvent.keyboard("{Escape}");
     await expect(rowOf(3)).toHaveFocus();
+  },
+};
+
+/** Writes that stay out until the play lets them go. */
+function heldWrites() {
+  let release = () => {};
+  let answer = noWait();
+  return {
+    render: () => {
+      answer = new Promise((resolve) => {
+        release = resolve;
+      });
+      stubQueue(() => answer);
+      return <Screen />;
+    },
+    release: () => release(),
+  };
+}
+
+const bulkName = (count: number) =>
+  en[count === 1 ? "sched.bulkMoveFor_one" : "sched.bulkMoveFor_other"].replace(
+    "{count}",
+    String(count),
+  );
+
+const rowName = (index: number) =>
+  en["sched.moveFor"].replace("{subject}", ROWS[index]?.subject ?? "");
+
+/** Enter opens the picker on its first preset, and Enter again saves that one. */
+async function saveByKey(canvasElement: HTMLElement, name: string) {
+  const trigger = await within(canvasElement).findByRole("button", { name });
+  trigger.focus();
+  await userEvent.keyboard("{Enter}");
+  const tomorrow = await within(document.body).findByRole("button", {
+    name: new RegExp(`^${en["compose.scheduleTomorrow"]}`),
+  });
+  await waitFor(() => expect(tomorrow).toHaveFocus());
+  await userEvent.keyboard("{Enter}");
+  await waitFor(() => expect(trigger).toHaveAttribute("aria-busy", "true"));
+  await expect(trigger).toBeEnabled();
+  await expect(trigger).toHaveFocus();
+  return trigger;
+}
+
+async function expectRowsWaiting(canvasElement: HTMLElement, count: number) {
+  await expect(
+    canvasElement.querySelectorAll(
+      'li[data-send] .popover-trigger[aria-disabled="true"]:not([aria-busy])',
+    ),
+  ).toHaveLength(count);
+}
+
+// The message stands two days out, so tomorrow's preset draws it under another day.
+const OTHER_DAY = 4;
+
+export const RowSaving: Story = {
+  render: heldWrites().render,
+  play: async ({ canvasElement }) => {
+    // state: the write runs only after a save in the picker, which no arg makes
+    await saveByKey(canvasElement, rowName(OTHER_DAY));
+    await expectRowsWaiting(canvasElement, ROWS.length - 1);
+  },
+};
+
+export const BulkSaving: Story = {
+  render: heldWrites().render,
+  play: async ({ canvasElement }) => {
+    // state: the write runs only after a save in the picker, which no arg makes
+    await tick(canvasElement, 3);
+    await saveByKey(canvasElement, bulkName(3));
+    await expectRowsWaiting(canvasElement, ROWS.length);
+  },
+};
+
+const rowWrites = heldWrites();
+
+export const RowSavedToAnotherDay: Story = {
+  render: rowWrites.render,
+  play: async ({ canvasElement }) => {
+    // browser: portal-focus, focus stays on the trigger while saving and follows the row to its new day
+    const canvas = within(canvasElement);
+    const before = await saveByKey(canvasElement, rowName(OTHER_DAY));
+    rowWrites.release();
+    await waitFor(() => expect(before.isConnected).toBe(false));
+    const after = canvas.getByRole("button", { name: rowName(OTHER_DAY) });
+    await waitFor(() => expect(after).not.toHaveAttribute("aria-busy"));
+    await expect(after).toHaveFocus();
+  },
+};
+
+const partWrites = heldWrites();
+
+export const BulkSavedPartlyRefused: Story = {
+  render: partWrites.render,
+  play: async ({ canvasElement }) => {
+    // browser: portal-focus, the bar stays for the refused row and its trigger keeps focus
+    await tick(canvasElement, 4);
+    const trigger = await saveByKey(canvasElement, bulkName(4));
+    partWrites.release();
+    await waitFor(() => expect(trigger).toHaveAccessibleName(bulkName(1)));
+    await waitFor(() => expect(trigger).not.toHaveAttribute("aria-busy"));
+    await expect(trigger).toHaveFocus();
+  },
+};
+
+const allWrites = heldWrites();
+
+export const BulkSavedAllMoved: Story = {
+  render: allWrites.render,
+  play: async ({ canvasElement }) => {
+    // browser: portal-focus, the bar leaves with the last tick and focus goes to a row
+    await tick(canvasElement, 3);
+    const trigger = await saveByKey(canvasElement, bulkName(3));
+    allWrites.release();
+    await waitFor(() => expect(trigger.isConnected).toBe(false));
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('li[data-send][tabindex="0"]'),
+      ).toHaveFocus(),
+    );
   },
 };
