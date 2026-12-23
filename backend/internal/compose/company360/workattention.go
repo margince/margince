@@ -70,7 +70,7 @@ type overdueTask struct {
 // outstanding — which is the one thing this card must never say by accident.
 //
 // The THIRD is an overdue task outside the caller's activity row scope. The
-// task query projects auth.ActivityContentClause as a column instead of
+// task query projects activities.CompanyActivityContentClause as a column instead of
 // filtering on it, so it reports what it could not show as well as what it
 // could — the same way the contact scope already does.
 func (a *assembly) readWorkAttention() error {

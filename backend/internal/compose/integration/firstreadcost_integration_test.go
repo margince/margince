@@ -34,7 +34,7 @@ func TestFirstRecordReadCost(t *testing.T) {
 	createdRecord(t, e, "/v1/activities", AnyMap{"kind": "email", "direction": "inbound", "subject": "Site visit answer", "links": []AnyMap{
 		{"entity_type": "contact", "entity_id": contact}, {"entity_type": "company", "entity_id": company},
 	}})
-	// The overdue task makes the company page read what each deal waits for.
+	// Only the read of what each deal waits for puts this subject in a title.
 	const overdue = "Send the renewal quote"
 	createdRecord(t, e, "/v1/activities", AnyMap{"kind": "task", "subject": overdue, "due_at": "2026-01-05T09:00:00Z", "links": []AnyMap{{"entity_type": "deal", "entity_id": deal}}})
 
