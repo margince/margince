@@ -108,7 +108,7 @@ func (f claimFixture) told(t *testing.T) []string {
 }
 
 // nameTeam sets who claims the form's leads and answers the form's new version.
-func (f claimFixture) nameTeam(t *testing.T, team any) int64 {
+func (f claimFixture) nameTeam(t *testing.T, team *string) int64 {
 	t.Helper()
 	var saved crmcontracts.WebForm
 	headers := map[string]string{"If-Match": strconv.FormatInt(f.form.Version, 10)}
@@ -202,7 +202,7 @@ func TestATeamNamedAfterThePostIsStillToldOfTheLead(t *testing.T) {
 	if told := f.told(t); len(told) != 0 {
 		t.Fatalf("a form with no team told %v", told)
 	}
-	f.nameTeam(t, f.team)
+	f.nameTeam(t, &f.team)
 	lead, _, _ := f.lead(t, "early@visitor.example")
 	f.deliver(t, "lead.created", lead)
 	if told := f.told(t); !slices.Equal(told, []string{"Mia", "Tom"}) {
