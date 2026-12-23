@@ -76,7 +76,11 @@ function Outbox() {
         {total > 0 && (
           <span className="outbox-count">
             {/* A held message will not send itself, so it changes the colour. */}
-            <Badge variant="primary" tone={held > 0 ? "warning" : "accent"}>
+            <Badge
+              job="count"
+              variant="primary"
+              tone={held > 0 ? "warning" : "accent"}
+            >
               {formatBadgeCount(total, locale)}
             </Badge>
           </span>

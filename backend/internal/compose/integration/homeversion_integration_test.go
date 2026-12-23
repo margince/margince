@@ -407,6 +407,14 @@ func TestAnIdleHomeAnswers304FromOneStatementAndACapturedMailChangesTheTag(t *te
 	if first.Code != http.StatusOK || tag == "" {
 		t.Fatalf("the first read answered %d with the tag %q", first.Code, tag)
 	}
+	counters, ok := strings.CutPrefix(tag, `W/"home-4-`)
+	if !ok {
+		t.Fatalf("missing Home version in %q", tag)
+	}
+	legacy := `W/"home-3-` + counters
+	if refreshed := get(reader, legacy); refreshed.Code != http.StatusOK || refreshed.Header().Get("ETag") != tag {
+		t.Fatalf("a cached Home without lead arrival dates got %d, want a fresh response", refreshed.Code)
+	}
 	database.ForgetInstallationProof(e.Pool)
 	metered, meter := database.WithStatementMeter(reader)
 	idle := get(metered, tag)
