@@ -219,8 +219,10 @@ jobs:
       # and those artifacts are exactly as reusable as a green run's. This
       # workflow is not a verdict, so a failure here must still leave the cache
       # better than it found it — unless the census found a replay it cannot trust.
+      # Main only: develop's pull requests read main's entry, and a second
+      # gigabyte-sized copy evicts the integration build cache.
       - name: Refresh the shared build cache
-        if: ${{ !cancelled() && steps.census.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.census.outcome == 'success' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/go-build

@@ -380,21 +380,21 @@ dependency builds under them are shared:
 |---|---|---|
 | `plain` | `cache-warm.yml` job `plain`, its `runner` part | `live-boot`, and the [CI image](ci-image.md) jobs when they run on the runner |
 | `plain-in-image` | `cache-warm.yml` job `plain`, its `image` part | `deterministic-gates` |
-| `lint`, `lint-in-image` | `lint-cache.yml`, after each push to `main` or `develop`: it compiles, and runs no test | `backend-lint` |
+| `lint`, `lint-in-image` | `lint-cache.yml`, after each push to `main`: it compiles, and runs no test | `backend-lint` |
 | `integration` | `cache-warm.yml` job `integration`, on `main` only | `integration build` |
 
 ### The writer lives in `cache-warm.yml`, on `main` and `develop`
 
 `ci.yml` only ever **loads** the cache. The writing of `plain` and `integration` lives in
 [`.github/workflows/cache-warm.yml`](../../.github/workflows/cache-warm.yml), and it **gates nothing**.
-It runs every three hours on `main` and on `develop` (`integration` on `main` only), started by
-`pace.yml` from a push. Which job runs where: [cache-warm.yml](../reference/ci-workflows.md#cache-warmyml).
+It runs every three hours on `main` and on `develop`, started by `pace.yml` from a push. Only
+`main` saves a build cache, and a pull request into `develop` reads that entry. Which job runs where: [cache-warm.yml](../reference/ci-workflows.md#cache-warmyml).
 
 Three limits shaped that, and each rules out a choice that looks less hard:
 
 - **The writer cannot live on the merge queue.** A reader looks in its own ref, then its base branch,
   then the default branch. A `merge_group` ref is removed later, so an entry saved there reaches no PR
-  lane. So the write runs on `main` and `develop`, the branches pull requests merge into.
+  lane. So the write runs on `main`, whose entries every branch can read.
 - **The writer cannot run on each push.** Seeding a kind is a side effect of compiling. The `plain` job
   runs a full `make check-backend`, and the `integration` job builds the test binaries. At
   about 80 merges a day, that pair would run about 80 times and mostly cancel itself. Paced to one run
@@ -408,8 +408,8 @@ There is one writer per kind and branch, because a second writer on the same key
 it meant to seed. `cache-warm.yml` and `lint-cache.yml` take `concurrency: cancel-in-progress: false`,
 because a cancelled run saves nothing.
 
-`scripts/reap-build-caches.sh` keeps the newest entry per ref and key prefix. A `develop` entry hides
-every `main` entry from a pull request into `develop`, which reads an old entry if that writer stops.
+`scripts/reap-build-caches.sh` keeps the newest entry per ref and key prefix. A `develop` entry would hide
+every `main` entry from a pull request into `develop`. `buildcachemainonly_test.go` holds that no other ref saves one.
 
 The refresh steps use `!cancelled()`, not `success()`. A red gate still compiled the tree, and that build
 output can be used again as well as a green run's.
@@ -433,7 +433,7 @@ and there it pushes out the `main` entries that every PR loads.
   red lint run still saves, because it read the whole tree. A run that stopped before lint saves
   nothing. The census does not hold this entry back, because golangci replays no test result.
 - `lint-cache.yml` also saves the golangci entry after each push to `main` or `develop` that changes Go files,
-  from the entry of the push before. It also saves the `lint` build cache of that branch, compiled from empty. Lint
+  from the entry of the push before. On `main` it also saves the `lint` build cache, compiled from empty. Lint
   compiles each package it loads before it reads its own cache. So a build cache hours behind cost minutes,
   even when every analysis was cached. The job then deletes the older entries.
 - **An old frontend entry is never wrong.** tsc checks the hash of each input against what it stored.
