@@ -72,7 +72,7 @@ func portfolio(in homereview.Input) map[string]string {
 	}
 	out := make(map[string]string, len(in.Facts)+1)
 	s := in.Subjects
-	for kind, keys := range map[string][]ids.UUID{"contact": s.Contacts, "company": s.Companies, activityKind: s.Activities, "lead": s.Leads, "deal": s.Deals, "project": s.Projects} {
+	for kind, keys := range map[string][]ids.UUID{"contact": s.Contacts, "company": s.Companies, activityKind: s.Activities, leadKind: s.Leads, dealKind: s.Deals, "project": s.Projects} {
 		for _, key := range keys {
 			out["subject:"+kind+":"+key.String()] = "present"
 		}
@@ -198,7 +198,7 @@ func (p *continuity) recordGroups() map[string][]ids.UUID {
 			switch kind {
 			case "mail", sentKind, "history":
 				kind = activityKind
-			case activityKind, "deal", "lead", "company", "contact", "project":
+			case activityKind, dealKind, leadKind, "company", "contact", "project":
 			default:
 				continue
 			}
@@ -275,12 +275,12 @@ func (p *continuity) admitted(visible map[string]bool) map[string]bool {
 func visibleRecords(ctx context.Context, tx pgx.Tx, kind string, keys []ids.UUID, reader ids.UUID) (map[ids.UUID]bool, error) {
 	var query string
 	switch kind {
-	case "lead":
+	case leadKind:
 		if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
 			return nil, err
 		}
 		query = "SELECT id FROM lead WHERE id=ANY(@keys) AND owner_id=@seller AND " + contacts.OpenHomeLeadSQL
-	case "deal":
+	case dealKind:
 		if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 			return nil, err
 		}
