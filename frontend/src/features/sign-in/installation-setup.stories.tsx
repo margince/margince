@@ -297,6 +297,32 @@ export const ChoosingThePlatform: Story = {
   },
 };
 
+// The same question after the model step was skipped: the eyebrow says that no
+// model is connected.
+export const ChoosingThePlatformWithoutAModel: Story = {
+  render: () => {
+    installFetchStub(
+      setup([
+        { step: "ai_models", configured: false },
+        { step: "oauth_app", configured: false },
+      ]),
+    );
+    return (
+      <StoryProviders>
+        <InstallationSetup />
+      </StoryProviders>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    // state: the skip is remembered per account, so no arg reaches it
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Not now" }),
+    );
+    await canvas.findByText(en["firstRun.google.eyebrowNoModel"]);
+  },
+};
+
 // The ignition, driven the way a reader reaches it: type a key, press Continue,
 // and the screen becomes the sequence rather than the next question.
 //

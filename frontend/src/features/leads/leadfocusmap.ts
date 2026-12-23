@@ -45,6 +45,14 @@ export type LeadFocusStatus = Readonly<{
   note?: string;
 }>;
 
+function leadClosed(lead: Lead): boolean {
+  return (
+    Boolean(lead.merged_into_id) ||
+    lead.status === "promoted" ||
+    lead.status === "disqualified"
+  );
+}
+
 /**
  * The status line of a lead. It never repeats the status the header chip
  * shows, and never states the rule behind a status as if it happened. An open
@@ -57,11 +65,7 @@ export function leadFocusStatus(
   reasons: readonly LeadDisqualifyReason[] | undefined,
 ): LeadFocusStatus {
   const { t, locale, zone, record } = ctx;
-  if (
-    lead.merged_into_id ||
-    lead.status === "promoted" ||
-    lead.status === "disqualified"
-  ) {
+  if (leadClosed(lead)) {
     const ended = leadStanding(lead, t, locale, zone, record, reasons);
     return {
       status: { word: ended.word, tone: ended.tone, driver: ended.sentence },
@@ -183,13 +187,15 @@ export function firstTouchWait(
 }
 
 /** The four signals: speed to the first touch, fit, where the lead came
- *  from, and the company it named while no company is linked. */
+ *  from, and the company it named while no company is linked and the lead is
+ *  still open. */
 export function leadFocusSignals(
   lead: Lead,
   factors: readonly ScoreFactor[] | undefined,
   ctx: ReadingContext,
 ): FocusSignal[] {
-  const company = lead.company_name?.trim();
+  // "Not linked" on a closed lead reads as an error when nothing is left to link.
+  const company = leadClosed(lead) ? undefined : lead.company_name?.trim();
   return [
     speedSignal(lead, ctx),
     fitSignal(lead, factors, ctx),

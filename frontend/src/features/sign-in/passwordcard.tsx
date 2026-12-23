@@ -78,7 +78,12 @@ function refusalKey(error: unknown): MessageKey | undefined {
 export function PasswordSettingRow({
   onChanged,
   description,
+  forced = false,
 }: Readonly<{
+  // A sign-in on a password an operator chose. The form opens at once, because
+  // it is all the reader can do there. The warning stays: the account may
+  // already have sessions, grants and passports, and the change ends them.
+  forced?: boolean;
   // Called after a successful change. The settings page needs nothing — the
   // confirmation on the row is the whole outcome there. A caller that sent the
   // reader here BECAUSE of a refused credential uses it to re-probe, since the
@@ -91,7 +96,7 @@ export function PasswordSettingRow({
   const t = useT();
   const titleId = useId();
   const formId = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(forced);
   const [fields, setFields] = useState<ChangeFields>(EMPTY);
   const { locale } = useLocale();
   const [faults, faultsRoot] = useFieldFaults();
@@ -336,12 +341,13 @@ export function PasswordSettingRow({
  */
 export function ChangePasswordCard({
   onChanged,
-}: Readonly<{ onChanged?: () => void }> = {}) {
+  forced = false,
+}: Readonly<{ onChanged?: () => void; forced?: boolean }> = {}) {
   const t = useT();
   return (
     <Panel title={t("password.title")}>
       <SettingList bleed="settings">
-        <PasswordSettingRow onChanged={onChanged} />
+        <PasswordSettingRow onChanged={onChanged} forced={forced} />
       </SettingList>
     </Panel>
   );

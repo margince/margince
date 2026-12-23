@@ -126,6 +126,19 @@ describe("a lead's signals", () => {
     );
     expect(signals.map((signal) => signal.key)).not.toContain("company");
   });
+
+  it.each([
+    ["qualified", { status: "promoted" }],
+    ["disqualified", { status: "disqualified" }],
+    ["merged", { merged_into_id: "l-2" }],
+  ] as const)("does not call a %s lead's company unlinked", (_, closed) => {
+    const signals = leadFocusSignals(
+      newLead({ ...closed, company_name: "Nordwind Logistik" }),
+      undefined,
+      ctx,
+    );
+    expect(signals.map((signal) => signal.key)).not.toContain("company");
+  });
 });
 
 describe("a lead's move", () => {

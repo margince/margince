@@ -44,6 +44,7 @@ export function mapLeadBody(values: Record<string, string>): CreateLeadRequest {
     salutation: salutationChoice(values),
     full_name: values.full_name?.trim() || undefined,
     email: values.email?.trim() || undefined,
+    phone: values.phone?.trim() || undefined,
     linkedin_url: values.linkedin_url?.trim() || undefined,
     title: values.title?.trim() || undefined,
     company_name: values.company_name?.trim() || undefined,

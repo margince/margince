@@ -13,8 +13,8 @@ import "../../components/auth-core.css";
 // lands in the same refusal.
 //
 // This stands at the boundary instead, carrying the same card the settings page
-// uses. One implementation of "change your password", reached two ways: nothing
-// about the act differs here, only the reason for being sent to it.
+// uses. One implementation of "change your password", reached two ways. Here
+// the form opens at once, because it is the one thing to do.
 export function ForcedPasswordChangeScreen({
   onChanged,
 }: Readonly<{ onChanged: () => void }>) {
@@ -27,7 +27,7 @@ export function ForcedPasswordChangeScreen({
         <AuthCardTitle>{t("forcedPassword.title")}</AuthCardTitle>
         <p>{t("forcedPassword.body")}</p>
       </section>
-      <ChangePasswordCard onChanged={onChanged} />
+      <ChangePasswordCard onChanged={onChanged} forced />
     </AuthExperience>
   );
 }

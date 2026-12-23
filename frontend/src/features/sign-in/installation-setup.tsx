@@ -107,13 +107,17 @@ export function modelSkipped(
 function head(
   step: Step["step"],
   ignited: boolean,
+  skippedModel: boolean,
 ): Readonly<{ eyebrow?: MessageKey; title: MessageKey; sub?: MessageKey }> {
   if (ignited) {
     return { title: "firstRun.ignite.title" };
   }
   return step === "oauth_app"
     ? {
-        eyebrow: "firstRun.google.eyebrow",
+        // A skipped model step reaches the mail step too.
+        eyebrow: skippedModel
+          ? "firstRun.google.eyebrowNoModel"
+          : "firstRun.google.eyebrow",
         title: "firstRun.platform.title",
         sub: "firstRun.platform.sub",
       }
@@ -183,7 +187,7 @@ export function InstallationSetup() {
     return null;
   }
   const core = ignition ? igniting.state : busy ? "working" : ("idle" as const);
-  const heading = head(step.step, ignition);
+  const heading = head(step.step, ignition, modelSkipped(setup.data, declined));
   return (
     <OnboardingStage
       flow={t("ob.stage.flow")}

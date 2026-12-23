@@ -151,8 +151,8 @@ func TestALiveShareStatesTheCallAndLandingTheForecastStatesForItsReader(t *testi
 		}
 		assertShareCall(t, reader.name, door, reader.seen)
 		assertShareCall(t, reader.name+"'s share", view, reader.seen)
-		if !reflect.DeepEqual(view.Landing, door.Landing) || !reflect.DeepEqual(view.CurrentCall, door.CurrentCall) {
-			t.Fatalf("%s: the share states %+v and %+v, GET /forecast %+v and %+v", reader.name, view.Landing, view.CurrentCall, door.Landing, door.CurrentCall)
+		if !reflect.DeepEqual(view.Landing, door.Landing) || !reflect.DeepEqual(view.CurrentCall, door.CurrentCall) || !reflect.DeepEqual(view.ScopeHoldsDeals, door.ScopeHoldsDeals) {
+			t.Fatalf("%s: the share states %+v, %+v and deals held %v, GET /forecast %+v, %+v and %v", reader.name, view.Landing, view.CurrentCall, view.ScopeHoldsDeals, door.Landing, door.CurrentCall, door.ScopeHoldsDeals)
 		}
 	}
 }

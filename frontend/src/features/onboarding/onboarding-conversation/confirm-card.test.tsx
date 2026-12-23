@@ -188,7 +188,7 @@ describe("a field the read did not return", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Register and VAT ID: Not stated on your legal notice or imprint page. Add it manually.",
+        "VAT ID: Not stated on your legal notice or imprint page. Add it manually.",
       ),
     ).toBeInTheDocument();
   });

@@ -208,11 +208,8 @@ func (h analyticsShareHandlers) serveSnapshot(
 	if err != nil {
 		return err
 	}
-	// The frame comes from the SNAPSHOT and not from today's settings. A
-	// reading is placed by its period, zone and currency, and re-deriving them
-	// now would label a frozen number with a frame it was never computed under
-	// — which is exactly what happens the first time an installation changes
-	// its base currency or its fiscal year.
+	// The frame comes from the SNAPSHOT, not from today's settings: a changed
+	// base currency or fiscal year would mislabel the frozen number.
 	out.AsOf = &frame.TakenAt
 	shared.Readings.Range = frozen.Range
 	out.Readings = forecasting.ReadingsToWire(
@@ -252,10 +249,8 @@ func (h analyticsShareHandlers) serveLive(
 	if err != nil {
 		return err
 	}
-	// A share carries the scope it was ISSUED with, which is already resolved;
-	// the resolver hands it straight back. Taking the returned one anyway keeps
-	// one answer to "which population" rather than two spellings that could
-	// drift.
+	// The issued scope is already resolved and comes straight back. Taking the
+	// returned one keeps one answer to "which population".
 	assembly, err := ForecastAssemble(ctx, tx, period, share.Scope, at, baseCurrency)
 	if err != nil {
 		return err
@@ -263,6 +258,11 @@ func (h analyticsShareHandlers) serveLive(
 	share.Scope = assembly.Scope
 	out.Readings = forecasting.ReadingsToWire(period, share.Scope, assembly.Readings, baseCurrency, at)
 	out.Readings.SelfCorrecting = &assembly.SelfCorrecting
+	holds, err := ForecastScopeHoldsDeals(ctx, tx, share.Scope)
+	if err != nil {
+		return err
+	}
+	out.Readings.ScopeHoldsDeals = &holds
 	out.Withheld = assembly.Limited
 	// The call and landing GET /forecast states for this reader.
 	mayAssert, err := forecasting.MayAssertAbout(ctx, tx, ForecastWritableScope, share.Scope)

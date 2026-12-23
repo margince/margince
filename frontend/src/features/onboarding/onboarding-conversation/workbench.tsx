@@ -12,6 +12,10 @@ import {
 } from "../../../design-system/onboarding-stage";
 import { type Translator, useLocale, useT } from "../../../i18n";
 import { useCan } from "../../../lib/capability";
+import {
+  modelUnbound,
+  useInstallationSetup,
+} from "../../../lib/installation-setup-query";
 import { labelFor } from "../../../lib/labelfor";
 import { throwProblem, unwrap } from "../../../lib/problem";
 import { OnboardingAccount } from "../onboarding-account";
@@ -213,7 +217,9 @@ export function ConversationWorkbench({
   const { locale } = useLocale();
   // A member's journey reads no site and runs no research, so its band names
   // neither: the status and the chip would describe the administrator's setup.
-  const showsRuntime = !railState.memberPath;
+  // Nor does a journey whose model step was skipped: it can run no research.
+  const setup = useInstallationSetup(!railState.memberPath);
+  const showsRuntime = !railState.memberPath && !modelUnbound(setup.data);
   const configured = useConfiguredModel(showsRuntime);
   const setupRuntime = useSetupRuntime(showsRuntime);
   const first = useFirstWorkbench();

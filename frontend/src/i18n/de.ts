@@ -8718,6 +8718,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "task.next.draftEmail": "E-Mail entwerfen",
   "task.next.draftIntent": "zu dieser Aufgabe schreiben",
   "task.next.noAddress": "Dieser Kontakt hat keine E-Mail-Adresse.",
+  "task.next.noNumber":
+    "Dieser Kontakt hat noch keine Telefonnummer. Trage eine ein, um von hier anzurufen.",
   "task.next.noLeadAddress": "Dieser Lead hat keine E-Mail-Adresse.",
   "task.type.reply": "Antworten",
   "task.type.reachOut": "Kontakt aufnehmen",
@@ -9064,6 +9066,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "log.assigneeMe": "Du selbst",
   "log.unassigned": "Nicht zugewiesen",
   "log.save": "Erfassen",
+  "log.reason.subject": "Gib einen Betreff ein, um das zu erfassen.",
+  "log.reason.followUp":
+    "Benenne die Folgeaufgabe oder entferne sie, um das zu erfassen.",
+  "log.reason.attendee": "Wähle aus, wer dabei war, um das zu erfassen.",
+  "log.reason.channel": "Wähle den Kanal der Nachricht, um sie zu erfassen.",
   "log.saving": "Wird erfasst…",
 
   "recordAccess.contact.title": "Wer diesen Kontakt sehen kann",
@@ -10651,6 +10658,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.cancel": "Abbrechen",
   "review.submit": "Antwort speichern",
   "forecast.question": "Prognose für den Zeitraum",
+  "forecast.nothingDue":
+    "Für keinen offenen Deal liegt das erwartete Abschlussdatum in diesem Zeitraum. Ein offener Deal ohne erwartetes Abschlussdatum zählt in keiner Prognose mit. Trage eins am Deal ein, damit er zählt.",
   "forecast.answerWithCall":
     "Einschätzung: {call}. Gewonnene plus wahrscheinliche Deals: {evidence}.",
   "forecast.answerNoCall":
@@ -13711,13 +13720,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.manual.legal_name":
     "Wie lautet der vollständige eingetragene Name des Unternehmens?",
   "ob.manual.legal_nameHint":
-    "Mit Rechtsform, sofern zutreffend, etwa GmbH, Ltd, Inc. oder AG.",
+    "Genau so, wie Handelsregister oder Impressum ihn schreiben.",
   "ob.manual.registered_address": "Wie lautet die eingetragene Anschrift?",
   "ob.manual.registered_addressHint":
     "Nutze die offizielle Anschrift aus dem Handelsregister oder dem Impressum.",
-  "ob.manual.register_vat": "Wie lauten Registernummer und USt-ID oder UID?",
+  "ob.manual.register_vat": "Wie lautet die USt-ID?",
   "ob.manual.register_vatHint":
-    "Gib die Kennungen genau so ein, wie sie vergeben wurden. Leer lassen, wenn keine zutrifft.",
+    "Die USt-ID oder UID genau so, wie sie vergeben wurde. Leer lassen, wenn keine zutrifft.",
   "ob.manual.legal_form": "Welche Rechtsform hat das Unternehmen?",
   "ob.manual.legal_formHint":
     "Die Rechtsform, wie sie im Register steht, etwa GmbH, AG oder Ltd.",
@@ -13725,8 +13734,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.manual.register_courtHint":
     "Das im Impressum genannte Gericht, etwa Amtsgericht Charlottenburg.",
   "ob.manual.register_number": "Wie lautet die Handelsregisternummer?",
-  "ob.manual.register_numberHint":
-    "Nur der Registereintrag, etwa HRB 12345 B. Die USt-ID gehört in das Feld darüber.",
+  "ob.manual.register_numberHint": "Nur der Registereintrag, etwa HRB 12345 B.",
   "ob.manual.industry": "In welcher Branche ist das Unternehmen tätig?",
   "ob.manual.industryHint": "Die Beschreibung, die Kunden sofort erkennen.",
   "ob.manual.history":
@@ -13776,7 +13784,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.field.sales_motion": "Vertriebsprozess",
   "ob.field.legal_name": "Eingetragener Name",
   "ob.field.registered_address": "Eingetragene Anschrift",
-  "ob.field.register_vat": "Registernummer und USt-ID",
+  "ob.field.register_vat": "USt-ID",
   "ob.field.legal_form": "Rechtsform",
   "ob.field.register_court": "Registergericht",
   "ob.field.register_number": "Registernummer",
@@ -13809,7 +13817,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.fieldHint.registered_address":
     "Die Anschrift aus dem Impressum, keine Postanschrift oder Showroom-Adresse.",
   "ob.fieldHint.register_vat":
-    "Beide Kennungen genau wie vergeben. Beide erscheinen auf Rechnungen und Verträgen.",
+    "Genau wie vergeben. Steht auf Rechnungen und Verträgen.",
   "ob.fieldHint.legal_form": "Die Rechtsform, wie sie im Register steht.",
   "ob.fieldHint.register_court":
     "Das im Impressum genannte Gericht, das den Registereintrag führt.",
@@ -24961,6 +24969,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "firstRun.step.model": "Modell",
   "firstRun.step.platform": "Plattform",
   "firstRun.google.eyebrow": "Modell verbunden · E-Mail nicht verbunden",
+  "firstRun.google.eyebrowNoModel":
+    "Kein Modell verbunden · E-Mail nicht verbunden",
   "firstRun.platform.title": "Mit welcher Plattform arbeitet dein Unternehmen?",
   "firstRun.platform.sub":
     "Das betrifft den E-Mail-Empfang und die Anmeldung für alle. Du kannst die Auswahl später in den Einstellungen ändern.",

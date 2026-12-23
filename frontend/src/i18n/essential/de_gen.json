@@ -3240,7 +3240,7 @@
   "ob.field.sales_motion": "Vertriebsprozess",
   "ob.field.legal_name": "Eingetragener Name",
   "ob.field.registered_address": "Eingetragene Anschrift",
-  "ob.field.register_vat": "Registernummer und USt-ID",
+  "ob.field.register_vat": "USt-ID",
   "ob.field.legal_form": "Rechtsform",
   "ob.field.register_court": "Registergericht",
   "ob.field.register_number": "Registernummer",

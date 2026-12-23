@@ -8672,6 +8672,8 @@ export const en = {
   "task.next.draftEmail": "Draft email",
   "task.next.draftIntent": "write about this task",
   "task.next.noAddress": "No email address on this contact.",
+  "task.next.noNumber":
+    "No phone number on this contact yet. Add one to call from here.",
   "task.next.noLeadAddress": "No email address on this lead.",
   "task.type.reply": "Reply",
   "task.type.reachOut": "Reach out",
@@ -9002,6 +9004,10 @@ export const en = {
   "log.assigneeMe": "Me",
   "log.unassigned": "Unassigned",
   "log.save": "Log",
+  "log.reason.subject": "Add a subject to log this.",
+  "log.reason.followUp": "Name the follow-up task, or remove it, to log this.",
+  "log.reason.attendee": "Pick who took part to log this.",
+  "log.reason.channel": "Pick where the message went to log this.",
   "log.saving": "Logging…",
 
   // Who may READ a record, on its own header. The company half says "account"
@@ -10537,6 +10543,8 @@ export const en = {
   "review.cancel": "Cancel",
   "review.submit": "Save answer",
   "forecast.question": "Period forecast",
+  "forecast.nothingDue":
+    "No open deal is due to close in this period. An open deal without an expected close date counts toward no forecast, so set one on the deal to include it.",
   "forecast.answerWithCall":
     "Manager forecast: {call}. Won plus Likely deals: {evidence}.",
   "forecast.answerNoCall":
@@ -13558,13 +13566,13 @@ export const en = {
     "The familiar or trading name shown throughout Margince.",
   "ob.manual.legal_name": "What is the full registered legal name?",
   "ob.manual.legal_nameHint":
-    "Include the legal form where it applies, such as GmbH, Ltd, Inc. or AG.",
+    "Exactly as the commercial register or legal notice writes it.",
   "ob.manual.registered_address": "What is the registered address?",
   "ob.manual.registered_addressHint":
     "Use the official address from the commercial register or legal notice.",
-  "ob.manual.register_vat": "What are the register and VAT/UID numbers?",
+  "ob.manual.register_vat": "What is the VAT ID?",
   "ob.manual.register_vatHint":
-    "Enter the identifiers exactly as issued. Leave empty if none apply.",
+    "The VAT or UID number exactly as issued. Leave empty if none applies.",
   "ob.manual.legal_form": "What legal form does the company have?",
   "ob.manual.legal_formHint":
     "The form as the register states it, such as GmbH, AG or Ltd.",
@@ -13573,7 +13581,7 @@ export const en = {
     "The court named in the legal notice, such as Amtsgericht Charlottenburg.",
   "ob.manual.register_number": "What is the commercial register number?",
   "ob.manual.register_numberHint":
-    "The register entry alone, such as HRB 12345 B. The VAT ID goes in the field above.",
+    "The register entry alone, such as HRB 12345 B.",
   "ob.manual.industry": "Which industry is the company in?",
   "ob.manual.industryHint": "The description customers recognize immediately.",
   "ob.manual.history": "Is there useful company history Margince should know?",
@@ -13620,7 +13628,7 @@ export const en = {
   "ob.field.sales_motion": "Sales motion",
   "ob.field.legal_name": "Registered legal name",
   "ob.field.registered_address": "Registered address",
-  "ob.field.register_vat": "Register and VAT ID",
+  "ob.field.register_vat": "VAT ID",
   "ob.field.legal_form": "Legal form",
   "ob.field.register_court": "Register court",
   "ob.field.register_number": "Register number",
@@ -13655,7 +13663,7 @@ export const en = {
   "ob.fieldHint.registered_address":
     "The address in the legal notice, not a mailing or showroom address.",
   "ob.fieldHint.register_vat":
-    "Both identifiers exactly as issued. They appear on invoices and contracts.",
+    "Exactly as issued. It appears on invoices and contracts.",
   "ob.fieldHint.legal_form": "The form as the register states it.",
   "ob.fieldHint.register_court":
     "The court named in the legal notice that holds the register entry.",
@@ -24510,6 +24518,7 @@ export const en = {
   "firstRun.step.model": "Model",
   "firstRun.step.platform": "Platform",
   "firstRun.google.eyebrow": "Model connected · mail not connected",
+  "firstRun.google.eyebrowNoModel": "No model connected · mail not connected",
   "firstRun.platform.title": "What does your company run on?",
   "firstRun.platform.sub":
     "Affects mail delivery and sign-in for everyone. You can change this later in Settings.",

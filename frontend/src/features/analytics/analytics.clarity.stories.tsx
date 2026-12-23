@@ -234,6 +234,32 @@ export const ForecastExplanation: Story = {
     <ForecastAnswer readings={readings} locale="en" period="quarter" />
   ),
 };
+// Deals in scope and none due: the caption says why the figure is a bare zero.
+export const NothingDueThisPeriod: Story = {
+  render: () => (
+    <ForecastAnswer
+      readings={{
+        ...readings,
+        scope_holds_deals: true,
+        won_minor: 0,
+        evidence_minor: 0,
+        open_minor: 0,
+        weighted_minor: 0,
+        by_source: {
+          stage: { open_minor: 0, weighted_minor: 0 },
+          human: { open_minor: 0, weighted_minor: 0 },
+          margince: { open_minor: 0, weighted_minor: 0 },
+        },
+        eligible_count: 0,
+        priced_count: 0,
+        confirmed_date_count: 0,
+        contributions: [],
+      }}
+      locale="en"
+      period="quarter"
+    />
+  ),
+};
 export const ForecastRecords: Story = {
   render: () => <ForecastDeals scope={scope} period="quarter" />,
 };

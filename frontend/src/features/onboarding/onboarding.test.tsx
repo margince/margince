@@ -344,12 +344,19 @@ async function skipManual() {
 
 async function completeManualInterview() {
   await answerManual("Gradion GmbH");
-  await answerManual("Hauptstrasse 1, 10115 Berlin");
-  await answerManual("HRB 12345 · DE123456789");
   await answerManual("GmbH");
+  await answerManual("Hauptstrasse 1, 10115 Berlin");
   await answerManual("Amtsgericht Charlottenburg");
   await answerManual("HRB 12345 B");
-  await answerManual("Gradion");
+  await answerManual("DE123456789");
+  // The brand question opens on the legal name without its form, so the
+  // writer confirms it rather than types it again.
+  expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(
+    "Gradion",
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: englishCopy["ob.manualNext"] }),
+  );
   await answerManual("Revenue software for manufacturers");
   await answerManual("Mid-market manufacturers");
   await skipManual();
@@ -668,7 +675,8 @@ describe("the mandatory company minimum", () => {
     expect(body.display_name).toBe("Gradion");
     expect(body.legal_name).toBe("Gradion GmbH");
     expect(body.registered_address).toBe("Hauptstrasse 1, 10115 Berlin");
-    expect(body.register_vat).toBe("HRB 12345 · DE123456789");
+    expect(body.register_vat).toBe("DE123456789");
+    expect(body.register_number).toBe("HRB 12345 B");
     expect(body.offer_summary).toBe("Revenue software for manufacturers");
     expect(body.icp).toBe("Mid-market manufacturers");
     expect(calls.some((request) => request.url.includes("site-reads"))).toBe(

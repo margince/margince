@@ -27,6 +27,8 @@ func TestAnEarlierAssessmentRequiresItsUncitedInputToRemainReadable(t *testing.T
 	pipeline, stage, _ := integration.DealFixture(t, e)
 	deal := e.SeedDeal(t, "Demo renewal", pipeline, stage, &e.Rep1)
 	at := time.Date(2026, 10, 12, 9, 0, 0, 0, time.UTC)
+	// On a new deal with no open risk the model's drifting call gives way.
+	e.WsExec(t, `UPDATE deal SET created_at = $2 WHERE id = $1`, deal, at.AddDate(0, 0, -30))
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 	store := activities.NewStore(e.DB()).WithClock(func() time.Time { return at })
 	var sources []ids.UUID
@@ -51,11 +53,8 @@ func TestAnEarlierAssessmentRequiresItsUncitedInputToRemainReadable(t *testing.T
 	})
 	service := newDealStatusService(e.Pool, func() time.Time { return at }).WithLane(lane, func() string { return "test" })
 	card, err := service.Get(reader, ids.From[ids.DealKind](deal), true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !sawUncited || card.GeneratedBy != crmcontracts.WrittenByModel || card.Verdict == nil {
-		t.Fatalf("the actual model boundary was not exercised: input=%t card=%+v", sawUncited, card)
+	if err != nil || !sawUncited || card.GeneratedBy != crmcontracts.WrittenByModel || card.Verdict == nil {
+		t.Fatalf("the actual model boundary was not exercised: input=%t card=%+v err=%v", sawUncited, card, err)
 	}
 	before, err := service.CachedCards(reader, []ids.UUID{deal})
 	if err != nil {

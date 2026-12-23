@@ -26,6 +26,7 @@ import { leadIdentityName } from "../../lib/leadname";
 import { defaultPipelineOf, usePipelines } from "../../lib/pipelines.queries";
 import { moneyLimit, unwrap } from "../../lib/problem";
 import { invalidateRetiredRecord } from "../../lib/recordwritekeys";
+import { samePage } from "../../lib/router";
 import { useInstallationSettings } from "../../lib/uploadlimit";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useLeadCompanyNameReading } from "./leadcompany";
@@ -109,7 +110,9 @@ type QualifyDialogProps = Readonly<{
   lead: Lead;
   open: boolean;
   onClose: () => void;
-  onQualified: (result: PromoteLeadResponse) => void;
+  // stillHere says the reader is on the page they qualified from. A save can
+  // finish after they moved on, and then nothing should pull them back.
+  onQualified: (result: PromoteLeadResponse, stillHere: boolean) => void;
 }>;
 
 export function QualifyDialog(props: QualifyDialogProps) {
@@ -212,9 +215,8 @@ function QualificationForm({
   // name into a record of its own, so the stale one would outlive the lead.
   const company = useLeadCompanyNameReading(lead);
   const companyName = company.name ?? leadIdentityName(lead);
-  const suggestedName = chosenStage
-    ? `${companyName} — ${chosenStage.name}`
-    : companyName;
+  // The company alone: a stage in the name goes stale once the deal moves on.
+  const suggestedName = companyName;
 
   const qualify = useMutation({
     mutationFn: async (body: PromoteLeadRequest) => {
@@ -226,14 +228,15 @@ function QualificationForm({
         t,
       );
     },
-    onSuccess: (result) => {
+    onMutate: () => ({ askedOn: globalThis.location.hash }),
+    onSuccess: (result, _body, context) => {
       // The history key is among them: the promotion WROTE the audit row the
       // page reads its outcome from.
       void invalidateRetiredRecord(queryClient, "lead", lead.id);
       if (result.deal_id) {
         queryClient.invalidateQueries({ queryKey: ["deals"] });
       }
-      onQualified(result);
+      onQualified(result, samePage(globalThis.location.hash, context.askedOn));
     },
   });
 

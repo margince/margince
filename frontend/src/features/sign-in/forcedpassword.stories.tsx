@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import { ForcedPasswordChangeScreen } from "./forcedpassword";
 
@@ -36,7 +34,8 @@ export default meta;
 
 type Story = StoryObj<typeof ForcedPasswordChangeScreen>;
 
-/** The boundary as the contact meets it: the reason, then the one way on. */
+/** The boundary as the contact meets it: the form is open at once, with its
+ *  warning, over the reason it is asked for. */
 export const AtTheBoundary: Story = {};
 
 /**
@@ -45,18 +44,3 @@ export const AtTheBoundary: Story = {};
  * all three.
  */
 export const AtTheBoundaryDark: Story = { globals: { theme: "dark" } };
-
-/**
- * The form the verb opens, which is where the contact actually spends their
- * time here — and the half of this screen that is not visible until something
- * is pressed.
- */
-export const TheFormOpen: Story = {
-  play: async () => {
-    // state: the dialog opens only on the button press, so no arg reaches it
-    await userEvent.click(
-      await screen.findByRole("button", { name: englishCopy["password.open"] }),
-    );
-    await screen.findByRole("dialog");
-  },
-};

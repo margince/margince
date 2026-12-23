@@ -3240,7 +3240,7 @@
   "ob.field.sales_motion": "Cách bán hàng",
   "ob.field.legal_name": "Tên pháp lý đã đăng ký",
   "ob.field.registered_address": "Địa chỉ đăng ký",
-  "ob.field.register_vat": "Số đăng ký và mã số VAT",
+  "ob.field.register_vat": "Mã số VAT",
   "ob.field.legal_form": "Loại hình pháp lý",
   "ob.field.register_court": "Tòa án đăng ký",
   "ob.field.register_number": "Số đăng ký kinh doanh",

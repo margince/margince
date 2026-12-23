@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { api } from "../api/client";
 import { useIdempotencyKey } from "../api/idempotencykey";
-import { Button, Checkbox, Field, TextInput } from "../design-system/atoms";
+import { Checkbox, Field, TextInput } from "../design-system/atoms";
 import { DateInput, isoOrBlank } from "../design-system/dateinput";
 import { refuseUnreadableField } from "../design-system/formvalidity";
 import { Panel, PanelBody } from "../design-system/panel";
@@ -14,7 +14,6 @@ import {
   activityRequestBody,
   canHaveTranscript,
   draftHoldsWork,
-  draftSaysSomething,
   freshDraft,
   KINDS_WITH_A_CONTACT,
   type MeetingAttendees,
@@ -49,6 +48,7 @@ import {
 } from "./logactivity.openmeeting";
 import { PolishWording } from "./logactivity.polish";
 import { useCreateOncePerKey } from "./logactivity.retry";
+import { LogSubmit } from "./logactivity.submit";
 import {
   completeLoggedTask,
   LogErrorLine,
@@ -267,27 +267,16 @@ export function LogActivityForm({
     setDraft((current) => ({ ...current, ...patch }));
 
   const submit = (
-    <Button
-      variant="primary"
-      type="submit"
-      form={formId}
-      disabled={
-        !log.isPending &&
-        !logged &&
-        (dealFiling.blocked ||
-          !draftSaysSomething(draft) ||
-          (draft.kind !== "task" &&
-            draft.followUp !== undefined &&
-            !draft.followUp.subject.trim()) ||
-          (needsAttendee && attendees.contacts.length === 0) ||
-          messageChannel.missing)
-      }
-      reason={dealFiling.reason}
+    <LogSubmit
+      formId={formId}
+      label={t(onlyTasks ? "log.addTask" : "log.save")}
+      draft={draft}
+      noAttendee={needsAttendee && attendees.contacts.length === 0}
+      noChannel={messageChannel.missing}
+      filing={dealFiling}
       pending={log.isPending}
-      busyLabel={t("log.saving")}
-    >
-      {t(onlyTasks ? "log.addTask" : "log.save")}
-    </Button>
+      logged={logged}
+    />
   );
   const completionControl = (
     <TaskCompletionChoice

@@ -4,6 +4,7 @@ import { Button, Textarea, TextInput } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { useFieldFaults } from "../../design-system/savepage";
+import { foldForMatch } from "../../format/collate";
 import { ordinalNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -27,6 +28,8 @@ type ManualQuestion = Readonly<{
   hint: MessageKey;
 }>;
 
+// The legal block in the order the register reads, each fact asked once. The
+// brand name comes last, because it is offered from the legal name.
 const MANUAL_QUESTIONS: readonly ManualQuestion[] = [
   {
     field: "legal_name",
@@ -35,22 +38,16 @@ const MANUAL_QUESTIONS: readonly ManualQuestion[] = [
     hint: "ob.manual.legal_nameHint",
   },
   {
-    field: "registered_address",
-    chapter: "ob.manualChapterLegal",
-    prompt: "ob.manual.registered_address",
-    hint: "ob.manual.registered_addressHint",
-  },
-  {
-    field: "register_vat",
-    chapter: "ob.manualChapterLegal",
-    prompt: "ob.manual.register_vat",
-    hint: "ob.manual.register_vatHint",
-  },
-  {
     field: "legal_form",
     chapter: "ob.manualChapterLegal",
     prompt: "ob.manual.legal_form",
     hint: "ob.manual.legal_formHint",
+  },
+  {
+    field: "registered_address",
+    chapter: "ob.manualChapterLegal",
+    prompt: "ob.manual.registered_address",
+    hint: "ob.manual.registered_addressHint",
   },
   {
     field: "register_court",
@@ -63,6 +60,12 @@ const MANUAL_QUESTIONS: readonly ManualQuestion[] = [
     chapter: "ob.manualChapterLegal",
     prompt: "ob.manual.register_number",
     hint: "ob.manual.register_numberHint",
+  },
+  {
+    field: "register_vat",
+    chapter: "ob.manualChapterLegal",
+    prompt: "ob.manual.register_vat",
+    hint: "ob.manual.register_vatHint",
   },
   {
     field: "display_name",
@@ -187,6 +190,17 @@ export function ManualCompanyInterview({
       onComplete();
       return;
     }
+    const next = MANUAL_QUESTIONS[questionIndex + 1];
+    if (
+      next?.field === "display_name" &&
+      values.display_name.trim() === "" &&
+      values.legal_name.trim() !== ""
+    ) {
+      setField(
+        "display_name",
+        brandFromLegalName(values.legal_name, values.legal_form),
+      );
+    }
     setQuestionIndex((current) => current + 1);
   };
   const back = () => {
@@ -267,4 +281,51 @@ export function ManualCompanyInterview({
       </small>
     </form>
   );
+}
+
+// Legal forms a legal name usually ends with.
+const LEGAL_FORM_SUFFIXES = [
+  "GmbH & Co. KG",
+  "UG (haftungsbeschränkt)",
+  "Co., Ltd.",
+  "Pty Ltd",
+  "GmbH",
+  "Ltd.",
+  "Ltd",
+  "Inc.",
+  "Inc",
+  "LLC",
+  "JSC",
+  "e.K.",
+  "OHG",
+  "KG",
+  "AG",
+  "SE",
+  "UG",
+  "S.A.",
+  "SAS",
+  "B.V.",
+  "plc",
+];
+
+/** The legal name without its legal form: the usual brand name, offered on the
+ *  brand question so the writer confirms it rather than types it twice. */
+export function brandFromLegalName(legalName: string, legalForm = ""): string {
+  const name = legalName.trim();
+  // Longest first, so "GmbH & Co. KG" is taken whole even when the writer gave
+  // the form as "KG".
+  const forms = [legalForm.trim(), ...LEGAL_FORM_SUFFIXES]
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+  for (const form of forms) {
+    const before = name.length - form.length;
+    if (before > 0 && foldForMatch(name.slice(before)) === foldForMatch(form)) {
+      const rest = name.slice(0, before).replace(/[\s,]+$/u, "");
+      // Only a whole word: "Vintage" does not end in the form "AG".
+      if (rest !== "" && rest.length < before) {
+        return rest;
+      }
+    }
+  }
+  return name;
 }
