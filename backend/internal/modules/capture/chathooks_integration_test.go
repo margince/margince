@@ -194,8 +194,8 @@ func TestAChatHookHoldClosesTheMessageAndLeavesItRecoverable(t *testing.T) {
 	}
 }
 
-// A message no seat imported has no ledger to hold it in, so the hold reports
-// that it did not take effect and the audience stays open.
+// A message no seat imported has no ledger to hold it in. The hold reports that
+// it did not take effect, and the audience stays open.
 func TestAChatHookHoldOnAMessageNoSeatImportedReportsNotHeld(t *testing.T) {
 	t.Parallel()
 	ctx, pool := meetingTenureEnv(t)
