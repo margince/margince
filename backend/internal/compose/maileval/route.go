@@ -60,11 +60,33 @@ func (e OwnerEvidence) fixedPartial(disputed bool) bool {
 		!e.Flags.has("reply", "sent", "document")
 }
 
+// routeOwnerStages asks the privacy question when wording alone protects the
+// mail. A disputed direction keeps the protection, because no vote can clear it.
 func routeOwnerStages(e OwnerEvidence, options routingOptions, dispatch func(stage, purpose OwnerStage) (OwnerVote, error)) (Ranking, error) {
+	if dispatch == nil || !options.selectiveReview || options.directionDisputed || e.Flags["confidential"] || !e.privacyCue() {
+		return e.routeStages(options, dispatch)
+	}
+	asked, private := false, false
+	ranking, err := e.routeStages(options, func(stage, purpose OwnerStage) (OwnerVote, error) {
+		vote, err := dispatch(stage, purpose)
+		asked, private = true, private || e.reportsPrivate(vote)
+		return vote, err
+	})
+	if err != nil || !asked || private {
+		return ranking, err
+	}
+	ranking.Protection, err = privacyDecision(func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ContextStage) })
+	if err != nil {
+		return Ranking{}, err
+	}
+	return ranking, nil
+}
+
+func (e OwnerEvidence) routeStages(options routingOptions, dispatch func(stage, purpose OwnerStage) (OwnerVote, error)) (Ranking, error) {
 	if !e.valid() || e.Decision != nil || e.Review != nil || e.Strong != nil || e.Context != nil {
 		return Ranking{}, errors.New("provide valid local mail evidence without model votes")
 	}
-	if !e.Readable || e.fixedPartial(options.directionDisputed) || e.broadcast() && e.Flags["privateListReply"] && e.Flags["authenticated"] && !options.directionDisputed {
+	if !e.Readable || e.fixedPartial(options.directionDisputed) {
 		return e.rank(), nil
 	}
 	if dispatch == nil {
@@ -82,6 +104,12 @@ func routeOwnerStages(e OwnerEvidence, options routingOptions, dispatch func(sta
 	e.Decision = &first
 	if !e.valid() {
 		return Ranking{}, errors.New("check the first mail decision")
+	}
+	if e.Flags[meetingNotesCue] {
+		if first.Work == labelAbstain || first.Protection == labelAbstain {
+			return e.fullReview(ReviewStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ReviewStage) })
+		}
+		return e.rank(), nil
 	}
 	if options.selectiveReview && (e.accessNotice() || e.Flags["deferredWork"]) && !e.LocalAssignment {
 		result, err := e.fullReview(ReviewStage, func(stage OwnerStage) (OwnerVote, error) { return dispatch(stage, ReviewStage) })

@@ -47,7 +47,7 @@ func ObserveOwnerMail(e activities.MailEvidence, signing bool) (OwnerEvidence, b
 		"legal": ownerLegal.MatchString(titles), "personnel": ownerPersonnel.MatchString(titles),
 		"financial": ownerFinancial.MatchString(titles), "confidential": capture.ExplicitlyConfidential(e.Subject), "sensitive": ownerSensitive.MatchString(titles),
 		"security": ownerSecurity.MatchString(current), "ack": ownerAcknowledgment.MatchString(strings.TrimSpace(e.Authored)),
-		marketingCue: d.List,
+		marketingCue: d.List, meetingNotesCue: e.MeetingNotes(),
 	}
 	for k, on := range flags {
 		if !on {

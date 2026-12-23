@@ -201,12 +201,17 @@ func importedReview(t *testing.T, from, subject, headers, body string) (*integra
 	return e, reader, ref.ID, at
 }
 
-func TestMeetingNotesAreLocalEvenWithoutAMachineStamp(t *testing.T) {
+func TestImportedMeetingNotesReachTheModelAndAssignNothing(t *testing.T) {
 	t.Parallel()
 	e, reader, id, at := importedReview(t, "gemini-notes@google.com", "Notes: “Release”", "", "Please approve the release.")
 	s := reviewSnapshot(reader, t, e, id)
-	if got := localMail(s, at); got.Stop != mailLocal || got.Assessment.Work != mailAutomation || s.Evidence.Authored == "" {
-		t.Fatalf("notes: %+v, origin %s", got, s.Evidence.Origin)
+	if got := localMail(s, at); got.Stop != mailDisabled || got.Assessment.Work != mailUnresolved || !s.Evidence.MeetingNotes() {
+		t.Fatalf("notes settled without a model: %+v, origin %s", got, s.Evidence.Origin)
+	}
+	provider := &ownerFixture{id: id}
+	got, err := runOwnerAssessment(reader, provider, s, id, at, func() error { return nil })
+	if err != nil || got.Assessment.Work != ownerWorkLabel || got.Assessment.Suggestions != (activities.MailSuggestions{}) || provider.calls != 1 {
+		t.Fatalf("notes: %+v calls=%d err=%v", got, provider.calls, err)
 	}
 }
 
