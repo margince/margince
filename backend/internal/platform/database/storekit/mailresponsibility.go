@@ -218,15 +218,11 @@ func DirectMailRecipientSQL(activity, addresses string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(clause, "a.", activity+"."), "ADDRESS_LIST", addresses)
 }
 
-// DirectMailActivitiesSQL builds a seat's waiting-mail candidates from recent
-// recipients, recent shared-mailbox mail it holds, and human-held requests. Null evidence uses an index probe so
-// backfill state never changes which mail a seat can read.
-func DirectMailActivitiesSQL(identities, seat, cutoff, heldIDs string) string {
+// RecentDirectMailSQL includes mail still awaiting the participant time backfill.
+func RecentDirectMailSQL(identities, seat, cutoff string) string {
 	match := strings.ReplaceAll(directRecipientMatch, "ADDRESS_LIST", MailSeatAddressesSQL(identities, seat))
 	live := `mail.direction = 'inbound' AND mail.archived_at IS NULL`
-	return `ARRAY(WITH held_mail AS MATERIALIZED (SELECT unnest(` + heldIDs + `) AS activity_id)
- SELECT activity_id FROM (
- SELECT recipient.activity_id FROM activity_participant recipient
+	return ` SELECT recipient.activity_id FROM activity_participant recipient
  JOIN activity mail ON mail.id = recipient.activity_id
  WHERE ` + match + ` AND ` + live + `
  AND recipient.domain_evidence_at >= -- domain evidence raw: waiting age superset bound
@@ -239,6 +235,18 @@ func DirectMailActivitiesSQL(identities, seat, cutoff, heldIDs string) string {
  AND recipient.domain_evidence_at IS NULL
  AND mail.occurred_at >= -- occurred_at raw: waiting age superset bound
  ` + cutoff + `
+`
+}
+
+// DirectMailActivitiesSQL builds a seat's waiting-mail candidates from recent
+// recipients, recent shared-mailbox mail it holds, and human-held requests. Null evidence uses an index probe so
+// backfill state never changes which mail a seat can read.
+func DirectMailActivitiesSQL(identities, seat, cutoff, heldIDs string) string {
+	match := strings.ReplaceAll(directRecipientMatch, "ADDRESS_LIST", MailSeatAddressesSQL(identities, seat))
+	live := `mail.direction = 'inbound' AND mail.archived_at IS NULL`
+	return `ARRAY(WITH held_mail AS MATERIALIZED (SELECT unnest(` + heldIDs + `) AS activity_id)
+ SELECT activity_id FROM (
+` + RecentDirectMailSQL(identities, seat, cutoff) + `
  UNION
  SELECT shared_mail.activity_id FROM capture_import shared_mail
  JOIN activity mail ON mail.id = shared_mail.activity_id
