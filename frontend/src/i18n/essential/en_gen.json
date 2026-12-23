@@ -3286,7 +3286,7 @@
   "backfill.pstError.folderUnknown": "A chosen folder is not in the file. Upload the file again.",
   "extUnits.openNamed": "Settings for {name}",
   "homeReview.unavailable": "No current priority review.",
-  "homeReview.steps": "Check promises due today, then customer replies. If both are clear, review your highest-ranked open lead.",
+  "homeReview.steps": "Check what’s due today, then reply to customers still waiting. If both are clear, review your highest-ranked open lead.",
   "homeReview.prepared": "AI review from {when}",
   "homeReview.previous": "AI review from {when}. Worklist tasks update separately.",
   "homeReview.pending": "No priority selected yet.",
