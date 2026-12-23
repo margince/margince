@@ -46,16 +46,16 @@ If a member says no or turns it off, the app leaves it off. This does not enable
 
 The worker has one slot at the start of the reader's local day. A start in working hours takes the first of up to 8 slots at least an hour apart. A failed job consumes its slot. If the facts change while the model works, the worker checks the answer against the new facts once. The worker checks the last 24 hours of attempts before it reads mail and deals. It checks again under lock in case a refresh took the slot.
 
-If the answer no longer fits and Home has no safe advice, the worker can retry after ten minutes. It has one extra slot per 24 hours for this case. If no slot is free, readable advice stays. If a check on hidden advice fails, that worker waits until the next hour. A change in access, a new review or a free slot ends the wait. Home reuses advice only while the evidence and access still match.
+If the answer no longer fits and Home has no safe advice, the worker can retry after ten minutes. It has one extra slot per 24 hours for this case. If no slot is free, readable advice stays. If a check on hidden advice fails, that worker waits until the next hour. A change in access, a new review or a free slot ends the wait. New work can make advice old without making it unsafe. Home keeps the original review time until the next successful review.
 
 The audit keeps the order of actions and why an action left the last review. It uses row numbers and leaves out names and message text. The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. If advice names a colleague the task does not name, Home uses the task title. A task without a safe title stays in the Worklist.
 
 The Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
 Account owners can reuse routine briefs that day if the same cited evidence is over a week old. A new task on a different deal leaves that brief in place. A task on the same thread brings the deal back into the review. New deal activity replaces old advice even without a summary. Home keeps the last review time.
 
-A reader can lose access to mail or a note. Home keeps advice only if its saved sources rule out that item and the records made from it. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It can show an old review with its own time once the
-worker checks the same facts and every record it read. If that fails, a reader or the worker can use the next available
-hour to replace missing advice. Both use the same [daily slots](../../backend/internal/compose/sellerday/slots.go).
+When the app archives or hides mail, Home checks the saved sources of each review at commit. The same check covers notes, changes to links and the loss of a participant. It follows records made from the message, such as a task. A review that rules out every affected source stays visible without a model call. The page still checks for new work.
+
+If the review used that message or its sources are unknown, Home hides the advice until the worker can verify it or replace it. A change to wider permissions can affect every review. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. A reader or the worker can use the next available [review slot](../../backend/internal/compose/sellerday/slots.go).
 
 An earlier decision to wait cannot hide new work. A check on a reply or promise you owe shows its advice beside that
 work and leaves the work on the row. A change to access, including a grant expiring, hides the saved advice. Your own
