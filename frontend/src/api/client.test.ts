@@ -277,7 +277,7 @@ describe("a failure that carried no body", () => {
       const { error, response } = await revoke();
 
       expect(response.status).toBe(status);
-      expect(error).toEqual({ type: "about:blank", status });
+      expect(error).toEqual({ type: "about:blank", status, noBody: true });
     },
   );
 
@@ -287,7 +287,7 @@ describe("a failure that carried no body", () => {
     const { error, response } = await revoke();
 
     expect(response.status).toBe(404);
-    expect(error).toEqual({ type: "about:blank" });
+    expect(error).toEqual({ type: "about:blank", noBody: true });
   });
 
   it("keeps the headers, and the reference among them", async () => {

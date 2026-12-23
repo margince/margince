@@ -116,7 +116,7 @@ export function readableField(value: unknown): string | null {
 export function saysWhy(problem: unknown): boolean {
   if (!isRecord(problem)) return false;
   const why =
-    problemCode(problem) ??
+    readableField(problemCode(problem)) ??
     readableField(problem.title) ??
     readableField(problem.detail);
   return why !== null;
@@ -131,15 +131,19 @@ export function statusWithoutBody(status: number): number | undefined {
   return status >= 500 ? status : undefined;
 }
 
-/** Whether a failed answer came with no body: `problemWithoutBody` built it. */
+/**
+ * Whether a failed answer came with no body. Read from the mark that
+ * `problemWithoutBody` leaves: a gateway's own JSON may have any other shape.
+ */
 export function hadNoBody(problem: unknown): boolean {
-  if (problem === null) return true;
-  return (
-    isRecord(problem) && problem.type === "about:blank" && !saysWhy(problem)
-  );
+  return !problem || (isRecord(problem) && problem.noBody === true);
 }
 
 /** The problem body for a failed answer that came with none. */
 export function problemWithoutBody(status: number): Record<string, unknown> {
-  return { type: "about:blank", status: statusWithoutBody(status) };
+  return {
+    type: "about:blank",
+    status: statusWithoutBody(status),
+    noBody: true,
+  };
 }
