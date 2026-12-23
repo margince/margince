@@ -393,7 +393,8 @@ test-cached: composition
 	$(GOWORK_COMPOSED) $(TREE_DIGESTS) $(GO) test $(TEST_EXEC_FLAGS) $(TEST_SHUFFLE_FLAGS) ./tools/...
 	# COMPOSITION_READY: this target composed already, and a second gen-composition
 	# would remove build/composition/ under the legs that read it beside this one.
-	# Only under CHECK_FULL: every pull request's unit leg runs the whole census.
+	# Only under CHECK_FULL: the unit leg of a pull request into main runs the
+	# whole census. One into develop runs none, so CHECK_FULL=1 is the check there.
 	$(if $(CI)$(TEST_EXEC),,$(if $(CHECK_FULL),$(MAKE) test-input-census-changed COMPOSITION_READY=1))
 
 # test-input-census-changed — the test-input census over every cached package
