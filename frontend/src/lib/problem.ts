@@ -18,6 +18,8 @@ import {
   problemDetails,
   problemFieldErrors,
   problemRequestId,
+  readableField,
+  saysWhy,
 } from "./problembody";
 import {
   archivedRecordCopy,
@@ -109,10 +111,6 @@ function fieldCopyKey(problem: unknown): MessageKey | undefined {
   return undefined;
 }
 
-function readableField(value: unknown): string | null {
-  return typeof value === "string" && value.trim() !== "" ? value : null;
-}
-
 export function problemMessage(
   problem: unknown,
   t?: (key: MessageKey) => string,
@@ -155,17 +153,6 @@ export function throwProblem(
   t?: (key: MessageKey) => string,
 ): never {
   throw new ProblemError(problem, t);
-}
-
-// Whether a body says why, in words or a code, as every problem of the server's
-// does. A proxy's own answer says neither.
-function saysWhy(problem: unknown): boolean {
-  if (!isRecord(problem)) return false;
-  const why =
-    problemCode(problem) ??
-    readableField(problem.title) ??
-    readableField(problem.detail);
-  return why !== null;
 }
 
 /** Whether the server itself answered this failure, and not a proxy before it. */

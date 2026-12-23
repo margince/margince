@@ -105,3 +105,19 @@ function stringParams(value: unknown): Readonly<Record<string, string>> | null {
   );
   return entries.length > 0 ? Object.fromEntries(entries) : null;
 }
+
+// A field with words in it, or null: one present but blank says nothing.
+export function readableField(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value : null;
+}
+
+// Whether a body says why, in words or a code, as every problem of the server's
+// does. A proxy's own answer says neither.
+export function saysWhy(problem: unknown): boolean {
+  if (!isRecord(problem)) return false;
+  const why =
+    problemCode(problem) ??
+    readableField(problem.title) ??
+    readableField(problem.detail);
+  return why !== null;
+}
