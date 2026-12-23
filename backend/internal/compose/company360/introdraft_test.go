@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -57,29 +58,60 @@ func TestTheFloorGreetsAColleagueByTheirFirstName(t *testing.T) {
 }
 
 // A colleague who chose a greeting name is greeted by it, on the template and
-// in what the model is told and checked against. "Dr. Sofia Meier" would
-// otherwise be greeted "Hi Dr.,".
+// in what the model is told and checked against.
 func TestTheAskGreetsAColleagueByTheirChosenGreetingName(t *testing.T) {
 	t.Parallel()
 	titled := warmIntro()
 	titled.Colleague = "Dr. Sofia Meier"
-	titled.ColleagueGreeting = "Sofia"
-	if _, body := IntroFloorFor(titled); !strings.HasPrefix(body, "Hi Sofia,") {
+	titled.ColleagueGreeting = "Fi"
+	if _, body := IntroFloorFor(titled); !strings.HasPrefix(body, "Hi Fi,") {
 		t.Fatalf("the template did not greet the chosen name:\n%s", body)
 	}
 	payload := IntroRequestFor(titled).Messages[0].Content
-	if !strings.Contains(payload, `"colleague_greeting":"Sofia"`) {
+	if !strings.Contains(payload, `"colleague_greeting":"Fi"`) {
 		t.Fatalf("the model is not told the greeting name:\n%s", payload)
 	}
 	if _, _, err := CheckIntroDraft(
-		`{"subject":"Intro to Philipp?","body":"Hi Sofia,\n\ncould you introduce me to Philipp Königs?"}`,
+		`{"subject":"Intro to Philipp?","body":"Hi Fi,\n\ncould you introduce me to Philipp Königs?"}`,
 		titled); err != nil {
 		t.Fatalf("a draft greeting the chosen name was refused: %v", err)
 	}
 	if _, _, err := CheckIntroDraft(
-		`{"subject":"Intro to Philipp?","body":"Hi Dr.,\n\ncould you introduce me to Philipp Königs?"}`,
+		`{"subject":"Intro to Philipp?","body":"Hi Sofia,\n\ncould you introduce me to Philipp Königs?"}`,
 		titled); err == nil {
-		t.Fatal("a draft greeting the display name's first word passed although a greeting name is set")
+		t.Fatal("a draft greeting the display name's given name passed although a greeting name is set")
+	}
+}
+
+func TestTheAskGreetsATitledColleagueByNameNotByTitle(t *testing.T) {
+	t.Parallel()
+	titled := warmIntro()
+	titled.Colleague = "Dr. Sofia Meier"
+	if _, body := IntroFloorFor(titled); !strings.HasPrefix(body, "Hi Sofia,") {
+		t.Errorf("the template did not greet the name after the title:\n%s", body)
+	}
+	if payload := IntroRequestFor(titled).Messages[0].Content; !strings.Contains(payload, `"colleague_greeting":"Sofia"`) {
+		t.Errorf("the model is not told the name after the title:\n%s", payload)
+	}
+}
+
+// A display name that is only a title or an address leaves nobody to name.
+func TestBothAsksGreetWithoutANameWhenNoneIsLeft(t *testing.T) {
+	t.Parallel()
+	for lang, want := range map[textlang.Lang]string{
+		textlang.English:    "Hi,",
+		textlang.German:     "Hallo,",
+		textlang.Vietnamese: "Chào bạn,",
+	} {
+		for _, colleague := range []string{"Dr.", "Prof. Dr.", "sofia@example.test", ""} {
+			contactAsk := introFloor(introFacts{colleague: colleague, contact: "Philipp Königs", lang: lang}).body
+			accountAsk := accountIntroFloor(accountIntroFacts{colleague: colleague, account: "Acme GmbH", lang: lang}).body
+			for ask, body := range map[string]string{"contact": contactAsk, "account": accountAsk} {
+				if greeting, _, _ := strings.Cut(body, "\n"); greeting != want {
+					t.Errorf("%s: the %s ask to %q opens %q, want %q", lang, ask, colleague, greeting, want)
+				}
+			}
+		}
 	}
 }
 
@@ -302,8 +334,10 @@ func TestTheIntroPromptAsksForTheNamesTheCheckerRequires(t *testing.T) {
 func TestTheIntroTemplateSurvivesItsOwnParse(t *testing.T) {
 	t.Parallel()
 	for name, fixture := range map[string]IntroFixture{
-		"a warm route":     warmIntro(),
-		"nothing recorded": {Colleague: "Sofia Meier", Contact: "Philipp Königs"},
+		"a warm route":       warmIntro(),
+		"nothing recorded":   {Colleague: "Sofia Meier", Contact: "Philipp Königs"},
+		"a titled colleague": {Colleague: "Dr. Sofia Meier", Contact: "Philipp Königs"},
+		"no name to greet":   {Colleague: "Dr.", Contact: "Philipp Königs"},
 	} {
 		subject, body := IntroFloorFor(fixture)
 		raw, err := json.Marshal(map[string]string{"subject": subject, "body": body})

@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package draftfloor
+
+import "testing"
+
+// first differs from given for a Vietnamese name, whose given name comes last.
+// It is empty for one word after a title, which a customer reads as a surname.
+func TestAGreetingSkipsTheTitlesBeforeAName(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ display, given, first string }{
+		{"Dr. Sofia Meier", "Sofia", "Sofia"},
+		{"Prof. Dr. Jan Weber", "Jan", "Jan"},
+		{"TS. Nguyễn Thu Hà", "Hà", "Nguyễn"},
+		{"PGS.TS. Nguyễn Văn An", "An", "Nguyễn"},
+		{"GS.TS Trần Văn Minh", "Minh", "Trần"},
+		{"Dr Sofia Meier", "Sofia", "Sofia"},
+		{"Dr. Weiss", "Weiss", ""},
+		{"Priya", "Priya", "Priya"},
+		{"DR. Sofia Meier", "Sofia", "Sofia"},
+		{"Dr.\nSofia Meier", "Sofia", "Sofia"},
+		{"Dipl.-Ing. Max Bauer", "Max", "Max"},
+		{"Dr.-Ing. Max Bauer", "Max", "Max"},
+		{"Dr. med. Anna Schmidt", "Anna", "Anna"},
+		{"Dr. rer. nat. Jan Weber", "Jan", "Jan"},
+		{"Prof. Dr. h.c. Eva Lang", "Eva", "Eva"},
+		{"Mag. Eva Huber", "Eva", "Eva"},
+		{"Mag Olsen", "Mag", "Mag"},
+		{"Ing Verhoeven", "Ing", "Ing"},
+		{"Dr. C. Weber", "C.", "C."},
+		{"J. Robert Hale", "J.", "J."},
+		{"Med. Anna Schmidt", "Med.", "Med."},
+		{"med. Anna Schmidt", "med.", "med."},
+		{"Dr\u202e. Anna Weiss", "Anna", "Anna"},
+		{"Sofia Dr. Meier", "Sofia", "Sofia"},
+		{"Dr.", "", ""},
+		{"Prof. Dr.", "", ""},
+		{"Dr. med.", "", ""},
+		{"", "", ""},
+	} {
+		if got := GivenName(tc.display); got != tc.given {
+			t.Errorf("GivenName(%q) = %q, want %q", tc.display, got, tc.given)
+		}
+		if got := FirstName(tc.display); got != tc.first {
+			t.Errorf("FirstName(%q) = %q, want %q", tc.display, got, tc.first)
+		}
+	}
+	if got := GivenName("Dr. an@example.test"); got != "" {
+		t.Errorf("a title beside an address greeted %q, want no name", got)
+	}
+}
+
+func TestANameIsSplitAfterItsTitles(t *testing.T) {
+	t.Parallel()
+	for full, want := range map[string][3]string{
+		"Dr. Anne Weiss":            {"Dr.", "Anne", "Weiss"},
+		"Prof. Dr. Anne von der Au": {"Prof. Dr.", "Anne", "von der Au"},
+		"Dr. Weiss":                 {"Dr.", "", "Weiss"},
+		"Anne Weiss":                {"", "Anne", "Weiss"},
+		"Dr\u202e. Anna Weiss":      {"Dr.", "Anna", "Weiss"},
+		"  Anne \n Weiss-Konrad ":   {"", "Anne", "Weiss-Konrad"},
+		"Priya":                     {"", "Priya", ""},
+		"Dr.":                       {"Dr.", "", ""},
+		"":                          {"", "", ""},
+	} {
+		if titles, first, last := SplitName(full); [3]string{titles, first, last} != want {
+			t.Errorf("%q split into %q, want %q", full, [3]string{titles, first, last}, want)
+		}
+	}
+}
