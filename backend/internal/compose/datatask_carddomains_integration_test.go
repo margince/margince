@@ -41,7 +41,7 @@ func TestCardDomainMatchesTheEmployerWithoutChangingTheEmailKind(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	company := importDomainCard(t, e, "Cobalt Vale", "EMAIL;TYPE=INTERNET:r@cobaltvale.test")
-	if e.WsCount(t, `SELECT count(*) FROM company_domain WHERE company_id=$1 AND is_primary AND domain='cobaltvale.test'`, company) != 1 {
+	if e.WsCount(t, `SELECT count(*) FROM company_domain WHERE company_id=$1 AND is_primary AND domain='cobaltvale.test' AND source='vcard_import'`, company) != 1 {
 		t.Fatal("no primary domain for site research")
 	}
 	if e.WsCount(t, `SELECT count(*) FROM contact_email WHERE email='r@cobaltvale.test' AND email_type='other'`) != 1 {
@@ -81,7 +81,7 @@ func TestCardDomainRepairPagesAndReplays(t *testing.T) {
 		t.Fatalf("estimate %d, %t: %v", count, more, err)
 	}
 	runMachineAddressTask(ctx, t, e, task)
-	if e.WsCount(t, `SELECT count(*) FROM company_domain WHERE company_id=$1 AND is_primary AND domain='quartzpark.test'`, id) != 1 {
+	if e.WsCount(t, `SELECT count(*) FROM company_domain WHERE company_id=$1 AND is_primary AND domain='quartzpark.test' AND source='vcard_import'`, id) != 1 {
 		t.Fatal("missing repaired domain")
 	}
 	if e.WsCount(t, `SELECT count(*) FROM company_domain WHERE company_id=$1 AND archived_at IS NULL`, removed) != 0 {
@@ -140,5 +140,21 @@ func TestCardDomainRespectsBlockedDomainsAndExistingOwners(t *testing.T) {
 	linked := importDomainCard(t, e, "River Bend", "EMAIL;TYPE=INTERNET:r@riverbend.test")
 	if linked != ids.UUID(owner.Id) {
 		t.Fatal("created a duplicate instead of linking the domain owner")
+	}
+}
+
+func TestCardDomainCannotDisplaceANamedEmployer(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	named, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{DisplayName: "Orchid Lane", Source: "manual"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{DisplayName: "OL Holdings", Source: "manual", Domains: []contacts.CompanyDomainInput{{Domain: "orchidlane.test", IsPrimary: true}}}); err != nil {
+		t.Fatal(err)
+	}
+	linked := importDomainCard(t, e, "Orchid Lane", "EMAIL;TYPE=INTERNET:r@orchidlane.test")
+	if linked != ids.UUID(named.Id) || e.WsCount(t, `SELECT count(*) FROM company_domain WHERE company_id=$1`, linked) != 0 {
+		t.Fatal("domain displaced the named employer or changed its domains")
 	}
 }

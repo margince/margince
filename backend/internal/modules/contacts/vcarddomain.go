@@ -19,19 +19,34 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+// Older imports may predate the folded domain column. Read the addresses themselves.
+func cardEmployerAddress(ctx context.Context, tx pgx.Tx, contact ids.ContactID) (string, error) {
+	rows, err := tx.Query(ctx, `SELECT email FROM contact_email
+ WHERE contact_id=@contact AND archived_at IS NULL AND source=@card AND email_type IN (@other,@work)
+ LIMIT @cap`, pgx.NamedArgs{"contact": contact, "card": vcardSource, "other": channelKindOther, "work": emailTypeWork, "cap": maxContactEmails + 1})
+	if err != nil {
+		return "", err
+	}
+	emails, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil || len(emails) == 0 || len(emails) > maxContactEmails {
+		return "", err
+	}
+	host := owndomain.OfAddress(emails[0])
+	for _, email := range emails[1:] {
+		if owndomain.OfAddress(email) != host {
+			return "", nil
+		}
+	}
+	return emails[0], nil
+}
+
 // An unclassified address can identify the named employer without becoming a work address.
 func (s *Store) cardEmployerDomains(ctx context.Context, tx pgx.Tx, contact ids.ContactID, name string, existing *ids.CompanyID) ([]CompanyDomainInput, error) {
-	rows, err := tx.Query(ctx, `SELECT DISTINCT email_domain_folded FROM contact_email
- WHERE contact_id=@contact AND archived_at IS NULL AND source=@card AND email_type IN (@other,@work)
- LIMIT 2`, pgx.NamedArgs{"contact": contact, "card": vcardSource, "other": channelKindOther, "work": emailTypeWork})
-	if err != nil {
+	email, err := cardEmployerAddress(ctx, tx, contact)
+	if err != nil || email == "" {
 		return nil, err
 	}
-	hosts, err := pgx.CollectRows(rows, pgx.RowTo[*string])
-	if err != nil || len(hosts) != 1 || hosts[0] == nil {
-		return nil, err
-	}
-	host := *hosts[0]
+	host := owndomain.OfAddress(email)
 	domain, ok := freemail.Hostname(host)
 	if !ok || domain != host {
 		return nil, nil
@@ -46,14 +61,26 @@ func (s *Store) cardEmployerDomains(ctx context.Context, tx pgx.Tx, contact ids.
 	if err := storekit.LockConsumerDomain(ctx, tx, domain); err != nil {
 		return nil, err
 	}
+	if err := lockDomainAdmissionTx(ctx, tx, domain); err != nil {
+		return nil, err
+	}
 	own, err := owndomain.Read(ctx, tx, auth.TrustedOwnDomainsSQL)
 	if err != nil || own.CoversDomain(domain) {
 		return nil, err
 	}
-	facts, err := s.employerHostFactsTx(ctx, tx, domain)
-	// A new contact may join a visible domain owner. A repair cannot move an existing employment.
-	if err != nil || len(facts.Owners) > 1 || (existing != nil && len(facts.Owners) > 0) {
+	facts, err := s.employerDomainFactsTx(ctx, tx, email)
+	if err != nil || len(facts.Owners) > 1 {
 		return nil, err
+	}
+	if len(facts.Owners) == 1 {
+		// A weak domain hint must not displace a named employer or transfer a claim.
+		if existing != nil {
+			return nil, nil
+		}
+		named, err := exactEmployerName(ctx, tx, name)
+		if err != nil || (named != nil && named.UUID != facts.Owners[0].CompanyID) {
+			return nil, err
+		}
 	}
 	return employerDomainsVisible(ctx, tx, facts)
 }
@@ -132,6 +159,6 @@ func (s *Store) repairCardDomain(ctx context.Context, tx pgx.Tx, id ids.CompanyI
 	if err != nil || len(domains) == 0 {
 		return false, err
 	}
-	_, err = s.UpdateCompanyTx(ctx, tx, id, UpdateCompanyInput{Domains: &domains}, CustomColumns{})
+	_, err = s.UpdateCompanyTx(ctx, tx, id, UpdateCompanyInput{Domains: &domains, domainSource: vcardSource}, CustomColumns{})
 	return err == nil, err
 }
