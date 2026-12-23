@@ -738,3 +738,19 @@ func TestHomeRecoversTheOriginalWordsBesideNewWork(t *testing.T) {
 		t.Fatalf("dated advice HTTP %d, review %+v", status, day.Review)
 	}
 }
+
+func TestAnArchivedMessageCanStillSupportADatedDealPriority(t *testing.T) {
+	t.Parallel()
+	re, now, _, used, deal := reviewedMail(t)
+	write := reviewWriter(t, re)
+	write("UPDATE activity SET archived_at=now() WHERE id=@id", pgx.NamedArgs{"id": used})
+	var day crmcontracts.HomeDeals
+	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &day); status != http.StatusOK || day.Review == nil || day.Review.AsOf == nil || !day.Review.AsOf.Equal(now) || day.Review.First == nil || *day.Review.First != "deal:"+deal {
+		t.Fatalf("missing dated deal priority HTTP %d, review %+v", status, day.Review)
+	}
+	write("UPDATE activity SET hidden_at=now() WHERE id=@id", pgx.NamedArgs{"id": used})
+	var hidden crmcontracts.HomeDeals
+	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &hidden); status != http.StatusOK || hidden.Review == nil || hidden.Review.First != nil || len(hidden.Review.Decisions) != 0 || len(re.brain.Calls()) != 1 {
+		t.Fatalf("inaccessible source still supports advice HTTP %d, review %+v", status, hidden.Review)
+	}
+}

@@ -271,7 +271,9 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, day review
 		candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
 	}
 	err = s.restore(ctx, stamp, day, ref, candidate, fresh)
-	return err == nil && (fresh || candidate.Access != stamp.access && !day.onShift), err
+	// A normal shift slot can cover new work. A recovery slot is unnecessary once advice is back.
+	recovered := candidate.Access != stamp.access && !day.onShift
+	return err == nil && (fresh || recovered), err
 }
 
 func (stamp reviewStamp) matches(candidate publication) bool {
@@ -292,8 +294,14 @@ func (s Scheduler) canRestore(ctx context.Context, stamp reviewStamp, candidate 
 	if input.CanDisplay(local, s.ReadCheck(ctx, local, input)) {
 		return true, nil
 	}
-	if !candidate.At.After(local) && candidate.SourcesKnown() && !candidate.UsedTools && len(candidate.Reads) == 0 && !candidate.Inherited && candidate.ActivitySources != nil && candidate.Continuity.covers(input, stamp.passport) {
-		return true, nil
+	if !candidate.At.After(local) && selfContained(candidate.Result) && candidate.Continuity.covers(input, stamp.passport) {
+		var visible bool
+		err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+			var err error
+			visible, err = candidate.Continuity.allVisible(ctx, tx, stamp.reader)
+			return err
+		})
+		return visible, err
 	}
 	// Another worker can finish verification while this one reopens a record.
 	return false, input.Check(ctx)

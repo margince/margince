@@ -212,6 +212,14 @@ func untrackedProfile(reads []ReadProof) bool {
 	return false
 }
 
+// DatedCheck preserves a priority without repeating text drawn from other records.
+func (d Decision) DatedCheck(reason string) (Decision, bool) {
+	if !d.priority() {
+		return Decision{}, false
+	}
+	return Decision{ID: d.ID, Action: checkFirst, Why: reason}, true
+}
+
 func (d Decision) priority() bool { return d.Action == actNow || d.Action == checkFirst }
 
 func (d Decision) hasAdvice() bool { return d.Action != skipAction && d.Action != unknownAction }

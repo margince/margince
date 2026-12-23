@@ -8,6 +8,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -17,7 +18,17 @@ func TestDatedWordsRequireEveryOriginalFactAndSubject(t *testing.T) {
 	fact := homereview.Fact{ID: "deal:one", Summary: "First offer", Entries: []homereview.Entry{{Record: "mail", Text: "Please reply"}}}
 	in := homereview.Input{Facts: []homereview.Fact{fact}, Subjects: model.AboutContacts(contact), Policy: "assess", Language: "en"}
 	result := homereview.Result{ActivitySources: map[string]bool{"mail": true}}
+	in.Dependencies = map[string][]string{fact.ID: {"company:b", "contact:a"}}
 	proof := displayProof(in, passport, result)
+	in.Dependencies[fact.ID] = []string{"contact:a", "company:b", "contact:a"}
+	if !proof.covers(in, passport) {
+		t.Fatal("dependency order changed the proof")
+	}
+	in.Dependencies[fact.ID] = []string{"contact:a"}
+	if proof.covers(in, passport) {
+		t.Fatal("missing company passed verification")
+	}
+	in.Dependencies[fact.ID] = []string{"contact:a", "company:b"}
 	in.Facts = append(in.Facts, homereview.Fact{ID: "deal:two", Summary: "New request"})
 	in.Subjects.Contacts = append(in.Subjects.Contacts, ids.NewV7())
 	if !proof.covers(in, passport) {
@@ -66,16 +77,25 @@ func TestDatedPriorityCannotCarryWordsOrAuthorityAcrossRecords(t *testing.T) {
 	}}
 	hidden := homereview.Decision{ID: "deal:one", Action: "act"}
 	kept := homereview.Decision{ID: "activity:three", Action: "act", Why: "Other buyer", NextStep: "Call", SuggestDeal: true}
-	saved := publication{Result: homereview.Result{First: hidden.ID, Decisions: []homereview.Decision{hidden, {ID: "lead:two", Action: "check"}, kept}, WorkVersions: map[string]string{kept.ID: "same"}, WinProbability: map[string]int{hidden.ID: 70}}}
+	var saved publication
+	saved.First = hidden.ID
+	saved.Decisions = []homereview.Decision{hidden, {ID: "lead:two", Action: "check"}, kept}
+	saved.WorkVersions = map[string]string{kept.ID: "same"}
+	saved.WinProbability = map[string]int{hidden.ID: 70}
 	proof := displayProof(in, ids.NewV7(), saved.Result)
-	visible := map[string]bool{"deal:one": true, "lead:two": true, "activity:three": true, "activity:mine": true}
+	visible := map[string]bool{"deal:one": true, "lead:two": true, "activity:three": true, "history:mine": true}
 	out := saved.priorities(proof.admitted(visible), "Check latest activity")
 	want := homereview.Decision{ID: kept.ID, Action: "check", Why: "Check latest activity"}
 	if len(out.Decisions) != 1 || out.Decisions[0] != want || out.First != kept.ID || out.WorkVersions[kept.ID] != "same" || out.WinProbability != nil || !out.Partial {
 		t.Fatalf("unsafe projection %+v", out)
 	}
-	delete(visible, "activity:mine")
+	delete(visible, "history:mine")
 	if len(saved.priorities(proof.admitted(visible), "Check").Decisions) != 0 {
 		t.Fatal("a missing task source kept its rank")
 	}
+}
+
+func TestDatedPriorityInEachLanguage(t *testing.T) {
+	t.Parallel()
+	langcopytest.Census(t, datedWords)
 }
