@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -20,15 +21,21 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
 )
 
-// claimed takes back the offer a website post made to its team once somebody
-// owns the record, or nobody can claim it any more. It reads the owner the
-// record has now, so a late or repeated event cannot bring the offer back.
-type claimed struct{ db *database.DB }
+// claimed tells everybody who heard of a website post who has the record now, and
+// a colleague that it was given to them. An event only says that something
+// changed. The owner and who gave them the record are read as they are now. So
+// late, repeated and reordered events all end in the same lines.
+type claimed struct {
+	db       *database.DB
+	announce *Announcer
+}
 
-// ClaimedWorkflow is the handler that ends a team's offer.
+// ClaimedWorkflow is the handler that follows a website lead's owner.
 //
 //nolint:ireturn // Workflow registration accepts handlers.
-func ClaimedWorkflow(db *database.DB) workflow.Handler { return claimed{db: db} }
+func ClaimedWorkflow(db *database.DB, announce *Announcer) workflow.Handler {
+	return claimed{db: db, announce: announce}
+}
 
 func (claimed) Spec() workflow.Spec {
 	return workflow.Spec{
@@ -38,7 +45,7 @@ func (claimed) Spec() workflow.Spec {
 			AdditionalEventTypes: []string{"lead.disqualified", "lead.promoted", "lead.merged", "contact.updated", "contact.archived", "contact.merged"},
 		},
 		Tier: mcp.TierAutoExecute,
-		// A second pass matches only offers still standing, and the first left none.
+		// A second pass finds every line already worded for the owner it reads.
 		RedrivableWithoutDuplicating: true,
 		ReplaysAfterFailedApply:      true,
 	}
@@ -64,24 +71,38 @@ func (w claimed) Apply(ctx context.Context, ev workflow.Event, eff workflow.Effe
 	if err != nil {
 		return workflow.RunResult{}, err
 	}
-	owner, err := recordOwner(ctx, w.db, to)
-	gone := recordGone(err)
-	if err != nil && !gone {
-		return workflow.RunResult{}, fmt.Errorf("website lead claimed: reading the owner: %w", err)
-	}
 	var changed int64
-	err = w.db.Tx(ctx, func(tx pgx.Tx) error {
-		store := notices.NewStore(w.db)
-		if to != from {
-			if changed, err = store.MoveWebsiteLeadClaims(ctx, tx, from, to); err != nil {
+	err = database.WithWriteTx(ctx, w.db.Pool(), func(bound context.Context) error {
+		var gone bool
+		var owner *ids.UUID
+		if err := w.db.Tx(bound, func(tx pgx.Tx) (err error) {
+			// One event at a time, so the last to run words the lines for the
+			// owner as they stand then.
+			if err := storekit.LockWriteIdentity(bound, tx, notices.KindWebsiteLead, to.ID.String()); err != nil {
 				return err
 			}
+			if owner, err = recordOwner(bound, w.db, to); recordGone(err) {
+				gone = true
+			} else if err != nil {
+				return fmt.Errorf("website lead claimed: reading the owner: %w", err)
+			}
+			store := notices.NewStore(w.db)
+			if to != from {
+				if changed, err = store.MoveWebsiteLeadLines(bound, tx, from, to); err != nil {
+					return err
+				}
+			}
+			if !gone {
+				return nil
+			}
+			taken, err := store.RetractWebsiteLeadLines(bound, tx, to, ids.Nil, nil)
+			changed += taken
+			return err
+		}); err != nil || gone {
+			return err
 		}
-		if owner == nil && !gone {
-			return nil
-		}
-		taken, err := store.RetractWebsiteLeadClaims(ctx, tx, to, owner)
-		changed += taken
+		told, err := w.announce.FollowOwner(bound, to, owner)
+		changed += told
 		return err
 	})
 	if err != nil || changed == 0 {
@@ -96,7 +117,7 @@ func (claimed) IdempotencyKey(ev workflow.Event) string {
 
 // offeredRecord is the record an offer names, and the one that holds the
 // visitor's post now. They differ only after a merge, whose survivor the team
-// can still claim.
+// can still take.
 func offeredRecord(ev workflow.Event) (from, to notices.Target, err error) {
 	from = notices.Target{Type: leadType, ID: ev.Entity.ID}
 	if ev.Entity.Type == datasource.EntityContact {

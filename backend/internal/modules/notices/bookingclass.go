@@ -46,6 +46,7 @@ func BookingKey(kind string, meeting ids.UUID, version int64) string {
 // the reader may open can replace the guest as a destination.
 func (n *Notice) resolveTarget(key string) {
 	n.Target = resolvedNoticeTarget(n.Target, n.Kind, n.SystemText)
+	n.websitePost, _, _ = postOfWebsiteLeadKey(n.Kind, key)
 	if !IsBooking(n.Kind) {
 		return
 	}

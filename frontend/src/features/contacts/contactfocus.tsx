@@ -3,6 +3,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { components } from "../../api/schema";
+import { useAssignOnPage } from "../../components/assigncolleague";
 import { ClaimRefused, claimStep } from "../../components/claimstep";
 import {
   useJustInStep,
@@ -126,7 +127,7 @@ export function ContactFocusCard({
   );
   return (
     <>
-      {claim.refused}
+      {claim.beside}
       {card}
     </>
   );
@@ -146,14 +147,18 @@ function useContactClaim(contact: Contact360["contact"], readOnly: boolean) {
     onError: () =>
       queryClient.invalidateQueries({ queryKey: ["contact360", contact.id] }),
   });
+  const assign = useAssignOnPage("contact", contact);
   const claimable =
     readOnly && mayWrite && !contact.archived_at && !contact.owner_id;
   return {
     step: claimable
-      ? claimStep("contact", contact.version, claim, t)
+      ? claimStep("contact", contact.version, claim, assign.ask, t)
       : undefined,
-    refused: (
-      <ClaimRefused kind="contact" ownerId={contact.owner_id} claim={claim} />
+    beside: (
+      <>
+        <ClaimRefused kind="contact" ownerId={contact.owner_id} claim={claim} />
+        {assign.list}
+      </>
     ),
   };
 }
