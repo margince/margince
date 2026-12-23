@@ -157,8 +157,8 @@ const (
 	// Raised by 1 for the narrowed classification review cases.
 	// Raised by 1 for the upgrade that copies the Default decision model to Premium.
 	// Raised by 2 for the reply re-classification of reviewed mail. Raised by 1 for the mail route case tests. Raised by 1 for the check that the deal topic answer schema stored for overrides matches the one sent.
-	// Raised by 4 for the attention label re-run, the reader filter and estimate case, and the reviewed deal re-run cases.
-	composeRootTestFiles = 1_964
+	// Raised by 2 for the reader filter and estimate case of the classification review and the reviewed deal re-run cases.
+	composeRootTestFiles = 1_965
 	// Earlier raises below give production and test lines for private compose code.
 	// Shared figure floor (+107) and attention zone lookup import (+1).
 	// Two capture certification paths (+249, +62), health footer (+58 tests).
@@ -557,8 +557,8 @@ const (
 	// Raised by 123 for the narrowed classification review cases. Raised by 13 for the signature phone link test.
 	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher. It also carries the Default to Premium model upgrade.
 	// Raised by 357 for the reply re-classification of reviewed mail. Raised by 94 for the mail route tests. Raised by 53 for the checks on the stored deal topic answer schema and on the digest following an override. Raised by 31 for repair visibility, queue and citation tests. Raised by 14 for the route test of a failed decision call. Raised by 13 to verify a review request survives a second question.
-	// Raised by the attention label re-run, the estimate cases and by 147 for the reviewed deal re-run cases.
-	composeRootTestLines = 375_814
+	// Raised by the estimate cases and by 331 for the reviewed deal re-run cases, with and without a database.
+	composeRootTestLines = 375_998
 )
 
 // A read under these floors stopped early or read the wrong place, and would
