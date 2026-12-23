@@ -5,10 +5,13 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"testing"
+	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -99,5 +102,16 @@ func TestLabelReviewUsesItsOwnWireFields(t *testing.T) {
 	}
 	if !reviewsClassification(repairSourceLabel) || reviewsClassification(repairSourceTask) {
 		t.Fatal("only the classification sources are narrowed")
+	}
+}
+
+func TestLabelRepairRefusesBeforeTouchingTheDatabase(t *testing.T) {
+	ctx := context.Background()
+	if _, err := previewHomeRepairLabels(ctx, nil, nil, ids.Nil, activities.OwedReviewScope{}, 0, time.Time{}, time.Now); !errors.Is(err, apperrors.ErrInvalidArgument) {
+		t.Fatalf("a page of no size is refused, got %v", err)
+	}
+	expected := homeRepairClassifyRef(repairSourceLabel, labelCandidate().Message, "snap", "other", classifyEvidence{Pristine: true, Complete: true}, "meeting")
+	if err := validateHomeRepairLabelTx(ctx, nil, expected); err == nil {
+		t.Fatal("a caller without the update grant must be refused")
 	}
 }

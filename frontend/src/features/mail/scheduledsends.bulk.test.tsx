@@ -21,7 +21,7 @@ import {
   mountQueue,
   readerZone,
   type Send,
-  WAITING,
+  waiting,
 } from "../../testing/scheduledsends.testkit";
 
 // Only the clock's date is faked: the fixtures sit on 1 September, and the
@@ -36,17 +36,6 @@ afterEach(() => {
   vi.useRealTimers();
   focusManager.setFocused(undefined);
 });
-
-function waiting(index: number, overrides: Partial<Send> = {}): Send {
-  return {
-    ...WAITING,
-    id: `019f7e65-fbf7-7114-b114-40af4af64${String(index).padStart(3, "0")}`,
-    subject: `Quote ${index}`,
-    scheduled_at: new Date(Date.UTC(2026, 8, 1, 7, index)).toISOString(),
-    version: 10 + index,
-    ...overrides,
-  };
-}
 
 const TEN = Array.from({ length: 10 }, (_, index) => waiting(index));
 
@@ -253,9 +242,13 @@ it("reports a move still running when an Undo of an earlier move lands", async (
 
   await user.click(undo);
   await screen.findByText("2 messages moved back");
-  expect(
-    screen.getByRole("button", { name: "Reschedule 2 messages" }),
-  ).toBeDisabled();
+  const bulk = screen.getByRole("button", { name: "Reschedule 2 messages" });
+  expect(bulk).toHaveAttribute("aria-busy", "true");
+  expect(bulk).not.toHaveAttribute("disabled");
+  for (const row of screen.getAllByRole("button", { name: /^Reschedule: / })) {
+    expect(row).toHaveAttribute("aria-disabled", "true");
+    expect(row).not.toHaveAttribute("aria-busy");
+  }
   act(() => {
     for (const release of held) release();
   });
@@ -396,12 +389,46 @@ it("hands Escape's focus to the trigger once a key-opened picker has saved", asy
     ).getByRole("button", { name: new RegExp(en["compose.scheduleTomorrow"]) }),
   );
   const trigger = screen.getByRole("button", { name: "Reschedule: Quote 1" });
-  await waitFor(() => expect(trigger).toBeEnabled());
+  await screen.findByText(/^Message moved to /);
+  await waitFor(() => expect(trigger).not.toHaveAttribute("aria-disabled"));
 
   await user.click(trigger);
   await screen.findByRole("dialog", { name: "Reschedule: Quote 1" });
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).toBeNull();
+  expect(trigger).toHaveFocus();
+});
+
+it("opens no picker with Enter while another message moves, and forgets the try", async () => {
+  const user = userEvent.setup();
+  let answer: () => void = () => {};
+  mountQueue([waiting(1), waiting(2)], undefined, [], {
+    [`PATCH /scheduled-sends/${waiting(1).id}`]: () =>
+      new Promise<Response>((resolve) => {
+        answer = () => resolve(Response.json({ ...waiting(1), version: 12 }));
+      }),
+  });
+  await user.click(
+    await screen.findByRole("button", { name: "Reschedule: Quote 1" }),
+  );
+  await user.click(
+    screen.getByRole("button", {
+      name: new RegExp(en["compose.scheduleTomorrow"]),
+    }),
+  );
+  const trigger = screen.getByRole("button", { name: "Reschedule: Quote 2" });
+  await waitFor(() => expect(trigger).toHaveAttribute("aria-disabled", "true"));
+  act(() => rowOf("Quote 2").focus());
+  await user.keyboard("{Enter}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(rowOf("Quote 2")).toHaveFocus();
+
+  act(answer);
+  await waitFor(() => expect(trigger).not.toHaveAttribute("aria-disabled"));
+  await user.click(trigger);
+  await screen.findByRole("dialog", { name: "Reschedule: Quote 2" });
+  await user.keyboard("{Escape}");
+  // A remembered try would send Escape's focus to the row.
   expect(trigger).toHaveFocus();
 });
 

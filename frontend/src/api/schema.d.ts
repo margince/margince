@@ -28168,6 +28168,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/ai-task-instructions/{task}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the instructions are for. Only `mail_assessment` takes them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Your own decision instructions for a task.
+         * @description Always the CALLER's own, never anybody else's: no id names another member, and no
+         *     seat, admin included, reads a colleague's instructions through this API.
+         *
+         *     A member who has saved none gets empty text and no kinds, which is not an error.
+         *     `configuration` names what the task runs under for this member now. It is `core`
+         *     when nothing is added, and otherwise changes with every change of text or kinds.
+         */
+        get: operations["getMyAiTaskInstruction"];
+        /**
+         * Write or clear your own decision instructions for a task.
+         * @description Applies to the caller's own mailbox only. It never changes how a colleague's copy of
+         *     the same mail is judged and never widens what anyone may read. The core rules, the
+         *     answer format and the safety rules stay fixed: the text is read as data about this
+         *     reader's preferences.
+         *
+         *     Empty text and no kinds clear the instructions. Each change is recorded with who
+         *     and when. A save that changes nothing writes nothing.
+         */
+        put: operations["saveMyAiTaskInstruction"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/notification-preferences": {
         parameters: {
             query?: never;
@@ -45071,6 +45109,33 @@ export interface components {
         SaveRetainedEmailSignatureRequest: components["schemas"]["SaveEmailSignatureRequest"] & {
             /** Format: int64 */
             expected_version: number;
+        };
+        SaveMyAiTaskInstructionRequest: {
+            /** @description Short free text, at most 600 characters. Empty clears it. */
+            instruction: string;
+            /** @description Kinds of mail this member counts as business. Omitted means none. */
+            count_as_business?: string[];
+            /** @description Kinds of mail this member counts as not business. A kind is on one side only. */
+            count_as_not_business?: string[];
+        };
+        MyAiTaskInstruction: {
+            task: string;
+            instruction: string;
+            count_as_business: string[];
+            count_as_not_business: string[];
+            /**
+             * @description The configuration the task runs under for this member. `core` with nothing added,
+             *     otherwise a fingerprint that changes with any change of text or kinds. A reviewed
+             *     re-run names it and folds it into its review version.
+             */
+            configuration: string;
+            /** @description The layers that apply, core first. A decision can show them as the reason it went this way. */
+            layers: string[];
+            /**
+             * Format: date-time
+             * @description When the member last changed it.
+             */
+            updated_at?: string | null;
         };
         EmailSignature: {
             /**
@@ -116323,6 +116388,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BriefDelivery"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getMyAiTaskInstruction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the instructions are for. Only `mail_assessment` takes them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's instructions and the configuration they make. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAiTaskInstruction"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    saveMyAiTaskInstruction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the instructions are for. Only `mail_assessment` takes them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMyAiTaskInstructionRequest"];
+            };
+        };
+        responses: {
+            /** @description The instructions as stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAiTaskInstruction"];
                 };
             };
             401: components["responses"]["Unauthorized"];
