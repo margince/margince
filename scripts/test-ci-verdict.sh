@@ -16,12 +16,12 @@ verdict="$root/scripts/ci-verdict.sh"
 failures=0
 
 # case_is <name> <event> <needs-json> <expected-exit> [substring the output must carry]
-# PROVEN, DRAFT and DRAFT_NOW, when set, are passed as CI_VERDICT_PROVEN,
-# CI_VERDICT_DRAFT and CI_VERDICT_DRAFT_NOW.
+# PROVEN, UNCHOSEN, DRAFT and DRAFT_NOW, when set, are passed as
+# CI_VERDICT_PROVEN, CI_VERDICT_UNCHOSEN, CI_VERDICT_DRAFT and CI_VERDICT_DRAFT_NOW.
 case_is() {
 	local name="$1" event="$2" needs="$3" want="$4" must_say="${5:-}"
 	local out status=0
-	out="$(CI_VERDICT_EVENT="$event" CI_VERDICT_NEEDS="$needs" CI_VERDICT_PROVEN="${PROVEN:-}" \
+	out="$(CI_VERDICT_EVENT="$event" CI_VERDICT_NEEDS="$needs" CI_VERDICT_PROVEN="${PROVEN:-}" CI_VERDICT_UNCHOSEN="${UNCHOSEN:-}" \
 		CI_VERDICT_DRAFT="${DRAFT:-}" CI_VERDICT_DRAFT_NOW="${DRAFT_NOW:-}" "$verdict" 2>&1)" || status=$?
 	if [[ "$status" -ne "$want" ]]; then
 		echo "FAIL: $name — expected exit $want, got $status" >&2
@@ -76,6 +76,17 @@ PROVEN="$probe_job" case_is "queue rejects a proven job's failure" merge_group "
 two_skips='{"deterministic-gates":{"result":"success"},"integration-build":{"result":"skipped"},"integration":{"result":"skipped"}}'
 PROVEN="integration-build $probe_job" case_is "queue admits two proven skips" merge_group "$two_skips" 0
 PROVEN="$probe_job" case_is "queue rejects the skip the proof leaves out" merge_group "$two_skips" 1 "integration-build"
+
+# The lane runs from one of two call sites; the other's skip passes only when the
+# one that ran succeeded.
+early_ran='{"deterministic-gates":{"result":"success"},"integration":{"result":"skipped"},"integration-early":{"result":"success"}}'
+early_red='{"deterministic-gates":{"result":"success"},"integration":{"result":"skipped"},"integration-early":{"result":"failure"}}'
+both_skipped='{"deterministic-gates":{"result":"success"},"integration":{"result":"skipped"},"integration-early":{"result":"skipped"}}'
+UNCHOSEN="$probe_job=integration-early" case_is "queue admits the unchosen call site's skip" merge_group "$early_ran" 0 "$probe_job"
+UNCHOSEN="$probe_job=integration-early" case_is "queue rejects a skip whose other call site failed" merge_group "$early_red" 1 "$probe_job"
+UNCHOSEN="$probe_job=integration-early" case_is "queue rejects both call sites skipped" merge_group "$both_skipped" 1 "integration-early"
+UNCHOSEN="$probe_job=integration-early" case_is "pr rejects the chosen call site's failure" pull_request "$early_red" 1 "integration-early"
+UNCHOSEN="deterministic-gates=integration-early" case_is "queue rejects an unchosen skip named for another job" merge_group "$early_ran" 1 "$probe_job"
 
 case_is "queue rejects a failure" merge_group "$one_fail" 1 "$probe_job"
 case_is "pr rejects a failure" pull_request "$one_fail" 1 "$probe_job"

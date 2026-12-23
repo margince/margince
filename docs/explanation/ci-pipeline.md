@@ -221,7 +221,7 @@ ci-image  (every non-draft change, beside `changes`; the jobs marked * need it)
 changes ──┬─> deterministic-gates *
           ├─> backend-lint *
           ├─> craftsmanship
-          ├─> integration-build ──> integration (and after deterministic-gates, backend-lint)
+          ├─> integration-build ──> integration (after deterministic-gates, backend-lint), or integration-early
           │                  integration-shards (×8) ──> fan-in │   │
           ├─> vuln                                              │   │
           ├─> license gate  (`deps` scope)                      │   │
@@ -239,8 +239,8 @@ changes ──┬─> deterministic-gates *
   story-plays *  (`frontend` scope, non-draft pull request or merge queue, independent)
 
   ci  ── the ONE required context. needs: changes, ci-image, deterministic-gates, backend-lint, craftsmanship,
-         craft-residue, secret-scan, integration-build, integration, frontend, uat, story-plays, license-gate,
-         images, release-scripts (fifteen; vuln, live-boot, home-budget, repeat-changed-tests advisory)
+         craft-residue, secret-scan, integration-build, integration, integration-early, frontend, uat, story-plays,
+         license-gate, images, release-scripts (sixteen; vuln, live-boot, home-budget, repeat-changed-tests advisory)
 ```
 
 ### Two lanes are called, not inlined
@@ -288,10 +288,10 @@ reporter that `frontend/playwright.config.ts` sets prints each test's time in th
 - The lane is **sharded** per test over 8 runners: per package, `compose/integration` sets the floor.
 - The lanes run on `postgres-test`, a Postgres in RAM without disk syncs. Each test copies the template into a database of its own (~30 ms), so tests of one package run at the same time. On `redis-test`, each test leases a Redis database of its own.
 - The `integration` fan-in puts them together again, into the single result the `ci` aggregate reads.
+- A pull request whose last gate verdict was a pass starts the shards with the build, as `integration-early` (`scripts/ci-gates-passed-before.sh`). A first run, a run after a red gate and the merge queue wait. `ci` admits the skipped call site only when the other passed (`CI_VERDICT_UNCHOSEN`).
 
-The `integration build` job is a call of its own, as a called workflow cannot wait for a job of its caller. It
-needs no database and no gate, so it starts with the run. The shards wait for the build, `deterministic-gates`
-and `backend-lint`, so the slowest of those runners sets their start. A red or cancelled build, gate or lint skips them; `ci` needs `integration-build` too, so
+The `integration build` job is a call of its own, as a called workflow cannot wait for a job of its caller. It needs no database and no gate, so it starts with the run.
+The shards wait for the build, `deterministic-gates` and `backend-lint`, so the slowest of those runners sets their start. A red or cancelled build, gate or lint skips them; `ci` needs `integration-build` too, so
 each failure turns `ci` red. Other checks keep running so the verdict can report every failure.
 
 The build starts early as it sits in the middle of the longest path to `ci`, which saves about 11 minutes of the

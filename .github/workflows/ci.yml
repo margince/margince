@@ -127,6 +127,9 @@ jobs:
       # integration lane on this exact tree; on a pull request re-run, an earlier
       # attempt of this run did. Either way the lane is skipped.
       integration_proven: ${{ steps.proven.outputs.proven == 'true' }}
+      # The shards start with the build, not after the gates, when this pull
+      # request's last gate verdict was a pass (scripts/ci-gates-passed-before.sh).
+      integration_early: ${{ steps.early.outputs.early == 'true' }}
       # backend_db && full_lane && !integration_proven, spelled from the steps
       # because an output cannot read another. The integration lane runs on it.
       integration_runs: >-
@@ -419,6 +422,18 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
         run: ./scripts/ci-integration-proven.sh >> "$GITHUB_OUTPUT"
+      # Reads the API only. The merge queue always waits for the gates.
+      - name: This pull request's last gate verdict was a pass
+        id: early
+        if: github.event_name == 'pull_request'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+        run: ./scripts/ci-gates-passed-before.sh >> "$GITHUB_OUTPUT"
 
   # The image the toolchain jobs run in, named by digest. Beside `changes`, not
   # behind it: when the image exists this is a lookup that ends first.
@@ -915,6 +930,28 @@ jobs:
       && needs.backend-lint.result == 'success'
       && needs.changes.outputs.backend_db == 'true'
       && needs.changes.outputs.integration_runs == 'true'
+      && needs.changes.outputs.integration_early != 'true'
+      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_lane-integration.yml
+    with:
+      binaries: ${{ needs.integration-build.outputs.artifact }}
+      build-result: ${{ needs.integration-build.result }}
+
+  # The same lane, started with the build when this pull request's last gate
+  # verdict was a pass (`integration_early`). Exactly one of the two call sites
+  # runs; the `ci` verdict admits the other's skip only when this one succeeded.
+  # Named `integration` too, so its jobs read `integration / …` as the lane's do.
+  integration-early:
+    name: integration
+    needs: [changes, integration-build]
+    if: >-
+      !cancelled()
+      && needs.integration-build.result == 'success'
+      && needs.changes.outputs.backend_db == 'true'
+      && needs.changes.outputs.integration_runs == 'true'
+      && needs.changes.outputs.integration_early == 'true'
       && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     permissions:
       contents: read
@@ -1091,13 +1128,14 @@ jobs:
     # main-health.yml publishes main's analysis from main itself.
     # A pull request into develop skips the scan: develop's pull request into
     # main is scanned before any of it reaches main.
-    needs: [changes, deterministic-gates, integration, frontend]
+    needs: [changes, deterministic-gates, integration, integration-early, frontend]
     if: >-
       !cancelled()
       && github.event_name != 'merge_group'
       && needs.changes.outputs.full_lane == 'true'
       && (needs.deterministic-gates.result == 'success' || needs.deterministic-gates.result == 'skipped')
       && (needs.integration.result == 'success' || needs.integration.result == 'skipped')
+      && (needs.integration-early.result == 'success' || needs.integration-early.result == 'skipped')
       && (needs.frontend.result == 'success' || needs.frontend.result == 'skipped')
       && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
       && (github.event_name == 'pull_request' || needs.integration.result == 'success')
@@ -1131,24 +1169,24 @@ jobs:
       # lane an earlier attempt proved left its pods in that attempt's artifacts,
       # which this run still lists while they last.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: ${{ env.SONAR_TOKEN != '' && (needs.integration.result == 'success' || needs.changes.outputs.integration_proven == 'true') }}
+        if: ${{ env.SONAR_TOKEN != '' && (needs.integration.result == 'success' || needs.integration-early.result == 'success' || needs.changes.outputs.integration_proven == 'true') }}
         with:
           go-version-file: backend/go.mod
           cache: false
       - name: Download the integration shards' coverage pods
-        if: ${{ env.SONAR_TOKEN != '' && (needs.integration.result == 'success' || needs.changes.outputs.integration_proven == 'true') }}
+        if: ${{ env.SONAR_TOKEN != '' && (needs.integration.result == 'success' || needs.integration-early.result == 'success' || needs.changes.outputs.integration_proven == 'true') }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: integration-shard-*
           path: ${{ runner.temp }}/go-coverage
       - name: Download the unit legs' coverage pods
-        if: ${{ env.SONAR_TOKEN != '' && (needs.integration.result == 'success' || needs.changes.outputs.integration_proven == 'true') }}
+        if: ${{ env.SONAR_TOKEN != '' && (needs.integration.result == 'success' || needs.integration-early.result == 'success' || needs.changes.outputs.integration_proven == 'true') }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: unit-covdata-*
           path: ${{ runner.temp }}/go-coverage
       - name: Merge Go coverage
-        if: ${{ env.SONAR_TOKEN != '' && (needs.integration.result == 'success' || needs.changes.outputs.integration_proven == 'true') }}
+        if: ${{ env.SONAR_TOKEN != '' && (needs.integration.result == 'success' || needs.integration-early.result == 'success' || needs.changes.outputs.integration_proven == 'true') }}
         run: ./scripts/merge-go-coverage.sh "$RUNNER_TEMP/go-coverage" backend/coverage.out
       - name: Download extension coverage
         if: ${{ env.SONAR_TOKEN != '' && needs.deterministic-gates.result == 'success' }}
@@ -1845,6 +1883,7 @@ jobs:
       # entry is what turns that failure red.
       - integration-build
       - integration
+      - integration-early
       - frontend
       # The screen-acceptance lane gates the merge. It was advisory on the
       # argument that a flaky job under a merge queue re-queues every entry in
@@ -1900,6 +1939,7 @@ jobs:
           CI_VERDICT_NEEDS: ${{ toJSON(needs) }}
           CI_VERDICT_EVENT: ${{ github.event_name }}
           CI_VERDICT_PROVEN: ${{ needs.changes.outputs.integration_proven == 'true' && 'integration-build integration' || '' }}
+          CI_VERDICT_UNCHOSEN: ${{ needs.changes.outputs.integration_early == 'true' && 'integration=integration-early' || 'integration-early=integration' }}
           CI_VERDICT_DRAFT: ${{ github.event.pull_request.draft }}
           CI_VERDICT_DRAFT_NOW: ${{ steps.draft.outputs.draft }}
         run: ./scripts/ci-verdict.sh

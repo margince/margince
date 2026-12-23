@@ -21,6 +21,7 @@ import (
 
 const (
 	integrationJob     = "integration"
+	integrationLane    = "./.github/workflows/_lane-integration.yml"
 	integrationScope   = "backend_db"
 	integrationRoutine = "check-all"
 	packageRoutine     = "test-it"
@@ -33,6 +34,7 @@ type scopedWorkflow struct {
 	Jobs map[string]struct {
 		Needs []string `yaml:"needs"`
 		If    string   `yaml:"if"`
+		Uses  string   `yaml:"uses"`
 		Steps []struct {
 			ID   string         `yaml:"id"`
 			With map[string]any `yaml:"with"`
@@ -54,18 +56,24 @@ func TestEveryBackendPullRequestRunsTheIntegrationLane(t *testing.T) {
 	if !ok {
 		t.Fatalf("%s declares no %q job, so nothing requires the integration lane", aggregateWorkflow, aggregateJob)
 	}
-	lane, ok := wf.Jobs[integrationJob]
-	if !ok {
+	if _, ok := wf.Jobs[integrationJob]; !ok {
 		t.Fatalf("%s declares no %q job, so no PR runs the integration lane", aggregateWorkflow, integrationJob)
 	}
-	if !slices.Contains(agg.Needs, integrationJob) {
-		t.Errorf("the required %q check no longer needs %q, so a red integration lane merges",
-			aggregateJob, integrationJob)
-	}
+	// One call site of the lane waits for the gates and one does not. A red lane
+	// from either still blocks the merge.
 	trigger := "needs." + scopeJob + ".outputs." + integrationScope + " == 'true'"
-	if !strings.Contains(normalizeCondition(lane.If), trigger) {
-		t.Errorf("job %q no longer runs on `%s`, so this gate cannot say which changes reach it",
-			integrationJob, trigger)
+	for name, job := range wf.Jobs {
+		if job.Uses != integrationLane {
+			continue
+		}
+		if !slices.Contains(agg.Needs, name) {
+			t.Errorf("the required %q check no longer needs %q, so a red integration lane merges",
+				aggregateJob, name)
+		}
+		if !strings.Contains(normalizeCondition(job.If), trigger) {
+			t.Errorf("job %q no longer runs on `%s`, so this gate cannot say which changes reach it",
+				name, trigger)
+		}
 	}
 	if !slices.Contains(scopeFilters(t, wf)[integrationScope], any(backendPaths)) {
 		t.Errorf("the %s scope no longer lists %q, so a backend Go change can skip the integration lane",
