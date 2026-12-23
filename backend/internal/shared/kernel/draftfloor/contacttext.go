@@ -72,7 +72,7 @@ func isBidiControl(r rune) bool {
 // FirstName is the first name of a full name without its titles, empty when
 // none is left. A mononym or a handle is its own first name.
 func FirstName(full string) string {
-	_, first, _ := SplitName(OneLine(full))
+	_, first, _ := SplitName(full)
 	return first
 }
 

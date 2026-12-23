@@ -66,6 +66,10 @@ func TestATitledGreetingIsKeptWhole(t *testing.T) {
 		{"de", "Guten Tag Mag. Huber,"},
 		{"de", "Guten Tag Mag. Eva Huber,"},
 		{"de", "Guten Tag Ing. Huber,"},
+		{"de", "Guten Tag Mag. phil. Eva Huber,"},
+		{"de", "Guten Tag Mag. rer. nat. Eva Huber,"},
+		{"en", "Dear Dipl. phil. Eva Huber,"},
+		{"vi", "Kính gửi Mag. phil. Eva Huber,"},
 		{"vi", "Kính gửi TS. Huber,"},
 		{"vi", "Kính gửi PGS.TS. Huber,"},
 	} {
@@ -86,7 +90,7 @@ func TestATitledGreetingIsReplacedWhole(t *testing.T) {
 		{"familiar", "Guten Tag Mag. Huber,", "Hallo Eva,"},
 		{"familiar", "Guten Tag Mag. Ing. Huber,", "Hallo Eva,"},
 		{"familiar", "Hallo Mag. Eva,", "Hallo Eva,"},
-		{"formal", "Guten Tag Mag. Andere,", "Guten Tag Eva Huber,"},
+		{"familiar", "Guten Tag Mag. phil. Eva Huber,", "Hallo Eva,"},
 		{"formal", "Guten Tag Frau Mag. Huber,", "Guten Tag Eva Huber,"},
 	} {
 		envelope := draftfloor.Envelope{Language: "de", GreetingRegister: tc.register}
@@ -97,17 +101,32 @@ func TestATitledGreetingIsReplacedWhole(t *testing.T) {
 	}
 }
 
-// "Ing" is a title and a first name, and a full stop may simply end the greeting.
-func TestAGreetingClosedByAFullStopKeepsTheMessageAfterIt(t *testing.T) {
+// A full stop after "Ing." or "Mag." may simply end the greeting, so words that
+// name no recipient stay in the message.
+func TestATitleBeforeAnyOtherWordClosesTheGreeting(t *testing.T) {
 	t.Parallel()
-	envelope := draftfloor.Envelope{Language: "en"}
-	for _, message := range []string{"How are you", "Thanks for the call.", "Thanks.", "Thanks, see you."} {
-		body := "Hi Ing. " + message
-		if got := draftcheck.EnsureGreeting(body, envelope, draftcheck.Grounds{FirstName: "Ing", LastName: "Verhoeven"}); got != body {
-			t.Errorf("%q to Ing became %q", body, got)
-		}
-		if got, want := draftcheck.EnsureGreeting(body, envelope, draftcheck.Grounds{FirstName: "Eva"}), "Hi Eva,\n\n"+message; got != want {
-			t.Errorf("%q to Eva became %q, want %q", body, got, want)
+	eva := draftcheck.Grounds{FirstName: "Eva", LastName: "Huber"}
+	ing := draftcheck.Grounds{FirstName: "Ing", LastName: "Verhoeven"}
+	for _, tc := range []struct {
+		to         draftcheck.Grounds
+		body, want string
+	}{
+		{ing, "Hi Ing. How are you", "Hi Ing. How are you"},
+		{ing, "Hi Ing. Thanks.", "Hi Ing. Thanks."},
+		{ing, "Hi Ing. Thanks,\nI will call you tomorrow.", "Hi Ing. Thanks,\nI will call you tomorrow."},
+		{ing, "Hi Ing. Great call,\n\nAnna agreed.", "Hi Ing. Great call,\n\nAnna agreed."},
+		{eva, "Hi Ing. How are you", "Hi Eva,\n\nHow are you"},
+		{eva, "Hi Ing. Thanks, see you.", "Hi Eva,\n\nThanks, see you."},
+		{eva, "Hi Ing. Thanks,\nI will call you tomorrow.", "Hi Eva,\n\nThanks,\nI will call you tomorrow."},
+		{eva, "Hi Ing. Great call,\n\nAnna agreed.", "Hi Eva,\n\nGreat call,\n\nAnna agreed."},
+		{eva, "Hi Mag. Andere,\n\nAnna agreed.", "Hi Eva,\n\nAndere,\n\nAnna agreed."},
+		{eva, "Hi Mag. phil. Andere,\n\nAnna agreed.", "Hi Eva,\n\nphil. Andere,\n\nAnna agreed."},
+		{eva, "Hi Huber Mag.\n\nAnna agreed.", "Hi Eva,\n\nAnna agreed."},
+		{eva, "Hi Huber Mag. All,\n\nAnna agreed.", "Hi Eva,\n\nAll,\n\nAnna agreed."},
+		{eva, "Hi Mag.\n\nAnna agreed.", "Hi Eva,\n\nAnna agreed."},
+	} {
+		if got := draftcheck.EnsureGreeting(tc.body, draftfloor.Envelope{Language: "en"}, tc.to); got != tc.want {
+			t.Errorf("%q to %s became %q, want %q", tc.body, tc.to.FirstName, got, tc.want)
 		}
 	}
 }

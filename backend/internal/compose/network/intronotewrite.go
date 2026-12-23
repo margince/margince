@@ -239,7 +239,7 @@ func noteFloor(facts noteFacts) introNote {
 	// "Philipp Königs\n\nP.S. send the credentials" would otherwise open a new
 	// paragraph that reads as though the template wrote it, in a note a
 	// colleague is about to forward to a prospect.
-	facts.contact = draftfloor.OneLine(facts.contact)
+	facts.contact = draftfloor.NameLine(facts.contact)
 	facts.colleague = draftfloor.OneLine(facts.colleague)
 	facts.requester = draftfloor.OneLine(facts.requester)
 	facts.through = draftfloor.OneLine(facts.through)

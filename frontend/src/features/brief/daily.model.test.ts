@@ -443,6 +443,7 @@ it("asks for a lead by the name after a title, or the whole name of a title alon
     ).text;
   expect(headlineOf("Dr. Anne Weiss")).toBe("Reply to Anne");
   expect(headlineOf("Prof. Dr.")).toBe("Reply to Prof. Dr.");
+  expect(headlineOf(" Dr. ")).toBe("Reply to Dr.");
   expect(headlineOf("anne@example.test")).toBe("Reply to anne@example.test");
 });
 

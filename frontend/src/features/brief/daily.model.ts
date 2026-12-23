@@ -296,7 +296,7 @@ export function dealGroups(deals: readonly HomeDealRow[]) {
 export type Said = Readonly<{ text: string; voice: boolean }>;
 
 const firstWord = (name: string) =>
-  looksLikeEmail(name) ? name : firstWordOfName(name) || name;
+  looksLikeEmail(name) ? name : firstWordOfName(name) || name.trim();
 
 /**
  * What an entry asks, as a headline. A call or a mail is the rule's own

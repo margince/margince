@@ -25,7 +25,7 @@ func EnsureGreeting(body string, envelope draftfloor.Envelope, to Grounds) strin
 	if missingGreeting(trimmed, to.FirstName, to.LastName) {
 		return floor + "\n\n" + trimmed
 	}
-	opening, ok := openingPastTitles(trimmed, to)
+	opening, ok := OpeningPastTitles(trimmed, to)
 	end := -1
 	if envelope.LearnedGreeting != "" && len(to.CoRecipients) == 0 {
 		if ok && opening.Closed {
@@ -53,7 +53,7 @@ func EnsureGreeting(body string, envelope draftfloor.Envelope, to Grounds) strin
 // rides outside the fence and the phrase reaches the log, so a name the model
 // copied out of the input must reach neither.
 func greetingFindings(body string, lang textlang.Lang, on Grounds) []Finding {
-	opening, ok := openingPastTitles(norm.NFC.String(strings.TrimSpace(body)), on)
+	opening, ok := OpeningPastTitles(norm.NFC.String(strings.TrimSpace(body)), on)
 	if !ok || !opening.Closed {
 		return nil
 	}
@@ -100,31 +100,29 @@ func misaddressed(g salutation.Greeting, to Grounds) bool {
 	return false
 }
 
-// openingPastTitles reads on where a dotted title closed the greeting early ("Guten Tag Mag. Huber,").
-// Not for a line that runs into the message ("Hi Ing. Thanks for the call."): the cut would eat it.
-func openingPastTitles(trimmed string, to Grounds) (salutation.Greeting, bool) {
+// OpeningPastTitles is salutation.Opening, reading on where a dotted title closed the greeting ("Guten Tag Mag. Huber,").
+// Only a reading that names a recipient after the title counts: "Hi Ing. Thanks." may greet somebody called Ing.
+func OpeningPastTitles(trimmed string, to Grounds) (salutation.Greeting, bool) {
 	greeting, ok := salutation.Opening(trimmed)
 	if !ok || !greeting.Closed {
 		return greeting, ok
 	}
-	start := strings.LastIndexAny(trimmed[:greeting.End], " \t") + 1
-	title := trimmed[start:greeting.End]
-	name, dotted := strings.CutSuffix(strings.ToLower(title), ".")
-	if !dotted || !slices.Contains(draftfloor.NameTitles(), name) {
+	line, _, _ := strings.Cut(trimmed, "\n")
+	start := strings.LastIndexAny(line[:greeting.End], " \t") + 1
+	titles, _ := draftfloor.SplitTitles(strings.FieldsFunc(line[start:], func(r rune) bool { return r == ' ' || r == '\t' }))
+	if len(titles) == 0 || titles[0] != line[start:greeting.End] || !strings.HasSuffix(titles[0], ".") {
 		return greeting, ok
 	}
-	untitled := trimmed[:start] + strings.TrimLeft(trimmed[greeting.End:], " \t")
-	whole, _ := openingPastTitles(untitled, to)
-	if !whole.Closed || len(whole.Names) == 0 {
+	rest := line[start:]
+	for _, title := range titles {
+		rest = strings.TrimLeft(strings.TrimPrefix(rest, title), " \t")
+	}
+	whole, _ := salutation.Opening(line[:start] + rest)
+	if !whole.Closed || whole.End <= start || len(whole.Names) < len(greeting.Names) || misaddressed(whole, to) {
 		return greeting, ok
 	}
-	line, _, _ := strings.Cut(untitled, "\n")
-	ownLine := strings.TrimSpace(line) == untitled[:whole.End] && strings.HasSuffix(untitled[:whole.End], ",")
-	if misaddressed(whole, to) && !ownLine {
-		return greeting, ok
-	}
-	whole.End += len(trimmed) - len(untitled)
-	whole.Titles = slices.Insert(whole.Titles, len(greeting.Titles), title)
+	whole.End += len(line) - start - len(rest)
+	whole.Titles = slices.Insert(whole.Titles, len(greeting.Titles), titles...)
 	return whole, ok
 }
 

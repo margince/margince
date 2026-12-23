@@ -36,7 +36,7 @@ func DegreeParts() []string { return slices.Clone(degreeParts) }
 // SplitName parts a full name for a greeting. One word after a title is the
 // surname ("Dr. Weiss"); one word alone is the first name.
 func SplitName(full string) (titles, first, last string) {
-	leading, words := splitTitles(strings.Fields(full))
+	leading, words := SplitTitles(strings.Fields(NameLine(full)))
 	titles = strings.Join(leading, " ")
 	switch {
 	case len(words) == 0:
@@ -48,7 +48,8 @@ func SplitName(full string) (titles, first, last string) {
 	}
 }
 
-func splitTitles(words []string) (titles, name []string) {
+// SplitTitles parts the leading titles of a name from the words after them.
+func SplitTitles(words []string) (titles, name []string) {
 	for i, word := range words {
 		if !isTitle(word) && (i == 0 || !isDegree(word)) {
 			return words[:i], words[i:]

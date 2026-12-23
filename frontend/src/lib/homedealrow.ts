@@ -69,7 +69,7 @@ function labelName(label?: string | null) {
 }
 
 const firstName = (name: string | undefined) =>
-  firstWordOfName(labelName(name) ?? "");
+  labelName(firstWordOfName(labelName(name) ?? "")) ?? "";
 
 function sourceName(row: HomeDealRow) {
   const party = row.source.party;

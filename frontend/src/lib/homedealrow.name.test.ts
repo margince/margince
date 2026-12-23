@@ -38,8 +38,9 @@ it("names a contact by the first word after a title", () => {
   expect(dueText(mailTo("Dr. Anne Weiss"), words)).toMatch(/^Anne asked: /);
 });
 
-it("names nobody when the contact's name is a title alone", () => {
+it("names nobody when the contact's name is a title alone or beside an address", () => {
   expect(actionText(mailTo("Dr."), t)).toBe("Write");
+  expect(actionText(mailTo("Dr. a@b.co"), t)).toBe("Write");
   expect(actionText(mailTo("Dr.", true), t)).toBe("Offer a new time");
   expect(dueText(mailTo("Dr."), words)).toMatch(/^The buyer asked: /);
 });
