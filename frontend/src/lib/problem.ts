@@ -292,12 +292,9 @@ export function problemReferenceOf(
 // Its counterpart: writes a failure the reader is not shown to the console. A
 // ProblemError is the server's own answer, and an outage is on its banner.
 //
-// The client's mutation-cache sink (app/queryclient.ts) calls it for every
-// mutation that rejects, so a screen never does so for those, in a render or in
-// an effect watching `isError`. A mutation that resolves on failure calls it itself.
-// React-query runs a mutation to completion apart from the component that
-// started it. So the sink fires once per failure, even after the reader leaves
-// mid-flight and the component that would host an effect has unmounted.
+// The client's mutation-cache sink (app/queryclient.ts) calls it once for every
+// mutation that rejects, even after the reader left. So a screen calls it only
+// from a mutation that resolves on failure.
 export function logUnexpectedError(error: unknown): void {
   if (!(error instanceof ProblemError || error instanceof ConnectivityError)) {
     console.error(error);
