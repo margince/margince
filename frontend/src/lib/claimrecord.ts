@@ -7,6 +7,22 @@ import { type ListedRecordType, RECORD_LIST_KEY } from "./recordlistkeys";
 /** The record kinds the claim endpoint accepts. */
 export type ClaimableRecordType = ListedRecordType;
 
+/** Makes the caller the owner of an unowned record, as they saw it. */
+export async function claimRecord(
+  type: ClaimableRecordType,
+  id: string,
+  version: number | undefined,
+) {
+  return unwrap(
+    await api.POST("/records/{record_type}/{id}/claim", {
+      params: {
+        path: { record_type: type, id },
+        ...ifMatch(requireVersion(version)),
+      },
+    }),
+  );
+}
+
 // useClaimRecord is the claim door: POST /records/{type}/{id}/claim makes the
 // caller the owner of an unowned record (or re-confirms one already theirs)
 // and refreshes what shows it. Used wherever an owner control lets a reader
@@ -19,14 +35,7 @@ export type ClaimableRecordType = ListedRecordType;
 export function useClaimRecord(recordType: ClaimableRecordType, id: string) {
   const queryClient = useQueryClient();
   return async (version: number | undefined) => {
-    unwrap(
-      await api.POST("/records/{record_type}/{id}/claim", {
-        params: {
-          path: { record_type: recordType, id },
-          ...ifMatch(requireVersion(version)),
-        },
-      }),
-    );
+    await claimRecord(recordType, id, version);
     await queryClient.invalidateQueries({
       queryKey: [RECORD_LIST_KEY[recordType]],
     });

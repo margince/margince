@@ -71,15 +71,21 @@ A post that changed, or that you can no longer read, needs a new review. The res
 
 Also called: assign website leads, lead owner, route form leads, handle questions.
 
-### Can the whole sales team claim new website leads?
-Yes. Edit the form and pick your team under **Owner of new leads**, such as **Sales, first to claim**. Your teams are listed there above the colleagues.
+### Can a few colleagues hand out new website leads?
+Yes. Put them on a team, edit the form and pick that team under **Owner of new leads**, such as **Front desk, hands out the leads**. Your teams are listed there above the colleagues.
 
-A new lead then arrives with no owner. Every active member of the team who may edit leads gets a notice under **New website leads**. Each one chooses how it reaches them, such as **In the app** or **Email**. The first to press **Claim lead** on the lead owns it. A contact with no owner has the same button, **Claim contact**. Margince then takes the notice back from the others, and their page names the new owner.
+A new lead then arrives with no owner. Every active member of the team who may edit leads gets a notice under **New website leads**, by email unless they choose another way. It holds what the form sent: name, email, company, phone and message.
 
-When the lead or contact already has an owner, that owner keeps it, and only the owner gets the notice. A lead nobody claims stays under **Unassigned** on **Leads**, and the notices stay until someone claims or closes it. Lead routing leaves these leads to the team.
+The mail and the notice under the bell offer two choices. **Open lead** shows the lead. **Assign to a colleague** opens the list of colleagues on its page. A link in the mail assigns nothing by itself.
+
+The lead also shows on each member's **Home** and in their **Worklist** right away, with the same two choices. On the lead, **Keep it myself** makes it yours. A contact with no owner has the same button.
+
+The colleague who gets the lead is told at once, by the same kind of notice. The others see who has it: their notice changes to "{name} has this lead now", and the lead leaves their **Home** and **Worklist**. If two of you assign it at the same moment, the first one counts, and the second is told who has it.
+
+When the lead or contact already has an owner, that owner keeps it, and only the owner gets the notice. A lead nobody takes stays under **Unassigned** on **Leads**. Lead routing leaves these leads to the team.
 
 A form names one owner or one team. A saved handling plan comes before both. You cannot save a team in which nobody may own leads. A team that a form uses cannot be archived until you pick someone else on that form.
-Also called: notify the sales team, first come first served, claim a website lead, shared lead queue.
+Also called: notify the sales team, share out website leads, assign a website lead, shared lead queue.
 
 ### How do I connect WordPress?
 To connect a WordPress site, add a **Custom HTML** block to the page and paste the **Code to paste** into it. Choose **Your website** and list the site's address under **Websites**.
@@ -189,4 +195,4 @@ Turn on **Tell the owner about each new post** beside **Owner of new leads**. Th
 
 Inactive owners raise no notice.
 
-An existing contact still gets its usual task for the post. This switch adds a notice; it creates no second task. Without a handling plan, the notice goes to the owner the record has when the post lands. If lead routing assigns a lead with no owner later, it sends the notice for the post that created that lead. Later owner changes do not resend that notice.
+An existing contact still gets its usual task for the post. This switch adds a notice; it creates no second task. Without a handling plan, the notice goes to the owner the record has when the post lands. If lead routing assigns a lead with no owner later, it sends the notice for the post that created that lead. If a colleague gives the lead to someone else within 14 days of the post, the new owner is told too. Later owner changes send no notice.

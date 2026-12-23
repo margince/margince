@@ -54,23 +54,49 @@ func (s *Store) HandOverTx(ctx context.Context, tx pgx.Tx, in NewNotice) (ids.UU
 // announcement, fitted as a new line's are. A line taken back, or never
 // written, is left alone. Whether it was read is kept.
 func (s *Store) RewordLiveTx(ctx context.Context, tx pgx.Tx, in NewNotice) error {
+	_, err := s.rewriteTx(ctx, tx, in, "read_at = n.read_at", "retracted_at IS NULL")
+	return err
+}
+
+// SettleTx is RewordLiveTx for a line that asks nothing of its reader any more,
+// so it counts as read. A line that already says so is left alone.
+func (s *Store) SettleTx(ctx context.Context, tx pgx.Tx, in NewNotice) (bool, error) {
+	id, err := s.rewriteTx(ctx, tx, in, "read_at = COALESCE(n.read_at, now())", "retracted_at IS NULL AND subject <> $3")
+	return !id.IsZero(), err
+}
+
+// ReopenTx puts one announcement in front of its recipient again, unread, or
+// writes it if they never had it. A line that already says this stays as it
+// is, and false comes back. Its mail attempt is kept, as HandOverTx keeps it.
+func (s *Store) ReopenTx(ctx context.Context, tx pgx.Tx, in NewNotice) (ids.UUID, bool, error) {
+	id, err := s.rewriteTx(ctx, tx, in, "read_at = NULL, retracted_at = NULL", "(retracted_at IS NOT NULL OR subject <> $3)")
+	if err != nil || !id.IsZero() {
+		return id, err == nil, err
+	}
+	return s.CreateTxNew(ctx, tx, in)
+}
+
+// rewriteTx writes an announcement's words into the recipient's line that
+// matches which, with the state change beside them. Both are fixed SQL. Nil
+// comes back when no line matches.
+func (s *Store) rewriteTx(ctx context.Context, tx pgx.Tx, in NewNotice, state, which string) (ids.UUID, error) {
 	if in.DedupeKey == "" {
-		return errors.New("notices: a reword names the announcement it changes")
+		return ids.Nil, errors.New("notices: a reword names the announcement it changes")
 	}
 	metadata, subject, body := fittedWords(ctx, in)
 	var id ids.UUID
 	var was string
 	err := tx.QueryRow(ctx, `
-		UPDATE notice AS n SET subject = $3, body = $4, system_text = $5, subject_parts = $6
-		  FROM (SELECT id, subject FROM notice WHERE recipient_user_id = $1 AND dedupe_key = $2 AND retracted_at IS NULL FOR UPDATE) AS old
+		UPDATE notice AS n SET subject = $3, body = $4, system_text = $5, subject_parts = $6, `+state+`
+		  FROM (SELECT id, subject FROM notice WHERE recipient_user_id = $1 AND dedupe_key = $2 AND `+which+` FOR UPDATE) AS old
 		 WHERE n.id = old.id
 		RETURNING n.id, old.subject`, in.Recipient, in.DedupeKey, subject, body, metadata, in.SubjectParts).Scan(&id, &was)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
+		return ids.Nil, nil
 	}
 	if err != nil {
-		return fmt.Errorf("notices: rewording a live announcement: %w", err)
+		return ids.Nil, fmt.Errorf("notices: rewording an announcement: %w", err)
 	}
 	_, err = storekit.Audit(ctx, tx, "update", "notice", id, map[string]any{"subject": was}, map[string]any{"subject": subject})
-	return err
+	return id, err
 }

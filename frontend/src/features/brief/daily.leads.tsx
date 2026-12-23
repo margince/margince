@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight } from "lucide-react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { LeadArrival } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
@@ -33,6 +33,7 @@ import { entrySentence } from "./daily.model";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { FoldedLine, WaitingLines } from "./home.leads";
+import { LeadAction } from "./homeleadaction";
 import {
   type HomeLeadRow,
   leadDueText,
@@ -48,74 +49,104 @@ type SectionRead = Parameters<typeof useSectionView>[2];
 /** How many lead cards the front page shows. */
 const LEADS_ON_FRONT = 3;
 
-/**
- * One lead as a card: the whole card opens it in the Worklist's Leads view,
- * where every lead is listed. A notice (an automatic reply, a bounce) shows
- * what it is instead of a reply score that no reply earned.
- */
-function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
+/** What a lead's card says, whichever way it opens. */
+function LeadCardWords({
+  row,
+  mark,
+  opens,
+}: Readonly<{ row: HomeLeadRow; mark: ReactNode; opens?: ReactNode }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const words = { t, locale, zone, now };
-  const due = leadDueText(row, words);
+  const due = leadDueText(row, { t, locale, zone, now });
   const assessment = leadAssessment(row, t);
-  const score = useHomeLeadScore(row, isLeadNotice(row));
   const said = entrySentence(
     { key: `lead:${row.id}`, kind: "lead", lead: row },
     t,
   );
   return (
-    <li>
-      <button
-        type="button"
-        {...score.focusProps}
-        className="daily-lead-card"
-        data-tone={assessment?.tone}
-        onClick={() => openQueue(`lead:${row.id}`, "leads")}
-      >
-        <span className="daily-lead-card-top">
-          {(isLeadNotice(row) || nonBuyer(row)) && (
-            <span className="daily-lead-state">{assessment?.word}</span>
-          )}
-          {score.mark}
-          {due && (
-            <span
-              className="daily-lead-due"
-              data-urgent={replyOverdue(row, now) || undefined}
-            >
-              {due}
-            </span>
-          )}
-        </span>
-        <span className="daily-lead-name">{row.name}</span>
-        <LeadArrival lead={row} />
-        {(row.company || row.unassigned) && (
-          <span className="daily-lead-company">
-            {[row.company, row.unassigned && t("home.lead.unassigned")]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
+    <>
+      <span className="daily-lead-card-top">
+        {(isLeadNotice(row) || nonBuyer(row)) && (
+          <span className="daily-lead-state">{assessment?.word}</span>
         )}
-        {said && (
+        {mark}
+        {due && (
           <span
-            className={`daily-lead-say${said.voice ? " t-voice" : ""}`}
-            data-voice={said.voice || undefined}
+            className="daily-lead-due"
+            data-urgent={replyOverdue(row, now) || undefined}
           >
-            {said.text}
+            {due}
           </span>
         )}
-        <span className="daily-lead-foot">
-          <span>{leadSourceText(row, t)}</span>
-          <span className="daily-arrow-link">
-            {t("daily.priority.enquiry")}
-            <ArrowRight aria-hidden="true" />
-          </span>
+      </span>
+      <span className="daily-lead-name">{row.name}</span>
+      <LeadArrival lead={row} />
+      {(row.company || row.unassigned) && (
+        <span className="daily-lead-company">
+          {[row.company, row.unassigned && t("home.lead.unassigned")]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
-      </button>
+      )}
+      {said && (
+        <span
+          className={`daily-lead-say${said.voice ? " t-voice" : ""}`}
+          data-voice={said.voice || undefined}
+        >
+          {said.text}
+        </span>
+      )}
+      <span className="daily-lead-foot">
+        <span>{leadSourceText(row, t)}</span>
+        {opens}
+      </span>
+    </>
+  );
+}
+
+/**
+ * One lead as a card: the whole card opens it in the Worklist's Leads view,
+ * where every lead is listed. A notice (an automatic reply, a bounce) shows
+ * what it is instead of a reply score that no reply earned. A lead nobody owns
+ * carries its two choices instead: open it, or hand it to a colleague.
+ */
+function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
+  const t = useT();
+  const tone = leadAssessment(row, t)?.tone;
+  const score = useHomeLeadScore(row, isLeadNotice(row));
+  return (
+    <li>
+      {row.unassigned ? (
+        <div className="daily-lead-card" data-choices data-tone={tone}>
+          <LeadCardWords row={row} mark={score.mark} />
+          <span className="daily-lead-choices">
+            <LeadAction row={row} />
+          </span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          {...score.focusProps}
+          className="daily-lead-card"
+          data-tone={tone}
+          onClick={() => openQueue(`lead:${row.id}`, "leads")}
+        >
+          <LeadCardWords
+            row={row}
+            mark={score.mark}
+            opens={
+              <span className="daily-arrow-link">
+                {t("daily.priority.enquiry")}
+                <ArrowRight aria-hidden="true" />
+              </span>
+            }
+          />
+        </button>
+      )}
       <LeadSpam id={row.id} />
-      {row.suggest_deal && (
+      {!row.unassigned && row.suggest_deal && (
         <LeadDealReview lead={row} className="link-button" />
       )}
     </li>

@@ -19,8 +19,9 @@ import {
   Users,
   Workflow,
 } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type MouseEvent, type ReactNode, useId, useState } from "react";
 import { AppLink } from "../design-system/applink";
+import { faceClass } from "../design-system/button";
 import { ClampedText } from "../design-system/focuscard";
 import { IconAction } from "../design-system/iconaction";
 import { ProvenanceTag } from "../design-system/provenance";
@@ -42,6 +43,7 @@ import { displayedBody } from "../lib/systemdisplay";
 import { useViewerZone } from "../lib/viewerzone";
 import {
   noticeAction,
+  noticeAssignHref,
   noticeKindAction,
   type RecordKindViews,
 } from "./noticeaction";
@@ -132,6 +134,13 @@ export function NoticeRow({
           <p className="notifrow-detail t-sub">{detail}</p>
         )}
         {body && <ClampedText text={body} className="notifrow-body t-sub" />}
+        <HandOutChoices
+          notice={notice}
+          onOpen={() => {
+            onSettle(notice.id);
+            onActivate();
+          }}
+        />
         <p className="notifrow-meta t-caption">
           <time
             dateTime={notice.created_at}
@@ -174,6 +183,39 @@ export function NoticeRow({
         </div>
       )}
     </li>
+  );
+}
+
+// Both choices of a website lead, in the mail's order and words. The row's own
+// link opens the record too; this names it beside the second choice.
+function HandOutChoices({
+  notice,
+  onOpen,
+}: Readonly<{ notice: NotificationItem; onOpen: () => void }>) {
+  const t = useT();
+  const open = noticeAction(notice.target);
+  const assign = noticeAssignHref(notice);
+  if (!open || !assign) return null;
+  const follow = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!opensElsewhere(event)) onOpen();
+  };
+  return (
+    <span className="notifrow-choices">
+      <AppLink
+        className={`btn ${faceClass("primary")}`}
+        href={open.href}
+        onClick={follow}
+      >
+        {t(open.label)}
+      </AppLink>
+      <AppLink
+        className={`btn ${faceClass("ghost")}`}
+        href={assign}
+        onClick={follow}
+      >
+        {t("record.assign.action")}
+      </AppLink>
+    </span>
   );
 }
 

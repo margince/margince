@@ -308,9 +308,16 @@
 .notifrow-main > .error-line,
 .notifrow-main > p[role="alert"],
 .notifrow-aside,
+.notifrow-choices,
 .notifrow-tags {
   position: relative;
   z-index: 1;
+}
+
+.notifrow-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .notifrow-aside {

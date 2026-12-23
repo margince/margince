@@ -105,8 +105,8 @@ it("leaves Qualify and Email to the head", async () => {
   ).toBeNull();
 });
 
-// A rep may not change an unowned lead, so the claim is all the card offers.
-it("offers a lead nobody owns for claiming, and nothing else until then", async () => {
+// A rep may not change an unowned lead, so who takes it is all the card asks.
+it("asks who takes a lead nobody owns, and nothing else until then", async () => {
   const claimed = vi.fn(() => jsonResponse({}));
   focus(
     { ...lead, status: "new", owner_id: null, writable: false },
@@ -118,6 +118,9 @@ it("offers a lead nobody owns for claiming, and nothing else until then", async 
     name: englishCopy["lead.claim.action"],
   });
   expect(screen.getByText(englishCopy["lead.claim.title"])).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: englishCopy["record.assign.action"] }),
+  ).toBeVisible();
   expect(
     screen.queryByRole("button", { name: englishCopy["lead.focus.logCall"] }),
   ).toBeNull();

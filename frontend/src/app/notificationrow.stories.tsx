@@ -48,6 +48,40 @@ export const Unread: Story = {};
 export const UnreadDark: Story = { globals: { theme: "dark" } };
 export const Settling: Story = { args: { settling: true } };
 
+const WEBSITE_LEAD = {
+  kind: "website_lead",
+  body: "Phone: +49 40 5550 100\nHow much is a seat for ten colleagues?",
+  target: {
+    type: "lead",
+    id: "11111111-1111-4111-8111-111111111111",
+  },
+} as const;
+
+/** A website lead still waiting: open it first, hand it on second. */
+export const WebsiteLead: Story = {
+  args: {
+    notice: notice(
+      "notice-1",
+      "New lead from Contact form: Jonas Weber",
+      WEBSITE_LEAD,
+    ),
+  },
+};
+export const WebsiteLeadDark: Story = {
+  ...WebsiteLead,
+  globals: { theme: "dark" },
+};
+
+/** Once somebody has the lead, the line names them and asks for nothing. */
+export const WebsiteLeadTaken: Story = {
+  args: {
+    notice: notice("notice-1", "Rita Reader has this lead now: Jonas Weber", {
+      ...WEBSITE_LEAD,
+      read_at: hoursAgo(0.5),
+    }),
+  },
+};
+
 export const Read: Story = {
   args: {
     notice: notice("notice-1", "A lead is past its deadline", {

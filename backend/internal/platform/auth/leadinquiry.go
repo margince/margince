@@ -44,6 +44,18 @@ func UnplannedWebsiteInquiryClause(alias string) string {
  AND planned.source_system='`+provenance.WebsiteInquirySource+`' AND planned.source_id=request.source_id)`)
 }
 
+// OfferedWebsiteLeadSQL holds for a lead nobody owns that a website form's team
+// may keep or hand on, when reader is on that team. A form's handling plan
+// comes before its team. reader is a SQL expression.
+func OfferedWebsiteLeadSQL(alias, reader string) string {
+	return "(" + alias + ".owner_id IS NULL AND EXISTS (SELECT 1 FROM activity_link arrived" +
+		" JOIN activity post ON post.id = arrived.activity_id AND post.archived_at IS NULL AND " + WebFormInquirySQL("post") +
+		" JOIN web_form form ON form.id::text = split_part(post.source_id, ':', 1) AND form.archived_at IS NULL AND form.handling_automation_id IS NULL" +
+		" JOIN team handing ON handing.id = form.claim_team_id AND handing.archived_at IS NULL" +
+		" JOIN team_membership member ON member.team_id = handing.id AND member.user_id = " + reader +
+		" WHERE arrived.lead_id = " + alias + ".id))"
+}
+
 func liveInquiry(alias, condition string) string {
 	return "NOT " + LeadIsColleagueTestSQL(alias) + " AND NOT starts_with(COALESCE(" + alias + ".source_system, ''), '" + provenance.ReservedSourceSystemPrefix + "') AND EXISTS (SELECT 1 FROM activity_link incoming" +
 		" JOIN activity request ON request.id = incoming.activity_id WHERE incoming.lead_id = " + alias + ".id" +
