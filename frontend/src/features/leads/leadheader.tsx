@@ -141,6 +141,12 @@ function useOwnerRefused(lead: Lead): boolean {
   return Boolean(lead.archived_at) || !mayAssign || held;
 }
 
+/** Whether this reader may take the lead: it is open, and nobody owns it. */
+export function useMayClaimLead(lead: Lead): boolean {
+  const refused = useOwnerRefused(lead);
+  return !refused && !lead.owner_id;
+}
+
 /** The owner handover as a flow of the team section, with the claim of an unowned lead. */
 export function useLeadOwnerFlow(
   lead: Lead,
