@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+// A hide rule is a seat's standing choice that later mail from one sender or
+// one domain, arriving in that seat's own mailbox, is hidden as not relevant.
+// It sets the same hidden state as hiding a thread by hand, so every reader
+// that skips hidden mail skips it. Lifting the rule deletes the row.
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/owndomain"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+)
+
+// What a rule matches: one sender address, or every address of one domain.
+const (
+	HideRuleSender = "sender"
+	HideRuleDomain = "domain"
+)
+
+// HideRuleMax is the most rules one seat keeps. The list answers them all.
+const HideRuleMax = 200
+
+// HideRule is one standing rule as the list shows it.
+type HideRule struct {
+	ID        ids.UUID
+	Scope     string
+	Value     string
+	CreatedAt time.Time
+}
+
+// InvalidHideRuleError is a malformed rule; it answers 422 naming the field.
+type InvalidHideRuleError struct{ Field, Reason string }
+
+func (e *InvalidHideRuleError) Error() string { return "capture hide rule: " + e.Reason }
+
+// FieldFault maps the refusal onto the wire.
+func (e *InvalidHideRuleError) FieldFault() (field, code, message string) {
+	return e.Field, "invalid_hide_rule", e.Reason
+}
+
+// HideRuleStore holds the seats' standing hide rules.
+type HideRuleStore struct{ db *database.DB }
+
+// NewHideRuleStore builds the store.
+func NewHideRuleStore(db *database.DB) *HideRuleStore { return &HideRuleStore{db: db} }
+
+// foldHideRule gives the stored spelling of a rule's value, or says why it is
+// not one. A sender is one address; a domain has a dot and no address part.
+func foldHideRule(scope, raw string) (string, error) {
+	switch scope {
+	case HideRuleSender:
+		folded, ok := parseSingleAddress(raw)
+		if !ok {
+			return "", &InvalidHideRuleError{Field: "value", Reason: "give one email address"}
+		}
+		return folded, nil
+	case HideRuleDomain:
+		domain := owndomain.Fold(strings.TrimPrefix(strings.TrimSpace(raw), "@"))
+		if domain == "" || strings.Contains(domain, "@") || !strings.Contains(domain, ".") || owndomain.StoredOfAddress("x@"+domain) == nil {
+			return "", &InvalidHideRuleError{Field: "value", Reason: "give one mail domain such as example.com"}
+		}
+		return domain, nil
+	}
+	return "", &InvalidHideRuleError{Field: "scope", Reason: "scope is sender or domain"}
+}
+
+// hideRuleSeat admits a signed-in human whose seat may change mail. An agent
+// never sets what leaves the team's view and the AI.
+func hideRuleSeat(ctx context.Context, action principal.Action) (ids.UUID, error) {
+	if err := auth.RequireHuman(ctx); err != nil {
+		return ids.Nil, err
+	}
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID == ids.Nil {
+		return ids.Nil, apperrors.ErrPermissionDenied
+	}
+	if action != principal.ActionRead && !auth.SeatAdmitsWrites(ctx) {
+		return ids.Nil, apperrors.ErrPermissionDenied
+	}
+	return actor.UserID, auth.Require(ctx, "activity", action)
+}
+
+// Add records the caller's rule. Asking for a rule that exists answers it again.
+func (s *HideRuleStore) Add(ctx context.Context, scope, value string) (HideRule, error) {
+	seat, err := hideRuleSeat(ctx, principal.ActionUpdate)
+	if err != nil {
+		return HideRule{}, err
+	}
+	folded, err := foldHideRule(scope, value)
+	if err != nil {
+		return HideRule{}, err
+	}
+	var out HideRule
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		capturedBy, err := storekit.CapturedBy(ctx)
+		if err != nil {
+			return err
+		}
+		// One writer per seat at a time, so the cap below holds.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "capture_hide_rule:"+seat.String()); err != nil {
+			return err
+		}
+		var inserted bool
+		err = tx.QueryRow(ctx, `INSERT INTO capture_hide_rule (user_id, scope, value, captured_by)
+		  SELECT $1, $2, $3, $4 WHERE (SELECT count(*) FROM capture_hide_rule WHERE user_id = $1) < $5
+		  ON CONFLICT (user_id, scope, value) DO UPDATE SET value = EXCLUDED.value
+		  RETURNING id, scope, value, created_at, (xmax = 0)`,
+			seat, scope, folded, capturedBy, HideRuleMax).Scan(&out.ID, &out.Scope, &out.Value, &out.CreatedAt, &inserted)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return &InvalidHideRuleError{Field: "value", Reason: fmt.Sprintf("a seat keeps at most %d rules; lift one first", HideRuleMax)}
+		}
+		if err != nil || !inserted {
+			return err
+		}
+		return auditHideRule(ctx, tx, "hide_rule_added", out.ID, scope)
+	})
+	return out, err
+}
+
+// List answers the caller's own rules, oldest first.
+func (s *HideRuleStore) List(ctx context.Context) ([]HideRule, error) {
+	seat, err := hideRuleSeat(ctx, principal.ActionRead)
+	if err != nil {
+		return nil, err
+	}
+	out := []HideRule{}
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT id, scope, value, created_at FROM capture_hide_rule
+		  WHERE user_id = $1 ORDER BY created_at, id LIMIT $2`, seat, HideRuleMax)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var r HideRule
+			if err := rows.Scan(&r.ID, &r.Scope, &r.Value, &r.CreatedAt); err != nil {
+				return err
+			}
+			out = append(out, r)
+		}
+		return rows.Err()
+	})
+	return out, err
+}
+
+// Remove lifts one of the caller's rules. Mail already hidden stays hidden
+// until it is restored. Another seat's rule answers not found.
+func (s *HideRuleStore) Remove(ctx context.Context, id ids.UUID) error {
+	seat, err := hideRuleSeat(ctx, principal.ActionUpdate)
+	if err != nil {
+		return err
+	}
+	return s.db.Tx(ctx, func(tx pgx.Tx) error {
+		var scope string
+		err := tx.QueryRow(ctx, `DELETE FROM capture_hide_rule WHERE id = $1 AND user_id = $2 RETURNING scope`, id, seat).Scan(&scope)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apperrors.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		return auditHideRule(ctx, tx, "hide_rule_lifted", id, scope)
+	})
+}
+
+// auditHideRule records the change without the address, which the audit trail
+// has no need to hold. It is audit-only like the other capture lists.
+func auditHideRule(ctx context.Context, tx pgx.Tx, change string, rule ids.UUID, scope string) error {
+	installation, err := storekit.Workspace(ctx, tx)
+	if err != nil {
+		return err
+	}
+	_, err = storekit.AuditEventWithEvidence(ctx, tx, "update", "capture_settings", installation,
+		map[string]any{"kind": change}, map[string]any{"rule_id": rule.String(), "scope": scope})
+	return err
+}
+
+// hideRuleMatchSQL is a rule of the importing seat $2 that names the sender
+// or the domain of message n.
+const hideRuleMatchSQL = `EXISTS (SELECT 1 FROM capture_hide_rule r WHERE r.user_id = $2
+	  AND ((r.scope = 'sender' AND r.value = n.counterparty_email)
+	    OR (r.scope = 'domain' AND r.value = split_part(n.counterparty_email, '@', 2))))`
+
+// hideRuleProtectedSQL is a message or thread a colleague filed, or whose
+// sender they marked as business. A rule leaves it alone, as a bulk sender or
+// domain hide does.
+var hideRuleProtectedSQL = `EXISTS (SELECT 1 FROM activity p
+	 WHERE p.kind = 'email' AND p.archived_at IS NULL AND (p.id = n.id OR p.thread_key = n.thread_key)
+	   AND (` + provenance.MailFiledSQL("p") + ` OR ` + provenance.MailBusinessSenderSQL("p") + `))`
+
+// applyHideRules hides a newly captured email that one of the importing seat's
+// rules names, unless the thread is protected. It runs in the ingest
+// transaction, so a fault rolls the capture back instead of leaving the mail
+// visible. A shared mailbox has no owner and keeps no rules.
+func applyHideRules(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
+	seat := actorUserID(ctx)
+	if _, shared := sharedMailboxOf(ctx); shared || seat == ids.Nil {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `UPDATE activity n SET hidden_at = now(), hidden_by = NULL
+	  WHERE n.id = $1 AND n.kind = 'email' AND n.archived_at IS NULL AND n.hidden_at IS NULL
+	    AND n.counterparty_email IS NOT NULL AND `+hideRuleMatchSQL+`
+	    AND NOT `+hideRuleProtectedSQL, id, seat)
+	return err
+}

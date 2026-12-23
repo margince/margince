@@ -15736,6 +15736,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/capture/hide-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your standing rules that hide later mail from a sender or a domain.
+         * @description The rules you made, oldest first. A seat keeps at most 200, and all of them are listed. Lift a
+         *     rule with `deleteHideRule`.
+         */
+        get: operations["listHideRules"];
+        put?: never;
+        /**
+         * Hide later mail from one sender or one domain as not relevant.
+         * @description A message that arrives later in your own mailbox from the sender, or from any address of the
+         *     domain, is hidden as `hideMailThread` hides a thread. A thread a colleague filed to a record, or
+         *     whose sender was marked as business, is left alone. Mail stored before the rule is not changed;
+         *     `previewMailHide` covers it. Asking for a rule you already have answers that rule. The change is
+         *     recorded in the audit trail.
+         */
+        post: operations["createHideRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/capture/hide-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Lift one of your standing hide rules.
+         * @description Later mail from the sender or domain is no longer hidden. Mail the rule already hid stays hidden
+         *     until it is restored. The change is recorded in the audit trail.
+         */
+        delete: operations["deleteHideRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/capture/held-threads": {
         parameters: {
             query?: never;
@@ -34750,6 +34802,20 @@ export interface components {
             changed: components["schemas"]["MailHideThread"][];
             /** @description Protected threads left alone. */
             skipped: string[];
+        };
+        /** @description One standing rule that hides later mail from a sender or a domain. */
+        HideRule: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            scope: "sender" | "domain";
+            /** @description The folded sender address or mail domain. */
+            value: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        HideRuleList: {
+            data: components["schemas"]["HideRule"][];
         };
         /** @description What a batch decision reached, thread by thread. */
         ThreadAudienceBatchOutcome: {
@@ -99016,6 +99082,83 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    listHideRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Your rules. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HideRuleList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createHideRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    scope: "sender" | "domain";
+                    /** @description One sender address, or one mail domain. */
+                    value: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The rule, new or already there. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HideRule"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    deleteHideRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rule is lifted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listHeldThreads: {

@@ -127,15 +127,9 @@ func mailProtectedColumns() string {
 	return `coalesce(bool_or(` + mailFiledSQL("a") + `), false), coalesce(bool_or(` + mailBusinessSQL("a") + `), false)`
 }
 
-func mailFiledSQL(alias string) string {
-	return provenance.HumanFiledSQL(alias+".id") + `
-	    OR EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = ` + alias + `.id AND l.relevance_source = 'human')`
-}
+func mailFiledSQL(alias string) string { return provenance.MailFiledSQL(alias) }
 
-func mailBusinessSQL(alias string) string {
-	return `EXISTS (SELECT 1 FROM capture_sender_override o
-	    WHERE o.address = ` + alias + `.counterparty_email AND o.decision = 'business')`
-}
+func mailBusinessSQL(alias string) string { return provenance.MailBusinessSenderSQL(alias) }
 
 // hideCandidateThreads reads one page of threads in thread-key order. Subjects show
 // only for mail the caller can read, or hid.

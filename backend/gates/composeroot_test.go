@@ -80,8 +80,8 @@ const (
 	// Raised by 4 for the reader pass, its prompts, vote checks and certification adapter.
 	// Raised by 1 for the shared Home and Worklist read of current tasks and deals.
 	// Raised by 1 for the reviewed reply verdict repair. Raised by 1 for the mail certification route case.
-	// Raised by 5 for the attention label re-run, the estimate of the classification review, the reviewed deal re-run, its apply step and the AI configuration seam.
-	composeRootProductionFiles = 1_451
+	// Raised by 5 for the attention label re-run, the estimate of the classification review, the reviewed deal re-run, its apply step and the AI configuration seam. Raised by 1 for the standing hide rule handlers.
+	composeRootProductionFiles = 1_452
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -387,8 +387,8 @@ const (
 	// Raised by 47 so the mail certification case reads a fixture through the stored-mail projection and a signature phone link no longer withholds a message.
 	// Raised by 29 to carry the Premium decision model and each task's decision tier on the routing wire.
 	// Raised by 250 for the reply re-classification of reviewed mail. Raised by 107 for the mail chain run in certification. Raised by 15 for the deal topic site name, the boot call that registers a unit's site overrides and the override in the digest. Raised by 11 to skip a hidden thread. Raised by 9 for the repair queue and current reply checks. Raised by 23 so the mail fixture can state a recorded direction and an unknown role, and a failed decision call voids a route run. Raised by 36 for mail review questions and the check for a shared request.
-	// Raised by the attention label re-run, the estimate and by 669 for the reviewed deal re-run, its configuration seam and its review wire. Raised by 34 so a follow-up closes with the customer promise it chases and asks This may be done after later mail.
-	composeRootProductionLines = 241_148
+	// Raised by the attention label re-run, the estimate and by 669 for the reviewed deal re-run, its configuration seam and its review wire. Raised by 34 so a follow-up closes with the customer promise it chases and asks This may be done after later mail. Raised by 60 for the standing hide rule handlers and the rule owner reference.
+	composeRootProductionLines = 241_208
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that

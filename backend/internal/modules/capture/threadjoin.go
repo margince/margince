@@ -67,7 +67,14 @@ func (s *Sink) joinThread(
 	if err := s.joinThreadKeys(ctx, tx, id, rec, created); err != nil {
 		return err
 	}
-	return inheritHiddenThread(ctx, tx, id)
+	if err := inheritHiddenThread(ctx, tx, id); err != nil {
+		return err
+	}
+	// A replay is not a new arrival: a colleague may have restored the mail since.
+	if !created {
+		return nil
+	}
+	return applyHideRules(ctx, tx, id)
 }
 
 // joinThreadKeys joins keys only when this seat claims every message under them.

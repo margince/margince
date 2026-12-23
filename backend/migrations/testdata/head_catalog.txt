@@ -2740,6 +2740,22 @@ public.capture_freemail_domain.kind text NOT NULL gen=- def=-
 public.capture_freemail_domain.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_freemail_domain FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 20000, "domain": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"domain":20000,"kind":20000}')
 public.capture_freemail_domain.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_freemail_domain FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000, "domain": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"domain":20000,"kind":20000}')
 public.capture_freemail_domain_pkey CREATE UNIQUE INDEX capture_freemail_domain_pkey ON public.capture_freemail_domain USING btree (id)
+public.capture_hide_rule acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.capture_hide_rule.capture_hide_rule_pkey PRIMARY KEY (id)
+public.capture_hide_rule.capture_hide_rule_scope_check CHECK ((scope = ANY (ARRAY['sender'::text, 'domain'::text])))
+public.capture_hide_rule.capture_hide_rule_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.capture_hide_rule.capture_hide_rule_user_id_scope_value_key UNIQUE (user_id, scope, value)
+public.capture_hide_rule.capture_hide_rule_value_check CHECK (((value = lower(btrim(value))) AND ((length(value) >= 3) AND (length(value) <= 320))))
+public.capture_hide_rule.captured_by text gen=- def=-
+public.capture_hide_rule.created_at timestamp with time zone NOT NULL gen=- def=now()
+public.capture_hide_rule.id uuid NOT NULL gen=- def=uuidv7()
+public.capture_hide_rule.scope text NOT NULL gen=- def=-
+public.capture_hide_rule.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_hide_rule FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"scope": 120, "value": 20000, "captured_by": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"scope":120,"value":20000}')
+public.capture_hide_rule.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_hide_rule FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"scope": 120, "value": 20000, "captured_by": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"scope":120,"value":20000}')
+public.capture_hide_rule.user_id uuid NOT NULL gen=- def=-
+public.capture_hide_rule.value text NOT NULL gen=- def=-
+public.capture_hide_rule_pkey CREATE UNIQUE INDEX capture_hide_rule_pkey ON public.capture_hide_rule USING btree (id)
+public.capture_hide_rule_user_id_scope_value_key CREATE UNIQUE INDEX capture_hide_rule_user_id_scope_value_key ON public.capture_hide_rule USING btree (user_id, scope, value)
 public.capture_import acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.capture_import.activity_id uuid NOT NULL gen=- def=-
 public.capture_import.bcc_only boolean gen=- def=-
